@@ -3,6 +3,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { checkEveryColumn } from './helpers/columnPicker';
 import { metricRail } from '../src/utils/chartBuilder';
 import { teamLeadersQuery } from '../src/resources/teamLeaders';
 import {
@@ -131,6 +132,10 @@ describe('render', () => {
         });
     }
     const body = (html: string) => html.match(/<table[^>]*id="team-leaders"[\s\S]*?<\/table>/)?.[0].split('<tbody>')[1].split('<tr').slice(1) ?? [];
+
+    test("ACC-2026-0454: the column menu hides each column by itself ('hide-columns')", async () => {
+        await checkEveryColumn(await render('cfb', { rows: fx.cfb_all_time }), 'https://gameonpaper.com/leaders/teams', { locked: ['Net Adj EPA/Play'] });
+    }, 60_000);
 
     test('all-time: each row links its own season, and the head matches the cells', async () => {
         const html = await render('cfb', { rows: fx.cfb_all_time });

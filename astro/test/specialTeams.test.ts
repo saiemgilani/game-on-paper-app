@@ -3,6 +3,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
+import { checkEveryColumn } from './helpers/columnPicker';
 import { specialTeamsQuery } from '../src/resources/specialTeams';
 import { loadCoachAllSeasons } from '../src/routes/leaderboards';
 import { loadSpecialTeams, loadTeamLeaders } from '../src/routes/teamLeaders';
@@ -287,3 +288,13 @@ describe('all-time coach seasons', () => {
         expect(a.headers.get('Cache-Control')).toBe('no-store');
     });
 });
+
+test("ACC-2026-0454: the column menu hides each column by itself ('hide-columns')", async () => {
+    const { default: Page } = await import('../src/components/leaderboards/SpecialTeamsPage.astro');
+    const url = 'https://gameonpaper.com/leaders/special-teams';
+    const html = await container.renderToString(Page, {
+        props: { view: { board: 'kicking', sort: 'fg_made', season: null }, stamp: null, rows: fx.cfb_kicking },
+        request: new Request(url), locals: { league: 'cfb', preview: true } as App.Locals,
+    });
+    await checkEveryColumn(html, url, { locked: ['FG'] });
+}, 60_000);

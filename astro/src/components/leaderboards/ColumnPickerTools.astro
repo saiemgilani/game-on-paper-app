@@ -1,0 +1,22 @@
+---
+// The markup and script behind ColumnPicker.astro (the gate). A Bootstrap dropdown, as the Header's menus are: it brings Escape
+// and the focus return, and its place is fixed (data-bs-display), so it stays put while the button's text grows. The script
+// fills the list from the table's own header, so it needs no column list.
+import { columnPickerScript } from '../../utils/columnPicker';
+import COLUMN_PICKER from '../../utils/columnPicker.inline.js?raw';
+interface Props { board: string; table?: string; lock?: number[] }
+const { board, table, lock } = Astro.props;
+---
+<div class="d-flex justify-content-end mb-2 d-print-none invisible" data-flag="hide-columns" data-board={board} data-table={table} data-lock={lock?.join(',')}>
+    <div class="dropdown">
+        <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" data-bs-display="static" data-bs-auto-close="outside" aria-expanded="false" data-columns-button>Hide columns</button>
+        <div class="dropdown-menu dropdown-menu-end p-3" role="group" aria-label="Columns to show" style="max-height: 60vh; overflow-y: auto">
+            <div class="d-flex gap-2 mb-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" data-columns-all>Show all</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" data-columns-none>Hide all</button>
+            </div>
+            <div data-columns-list></div>
+        </div>
+    </div>
+</div>
+<script is:inline set:html={columnPickerScript(COLUMN_PICKER)}></script>

@@ -7,6 +7,7 @@
  * ('plus-teasers'), with the controls off, since every other view redirects there (middleware.ts plusTeaserDefault).
  */
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
+import ColumnPicker from './ColumnPicker.astro';
 import TeamLogoPicture from '../TeamLogoPicture.astro';
 import PlusTeaser from "../plus/PlusTeaser.astro";
 import PlayerLink from "../player/PlayerLink.astro";
@@ -109,7 +110,7 @@ const teamHref = (id: string) => carryAdminParams(leaguePath(league, `/year/${se
                 {rows === null && <p class="text-muted" id="form-unavailable">The form numbers are temporarily unavailable. Please try again shortly.</p>}
                 {rows !== null && entries.length === 0 && <p class="text-muted" id="form-empty">No {isTeam ? 'offense' : 'player'} qualifies for this view.</p>}
                 {entries.length > 0 && (
-                <div class="table-responsive">
+                <ColumnPicker board={`form/${isTeam ? 'teams' : 'players'}`} lock={[isTeam ? 5 : 6]} /><div class="table-responsive">
                     <table class="table table-sm" id="form-table">
                         <thead>
                             <tr>

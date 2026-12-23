@@ -2,6 +2,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { checkEveryColumn } from './helpers/columnPicker';
 
 // ACC-2026-0360 ('bball-all-time'): the basketball all-time boards over the Data API's {lg}.player_career_box (sdv-db
 // #404). The table is not loaded on the API yet (its route answers 503 "not loaded yet" until the deploy), so these rows
@@ -180,6 +181,10 @@ describe('the page', () => {
         return container.renderToString(Page, { params: { category }, request: new Request(`https://gameonpaper.com/${lg}/all-time/players/${category}`), locals: { preview: true, league: lg, ...locals } as any });
     }
     const bodyRows = (html: string) => html.split('<tr').filter((r) => r.includes('<td'));
+
+    test("ACC-2026-0454: the column menu hides each column by itself ('hide-columns')", async () => {
+        await checkEveryColumn(await render('nba', 'pts'), 'https://gameonpaper.com/nba/all-time/players/pts', { locked: ['Pts'] });
+    }, 60_000);
 
     test('nba points: the careers in order with shared ranks for a tie, names, seasons, the last team\'s logo and the totals', async () => {
         const html = await render('nba', 'pts');

@@ -1,5 +1,6 @@
 ---
 import { COACH_ALL_TIME_LIMIT, COACH_BOARDS, COACH_MIN_PLAYS, COACH_VIEW_SEASONS, coachBoardColumns, coachGamesFloor, formatCoachCell, formatSeasonSpan, numericValue, rankCoachRows, resolveCoachSort, sortCoachRows, splitByMinPlays, type CoachRow } from '../../utils/coaches';
+import ColumnPicker from './ColumnPicker.astro';
 import { MEME_STRING_LIST } from '../../utils/constants';
 import { teamLogoUrl, leaguePath } from '../../utils/league';
 import { cleanField, countRegexMatches, generateColorRampValue } from '../../utils/misc';
@@ -119,7 +120,7 @@ function formatTeamStrings(teams?: string | number | null): string {
                 <p class="text-muted coach-empty">No head coach data {careers || allTime ? 'yet' : `for the ${season} season yet`}. It is published once the season's play-by-play has been processed.</p>
             )}
             {rows.length > 0 && (
-            <div class="table-responsive">
+            <ColumnPicker board={`coaches/${board}`} /><div class="table-responsive">
                 <table class={sticky ? 'table table-sm table-responsive coach-board coach-board-sticky' : 'table table-sm table-responsive coach-board'} data-board={board} data-sort={sortKey}>
                     <thead>
                         <tr>

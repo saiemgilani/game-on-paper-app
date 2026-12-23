@@ -1,0 +1,16 @@
+---
+// 'hide-columns' (ACC-2026-0454): a "Hide columns" menu above a leaderboard's table. Every board renders this one line just
+// above its table; the gate is here, so with the flag off a board gets nothing, not a byte.
+import { isFeatureEnabled } from '../../utils/features';
+import ColumnPickerTools from './ColumnPickerTools.astro';
+interface Props {
+    /** the board's name, within its league: the browser remembers one choice for each */
+    board: string
+    /** a selector for the board's table(s) when an island draws them; otherwise the next table on the page is the board */
+    table?: string
+    /** columns (from 1) that can't be hidden besides the rank, the name and the sorted one: a board ranked by a column no arrow marks */
+    lock?: number[]
+}
+const { board, table, lock } = Astro.props;
+---
+{isFeatureEnabled('hide-columns', Astro.locals) && <ColumnPickerTools board={`${Astro.locals.league ?? 'cfb'}/${board}`} table={table} lock={lock} />}

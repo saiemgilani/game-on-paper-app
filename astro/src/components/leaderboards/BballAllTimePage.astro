@@ -6,6 +6,7 @@
  * cache policy. A Plus board as football's, teased the same way ('plus-teasers').
  */
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
+import ColumnPicker from './ColumnPicker.astro';
 import DarkModeLogos from "../DarkModeLogos.astro";
 import PhoneFold from "./PhoneFold.astro";
 import PlusTeaser from "../plus/PlusTeaser.astro";
@@ -107,7 +108,7 @@ const breadcrumbs: PageBreadcrumb[] = [
             {shown.length > 0 && (
                 <div class="row mb-3">
                     <div class="col-12">
-                        <div class="table-responsive">
+                        <ColumnPicker board={`all-time/${category}`} /><div class="table-responsive">
                             <table class="table table-sm table-responsive" id="bball-all-time">
                                 <thead>
                                     <th class="text-right" colspan="1">Rk</th>

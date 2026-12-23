@@ -8,6 +8,7 @@
 // The NBA's Impact board also offers Season vs Current impact (#463 Q18), its date in the caption; the WNBA's with
 // 'wnba-current-impact' on (NM-0407).
 import { SELECT_NAV } from '../../utils/adminView';
+import ColumnPicker from '../leaderboards/ColumnPicker.astro';
 import { sitePagePath } from '../../utils/sitePages';
 import PlusReturn from '../plus/PlusReturn.astro';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
@@ -249,7 +250,7 @@ const currentNote = !vsCurrent ? '' : `Season impact is the regular season’s p
     ) : (
       <Fragment>
         <p class="small text-muted mb-2" id="lb-caption">{sample} {scope} {capped && `The ${fmtInt(cap ?? BOARD_CAP)} with the most ${board === 'poe' ? 'field-goal attempts' : 'possessions'} are read.`} {!pctAvailable ? 'Unshaded: the producer publishes no percentiles for this board yet.' : view === 'percentiles' ? `Each cell is the producer’s percentile among ${among}.` : `Shading is the producer’s percentile among ${among}.`} {unitNote}{vsCurrent && (<span id="lb-current-note"> {currentNote}</span>)}{bpmOnly && board === 'impact' && (<Fragment><span id="lb-plus-note"> RAPM, SPM, WAR and the rest of the impact family come with <a href={sitePagePath(Astro.locals.league, '/pricing#plus', Astro.locals)} data-plus-return>GoP Plus</a>.</span><PlusReturn /></Fragment>)}</p>
-        <div class="table-responsive">
+        <ColumnPicker board={`leaderboards/${board}`} /><div class="table-responsive">
           <table class="table table-sm align-middle table-fix-first-col" id="lb-table" data-board={board} data-basis={basis} data-view={view} data-sort={sort}>
             <thead>
               <tr>

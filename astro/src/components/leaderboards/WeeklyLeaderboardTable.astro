@@ -5,6 +5,7 @@
  * stat line in place of Games. Cells are shaded by rank among the rows shown, the season board's fallback ramp.
  */
 import { roundNumber, generateColorRampValue } from '../../utils/misc';
+import ColumnPicker from './ColumnPicker.astro';
 import { teamLogoUrl, leaguePath } from '../../utils/league';
 import { WEEKLY_METRICS, type WeekRow, type WeeklyCategory } from '../../resources/weeklyLeaders';
 import DarkModeLogos from '../DarkModeLogos.astro';
@@ -40,7 +41,7 @@ const lp = (path: string) => leaguePath(league, path);
 <div class="container">
     <div class="row mb-3">
         <div class="col-12">
-            <div class="table-responsive">
+            <ColumnPicker board={`weekly/${category}`} /><div class="table-responsive">
                 <table class="table table-sm table-responsive" data-week={week} data-flag={league === 'nfl' ? 'nfl-weekly-leaders' : undefined}>
                     <thead>
                         <th class="text-right" colspan="1">Rk</th>

@@ -1,5 +1,6 @@
 ---
 import { retrieveTeamSummaries, type SDVTeamSummary } from '../../resources/sdv';
+import ColumnPicker from './ColumnPicker.astro';
 import { teamLogoUrl, leaguePath, LEAGUES } from '../../utils/league';
 import { NFL_TEAM_METRIC_HOVER_TEXT, SDV_TEAM_METRIC_FORMATTING_VALUES, SDV_TEAM_METRIC_HOVER_TEXT, SDV_TEAM_PERCENT_COLUMNS, SDV_TEAM_STYLE_COLUMNS, teamBoardColumns } from '../../utils/constants';
 import { roundNumber, cleanField, retrieveValue, generateColorRampValue, shouldInvertSortForMetric, formatRank, tiedRanks, generateMarginalString, modifyMetricForCategory, numberOrNull, groupCount } from '../../utils/misc';
@@ -202,7 +203,7 @@ const allTeamIds = content.map((c) => c.team_id);
     <div class="row mb-3">
         <div class="col-12">
             {/* Position the scrolling region so off-screen help labels stay inside its scroll bounds. */}
-            <div class:list={['table-responsive', { 'position-relative': accessibleBoard }]}
+            <ColumnPicker board={`teams/${category}`} /><div class:list={['table-responsive', { 'position-relative': accessibleBoard }]}
                 role={accessibleBoard ? 'region' : undefined} aria-label={accessibleBoard ? 'Team rankings' : undefined} tabindex={accessibleBoard ? 0 : undefined}>
                 <table class="table table-sm table-responsive">
                     <thead>

@@ -6,6 +6,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { checkEveryColumn } from './helpers/columnPicker';
 import { SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_METRIC_FORMATTING_VALUES, playerMetricsFor } from '../src/utils/constants';
 import { builderUrl, playerBuilderUrl } from '../src/utils/chartBuilder';
 import { indexLeagueAverages, leaderboardLevel, leagueAverageFor } from '../src/utils/leagueAverages';
@@ -369,3 +370,10 @@ describe('the menus share lines, so the table starts where the public board\'s d
         }
     }, 60_000);
 });
+
+test("ACC-2026-0454: the column menu hides each column by itself ('hide-columns')", async () => {
+    for (const league of ['nfl', 'cfb'] as const) {
+        const html = await teams(league, 'offensive', 'EPAplay_off', '', { ...ON, 'hide-columns': true });
+        await checkEveryColumn(html, `https://gameonpaper.com${league === 'nfl' ? '/nfl' : ''}/year/2025/teams/offensive`, { locked: ['EPA/Play'] });
+    }
+}, 60_000);

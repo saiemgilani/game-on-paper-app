@@ -8,6 +8,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { checkEveryColumn } from './helpers/columnPicker';
 
 const rows = vi.hoisted(() => ({ fn: (_league: string, _table: string, _q: Record<string, string>): unknown[] => [], calls: [] as unknown[][] }));
 vi.mock('../src/resources/sdv', async (orig) => ({
@@ -287,3 +288,10 @@ describe("college (NM-0408, 'bball-college-coaches')", () => {
         expect(await w.text()).toContain('Geno Auriemma');
     });
 });
+
+test("ACC-2026-0454: the column menu hides each column by itself ('hide-columns')", async () => {
+    for (const { locked, ...data } of [{ season: 2025, sort: 'net_rtg', rows: fx.nba.seasons, locked: 'Net' }, { season: null, sort: 'off_rtg', rows: fx.nba.careers, locked: 'ORtg' }]) {
+        const html = await render({ league: 'nba', seasons: seasonsOf('nba'), board: 'ratings', ...data } as BasketballCoachesParams);
+        await checkEveryColumn(html, 'https://gameonpaper.com/nba/coaches', { locked: [locked] });
+    }
+}, 60_000);

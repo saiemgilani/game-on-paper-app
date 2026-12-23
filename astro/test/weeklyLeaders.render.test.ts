@@ -13,6 +13,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { checkEveryColumn } from './helpers/columnPicker';
 import { conferenceOptions } from '../src/utils/conferenceFilter';
 
 const fx = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/weekly-leaders-cfb-2026-w13.json.gz', import.meta.url))).toString());
@@ -347,3 +348,7 @@ describe("'weekly-leaders' on", () => {
         expect(weekPage).not.toContain('top-performances');
     }, 60_000);
 });
+
+test("ACC-2026-0454: the column menu hides each column by itself ('hide-columns')", async () => {
+    await checkEveryColumn(await board('?week=13', { preview: true }), 'https://gameonpaper.com/year/2026/players/passing?week=13', { locked: ['EPA'] });
+}, 60_000);

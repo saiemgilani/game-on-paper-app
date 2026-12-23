@@ -2,6 +2,7 @@
 // src/components/routes/NbaLeadersRoute.astro
 // blazing-the-nets' app/leaders/[season]/page.tsx on GenericPage.
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import ColumnPicker from '../leaderboards/ColumnPicker.astro';
 import Leaderboards from '../nba/Leaderboards.svelte';
 import BoardSelectLeaderboards from '../nba/BoardSelectLeaderboards.svelte';
 import NbaSeasonSelect from '../nba/NbaSeasonSelect.astro';
@@ -36,7 +37,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: name, url: lp('/'), active: fals
     </div>
     <div class="row">
       <div class="col-12">
-        {boards
+        {boards && <ColumnPicker board="leaders" table="astro-island table" lock={[4]} />}{boards
           // BB-G11: the movers' fifth board turns the board buttons into a select (BoardSelectLeaderboards); four boards keep the buttons
           ? movers
             ? (<BoardSelectLeaderboards client:load boards={boards} netsTeamId={ft?.statsTeamId ?? null} seasonQuery={q} {...(ip.pronoun ? { pronoun: ip.pronoun } : {})} {...(ip.leaderBars ? { bars: ip.leaderBars } : {})} {...(league === 'nba' ? {} : { league })} {...(windows ? { windows } : {})} {...(windowNote ? { windowNote } : {})} {...(activeByTeam ? { activeByTeam } : {})} movers />)

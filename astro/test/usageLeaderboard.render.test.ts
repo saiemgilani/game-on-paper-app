@@ -2,6 +2,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { checkEveryColumn } from './helpers/columnPicker';
 import { loadGzJson } from './helpers/tables';
 import { formatUsage, usageSort, USAGE_COLUMNS, USAGE_METRICS } from '../src/utils/usageBoard';
 import { isPlusGatedPage, PLUS_TEASER_ROWS, plusTeaserPage } from '../src/utils/plus';
@@ -325,3 +326,12 @@ describe('the Usage board page', () => {
         expect(await render([])).toContain('No player has min. 30 opportunities');
     });
 });
+
+test("ACC-2026-0454: the column menu hides each column by itself ('hide-columns')", async () => {
+    const { retrieveUsageLeaders } = await import('../src/resources/sdv');
+    const { default: Page } = await import('../src/components/leaderboards/UsageLeaderboardPage.astro');
+    const url = 'https://gameonpaper.com/year/2025/players/usage';
+    const html = await container.renderToString(Page, { props: { season: 2025, metric: 'touch_share', rows: await retrieveUsageLeaders(2025, 'touch_share', 'cfb') },
+        request: new Request(url), locals: { league: 'cfb', preview: true } as any });
+    await checkEveryColumn(html, url, { locked: ['Touch Share'] });
+}, 60_000);

@@ -8,6 +8,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { checkEveryColumn } from './helpers/columnPicker';
 import type { FormLeague, FormRow, FormState } from '../src/utils/form';
 import { withoutRoot } from './helpers/astroRoot';
 
@@ -380,11 +381,16 @@ describe('the page', { timeout: 60_000 }, () => {
         return withoutRoot(await container.renderToString(Page, { params: { year: '2025' }, request: new Request(`https://gameonpaper.com${path}`), locals: { preview: true, ...locals } as any }));
     };
     const bodyRows = (html: string) => html.split('<tbody>')[1].split('</tbody>')[0].split('<tr').slice(1);
-    const text = (cell: string) => cell.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+    const text = (cell: string) => cell.replace(/<script[\s\S]*?<\/script>|<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
     const cells = (row: string) => row.split('<td').slice(1).map((c) => text(`<td${c}`));
     const head = (html: string) => html.split('<thead>')[1].split('</thead>')[0];
     /** an option's value as the browser reads it */
     const options = (html: string) => [...html.matchAll(/<option value="([^"]*)"/g)].map((m) => m[1].replace(/&(amp|#38);/g, '&'));
+
+    test("ACC-2026-0454: the column menu hides each column by itself ('hide-columns')", async () => {
+        await checkEveryColumn(await render('nfl'), 'https://gameonpaper.com/nfl/year/2025/form', { locked: ['Change'] });
+        await checkEveryColumn(await render('cfb', '?unit=play'), 'https://gameonpaper.com/year/2025/form?unit=play', { locked: ['Change'] });
+    });
 
     test('the NFL, hottest: the row, its links and logos, and six selects', async () => {
         const html = await render('nfl');

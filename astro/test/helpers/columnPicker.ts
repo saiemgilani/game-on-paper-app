@@ -1,0 +1,73 @@
+// The column picker ('hide-columns', ACC-2026-0454) on a rendered board: parsed by jsdom with scripts on, so the picker's inline
+// script runs where the page runs it, before its table is parsed. What a reader sees is read through the page's computed styles.
+import { JSDOM, VirtualConsole } from 'jsdom';
+import { expect } from 'vitest';
+
+/** the page after it loaded, with what this browser remembered before */
+export async function openPicker(page: string, { url = 'https://gameonpaper.com/', stored = {} as Record<string, unknown>, session = {} as Record<string, unknown>, state = null as unknown, blocked = false } = {}) {
+    // the islands' own scripts would import their built modules, which a test has none of
+    const html = page.replace(/<script(?![^>]*>\(function \(doc, root\))[^>]*>[\s\S]*?<\/script>/g, '');
+    const dom = new JSDOM(`<!DOCTYPE html><html><head></head><body>${html}</body></html>`, {
+        url, runScripts: 'dangerously', virtualConsole: new VirtualConsole(),
+        beforeParse: (w) => {
+            for (const [k, v] of Object.entries(stored)) w.localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
+            for (const [k, v] of Object.entries(session)) w.sessionStorage.setItem(k, JSON.stringify(v));
+            if (blocked) for (const where of ['localStorage', 'sessionStorage']) Object.defineProperty(w, where, { get: () => { throw new Error(`${where} is blocked`); } });
+            if (state) w.history.replaceState(state, '');
+        },
+    });
+    const doc = dom.window.document;
+    if (doc.readyState !== 'complete') await new Promise((r) => dom.window.addEventListener('load', r));
+    const $ = <T extends Element = HTMLElement>(sel: string) => doc.querySelector<T>(sel)!;
+    const root = $('[data-flag="hide-columns"]');
+    const shown = (el: Element) => dom.window.getComputedStyle(el).display !== 'none';
+    const label = (el: Element) => { const c = el.cloneNode(true) as Element; c.querySelectorAll('button, i, [aria-hidden="true"]').forEach((n) => n.remove()); return c.textContent!.replace(/\s+/g, ' ').trim(); };
+    const board = () => [...doc.querySelectorAll('table')].find((t) => root.compareDocumentPosition(t) & 4)!;
+    const boxes = () => [...root.querySelectorAll<HTMLInputElement>('input')];
+    const box = (name: string) => boxes().find((b) => b.nextElementSibling!.textContent!.replace(' (sorted)', '') === name)!;
+    return {
+        dom, doc, root, board, boxes, box,
+        button: () => $('[data-columns-button]').textContent,
+        heads: (row = -1) => [...[...board().tHead!.rows].at(row)!.cells].filter(shown).map(label),
+        /** cells shown in each body row that has one cell per column */
+        widths: () => new Set([...board().tBodies].flatMap((b) => [...b.rows]).filter((r) => r.cells.length > 1).map((r) => [...r.cells].filter(shown).length)),
+        toggle: (name: string) => { const b = box(name); b.checked = !b.checked; b.dispatchEvent(new dom.window.Event('change', { bubbles: true })); },
+        press: (which: 'all' | 'none') => $(`[data-columns-${which}]`).click(),
+        stored: (where: 'localStorage' | 'sessionStorage' = 'localStorage') => Object.fromEntries(Object.keys(dom.window[where]).map((k) => [k, JSON.parse(dom.window[where].getItem(k)!)])),
+        /** what the next page of the same tab starts with: this one's storage */
+        next: () => ({ stored: Object.fromEntries(Object.entries({ ...dom.window.localStorage })), session: Object.fromEntries(Object.entries({ ...dom.window.sessionStorage }).map(([k, v]) => [k, JSON.parse(v as string)])) }),
+        shown,
+        hide: () => new URL(dom.window.location.href).searchParams.get('hide'),
+    };
+}
+
+/** Every column a board offers, hidden one at a time: the header cells and each full row lose the same places, nothing else moves, and it comes back. */
+export async function checkEveryColumn(page: string, url: string, { locked }: { locked: string[] }) {
+    const p = await openPicker(page, { url });
+    expect(p.root.nextElementSibling!.tagName).toBe('SCRIPT');
+    expect(p.root.nextElementSibling!.nextElementSibling!.contains(p.board())).toBe(true);
+    /** the columns (from 0) a row's hidden cells take up */
+    const gone = (row: HTMLTableRowElement) => { let at = 0; return [...row.cells].flatMap((c) => { const from = at; at += c.colSpan; return p.shown(c) ? [] : [...Array(c.colSpan).keys()].map((i) => from + i); }); };
+    const rows = [...p.board().tBodies].flatMap((b) => [...b.rows]).filter((r) => r.cells.length > 1);
+    const last = [...p.board().tHead!.rows].at(-1)!;
+    expect(rows.length).toBeGreaterThan(0);
+    const heads = p.heads();
+    const names = p.boxes().map((b) => b.nextElementSibling!.textContent!);
+    expect(names.length).toBeGreaterThan(1);
+    expect(names.filter((n) => n.endsWith(' (sorted)')).map((n) => n.replace(' (sorted)', ''))).toEqual(locked);
+    expect(gone(last)).toEqual([]);
+    for (const box of p.boxes().filter((b) => !b.disabled)) {
+        const name = box.nextElementSibling!.textContent!;
+        const flip = () => { const b = p.boxes().find((x) => x.dataset.key === box.dataset.key)!; b.checked = !b.checked; b.dispatchEvent(new p.dom.window.Event('change', { bubbles: true })); };
+        flip();
+        const out = gone(last);
+        expect(out.map((i) => heads[i]), name).toEqual([name]);
+        for (const row of rows) expect(gone(row), name).toEqual(out);
+        flip();
+        expect(gone(last), name).toEqual([]);
+    }
+    p.press('none');
+    expect(p.button()).toBe(`${names.length - locked.length} columns hidden`);
+    for (const row of rows) expect(gone(row)).toEqual(gone(last));
+    return p;
+}
