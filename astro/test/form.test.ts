@@ -400,6 +400,10 @@ describe('the page', { timeout: 60_000 }, () => {
         expect(html).toContain('teamlogos/nfl/500/cin.png');
         expect(rows[0]).toContain('aria-label="CIN"');
         expect(rows[0]).toMatch(/<img class="team-logo-4 [^>]+alt=""/);
+        const logos = html.match(/<img class="team-logo-[^>]+>/g) ?? [];
+        expect(logos.length).toBeGreaterThan(10);
+        expect(logos.slice(0, 10).every(tag => !tag.includes('loading="lazy"'))).toBe(true);
+        expect(logos.slice(10).every(tag => tag.includes('loading="lazy"'))).toBe(true);
         expect(html).toContain('img.team-logo-4 {'); // DarkModeLogos' dark-mode rule
         expect(html).not.toContain('teamlogos/ncaa/');
         expect(html.match(/<select/g)).toHaveLength(6);

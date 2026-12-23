@@ -158,7 +158,7 @@ const shownIds = view === 'bracket'
                       <tbody>
                         {g.rows.map((r) => (
                           <tr>
-                            <td class="text-left text-nowrap"><a href={href(r.team_id)}><img class={`team-logo-${r.team_id} me-1`} width="18" height="18" src={logo(r.team_id)} alt="" /><span class="d-md-none">{abbrs[r.team_id]}</span><span class="d-none d-md-inline">{r.team}</span></a></td>
+                            <td class="text-left text-nowrap"><a href={href(r.team_id)}><img class={`team-logo-${r.team_id} me-1`} width="18" height="18" src={logo(r.team_id)} alt="" loading="lazy" /><span class="d-md-none">{abbrs[r.team_id]}</span><span class="d-none d-md-inline">{r.team}</span></a></td>
                             <td class="text-center text-muted text-nowrap">{record(r.wins, r.losses)}</td>
                             <td class="text-center numeral">{rk(r.net_estimate_rank)}</td>
                             <td class="text-center numeral">{rk(r.rpi_rank)}</td>
@@ -191,7 +191,7 @@ const shownIds = view === 'bracket'
             <tbody>
               {contenders.map((r) => (
                 <tr>
-                  <td class="text-left text-nowrap"><a href={href(r.team_id)}><img class={`team-logo-${r.team_id} me-1`} width="18" height="18" src={logo(r.team_id)} alt="" /><span class="d-md-none">{abbrs[r.team_id]}</span><span class="d-none d-md-inline">{r.team}</span></a></td>
+                  <td class="text-left text-nowrap"><a href={href(r.team_id)}><img class={`team-logo-${r.team_id} me-1`} width="18" height="18" src={logo(r.team_id)} alt="" loading="lazy" /><span class="d-md-none">{abbrs[r.team_id]}</span><span class="d-none d-md-inline">{r.team}</span></a></td>
                   <td class:list={['text-center', 'numeral', 'fw-bold', probShade(r.bid_prob)]}>{prob(r.bid_prob)}</td>
                   <td class="text-center numeral">{r.seed_mean == null ? '—' : roundNumber(r.seed_mean, 1, 1)}</td>
                   {SEEDS.map((s) => (<td class:list={['text-center', 'numeral', oddsShade(seedProb(r, s))]}>{seedProb(r, s) > 0 ? pct(seedProb(r, s)) : ''}</td>))}
@@ -216,7 +216,7 @@ const shownIds = view === 'bracket'
                 <tbody>
                   {tourney.map((r) => (
                     <tr>
-                      <td class="text-left text-nowrap"><a href={href(r.team_id)}><img class={`team-logo-${r.team_id} me-1`} width="18" height="18" src={logo(r.team_id)} alt="" /><span class="d-md-none">{abbrs[r.team_id]}</span><span class="d-none d-md-inline">{r.team}</span></a></td>
+                      <td class="text-left text-nowrap"><a href={href(r.team_id)}><img class={`team-logo-${r.team_id} me-1`} width="18" height="18" src={logo(r.team_id)} alt="" loading="lazy" /><span class="d-md-none">{abbrs[r.team_id]}</span><span class="d-none d-md-inline">{r.team}</span></a></td>
                       <td class:list={['text-center', 'numeral', probShade(r.bid_prob)]}>{prob(r.bid_prob)}</td>
                       {ROUNDS.map(([k]) => (<td class:list={['text-center', 'numeral', k === 'champion_prob' && 'fw-bold', probShade(r[k] ?? null)]}>{prob(r[k] ?? null)}</td>))}
                     </tr>

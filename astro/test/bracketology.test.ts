@@ -242,6 +242,7 @@ describe("the 'bball-bracketology-odds' flag", () => {
         // only rows that print as at least 1% at the Sweet 16
         const shown = data.sims.filter((r) => r.reach_s16_prob >= 0.005).sort((a, b) => b.champion_prob - a.champion_prob);
         expect(shown.length).toBeLessThan(data.sims.filter((r) => r.reach_s16_prob > 0).length);
+        expect(section.match(/<img [^>]*loading="lazy"/g)).toHaveLength(shown.length);
         const ids = [...section.matchAll(/team-logo-(\d+)/g)].map((m) => Number(m[1]));
         expect(ids).toEqual(shown.map((r) => r.team_id));
         const first = [...section.split('<tbody>')[1].split('</tr>')[0].matchAll(/<td[^>]*>(.*?)<\/td>/g)].map((m) => m[1].replace(/<[^>]+>/g, ''));

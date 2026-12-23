@@ -117,12 +117,12 @@ const teamHref = (id: string) => carryAdminParams(leaguePath(league, `/year/${se
                             </tr>
                         </thead>
                         <tbody>
-                            {entries.map((e) => {
+                            {entries.map((e, index) => {
                                 if (e === null) return <tr class="table-secondary form-drops-divider"><td colspan={columns} class="text-muted small">Biggest Drops</td></tr>;
                                 const { r, pos } = e;
                                 const team = cleanTextForTeam(r.team, r.team_id);
                                 const delta = r[basis.delta];
-                                const logo = <img class={`team-logo-${r.team_id}${isTeam ? ' me-2' : ' me-md-2'}`} width="20" height="20" src={teamLogoUrl(league, r.team_id, false)} alt="" />;
+                                const logo = <img class={`team-logo-${r.team_id}${isTeam ? ' me-2' : ' me-md-2'}`} width="20" height="20" loading={index >= 10 ? "lazy" : undefined} src={teamLogoUrl(league, r.team_id, false)} alt="" />;
                                 return (
                                     <tr data-entity={r.entity_id}>
                                         <td class="text-right text-nowrap numeral">{formatRank(pos)}</td>

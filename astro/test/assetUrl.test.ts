@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { versionedAssetMap, withPlainSourceMap } from '../integrations/versioned-assets.mjs';
+import { pageStyles } from '../src/utils/pageStyles.mjs';
+import { buildPageBundles, versionedAssetMap, withPlainSourceMap } from '../integrations/versioned-assets.mjs';
 import { assetUrl, currentAssetFor, staleAssetResponse } from '../src/utils/assetUrl';
 
 const PUBLIC = fileURLToPath(new URL('../public', import.meta.url));
@@ -27,6 +28,26 @@ describe('versionedAssetMap', () => {
         }
         expect(new Set(Object.values(map)).size).toBe(Object.keys(map).length);
     });
+});
+
+describe('GenericPage styles', () => {
+    const bundles = buildPageBundles(PUBLIC);
+    for (const basketball of [false, true]) {
+        it(`bundles the original cascade with a recoverable content hash (basketball=${basketball})`, () => {
+            const common = ['bootstrap.min', 'base', 'nav-header', 'dark-game'];
+            const files = (basketball ? [...common, 'nba', 'dark-nba'] : common).map(name => `/assets/css/${name}.css`);
+            expect(pageStyles(basketball, assetUrl)).toEqual(files);
+            const path = basketball ? '/assets/css/page-basketball.css' : '/assets/css/page.css';
+            const { css, url } = bundles[path];
+            const original = files.map(file => readFileSync(PUBLIC + file, 'utf8')).join('\n');
+            expect(css).toBe(original.replace(/\/\*# sourceMappingURL=bootstrap\.min\.css\.map \*\//, ''));
+            const digest = createHash('sha256').update(css).digest('hex').slice(0, 12);
+            expect(url).toBe(path.replace('/css/', '/css-v/').replace('.css', `.${digest}.css`));
+            const built = { ...map, [path]: url };
+            expect(pageStyles(basketball, key => assetUrl(key, built))).toEqual([url]);
+            expect(currentAssetFor(url.replace(digest, '0123456789ab'), built)).toBe(url);
+        });
+    }
 });
 
 describe('withPlainSourceMap', () => {

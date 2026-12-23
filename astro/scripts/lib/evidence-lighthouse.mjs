@@ -4,7 +4,7 @@ import { freemem, tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launchOptions } from './browser.mjs';
-import { lighthouseChallenged, median, onPreview } from './flag-evidence-checks.mjs';
+import { gradeVitals, lighthouseChallenged, median, onPreview } from './flag-evidence-checks.mjs';
 
 const ASTRO = fileURLToPath(new URL('../..', import.meta.url));
 const say = m => console.log('[flag-evidence] ' + m);
@@ -63,7 +63,13 @@ function lighthouseRun(BASE, cli, url, port, reportPath) {
                 if (landed.origin !== new URL(BASE).origin || !onPreview(landed.pathname)) {
                     return ok({ error: `left the preview surface for ${landed.pathname}` });
                 }
-                ok({ cls: rep.audits['cumulative-layout-shift']?.numericValue ?? null, lcp: rep.audits['largest-contentful-paint']?.numericValue ?? null });
+                ok({
+                    cls: rep.audits['cumulative-layout-shift']?.numericValue ?? null,
+                    lcp: rep.audits['largest-contentful-paint']?.numericValue ?? null,
+                    ttfb: rep.audits.metrics?.details?.items?.[0]?.timeToFirstByte,
+                    fcp: rep.audits['first-contentful-paint']?.numericValue,
+                    blocking: rep.audits['total-blocking-time']?.numericValue,
+                });
             } catch { ok({ error: 'no report' }); } finally { rmSync(reportPath, { force: true }); }
         });
     });
@@ -129,7 +135,8 @@ export async function measurePaths(paths, {
             try { port = await openChrome(k); } catch (e) {
                 await closeChrome();
                 measured[path] = { error: `not measured: Chrome did not start: ${String(e?.message ?? e).split('\n')[0]}`, runs: 0, unmeasured: true };
-                say(`lighthouse ${k + 1}/${paths.length} ${path}: ${measured[path].error}`);
+                // free memory in the log, so the next leak shows as a falling number instead of a runner that vanishes
+            say(`lighthouse ${k + 1}/${paths.length} ${path}: ${measured[path].error}`);
                 continue;
             }
             const runs = [];
@@ -151,6 +158,16 @@ export async function measurePaths(paths, {
                 : runs.length && runs.every((r) => r.blocked) ? { blocked: true, runs: 0 }
                 : { error: runs.find((r) => !r.blocked)?.error ?? runs[0]?.error ?? 'no runs', runs: 0 };
             timing('lighthouse', path, started, measured[path].runs);
+            // Log only numeric diagnostics from the same successful runs. Never publish
+            // report bodies, selectors or network URLs from authenticated measurements.
+            const result = measured[path];
+            if (ok.length && gradeVitals(result.cls, result.lcp) === 'fail') {
+                const ms = key => {
+                    const value = median(ok.map(run => run[key]));
+                    return value === null ? 'n/a' : Math.round(value) + 'ms';
+                };
+                say(`performance ${path}: median TTFB ${ms('ttfb')}, FCP ${ms('fcp')}, LCP ${ms('lcp')}, TBT ${ms('blocking')} (${ok.length} runs)`);
+            }
             // free memory in the log, so the next leak shows as a falling number instead of a runner that vanishes
             say(`lighthouse ${k + 1}/${paths.length} ${path}${measured[path].blocked ? ' (every run blocked by Cloudflare)' : ''} · ${(freemem() / 2 ** 30).toFixed(1)} GiB free`);
         }

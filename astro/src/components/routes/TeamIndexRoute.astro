@@ -19,7 +19,7 @@ const subtitle = league === 'cfb'
     : 'Every NFL team with links to season pages of EPA per play, success rate, explosiveness and win probability.';
 const teams: TeamIndex[] = retrieveAllTeams(league)
 
-function generateTeamRow(team: any): string {
+function generateTeamRow(team: any, index: number): string {
     const seasonCells = AVAILABLE_SEASONS.map((p) => {
         if (team.seasons.includes(p)) {
             return `<td class="text-center" colspan="1"><a href="${leaguePath(league, `/year/${p}/team/${team.team_id}`)}">${p}</a></td>`
@@ -29,7 +29,7 @@ function generateTeamRow(team: any): string {
     }).join("")
     return `
     <tr>
-        <td class="text-left" colspan="1"><a href="${leaguePath(league, `/team/${team.team_id}`)}"><img class="img-fluid team-logo-${team.team_id} me-2" width="20px" src="${teamLogoUrl(league, team.team_id, false)}" alt="ESPN team id ${team.team_id}"/><strong>${cleanField(team, "name")}</strong></a></td>
+        <td class="text-left" colspan="1"><a href="${leaguePath(league, `/team/${team.team_id}`)}"><img class="img-fluid team-logo-${team.team_id} me-2" width="20" height="20"${index >= 10 ? ' loading="lazy"' : ''} src="${teamLogoUrl(league, team.team_id, false)}" alt="ESPN team id ${team.team_id}"/><strong>${cleanField(team, "name")}</strong></a></td>
         ${seasonCells}
     </tr>
     `
@@ -60,7 +60,7 @@ function generateTeamRow(team: any): string {
                         </thead>
                         <tbody>
                             {
-                                teams.map(t => (<Fragment set:html={generateTeamRow(t)} />))
+                                teams.map((t, i) => (<Fragment set:html={generateTeamRow(t, i)} />))
                             }
                         </tbody>
                     </table>
