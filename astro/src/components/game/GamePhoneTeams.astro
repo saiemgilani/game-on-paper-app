@@ -1,7 +1,8 @@
 ---
 /**
  * 'game-phone-layout': the away/home toggle over the player sections on phones (GamePhoneLayout.astro): one team's
- * section shows at a time, away first, as the page orders them. GamePhoneBlock.astro's script and CSS do the switching.
+ * section shows at a time, away first, as the page orders them. GamePhoneBlock.astro selects the team and
+ * GamePhoneStyles.astro shows the matching section.
  */
 import type { ESPNTeam } from '../../resources/espn';
 import { cleanLocation } from '../../utils/misc';

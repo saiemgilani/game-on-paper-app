@@ -1,7 +1,8 @@
 ---
 /**
  * 'game-phone-layout': the Team Stats tab strip on phones (GamePhoneLayout.astro). Each tab names a `data-ptab`
- * value SituationalSection.svelte puts on its tables; GamePhoneBlock.astro's script and CSS do the switching.
+ * value SituationalSection.svelte puts on its tables. GamePhoneBlock.astro selects the tab and
+ * GamePhoneStyles.astro shows the matching tables.
  * Box Score first: the most familiar table leads (#540 review).
  * ARIA tabs: the tables of every tab share one container, the Team Stats panel body (`#team-stats`), which the
  * script makes the tabpanel at phone width only (from 768px up every table shows and this strip is hidden).

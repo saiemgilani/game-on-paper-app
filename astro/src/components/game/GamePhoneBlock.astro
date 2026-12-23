@@ -63,7 +63,7 @@ const bar = spans.length > 0;
 
         // ACC-2026-0146: on a phone the section nav hides while reading down and comes back on any scroll up. It stays
         // until the reader is past its own resting place, and while keyboard focus is in it (focusing it brings it
-        // back), so every link stays reachable. A transform (CSS above): the page under it never moves.
+        // back), so every link stays reachable. The transform in GamePhoneStyles.astro keeps the page under it in place.
         if (nav) {
             const header = nav.previousElementSibling;
             let queued = false;
@@ -148,7 +148,7 @@ const bar = spans.length > 0;
         const backToTop = (strip: HTMLElement) => {
             const anchor = strip.parentElement;
             if (!anchor) return;
-            // where the strip sticks (CSS above), from the measured heights: its computed top lags mid-transition
+            // where the strip sticks (GamePhoneStyles.astro), from the measured heights. The computed top lags mid-transition
             const px = (name: string) => parseFloat(root.style.getPropertyValue(name)) || 0;
             const stuckAt = px('--gp-nav-h') + px('--gp-bar-h');
             const top = anchor.getBoundingClientRect().top;

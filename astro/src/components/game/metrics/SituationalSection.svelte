@@ -149,7 +149,7 @@ $effect(() => {
         <div class="d-md-none" data-ptab={tab("box")}>{@render officialBox()}</div>
         {#if byPeriod}
         <!-- from md up it sits in the "Show only" row above, so the three columns' headings stay level. The class goes on the button: the
-             phone layout lifts the "box" blocks without .d-md-none to the top (GamePhoneBlock.astro), this one with the Binion box -->
+             phone layout lifts the "box" blocks without .d-md-none to the top (GamePhoneStyles.astro), this one with the Binion box -->
         <div data-ptab={tab("box")}>{@render periodButton('d-md-none mb-2')}</div>
         {/if}
         <BinionBoxScore phoneTab={tab("box")} season={season} advancedBoxScore={selectedBoxScore} percentiles={percentiles} league={league} span={showingNonGarbage ? "non-garbage" : selectedSpan} runRows={runRows} />
