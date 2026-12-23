@@ -2437,6 +2437,15 @@ finals: 401866475 (Bowling Green 13, Massachusetts 16), 401858541 (Oregon 27, Wa
 **To regenerate:** the requests above, keeping the same event ids; the trim is the `trimScoreboardEvents` map in
 `src/nba/scoreboard.ts` applied to the kept events.
 
+## `cfb/scoreboard-2026-postseason-20261223.json`
+The CFB scoreboard as the site requests it, one request with the requestESPN Safari User-Agent, captured
+2026-12-23T01:16Z while the Cure Bowl was in progress: `https://cdn.espn.com/core/college-football/scoreboard?group=80&limit=1000&xhr=1`
+(2026 postseason, 47 events). Trimmed like `cfb/scoreboard-2026-w13.json` (same shape, same `trimScoreboardEvents`
+drops, nothing else edited) to six events in ESPN's order: 401874410 (Cure Bowl, Toledo vs Georgia Southern,
+STATUS_IN_PROGRESS, ESPN's own status), three finals on three dates (401874403 12/15, 401874407 12/21, 401874409 12/22)
+and two scheduled (401874411 12/22 8:30 PM ET, 401874412 12/23). **Used by:** `test/scoreboardLivePhone.render.test.ts`.
+**To regenerate:** a later request will not have the game in progress; keep this file.
+
 ## `cfb-team-conferences.json.gz`
 Every FBS team-season the producer publishes, 2004-2026 (2,907 rows): `cfb.team_summaries` from the Data API,
 `select=season,team_id,pos_team,conference,fbs_class&limit=500` once per season, captured 2026-11-30, stored as
