@@ -52,6 +52,10 @@ const sortable = [{ key: 'season', label: 'Season', title: 'Season' }, { key: 'g
     // team seasons can't be asked for or ordered by games
     .map((c) => ({ ...c, href: c.key === 'season' || c.key in stats ? link(seasonFinderSearch(sortedBy(filter, c.key, options), options)) : null }));
 const [seasonHead, gamesHead, ...statHeads] = sortable;
+// what was asked for comes before position and games, so a phone shows it without scrolling the table
+const lead = columns.filter((key) => asked.has(key) || key === filter.sort);
+const rest = columns.filter((key) => !lead.includes(key));
+const heads = (keys: string[]) => statHeads.filter((h) => keys.includes(h.key));
 const ariaSort = (key: string) => (key === filter.sort ? (filter.dir === 'desc' ? 'descending' : 'ascending') : undefined);
 
 const teamName = (id: number | null) => teams.find((t) => t.id === id)?.name;
@@ -201,10 +205,9 @@ const wide = { player: 'max-width: 11rem', team: 'max-width: 14rem' }[kind];
               <th>{player ? 'Player' : 'Team'}</th>
               {[seasonHead].map((h) => (<th class="text-center text-nowrap" aria-sort={ariaSort(h.key)}><a href={h.href} rel="nofollow">{h.label}</a>{h.key === filter.sort && (<Fragment> <i class={`bi bi-arrow-${filter.dir === 'desc' ? 'down' : 'up'}`}></i></Fragment>)}</th>))}
               <th class={player ? undefined : 'text-center'}>{player ? 'Team' : nfl ? 'Division' : 'Conference'}</th>
-              {player && (<th class="text-center">Pos</th>)}
-              {[gamesHead, ...statHeads].map((h) => (
+              {[...heads(lead), null, gamesHead, ...heads(rest)].map((h) => (h === null ? player && (<th class="text-center">Pos</th>) : (
                 <th class="text-center text-nowrap" aria-sort={ariaSort(h.key)}>{h.href ? (<a href={h.href} rel="nofollow"><abbr title={h.title}>{h.label}</abbr></a>) : (<abbr title={h.title}>{h.label}</abbr>)}{h.key === filter.sort && (<Fragment> <i class={`bi bi-arrow-${filter.dir === 'desc' ? 'down' : 'up'}`}></i></Fragment>)}</th>
-              ))}
+              )))}
             </tr>
           </thead>
           <tbody>
@@ -218,9 +221,10 @@ const wide = { player: 'max-width: 11rem', team: 'max-width: 14rem' }[kind];
                   <td class="text-start text-nowrap">{player ? (<PlayerLink id={r.playerId} season={r.season}>{r.name}</PlayerLink>) : team}</td>
                   <td class="text-center numeral">{r.season}</td>
                   {player ? (<td class="text-nowrap">{team}</td>) : (<td class="text-center text-nowrap">{r.conference ?? '—'}</td>)}
+                  {lead.map((key) => (<td class:list={['text-center', 'numeral', asked.has(key) && 'fw-bold']}>{cell(key, r.values[key])}</td>))}
                   {player && (<td class="text-center text-nowrap">{r.position ?? '—'}</td>)}
                   <td class:list={['text-center', 'numeral', asked.has('games') && 'fw-bold']}>{r.games ?? '—'}</td>
-                  {columns.map((key) => (<td class:list={['text-center', 'numeral', asked.has(key) && 'fw-bold']}>{cell(key, r.values[key])}</td>))}
+                  {rest.map((key) => (<td class:list={['text-center', 'numeral', asked.has(key) && 'fw-bold']}>{cell(key, r.values[key])}</td>))}
                 </tr>
               );
             })}
