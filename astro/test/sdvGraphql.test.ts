@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 // requestSDVGraphQL (resources/sdv/transport.ts): one POST per document, variables and ingest stamps, held in SDV_API_CACHE;
 // the last good answer stands in when the API cannot answer, never when it refused the request.
-const h = vi.hoisted(() => ({ stamp: 'v1', answers: [] as (Response | Error)[], posts: [] as { url: string; init: RequestInit }[], kv: new Map<string, string>(), ttl: new Map<string, number>() }));
+const h = vi.hoisted(() => ({ stamp: 'v1', answers: [] as (Response | Error)[], posts: [] as { url: string; init: RequestInit }[], kv: new Map<string, string>(), ttl: new Map<string, number>(), kvDown: false }));
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),
     wrappedFetch: async (url: string, init: RequestInit) => {
@@ -16,7 +16,7 @@ vi.mock('../src/utils/telemetry', async (orig) => ({
 }));
 vi.mock('cloudflare:workers', () => {
     const kv = {
-        get: async (k: string, type?: any) => { const v = h.kv.get(k) ?? null; return v !== null && (type === 'json' || type?.type === 'json') ? JSON.parse(v) : v; },
+        get: async (k: string, type?: any) => { if (h.kvDown) throw new Error('KV GET failed: 500'); const v = h.kv.get(k) ?? null; return v !== null && (type === 'json' || type?.type === 'json') ? JSON.parse(v) : v; },
         put: async (k: string, v: string, o: { expirationTtl?: number } = {}) => { h.kv.set(k, v); h.ttl.set(k, o.expirationTtl ?? 0); }, delete: async (k: string) => { h.kv.delete(k); },
     };
     return { env: new Proxy({ SDV_AUTH_TOKEN: 't' }, { get: (t: any, k) => (typeof k === 'string' && k.endsWith('_CACHE') ? kv : t[k]) }), waitUntil: () => {} };
@@ -31,7 +31,7 @@ const loaded = (stamp: string) => { h.stamp = stamp; for (const k of h.kv.keys()
 const options = { tables: [['cfb', 'team_summaries']] as [string, string][], cacheTTL: 21600, decode: (v: unknown) => (v as { teamSeasons: { n: number } }).teamSeasons.n };
 
 beforeEach(() => {
-    h.stamp = 'v1'; h.answers = []; h.posts.length = 0; h.kv.clear(); h.ttl.clear();
+    h.stamp = 'v1'; h.kvDown = false; h.answers = []; h.posts.length = 0; h.kv.clear(); h.ttl.clear();
     for (const m of ['error', 'info', 'warn'] as const) vi.spyOn(console, m).mockImplementation(() => {});
     vi.spyOn(globalThis, 'setTimeout').mockImplementation(((fn: () => void) => { fn(); return 0; }) as any);
 });
@@ -73,6 +73,14 @@ describe('requestSDVGraphQL', () => {
         }
         h.answers = [new Response('x', { status: 500 })];
         await expect((await load())(DOC, { a: 5 }, options)).rejects.toMatchObject({ status: 500 });
+    });
+
+    test('a cache that cannot be read is a miss: the API answers, and its own failure is still the error', async () => {
+        const read = await load();
+        h.kvDown = true;
+        h.answers = [ok(7), new Response('x', { status: 500 })];
+        expect(await read(DOC, { a: 1 }, options)).toEqual({ data: 7, stale: false });
+        await expect(read(DOC, { a: 2 }, options)).rejects.toMatchObject({ status: 500 });
     });
 
     test('an answer with errors, or one its reader refuses, is never kept', async () => {

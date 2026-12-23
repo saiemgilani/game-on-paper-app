@@ -157,6 +157,12 @@ describe('the pages', () => {
         expect(requests).toHaveLength(0);
     }, 60_000);
 
+    test('the finder carries an admin\'s overrides along, and nobody else\'s', async () => {
+        const finder = async (locals: object) => { const { html } = await page('team/cfb', 'admin_view=preview', locals); return html.slice(html.indexOf('data-flag="team-season-finder"'), html.indexOf('id="season-finder-method"')); };
+        expect(await finder({ adminAuthed: true })).toContain('admin_view=preview');
+        expect(await finder({})).not.toContain('admin_view');
+    }, 60_000);
+
     test('a search shows its rows, its words and its form', async () => {
         const { html } = await page('player/cfb', CFB_PASS);
         const rows = rowsOf(html);

@@ -23,8 +23,9 @@ const nfl = league === 'nfl';
 const path = leaguePath(league, player ? '/search/seasons' : '/search/team-seasons');
 // a preview viewer's search stays on the uncached /preview surface (a clean URL can be the public page's cached copy)
 const action = keepPreviewSurface(path, Astro.originPathname ?? Astro.url.pathname);
-const link = (query: string) => carryAdminParams(action + query, Astro.url.search);
-const carried = Astro.locals.adminAuthed === true ? adminParams(Astro.url.search) : [];
+const adminSearch = Astro.locals.adminAuthed === true ? Astro.url.search : '';
+const link = (query: string) => carryAdminParams(action + query, adminSearch);
+const carried = adminParams(adminSearch);
 
 const title = player ? 'Season Finder' : 'Team Season Finder';
 const noun = player ? 'player season' : 'team season';

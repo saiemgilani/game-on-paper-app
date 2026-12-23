@@ -454,8 +454,9 @@ export async function requestSDVGraphQL<T>(document: string, variables: Record<s
         try {
             return await readSDVCache(at, ttl, endpoint, decodeBody);
         } catch (error) {
-            if (!(error instanceof InvalidPayload || error instanceof SyntaxError)) throw error;
-            dropPayload(at);
+            // an entry that cannot be used is dropped; a cache that cannot be read is a miss, and the API is asked
+            if (error instanceof InvalidPayload || error instanceof SyntaxError) dropPayload(at);
+            else console.warn(`SDV API ${endpoint}: the cache could not be read, asking the API: ${error}`);
             return null;
         }
     };
@@ -483,7 +484,7 @@ export async function requestSDVGraphQL<T>(document: string, variables: Record<s
             ? new SDVRequestError(504, endpoint, `timed out after ${timeoutMs}ms`) : error;
         // a 4xx is this caller's own fault (a refused document or key): the last answer would hide it
         const refused = failure instanceof SDVRequestError && failure.status < 500 && failure.status !== 429;
-        const last = refused ? null : await read(lastKey, SDV_GRAPHQL_LAST_TTL).catch(() => null);
+        const last = refused ? null : await read(lastKey, SDV_GRAPHQL_LAST_TTL);
         if (last === null) throw failure;
         console.error(`SDV API ${endpoint} failed (${failure instanceof SDVRequestError ? `HTTP ${failure.status}` : 'request failed'}); served its last good answer`);
         return { data: last, stale: true };
