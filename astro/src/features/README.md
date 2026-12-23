@@ -5,7 +5,7 @@ Start at the league page in `src/pages/` to find the route for a URL. It calls t
 | Feature | Inputs and transforms | Data and routing | Regression tests |
 | --- | --- | --- | --- |
 | Game Finder, all six leagues | [filters](gameFinder/filters.ts) | [queries](gameFinder/data.ts), [route](gameFinder/route.ts) | [gameFinder](../../test/gameFinder.test.ts) |
-| Season Finder and Team Season Finder, football | [filters](seasonFinder/filters.ts) | [queries](seasonFinder/data.ts), [route](seasonFinder/route.ts), [CSV](seasonFinder/csv.ts) | [seasonFinder](../../test/seasonFinder.test.ts) |
+| Season Finder and Team Season Finder, football | [filters](seasonFinder/filters.ts) | [queries](seasonFinder/data.ts), [route](seasonFinder/route.ts), [question box](seasonFinder/ask.ts), [CSV](seasonFinder/csv.ts) | [seasonFinder](../../test/seasonFinder.test.ts) |
 | NBA and WNBA standings | [types](playoffPicture/basketball/types.ts), [standings](playoffPicture/basketball/standings.ts) | [queries](playoffPicture/basketball/data.ts), [route](playoffPicture/basketball/route.ts) | [playoffPicture](../../test/playoffPicture.test.ts) |
 | NFL playoff picture | [types](playoffPicture/nfl/types.ts), [standings](playoffPicture/nfl/standings.ts) | [queries](playoffPicture/nfl/data.ts), [route](playoffPicture/nfl/route.ts) | [nflPlayoffPicture](../../test/nflPlayoffPicture.test.ts) |
 

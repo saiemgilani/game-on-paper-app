@@ -8,6 +8,10 @@ import { isFeatureEnabled } from "../../../utils/features";
 // the read and the cache policy run here, while the response headers are open. 'season-finder-v2' replaces the page at the same
 // URL (ACC-2026-0373); without it this is Season Search as it was
 const finder = isFeatureEnabled('season-finder-v2', Astro.locals) ? await prepareSeasonFinder(Astro, 'player', 'nfl') : null;
+// a question another finder answers
+if (finder && 'redirect' in finder) {
+    return Astro.redirect(finder.redirect, 302);
+}
 const r = finder ? null : await loadStatSearch(Astro, 'nfl');
 ---
 

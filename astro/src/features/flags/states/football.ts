@@ -504,6 +504,11 @@ export const football = {
     // with a CSV download for subscribers. A Plus page while 'gop-plus' is on (utils/plus.ts isTeamSeasonFinderPage). Off: the
     // route is the site's 404 and the Tools menu leaves it out.
     'team-season-finder': 'preview',
+    // Question box on both season finders (ACC-2026-0457): type "NFL quarterbacks with 4,000 yards and under 10 interceptions since
+    // 2015" and the finder that answers it opens with its form filled in. Fixed rules read the question, no AI model, and the words
+    // they did not use are shown. It sits on the finders' pages, so it needs 'season-finder-v2' or 'team-season-finder'. Off: the
+    // finders without the box.
+    'season-finder-ask': 'preview',
     // IF-6: on a final game, GameHeader shows "First <W>-<L> final (<span>)" when no earlier
     // completed game in the Data API schedule table ended with that score (CFB: FBS vs FBS
     // since 2001; NFL: since 1999). utils/finalScore.ts. Off: no read, the header is unchanged.

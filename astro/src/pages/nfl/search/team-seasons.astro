@@ -8,6 +8,10 @@ const r = await prepareSeasonFinder(Astro, 'team', 'nfl');
 if ('notFound' in r) {
     return Astro.rewrite('/404');
 }
+// a question another finder answers
+if ('redirect' in r) {
+    return Astro.redirect(r.redirect, 302);
+}
 ---
 
 <SeasonFinder data={r} />

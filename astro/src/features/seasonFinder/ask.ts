@@ -1,0 +1,488 @@
+/**
+ * The season finders' question box ('season-finder-ask', ACC-2026-0457): a typed question becomes the finder's own filter, by
+ * fixed rules (no model). "NFL quarterbacks with 4,000 yards and under 10 interceptions since 2015" is the NFL Season Finder at
+ * Pass Yds at least 4,000, INT at most 9, 2015 on, quarterbacks. The pattern is the Ask box of sportsdataverse-web
+ * (lib/platform/ask/parse.ts) on this page's stats:
+ *
+ * - The answer is a link the page already has. The filter is read back through parseSeasonFinder, so a question can never reach
+ *   anything a shared link could not.
+ * - Every rule marks the words it used. What no rule used comes back in `ignored` for the page to show, never dropped silently.
+ * - A word that would change the meaning is left unused, and so shown, rather than half read: "yards per attempt" is not Pass Yds,
+ *   "last 5 games" is not 5 games played, "against Alabama" is not Alabama.
+ */
+import {
+    FINDER_CONDITIONS, finderConferences, finderStats, parseSeasonFinder,
+    type FinderCondition, type FinderKind, type FinderLeague, type FinderOptions, type FinderPosition, type SeasonFinderFilter,
+} from './filters';
+
+export const ASK_PARAM = 'ask';
+/** The longest question read; the input stops there too. */
+export const ASK_MAX = 300;
+
+export interface AskSetup { options: FinderOptions; teams: readonly { id: number; name: string }[]; current: number }
+export interface SeasonAsk {
+    kind: FinderKind;
+    league: FinderLeague;
+    filter: SeasonFinderFilter;
+    /** false: there is nothing to search for, or what the question asks about is among the unused words */
+    understood: boolean;
+    /** the question's words no rule used, in its own spelling */
+    ignored: string[];
+}
+
+interface Tok { raw: string; w: string; start: number; end: number; num: number | null; pct: boolean; plus: boolean; comma: boolean; used: boolean }
+type Table<T> = readonly (readonly [readonly string[], T])[];
+type Role = 'pass' | 'rush' | 'rec';
+type Side = 'off' | 'def';
+
+// `49ers`, `3rd` and `2010s` are words; `4,000`, `4.5k`, `.2`, `-0.05`, `45%` and `30+` are numbers
+const TOKEN_RE = /\d+(?!k\b)[a-z]+|(?<![\w.%)])[-−](?=[.\d])(?:\d+(?:\.\d+)?|\.\d+)(?:%|\+)?|(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?k?%?\+?|\.\d+%?\+?|\p{L}[\p{L}\p{M}\p{N}&'’]*|>=|<=|[≥≤<>/%+,;=–-]/giu;
+const NUMBER_RE = /^([-−]?)([\d,]*\.?\d+)(k?)(%?)(\+?)$/i;
+/** One spelling per word, so the tables below hold each phrase once. */
+const SAME: Record<string, string> = {
+    yard: 'yards', yds: 'yards', yd: 'yards', yardage: 'yards', td: 'touchdowns', tds: 'touchdowns', touchdown: 'touchdowns',
+    pass: 'passing', rush: 'rushing', rec: 'receiving', int: 'interceptions', ints: 'interceptions', interception: 'interceptions', picks: 'interceptions',
+    catches: 'receptions', grabs: 'receptions', rushes: 'carries', pts: 'points', '3rd': 'third', pct: 'percent', percentage: 'percent', point: 'points',
+    adj: 'adjusted', teams: 'team', offenses: 'offense', offensive: 'offense', off: 'offense', offence: 'offense', defenses: 'defense', defensive: 'defense', def: 'defense', defence: 'defense',
+    allowed: 'allowed', allowing: 'allowed', allow: 'allowed', allows: 'allowed', giveaway: 'giveaways', takeaway: 'takeaways', turnover: 'turnovers', '/': 'per', zero: '0',
+    years: 'seasons', year: 'season', least: 'least', '≥': '>=', '≤': '<=', '–': '-',
+};
+const plain = (raw: string) => {
+    const w = raw.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/['’]s?$/, '').replace(/['’]/g, '');
+    return Object.hasOwn(SAME, w) ? SAME[w] : w;
+};
+function tokenize(q: string): Tok[] {
+    return [...q.matchAll(TOKEN_RE)].map((m) => {
+        const raw = m[0], n = NUMBER_RE.exec(raw), w = plain(raw);
+        const num = n ? Number(`${n[1] ? '-' : ''}${n[2].replace(/,/g, '')}`) * (n[3] ? 1000 : 1) : w === '0' ? 0 : null;
+        return { raw, w, start: m.index, end: m.index + raw.length, num, pct: n?.[4] === '%', plus: n?.[5] === '+', comma: raw.includes(','), used: false };
+    });
+}
+const phrase = (s: string) => tokenize(s).map((t) => t.w);
+const table = <T>(o: readonly (readonly [string, T])[]): Table<T> => o.flatMap(([text, v]) => text.split('|').map((s) => [phrase(s), v] as const));
+
+/** Words that carry no filter: used silently, never shown as unused. */
+const FILLER = new Set(phrase(
+    'a an the and or but with who whose that which what is are was were be been had has have having in on of for by to from at as it its did does do '
+    + 'only all any every each show me find list give get tell us please many much how when where there players player guys season seasons single stats stat football '
+    + 'ever history time during between per than their his one ones got get posted threw thrown ran had put up recorded finished lead led leading league college '
+    + 'throw catch anyone anybody name score gave up ran rushed caught passed least most total totals average averaged averaging gained gain made scored minimum maximum plus while also then . , ; + / % = - rate percent',
+));
+/** What may sit between a number and its stat, and between a stat and its number. */
+const BETWEEN = new Set(['of', 'is', 'are', 'was', 'were', 'a', 'an', '-', '=', 'with', 'at', 'total']);
+const BETWEEN_AFTER = new Set([...BETWEEN, 'on', 'average', 'averaging', 'allowed', 'offense', 'defense']);
+
+const PLAYER_ALIASES = table<string>([
+    ['passing yards|yards passing|yards through the air', 'pass_yards'],
+    ['passing touchdowns|touchdowns passing|touchdown passes', 'pass_td'],
+    ['interceptions|interceptions thrown', 'pass_int'],
+    ['completions|passing completions', 'pass_cmp'],
+    ['passing attempts|passes|attempts passing', 'pass_att'],
+    ['passing epa|epa passing', 'pass_epa'],
+    ['rushing yards|yards rushing|yards on the ground', 'rush_yards'],
+    ['rushing touchdowns|touchdowns rushing', 'rush_td'],
+    ['carries|rushing attempts', 'rush_att'],
+    ['rushing epa|epa rushing', 'rush_epa'],
+    ['receptions', 'rec'],
+    ['targets', 'targets'],
+    ['receiving yards|yards receiving', 'rec_yards'],
+    ['receiving touchdowns|touchdowns receiving|touchdown catches', 'rec_td'],
+    ['receiving epa|epa receiving', 'rec_epa'],
+    ['scrimmage yards|yards from scrimmage', 'scrimmage_yards'],
+    ['scrimmage touchdowns|touchdowns from scrimmage', 'scrimmage_td'],
+    ['games|games played', 'games'],
+]);
+/** A stat named by half ("30 touchdowns"): which one depends on the player asked about. */
+const HALVES = table<string>([['yards', 'yards'], ['touchdowns', 'td'], ['attempts', 'att'], ['epa', 'epa']]);
+const HALF_OF: Record<Role, Record<string, string>> = {
+    pass: { yards: 'pass_yards', td: 'pass_td', att: 'pass_att', epa: 'pass_epa' },
+    rush: { yards: 'rush_yards', td: 'rush_td', att: 'rush_att', epa: 'rush_epa' },
+    rec: { yards: 'rec_yards', td: 'rec_td', epa: 'rec_epa' },
+};
+const roleOf = (key: string): Role | null => (/^pass_/.test(key) ? 'pass' : /^rush_/.test(key) ? 'rush' : /^(rec|targets)/.test(key) ? 'rec' : null);
+
+/** Team stats with a side of the ball: `side_key` is the finder's, the side comes from the words around it. */
+const SIDED = table<string>([
+    ['epa per play|epa', 'epa_play'],
+    ['success rate|success percent|success', 'success'],
+    ['explosive rate|explosive play rate|explosive percent|explosive plays|explosiveness|explosive', 'explosive'],
+    ['passing epa per play|passing epa|epa per passing|epa per passing play|epa per dropback', 'pass_epa'],
+    ['rushing epa per play|rushing epa|epa per rushing|epa per carry', 'rush_epa'],
+    ['passing success rate|passing success', 'pass_success'],
+    ['rushing success rate|rushing success', 'rush_success'],
+    ['yards per play|yards a play', 'yards_play'],
+    ['yards per game|yards a game|total yards per game', 'yards_game'],
+    ['epa per game', 'epa_game'],
+    ['epa per drive', 'epa_drive'],
+    ['points per drive|points a drive', 'points_drive'],
+    ['points per opportunity|points per scoring opportunity', 'points_opp'],
+    ['available yards|available yards percent|available yards rate', 'avail_yards'],
+    ['third down|third downs|third down rate|third down success|third down success rate|third down percent', 'third_down'],
+    ['red zone|red zone rate|red zone success|red zone success rate|red zone percent', 'red_zone'],
+    ['line yards|line yards per rushing|line yards per carry', 'line_yards'],
+    ['stuff rate|stuffed rate|stuffed|stuff percent', 'stuffed'],
+    ['havoc|havoc rate|havoc percent', 'havoc'],
+    ['field position|starting field position|start position|starting position', 'start_position'],
+    ['turnovers|turnovers per game|turnovers a game', 'turnovers'],
+]);
+/** Said without a side, these are what a defense does. */
+const DEFENSE_STATS = new Set(['stuffed', 'havoc']);
+const TEAM_ALIASES = table<string>([
+    ['giveaways|giveaways per game|giveaways a game', 'off_turnovers'],
+    ['takeaways|takeaways per game|takeaways a game|turnovers forced|turnovers forced per game', 'def_turnovers'],
+    ['net adjusted epa|net adjusted epa per play|adjusted epa|adjusted epa per play', 'net_adj_epa'],
+    ['epa margin|epa per play margin|net epa|net epa per play', 'epa_margin'],
+    ['success rate margin|success margin|net success rate', 'success_margin'],
+    ['deserved wins', 'deserved_wins'],
+    ['turnover luck', 'turnover_luck'],
+    ['games|games played', 'games'],
+]);
+
+const POSITION_WORDS = table<{ pos: FinderPosition; role: Role }>([
+    ['qb|qbs|quarterback|quarterbacks', { pos: 'QB', role: 'pass' }],
+    ['rb|rbs|running back|running backs|halfback|halfbacks|tailback|tailbacks', { pos: 'RB', role: 'rush' }],
+    ['wr|wrs|wide receiver|wide receivers|wideout|wideouts', { pos: 'WR', role: 'rec' }],
+    ['te|tes|tight end|tight ends', { pos: 'TE', role: 'rec' }],
+]);
+const ROLE_WORDS = table<Role>([['passer|passers', 'pass'], ['rusher|rushers|ball carrier|ball carriers', 'rush'], ['receiver|receivers|passing catcher|passing catchers', 'rec']]);
+/** "ran for 1,000 yards": the verb says which yards, whoever the player is. */
+const ROLE_VERBS = table<Role>([['threw|threw for|throw|throw for|throwing for|passed for', 'pass'], ['ran|ran for|run for|rushed for|rushed|running for', 'rush'], ['caught|catch|catching', 'rec']]);
+const ROLE_ADJECTIVES = table<Role>([['passing', 'pass'], ['rushing', 'rush'], ['receiving', 'rec']]);
+
+const LEAGUE_WORDS = table<FinderLeague>([['nfl', 'nfl'], ['cfb|ncaaf|ncaa|fbs|college|college football', 'cfb']]);
+const TEAM_ALSO: Record<FinderLeague, Table<string>> = {
+    cfb: table([
+        ['bama', 'Alabama'], ['uga', 'georgia'], ['pitt', 'Pittsburgh'], ['uconn', 'Connecticut'], ['umass', 'Massachusetts'], ['utsa', 'UT San Antonio'], ['fiu', 'Florida Intl'],
+        ['fau', 'Florida Atlantic'], ['usf', 'South Florida'], ['north carolina state', 'NC State'], ['app state', 'Appalachian State'], ['miami ohio', 'Miami (OH)'], ['ucf knights', 'UCF'],
+        ['penn st', 'Penn State'], ['ohio st', 'Ohio State'], ['florida st', 'Florida State'], ['michigan st', 'Michigan State'], ['texas am', 'Texas A&M'], ['mississippi', 'Ole Miss'],
+    ]),
+    nfl: table([['niners', 'San Francisco 49ers'], ['bucs', 'Tampa Bay Buccaneers'], ['pats', 'New England Patriots'], ['jags', 'Jacksonville Jaguars']]),
+};
+const CONFERENCE_ALSO: Record<string, string> = {
+    b1g: 'big-ten', 'big 10': 'big-ten', 'big xii': 'big-12', 'pac 10': 'pac-12', pac12: 'pac-12', aac: 'american-athletic', american: 'american-athletic', mac: 'mid-american', mwc: 'mountain-west',
+    cusa: 'conference-usa', independents: 'fbs-independents', independent: 'fbs-independents', wac: 'western-athletic',
+};
+/** Before a team, conference or position, these ask for everyone else or for the opponent, which the finder cannot do. */
+const TURNS_AROUND = new Set(['except', 'excluding', 'not', 'non', 'without', 'outside', 'besides', 'against', 'vs', 'versus', 'facing', 'beat', 'beating', 'no']);
+
+type Op = 'min' | 'max' | 'over' | 'under' | 'better' | 'worse' | 'exact';
+/** `lead`: the number is usually its next stat's ("at least 200 carries"), not the last one's ("EPA over 0.2"). */
+const COMPARE = table<{ op: Op; lead: boolean }>([
+    ['at least|no less than|no fewer than|not less than|minimum|minimum of|min|min of', { op: 'min', lead: true }],
+    ['at most|no more than|not more than|maximum|maximum of|max|up to', { op: 'max', lead: true }],
+    ['>=', { op: 'min', lead: false }], ['<=', { op: 'max', lead: false }],
+    ['over|more than|greater than|higher than|above|>|exceeding|topping', { op: 'over', lead: false }],
+    ['under|but not|less than|fewer than|lower than|below|<', { op: 'under', lead: false }],
+    ['better than', { op: 'better', lead: false }], ['worse than', { op: 'worse', lead: false }],
+    ['exactly', { op: 'exact', lead: true }],
+]);
+const AFTER_NUMBER = table<Op>([['or more|or higher|or greater|or above|and up|plus', 'min'], ['or less|or fewer|or lower|or below|or under', 'max'], ['or better', 'better'], ['or worse', 'worse']]);
+
+type End = 'best' | 'worst' | 'high' | 'low';
+const SUPERLATIVES = table<End>([
+    ['top|best|leading|leaders|leader|elite|led|lead', 'best'], ['worst|bottom', 'worst'],
+    ['most|highest|biggest|largest|greatest', 'high'], ['fewest|lowest|least|smallest', 'low'],
+    ['sorted by|ranked by|ordered by|sort by|rank by|order by', 'best'],
+]);
+
+/** The phrase of `t` at `i` over words no rule has used; the longest wins. */
+function at<T>(toks: Tok[], i: number, t: Table<T>): { end: number; value: T } | null {
+    let best: { end: number; value: T } | null = null;
+    for (const [words, value] of t) {
+        const end = i + words.length;
+        if (words.length === 0 || end > toks.length || (best && end <= best.end)) continue;
+        if (words.every((w, k) => !toks[i + k].used && toks[i + k].w === w)) best = { end, value };
+    }
+    return best;
+}
+const has = (toks: Tok[], ...words: string[]) => toks.some((t) => words.includes(t.w));
+
+/** Players or teams: what the words name, else whose stats they name, else the page's. */
+function kindOf(toks: Tok[], page: FinderKind): FinderKind {
+    const names = (t: Table<unknown>) => toks.some((_, i) => at(toks, i, t));
+    const team = has(toks, 'team', 'offense', 'defense', 'program', 'programs', 'school', 'schools', 'luckiest', 'unluckiest');
+    const player = has(toks, 'player', 'players') || names(POSITION_WORDS) || names(ROLE_WORDS);
+    if (team !== player) return team ? 'team' : 'player';
+    const words = (...ts: Table<string>[]) => { let n = 0; for (let i = 0; i < toks.length;) { const end = Math.max(i, ...ts.map((t) => at(toks, i, t)?.end ?? i)); n += end - i; i = Math.max(end, i + 1); } return n; };
+    const p = words(PLAYER_ALIASES, HALVES), t = words(TEAM_ALIASES, SIDED);
+    return p === t ? page : p > t ? 'player' : 'team';
+}
+
+type Setup = (kind: FinderKind, league: FinderLeague) => AskSetup;
+/** Each league's names are fixed for a deploy, so they are split into words once. */
+const kept = <T>(make: (league: FinderLeague, teams: AskSetup['teams']) => Table<T>) => {
+    const made: Partial<Record<FinderLeague, Table<T>>> = {};
+    return (league: FinderLeague, teams: AskSetup['teams'] = []) => (made[league] ??= make(league, teams));
+};
+const teamTable = kept((league, teams): Table<number> => {
+    const id = (name: string) => teams.find((t) => t.name.toLowerCase() === name.toLowerCase())?.id;
+    return [
+        ...teams.map((t) => [phrase(t.name), t.id] as const),
+        // an NFL nickname names its team; a city does not (two teams share New York and Los Angeles, and colleges the rest)
+        ...(league === 'nfl' ? teams.map((t) => [phrase(t.name).slice(-1), t.id] as const) : []),
+        ...TEAM_ALSO[league].flatMap(([words, name]) => { const found = id(name); return found === undefined ? [] : [[words, found] as const]; }),
+    ];
+});
+const conferenceTable = kept((league): Table<string> => {
+    const list = finderConferences(league);
+    return [...list.map((c) => [phrase(c.name).filter((w) => w !== '-'), c.slug] as const), ...list.map((c) => [phrase(c.name), c.slug] as const),
+        ...(league === 'cfb' ? Object.entries(CONFERENCE_ALSO).map(([k, slug]) => [phrase(k), slug] as const) : [])];
+});
+
+interface Mention { key: string; from: number; to: number; bound: boolean }
+
+/** `question` as asked on the `page`'s finder; `setup` gives each finder's seasons and teams (route.ts finderSetup). */
+export function askSeasonFinder(question: string, page: { kind: FinderKind; league: FinderLeague }, setup: Setup): SeasonAsk {
+    const text = question.slice(0, ASK_MAX);
+    const toks = tokenize(text);
+    const use = (from: number, to: number) => { for (let i = from; i < to; i++) toks[i].used = true; };
+    const each = <T>(t: Table<T>, f: (value: T, from: number, to: number) => void) => { for (let i = 0; i < toks.length; i++) { const hit = at(toks, i, t); if (hit) { f(hit.value, i, hit.end); i = hit.end - 1; } } };
+    const before = (i: number) => { let j = i - 1; while (j >= 0 && ['the', 'a', 'an', '-', 'in', 'from', 'of', 'for', 'any'].includes(toks[j].w)) j--; return toks[j]?.w ?? ''; };
+
+    // the league: named, or named by a team or conference only the other one has
+    const kind = kindOf(toks, page.kind);
+    let league: FinderLeague | null = null;
+    each(LEAGUE_WORDS, (value, from, to) => { if (league === null || league === value) { league = value; use(from, to); } });
+    if (league === null) {
+        const other: FinderLeague = page.league === 'nfl' ? 'cfb' : 'nfl';
+        const names = (lg: FinderLeague) => { const t = teamTable(lg, setup(kind, lg).teams), c = conferenceTable(lg); return toks.some((_, i) => at(toks, i, t) || at(toks, i, c)); };
+        league = !names(page.league) && names(other) ? other : page.league;
+    }
+    const { options, teams, current } = setup(kind, league);
+    const stats = finderStats(kind, league);
+    const seasons = options.seasons;
+    const q = new URLSearchParams();
+
+    // team, conference, position, and whose stats "yards" are
+    each(teamTable(league, teams), (id, from, to) => { if (!q.has('team') && !TURNS_AROUND.has(before(from))) { q.set('team', String(id)); use(from, to); } });
+    each(conferenceTable(league), (slug, from, to) => { if (!q.has('conference') && !TURNS_AROUND.has(before(from))) { q.set('conference', slug); use(from, to); } });
+    let role: Role | null = null, roleNoun = false, ofRole = false;
+    if (kind === 'player') {
+        each(POSITION_WORDS, (p, from, to) => { if (!q.has('pos') && !TURNS_AROUND.has(before(from))) { q.set('pos', p.pos); role ??= p.role; use(from, to); } });
+        each(ROLE_WORDS, (r, from, to) => { if (role === null || role === r) { role = r; roleNoun = true; use(from, to); } });
+    }
+
+    // the seasons. A bare number in range is a season unless it is being compared ("over 2010 yards")
+    let from = 0, to = 0;
+    const isYear = (i: number) => {
+        const t = toks[i];
+        return !!t && !t.used && t.num !== null && /^(19|20)\d\d$/.test(t.raw) && !(toks[i - 1]?.w !== 'from' && COMPARE.some(([w]) => w.length <= i && w.every((x, k) => toks[i - w.length + k].w === x)));
+    };
+    const clampFrom = (y: number) => Math.max(y, seasons[0]), clampTo = (y: number) => Math.min(y, seasons[seasons.length - 1]);
+    const span = (a: number, b: number, i: number, end: number) => {
+        if (from || a > b || b < seasons[0] || a > seasons[seasons.length - 1]) return false;
+        from = clampFrom(a); to = clampTo(b); use(i, end);
+        return true;
+    };
+    for (let i = 0; i < toks.length; i++) {
+        const decade = !toks[i].used && /^((?:19|20)\d0)s$/.exec(toks[i].w);
+        if (decade) { span(Number(decade[1]), Number(decade[1]) + 9, i, i + 1); continue; }
+        if (['last', 'past', 'previous'].includes(toks[i].w) && !toks[i].used) {
+            const n = toks[i + 1]?.num;
+            if (n && Number.isInteger(n) && n > 0 && toks[i + 2]?.w === 'seasons') span(current - n + 1, current, i, i + 3);
+            else if (toks[i + 1]?.w === 'decade') span(current - 9, current, i, i + 2);
+            else if (toks[i + 1]?.w === 'season') span(current - 1, current - 1, i, i + 2);
+            continue;
+        }
+        if (['this', 'current'].includes(toks[i].w) && toks[i + 1]?.w === 'season') { span(current, current, i, i + 2); continue; }
+        if (!isYear(i)) continue;
+        const y = toks[i].num!, w = toks[i - 1]?.used ? '' : toks[i - 1]?.w ?? '';
+        if (['to', 'through', 'thru', 'and', '-', 'until'].includes(toks[i + 1]?.w) && isYear(i + 2) && (toks[i + 1].w !== 'and' || w === 'between')) {
+            span(y, toks[i + 2].num!, w === 'between' || w === 'from' ? i - 1 : i, i + 3);
+            i += 2;
+        } else if (w === 'since') span(y, current, i - 1, i + 1);
+        else if (w === 'after') span(y + 1, current, i - 1, i + 1);
+        else if (w === 'before') span(seasons[0], y - 1, i - 1, i + 1);
+        else if (w === 'until' || w === 'through' || w === 'thru') span(seasons[0], y, i - 1, i + 1);
+        else if (['on', 'onward', 'onwards', 'forward'].includes(toks[i + 1]?.w)) span(y, current, i, i + 2);
+        else if (toks[i + 1]?.w === 'or' && ['later', 'after', 'newer'].includes(toks[i + 2]?.w)) span(y, current, i, i + 3);
+        else span(y, y, i, i + 1);
+    }
+
+    // the stats named
+    const mentions: Mention[] = [];
+    const sideAt = (i: number, end: number, base: string): Side => {
+        const side = (w: string): Side | null => (w === 'offense' ? 'off' : w === 'defense' || w === 'allowed' ? 'def' : null);
+        const stop = (t: Tok | undefined) => !t || ['and', ',', ';', 'but', 'while'].includes(t.w);
+        // "yards per play allowed" and "success rate on defense" say it after the stat, "defense with a ..." before it
+        for (let k = end; k < toks.length && !stop(toks[k]) && k < end + 6; k++) { if (toks[k].w === 'allowed' || (side(toks[k].w) && ['on', 'by', 'for'].includes(toks[k - 1].w)) || (k === end && side(toks[k].w))) return side(toks[k].w)!; }
+        for (let k = i - 1; k >= 0; k--) { const s = side(toks[k].w); if (s) return s; if (toks[k].w === ';' || toks[k].w === 'but') break; }
+        return DEFENSE_STATS.has(base) ? 'def' : 'off';
+    };
+    // "pass defense": its EPA and success rate are the ones on passes
+    let through: 'pass' | 'rush' | null = null;
+    if (kind === 'team') for (let i = 0; i < toks.length - 1; i++) {
+        if (through || toks[i].used || !['passing', 'rushing', 'run'].includes(toks[i].w) || !['offense', 'defense'].includes(toks[i + 1].w)) continue;
+        through = toks[i].w === 'passing' ? 'pass' : 'rush';
+        use(i, i + 1);
+    }
+    const onlyThrough = (base: string) => (through && base === 'epa_play' ? `${through}_epa` : through && base === 'success' ? `${through}_success` : base);
+    const halves: (Mention & { half: string })[] = [];
+    for (let i = 0; i < toks.length; i++) {
+        const exact = at(toks, i, kind === 'player' ? PLAYER_ALIASES : TEAM_ALIASES);
+        const part = at(toks, i, kind === 'player' ? HALVES : SIDED);
+        const hit = part && (!exact || part.end > exact.end) ? part : exact;
+        if (!hit) continue;
+        const next = toks[hit.end], end = hit.end;
+        // "yards per attempt", "yards after contact", "touchdown rate", "last 5 games": another stat, so its words stay unused
+        const other = (next && !next.used && ((next.w === 'per' && kind === 'player') || (kind === 'player' && next.w === 'a' && ['carry', 'catch', 'attempt', 'target', 'game', 'reception', 'play'].includes(toks[end + 1]?.w)) || (next.w === 'per' && toks[end + 1]?.w !== 'game')
+            || (next.w === 'after' && toks[end + 1]?.num === null) || (kind === 'player' && ['rate', 'percent', 'percentage', '%', 'share', 'rank'].includes(next.w)) || next.w === 'rank'))
+            // a team's "rushing yards per game" is not its yards per game
+            || (kind === 'team' && ['passing', 'rushing', 'receiving', 'run'].includes(toks[i - 1]?.w) && !toks[i - 1].used)
+            || (hit.value === 'games' && ['last', 'past', 'first', 'final'].includes(toks[i - 2]?.w ?? ''));
+        if (!other) {
+            if (hit === part && kind === 'player') halves.push({ key: '', half: hit.value, from: i, to: end, bound: false });
+            else {
+                const key = hit === part ? `${sideAt(i, end, hit.value)}_${onlyThrough(hit.value)}` : hit.value;
+                if (Object.hasOwn(stats, key)) mentions.push({ key, from: i, to: end, bound: false });
+            }
+        }
+        i = end - 1;
+    }
+    // "caught 100 passes" is receptions, and so is "80 rec"
+    if (kind === 'player') {
+        let verb: Role | null = null;
+        for (let i = 0; i < toks.length; i++) {
+            verb = at(toks, i, ROLE_VERBS)?.value ?? verb;
+            const mention = mentions.find((m) => m.from === i);
+            if (verb === 'rec' && (toks[i].w === 'balls' || toks[i].w === 'passes')) { if (mention) mention.key = 'rec'; else mentions.push({ key: 'rec', from: i, to: i + 1, bound: false }); }
+            else if (/^rec$/i.test(toks[i].raw) && !toks[i].used && !mention && toks[i - 1]?.num != null && !at(toks, i + 1, HALVES)) mentions.push({ key: 'rec', from: i, to: i + 1, bound: false });
+        }
+    }
+    // "4,000 passing and 500 rushing yards": the first number is yards too
+    if (kind === 'player') each(ROLE_ADJECTIVES, (r, i, end) => {
+        const inside = [...mentions, ...halves].some((m) => i >= m.from && i < m.to);
+        if (!inside && toks[i - 1]?.num !== null && toks[i - 1] && ['and', ',', '-', undefined].includes(toks[end]?.w)) mentions.push({ key: HALF_OF[r].yards, from: i, to: end, bound: false });
+        else if (!inside && (role === null || role === r)) { role = r; ofRole = true; use(i, end); }
+    });
+    // a half-named stat is the last named one's kind, else the player's, else the next named one's
+    const named = mentions.flatMap((m) => { const r = roleOf(m.key); return r ? [{ at: m.from, role: r }] : []; });
+    if (kind === 'player') each(ROLE_VERBS, (r, i) => named.push({ at: i, role: r }));
+    named.sort((a, b) => a.at - b.at);
+    for (const h of halves) {
+        const r = named.filter((m) => m.at < h.from).at(-1)?.role ?? role ?? named.find((m) => m.at > h.from)?.role;
+        const key = r && HALF_OF[r][h.half];
+        if (key && Object.hasOwn(stats, key)) mentions.push({ ...h, key });
+    }
+    mentions.sort((a, b) => a.from - b.from);
+
+    // "top 10 ..." is how the list is sorted, not a value
+    let superlative: { end: End; at: number; word: string } | null = null;
+    for (let i = 0; i < toks.length && !superlative; i++) {
+        const s = at(toks, i, SUPERLATIVES);
+        if (!s || (['least', 'most'].includes(toks[i].w) && toks[i - 1]?.w === 'at')) continue;
+        superlative = { end: s.value, at: i, word: toks[i].w };
+        use(i, s.end);
+        const n = toks[s.end];
+        if (n && ['top', 'bottom', 'best', 'worst'].includes(toks[i].w) && n.num !== null && Number.isInteger(n.num) && !n.pct && !n.plus && !n.used && n.num <= 100) n.used = true;
+    }
+
+    // the values
+    const conditions: FinderCondition[] = [];
+    const add = (m: Mention, op: Op, value: number, pct: boolean): boolean => {
+        const s = stats[m.key];
+        if (pct && !s.pct) return false;
+        // 0.45 is 45% on a rate
+        const v = s.pct && !pct && value !== 0 && Math.abs(value) <= 1 ? Number((value * 100).toPrecision(12)) : value;
+        const step = s.int && Number.isInteger(v) ? 1 : 0;
+        const set: ['min' | 'max', number][] = op === 'exact' ? [['min', v], ['max', v]]
+            : op === 'over' ? [['min', v + step]] : op === 'under' ? [['max', v - step]]
+            : op === 'better' || op === 'worse' ? [[(op === 'better') === !s.low ? 'min' : 'max', v]] : [[op, v]];
+        if (conditions.length + set.length > FINDER_CONDITIONS || set.some(([o]) => conditions.some((c) => c.stat === m.key && c.op === o))) return false;
+        for (const [o, x] of set) conditions.push({ stat: m.key, op: o, value: x });
+        m.bound = true;
+        use(m.from, m.to);
+        return true;
+    };
+    const statAfter = (i: number) => { while (toks[i] && BETWEEN.has(toks[i].w) && !toks[i].used) i++; return mentions.find((m) => m.from === i && !m.bound); };
+    const statBefore = (i: number) => { let j = i - 1; while (j >= 0 && BETWEEN_AFTER.has(toks[j].w) && !toks[j].used) j--; return mentions.find((m) => m.to === j + 1 && !m.bound); };
+    for (let i = 0; i < toks.length; i++) {
+        if (toks[i].used) continue;
+        // "no interceptions"
+        if (toks[i].w === 'no' || toks[i].w === 'without') {
+            const m = statAfter(i + 1);
+            if (m && stats[m.key].int && add(m, 'max', 0, false)) use(i, m.from);
+            continue;
+        }
+        // "between 5 and 10 interceptions", "5 to 10 interceptions"
+        const a = toks[i].w === 'between' ? i + 1 : i;
+        const lo = toks[a], hi = toks[a + 2];
+        if (lo && hi && lo.num !== null && hi.num !== null && !lo.used && !hi.used && lo.num < hi.num && (a > i ? ['and', '-', 'to'] : ['to', '-']).includes(toks[a + 1].w)) {
+            const m = statAfter(a + 3) ?? statBefore(i);
+            const pct = lo.pct || hi.pct;
+            if (m && !conditions.some((c) => c.stat === m.key) && conditions.length + 2 <= FINDER_CONDITIONS && add(m, 'min', lo.num, pct)) { add(m, 'max', hi.num, pct); use(i, a + 3); i = a + 2; }
+            continue;
+        }
+        const cmp = at(toks, i, COMPARE);
+        let n = cmp ? cmp.end : i;
+        while (cmp && toks[n] && ['a', 'an', 'of'].includes(toks[n].w)) n++;
+        const t = toks[n];
+        if (!t || t.num === null || t.used) continue;
+        let end = n + 1;
+        const percent = t.pct || toks[end]?.w === '%' || toks[end]?.w === 'percent';
+        if (percent && !t.pct) end++;
+        const post = cmp ? null : at(toks, end, AFTER_NUMBER);
+        if (post) end = post.end;
+        const lead = cmp ? cmp.value.lead : true;
+        const next = statAfter(end), last = statBefore(i);
+        // "yards at least 4500 interceptions at most 10": the next stat has a number of its own
+        const own = next && last && at(toks, next.to, COMPARE);
+        const m = lead && !own ? next ?? last : last ?? next;
+        if (!m) continue;
+        const tail = cmp || post ? null : at(toks, m.to, AFTER_NUMBER);
+        const s = stats[m.key];
+        // a number alone is a floor, except on a rate where low is good ("defenses at -0.1 EPA per play")
+        const op = cmp?.value.op ?? post?.value ?? tail?.value ?? (m.key === 'games' && ['only', 'just'].includes(toks[i - 1]?.w) ? 'max' : t.plus ? 'min' : t.num === 0 && s.int ? 'max' : s.low && !s.int ? 'max' : 'min');
+        if (add(m, op, t.num, percent)) {
+            use(i, end);
+            if (tail) use(m.to, tail.end);
+            // "12% of rushes"
+            if (percent && toks[end]?.w === 'of' && ['carries', 'plays', 'passes', 'drives', 'runs'].includes(toks[end + 1]?.w)) use(end, end + 2);
+            i = end - 1;
+        }
+    }
+    conditions.forEach((c, i) => { q.set(`stat${i + 1}`, c.stat); q.set(`op${i + 1}`, c.op); q.set(`val${i + 1}`, String(c.value)); });
+
+    // the order: the superlative's stat, else the first stat named without a value
+    const lucky = kind === 'team' ? toks.find((t) => t.w === 'luckiest' || t.w === 'unluckiest') : undefined;
+    const order = (key: string, end: End) => { q.set('sort', key); q.set('dir', (end === 'high' || (end === 'best') === !stats[key].low) && end !== 'low' ? 'desc' : 'asc'); };
+    if (lucky) { lucky.used = true; order('turnover_luck', lucky.w === 'luckiest' ? 'high' : 'low'); }
+    else {
+        const best = superlative as { end: End; at: number; word: string } | null;
+        const free = mentions.filter((m) => !m.bound);
+        // "highest paid quarterbacks" is about a word the finder does not know, not about the best of them
+        const next = best && toks.find((t, i) => i > best.at && !t.used);
+        const unknown = !!next && !FILLER.has(next.w) && next === toks[best.at + 1] && !['offense', 'defense', 'team', 'program', 'programs', 'school', 'schools'].includes(next.w);
+        const m = best ? free.find((x) => x.from > best.at) ?? free[0] : free[0];
+        if (m) { order(m.key, best?.end ?? 'best'); use(m.from, m.to); }
+        else if (best && !unknown && !conditions.length && (best.end === 'best' || best.end === 'worst' || role)) {
+            const side = has(toks, 'offense') === has(toks, 'defense') ? null : has(toks, 'offense') ? 'off' : 'def';
+            const yards = (roleNoun && best.word === 'top') || best.end === 'high' || best.end === 'low' || ['leading', 'leader', 'leaders', 'led', 'lead'].includes(best.word);
+            const key = kind === 'team' ? (has(toks, 'offense') && has(toks, 'defense') ? null : side ? `${side}_${onlyThrough('epa_play')}` : 'net_adj_epa') : role ? HALF_OF[role as Role][yards ? 'yards' : 'epa'] : null;
+            if (key) order(key, best.end); else toks[best.at].used = false;
+        } else if (best && conditions.length === 1 && best.end !== 'best') order(conditions[0].stat, best.end);
+        else if (best && !conditions.length) toks[best.at].used = false;
+        // "Dolphins passing offense", "Stanford rushing"
+        else if (!best && !conditions.length && through) order(`${has(toks, 'defense') ? 'def' : 'off'}_${through}_epa`, 'best');
+        else if (!best && !conditions.length && ofRole && role) order(HALF_OF[role as Role].yards, 'best');
+    }
+
+    if (from) { q.set('from', String(from)); q.set('to', String(to)); }
+    if (kind === 'team') for (const t of toks) if (['team', 'offense', 'defense', 'allowed', 'program', 'programs', 'school', 'schools'].includes(t.w)) t.used = true;
+
+    const ignored: string[] = [];
+    let run: Tok[] = [];
+    const flush = () => {
+        while (run.length && FILLER.has(run[run.length - 1].w)) run.pop();
+        if (run.length) ignored.push(text.slice(run[0].start, run[run.length - 1].end));
+        run = [];
+    };
+    for (const t of toks) {
+        if (t.used || [',', ';'].includes(t.w)) flush();
+        else if (run.length || !FILLER.has(t.w)) run.push(t);
+    }
+    flush();
+    // "quarterbacks with a PFF grade over 90": a list of every quarterback would not be an answer
+    const answered = conditions.length > 0 || q.has('sort') || (q.size > 0 && ignored.length === 0);
+    return { kind, league, filter: parseSeasonFinder(q, options), understood: answered, ignored };
+}

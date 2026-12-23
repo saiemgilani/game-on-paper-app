@@ -5,9 +5,10 @@
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import DarkModeLogos from '../../components/DarkModeLogos.astro';
 import PlayerLink from '../../components/player/PlayerLink.astro';
-import { FINDER_FLAG, type SeasonFinderPrep } from './route';
+import { ALL_PARAM, FINDER_PATH, type SeasonFinderPrep } from './route';
+import { ASK_MAX, ASK_PARAM } from './ask';
 import { FINDER_PAGE_ROWS, FINDER_READ_ROWS } from './data';
-import { conditionText, defaultSort, FINDER_CONDITIONS, finderColumns, finderConferences, finderStats, POSITIONS, seasonFinderSearch, sortedBy, type FinderCondition } from './filters';
+import { conditionText, defaultSort, FINDER_CONDITIONS, finderColumns, finderConferences, finderStats, isSearch, POSITIONS, seasonFinderSearch, sortedBy, type FinderCondition } from './filters';
 import { LEAGUES, leaguePath, teamLogoUrl } from '../../utils/league';
 import { cleanTextForTeam, groupCount, roundNumber } from '../../utils/misc';
 import { adminParams, carryAdminParams } from '../../utils/adminView';
@@ -16,11 +17,11 @@ import { assetUrl } from '../../utils/assetUrl';
 import '../../styles/bootstrap-icons-subset.css';
 
 interface Props { data: SeasonFinderPrep }
-const { options, teams, filter, search, result, problem } = Astro.props.data;
+const { options, teams, filter, search, result, problem, ask } = Astro.props.data;
 const { kind, league, seasons } = options;
 const player = kind === 'player';
 const nfl = league === 'nfl';
-const path = leaguePath(league, player ? '/search/seasons' : '/search/team-seasons');
+const path = leaguePath(league, FINDER_PATH[kind]);
 // a preview viewer's search stays on the uncached /preview surface (a clean URL can be the public page's cached copy)
 const action = keepPreviewSurface(path, Astro.originPathname ?? Astro.url.pathname);
 const adminSearch = Astro.locals.adminAuthed === true ? Astro.url.search : '';
@@ -50,7 +51,12 @@ const cell = (key: string, v: number | null) => {
     return s.int ? groupCount(roundNumber(v, 0, 0), true) : roundNumber(v, s.digits, s.digits);
 };
 const sortable = [{ key: 'season', label: 'Season', title: 'Season' }, { key: 'games', label: 'Games', title: 'Games played' }, ...columns.map((key) => ({ key, label: stats[key].label, title: stats[key].title }))]
-    .map((c) => ({ ...c, href: link(seasonFinderSearch(sortedBy(filter, c.key, options), options)) }));
+    .map((c) => {
+        const sorted = sortedBy(filter, c.key, options);
+        const s = seasonFinderSearch(sorted, options);
+        // a question can ask for every season ("most rushing yards"); without this its table's own links would open the bare form
+        return { ...c, href: link(isSearch(sorted, seasons) ? s : `${s}${s ? '&' : '?'}${ALL_PARAM}=1`) };
+    });
 const seasonHead = sortable[0];
 // what was asked for comes before position (or conference) and games, so a phone shows it without scrolling the table
 const lead = columns.filter((key) => asked.has(key) || key === filter.sort);
@@ -85,6 +91,11 @@ const examples = player
         { href: example([{ stat: 'off_epa_play', op: 'min', value: 0.15 }, { stat: 'def_epa_play', op: 'max', value: 0 }]), text: 'offenses at 0.15 EPA per play or better whose defense allowed 0 or less' },
         { href: example([{ stat: 'off_success', op: 'min', value: 50 }]), text: 'offenses with a 50% success rate' },
     ];
+const questions = {
+    'player/cfb': 'quarterbacks with 4,000 yards and under 10 interceptions since 2015', 'player/nfl': 'tight ends with 1,000 receiving yards since 2018',
+    'team/cfb': 'best defenses in the Big Ten since 2015', 'team/nfl': 'teams with a 48% success rate since 2020',
+};
+const question = questions[`${kind}/${league}`];
 const early = !nfl && player && filter.position !== null && filter.from < 2014;
 const wide = { player: 'max-width: 11rem', team: 'max-width: 14rem' }[kind];
 ---
@@ -93,6 +104,22 @@ const wide = { player: 'max-width: 11rem', team: 'max-width: 14rem' }[kind];
   {rows.length > 0 && (<DarkModeLogos teamIds={rows.map((r) => r.teamId).filter((t) => t !== null)} />)}
   <div class="container my-4" data-flag={player ? 'season-finder-v2' : 'team-season-finder'}>
     <h1 class="fs-3">{title}</h1>
+    {ask && (
+      <form id="season-finder-ask" method="get" action={action} class="mb-3" data-flag="season-finder-ask">
+        {carried.map(([k, v]) => (<input type="hidden" name={k} value={v} />))}
+        <label class="form-label small text-muted mb-0" for="season-finder-question">Ask a question</label>
+        <div class="d-flex gap-1">
+          <input id="season-finder-question" type="search" name={ASK_PARAM} value={ask.text} maxlength={ASK_MAX} required placeholder={question} class="form-control form-control-sm" autocomplete="off" enterkeyhint="search" />
+          <button type="submit" class="btn btn-sm btn-primary">Ask</button>
+        </div>
+        {ask.read && !ask.read.understood && (
+          <p class="small text-muted mt-1 mb-0" id="season-finder-ask-none" role="status">This page can't answer that. It finds seasons by the stats in the form below. Try <a href={link(`?${new URLSearchParams({ [ASK_PARAM]: question })}`)} rel="nofollow">{question}</a>. For one player, use the site search.</p>
+        )}
+        {ask.read?.understood && ask.read.ignored.length > 0 && (
+          <p class="small text-muted mt-1 mb-0" id="season-finder-ask-ignored" role="status">Not used in this search: {ask.read.ignored.map((w, i) => (<Fragment>{i > 0 && ', '}<span class="fw-bold">{w}</span></Fragment>))}.</p>
+        )}
+      </form>
+    )}
     {/* empty fields and selects left on their default (data-default) stay out of the URL, so a search is its shortest link */}
     <form id="season-finder-form" method="get" action={action} class="row g-2 align-items-end mb-3" onsubmit="const off = [...this.elements].filter((e) => e.name && (!e.value || e.value === e.dataset.default)); off.forEach((e) => (e.disabled = true)); setTimeout(() => off.forEach((e) => (e.disabled = false)))">
       {carried.map(([k, v]) => (<input type="hidden" name={k} value={v} />))}
@@ -174,7 +201,7 @@ const wide = { player: 'max-width: 11rem', team: 'max-width: 14rem' }[kind];
       </div>
       <div class="col-auto">
         <button type="submit" class="btn btn-sm btn-primary">Find seasons</button>
-        {search && (<a class="btn btn-sm btn-link" href={link('')} id="season-finder-clear">Clear</a>)}
+        {(search || ask?.text) && (<a class="btn btn-sm btn-link" href={link('')} id="season-finder-clear">Clear</a>)}
       </div>
     </form>
 
@@ -191,7 +218,7 @@ const wide = { player: 'max-width: 11rem', team: 'max-width: 14rem' }[kind];
           {rows.length === 0 ? `No ${noun} matches${query}.`
             : result.total !== null ? (<Fragment><span class="fw-bold numeral">{count(result.total)}</span> {plural(result.total)}{query}, {order}.{result.total > rows.length && ` Showing the first ${count(rows.length)}.`}</Fragment>)
             : (<Fragment>The {capped ? '' : 'first '}<span class="fw-bold numeral">{count(rows.length)}</span> {plural(rows.length)} found{query}, {order}.</Fragment>)}
-          {Astro.locals.plus && rows.length > 0 && (<Fragment> <a href={`/plus/export/${league}/${kind}-seasons.csv${search}`} id="season-finder-csv" download>{(result.total ?? 0) > FINDER_READ_ROWS ? `Download CSV (first ${count(FINDER_READ_ROWS)})` : result.checked !== null ? `Download CSV (checks the first ${count(FINDER_READ_ROWS)} seasons)` : 'Download CSV'}</a></Fragment>)}
+          {Astro.locals.plus && rows.length > 0 && isSearch(filter, seasons) && (<Fragment> <a href={`/plus/export/${league}/${kind}-seasons.csv${search}`} id="season-finder-csv" download>{(result.total ?? 0) > FINDER_READ_ROWS ? `Download CSV (first ${count(FINDER_READ_ROWS)})` : result.checked !== null ? `Download CSV (checks the first ${count(FINDER_READ_ROWS)} seasons)` : 'Download CSV'}</a></Fragment>)}
         </p>
         {capped && (<p class="small text-muted mb-1" id="season-finder-capped">Only the first {count(FINDER_READ_ROWS)} seasons in this order were checked. Set a stat or narrow the seasons to reach the rest.</p>)}
         {early && (<p class="small text-muted mb-1" id="season-finder-positions">College rosters list few positions before 2014, so most earlier players are missing from a search by position.</p>)}

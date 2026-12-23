@@ -8,15 +8,23 @@
 import { env } from 'cloudflare:workers';
 import type { AstroGlobal } from 'astro';
 import { isFeatureEnabled } from '../../utils/features';
-import { LEAGUES } from '../../utils/league';
+import { carryAdminParams } from '../../utils/adminView';
+import { LEAGUES, leaguePath } from '../../utils/league';
+import { keepPreviewSurface } from '../../utils/preview';
 import { setNoindex } from '../../utils/seo';
 import { clientIp, rateKey } from '../../utils/telemetry';
 import { playerCache, setCache, uncacheable } from '../../routes/basketball/cache';
 import { finderTeams, type FinderTeam } from '../gameFinder/route';
 import { runSeasonFinder, type FinderResult } from './data';
+import { ASK_MAX, ASK_PARAM, askSeasonFinder, type SeasonAsk } from './ask';
 import { isSearch, parseSeasonFinder, seasonFinderSearch, type FinderKind, type FinderLeague, type FinderOptions, type SeasonFinderFilter } from './filters';
 
 export const FINDER_FLAG = { player: 'season-finder-v2', team: 'team-season-finder' } as const;
+/** The question box above both forms (ask.ts). */
+export const ASK_FLAG = 'season-finder-ask';
+/** `all=1`: a search over every season, which the form alone never runs. A table's own links carry it when the question had no value or season. */
+export const ALL_PARAM = 'all';
+export const FINDER_PATH = { player: '/search/seasons', team: '/search/team-seasons' } as const;
 /** The first season the API's season tables hold. */
 const FIRST_SEASON: Record<FinderLeague, number> = { cfb: 2004, nfl: 2002 };
 
@@ -54,21 +62,37 @@ export interface SeasonFinderPrep extends FinderSetup {
     result: FinderResult | null;
     /** why a search has no answer: over the rate limit, or the API did not answer */
     problem: 'limited' | 'unavailable' | null;
+    /** null without the question box; `text` is '' until something is asked */
+    ask: { text: string; read: Pick<SeasonAsk, 'understood' | 'ignored'> | null } | null;
 }
 
-export async function prepareSeasonFinder(Astro: AstroGlobal, kind: FinderKind, league: FinderLeague): Promise<{ notFound: true } | SeasonFinderPrep> {
+export async function prepareSeasonFinder(Astro: AstroGlobal, kind: FinderKind, league: FinderLeague): Promise<{ notFound: true } | { redirect: string } | SeasonFinderPrep> {
     Astro.locals.league = league;
     if (!isFeatureEnabled(FINDER_FLAG[kind], Astro.locals)) {
         uncacheable(Astro);
         return { notFound: true };
     }
     const setup = finderSetup(kind, league);
-    const filter = parseSeasonFinder(Astro.url.searchParams, setup.options);
+    const params = Astro.url.searchParams;
+    const asking = isFeatureEnabled(ASK_FLAG, Astro.locals);
+    const text = asking ? (params.get(ASK_PARAM) ?? '').trim().slice(0, ASK_MAX) : '';
+    const read = text ? askSeasonFinder(text, { kind, league }, finderSetup) : null;
+    // "NFL teams with ..." asked on the college player page: the page that answers it, which reads the question again
+    if (read?.understood && (read.kind !== kind || read.league !== league)) {
+        const open = isFeatureEnabled(FINDER_FLAG[read.kind], Astro.locals) && (read.kind === 'team' || isFeatureEnabled('stat-search', Astro.locals)) && (read.league === 'cfb' || isFeatureEnabled(read.league, Astro.locals));
+        if (open) {
+            uncacheable(Astro);
+            const to = keepPreviewSurface(leaguePath(read.league, FINDER_PATH[read.kind]), Astro.originPathname ?? Astro.url.pathname);
+            return { redirect: carryAdminParams(`${to}?${new URLSearchParams({ [ASK_PARAM]: text })}`, Astro.locals.adminAuthed === true ? Astro.url.search : '') };
+        }
+        read.understood = false;
+    }
+    const filter = read?.understood ? read.filter : parseSeasonFinder(params, setup.options);
     const search = seasonFinderSearch(filter, setup.options);
     // the bare form is a page; the searches are endless near-duplicates of each other
-    if (search) setNoindex(Astro);
-    const page = { ...setup, filter, search, result: null, problem: null };
-    if (!isSearch(filter, setup.options.seasons)) {
+    if (search || text) setNoindex(Astro);
+    const page = { ...setup, filter, search, result: null, problem: null, ask: asking ? { text, read } : null };
+    if (!isSearch(filter, setup.options.seasons) && !read?.understood && !(asking && params.get(ALL_PARAM) === '1')) {
         setCache(Astro, playerCache(league));
         return page;
     }
