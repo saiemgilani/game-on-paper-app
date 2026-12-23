@@ -5,6 +5,9 @@
  * processor's (python/game_story.py, passed through as `gameStory`); nothing is recomputed here. This module only
  * assembles the tables' rows and picks what the panel shows and labels it. Pure, so the page and the tests share it.
  */
+import { pair, type EspnPlayerRow } from './officialBox';
+import { numberOrNull } from './numberDisplay';
+import { passingStatLine, receivingStatLine, rushingStatLine } from './players';
 
 export interface StorySummary {
     game_id: number; home_team_id: number; away_team_id: number; home_score: number; away_score: number
@@ -224,4 +227,62 @@ export function storyFromRows(rows: GameStoryRows): GameStory | null {
 /** Whole stories are unaffected by the partial play-by-play rollout. */
 export function visibleStory(view: StoryView | null, allowPartial: boolean): StoryView | null {
     return view?.partial && !allowPartial ? null : view;
+}
+
+/** Yards that put a passer's passing first, and that earn a player's other categories a place on the line. */
+export const BOX_LINE_YARDS = 50;
+
+interface BoxPart { kind: 'passing' | 'rushing' | 'receiving'; yards: number; tds: number; text: string }
+
+/**
+ * 'game-story-box-line': a top performer's line in ESPN's box score ("15/17, 212 yds, 1 TD, 0 INT; 10 car, 74 yds,
+ * 2 TD"), or null when the box has none to print. Passing leads from BOX_LINE_YARDS passing yards, else the category
+ * with the most yards does; another category follows only with a touchdown or BOX_LINE_YARDS. The player is matched on
+ * the ESPN id alone (every stored performer has one): by name, Dante Moore's line took a teammate's catches, Dakorien
+ * Moore's. A passing row without its yards or attempts prints nothing: the rest would read as the whole day.
+ */
+export function performerBoxLine(p: { team_id: number; player_id: number | null }, espn: EspnPlayerRow[] | null | undefined): string | null {
+    if (p.player_id == null) return null;
+    const row = (category: BoxPart['kind']) => (espn ?? []).find((r) =>
+        r?.category === category && String(r.team_id) === String(p.team_id) && String(r.athlete_id) === String(p.player_id));
+    const parts: BoxPart[] = [];
+    const pass = row('passing');
+    if (pass) {
+        const [comp, att] = pair(pass['completions/passingAttempts']);
+        const yards = numberOrNull(pass.passingYards);
+        if (yards === null || att === null) return null;
+        const tds = numberOrNull(pass.passingTouchdowns) ?? 0;
+        if (att > 0) parts.push({ kind: 'passing', yards, tds, text: passingStatLine({ comp, att, yards, tds, ints: pass.interceptions }) });
+    }
+    const rush = row('rushing');
+    const rushYards = numberOrNull(rush?.rushingYards);
+    if (rush && rushYards !== null && (numberOrNull(rush.rushingAttempts) ?? 0) > 0) {
+        const tds = numberOrNull(rush.rushingTouchdowns) ?? 0;
+        parts.push({ kind: 'rushing', yards: rushYards, tds, text: rushingStatLine({ carries: rush.rushingAttempts, yards: rushYards, tds }) });
+    }
+    const rec = row('receiving');
+    const recYards = numberOrNull(rec?.receivingYards);
+    if (rec && recYards !== null && (numberOrNull(rec.receptions) ?? 0) > 0) {
+        const tds = numberOrNull(rec.receivingTouchdowns) ?? 0;
+        // no targets: ESPN's college box has none, and the line reads the same in both leagues
+        parts.push({ kind: 'receiving', yards: recYards, tds, text: receivingStatLine({ receptions: rec.receptions, yards: recYards, tds }) });
+    }
+    if (!parts.length) return null;
+    const byYards = [...parts].sort((a, b) => b.yards - a.yards || b.tds - a.tds);
+    const lead = byYards.find((x) => x.kind === 'passing' && x.yards >= BOX_LINE_YARDS) ?? byYards[0];
+    return [lead, ...byYards.filter((x) => x !== lead && (x.tds > 0 || x.yards >= BOX_LINE_YARDS))].map((x) => x.text).join('; ');
+}
+
+/**
+ * Team id -> its top performer's performerBoxLine, for the teams that have one. Football's whole stories only: a
+ * partial story's EPA covers the plays recorded, so ESPN's full-game line would not describe it.
+ */
+export function storyBoxLines(view: StoryView, espn: EspnPlayerRow[] | null | undefined): Record<string, string> {
+    const lines: Record<string, string> = {};
+    if (view.partial || view.unitLabel !== 'EPA') return lines;
+    for (const p of view.performers) {
+        const line = performerBoxLine(p, espn);
+        if (line) lines[String(p.team_id)] ??= line;
+    }
+    return lines;
 }

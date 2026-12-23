@@ -2872,3 +2872,16 @@ The first reversed score pair and final play of NBA 401909281, with matching
 play probabilities and schedule fields, projected from the captured game in
 #940 at 413f09e27a1986102919f50a4779d68d3b50d7a6 (nba/game_401909281_api.json).
 This exercises the corrected order independently of the production column rollout.
+
+### game-story-box-lines.json
+
+Twenty real top performers from eleven football games, 2005 to 2025, each with their team's passing, rushing and receiving
+rows from ESPN's box score and the line expected of `performerBoxLine` ('game-story-box-line', ACC-2026-0304). `performer`
+is the row sportsdataverse-py's `cfb_game_story` / `nfl_game_story` gives (the code that writes sdv-db's
+`game_story_performers`) on the published `espn_cfb_pbp` / `espn_nfl_pbp` season files; `espn_players` holds the rows of
+the public `espn_cfb_player_box` / `espn_nfl_player_box` season files (sportsdataverse-data), read 2026-12-23, with
+`athlete_name` as `athlete`, ids as text, and only the counting stats kept. Values are unedited, so numbers are text as
+published. `line` was computed by a separate Python version of the rule, which agreed with the page's on all 47,991 top
+performers of 2002-2025. Named cases: Dante Moore (a teammate, Dakorien Moore, shares an initial and surname), T.Brady 2005
+(ESPN's passing row has no yards), Brady Anderson and Eli Heidenreich (no box for the game), Marquise Williams (the longest).
+**Used by:** `test/gameStoryBoxLine.render.test.ts`.

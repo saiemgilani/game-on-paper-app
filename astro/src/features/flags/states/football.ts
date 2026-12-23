@@ -37,6 +37,11 @@ export const football = {
     // note in the panel that the play-by-play is incomplete. Off (and outside preview): such a game has no panel, as
     // before. Inside 'game-story'.
     'game-story-partial': 'preview',
+    // ACC-2026-0304: under each top performer in the football game page's "How they won it" panel, the player's box
+    // score line ("15/17, 212 yds, 1 TD, 0 INT; 10 car, 74 yds, 2 TD"), from the ESPN box the page already loads
+    // (advBoxScore.espn_players; utils/gameStory storyBoxLines). No line for a player ESPN's box does not list or on a
+    // partial play-by-play, and none on basketball. Inside 'game-story'. Off: the name and EPA alone, as before.
+    'game-story-box-line': 'preview',
     // BB-G57, every league (ACC-2026-0355, owner 2026-12-07): /games/find (college football), /nfl/games/find and
     // /<nba|wnba|mbb|wbb>/games/find?unit=&pts=&...&from=&to=&type=&ha=&res=, the game finder: every player, team or head
     // coach's game with at least the given stats over a season range, home / away, result and season type, the "how many N+
