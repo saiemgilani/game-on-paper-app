@@ -62,7 +62,10 @@ describe('team profile chart slots', () => {
             // The team chart can switch to a net metric without percentile bands.
             const regression = 'src="/assets/js/d3-regression.min.js"';
             expect(html.split(regression)).toHaveLength(2);
-            expect(html.indexOf(regression)).toBeLessThan(html.indexOf('team-trends-slot'));
+            // A classic parser-blocking script must finish before hydration. An async tag can race.
+            const script = `<script ${regression}></script>`;
+            expect(html).toContain(script);
+            expect(html.indexOf(script)).toBeLessThan(html.indexOf('team-trends-slot'));
             const trends = slotAround(html, 'TeamTrendsChart');
             const radar = slotAround(html, 'TeamRadarChart');
             expect(trends?.[1]).toBe('team-chart-slot team-trends-slot');
