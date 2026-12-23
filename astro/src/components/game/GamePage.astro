@@ -58,6 +58,7 @@ import { footballWpLenses } from '../../utils/wpLenses';
 import { driveSummaryLines } from '../../utils/driveSummary';
 import DriveSummary from './drives/DriveSummary.astro';
 import GamePhoneLayout from './GamePhoneLayout.astro';
+import GamePhoneStyles from './GamePhoneStyles.astro';
 import GamePhoneTabs from './GamePhoneTabs.astro';
 import GamePhoneTeams from './GamePhoneTeams.astro';
 import { parseSpan } from '../../utils/span';
@@ -408,6 +409,9 @@ if (wpGeiExtras?.boardHref) wpGeiExtras.boardHref = carryAdminParams(wpGeiExtras
           plausible.init()
         </script>
         <DarkModeLogos teamIds={[game.teamInfo.home.id, game.teamInfo.away.id]} />
+        {/* The streamed response may paint the charts before Team Stats arrives. Send the
+            phone spacing here and mark the container up front to keep the EPA chart in place. */}
+        {phoneLayout && <GamePhoneStyles />}
     </head>
     <body class={goldAA ? 'gold-aa' : undefined} data-flag={goldAA ? 'championship-gold-contrast' : undefined}>
         <PlayMarkSprite />
@@ -434,7 +438,7 @@ if (wpGeiExtras?.boardHref) wpGeiExtras.boardHref = carryAdminParams(wpGeiExtras
                 </div>
             )}
         </div>
-        <div class="container-fluid">
+        <div class="container-fluid" data-gp-layout={phoneLayout || undefined}>
             <div class="row mb-3">
                 <!-- The nav anchor must NOT be wpChart/epChart: those ids belong to the canvases
      inside the Svelte charts, and a duplicate id makes getElementById hand
