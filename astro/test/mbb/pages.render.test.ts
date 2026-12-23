@@ -123,6 +123,7 @@ describe('the MBB dashboard pages', () => {
     test('/mbb/team/<Texas>: the 2026 NCAA court in the hex chart; USG% labelled, no PIE', async () => {
         const html = size('/mbb/team/251', await page('team/[id].astro', `/mbb/team/${TEX}?season=2026`, { id: String(TEX) }));
         mbbPage(html, '2025-26 regular season + postseason');
+        expect(html).toMatch(/<h1[^>]*>Texas Longhorns<\/h1>/); // the name once, no tricode
         expect(html).toContain(hexDesc(texShots(2026).map(lite), 2026));
         expect(html).toContain('>USG%<');
         expect(plain(html)).toContain(NCAA_USAGE_NOTE);

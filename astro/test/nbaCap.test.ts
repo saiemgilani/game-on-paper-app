@@ -397,6 +397,7 @@ describe('the render', () => {
     test('the sheet: header, grid, totals band, cards, footer', async () => {
         const html = await render({ sheet: sheetFor(file(), 17, 'BKN') });
         expect(html).toContain('data-flag="nba-team-cap-sheet"');
+        expect(html).toMatch(/<h1[^>]*>Brooklyn Nets<\/h1>/); // the name once, no tricode
         expect(html).toContain('As of Dec 13, 2026');
         expect(html).toMatch(/Cap<\/span><span class="numeral">\$150,000,000/);
         expect(html).toContain('2026-27');
