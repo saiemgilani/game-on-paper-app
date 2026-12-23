@@ -54,3 +54,42 @@ All season rows for each sampled player must match, including unqualified
 stints. Profile probes are bounded at four. The monitor checks origin reads.
 Separately verify rendered pages using an entitled preview after the same
 ingestion, since a stale page or teaser may differ from the origin response.
+
+## Check a frozen producer correction before publication
+
+Run from `python/` with no network or database credentials. Use two builds
+from the **same** raw cutoff, with an independently frozen set of completed
+ESPN summaries. A newer season download is a different experiment. Record
+the raw and SDK revisions, season, expected game list and input hashes in the
+rebuild handoff. Keep scheduled jobs and releases under the producer owner's
+control.
+
+```sh
+uv run --locked python -m tools.nfl_rebuild 2026 BEFORE CANDIDATE SUMMARIES > audit.json
+```
+
+Each build directory must contain one `TABLE_YEAR.parquet` at its root or
+under `TABLE/` for each of the 11 season boards, `adv_player_usage` and
+`adv_position_group_usage`. Point SUMMARIES at the season directory of
+`GAME_ID.json.gz` files. Confirm the frozen game list independently. This
+audit cannot detect a game missing from all three inputs.
+
+The audit checks each changed player credit against the team, player, stat
+category, attempts or catches and yards in the box score. It reconciles the
+group **deltas** by game. Group totals can include plays with no player
+credit. Both sets of season rollups must match their respective game rows
+after excluding preseason. Every other board must retain its identities,
+games and non-EPA values. The report counts changed competition ranks for
+qualified team-player stints (30+ opportunities, equal values tie). These
+are sensitivity checks, including displaced players. They don't represent
+the app's displayed sort order for every column.
+
+- Exit 0 means the yardage checks passed and no other values changed.
+- Exit 1 means an invalid comparison or a failed check.
+- Exit 2 means the yardage checks passed but the report contains separate
+  EPA drift. Review all nonzero counts and maxima with the producer. There
+  is no automatic tolerance or release approval.
+
+Archive the report with the input hashes. Repeat on the final coordinated
+cut, get approval for publication, ingestion and rollback, then use the
+live monitor above to check serving parity. This command never publishes.
