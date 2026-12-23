@@ -40,9 +40,9 @@ const right = ({ page, question, want, unused }: (typeof questions)[number]) => 
 
 describe('the rules', () => {
     test('the questions they are known to read, exactly; the rest are still marked short', () => {
-        expect(questions.length).toBe(314);
+        expect(questions.length).toBe(344);
         expect(questions.filter((q) => right(q) !== (q.rules === 'yes')).map((q) => `${q.question} -> ${ask(q.question, q.page).link}`)).toEqual([]);
-        expect(questions.filter((q) => q.rules === 'yes').length).toBe(305);
+        expect(questions.filter((q) => q.rules === 'yes').length).toBe(335);
     });
 
     test('a question they fall short on says which words were not used', () => {

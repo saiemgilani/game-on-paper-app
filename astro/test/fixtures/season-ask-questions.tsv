@@ -1,7 +1,9 @@
 # Questions for the season finders' question box (features/seasonFinder/ask.ts, ACC-2026-0457), each with the finder link that answers it.
 # The answers were written by hand from the question, not from what the parser said. The rules' first run, before any fix, on each set:
-# set 1, 175 of 191; set 2 (looser wording, written after set 1's fixes), 24 of 41; set 3 (written after set 2's fixes), 31 of 36. Set 3's is the
-# fairest guess at a new question. Afterwards 19 answers were made exact or changed to "none" where a list without the stat asked for is no answer.
+# set 1, 175 of 191; set 2 (looser wording, written after set 1's fixes), 24 of 41; set 3 (written after set 2's fixes), 31 of 36. Sets 4 and 5 are
+# misreads two reviewers found, each kept once fixed. The fairest guess at a new question is the second reviewer's own sample (not kept here), 100
+# written before seeing the rules: 74 exact, 22 short with the unused words shown, 4 quietly wrong; those 4 are fixed. Some answers were later
+# made exact, or changed to "none" where a list without the stat asked for is no answer.
 # This is also the test set for the models that will write the answers above the table.
 # Columns: set | rules: yes when the fixed rules get it exactly, no when they fall short (they must then show unused words) | page asked on |
 # question | page that answers it, or none | its query (sort only when it is not the default one) | words that must be shown as unused (* any)
@@ -135,7 +137,7 @@
 1	yes	team/cfb	lowest passing success rate allowed in 2018	team/cfb	from=2018&to=2018&sort=def_pass_success	
 1	yes	team/cfb	explosive play rate above 15%	team/cfb	stat1=off_explosive&val1=15	
 1	yes	team/cfb	Big 12 defenses by EPA per play in 2023	team/cfb	from=2023&to=2023&conference=big-12&sort=def_epa_play	
-1	yes	team/cfb	Georgia defense since 2017	team/cfb	from=2017&team=61	
+1	yes	team/cfb	Georgia defense since 2017	team/cfb	from=2017&team=61&sort=def_epa_play	
 1	yes	team/cfb	red zone success rate over 60% in the ACC	team/cfb	stat1=off_red_zone&val1=60&conference=acc	
 1	yes	team/cfb	offenses that were stuffed on less than 12% of rushes	team/cfb	stat1=off_stuffed&op1=max&val1=12	
 1	yes	team/cfb	stuff rate over 25%	team/cfb	stat1=def_stuffed&val1=25	
@@ -147,7 +149,7 @@
 1	yes	team/cfb	top 25 teams in 2023	team/cfb	from=2023&to=2023&sort=net_adj_epa	
 1	yes	team/cfb	offenses over .2 EPA/play with defenses under 0 EPA/play	team/cfb	stat1=off_epa_play&val1=0.2&stat2=def_epa_play&op2=max&val2=0	
 1	yes	team/cfb	offense EPA/play over 0.1 and defense EPA/play over 0.1	team/cfb	stat1=off_epa_play&val1=0.1&stat2=def_epa_play&val2=0.1	
-1	yes	team/cfb	Ohio State offense 2015 to 2024	team/cfb	from=2015&to=2024&team=194	
+1	yes	team/cfb	Ohio State offense 2015 to 2024	team/cfb	from=2015&to=2024&team=194&sort=off_epa_play	
 1	yes	team/cfb	points per opportunity over 5	team/cfb	stat1=off_points_opp&val1=5	
 1	yes	team/cfb	available yards percentage above 60	team/cfb	stat1=off_avail_yards&val1=60	
 1	yes	team/cfb	EPA per drive over 1 since 2018	team/cfb	stat1=off_epa_drive&val1=1&from=2018	
@@ -180,7 +182,7 @@
 1	yes	team/nfl	highest pass EPA per play in 2020	team/nfl	from=2020&to=2020&sort=off_pass_epa	
 1	yes	team/nfl	best pass defense by EPA per play since 2020	team/nfl	from=2020&sort=def_pass_epa	
 1	yes	team/nfl	unluckiest teams last season	team/nfl	from=2025&to=2025&sort=turnover_luck&dir=asc	
-1	yes	team/nfl	Bears offense 2024	team/nfl	from=2024&to=2024&team=3	
+1	yes	team/nfl	Bears offense 2024	team/nfl	from=2024&to=2024&team=3&sort=off_epa_play	
 1	yes	team/nfl	red zone defense below 50%	team/nfl	stat1=def_red_zone&op1=max&val1=50	
 1	yes	team/nfl	AFC North defenses with a success rate allowed under 42%	team/nfl	stat1=def_success&op1=max&val1=42&conference=afc-north	
 1	yes	team/nfl	400 yards per game	team/nfl	stat1=off_yards_game&val1=400	
@@ -190,7 +192,7 @@
 1	yes	team/nfl	college teams with a 55% success rate	team/cfb	stat1=off_success&val1=55	
 1	yes	team/nfl	offenses with 45% success rate and fewer than 1 giveaway per game	team/nfl	stat1=off_success&val1=45&stat2=off_turnovers&op2=max&val2=1	
 1	yes	team/nfl	2 takeaways per game	team/nfl	stat1=def_turnovers&val1=2	
-1	yes	team/nfl	Seahawks defense from 2012 to 2015	team/nfl	from=2012&to=2015&team=26	
+1	yes	team/nfl	Seahawks defense from 2012 to 2015	team/nfl	from=2012&to=2015&team=26&sort=def_epa_play	
 1	yes	team/nfl	explosive plays allowed below 8%	team/nfl	stat1=def_explosive&op1=max&val1=8	
 1	yes	team/nfl	Chargers point spread record	none		*
 1	yes	team/nfl	teams with 13 deserved wins since 2007	team/nfl	stat1=deserved_wins&val1=13&from=2007	
@@ -232,7 +234,7 @@
 2	yes	team/cfb	defenses with 2+ takeaways a game	team/cfb	stat1=def_turnovers&val1=2	
 2	yes	team/cfb	Texas and Oklahoma EPA margin	team/cfb	team=251&sort=epa_margin	Oklahoma
 2	yes	team/cfb	what's the highest success rate Tennessee has had	team/cfb	team=2633&sort=off_success	
-2	yes	team/nfl	teams top 5 in offense and defense	none		*
+2	yes	team/nfl	teams top 5 in offense and defense	team/nfl	stat1=off_epa_rank&op1=max&val1=5&stat2=def_epa_rank&op2=max&val2=5	
 2	yes	team/nfl	offenses ranked by third down success since 2020	team/nfl	from=2020&sort=off_third_down	
 2	yes	team/nfl	Dolphins passing offense in 2023	team/nfl	from=2023&to=2023&team=15&sort=off_pass_epa	
 2	yes	team/nfl	Jaguars net epa over 0	team/nfl	stat1=epa_margin&val1=0&team=30	
@@ -261,9 +263,9 @@
 3	yes	player/nfl	players who had 100 catches but not 1,000 yards	player/nfl	stat1=rec&val1=100&stat2=rec_yards&op2=max&val2=999	
 3	yes	player/nfl	not a quarterback, 500 rushing yards	player/nfl	stat1=rush_yards&val1=500	quarterback
 3	yes	team/cfb	what defense had the lowest EPA per play in 2022	team/cfb	from=2022&to=2022&sort=def_epa_play	
-3	yes	team/cfb	defenses with a top 10 success rate	team/cfb	sort=def_success	
+3	yes	team/cfb	defenses with a top 10 success rate	none		top 10
 3	yes	team/cfb	highest yards per play by an SEC offense	team/cfb	conference=sec&sort=off_yards_play	
-3	yes	team/cfb	Utah's defense from 2008 on	team/cfb	from=2008&team=254	
+3	yes	team/cfb	Utah's defense from 2008 on	team/cfb	from=2008&team=254&sort=def_epa_play	
 3	yes	team/cfb	offenses that score 4 points a drive	team/cfb	stat1=off_points_drive&val1=4	
 3	yes	team/cfb	teams with 10 wins	none		10 wins
 3	yes	team/cfb	3rd down success rate at least 48%, red zone success rate at least 55%	team/cfb	stat1=off_third_down&val1=48&stat2=off_red_zone&val2=55	
@@ -277,8 +279,8 @@
 4	yes	player/cfb	running backs with no fewer than 1,000 yards	player/cfb	stat1=rush_yards&val1=1000&pos=RB
 4	yes	team/cfb	teams allowing no more than 5 yards per play	team/cfb	stat1=def_yards_play&op1=max&val1=5
 4	yes	player/nfl	Pittsburgh quarterbacks with 3,000 yards	player/nfl	stat1=pass_yards&val1=3000&team=23&pos=QB
-4	yes	team/nfl	Washington offenses since 2020	team/nfl	from=2020&team=28
-4	yes	team/nfl	Miami offense in 2023	team/nfl	from=2023&to=2023&team=15
+4	yes	team/nfl	Washington offenses since 2020	team/nfl	from=2020&team=28&sort=off_epa_play	
+4	yes	team/nfl	Miami offense in 2023	team/nfl	from=2023&to=2023&team=15&sort=off_epa_play	
 4	yes	team/nfl	Arizona State success rate	team/cfb	team=9&sort=off_success
 4	yes	team/cfb	teams that gave up less than 5 yards per play	team/cfb	stat1=def_yards_play&op1=max&val1=5
 4	yes	team/cfb	teams that gave up the fewest yards per play in 2023	team/cfb	from=2023&to=2023&sort=def_yards_play
@@ -319,3 +321,33 @@
 4	yes	player/cfb	Miami Dolphins receivers with 1,000 yards	player/nfl	stat1=rec_yards&val1=1000&team=15
 4	yes	player/cfb	Central Florida running backs with 1,000 yards	player/cfb	stat1=rush_yards&val1=1000&team=2116&pos=RB
 4	yes	player/cfb	Miami of Ohio quarterbacks with 4,000 yards	player/cfb	stat1=pass_yards&val1=4000&team=193&pos=QB
+5	yes	team/nfl	NFC East teams with top 5 offense	team/nfl	stat1=off_epa_rank&op1=max&val1=5&conference=nfc-east
+5	yes	team/cfb	Clemson defense 2014 through 2018	team/cfb	from=2014&to=2018&team=228&sort=def_epa_play
+5	yes	team/nfl	Bears seasons with a top 3 defense	team/nfl	stat1=def_epa_rank&op1=max&val1=3&team=3
+5	yes	player/cfb	QBs with 3,000 passing and 10 rushing touchdowns	player/cfb	stat1=pass_yards&val1=3000&stat2=rush_td&val2=10&pos=QB
+5	yes	player/cfb	All-American running backs with 1,500 yards	player/cfb	stat1=rush_yards&val1=1500&pos=RB	American
+5	yes	team/cfb	teams with 30 takeaways	none		30 takeaways
+5	yes	team/cfb	teams with fewer than 10 turnovers	none		10 turnovers
+5	yes	team/cfb	teams that forced 2 turnovers a game	team/cfb	stat1=def_turnovers&val1=2
+5	yes	team/nfl	teams that forced the most turnovers	team/nfl	sort=def_turnovers
+5	yes	player/cfb	QBs who only threw 5 interceptions	player/cfb	stat1=pass_int&op1=max&val1=5&pos=QB
+5	yes	player/cfb	interception leaders 2023	player/cfb	from=2023&to=2023&sort=pass_int&dir=desc
+5	yes	team/cfb	worst defenses with more than 10 deserved wins	team/cfb	stat1=deserved_wins&val1=10&sort=def_epa_play&dir=desc
+5	yes	player/nfl	best quarterbacks with at least 300 attempts in 2023	player/nfl	stat1=pass_att&val1=300&from=2023&to=2023&pos=QB&sort=pass_epa
+5	yes	player/cfb	4000 yards passing since the end of 2015	player/cfb	stat1=pass_yards&val1=4000&from=2016
+5	yes	player/cfb	Carolina QBs with 3000 yards	player/cfb	stat1=pass_yards&val1=3000&pos=QB	Carolina
+5	yes	player/cfb	4,000 passing yards and 30 touchdowns in 2019 or 2020	player/cfb	stat1=pass_yards&val1=4000&stat2=pass_td&val2=30&from=2019&to=2019	2020
+5	yes	player/cfb	Oklahoma St QBs with 3,000 yards	player/cfb	stat1=pass_yards&val1=3000&team=197&pos=QB
+5	yes	player/nfl	8 interceptions and 4,000 passing yards	player/nfl	stat1=pass_int&op1=max&val1=8&stat2=pass_yards&val2=4000
+5	yes	player/cfb	QBs with 4,000 yards who didn't throw more than 5 interceptions	player/cfb	stat1=pass_yards&val1=4000&stat2=pass_int&op2=max&val2=5&pos=QB
+5	yes	player/nfl	QBs with 30 touchdowns and no higher than 5 interceptions	player/nfl	stat1=pass_td&val1=30&stat2=pass_int&op2=max&val2=5&pos=QB
+5	yes	team/nfl	defenses that didn't give up more than 300 yards per game	team/nfl	stat1=def_yards_game&op1=max&val1=300
+5	yes	team/cfb	pass offense success rate over 50% and run defense success rate under 40%	team/cfb	stat1=off_pass_success&val1=50&stat2=def_rush_success&op2=max&val2=40
+5	yes	player/cfb	most rushing yards from 2015 to present	player/cfb	from=2015&sort=rush_yards
+5	yes	player/cfb	most rushing yards starting in 2015	player/cfb	from=2015&sort=rush_yards
+5	yes	player/cfb	most rushing yards prior to 2015	player/cfb	to=2014&sort=rush_yards
+5	yes	player/cfb	most rushing yards 2015 and later	player/cfb	from=2015&sort=rush_yards
+5	yes	player/cfb	players with 20 rushing and receiving touchdowns	player/cfb	stat1=scrimmage_td&val1=20
+5	yes	player/nfl	100-catch receivers since 2015	player/nfl	stat1=rec&val1=100&from=2015
+5	yes	player/nfl	QBs rushing for 1000 yards	player/nfl	stat1=rush_yards&val1=1000&pos=QB
+5	yes	player/nfl	Jerry Rice receiving yards	player/nfl	sort=rec_yards	Jerry Rice

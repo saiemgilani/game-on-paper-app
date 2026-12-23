@@ -113,7 +113,7 @@ const wide = { player: 'max-width: 11rem', team: 'max-width: 14rem' }[kind];
           <button type="submit" class="btn btn-sm btn-primary">Ask</button>
         </div>
         {ask.read && !ask.read.understood && (
-          <p class="small text-muted mt-1 mb-0" id="season-finder-ask-none" role="status">This page can't answer that. It finds seasons by the stats in the form below. Try <a href={link(`?${new URLSearchParams({ [ASK_PARAM]: question })}`)} rel="nofollow">{question}</a>. For one player, use the site search.</p>
+          <p class="small text-muted mt-1 mb-0" id="season-finder-ask-none" role="status">This page can't answer that. It finds seasons by the stats in the form below.{ask.read.ignored.length > 0 && (<Fragment> It couldn't use: <span class="fw-bold">{ask.read.ignored.join(', ')}</span>.</Fragment>)} Try <a href={link(`?${new URLSearchParams({ [ASK_PARAM]: question })}`)} rel="nofollow">{question}</a>. For one player, use the site search.</p>
         )}
         {ask.read?.understood && ask.read.ignored.length > 0 && (
           <p class="small text-muted mt-1 mb-0" id="season-finder-ask-ignored" role="status">Not used in this search: {ask.read.ignored.map((w, i) => (<Fragment>{i > 0 && ', '}<span class="fw-bold">{w}</span></Fragment>))}.</p>
