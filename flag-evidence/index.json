@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-23T02:18:50.734Z",
+ "generated_at": "2026-12-23T02:30:18.856Z",
  "base": "https://gameonpaper.com",
  "commit": "a514dcec2edb885838be0a240622355499243079",
  "previewFlags": [
@@ -699,18 +699,26 @@
    "verdict_digest": "9011136742ea88549a60ae9f34ad7fcbca00ee1ccd74707b1fb7a620a8da8690"
   },
   "cfb-player-war": {
-   "generated_at": "2026-12-22T07:52:46.565Z",
-   "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
-   "manifestDigest": "9d58e95c750a7f2ef12f6a6c8626a59c440be92a2eacede2640472e87d136506",
+   "servedVersions": {
+    "/players/5164313?season=2025": [
+     "a514dcec2edb885838be0a240622355499243079-51222401592"
+    ],
+    "/players/5079720?season=2026": [
+     "a514dcec2edb885838be0a240622355499243079-51222401592"
+    ]
+   },
+   "generated_at": "2026-12-23T02:30:18.856Z",
+   "commit": "a514dcec2edb885838be0a240622355499243079",
+   "manifestDigest": "061f9391ae9df601b946ad941e4b7276fc9665bae89907fa1e748f97df4694fd",
    "method": "production-preview",
    "summary": "S15 (ACC-2026-0312): the college player page's Value block on a season view, the NFL block's twin (same component): his regular-season WAR, its passing or receiving part and its rushing part from sdv-db cfb.player_war (resources/playerWar.ts retrieveCfbPlayerWar, by his ESPN id), a receiver's split into air yards and yards after catch from 2026, with the spread over the release's drive resamples. QBs from 2004; RBs, WRs and TEs from 2014. Off: no read, no sections.war key, and the page is today's.",
    "routes": [
     "/players/5164313?season=2025",
     "/players/5079720?season=2026"
    ],
-   "automated_state": "failing",
+   "automated_state": "passing",
    "statuses": {
-    "E1": "fail",
+    "E1": "pass",
     "E2": "pass",
     "E3": "warn",
     "E4": "pass",
@@ -718,7 +726,7 @@
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "23a5d40a2b78d480fe503310fc67d79ca90e7aec244513491591a014ea2e2f0f"
+   "verdict_digest": "c72d7b1dfd6eca8745e6ffc3365d2d8ff982e03e7711c2867a60fe72054c7afc"
   },
   "player-profile-tiles": {
    "generated_at": "2026-12-22T07:52:46.565Z",
