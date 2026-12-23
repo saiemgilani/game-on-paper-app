@@ -411,13 +411,14 @@ describe('production preview E2 context', () => {
         const notices = [{ text: 'Cloudflare Turnstile console probe', count: 4 }];
         const load = { ...pricing, pricingRedirect: true, notices, roots: { 'gop-plus': { present: true } } };
         const check = (route: string, data: object, entitled = false) =>
-            previewLoad('gop-plus', route, 'desktop', data, '[data-flag="gop-plus"]', entitled, false);
+            previewLoad('gop-plus', route, 'desktop', data, { selector: '[data-flag="gop-plus"]', entitled });
         expect(check('/pricing', load).ok).toBe(true);
         expect(check('/search/seasons', load)).toMatchObject({ ok: null, notices });
         expect(check('/search/seasons', load, true).ok).toBe(false);
         expect(check('/about', load).ok).toBe(false);
         expect(check('/search/seasons', { ...load, pricingRedirect: false }).ok).toBe(false);
-        expect(previewLoad('gop-plus', '/all-time/players/passing', 'desktop', load, 'table.table-responsive', false, false).ok).toBe(false);
+        expect(check('/search/seasons', { ...load, final: '/preview/another-board' }).ok).toBe(false);
+        expect(previewLoad('gop-plus', '/all-time/players/passing', 'desktop', load, { board: true, selector: 'table.table-responsive' }).ok).toBe(false);
         for (const change of [{ errors: ['client crash'] }, { status: 500 }, { final: '/pricing' }, { final: '/preview/nfl/pricing' }]) {
             expect(check('/search/seasons', { ...load, ...change }).ok).toBe(false);
         }
@@ -426,10 +427,14 @@ describe('production preview E2 context', () => {
     });
     test('a guest teaser proves five actual board rows and both links, a paid board must render more', () => {
         const route = '/all-time/players/passing';
-        const root = { board: true, present: true, teaser: true, links: true, rows: 5 };
-        const check = (changes: object, paid = false) => previewLoad('gop-plus', route, 'mobile',
-            { status: 200, final: '/preview' + route, roots: { 'gop-plus': { ...root, ...changes } } },
-            'table.table-responsive', paid, false).ok;
+        const root = { present: true, teaser: true, links: true, rows: 5 };
+        const guest = { status: 200, final: '/preview' + route, roots: { 'gop-plus': root } };
+        const options = { selector: 'table.table-responsive', board: true, paid: { status: 200, final: '/preview' + route } };
+        const check = (changes: object, entitled = false) => previewLoad('gop-plus', route, 'mobile',
+            { ...guest, roots: { 'gop-plus': { ...root, ...changes } } }, { ...options, entitled }).ok;
+        for (const change of [{ final: '/preview/another-board' }, { redirected: true }]) {
+            expect(previewLoad('gop-plus', route, 'mobile', { ...guest, ...change }, options).ok).toBe(false);
+        }
         expect(check({})).toBe(true);
         for (const rejected of [{ rows: 0 }, { rows: 6 }, { teaser: false }, { links: false }]) expect(check(rejected)).toBe(false);
         expect(check({}, true)).toBe(false);
@@ -439,12 +444,22 @@ describe('production preview E2 context', () => {
         const route = '/nba/game/401909088';
         const guest = { status: 200, final: '/preview' + route, roots: { 'bball-lines': { present: false } } };
         const check = (changes: object, paid = false) => previewLoad('bball-lines', route, 'mobile',
-            { ...guest, ...changes }, '#lines-body', false, paid).ok;
+            { ...guest, ...changes }, { selector: '#lines-body', seeded: paid }).ok;
         const populated = { roots: { 'bball-lines': { present: true, tables: 1, rows: 3 } } };
         expect(check({})).toBeNull();
         for (const rejected of [populated, { errors: ['exception'] }, { status: 404 }, { final: '/preview' }]) expect(check(rejected)).toBe(false);
         expect(check({}, true)).toBe(false);
         expect(check({ roots: { 'bball-lines': { present: true, tables: 1, rows: 0 } } }, true)).toBe(false);
         expect(check(populated, true)).toBe(true);
+        const both = (changes: object, probe: object = {}) => previewLoad('bball-lines', route, 'mobile',
+            { ...guest, ...changes }, { selector: '#lines-body', paid: { ...guest, ...populated, ...probe } }).ok;
+        expect(both({})).toBe(true);
+        expect(both({ blocked: true })).toBeNull();
+        for (const failed of [populated, { errors: ['exception'] }, { status: 404 }, { final: '/preview' }, { redirected: true }]) {
+            expect(both(failed)).toBe(false);
+        }
+        expect(both({}, { redirected: true })).toBe(false);
+        expect(both({}, { final: '/preview' })).toBe(false);
+        expect(both({}, { errors: ['paid page console error'] })).toBe(false);
     });
 });

@@ -412,7 +412,7 @@ export function panelResult(load, route) {
         url: 'https://gameonpaper.com/preview' + route, // requested path for the challenge diagnostic
         status: load.status, blocked: load.blocked, roots: load.roots,
         ...(load.root_retry ? { root_retry: { missing: load.root_retry.missing } } : {}),
-        final: load.final === '/preview' + route ? load.final : 'unexpected destination',
+        final: !load.redirected && load.final === '/preview' + route ? load.final : 'unexpected destination',
         error: load.error ? 'paid page did not load' : undefined,
         errors: (load.errors ?? []).map(() => 'paid page console error'),
     };
@@ -431,8 +431,18 @@ export function ownerLoginRedirect(route, load) {
 
 // E2 only. Do not use the destination's root as evidence for a gated page.
 // An unavailable tier is unmeasured only if the guest response is healthy.
-export function previewLoad(flag, route, device, load, selector, entitled, paidPanel) {
+export function previewLoad(flag, route, device, guest, options) {
     const tier = panelTier(flag, route);
+    const { paid, seeded } = options;
+    const shared = gradePage(flag, route, device, guest ?? { error: 'not loaded' }, options, tier, seeded);
+    // Only exact game and cap panel routes have private probes. Never substitute
+    // a paid result for a public board, or let it hide a failed guest load.
+    if (!tier || !paid || seeded || shared.ok === false) return shared;
+    const probe = gradePage(flag, route, device, paid, options, tier, true);
+    return guest.blocked && probe.ok !== false ? shared : probe;
+}
+
+function gradePage(flag, route, device, load, { selector, board, entitled }, tier, paidPanel) {
     const root = load.roots?.[flag];
     const result = { route, device, http: load.status ?? 0, errors: load.errors ?? [],
         ...(load.throttled?.length ? { throttled: load.throttled } : {}),
@@ -453,18 +463,20 @@ export function previewLoad(flag, route, device, load, selector, entitled, paidP
             problems.push('verify NBA_CAP_DATA_TOKEN access, the current release and the requested team');
         }
         if (result.errors.length) problems.push(`${result.errors.length} console errors: ${result.errors[0]}`);
-        if (PREVIEW_PRICING.test(load.final) && load.final !== '/preview' + route.split(/[?#]/)[0]) {
-            const expectsBoard = flag === 'plus-teasers' || (flag === 'gop-plus' && selector === 'table.table-responsive');
+        const target = '/preview' + route.split(/[?#]/)[0];
+        const expectsBoard = flag === 'plus-teasers' || board;
+        if (PREVIEW_PRICING.test(load.final) && load.final !== target) {
             if (load.pricingRedirect && !entitled && !expectsBoard && entitlementRedirect(route, load.final)) {
                 if (!problems.length) return unknown(`needs an entitlement the job does not hold (redirected to ${load.final})`);
             } else problems.push(`unexpected redirect to ${load.final}`);
+        } else if ((tier || expectsBoard || flag === 'gop-plus' || PREVIEW_PRICING.test(target)) && (load.redirected || load.final !== target)) {
+            problems.push('unexpected preview destination');
         } else if (tier && !paidPanel) {
-            if (load.final !== '/preview' + route) problems.push('unexpected guest panel destination');
             if (!root) problems.push('guest panel was not checked');
             else if (root.present) problems.push(`${tier} panel exposed to a guest`);
             if (!problems.length) return unknown(`needs a verified ${tier} test session`);
-        } else if (selector !== null && !root?.present) problems.push(`no ${selector}`);
-        else if (root?.board) {
+        } else if (selector !== null && !root?.present) problems.push(`no ${tier ? panelSelector(flag) : selector}`);
+        else if (board) {
             const problem = plusBoardProblem(root, entitled);
             if (problem) problems.push(problem);
         } else if (tier && root?.present && !root.tables) problems.push('panel rendered without its data table');

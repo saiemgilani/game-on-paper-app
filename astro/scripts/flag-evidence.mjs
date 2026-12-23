@@ -252,6 +252,7 @@ const DEVICES = [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop',
 const selectorOf = (flag, route) => entries[flag].selectors?.[route] ?? (entries[flag].selector === undefined ? `[data-flag="${flag}"]` : entries[flag].selector);
 const flagsOn = Object.fromEntries(routes.map((r) => [r, flags.filter((f) => entries[f].routes.includes(r))]));
 const panels = new Map();
+const plusBoard = (flag, route) => flag === 'gop-plus' && !!entries[flag].selectors?.[route];
 const pages = {};   // route -> { preview: {device: load}, public: {device: load} }
 const vitals = {};  // route -> { cls, lcp, runs, error? }
 let cookie = null;
@@ -343,8 +344,9 @@ async function loadPage(browser, route, device, surface, panelPath = null) {
         const destination = new URL(page.url());
         result.final = destination.origin === new URL(BASE).origin ? destination.pathname : 'another origin';
         result.cls_observed = await page.evaluate(() => window.__cls ?? null);
+        const from = res?.request().redirectedFrom();
+        result.redirected = !!from || destination.href.split('#')[0] !== url.split('#')[0];
         if (result.final.endsWith('/pricing')) {
-            const from = res?.request().redirectedFrom();
             result.pricingRedirect = !!from && from.url() === url.split('#')[0] && (await from.response())?.status() === 302;
             widgetMounted = await page.locator('.cf-turnstile input[name="cf-turnstile-response"]').count() > 0;
         }
@@ -353,7 +355,7 @@ async function loadPage(browser, route, device, surface, panelPath = null) {
             if (panelPath && !panelTier(f, route)) continue;
             const tier = panelTier(f, route);
             const sel = tier ? panelSelector(f) : selectorOf(f, route);
-            const board = f === 'gop-plus' && !!entries[f].selectors?.[route];
+            const board = plusBoard(f, route);
             result.roots[f] = sel === null ? null : await page.evaluate(({ sel, board }) => {
                 const root = document.querySelector(sel);
                 if (!root) return { present: false };
@@ -362,7 +364,7 @@ async function loadPage(browser, route, device, surface, panelPath = null) {
                     const links = !!teaser?.querySelector('a[data-plus-return][href="/preview/pricing#plus"]')
                         && !!teaser.querySelector('a[data-plus-return][href="/preview/pro/login"]');
                     const rows = root.querySelectorAll('tbody tr:not(.lb-sizer,.leaderboard-average,.leaderboard-partial-divider)').length;
-                    return { present: true, board, rows, teaser: !!teaser, links };
+                    return { present: true, rows, teaser: !!teaser, links };
                 }
                 const tables = root.tagName === 'TABLE' ? [root] : [...root.querySelectorAll('table')];
                 return { present: true, tables: tables.length, rows: tables.reduce((n, t) => n + t.querySelectorAll('tbody tr').length, 0) };
@@ -585,18 +587,11 @@ function noticeNote(loads) {
 function e2(flag) {
     if (opt['no-browser']) return { status: undefined, reason: 'not run (--no-browser)', loads: [] };
     const sel = selectorOf(flag, null);
-    const loads = entries[flag].routes.flatMap((r) => DEVICES.map((d) => {
-        const tier = panelTier(flag, r);
-        const paid = tier && panels.get(r + ':' + d.name);
-        const guest = pages[r]?.preview?.[d.name];
-        // A successful private check cannot excuse a public exposure.
-        if (paid && guest?.roots?.[flag]?.present) {
-            return previewLoad(flag, r, d.name, guest, panelSelector(flag), false, false);
-        }
-        const l = paid || guest || { error: 'not loaded' };
-        const paidPanel = !!paid || SEEDED;
-        return previewLoad(flag, r, d.name, l, paidPanel && tier ? panelSelector(flag) : selectorOf(flag, r), holds(r), paidPanel);
-    }));
+    const loads = entries[flag].routes.flatMap((r) => DEVICES.map((d) =>
+        previewLoad(flag, r, d.name, pages[r]?.preview?.[d.name], {
+            selector: selectorOf(flag, r), board: plusBoard(flag, r), entitled: holds(r),
+            seeded: SEEDED, paid: panels.get(r + ':' + d.name),
+        })));
     if (flag === 'bball-latest-strip' && !liveRoute && !loads.some(l => l.ok === false)) {
         return { status: undefined, reason: 'not measured: no live NBA game on the schedule, only the final control was checked', loads };
     }
