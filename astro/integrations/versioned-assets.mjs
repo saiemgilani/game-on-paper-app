@@ -14,7 +14,6 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { workerOutput } from '../scripts/lib/worker-output.mjs';
 import { fileURLToPath } from 'node:url';
-import { pageBundles } from '../src/utils/pageStyles.mjs';
 
 const VERSIONED_KINDS = ['css', 'js'];
 
@@ -46,24 +45,10 @@ export function withPlainSourceMap(buf, dir) {
     return out === text ? buf : Buffer.from(out, 'latin1');
 }
 
-// Keep every rule (including those used by older cached pages) in its original order.
-// Both the plain and hashed directories are one level below /assets, so relative
-// font URLs still work. Bootstrap's source map covers only its own file.
-export function buildPageBundles(publicDir) {
-    return Object.fromEntries(Object.entries(pageBundles).map(([path, files]) => {
-        const css = files.map(file => readFileSync(join(publicDir, 'assets/css', file), 'utf8')
-            .replace(/\/\*# sourceMappingURL=[^*]*\*\//g, '')).join('\n');
-        const hash = createHash('sha256').update(css).digest('hex').slice(0, 12);
-        const url = path.replace('/css/', '/css-v/').replace(/\.css$/, '.' + hash + '.css');
-        return [path, { css, url }];
-    }));
-}
-
 export default function versionedAssets() {
     let publicDir = '';
     let clientDir = '';
     let map = {};
-    let bundles = {};
     return {
         name: 'gop-versioned-assets',
         hooks: {
@@ -71,12 +56,6 @@ export default function versionedAssets() {
                 publicDir = fileURLToPath(config.publicDir);
                 // only a build writes the copies, so dev and preview link the plain files
                 map = command === 'build' ? versionedAssetMap(publicDir) : {};
-                bundles = command === 'build' ? buildPageBundles(publicDir) : {};
-                for (const [path, { url }] of Object.entries(bundles)) {
-                    if (map[path]) throw new Error('Reserved bundle path already exists: ' + path);
-                    // Include virtual paths in stale-asset lookup for cached HTML.
-                    map[path] = url;
-                }
                 updateConfig({ vite: { define: { __GOP_ASSET_MAP__: JSON.stringify(map) } } });
             },
             'astro:config:done': ({ config }) => {
@@ -94,7 +73,7 @@ export default function versionedAssets() {
                     // A source map stays at its plain path, beside the original (no immutable copy that would never
                     // update): a relative sourceMappingURL is pointed back there.
                     const kindDir = from.slice(0, from.lastIndexOf('/') + 1);
-                    writeFileSync(dest, bundles[from]?.css ?? withPlainSourceMap(readFileSync(join(publicDir, from)), kindDir));
+                    writeFileSync(dest, withPlainSourceMap(readFileSync(join(publicDir, from)), kindDir));
                 }
                 logger.info(`Wrote ${Object.keys(map).length} content-hashed copies under /assets/{css,js}-v.`);
             },

@@ -7,7 +7,6 @@ import { breadcrumbListJsonLd, jsonLdScript } from "../utils/seo";
 import { isBasketball } from "../utils/league";
 import "../styles/bootstrap-icons-subset.css";
 import { assetUrl } from '../utils/assetUrl';
-import { pageStyles } from '../utils/pageStyles.mjs';
 
 export interface PageBreadcrumb { title: string, url?: string, active: boolean }
 
@@ -37,7 +36,6 @@ interface Props {
 }
 
 const { title, subtitle, breadcrumbs, description, jsonLd, heading, canonicalPath, noAnalytics, image } = Astro.props;
-const styles = pageStyles(isBasketball(Astro.locals.league), assetUrl);
 const socialImage = image?.url ?? "https://gameonpaper.com/assets/img/social-card.png";
 const metaDescription = description || subtitle;
 // One <script> per object: a single tag holding an array is valid JSON-LD, but
@@ -86,7 +84,11 @@ function generateBreadcrumbsListHtml(): string {
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <SiteIcons />
-        {styles.map((href, i) => <link href={href} rel="stylesheet" crossorigin={i === 0 ? "anonymous" : undefined} />)}
+        <link href={assetUrl('/assets/css/bootstrap.min.css')} rel="stylesheet" crossorigin="anonymous">
+        <link href={assetUrl('/assets/css/base.css')} rel="stylesheet">
+        <link href={assetUrl('/assets/css/nav-header.css')} rel="stylesheet">
+        <link href={assetUrl('/assets/css/dark-game.css')} rel="stylesheet">
+        {isBasketball(Astro.locals.league) && (<Fragment><link href={assetUrl('/assets/css/nba.css')} rel="stylesheet"><link href={assetUrl('/assets/css/dark-nba.css')} rel="stylesheet"></Fragment>)}
         <meta http-equiv="content-type" content="text/html; charset=UTF-8">
         <meta http-equiv="x-ua-compatible" content="IE=edge,chrome=1">
         <meta name="referrer" content="origin-when-cross-origin">

@@ -4,7 +4,7 @@ import { freemem, tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launchOptions } from './browser.mjs';
-import { gradeVitals, lighthouseChallenged, median, onPreview } from './flag-evidence-checks.mjs';
+import { lighthouseChallenged, median, onPreview } from './flag-evidence-checks.mjs';
 
 const ASTRO = fileURLToPath(new URL('../..', import.meta.url));
 const say = m => console.log('[flag-evidence] ' + m);
@@ -39,6 +39,32 @@ function findLighthouse() {
     return roots.map((r) => join(r, 'lighthouse', 'cli', 'index.js')).find(existsSync) ?? null;
 }
 
+// Keep observed and simulated timings distinct. End times are relative to navigation,
+// not durations or an assertion that every font or stylesheet blocked paint.
+export function observedTimings(audits) {
+    const items = audits['network-requests']?.details?.items;
+    const requests = Array.isArray(items) ? items : [];
+    const lastEnd = type => requests.reduce((end, r) => {
+        if (r?.resourceType !== type || !r.finished || !/^https?:/.test(r.url) || !Number.isFinite(r.networkEndTime)) return end;
+        return Math.max(end ?? 0, r.networkEndTime);
+    }, null);
+    return {
+        server: audits['server-response-time']?.numericValue,
+        cssEnd: lastEnd('Stylesheet'),
+        fontEnd: lastEnd('Font'),
+        paint: audits.metrics?.details?.items?.[0]?.observedLargestContentfulPaint,
+    };
+}
+
+// Only emit numeric summaries. Raw reports can contain private URLs, content and selectors.
+export function timingSummary(runs) {
+    return ['server', 'cssEnd', 'fontEnd', 'paint', 'lcp', 'cls'].map(key => {
+        const value = median(runs.map(run => run[key]));
+        if (value === null) return key + '=n/a';
+        return key + '=' + (key === 'cls' ? value.toFixed(4) : Math.round(value) + 'ms');
+    }).join(' ');
+}
+
 // Lighthouse attaches (--port) to a Chrome launched here, whose cookie jar holds the preview cookie for BASE's host
 // only: an --extra-headers cookie would go to every host the page loads from, and the token is an HMAC of
 // ADMIN_PASS. Lighthouse 12 resets service workers and caches between runs, never cookies.
@@ -66,9 +92,7 @@ function lighthouseRun(BASE, cli, url, port, reportPath) {
                 ok({
                     cls: rep.audits['cumulative-layout-shift']?.numericValue ?? null,
                     lcp: rep.audits['largest-contentful-paint']?.numericValue ?? null,
-                    ttfb: rep.audits.metrics?.details?.items?.[0]?.timeToFirstByte,
-                    fcp: rep.audits['first-contentful-paint']?.numericValue,
-                    blocking: rep.audits['total-blocking-time']?.numericValue,
+                    ...observedTimings(rep.audits),
                 });
             } catch { ok({ error: 'no report' }); } finally { rmSync(reportPath, { force: true }); }
         });
@@ -135,8 +159,7 @@ export async function measurePaths(paths, {
             try { port = await openChrome(k); } catch (e) {
                 await closeChrome();
                 measured[path] = { error: `not measured: Chrome did not start: ${String(e?.message ?? e).split('\n')[0]}`, runs: 0, unmeasured: true };
-                // free memory in the log, so the next leak shows as a falling number instead of a runner that vanishes
-            say(`lighthouse ${k + 1}/${paths.length} ${path}: ${measured[path].error}`);
+                say(`lighthouse ${k + 1}/${paths.length} ${path}: ${measured[path].error}`);
                 continue;
             }
             const runs = [];
@@ -158,16 +181,8 @@ export async function measurePaths(paths, {
                 : runs.length && runs.every((r) => r.blocked) ? { blocked: true, runs: 0 }
                 : { error: runs.find((r) => !r.blocked)?.error ?? runs[0]?.error ?? 'no runs', runs: 0 };
             timing('lighthouse', path, started, measured[path].runs);
-            // Log only numeric diagnostics from the same successful runs. Never publish
-            // report bodies, selectors or network URLs from authenticated measurements.
-            const result = measured[path];
-            if (ok.length && gradeVitals(result.cls, result.lcp) === 'fail') {
-                const ms = key => {
-                    const value = median(ok.map(run => run[key]));
-                    return value === null ? 'n/a' : Math.round(value) + 'ms';
-                };
-                say(`performance ${path}: median TTFB ${ms('ttfb')}, FCP ${ms('fcp')}, LCP ${ms('lcp')}, TBT ${ms('blocking')} (${ok.length} runs)`);
-            }
+            // Log passing controls too, so paired paths can be compared in the same run.
+            if (ok.length) say(`medians ${path} (observed server/cssEnd/fontEnd/paint, Lighthouse lcp/cls) ${timingSummary(ok)}`);
             // free memory in the log, so the next leak shows as a falling number instead of a runner that vanishes
             say(`lighthouse ${k + 1}/${paths.length} ${path}${measured[path].blocked ? ' (every run blocked by Cloudflare)' : ''} · ${(freemem() / 2 ** 30).toFixed(1)} GiB free`);
         }
