@@ -150,7 +150,7 @@ describe('a Plus section once Plus launched', () => {
         }
     });
     test('with Plus, or an admin reading as Plus: his numbers and no card; before the launch, every viewer with the flag', async () => {
-        for (const locals of [{ ...launched, plus: { email: 'fan@example.com', tier: 'plus' } }, { ...launched, adminPlus: true }, {}]) {
+        for (const locals of [{ ...launched, plus: { email: 'fan@example.com', tier: 'plus' } }, { ...launched, adminPlus: true }, { flagOverrides: { 'gop-plus': false } }]) {
             const html = await as(jeanty, locals);
             expect(cells(html, 'player-value-rush')).toEqual(['Rushing', '1.56', '0.0039', '341 rushes']);
             expect(html).not.toContain('plus-gated');

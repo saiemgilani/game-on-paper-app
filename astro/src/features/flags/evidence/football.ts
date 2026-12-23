@@ -178,12 +178,13 @@ export const football = {
         // Jaron-Keawe Sagapolutele (QB, 2025) and Jeremiah Smith (WR, 2026: air yards and yards after catch apart)
         leagues: ['cfb'], routes: ['/players/5164313?season=2025', '/players/5079720?season=2026'],
         reads: ['cfb/player_war'], requires: ['gop-plus'], gates: ['owner-decision'], prs: [921],
-        selector: '[data-flag="cfb-player-war"] #player-value-war td:first-of-type:not(:empty)',
+        // the preview surface reads the page as a reader without Plus: the Plus card, which shows only for a rated player
+        selector: '[data-flag="cfb-player-war"] :is(#player-value-war td:first-of-type:not(:empty), #player-value-plus)',
         samples: [
             { read: 'cfb/player_war', season: 2025, filter: { player_id: 5164313 }, metrics: ['pass_war', 'war'] },
             { read: 'cfb/player_war', season: 2026, filter: { player_id: 5079720 }, metrics: ['pass_war', 'war'] },
         ],
-        todo: "A Plus section (owner 2026-12-22, \"Make it a Plus feature\"): promote with or after 'gop-plus', never before. After the flip, check a rated player's page as an anonymous reader (the Value header and the Plus card, no number) and as a Plus reader (his WAR). Both sample players matched the API's rows on the live preview on 2026-12-22.",
+        todo: "A Plus section (owner 2026-12-22, \"Make it a Plus feature\"): promote with or after 'gop-plus', never before. After the flip, run purge-game-cache with tags=player (cached player pages have no Value block for up to seven hours otherwise), then check a rated player's page as an anonymous reader (the Value header and the Plus card, no number) and as a Plus reader (his WAR). Both sample players matched the API's rows on the live preview on 2026-12-22.",
     },
     'player-profile-tiles': {
         // the rushing half reads the season rushing row the page already loads (players/<id>/seasons); this adds usage_players
