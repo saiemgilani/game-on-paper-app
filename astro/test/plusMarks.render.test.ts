@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { modifyMetricForCategory } from '../src/utils/misc';
 import { BBALL_PLUS_PARTS, PLUS_MARK, plusMark } from '../src/utils/plus';
 import { withPlusMarks, generateGlossaryItems } from '../src/resources/glossary';
+import { METRIC_YEAR } from '../src/utils/constants';
 import { FLAGS } from '../src/utils/features';
 
 // The ' (Plus)' marker on links to pages Plus gates (NM-0071: label Plus links before 'gop-plus' turns on): the header's
@@ -74,6 +75,19 @@ describe('the header marks its Plus entries', () => {
             expect(html, league).toContain(`>Game Finder${PLUS_MARK}</a>`);
             expect(html, league).toContain('>Net Statistics</a>');
             expect(html.split(PLUS_MARK).length - 1, league).toBe(3);
+        }
+    });
+
+    test('the leaders boards (ACC-2026-0450): Team All-Time says Plus; Special Teams opens the current season, which is free', async () => {
+        for (const league of ['cfb', 'nfl'] as const) {
+            const html = await header(league, { nfl: true, 'gop-plus': true, 'team-leaders': true, 'special-teams-leaders': true });
+            const link = (id: string) => /href="([^"]*)" id="ID"[^>]*>([^<]*)</.source.replace('ID', id);
+            const [, teams, teamsLabel] = html.match(new RegExp(link('nav-team-leaders')))!;
+            const [, special, specialLabel] = html.match(new RegExp(link('nav-special-teams-leaders')))!;
+            const lg = league === 'nfl' ? '/nfl' : '';
+            expect([teams, teamsLabel]).toEqual([`${lg}/leaders/teams`, `All-Time${PLUS_MARK}`]);
+            expect([special, specialLabel]).toEqual([`${lg}/leaders/special-teams?season=${METRIC_YEAR}`, 'Special Teams']);
+            expect(plusMark(special, { flagOverrides: { nfl: true, 'gop-plus': true, 'special-teams-leaders': true } })).toBe('');
         }
     });
 
