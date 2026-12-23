@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { JSDOM } from 'jsdom';
 import { expect, test } from 'vitest';
 import { breakdownColumns } from '../src/utils/adjustedBreakdowns';
 import { SPECIAL_TEAMS_COLUMNS } from '../src/utils/specialTeamsPhase';
@@ -24,8 +25,19 @@ test.each([
         const sample = samples![index];
         const check = (body: unknown) => checkSample(api, sample, async () => ({ status: 200, body }));
         expect((await check(players[key])).status).toBe('pass');
-        expect((await check(players[key === 'nfl-2024-war' ? 'nfl-2025-war' : 'nfl-2024-war'])).status).toBe('fail');
+        // Each control has the same season, schema and cardinality as the positive row.
+        expect(await check(players['alt-' + key])).toMatchObject({ status: 'fail', reason: 'sample identity mismatch' });
     }
+});
+
+test.each(['cfb-player-war', 'nfl-player-war'])('%s requires a populated total, even when the other cells have dashes', flag => {
+    // The Value component shares this row, captured from Mahomes' 2025 page.
+    const row = '<tr id="player-value-war"><th scope="row" class="text-left fw-bold" colspan="1">Total</th><td class="text-center numeral fw-bold" colspan="1">2.66</td><td class="text-center numeral" colspan="1">—</td><td class="text-center numeral" colspan="1">—</td></tr>';
+    const table = JSDOM.fragment(`<div data-flag="${flag}"><table>${row}</table></div>`);
+    const selector = FLAG_EVIDENCE[flag].selector!;
+    expect(table.querySelector(selector)?.textContent).toBe('2.66');
+    table.querySelector('td')!.replaceChildren();
+    expect(table.querySelector(selector)).toBeNull();
 });
 
 test('route samples only augment declared table reads and always bound the query', async () => {

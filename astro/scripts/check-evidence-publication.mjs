@@ -1,11 +1,11 @@
 // Read-only. Use a checkout of the deployed revision to validate its registry.
 // A partial refresh may legitimately fail this whole-publication check.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { publicationProblems } from './lib/evidence-deployment.mjs';
 import { evidenceRegistry, manifestDigest } from './lib/evidence-registry.mjs';
-import { releaseReview } from './lib/evidence-release.mjs';
+import { releaseReview, saveReleaseReview } from './lib/evidence-release.mjs';
 import { publicationHealth } from './lib/evidence-health.mjs';
 import { livePublication, requireServedBuild } from './lib/live-publication.mjs';
 
@@ -34,7 +34,7 @@ const expected = Object.fromEntries(Object.keys(FLAGS).filter(name => FLAGS[name
 }));
 const index = live?.index ?? JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
 const issues = publicationProblems(index, build, expected);
-if (live) live.verify();
+if (live && !report) live.verify();
 const checkedAt = Date.now();
 const health = publicationHealth(index, build, checkedAt, completed);
 if (health.status !== 'matches latest deploy') issues.push(health.status);
@@ -43,7 +43,7 @@ if (live) {
     if (report || !issues.length) requireServedBuild(build, requestedBuild);
     if (report) {
         const review = releaseReview(live, registry, checkedAt, issues);
-        writeFileSync(output, JSON.stringify(review, null, 2) + '\n', { flag: 'wx' });
+        saveReleaseReview(output, live, review);
         console.log('Release proposals for review only', review.totals);
     }
     if (!issues.length) {

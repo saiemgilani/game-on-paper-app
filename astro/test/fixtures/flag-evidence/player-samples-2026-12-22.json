@@ -1,93 +1,16 @@
 {
-  "nba-2026-impact": {
-    "count": 1,
-    "data": [
-      {
-        "season": 2026,
-        "player_id": 1629008,
-        "off_poss": 3408,
-        "def_poss": 3408,
-        "rapm": 1.9518615504180934
-      }
-    ],
-    "next": null
-  },
-  "wnba-2025-style": {
-    "count": 1,
-    "data": [
-      {
-        "season": 2025,
-        "wnba_player_id": 1629481,
-        "min": 967.0,
-        "cluster": 5,
-        "archetype": "heavy-minutes starter"
-      }
-    ],
-    "next": null
-  },
-  "nba-2026-war": {
-    "count": 1,
-    "data": [
-      {
-        "season": 2026,
-        "player_id": 1629008,
-        "war": 3.192018209792545,
-        "war_lo": 2.3764877273273974,
-        "war_hi": 4.1151567094091135
-      }
-    ],
-    "next": null
-  },
-  "nfl-2024-war": {
-    "count": 1,
-    "data": [
-      {
-        "season": 2024,
-        "player_id": "00-0031381",
-        "war": 0.5772373862744384,
-        "war_lower": -0.7176725270946449,
-        "war_upper": 2.349646849289311
-      }
-    ],
-    "next": null
-  },
-  "nfl-2025-war": {
-    "count": 1,
-    "data": [
-      {
-        "season": 2025,
-        "player_id": "00-0033873",
-        "war": 2.6639328955488106,
-        "war_lower": 1.6109722855850694,
-        "war_upper": 6.894781038568886
-      }
-    ],
-    "next": null
-  },
-  "nba-2027-impact": {
-    "count": 1,
-    "data": [
-      {
-        "season": 2027,
-        "player_id": 1629029,
-        "off_poss": 1723,
-        "def_poss": 1725,
-        "rapm": 3.6092830056091136
-      }
-    ],
-    "next": null
-  },
-  "nba-2027-war": {
-    "count": 1,
-    "data": [
-      {
-        "season": 2027,
-        "player_id": 1629029,
-        "war": 3.315688160368565,
-        "war_lo": 2.830999340674652,
-        "war_hi": 3.8120602689606966
-      }
-    ],
-    "next": null
-  }
+  "nba-2026-impact": {"count": 1, "data": [{"season": 2026, "player_id": 1629008, "season_type": "Regular Season", "off_poss": 3408, "def_poss": 3408, "rapm": 1.9518615504180934}], "next": null},
+  "wnba-2025-style": {"count": 1, "data": [{"season": 2025, "wnba_player_id": 1629481, "min": 967.0, "cluster": 5, "archetype": "heavy-minutes starter"}], "next": null},
+  "nba-2026-war": {"count": 1, "data": [{"season": 2026, "player_id": 1629008, "war": 3.192018209792545, "war_lo": 2.3764877273273974, "war_hi": 4.1151567094091135}], "next": null},
+  "nfl-2024-war": {"count": 1, "data": [{"season": 2024, "player_id": "00-0031381", "war": 0.5772373862744384, "war_lower": -0.7176725270946449, "war_upper": 2.349646849289311}], "next": null},
+  "nfl-2025-war": {"count": 1, "data": [{"season": 2025, "player_id": "00-0033873", "war": 2.6639328955488106, "war_lower": 1.6109722855850694, "war_upper": 6.894781038568886}], "next": null},
+  "nba-2027-impact": {"count": 1, "data": [{"season": 2027, "player_id": 1629029, "season_type": "Regular Season", "off_poss": 1723, "def_poss": 1725, "rapm": 3.6092830056091136}], "next": null},
+  "nba-2027-war": {"count": 1, "data": [{"season": 2027, "player_id": 1629029, "war": 3.315688160368565, "war_lo": 2.830999340674652, "war_hi": 3.8120602689606966}], "next": null},
+  "alt-nba-2026-impact": {"count": 1, "data": [{"season": 2026, "player_id": 203999, "season_type": "Regular Season", "off_poss": 4759, "def_poss": 4764, "rapm": 5.262177029801165}], "next": null},
+  "alt-wnba-2025-style": {"count": 1, "data": [{"season": 2025, "wnba_player_id": 1628932, "min": 1248.0, "cluster": 4, "archetype": "starter"}], "next": null},
+  "alt-nba-2026-war": {"count": 1, "data": [{"season": 2026, "player_id": 203999, "war": 15.964140713841722, "war_lo": 14.216540204179202, "war_hi": 17.601663866129584}], "next": null},
+  "alt-nfl-2024-war": {"count": 1, "data": [{"season": 2024, "player_id": "00-0034857", "war": 1.9319124395673177, "war_lower": 0.07290446383931967, "war_upper": 5.020517742068283}], "next": null},
+  "alt-nfl-2025-war": {"count": 1, "data": [{"season": 2025, "player_id": "00-0039732", "war": 3.3433412985711946, "war_lower": 2.4254932149609485, "war_upper": 8.428795039264863}], "next": null},
+  "alt-nba-2027-impact": {"count": 1, "data": [{"season": 2027, "player_id": 203999, "season_type": "Regular Season", "off_poss": 1962, "def_poss": 1967, "rapm": 0.8444601606909121}], "next": null},
+  "alt-nba-2027-war": {"count": 1, "data": [{"season": 2027, "player_id": 203999, "war": 3.0602148355548837, "war_lo": 2.4891156151259652, "war_hi": 3.597606478851215}], "next": null}
 }

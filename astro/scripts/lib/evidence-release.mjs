@@ -1,3 +1,4 @@
+import { writeFileSync } from 'node:fs';
 import { maxAge } from './evidence-health.mjs';
 import { reviewBatches, reviewEntry } from './evidence-review.mjs';
 
@@ -65,4 +66,15 @@ export function releaseReview(live, registry, now, issues) {
             recommendation: 'retain', reasons: ['Resolve the prerequisite cycle before review.'],
         })),
     };
+}
+
+// Stage in memory. Recheck both remote identities after report construction,
+// then write exclusively so even a failed retry cannot overwrite a decision file.
+export function saveReleaseReview(output, live, review) {
+    const json = JSON.stringify(review, null, 2) + '\n';
+    live.verify();
+    if (review.certified && !(Date.now() <= Date.parse(review.expiresAt))) {
+        throw new Error('Full production evidence expired during verification. Refresh before review.');
+    }
+    writeFileSync(output, json, { flag: 'wx' });
 }

@@ -269,8 +269,8 @@ export const basketball = {
         reads: [...games(['player_impact'], PRO), ...stats(['ncaa_rapm', 'player_value', 'ncaa_player_crosswalk'], COLLEGE)], prs: [470],
         selector: '#impact-table #impact-rapm td:not(:empty)',
         samples: [
-            { read: 'nba/player_impact', season: 2027, filter: { player_id: 1629029 }, metrics: ['off_poss', 'def_poss', 'rapm'] },
-            { read: 'nba/player_impact', season: 2026, filter: { player_id: 1629008 }, metrics: ['off_poss', 'def_poss', 'rapm'] },
+            { read: 'nba/player_impact', season: 2027, filter: { player_id: 1629029, season_type: 'Regular Season' }, metrics: ['off_poss', 'def_poss', 'rapm'] },
+            { read: 'nba/player_impact', season: 2026, filter: { player_id: 1629008, season_type: 'Regular Season' }, metrics: ['off_poss', 'def_poss', 'rapm'] },
         ],
         todo: 'Verify both college leagues have usable current-season RAPM, including player identity and possession counts.',
     },
@@ -281,7 +281,7 @@ export const basketball = {
     },
     'bball-war': {
         leagues: BB, routes: [NBA_PLAYER, NBA_PLAYER_2026], reads: stats(['player_war', 'epv_player_seasons']), prs: [470], evidence: [596],
-        selector: '#value-table #value-war',
+        selector: '#value-table #value-war td:first-of-type:not(:empty)',
         samples: [
             { read: 'nba_stats/player_war', season: 2027, filter: { player_id: 1629029 }, metrics: ['war', 'war_lo', 'war_hi'] },
             { read: 'nba_stats/player_war', season: 2026, filter: { player_id: 1629008 }, metrics: ['war', 'war_lo', 'war_hi'] },

@@ -1,7 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { expect, test } from 'vitest';
-import { releaseReview } from '../scripts/lib/evidence-release.mjs';
+import { releaseReview, saveReleaseReview } from '../scripts/lib/evidence-release.mjs';
 import { maxAge } from '../scripts/lib/evidence-health.mjs';
 import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
 import { flagGroups } from '../src/features/flags/registry';
@@ -47,8 +47,19 @@ test('missing or warning grades cannot use an aggregate pass to release a card',
     }
 });
 
-test('an uncertified index with absent cards produces only holds and no stale grades', () => {
-    const review = releaseReview({ ...live, index: {} }, registry, measured, ['awaiting full production evidence']);
+test.each([
+    ['absent', {}],
+    ['stale', live.index],
+] as const)('an uncertified index with %s cards produces only holds and no stale grades', (_label, index) => {
+    const review = releaseReview({ ...live, index }, registry, measured, ['awaiting full production evidence']);
     expect(review).toMatchObject({ certified: false, expiresAt: null, totals: { release: 0, retire: 0, retain: names.length } });
     for (const row of review.rounds.flat()) expect(row.measuredAt).toBeNull();
+});
+
+test('a changed publication or a measurement expiring during verification leaves no review file', () => {
+    const output = new URL('./fixtures/flag-evidence/not-published.json', import.meta.url);
+    const report = { ...releaseReview(live, registry, measured, []), expiresAt: new Date(0).toISOString() };
+    expect(() => saveReleaseReview(output, { verify() { throw new Error('Publication changed'); } }, report)).toThrow('Publication changed');
+    expect(() => saveReleaseReview(output, { verify() {} }, report)).toThrow('expired');
+    expect(existsSync(output)).toBe(false);
 });
