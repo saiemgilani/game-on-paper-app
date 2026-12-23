@@ -76,7 +76,8 @@ describe('/nba/team/[id]', () => {
     test('one h1, the header line from the shots, the six-chart dashboard, the roster table', async () => {
         const html = await render(String(NETS_TEAM_ID), '?season=2026');
         expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
-        expect(text(html.split('<h1')[1].split('</h1>')[0])).toContain('BKN');
+        expect(html).toMatch(/<h1[^>]*>Brooklyn Nets<\/h1>/); // the name once, no tricode: the breadcrumb carries that
+        expect(html).toMatch(/<li class="breadcrumb-item active"[^>]*>BKN<\/li>/);
         expect(html).toContain('Brooklyn Nets');
         const mine = shots.filter((s) => s.team_id === NETS_TEAM_ID);
         const makes = mine.filter((s) => s.shot_result === 'Made').length;
