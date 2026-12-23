@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/mbb/leaderboards?season=2026": [
-   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
+   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
   ],
   "/nba/leaderboards?season=2027&qualified=all": [
-   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
+   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
   ]
  },
  "flag": "bball-metric-help",
- "generated_at": "2026-12-23T06:33:52.927Z",
+ "generated_at": "2026-12-23T10:27:20.883Z",
  "base": "https://gameonpaper.com",
- "commit": "2c5c127204bd6266763bf912a58dd075c06a36b4",
+ "commit": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
  "method": "production-preview",
  "summary": "The basketball leaderboards' metric help: a \"?\" beside each column the glossary defines, opening the entry in a popover on tap, as the football boards' 'metric-help' does (utils/metricHelp.ts BASKETBALL_METRIC_GLOSSARY_TERMS, components/routes/BasketballLeaderboardsRoute.astro). Off: the boards are unchanged.",
  "manifest": {
@@ -50,33 +50,33 @@
      "route": "/mbb/leaderboards?season=2026",
      "device": "mobile",
      "http": 200,
+     "errors": [],
      "ok": true,
-     "problems": [],
-     "errors": []
+     "problems": []
     },
     {
      "route": "/mbb/leaderboards?season=2026",
      "device": "desktop",
      "http": 200,
+     "errors": [],
      "ok": true,
-     "problems": [],
-     "errors": []
+     "problems": []
     },
     {
      "route": "/nba/leaderboards?season=2027&qualified=all",
      "device": "mobile",
      "http": 200,
+     "errors": [],
      "ok": true,
-     "problems": [],
-     "errors": []
+     "problems": []
     },
     {
      "route": "/nba/leaderboards?season=2027&qualified=all",
      "device": "desktop",
      "http": 200,
+     "errors": [],
      "ok": true,
-     "problems": [],
-     "errors": []
+     "problems": []
     }
    ]
   },
@@ -87,15 +87,15 @@
     {
      "route": "/mbb/leaderboards?season=2026",
      "cls": 0.000008198966910101925,
-     "lcp_ms": 2299.654200000001,
+     "lcp_ms": 2314.49085,
      "runs": 3,
      "cls_observed": 0.00000421149569865906,
      "status": "pass"
     },
     {
      "route": "/nba/leaderboards?season=2027&qualified=all",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2305.9922,
+     "cls": 0.000008198966910101925,
+     "lcp_ms": 2363.3050000000003,
      "runs": 3,
      "cls_observed": 0.000005852899150444129,
      "status": "pass"
@@ -115,8 +115,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "2c5c127204bd6266763bf912a58dd075c06a36b4",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51265855910"
+    "sha": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51307167835"
    }
   },
   "E6": {
@@ -129,7 +129,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-23T06:33:52.927Z"
+   "generated_at": "2026-12-23T10:27:20.883Z"
   },
   "E5": {
    "status": "n/a",

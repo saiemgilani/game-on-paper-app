@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/mbb/scatter?season=2026&view=teams&conference=sec&medians=di": [
-   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
+   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
   ],
   "/wbb/scatter?season=2026&view=teams&conference=sec": [
-   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
+   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
   ]
  },
  "flag": "bball-scatter-conference-medians",
- "generated_at": "2026-12-23T06:33:52.927Z",
+ "generated_at": "2026-12-23T10:27:20.883Z",
  "base": "https://gameonpaper.com",
- "commit": "2c5c127204bd6266763bf912a58dd075c06a36b4",
+ "commit": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
  "method": "production-preview",
  "summary": "ACC-2026-0374 (BB-G64), inside 'bball-college-impact-scatter': the college team view of one conference (/mbb/scatter?view=teams&conference=sec) gets a medians select, the conference's own medians (the default) or every D-I team's (`?medians=di`, each metric's median over the season's rated teams, the plot widened to show them). All D-I has no select. Off: the crosshair is the plotted teams' medians and the page is today's, byte for byte.",
  "manifest": {
@@ -48,57 +48,57 @@
      "route": "/mbb/scatter?season=2026&view=teams&conference=sec&medians=di",
      "device": "mobile",
      "http": 200,
-     "ok": true,
-     "problems": [],
      "errors": [],
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
        "count": 1
       }
-     ]
+     ],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/mbb/scatter?season=2026&view=teams&conference=sec&medians=di",
      "device": "desktop",
      "http": 200,
-     "ok": true,
-     "problems": [],
      "errors": [],
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
        "count": 1
       }
-     ]
+     ],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/wbb/scatter?season=2026&view=teams&conference=sec",
      "device": "mobile",
      "http": 200,
-     "ok": true,
-     "problems": [],
      "errors": [],
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
        "count": 1
       }
-     ]
+     ],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/wbb/scatter?season=2026&view=teams&conference=sec",
      "device": "desktop",
      "http": 200,
-     "ok": true,
-     "problems": [],
      "errors": [],
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
        "count": 1
       }
-     ]
+     ],
+     "ok": true,
+     "problems": []
     }
    ]
   },
@@ -109,7 +109,7 @@
     {
      "route": "/mbb/scatter?season=2026&view=teams&conference=sec&medians=di",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2325.1132,
+     "lcp_ms": 2320.71995,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -117,7 +117,7 @@
     {
      "route": "/wbb/scatter?season=2026&view=teams&conference=sec",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2336.0380999999998,
+     "lcp_ms": 2326.7657000000004,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -136,8 +136,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "2c5c127204bd6266763bf912a58dd075c06a36b4",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51265855910"
+    "sha": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51307167835"
    }
   },
   "E6": {
@@ -148,7 +148,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-23T06:33:52.927Z"
+   "generated_at": "2026-12-23T10:27:20.883Z"
   },
   "E5": {
    "status": "n/a",

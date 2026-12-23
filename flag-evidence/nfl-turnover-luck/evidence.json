@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nfl/year/2025/teams/turnover-luck": [
-   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
+   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
   ],
   "/nfl/year/2021/teams/turnover-luck": [
-   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
+   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
   ]
  },
  "flag": "nfl-turnover-luck",
- "generated_at": "2026-12-23T06:33:52.927Z",
+ "generated_at": "2026-12-23T10:27:20.883Z",
  "base": "https://gameonpaper.com",
- "commit": "2c5c127204bd6266763bf912a58dd075c06a36b4",
+ "commit": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
  "method": "production-preview",
  "summary": "The NFL Plus team boards (owner 2026-12-06, Option 1): /nfl/year/<y>/teams/turnover-luck (giveaways and takeaways against the producer's expected turnovers, and its turnover luck) and /nfl/year/<y>/teams/situational (early downs, third downs, red zone), from published nfl.team_summaries columns (routes/leaderboards.ts NFL_FLAGGED_TEAM_CATEGORIES). While 'gop-plus' is on they are Plus pages (utils/plus.ts PLUS_NFL_TEAM_BOARDS). Off: the routes 404 and the category menu does not offer them, as today. Promoting 'nfl-turnover-luck' while 'gop-plus' is already on: the NFL season team pages cached before it still show the Five Factors Expected and Luck rows, so purge PAGE_CACHE_TAG then.",
  "manifest": {
@@ -56,52 +56,52 @@
      "route": "/nfl/year/2025/teams/turnover-luck",
      "device": "mobile",
      "http": 200,
+     "errors": [],
      "ok": true,
-     "problems": [],
-     "errors": []
+     "problems": []
     },
     {
      "route": "/nfl/year/2025/teams/turnover-luck",
      "device": "desktop",
      "http": 200,
+     "errors": [],
      "ok": true,
-     "problems": [],
-     "errors": []
+     "problems": []
     },
     {
      "route": "/nfl/year/2021/teams/turnover-luck",
      "device": "mobile",
      "http": 200,
+     "errors": [],
      "ok": true,
-     "problems": [],
-     "errors": []
+     "problems": []
     },
     {
      "route": "/nfl/year/2021/teams/turnover-luck",
      "device": "desktop",
      "http": 200,
+     "errors": [],
      "ok": true,
-     "problems": [],
-     "errors": []
+     "problems": []
     }
    ]
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/year/2025/teams/turnover-luck: CLS 0.000, LCP 2581 ms; /nfl/year/2021/teams/turnover-luck: CLS 0.000, LCP 3627 ms",
+   "reason": "/nfl/year/2021/teams/turnover-luck: CLS 0.000, LCP 3024 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/teams/turnover-luck",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2580.5826999999995,
+     "lcp_ms": 2484.816,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/nfl/year/2021/teams/turnover-luck",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3627.1665500000004,
+     "lcp_ms": 3023.99845,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -129,8 +129,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "2c5c127204bd6266763bf912a58dd075c06a36b4",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51265855910"
+    "sha": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51307167835"
    }
   },
   "E6": {
@@ -141,7 +141,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-23T06:33:52.927Z"
+   "generated_at": "2026-12-23T10:27:20.883Z"
   },
   "E5": {
    "status": "n/a",

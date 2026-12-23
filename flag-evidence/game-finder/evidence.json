@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/games/find": [
-   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
+   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
   ],
   "/nfl/games/find": [
-   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
+   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
   ],
   "/nba/games/find": [
-   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
+   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
   ],
   "/mbb/games/find": [
-   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
+   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
   ]
  },
  "flag": "game-finder",
- "generated_at": "2026-12-23T06:33:52.927Z",
+ "generated_at": "2026-12-23T10:27:20.883Z",
  "base": "https://gameonpaper.com",
- "commit": "2c5c127204bd6266763bf912a58dd075c06a36b4",
+ "commit": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
  "method": "production-preview",
  "summary": "BB-G57, every league (ACC-2026-0355, owner 2026-12-07): /games/find (college football), /nfl/games/find and /<nba|wnba|mbb|wbb>/games/find?unit=&pts=&...&from=&to=&type=&ha=&res=, the game finder: every player, team or head coach's game with at least the given stats over a season range, home / away, result and season type, the \"how many N+ games\" table and the game rows linking to their game pages, all from one read of sdv-db's /v1/<league>/game_finder (BB-D41; football and the coach unit sdv-db #372: the totals and counts are the route's). Coaches for the NBA, WNBA and NFL, the leagues with a head coach of record per game. While 'gop-plus' is on it is a Plus page (utils/plus.ts isGameFinderPage), like the Plus team boards: a viewer without Plus gets the Plus card. Off: the route is the site's 404. Replaces 'bball-game-finder' (#507); #596's flip of that flag is dropped on its rebase. Promoting this one is the owner's call.",
  "manifest": {
@@ -107,123 +107,101 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/games/find @ mobile: 4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1], no [data-flag=\"game-finder\"]; /games/find @ desktop: 4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1], no [data-flag=\"game-finder\"]; /nfl/games/find @ desktop: 4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1], no [data-flag=\"game-finder\"]; /nba/games/find @ mobile: 4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1], no [data-flag=\"game-finder\"]; /mbb/games/find @ mobile: 4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1], no [data-flag=\"game-finder\"]",
+   "reason": "8 of 8 loads not measured: /games/find @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /games/find @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /nfl/games/find @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/nfl/pricing); /nfl/games/find @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/nfl/pricing); /nba/games/find @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/nba/pricing); /nba/games/find @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/nba/pricing); /mbb/games/find @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/mbb/pricing); /mbb/games/find @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/mbb/pricing)",
    "loads": [
     {
      "route": "/games/find",
      "device": "mobile",
      "http": 200,
-     "ok": false,
+     "errors": [],
+     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
+     "ok": null,
      "problems": [
-      "4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "no [data-flag=\"game-finder\"]"
-     ],
-     "errors": [
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]"
-     ],
-     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ]
     },
     {
      "route": "/games/find",
      "device": "desktop",
      "http": 200,
-     "ok": false,
+     "errors": [],
+     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
+     "ok": null,
      "problems": [
-      "4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "no [data-flag=\"game-finder\"]"
-     ],
-     "errors": [
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]"
-     ],
-     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ]
     },
     {
      "route": "/nfl/games/find",
      "device": "mobile",
      "http": 200,
+     "errors": [],
+     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
      "ok": null,
      "problems": [
       "not measured: needs an entitlement the job does not hold (redirected to /preview/nfl/pricing)"
-     ],
-     "errors": []
+     ]
     },
     {
      "route": "/nfl/games/find",
      "device": "desktop",
      "http": 200,
-     "ok": false,
+     "errors": [],
+     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
+     "ok": null,
      "problems": [
-      "4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "no [data-flag=\"game-finder\"]"
-     ],
-     "errors": [
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]"
-     ],
-     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/nfl/pricing)"
+     ]
     },
     {
      "route": "/nba/games/find",
      "device": "mobile",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "no [data-flag=\"game-finder\"]"
-     ],
-     "errors": [
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]"
-     ],
-     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
-    },
-    {
-     "route": "/nba/games/find",
-     "device": "desktop",
-     "http": 200,
+     "errors": [],
+     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
      "ok": null,
      "problems": [
       "not measured: needs an entitlement the job does not hold (redirected to /preview/nba/pricing)"
-     ],
-     "errors": []
+     ]
+    },
+    {
+     "route": "/nba/games/find",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/nba/pricing)"
+     ]
     },
     {
      "route": "/mbb/games/find",
      "device": "mobile",
      "http": 200,
-     "ok": false,
+     "errors": [],
+     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
+     "ok": null,
      "problems": [
-      "4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "no [data-flag=\"game-finder\"]"
-     ],
-     "errors": [
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]"
-     ],
-     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/mbb/pricing)"
+     ]
     },
     {
      "route": "/mbb/games/find",
      "device": "desktop",
      "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "Cloudflare Turnstile console probe",
+       "count": 4
+      }
+     ],
+     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
      "ok": null,
      "problems": [
       "not measured: needs an entitlement the job does not hold (redirected to /preview/mbb/pricing)"
-     ],
-     "errors": []
+     ]
     }
    ]
   },
@@ -301,8 +279,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "2c5c127204bd6266763bf912a58dd075c06a36b4",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51265855910"
+    "sha": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51307167835"
    }
   },
   "E6": {
@@ -315,7 +293,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-23T06:33:52.927Z"
+   "generated_at": "2026-12-23T10:27:20.883Z"
   },
   "E5": {
    "status": "n/a",
@@ -429,5 +407,5 @@
   }
  },
  "automated_state": "incomplete",
- "verdict_digest": "51d506931f23c30d7733be330f85c6c23232097723b172a55c49915f255e3733"
+ "verdict_digest": "f1ca32ba52e66cbc1857c9f737c0a6be4420e3613fb5236e3be2a4ba28b5c4f8"
 }

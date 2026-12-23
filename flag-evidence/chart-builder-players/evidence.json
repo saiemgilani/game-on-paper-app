@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/charts/builder?entity=player&category=passing&season=2026": [
-   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
+   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
   ],
   "/nfl/charts/builder?entity=player&category=passing": [
-   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
+   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
   ]
  },
  "flag": "chart-builder-players",
- "generated_at": "2026-12-23T06:33:52.927Z",
+ "generated_at": "2026-12-23T10:27:20.883Z",
  "base": "https://gameonpaper.com",
- "commit": "2c5c127204bd6266763bf912a58dd075c06a36b4",
+ "commit": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
  "method": "production-preview",
  "summary": "Player mode on the v2 builder (roadmap S4.2; /charts/builder and the /nfl twin): a Teams / Players select in the control bar; ?entity=player&category=passing|rushing|receiving plots the season's qualified players (the producer's ranked rows) on two of the category's columns, as team-colour dots or team logos (no headshots, by decision), with position and minimum-volume filters (?pos=, ?min=, ?mode=logos) kept in the URL. Off: ?entity= is never read and the builder, its props and its one team_summaries read are today's. Back to preview (owner 2026-12-13, after Jack asked whether it should be live): player mode waits for Plus.",
  "manifest": {
@@ -96,69 +96,57 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/charts/builder?entity=player&category=passing&season=2026 @ mobile: 4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1], no #builder-entity; /nfl/charts/builder?entity=player&category=passing @ mobile: 4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1], no #builder-entity; /nfl/charts/builder?entity=player&category=passing @ desktop: 4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1], no #builder-entity",
+   "reason": "4 of 4 loads not measured: /charts/builder?entity=player&category=passing&season=2026 @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /charts/builder?entity=player&category=passing&season=2026 @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /nfl/charts/builder?entity=player&category=passing @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/nfl/pricing); /nfl/charts/builder?entity=player&category=passing @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/nfl/pricing)",
    "loads": [
     {
      "route": "/charts/builder?entity=player&category=passing&season=2026",
      "device": "mobile",
      "http": 200,
-     "ok": false,
+     "errors": [],
+     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
+     "ok": null,
      "problems": [
-      "4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "no #builder-entity"
-     ],
-     "errors": [
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]"
-     ],
-     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ]
     },
     {
      "route": "/charts/builder?entity=player&category=passing&season=2026",
      "device": "desktop",
      "http": 200,
+     "errors": [],
+     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
      "ok": null,
      "problems": [
       "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
-     ],
-     "errors": []
+     ]
     },
     {
      "route": "/nfl/charts/builder?entity=player&category=passing",
      "device": "mobile",
      "http": 200,
-     "ok": false,
+     "errors": [],
+     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
+     "ok": null,
      "problems": [
-      "4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "no #builder-entity"
-     ],
-     "errors": [
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]"
-     ],
-     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/nfl/pricing)"
+     ]
     },
     {
      "route": "/nfl/charts/builder?entity=player&category=passing",
      "device": "desktop",
      "http": 200,
-     "ok": false,
+     "errors": [],
+     "notices": [
+      {
+       "text": "Cloudflare Turnstile console probe",
+       "count": 4
+      }
+     ],
+     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
+     "ok": null,
      "problems": [
-      "4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "no #builder-entity"
-     ],
-     "errors": [
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]"
-     ],
-     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/nfl/pricing)"
+     ]
     }
    ]
   },
@@ -198,8 +186,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "2c5c127204bd6266763bf912a58dd075c06a36b4",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51265855910"
+    "sha": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51307167835"
    }
   },
   "E6": {
@@ -214,7 +202,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-23T06:33:52.927Z"
+   "generated_at": "2026-12-23T10:27:20.883Z"
   },
   "E5": {
    "status": "n/a",
@@ -276,5 +264,5 @@
   }
  },
  "automated_state": "incomplete",
- "verdict_digest": "d6c2f8fa9a904eee43de3e8c30cc4ed3b2ffd57f54db0c61e62a59a8a666da03"
+ "verdict_digest": "4ede9a49de0b202c6f8c43fa6dd18acc6ababd592e99c3a4a862f2e82983c200"
 }

@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nba/search/seasons?pts=2000&ast=500": [
-   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
+   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
   ],
   "/wnba/search/seasons?pts=500": [
-   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
+   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
   ],
   "/wbb/search/seasons?pts=700": [
-   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
+   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
   ]
  },
  "flag": "bball-season-search",
- "generated_at": "2026-12-23T06:33:52.927Z",
+ "generated_at": "2026-12-23T10:27:20.883Z",
  "base": "https://gameonpaper.com",
- "commit": "2c5c127204bd6266763bf912a58dd075c06a36b4",
+ "commit": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
  "method": "production-preview",
  "summary": "ACC-2026-0360: Season Search for basketball (/nba|wnba|mbb|wbb/search/seasons, inside each league's flag), the football stat-threshold form over the Data API's {lg}.player_season_box_rates (points, rebounds, assists, games, minutes; ESPN's season totals: the pros' regular season, every college game), named one team at a time from player_season_stats (the generic route has no __in). A Plus page once 'gop-plus' is on, as football's. Off: the paths are the site's 404 and nothing is read.",
  "manifest": {
@@ -115,89 +115,79 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/wnba/search/seasons?pts=500 @ desktop: 4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1], no [data-flag=\"bball-season-search\"]; /wbb/search/seasons?pts=700 @ mobile: 4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1], no [data-flag=\"bball-season-search\"]; /wbb/search/seasons?pts=700 @ desktop: 4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1], no [data-flag=\"bball-season-search\"]",
+   "reason": "6 of 6 loads not measured: /nba/search/seasons?pts=2000&ast=500 @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/nba/pricing); /nba/search/seasons?pts=2000&ast=500 @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/nba/pricing); /wnba/search/seasons?pts=500 @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/wnba/pricing); /wnba/search/seasons?pts=500 @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/wnba/pricing); /wbb/search/seasons?pts=700 @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/wbb/pricing); /wbb/search/seasons?pts=700 @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/wbb/pricing)",
    "loads": [
     {
      "route": "/nba/search/seasons?pts=2000&ast=500",
      "device": "mobile",
      "http": 200,
+     "errors": [],
+     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
      "ok": null,
      "problems": [
       "not measured: needs an entitlement the job does not hold (redirected to /preview/nba/pricing)"
-     ],
-     "errors": []
+     ]
     },
     {
      "route": "/nba/search/seasons?pts=2000&ast=500",
      "device": "desktop",
      "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "Cloudflare Turnstile console probe",
+       "count": 12
+      }
+     ],
+     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
      "ok": null,
      "problems": [
       "not measured: needs an entitlement the job does not hold (redirected to /preview/nba/pricing)"
-     ],
-     "errors": []
+     ]
     },
     {
      "route": "/wnba/search/seasons?pts=500",
      "device": "mobile",
      "http": 200,
+     "errors": [],
+     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
      "ok": null,
      "problems": [
       "not measured: needs an entitlement the job does not hold (redirected to /preview/wnba/pricing)"
-     ],
-     "errors": []
+     ]
     },
     {
      "route": "/wnba/search/seasons?pts=500",
      "device": "desktop",
      "http": 200,
-     "ok": false,
+     "errors": [],
+     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
+     "ok": null,
      "problems": [
-      "4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "no [data-flag=\"bball-season-search\"]"
-     ],
-     "errors": [
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]"
-     ],
-     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/wnba/pricing)"
+     ]
     },
     {
      "route": "/wbb/search/seasons?pts=700",
      "device": "mobile",
      "http": 200,
-     "ok": false,
+     "errors": [],
+     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
+     "ok": null,
      "problems": [
-      "4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "no [data-flag=\"bball-season-search\"]"
-     ],
-     "errors": [
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]"
-     ],
-     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/wbb/pricing)"
+     ]
     },
     {
      "route": "/wbb/search/seasons?pts=700",
      "device": "desktop",
      "http": 200,
-     "ok": false,
+     "errors": [],
+     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
+     "ok": null,
      "problems": [
-      "4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "no [data-flag=\"bball-season-search\"]"
-     ],
-     "errors": [
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]"
-     ],
-     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/wbb/pricing)"
+     ]
     }
    ]
   },
@@ -240,8 +230,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "2c5c127204bd6266763bf912a58dd075c06a36b4",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51265855910"
+    "sha": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51307167835"
    }
   },
   "E6": {
@@ -252,7 +242,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-23T06:33:52.927Z"
+   "generated_at": "2026-12-23T10:27:20.883Z"
   },
   "E5": {
    "status": "n/a",
@@ -340,5 +330,5 @@
   }
  },
  "automated_state": "incomplete",
- "verdict_digest": "2f874595f4e2d9fe7f0c20b87eca0f9e050db11b741200c7cbd0aaaa193b5bc5"
+ "verdict_digest": "c9e9c1550f1badb90b0fa6a82a758b8a78073217649086aac6e3a3e20abff7b9"
 }

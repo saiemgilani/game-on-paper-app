@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/mbb/scatter?season=2026&view=teams&conference=sec": [
-   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
+   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
   ],
   "/wbb/scatter?season=2026&view=teams&conference=sec": [
-   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
+   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
   ]
  },
  "flag": "bball-scatter-full-logos",
- "generated_at": "2026-12-23T06:33:52.927Z",
+ "generated_at": "2026-12-23T10:27:20.883Z",
  "base": "https://gameonpaper.com",
- "commit": "2c5c127204bd6266763bf912a58dd075c06a36b4",
+ "commit": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
  "method": "production-preview",
  "summary": "ACC-2026-0383, inside 'bball-college-impact-scatter': the college team view's Faces mode draws each team's whole logo, unclipped, as football's scatters do, while the logos would cover at most a fifth of the plot (nba/charts/scatterChart.ts logosUncrowded: every conference; All D-I keeps the crop while more than ~107 teams are rated), the dark-mode file in dark mode; crowded, the circle crop stays. Off: the circle crop everywhere and the page is today's, byte for byte.",
  "manifest": {
@@ -49,57 +49,57 @@
      "route": "/mbb/scatter?season=2026&view=teams&conference=sec",
      "device": "mobile",
      "http": 200,
-     "ok": true,
-     "problems": [],
      "errors": [],
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
        "count": 1
       }
-     ]
+     ],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/mbb/scatter?season=2026&view=teams&conference=sec",
      "device": "desktop",
      "http": 200,
-     "ok": true,
-     "problems": [],
      "errors": [],
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
        "count": 1
       }
-     ]
+     ],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/wbb/scatter?season=2026&view=teams&conference=sec",
      "device": "mobile",
      "http": 200,
-     "ok": true,
-     "problems": [],
      "errors": [],
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
        "count": 1
       }
-     ]
+     ],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/wbb/scatter?season=2026&view=teams&conference=sec",
      "device": "desktop",
      "http": 200,
-     "ok": true,
-     "problems": [],
      "errors": [],
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
        "count": 1
       }
-     ]
+     ],
+     "ok": true,
+     "problems": []
     }
    ]
   },
@@ -110,7 +110,7 @@
     {
      "route": "/mbb/scatter?season=2026&view=teams&conference=sec",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2324.7999000000004,
+     "lcp_ms": 2422.578,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -118,7 +118,7 @@
     {
      "route": "/wbb/scatter?season=2026&view=teams&conference=sec",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2336.0380999999998,
+     "lcp_ms": 2326.7657000000004,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -138,8 +138,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "2c5c127204bd6266763bf912a58dd075c06a36b4",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51265855910"
+    "sha": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51307167835"
    }
   },
   "E6": {
@@ -150,7 +150,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-23T06:33:52.927Z"
+   "generated_at": "2026-12-23T10:27:20.883Z"
   },
   "E5": {
    "status": "n/a",

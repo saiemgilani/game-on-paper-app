@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/mbb/team/150?season=2025#schedule-effect": [
-   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
+   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
   ],
   "/wbb/team/2579?season=2025#schedule-effect": [
-   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
+   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
   ]
  },
  "flag": "bball-schedule-effect",
- "generated_at": "2026-12-23T06:33:52.927Z",
+ "generated_at": "2026-12-23T10:27:20.883Z",
  "base": "https://gameonpaper.com",
- "commit": "2c5c127204bd6266763bf912a58dd075c06a36b4",
+ "commit": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
  "method": "production-preview",
  "summary": "B1.3 (ACC-2026-0331): a Schedule effect section on /mbb and /wbb /team/[id], the football team page's panel for college basketball: how much of the season's Adj. EM is the team's own margin, its opponents and home court, with every game's line (and how much it moved the rating) in an expandable table. Read from sdv-db's team_adjustment_ledger, the producer's per-game split (sdv-py mbb_adjustment_ledger / wbb_adjustment_ledger); until that table is served there is no section. Off: no read, no section.",
  "manifest": {
@@ -148,76 +148,76 @@
      "route": "/mbb/team/150?season=2025#schedule-effect",
      "device": "mobile",
      "http": 200,
-     "ok": true,
-     "problems": [],
      "errors": [],
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
        "count": 1
       }
-     ]
+     ],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/mbb/team/150?season=2025#schedule-effect",
      "device": "desktop",
      "http": 200,
-     "ok": true,
-     "problems": [],
      "errors": [],
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
        "count": 1
       }
-     ]
+     ],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/wbb/team/2579?season=2025#schedule-effect",
      "device": "mobile",
      "http": 200,
-     "ok": true,
-     "problems": [],
      "errors": [],
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
        "count": 1
       }
-     ]
+     ],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/wbb/team/2579?season=2025#schedule-effect",
      "device": "desktop",
      "http": 200,
-     "ok": true,
-     "problems": [],
      "errors": [],
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
        "count": 1
       }
-     ]
+     ],
+     "ok": true,
+     "problems": []
     }
    ]
   },
   "E3": {
    "status": "warn",
-   "reason": "/mbb/team/150?season=2025#schedule-effect: CLS 0.000, LCP 2602 ms; /wbb/team/2579?season=2025#schedule-effect: CLS 0.000, LCP 3174 ms",
+   "reason": "/mbb/team/150?season=2025#schedule-effect: CLS 0.000, LCP 2620 ms; /wbb/team/2579?season=2025#schedule-effect: CLS 0.000, LCP 3176 ms",
    "routes": [
     {
      "route": "/mbb/team/150?season=2025#schedule-effect",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2601.9566999999997,
+     "cls": 0,
+     "lcp_ms": 2619.985799999999,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/wbb/team/2579?season=2025#schedule-effect",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 3174.2928999999995,
+     "cls": 0,
+     "lcp_ms": 3176.1190353251577,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -238,8 +238,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "2c5c127204bd6266763bf912a58dd075c06a36b4",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51265855910"
+    "sha": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51307167835"
    }
   },
   "E6": {
@@ -250,7 +250,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-23T06:33:52.927Z"
+   "generated_at": "2026-12-23T10:27:20.883Z"
   },
   "E5": {
    "status": "n/a",

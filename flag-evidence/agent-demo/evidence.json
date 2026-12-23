@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/for/agents": [
-   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
+   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
   ],
   "/for/agents?player=4428993&season=2025": [
-   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
+   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
   ]
  },
  "flag": "agent-demo",
- "generated_at": "2026-12-23T06:33:52.927Z",
+ "generated_at": "2026-12-23T10:27:20.883Z",
  "base": "https://gameonpaper.com",
- "commit": "2c5c127204bd6266763bf912a58dd075c06a36b4",
+ "commit": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
  "method": "production-preview",
  "summary": "/for/agents: a guided tour of the free player and team pages with talking points for a player's representatives (the TBA call). Links follow ?player=&season=&team=. No reads, no header link.",
  "manifest": {
@@ -44,33 +44,33 @@
      "route": "/for/agents",
      "device": "mobile",
      "http": 200,
+     "errors": [],
      "ok": true,
-     "problems": [],
-     "errors": []
+     "problems": []
     },
     {
      "route": "/for/agents",
      "device": "desktop",
      "http": 200,
+     "errors": [],
      "ok": true,
-     "problems": [],
-     "errors": []
+     "problems": []
     },
     {
      "route": "/for/agents?player=4428993&season=2025",
      "device": "mobile",
      "http": 200,
+     "errors": [],
      "ok": true,
-     "problems": [],
-     "errors": []
+     "problems": []
     },
     {
      "route": "/for/agents?player=4428993&season=2025",
      "device": "desktop",
      "http": 200,
+     "errors": [],
      "ok": true,
-     "problems": [],
-     "errors": []
+     "problems": []
     }
    ]
   },
@@ -81,7 +81,7 @@
     {
      "route": "/for/agents",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2155.31445,
+     "lcp_ms": 2151.1587,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -89,7 +89,7 @@
     {
      "route": "/for/agents?player=4428993&season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2481.0848000000005,
+     "lcp_ms": 2160.83925,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -112,8 +112,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "2c5c127204bd6266763bf912a58dd075c06a36b4",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51265855910"
+    "sha": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51307167835"
    }
   },
   "E6": {
@@ -125,7 +125,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-23T06:33:52.927Z"
+   "generated_at": "2026-12-23T10:27:20.883Z"
   },
   "E5": {
    "status": "n/a",

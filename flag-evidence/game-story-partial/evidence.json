@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/game/302450005": [
-   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
+   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
   ],
   "/game/272580024": [
-   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
+   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
   ],
   "/game/401628333": [
-   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
+   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
   ]
  },
  "flag": "game-story-partial",
- "generated_at": "2026-12-23T06:33:52.927Z",
+ "generated_at": "2026-12-23T10:27:20.883Z",
  "base": "https://gameonpaper.com",
- "commit": "2c5c127204bd6266763bf912a58dd075c06a36b4",
+ "commit": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
  "method": "production-preview",
  "summary": "ACC-2026-0304: the game story of a college final whose play-by-play stops before the fourth quarter, which sportsdataverse-py tells on the schedule's final (summary.pbp_partial; utils/gameStory StoryView.partial) with a note in the panel that the play-by-play is incomplete. Off (and outside preview): such a game has no panel, as before. Inside 'game-story'.",
  "manifest": {
@@ -25,9 +25,67 @@
    "/game/272580024",
    "/game/401628333"
   ],
-  "reads": [],
   "requires": [
    "game-story"
+  ],
+  "reads": [
+   "cfb/game_story_summary"
+  ],
+  "samples": [
+   {
+    "read": "cfb/game_story_summary",
+    "season": 2010,
+    "filter": {
+     "game_id": 302450005
+    },
+    "storyPeriods": 3,
+    "metrics": [
+     "n_periods"
+    ],
+    "columns": [
+     "season",
+     "game_id",
+     "n_periods",
+     "periods_agree",
+     "pbp_partial"
+    ]
+   },
+   {
+    "read": "cfb/game_story_summary",
+    "season": 2007,
+    "filter": {
+     "game_id": 272580024
+    },
+    "storyPeriods": 2,
+    "metrics": [
+     "n_periods"
+    ],
+    "columns": [
+     "season",
+     "game_id",
+     "n_periods",
+     "periods_agree",
+     "pbp_partial"
+    ]
+   },
+   {
+    "read": "cfb/game_story_summary",
+    "season": 2024,
+    "filter": {
+     "game_id": 401628333
+    },
+    "storyPeriods": 5,
+    "metrics": [
+     "n_periods"
+    ],
+    "columns": [
+     "season",
+     "game_id",
+     "n_periods",
+     "periods_agree",
+     "pbp_partial"
+    ]
+   }
   ],
   "selectors": {
    "/game/401628333": "body:not(:has([data-story-partial])) [data-flag=\"game-story\"]"
@@ -43,9 +101,36 @@
  },
  "checks": {
   "E1": {
-   "status": "n/a",
-   "reason": "no Data API reads (sdv-db cfb.game_story_summary.pbp_partial (else the football fallback in utils/gameStory storyView))",
-   "reads": [],
+   "status": "fail",
+   "reason": "cfb/game_story_summary?season=2010&game_id=302450005: HTTP 400: sample columns are not selectable in the served schema; cfb/game_story_summary?season=2007&game_id=272580024: HTTP 400: sample columns are not selectable in the served schema; cfb/game_story_summary?season=2024&game_id=401628333: HTTP 400: sample columns are not selectable in the served schema",
+   "reads": [
+    {
+     "read": "cfb/game_story_summary",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-22T19:36:01.478077+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/game_story_summary?season=2010&game_id=302450005",
+     "http": 400,
+     "status": "fail",
+     "reason": "HTTP 400: sample columns are not selectable in the served schema"
+    },
+    {
+     "read": "cfb/game_story_summary?season=2007&game_id=272580024",
+     "http": 400,
+     "status": "fail",
+     "reason": "HTTP 400: sample columns are not selectable in the served schema"
+    },
+    {
+     "read": "cfb/game_story_summary?season=2024&game_id=401628333",
+     "http": 400,
+     "status": "fail",
+     "reason": "HTTP 400: sample columns are not selectable in the served schema"
+    }
+   ],
    "releases": []
   },
   "E2": {
@@ -56,68 +141,68 @@
      "route": "/game/302450005",
      "device": "mobile",
      "http": 200,
+     "errors": [],
      "ok": false,
      "problems": [
       "no [data-story-partial]"
-     ],
-     "errors": []
+     ]
     },
     {
      "route": "/game/302450005",
      "device": "desktop",
      "http": 200,
+     "errors": [],
      "ok": false,
      "problems": [
       "no [data-story-partial]"
-     ],
-     "errors": []
+     ]
     },
     {
      "route": "/game/272580024",
      "device": "mobile",
      "http": 200,
+     "errors": [],
      "ok": false,
      "problems": [
       "no [data-story-partial]"
-     ],
-     "errors": []
+     ]
     },
     {
      "route": "/game/272580024",
      "device": "desktop",
      "http": 200,
+     "errors": [],
      "ok": false,
      "problems": [
       "no [data-story-partial]"
-     ],
-     "errors": []
+     ]
     },
     {
      "route": "/game/401628333",
      "device": "mobile",
      "http": 200,
+     "errors": [],
      "ok": true,
-     "problems": [],
-     "errors": []
+     "problems": []
     },
     {
      "route": "/game/401628333",
      "device": "desktop",
      "http": 200,
+     "errors": [],
      "ok": true,
-     "problems": [],
-     "errors": []
+     "problems": []
     }
    ]
   },
   "E3": {
    "status": "warn",
-   "reason": "/game/302450005: CLS 0.000, LCP 2772 ms; /game/272580024: CLS 0.000, LCP 2634 ms; /game/401628333: CLS 0.000, LCP 2605 ms",
+   "reason": "/game/302450005: CLS 0.000, LCP 2821 ms; /game/272580024: CLS 0.000, LCP 2541 ms",
    "routes": [
     {
      "route": "/game/302450005",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2772.1716000000006,
+     "lcp_ms": 2821.1212499999997,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -125,18 +210,18 @@
     {
      "route": "/game/272580024",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2634.025425,
+     "lcp_ms": 2541.1450749999995,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/game/401628333",
-     "cls": 0,
-     "lcp_ms": 2605.1735,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2499.4719999999998,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -147,12 +232,13 @@
     "astro/test/gameStory.render.test.ts"
    ],
    "naming": [
+    "astro/test/evidenceSamples.test.ts",
     "astro/test/gameStory.render.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "2c5c127204bd6266763bf912a58dd075c06a36b4",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51265855910"
+    "sha": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51307167835"
    }
   },
   "E6": {
@@ -164,7 +250,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-23T06:33:52.927Z"
+   "generated_at": "2026-12-23T10:27:20.883Z"
   },
   "E5": {
    "status": "n/a",
@@ -246,5 +332,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "2c3dfa97649f80a6e192f8acfee6ae209b808203c9760ab324a846adff4dc1fb"
+ "verdict_digest": "75faf7c7a83f0f58b4a3db6f4c81eb64e9944954e717c928e76b52a890e0e52f"
 }

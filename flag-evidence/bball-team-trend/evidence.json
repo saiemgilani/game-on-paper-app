@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nba/team/1610612738?season=2027#trend": [
-   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
+   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
   ],
   "/mbb/team/150?season=2027#trend": [
-   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
+   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
   ],
   "/mbb/team/150?season=2027&trend=d1#trend": [
-   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
+   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
   ]
  },
  "flag": "bball-team-trend",
- "generated_at": "2026-12-23T06:33:52.927Z",
+ "generated_at": "2026-12-23T10:27:20.883Z",
  "base": "https://gameonpaper.com",
- "commit": "2c5c127204bd6266763bf912a58dd075c06a36b4",
+ "commit": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
  "method": "production-preview",
  "summary": "ACC-2026-0067: the trend board and the starting-five split on /<league>/team/[id], inside 'bball-team-season'. The board plots every team's win% against its margin per game with the producer's Pythagorean expectation (team_luck, BB-D22; college shows the team's conference, ?trend=d1 all of Division I); the split, under the Rotation strip (so with 'bball-schedule-context' on too), is the team's possession-weighted ratings before and after its latest starting-five change, with the season's changes on expand. Off: no team_luck read, and neither panel renders.",
  "manifest": {
@@ -93,96 +93,96 @@
      "route": "/nba/team/1610612738?season=2027#trend",
      "device": "mobile",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": [],
-     "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
-      }
-     ]
-    },
-    {
-     "route": "/nba/team/1610612738?season=2027#trend",
-     "device": "desktop",
-     "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": [],
-     "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
-      }
-     ]
-    },
-    {
-     "route": "/mbb/team/150?season=2027#trend",
-     "device": "mobile",
-     "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": [],
-     "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
-      }
-     ]
-    },
-    {
-     "route": "/mbb/team/150?season=2027#trend",
-     "device": "desktop",
-     "http": 200,
-     "ok": true,
-     "problems": [],
      "errors": [],
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
        "count": 2
       }
-     ]
+     ],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/team/1610612738?season=2027#trend",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/mbb/team/150?season=2027#trend",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/mbb/team/150?season=2027#trend",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/mbb/team/150?season=2027&trend=d1#trend",
      "device": "mobile",
      "http": 200,
-     "ok": true,
-     "problems": [],
      "errors": [],
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
        "count": 1
       }
-     ]
+     ],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/mbb/team/150?season=2027&trend=d1#trend",
      "device": "desktop",
      "http": 200,
-     "ok": true,
-     "problems": [],
      "errors": [],
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
        "count": 1
       }
-     ]
+     ],
+     "ok": true,
+     "problems": []
     }
    ]
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612738?season=2027#trend: CLS 0.000, LCP 2880 ms; /mbb/team/150?season=2027#trend: CLS 0.000, LCP 2605 ms; /mbb/team/150?season=2027&trend=d1#trend: CLS 0.000, LCP 2604 ms",
+   "reason": "/nba/team/1610612738?season=2027#trend: CLS 0.000, LCP 2726 ms; /mbb/team/150?season=2027#trend: CLS 0.000, LCP 2766 ms",
    "routes": [
     {
      "route": "/nba/team/1610612738?season=2027#trend",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2879.7835972411717,
+     "cls": 0,
+     "lcp_ms": 2725.6806631828326,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -190,18 +190,18 @@
     {
      "route": "/mbb/team/150?season=2027#trend",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2604.937500000001,
+     "lcp_ms": 2765.564800000001,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/mbb/team/150?season=2027&trend=d1#trend",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2603.8395,
+     "cls": 0,
+     "lcp_ms": 2496.7470000000008,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -216,8 +216,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "2c5c127204bd6266763bf912a58dd075c06a36b4",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51265855910"
+    "sha": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51307167835"
    }
   },
   "E6": {
@@ -230,7 +230,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-23T06:33:52.927Z"
+   "generated_at": "2026-12-23T10:27:20.883Z"
   },
   "E5": {
    "status": "n/a",
