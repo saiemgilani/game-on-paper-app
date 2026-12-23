@@ -4,6 +4,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { nflRatingWeeks, pointTitle, ratingTrajectory, trajectorySummary, type RatingWeek } from '../src/utils/ratingTrajectory';
 import { passDirectionTable, passDirectionFirstSeason, withTargetAirYards, type PassPlay, type TargetAirYards, type TeamPassPlays } from '../src/utils/passDirection';
+import { withoutRoot } from './helpers/astroRoot';
 
 // ACC-2026-0361 on the NFL team-season page: 'nfl-rating-trajectory' and 'nfl-pass-direction', on Kansas City's (ESPN 12)
 // real 2025 rows (fixtures/README.md: ratings-weekly-nfl-2025-KC.json, pass-plays-nfl-2025-12-{off,def}.json.gz). The
@@ -173,7 +174,7 @@ describe('the panels with league="nfl"', () => {
         expect((await render({ ...kcDepth, off: behind })).match(/aDOT covers \d+ of them\./g)).toEqual([`aDOT covers ${n} of them.`]);
         const none = await render({ off: withTargetAirYards(withIds('off'), [])!, def: withTargetAirYards(withIds('def'), [])!, targetAir: true });
         expect(none.match(/aDOT covers \d+ of them\./g)).toEqual(['aDOT covers 0 of them.', 'aDOT covers 0 of them.']);
-        expect(none).not.toMatch(/NaN|null|undefined/);
+        expect(withoutRoot(none)).not.toMatch(/NaN|null|undefined/);
     });
 });
 
