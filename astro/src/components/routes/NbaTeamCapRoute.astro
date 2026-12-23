@@ -42,7 +42,7 @@ const showPicks = sheet?.team.picks !== undefined;
     <div class="container mb-4" data-flag="nba-team-cap-sheet" id="nba-team-cap">
         <div class="d-flex align-items-center mb-2">
             <img class={`team-logo-${team.espn_id} me-2`} width="48" height="48" src={teamLogoUrl('nba', team.espn_id, false)} alt="" />
-            <h1 class="h3 mb-0">{team.tricode} <span class="fw-normal">{team.name}</span></h1>
+            <h1 class="h3 mb-0">{team.name}</h1>
         </div>
         {notice && <p class="alert alert-warning small" role="status" id="nba-cap-notice">{notice}</p>}
         {!sheet && !notice && <PlusTeaser inPanel rest={`the ${team.name} cap sheet`} />}

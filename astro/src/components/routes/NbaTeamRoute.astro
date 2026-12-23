@@ -77,7 +77,7 @@ const graphics: GraphicTemplate[] = isFeatureEnabled('bball-share-builder', Astr
     <div class="row mb-3 align-items-start">
       <div class="col-auto"><span aria-hidden="true" class="nba-team-bar rounded d-block" style={`background: ${team.color}; height: 5rem`}></span></div>
       <div class="col">
-        <h1 class="h3 mb-1">{team.tricode} <span class="fw-normal">{team.name}</span></h1>
+        <h1 class="h3 mb-1">{team.name}</h1>
         <p class="text-muted mb-1">{label} {scope.noun}</p>
         {!empty && (<p class="numeral mb-2" id="nba-line">{fmtInt(line.makes)}/{fmtInt(line.attempts)} FG &middot; {fmtPct(line.fgPct)} FG% &middot; {fmtPct(line.efgPct)} eFG% &middot; {fmtPct(line.fg3Pct)} 3P%</p>)}{coverage && (<p class="small text-muted mb-2" id="nba-coverage">{coverage}</p>)}{playStyles !== undefined && <PlayStyleChips chips={playStyles} detail />}
         <div class="d-flex flex-wrap align-items-center gap-3">

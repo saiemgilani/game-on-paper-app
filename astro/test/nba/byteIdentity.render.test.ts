@@ -24,6 +24,8 @@
 // first), with 'bball-team-compare' added to the off list since its Tools entry reads it; leaders.html's title, H1 and
 // breadcrumb also read "Recent form". Checked to be the only byte difference.
 // 'bball-all-time' (ACC-2026-0360) is on the off list too: its Leaderboards entry would add a line to every capture's Header.
+// team.html was edited in place on fix/bball-team-heading-abbr: the H1 is the team's name alone (it read "BKN Brooklyn Nets").
+// That H1 is the only byte difference.
 import { renderLocals } from '../helpers/renderLocals';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
