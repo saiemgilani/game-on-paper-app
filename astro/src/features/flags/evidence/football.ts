@@ -152,6 +152,12 @@ export const football = {
         gates: ['owner-decision'], prs: [759],
         todo: "a Plus board without the opponent-adjusted drive rating until an NFL producer publishes fei_*; while 'gop-plus' is in preview the live check needs a Plus session",
     },
+    'nfl-target-depth': {
+        leagues: ['nfl'], routes: ['/nfl/year/2025/team/12', '/nfl/year/2026/team/26', '/nfl/year/2006/team/12'], reads: ['nfl/pbp?season={season}', 'nfl/espn_pbp?season={season}'],
+        gates: ['owner-decision'], prs: [988],
+        selector: '[data-flag="nfl-target-depth"]',
+        todo: 'Check the aDOT column on the live page for a finished season and for 2026 after a game day, when nflverse can be behind ESPN.',
+    },
     'nfl-team-breakdowns': {
         leagues: ['nfl'], routes: ['/nfl/year/2025/team/12', '/nfl/year/2026/team/26', '/nfl/year/1999/team/12'], reads: ['nfl/adjusted_breakdowns'],
         gates: ['owner-decision'], prs: [906],
