@@ -44,7 +44,7 @@ fixture and its own never-lower gates.
 Caching: per-season aggregates live under tools/.paper_index_cache/<league>/,
 one file per (season, input identity, feature spec). A local parquet is
 identified by its size and sha256; a release asset by its size and
-updated_at from the GitHub release API (the espn_*_pbp tags are republished
+updated_at plus the CFB digest from the GitHub release API (the espn_*_pbp tags are republished
 in place, so a path is not an identity). The feature spec is a hash of the
 aggregation code itself (the season_*_rows source, the column lists, the
 filters), so editing how a row is built invalidates the rows without anyone
@@ -231,7 +231,7 @@ def configure(league: str, pbp_dir: str | None = None, refresh: bool = False) ->
 
 
 def _release_assets(league: str) -> dict[str, dict]:
-    """name -> {size, updated_at} for the league's pbp release (one API call
+    """name -> {size, updated_at, digest} for the league's pbp release (one API call
     per league per process, memoized)."""
     if league in _ASSETS:
         return _ASSETS[league]
@@ -244,7 +244,7 @@ def _release_assets(league: str) -> dict[str, dict]:
     with urllib.request.urlopen(req, timeout=60) as resp:
         release = json.load(resp)
     _ASSETS[league] = {
-        a["name"]: {"size": a["size"], "updated_at": a["updated_at"]} for a in release["assets"]
+        a["name"]: {"size": a["size"], "updated_at": a["updated_at"], "digest": a.get("digest")} for a in release["assets"]
     }
     return _ASSETS[league]
 
@@ -270,8 +270,26 @@ def season_input(season: int) -> dict:
         if asset is None:
             raise SystemExit(f"{src}: no such asset on the espn_{LEAGUE}_pbp release")
         ident = {"source": src, "bytes": asset["size"], "updated_at": asset["updated_at"]}
+        if LEAGUE == "cfb":
+            digest = asset.get("digest") or ""
+            if not digest.startswith("sha256:") or len(digest) != 71:
+                raise SystemExit(f"{src}: missing CFB release SHA-256")
+            ident["sha256"] = digest.removeprefix("sha256:")
     _INPUTS[season] = ident
     return ident
+
+
+def verify_refit_input(reviewed: str | None) -> None:
+    """Bind the newest CFB holdout to the digest approved at preflight before any cache lookup."""
+    if LEAGUE != "cfb":
+        if reviewed is not None:
+            raise SystemExit("--reviewed-sha256 only applies to CFB")
+        return
+    season = max(HOLDOUT_SEASONS)
+    if reviewed is None and season < 2026:
+        return  # Preserve reproduction of the pre-2026 fit.
+    if not reviewed or reviewed != "sha256:" + season_input(season)["sha256"]:
+        raise SystemExit(f"Supply the reviewed --reviewed-sha256 for CFB {season} from the refit preflight")
 
 
 def _feature_spec(kind: str) -> str:
@@ -381,7 +399,19 @@ def _read_pbp(season: int, columns: list[str]) -> pl.DataFrame:
     nfl = LEAGUE == "nfl"
     want = [*columns, "season_type"] if nfl and "season_type" not in columns else columns
     # polars 2.0 can't read a GitHub release URL itself (HTTP 501); pyarrow can
-    pbp = pl.read_parquet(PBP_URL.format(season=season), columns=want, use_pyarrow=True)
+    if LEAGUE == "cfb":
+        ident = season_input(season)
+        source = ident["source"]
+        if source.startswith("https://"):
+            with urllib.request.urlopen(source, timeout=120) as response:
+                data = response.read()
+        else:
+            data = pathlib.Path(source).read_bytes()
+        if len(data) != ident["bytes"] or hashlib.sha256(data).hexdigest() != ident["sha256"]:
+            raise SystemExit(f"CFB {season} bytes changed after input verification")
+        pbp = pl.read_parquet(data, columns=want, use_pyarrow=True)
+    else:
+        pbp = pl.read_parquet(PBP_URL.format(season=season), columns=want, use_pyarrow=True)
     if nfl:
         pbp = pbp.filter(pl.col("season_type").cast(pl.Int64).ne_missing(1))
     return _cast_ids(pbp.select(columns))
@@ -1090,6 +1120,8 @@ if __name__ == "__main__":
         action="store_true",
         help="no fit: score the holdout with the shipped weights and write the parity fixture",
     )
+    ap.add_argument("--reviewed-sha256", help="CFB holdout digest from the reviewed refit preflight")
     args = ap.parse_args()
     configure(args.league, args.pbp_dir, refresh=args.refresh)
+    verify_refit_input(args.reviewed_sha256)
     sys.exit(score_shipped() if args.score_shipped else main())

@@ -65,6 +65,50 @@ export function timingSummary(runs) {
     }).join(' ');
 }
 
+// Whitelist a few numeric diagnostics and HTML tags. A Lighthouse report from a
+// signed-in preview contains private URLs, DOM snippets and names. Never copy
+// arbitrary report fields or include the full report in the evidence artifact.
+const metric = n => Number.isFinite(n) && n >= 0 ? Math.round(n) : null;
+const list = items => Array.isArray(items) ? items : [];
+
+export function paintSample(audits) {
+    const observed = audits.metrics?.details?.items?.[0];
+    const breakdown = list(audits['lcp-breakdown-insight']?.details?.items);
+    const node = breakdown.find(r => r?.type === 'node');
+    const tag = typeof node?.path === 'string' ? node.path.split(',').at(-1) : null;
+    const phases = list(breakdown.find(r => r?.type === 'table')?.items);
+    const requests = list(audits['network-requests']?.details?.items).filter(r =>
+        r?.finished === true && typeof r.url === 'string' && /^https?:/.test(r.url));
+    const totals = type => {
+        const group = requests.filter(r => r.resourceType === type);
+        const sizes = group.map(r => metric(r.transferSize));
+        return {
+            count: group.length,
+            bytes: sizes.includes(null) ? null : sizes.reduce((a, b) => a + b, 0),
+            high: group.filter(r => ['High', 'VeryHigh'].includes(r.priority)).length,
+            cached: group.filter(r => ['disk', 'memory', 'prefetch'].includes(r.cache)).length,
+        };
+    };
+    const chain = list(audits['network-dependency-tree-insight']?.details?.items)
+        .find(r => r?.value?.type === 'network-tree');
+    const tasks = list(audits['long-tasks']?.details?.items).map(t => metric(t?.duration)).filter(Number.isFinite);
+    return {
+        element: ['P', 'H1', 'H2', 'H3', 'IMG', 'VIDEO', 'DIV', 'SPAN', 'TD', 'TH'].includes(tag) ? tag : 'other',
+        firstContentfulPaintMs: metric(observed?.observedFirstContentfulPaint),
+        domContentLoadedMs: metric(observed?.observedDomContentLoaded),
+        loadMs: metric(observed?.observedLoad),
+        renderDelayMs: metric(phases.find(r => r?.subpart === 'elementRenderDelay')?.duration),
+        longestChainMs: metric(chain?.value?.longestChain?.duration),
+        blockingSavingsMs: metric(audits['render-blocking-insight']?.metricSavings?.LCP),
+        blockingTimeMs: metric(audits['total-blocking-time']?.numericValue),
+        longestTaskMs: tasks.length ? tasks.reduce((max, ms) => Math.max(max, ms)) : null,
+        resources: Array.isArray(audits['network-requests']?.details?.items) ? {
+            html: totals('Document'), css: totals('Stylesheet'), fonts: totals('Font'),
+            scripts: totals('Script'), images: totals('Image'),
+        } : null,
+    };
+}
+
 // Lighthouse attaches (--port) to a Chrome launched here, whose cookie jar holds the preview cookie for BASE's host
 // only: an --extra-headers cookie would go to every host the page loads from, and the token is an HMAC of
 // ADMIN_PASS. Lighthouse 12 resets service workers and caches between runs, never cookies.
@@ -93,6 +137,7 @@ function lighthouseRun(BASE, cli, url, port, reportPath) {
                     cls: rep.audits['cumulative-layout-shift']?.numericValue ?? null,
                     lcp: rep.audits['largest-contentful-paint']?.numericValue ?? null,
                     ...observedTimings(rep.audits),
+                    sample: paintSample(rep.audits),
                 });
             } catch { ok({ error: 'no report' }); } finally { rmSync(reportPath, { force: true }); }
         });
@@ -182,6 +227,9 @@ export async function measurePaths(paths, {
                 : { error: runs.find((r) => !r.blocked)?.error ?? runs[0]?.error ?? 'no runs', runs: 0 };
             timing('lighthouse', path, started, measured[path].runs);
             // Log passing controls too, so paired paths can be compared in the same run.
+            runs.forEach((run, i) => {
+                if (run.sample) say(`sample ${path} #${i + 1} ${timingSummary([run])} ${JSON.stringify(run.sample)}`);
+            });
             if (ok.length) say(`medians ${path} (observed server/cssEnd/fontEnd/paint, Lighthouse lcp/cls) ${timingSummary(ok)}`);
             // free memory in the log, so the next leak shows as a falling number instead of a runner that vanishes
             say(`lighthouse ${k + 1}/${paths.length} ${path}${measured[path].blocked ? ' (every run blocked by Cloudflare)' : ''} · ${(freemem() / 2 ** 30).toFixed(1)} GiB free`);

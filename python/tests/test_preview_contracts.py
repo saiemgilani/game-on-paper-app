@@ -39,7 +39,8 @@ def test_preview_season_contract(file, field, key):
 
 def test_historical_controls_need_an_explicit_marker_and_the_schedule_final():
     story = capture("game-story-cfb-partial-302450005")["summary"]
-    game = {"game_id": story["game_id"], "completed": True, "home_points": 31, "away_points": 32}
+    game = {"game_id": story["game_id"], "completed": True, "home_id": 5, "away_id": 2226,
+            "home_points": 31, "away_points": 32}
 
     def read(path):
         return [game] if path.startswith("schedule?") else [story]
