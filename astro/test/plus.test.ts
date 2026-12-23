@@ -1550,6 +1550,36 @@ describe("'plus-teasers': the boards people search for render a teaser instead o
         }
     });
 
+    test('the leaders boards for the public, every viewer, gop-plus on and off (ACC-2026-0450)', async () => {
+        const names = ['gop-plus', 'plus-teasers', 'team-leaders', 'special-teams-leaders', 'coach-all-time'] as const;
+        const was = names.map((n) => FLAGS[n]);
+        const VIEWS = ['/leaders/teams', '/leaders/teams?view=programs', '/leaders/special-teams?view=punting', '/coaches/splits?view=seasons'];
+        const FREE_VIEWS = ['/leaders/teams?season=2025', '/leaders/special-teams?season=2025', '/coaches/splits', '/year/2025/coaches/splits'];
+        // signed out, an account whose Plus lapsed, a subscriber
+        const VIEWERS = [undefined, 'lapsed@example.com', 'fan@example.com'];
+        try {
+            for (const n of names) FLAGS[n] = 'on';
+            for (const p of ['', '/nfl']) for (const email of VIEWERS) {
+                for (const v of VIEWS) {
+                    const { res, locals, rewrittenTo } = await run(p + v, { email });
+                    expect(rewrittenTo, `${p}${v} ${email}`).toBeUndefined();
+                    expect(locals.plusTeaser, `${p}${v} ${email}`).toBe(email === 'fan@example.com' ? undefined : true);
+                    expect(res.headers.get('Cache-Control'), `${p}${v} ${email}`).toBe('no-store');
+                }
+                for (const v of FREE_VIEWS) expect((await run(p + v, { email })).locals.plusTeaser, `${p}${v} ${email}`).toBeUndefined();
+            }
+            // teasers off, a reader without Plus goes to the card
+            FLAGS['plus-teasers'] = 'off';
+            for (const v of VIEWS) expect((await run(v)).res.headers.get('Location'), v).toBe('/pricing#plus');
+            FLAGS['gop-plus'] = 'off';
+            for (const v of [...VIEWS, ...FREE_VIEWS]) for (const email of VIEWERS) {
+                const { res, locals } = await run(v, { email });
+                expect(locals.plusTeaser, `${v} ${email}`).toBeUndefined();
+                expect(res.headers.get('Location'), `${v} ${email}`).toBeNull();
+            }
+        } finally { names.forEach((n, i) => { FLAGS[n] = was[i]; }); }
+    });
+
     test('the query pages keep the redirect; a subscriber gets the full page; off for the viewer, nothing changes', async () => {
         for (const p of ['/search/seasons', '/nfl/search/seasons']) {
             const { res, locals } = await run(p, { preview: true });

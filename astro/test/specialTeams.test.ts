@@ -250,6 +250,10 @@ describe('all-time coach seasons', () => {
         expect(html).toContain('id="plus-teaser"');
         expect(html).toContain('"isAccessibleForFree":false');
         expect(html).toMatch(/>All-Time \(Plus\)</);
+        // five seasons with a value are the whole board, however many others qualify without one
+        const five = await page({ allSeasons: rows.map((r, i) => ({ ...r, epa_per_pass: i < 5 ? r.epa_per_pass : null })) });
+        expect(body(five)).toHaveLength(5);
+        expect(five).not.toContain('id="plus-teaser"');
         expect(await page({})).not.toContain('id="plus-teaser"');
     }, 60_000);
 

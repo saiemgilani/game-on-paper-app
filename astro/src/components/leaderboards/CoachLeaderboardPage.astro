@@ -46,7 +46,7 @@ let rows: CoachRow[] = allTime
 // so. The reader can still open the sparse board (`?season_view=current`).
 const sortKey = resolveCoachSort(board, metric, league, allTime);
 // 'plus-teasers': a reader without Plus gets the all-time view's first rows and the Plus card (utils/plus.ts isAllTimeLeadersView)
-const teaser = allTime && Astro.locals.plusTeaser === true && teaserCutsBoard(coachRankedCount(rows, def, sortKey, league));
+const teaser = allTime && Astro.locals.plusTeaser === true && teaserCutsBoard(coachRankedCount(rows.filter((r) => numericValue(r, sortKey) !== null), def, sortKey, league));
 let early: { season: number; ranked: number } | undefined;
 if (requestedSeason === CURRENT_YEAR && def.previousSeasonEarly && seasonView !== COACH_SEASON_VIEW_CURRENT) {
     const ranked = coachRankedCount(rows, def, sortKey, league);

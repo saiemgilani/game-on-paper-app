@@ -86,7 +86,7 @@ const dataset = datasetJsonLd({ name: `${h1}: ${title}`, description, url: pageU
                 <div class="row justify-content-lg-end">
                     <div class="col-auto mb-3 mb-sm-0">
                         <select class="form-select form-select-md" aria-label="Season" onchange={SELECT_NAV}>
-                            {views.map(([label, v]) => <option value={teamLeadersPath(league, metric, v)} selected={same(v)}>{label}{plusMark(teamLeadersPath(league, metric, v), Astro.locals)}</option>)}
+                            {views.map(([label, v]) => <option value={teamLeadersPath(league, metric, v)} selected={same(v)}>{label}{v.kind !== "season" && plusMark(teamLeadersPath(league, metric, v), Astro.locals)}</option>)}
                         </select>
                     </div>
                     <div class="col-auto mb-3 mb-sm-0">

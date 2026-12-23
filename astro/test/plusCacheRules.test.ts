@@ -77,6 +77,23 @@ async function run(path: string, email?: string) {
     return { res, locals, memo, cacheSets: ctx.cache.set.mock.calls.map((c: any[]) => c[0]) };
 }
 
+test('the leaders boards (ACC-2026-0450): once Plus is on their all-time views skip the shared cache, and one season does not', () => {
+    const names = ['gop-plus', 'team-leaders', 'special-teams-leaders', 'coach-all-time'] as const;
+    const was = names.map((n) => FLAGS[n]);
+    const skips = (p: string) => skipsCache(new Request(`https://gameonpaper.com${p}`));
+    const PLUS = ['/leaders/teams', '/leaders/teams?view=programs', '/leaders/special-teams?view=punting', '/coaches/pace?view=seasons'];
+    const FREE = ['/leaders/teams?season=2025', '/leaders/special-teams?season=2025', '/coaches/pace', '/year/2025/coaches/splits'];
+    try {
+        for (const n of names) FLAGS[n] = 'on';
+        for (const lg of ['', '/nfl']) {
+            for (const p of PLUS) expect(skips(lg + p), lg + p).toBe(true);
+            for (const p of FREE) expect(skips(lg + p), lg + p).toBe(false);
+        }
+        FLAGS['gop-plus'] = 'off';
+        for (const p of [...PLUS, ...FREE]) expect(skips(p), p).toBe(false);
+    } finally { names.forEach((n, i) => { FLAGS[n] = was[i]; }); }
+});
+
 describe('the entitlement read, held per isolate', () => {
     test('two KV reads per signed-in visitor per PLUS_VIEWER_TTL_MS, then read again; the check itself runs every time', async () => {
         vi.useFakeTimers({ toFake: ['Date'] });
