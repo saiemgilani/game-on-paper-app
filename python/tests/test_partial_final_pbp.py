@@ -8,7 +8,10 @@ partials between 2026-12-05 and 12-07. A game with no plays at all (pregame, or 
 never charted) is also "corrupt" to sportsdataverse and keeps its 200 with an empty list.
 
 Fixture: cfb_summary_322450006.json.gz is ESPN's site.api summary for 322450006 (2012, final,
-26 plays), captured 2026-12-07 and gzipped unchanged.
+26 rows), captured 2026-12-07 and gzipped unchanged. Eight of its rows are not plays: after the
+extra point ESPN files the drive's last four rows again, twice, the rush and the pass word for word
+and the touchdown and the kick as blank period-0 rows. sportsdataverse drops them (its #1618 and
+#1677), which leaves the 18 plays that happened.
 """
 
 import gzip
@@ -70,7 +73,13 @@ def test_same_plays_not_final_still_render(app_mod, monkeypatch):
     monkeypatch.setattr(_CapturedPartial, "summary", s)
     r = app_mod.app.test_client().get("/cfb/322450006/process", headers=_auth())
     assert r.status_code == 200, r.get_data(as_text=True)[:300]
-    assert len(r.get_json()["plays"]) == 26
+    plays = r.get_json()["plays"]
+    # ESPN's own header for the drive the eight refiled rows sit in: "8 plays 75 yards"
+    refiled = {f"32245000{n}" for n in range(6012, 6020)}
+    kept = {str(p["id"]) for p in plays}
+    fed = {str(p["id"]) for d in s["drives"]["previous"] for p in d["plays"]}
+    assert len(plays) == 18
+    assert fed - kept == refiled
 
 
 def test_final_with_no_plays_keeps_its_200(app_mod, monkeypatch):
