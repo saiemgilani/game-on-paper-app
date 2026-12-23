@@ -1,9 +1,10 @@
+import { transformSync } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { versionedAssetMap, withPlainSourceMap } from '../integrations/versioned-assets.mjs';
+import { basketballStyles, versionedAssetMap, withPlainSourceMap } from '../integrations/versioned-assets.mjs';
 import { assetUrl, currentAssetFor, staleAssetResponse } from '../src/utils/assetUrl';
 
 const PUBLIC = fileURLToPath(new URL('../public', import.meta.url));
@@ -27,6 +28,24 @@ describe('versionedAssetMap', () => {
         }
         expect(new Set(Object.values(map)).size).toBe(Object.keys(map).length);
     });
+});
+
+it('serves the five basketball sheets in cascade order under one immutable URL, including old-hash recovery', async () => {
+    const { css, url } = basketballStyles(PUBLIC);
+    const styles = ['base', 'nav-header', 'dark-game', 'nba', 'dark-nba'];
+    const source = styles.map(name => readFileSync(`${PUBLIC}/assets/css/${name}.css`, 'utf8')).join('\n');
+    expect(css.length).toBeLessThan(source.length);
+    expect(transformSync(css, { loader: 'css' }).code).toBe(transformSync(source, { loader: 'css', legalComments: 'none' }).code);
+    const hash = createHash('sha256').update(css).digest('hex').slice(0, 12);
+    expect(url).toBe(`/assets/css-v/basketball-page.${hash}.css`);
+    const built = { ...map, '/assets/css/basketball-page.css': url };
+    const old = new URL('https://gameonpaper.com/assets/css-v/basketball-page.000000000000.css');
+    const response = await staleAssetResponse(old, async current => {
+        expect(current.pathname).toBe(url);
+        return new Response(css, { headers: { 'content-type': 'text/css' } });
+    }, built);
+    expect(response.headers.get('content-type')).toBe('text/css');
+    expect(await response.text()).toBe(css);
 });
 
 describe('withPlainSourceMap', () => {
