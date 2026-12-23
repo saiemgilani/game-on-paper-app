@@ -98,7 +98,7 @@ const greyCells = (html: string) => html.match(/<td\b[^>]*\bclass="(?:[^"]*\s)?t
 // a team's row, and the phone copy of the sorted column in it (the first cell that carries d-md-none)
 // every body row has as many cells as the head; a one-cell row (the divider) spans them all
 function expectAligned(html: string) {
-    const table = html.slice(html.indexOf('<thead>'), html.indexOf('</tbody>'));
+    const table = html.slice(html.indexOf('<thead'), html.indexOf('</tbody>'));
     const heads = (table.split('</thead>')[0].match(/<th /g) ?? []).length;
     const rows = table.split('<tbody')[1].split('<tr').slice(1);
     expect(rows.length).toBeGreaterThan(5);
@@ -278,14 +278,19 @@ describe('player boards', () => {
         expect(rows.length).toBeGreaterThan(30);
         // most dropbacks first, each row's own player
         expect(rows.map((r) => /<strong>([^<]+)<\/strong>/.exec(r)?.[1].replaceAll('&#39;', "'"))).toEqual(expected.map((p: any) => String(cleanField(p, 'passer_player_name'))));
-        for (const row of rows) {
+        for (const [i, row] of rows.entries()) {
             expect(row).toContain('<td class="text-right text-muted" colspan="1">—</td>');
             expect(row).not.toContain('hulk-bg');
             // every value cell muted: Games, the phone copy and the board's columns
-            const cells = row.match(/<td class="text-center[^"]*"/g) ?? [];
-            expect(cells.length).toBe(2 + Object.keys(playerMetricsFor('passing')).length);
-            for (const c of cells) expect(c).toContain('text-muted');
+            const cells = row.match(/<td class="text-center[^"]*"[\s\S]*?<\/td>/g) ?? [];
+            const keys = Object.keys(playerMetricsFor('passing', false, true));
+            expect(cells.length).toBe(2 + keys.length);
+            // an empty cell has no text to mute: a passer with no attempts has no Cmp % or Yards/Att, and no one else has a blank
+            const plain = cells.flatMap((c, j) => (c.includes('text-muted') ? [] : [j]));
+            expect(plain.map((j) => keys[j - 2])).toEqual(Number(expected[i].att) > 0 ? [] : ['comppct', 'yards_per_att']);
+            for (const j of plain) expect(cells[j]).toMatch(/^<td [^>]*><\/td>$/);
         }
+        expect(expected.some((p: any) => !(Number(p.att) > 0))).toBe(true);
         // the qualifiers above it keep their ranks and shading
         expect(html.split('leaderboard-partial-divider')[0]).toContain('hulk-bg');
         expectAligned(html);
@@ -350,7 +355,7 @@ describe('the menus share lines, so the table starts where the public board\'s d
             [await passing('', { ...ON, ...chart }), ['lb-nfl-filter', 'lb-qualified', 'lb-chart-this']],
             [await teams('nfl', 'offensive', 'EPAplay_off', '', { ...ON, ...chart }), ['lb-nfl-filter', 'lb-chart-this']],
         ] as const) {
-            const tools = html.slice(html.indexOf('<div class="d-flex flex-wrap gap-2'), html.indexOf('<thead>'));
+            const tools = html.slice(html.indexOf('<div class="d-flex flex-wrap gap-2'), html.indexOf('<thead'));
             for (const id of ids) expect(tools, id).toContain(`id="${id}"`);
             expect(html).not.toContain('Choose Season...');
             expect(html).toMatch(/<div class="col-auto mb-3">\s*<select[^>]*aria-label="Season"/);

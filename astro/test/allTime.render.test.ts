@@ -171,7 +171,7 @@ describe('all-time cells and ranks', () => {
             expect(twin[0].cls.replace('d-none d-md-table-cell', '').trim()).toBe(cells[2].cls.replace('d-md-none', '').trim());
             expect(cells.filter((c) => /\bd-md-none\b/.test(c.cls))).toHaveLength(1);
             // its head sits after Player too, named for the metric
-            const head = html.slice(html.indexOf('<thead>'), html.indexOf('</thead>'));
+            const head = html.slice(html.indexOf('<thead'), html.indexOf('</thead>'));
             // (a preview render draws the metric-help "?" above the title, 'metric-help-above'; the title stays first)
             expect(head).toMatch(/>Player<\/th>\s*<th class="text-center d-md-none"[^>]*><span class="metric-help-above[^"]*"><span>EPA\/Rush/);
         }

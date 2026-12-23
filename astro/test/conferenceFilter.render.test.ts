@@ -154,7 +154,7 @@ describe('team leaderboard, filter on', () => {
         expect(twin).toHaveLength(1);
         expect(twin[0].text).toBe(cells[2].text);
         expect(twin[0].cls.replace('d-none d-md-table-cell', '').trim()).toBe(cells[2].cls.replace('d-md-none', '').trim());
-        const head = html.slice(html.indexOf('<thead>'), html.indexOf('</thead>'));
+        const head = html.slice(html.indexOf('<thead'), html.indexOf('</thead>'));
         expect(head).toMatch(/>Team<\/th>\s*<th class="text-center d-md-none"/);
         // the board's intro folds behind a disclosure on phones
         expect(html).toContain('<details class="leaderboard-intro" open data-phone-fold>');

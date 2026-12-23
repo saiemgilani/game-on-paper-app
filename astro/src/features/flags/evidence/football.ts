@@ -296,11 +296,6 @@ export const football = {
     'coach-all-time': {
         leagues: ['cfb', 'nfl'], routes: ['/coaches/efficiency?view=seasons', '/coaches/splits', '/year/2025/coaches/splits', '/nfl/coaches/fourth-downs?view=seasons'],
         reads: ['cfb/coach_tendencies', 'nfl/coach_tendencies', 'cfb/coach_careers', 'nfl/coach_careers'], gates: ['owner-decision'], prs: [960],
-        todo: '87 college team-seasons at seven renamed schools have no coach row, so the all-time view misses them; the producer fix and reload needs the owner',
-    },
-    'player-box-columns': {
-        leagues: ['cfb', 'nfl'], routes: ['/year/2025/players/passing?sort=passing_td', '/year/2013/players/passing', '/nfl/year/2025/players/receiving', '/all-time/players/rushing?sort=rushing_td'],
-        reads: ['cfb/passing', 'cfb/rushing', 'cfb/receiving', 'nfl/passing', 'nfl/rushing', 'nfl/receiving'], gates: ['owner-decision'], prs: [966],
-        todo: 'yards per attempt and yards per catch are columns only: sorting by them needs the producer to publish them',
+        todo: 'the renamed-school fix is live (85 of 87 college team-seasons); seven others are not in the source (Idaho 2007-2012, Florida A&M 2004). A season no coach led for 80% of its games has none by design, UConn 2013 and Florida International 2016 (4 of 12 games) among them',
     },
 } satisfies Partial<Record<FlagName, FlagEvidence>>;

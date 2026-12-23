@@ -1,5 +1,5 @@
 /**
- * flagOverrides that turn off the football features made public on 2026-12-22, and the preview box-score columns added after. Spread it into the overrides of a
+ * flagOverrides that turn off the football features made public on 2026-12-22 and 2026-12-23. Spread it into the overrides of a
  * capture written before they were public, so the capture still compares against the page it was taken from.
  */
 export const FOOTBALL_DEC22_OFF: Record<string, boolean> = {
