@@ -2,9 +2,9 @@
 // Rendered per request (was prerendered): the index varies by league, and a
 // prerendered page cannot read Astro.locals.league. Cached for a day below.
 import GenericPage from "../../layouts/GenericPage.astro";
-import { LEAGUES, teamLogoUrl, leaguePath, type League } from '../../utils/league';
+import { LEAGUES, leaguePath, type League } from '../../utils/league';
 import { cleanField } from "../../utils/misc";
-import DarkModeLogos from "../../components/DarkModeLogos.astro";
+import TeamLogoPicture from '../TeamLogoPicture.astro';
 import { type TeamIndex, retrieveAllTeams } from "../../utils/teams";
 import { assetUrl } from '../../utils/assetUrl';
 
@@ -19,27 +19,10 @@ const subtitle = league === 'cfb'
     : 'Every NFL team with links to season pages of EPA per play, success rate, explosiveness and win probability.';
 const teams: TeamIndex[] = retrieveAllTeams(league)
 
-function generateTeamRow(team: any): string {
-    const seasonCells = AVAILABLE_SEASONS.map((p) => {
-        if (team.seasons.includes(p)) {
-            return `<td class="text-center" colspan="1"><a href="${leaguePath(league, `/year/${p}/team/${team.team_id}`)}">${p}</a></td>`
-        } else {
-            return `<td class="text-center" colspan="1"><p class="m-0 text-muted">${p}</p></td>`
-        }
-    }).join("")
-    return `
-    <tr>
-        <td class="text-left" colspan="1"><a href="${leaguePath(league, `/team/${team.team_id}`)}"><img class="img-fluid team-logo-${team.team_id} me-2" width="20px" src="${teamLogoUrl(league, team.team_id, false)}" alt="ESPN team id ${team.team_id}"/><strong>${cleanField(team, "name")}</strong></a></td>
-        ${seasonCells}
-    </tr>
-    `
-}
-
 ---
 
 <GenericPage title={title} subtitle={subtitle} heading={`${cfg.name} Team Index`} slug={leaguePath(league, "/teams")} breadcrumbs={[]}>
     <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
-    <DarkModeLogos teamIds={teams.map(t => t.team_id)} />
     <div class="container mt-3">
         <div class="row mb-3">
             <div class="col-12">
@@ -60,7 +43,20 @@ function generateTeamRow(team: any): string {
                         </thead>
                         <tbody>
                             {
-                                teams.map(t => (<Fragment set:html={generateTeamRow(t)} />))
+                                teams.map((t, i) => (
+                                    <tr>
+                                        <td class="text-left" colspan="1">
+                                            <a href={leaguePath(league, `/team/${t.team_id}`)}><TeamLogoPicture league={league} id={t.team_id} size={20} class="img-fluid me-2" alt={`ESPN team id ${t.team_id}`} lazy={i >= 10} /><strong>{cleanField(t, 'name')}</strong></a>
+                                        </td>
+                                        {AVAILABLE_SEASONS.map(year => (
+                                            <td class="text-center" colspan="1">
+                                                {t.seasons.includes(year)
+                                                    ? <a href={leaguePath(league, `/year/${year}/team/${t.team_id}`)}>{year}</a>
+                                                    : <p class="m-0 text-muted">{year}</p>}
+                                            </td>
+                                        ))}
+                                    </tr>
+                                ))
                             }
                         </tbody>
                     </table>

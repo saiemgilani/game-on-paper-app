@@ -14,6 +14,7 @@ import type { CollegeSnapshot } from '../src/resources/bracketology';
 import { bubbleGroups, collegeSeasonOf, pickSnapshot, projectedField, type Snapshot } from '../src/utils/bracketology';
 import { BBALL_PLUS_FLAGS, FLAGS } from '../src/utils/features';
 import { BBALL_PLUS_PARTS, bballPlusParts, PLUS_TEASER_ROWS } from '../src/utils/plus';
+import { pct } from '../src/utils/playoff';
 import { withoutRoot } from './helpers/astroRoot';
 
 const fixture = (): CollegeSnapshot & { snapshot: Snapshot } =>
@@ -153,6 +154,28 @@ describe('BracketologyRoute', () => {
         expect(html).toContain('href="/mbb/team/');
         expect(html).not.toMatch(/hulk-bg-level-[0-3]/); // probabilities are green only
     });
+    test('compressed blank cells preserve every team’s 16 seed positions', async () => {
+        const data = fixture();
+        const html = await render(params({ data }));
+        const body = html.split('Seed distribution</h2>')[1].split('<tbody>')[1].split('</tbody>')[0];
+        const rows = [...body.matchAll(/<tr>(.*?)<\/tr>/gs)];
+        expect(rows).toHaveLength(data.sims.filter(r => (r.bid_prob ?? 0) > 0.05).length);
+        expect(body).toContain('colspan=');
+        for (const [, row] of rows) {
+            const id = Number(row.match(/team-logo-(\d+)/)?.[1]);
+            const sim = data.sims.find(r => r.team_id === id)!;
+            const cells = [...row.matchAll(/<td([^>]*)>(.*?)<\/td>/gs)].slice(3);
+            const actual = cells.flatMap(([, attrs, value]) => {
+                const span = Number(attrs.match(/colspan="(\d+)"/)?.[1] ?? 1);
+                if (span > 1) expect(value).toBe('');
+                return Array(span).fill(value.replaceAll('&lt;', '<').replaceAll('&gt;', '>'));
+            });
+            expect(actual, String(id)).toEqual(Array.from({ length: 16 }, (_, i) => {
+                const p = sim[`seed_${i + 1}_prob`] ?? 0;
+                return p > 0 ? pct(p) : '';
+            }));
+        }
+    });
     test('the standings view: one table per conference, the conference select, the projections', async () => {
         const html = await render(params({ view: 'standings', pick: { snapshot: fixture().snapshot, season: 2026, fallback: false } }));
         expect(html).toContain('As of April 7, 2026: games before that day count. 10,000 simulated seasons.');
@@ -242,6 +265,7 @@ describe("the 'bball-bracketology-odds' flag", () => {
         // only rows that print as at least 1% at the Sweet 16
         const shown = data.sims.filter((r) => r.reach_s16_prob >= 0.005).sort((a, b) => b.champion_prob - a.champion_prob);
         expect(shown.length).toBeLessThan(data.sims.filter((r) => r.reach_s16_prob > 0).length);
+        expect(section.match(/<img [^>]*loading="lazy"/g)).toHaveLength(shown.length);
         const ids = [...section.matchAll(/team-logo-(\d+)/g)].map((m) => Number(m[1]));
         expect(ids).toEqual(shown.map((r) => r.team_id));
         const first = [...section.split('<tbody>')[1].split('</tr>')[0].matchAll(/<td[^>]*>(.*?)<\/td>/g)].map((m) => m[1].replace(/<[^>]+>/g, ''));

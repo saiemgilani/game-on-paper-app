@@ -399,8 +399,14 @@ describe('the page', { timeout: 60_000 }, () => {
         expect(rows[0]).toContain('href="/nfl/players/3915511');
         expect(html).toContain('teamlogos/nfl/500/cin.png');
         expect(rows[0]).toContain('aria-label="CIN"');
-        expect(rows[0]).toMatch(/<img class="team-logo-4 [^>]+alt=""/);
-        expect(html).toContain('img.team-logo-4 {'); // DarkModeLogos' dark-mode rule
+        expect(rows[0]).toContain('<picture class="team-logo-4">');
+        expect(rows[0]).toMatch(/<img [^>]+ alt(?:="")?>/);
+        const logos = html.match(/<picture class="team-logo-[^>]+><source [^>]+><img [^>]+>/g) ?? [];
+        expect(logos.length).toBeGreaterThan(10);
+        expect(logos.slice(0, 10).every(tag => !tag.includes('loading="lazy"'))).toBe(true);
+        expect(logos.slice(10).every(tag => tag.includes('loading="lazy"'))).toBe(true);
+        expect(rows[0]).toMatch(/<source media="\(prefers-color-scheme: dark\)" [^>]+teamlogos\/nfl\/500-dark\/cin.png/);
+        expect(html).not.toContain('img.team-logo-4 {');
         expect(html).not.toContain('teamlogos/ncaa/');
         expect(html.match(/<select/g)).toHaveLength(6);
         expect(options(html)).toContain('/nfl/year/2025/form?unit=dropback&metric=epa&window=100-prev&view=improved');

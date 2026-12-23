@@ -39,6 +39,32 @@ function findLighthouse() {
     return roots.map((r) => join(r, 'lighthouse', 'cli', 'index.js')).find(existsSync) ?? null;
 }
 
+// Keep observed and simulated timings distinct. End times are relative to navigation,
+// not durations or an assertion that every font or stylesheet blocked paint.
+export function observedTimings(audits) {
+    const items = audits['network-requests']?.details?.items;
+    const requests = Array.isArray(items) ? items : [];
+    const lastEnd = type => requests.reduce((end, r) => {
+        if (r?.resourceType !== type || !r.finished || !/^https?:/.test(r.url) || !Number.isFinite(r.networkEndTime)) return end;
+        return Math.max(end ?? 0, r.networkEndTime);
+    }, null);
+    return {
+        server: audits['server-response-time']?.numericValue,
+        cssEnd: lastEnd('Stylesheet'),
+        fontEnd: lastEnd('Font'),
+        paint: audits.metrics?.details?.items?.[0]?.observedLargestContentfulPaint,
+    };
+}
+
+// Only emit numeric summaries. Raw reports can contain private URLs, content and selectors.
+export function timingSummary(runs) {
+    return ['server', 'cssEnd', 'fontEnd', 'paint', 'lcp', 'cls'].map(key => {
+        const value = median(runs.map(run => run[key]));
+        if (value === null) return key + '=n/a';
+        return key + '=' + (key === 'cls' ? value.toFixed(4) : Math.round(value) + 'ms');
+    }).join(' ');
+}
+
 // Lighthouse attaches (--port) to a Chrome launched here, whose cookie jar holds the preview cookie for BASE's host
 // only: an --extra-headers cookie would go to every host the page loads from, and the token is an HMAC of
 // ADMIN_PASS. Lighthouse 12 resets service workers and caches between runs, never cookies.
@@ -63,7 +89,11 @@ function lighthouseRun(BASE, cli, url, port, reportPath) {
                 if (landed.origin !== new URL(BASE).origin || !onPreview(landed.pathname)) {
                     return ok({ error: `left the preview surface for ${landed.pathname}` });
                 }
-                ok({ cls: rep.audits['cumulative-layout-shift']?.numericValue ?? null, lcp: rep.audits['largest-contentful-paint']?.numericValue ?? null });
+                ok({
+                    cls: rep.audits['cumulative-layout-shift']?.numericValue ?? null,
+                    lcp: rep.audits['largest-contentful-paint']?.numericValue ?? null,
+                    ...observedTimings(rep.audits),
+                });
             } catch { ok({ error: 'no report' }); } finally { rmSync(reportPath, { force: true }); }
         });
     });
@@ -151,6 +181,8 @@ export async function measurePaths(paths, {
                 : runs.length && runs.every((r) => r.blocked) ? { blocked: true, runs: 0 }
                 : { error: runs.find((r) => !r.blocked)?.error ?? runs[0]?.error ?? 'no runs', runs: 0 };
             timing('lighthouse', path, started, measured[path].runs);
+            // Log passing controls too, so paired paths can be compared in the same run.
+            if (ok.length) say(`medians ${path} (observed server/cssEnd/fontEnd/paint, Lighthouse lcp/cls) ${timingSummary(ok)}`);
             // free memory in the log, so the next leak shows as a falling number instead of a runner that vanishes
             say(`lighthouse ${k + 1}/${paths.length} ${path}${measured[path].blocked ? ' (every run blocked by Cloudflare)' : ''} · ${(freemem() / 2 ** 30).toFixed(1)} GiB free`);
         }

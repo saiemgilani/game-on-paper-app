@@ -1,0 +1,16 @@
+---
+import { teamLogoSrc, type League } from '../utils/league';
+
+interface Props {
+    league: League;
+    id: number | string;
+    size: number;
+    class: string;
+    alt?: string;
+    lazy?: boolean;
+}
+const { league, id, size, class: classes, alt = '', lazy = false } = Astro.props;
+// Keep the identifier on the picture. Legacy img.team-logo-* CSS replacements
+// fetch eagerly and would override the browser's choice of dark or light image.
+---
+<picture class={`team-logo-${id}`}><source media="(prefers-color-scheme: dark)" srcset={teamLogoSrc(league, id, true, 120)} /><img class={classes} width={size} height={size} loading={lazy ? 'lazy' : undefined} src={teamLogoSrc(league, id, false)} alt={alt} /></picture>
