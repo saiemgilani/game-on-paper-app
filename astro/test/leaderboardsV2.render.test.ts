@@ -98,7 +98,7 @@ const greyCells = (html: string) => html.match(/<td\b[^>]*\bclass="(?:[^"]*\s)?t
 // a team's row, and the phone copy of the sorted column in it (the first cell that carries d-md-none)
 // every body row has as many cells as the head; a one-cell row (the divider) spans them all
 function expectAligned(html: string) {
-    const table = html.slice(html.indexOf('<thead>'), html.indexOf('</tbody>'));
+    const table = html.slice(html.indexOf('<thead'), html.indexOf('</tbody>'));
     const heads = (table.split('</thead>')[0].match(/<th /g) ?? []).length;
     const rows = table.split('<tbody')[1].split('<tr').slice(1);
     expect(rows.length).toBeGreaterThan(5);
@@ -282,9 +282,12 @@ describe('player boards', () => {
             expect(row).toContain('<td class="text-right text-muted" colspan="1">—</td>');
             expect(row).not.toContain('hulk-bg');
             // every value cell muted: Games, the phone copy and the board's columns
-            const cells = row.match(/<td class="text-center[^"]*"/g) ?? [];
+            const cells = row.match(/<td class="text-center[^"]*"[^>]*>[^<]*/g) ?? [];
             expect(cells.length).toBe(2 + Object.keys(playerMetricsFor('passing', false, true)).length);
-            for (const c of cells) expect(c).toContain('text-muted');
+            // an empty cell has no text to mute: Cmp % and Yards/Att, for a passer with no attempts
+            const plain = cells.filter((c) => !c.includes('text-muted'));
+            for (const c of plain) expect(c).toMatch(/>\s*$/);
+            expect(plain.length).toBeLessThanOrEqual(2);
         }
         // the qualifiers above it keep their ranks and shading
         expect(html.split('leaderboard-partial-divider')[0]).toContain('hulk-bg');
