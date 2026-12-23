@@ -13,6 +13,9 @@ export const FOOTBALL_DEC22_OFF: Record<string, boolean> = {
     'champions': false,
     'leaderboards-v2': false,
     'cfb-luck': false,
+    'league-multiples': false,
+    'pregame-talent': false,
+    'pregame-models': false,
 };
 
 /** Runs `fn` with them back at 'preview' in FLAGS, for what reads FLAGS directly (the sitemap, the glossary). */

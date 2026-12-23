@@ -146,9 +146,8 @@ export const football = {
     // (or an NFL division) as a small EPA/play-by-week chart, offense, defense or net, all on one scale, and a press enlarges
     // one, on offense and defense against the median of the conference's teams. Every value is the producer's (team_opponent_splits, the defense being the
     // opponent's row of the same game; utils/multiples.ts). Gated in middleware (isMultiplesPath). The Charts menu lists the
-    // page and the sitemap carries it only once the flag is public, so preview renders keep main's bytes. Off: both paths are
-    // the site's 404. On promotion: purge both paths, whose public 404s are cached.
-    'league-multiples': 'preview',
+    // page and the sitemap carries it only once the flag is public. Off: both paths are the site's 404. On (owner 2026-12-23).
+    'league-multiples': 'on',
     // Rankings analytics (S10, owner 2026-12-15): /rankings gains a view select. Movement draws a poll's teams by week, five
     // places at a time, and lists who came in and dropped out; Volatility lists how much each week's poll moved; GoP vs Polls
     // sets the AP, Coaches or CFP committee ranking beside GoP's own ratings through the week before. /nfl/rankings is GoP
@@ -166,15 +165,16 @@ export const football = {
     // view, each team's talent composite and blue-chip ratio for the game's season with their ranks, from the Data API's
     // cfb.team_talent (resources/sdv.ts retrieveTeamTalent: one read per season, shared by every game that season).
     // A team with no row shows a dash; no row for either team, or a failed read, renders no table. The NFL pregame and
-    // the matchup builder are unchanged. Off: no table and no read.
-    'pregame-talent': 'preview',
+    // the matchup builder are unchanged. Off: no table and no read. On (owner 2026-12-23): free.
+    'pregame-talent': 'on',
     // Model ratings in the college matchup view (S18, owner 2026-12-15): a game's pregame page and the Matchup Builder add
     // each team's ESPN FPI with its rank and the day it is from: the Data API's cfb.fpi_weekly, one read per team-season
     // (routes/pregameModels.ts). A pregame page shows the newest FPI from before its kickoff; the builder, which compares
     // whole seasons, each season's newest (utils/pregameModels.ts pickSnapshot). FPI is ESPN's number and free to everyone
     // (owner 2026-12-16), so the page is the same for every reader and cached as today. Our preseason projected wins were
     // removed before promotion (owner 2026-12-21, ACC-2026-0423). The NFL is unchanged. Off: no table and no read.
-    'pregame-models': 'preview',
+    // On (owner 2026-12-23).
+    'pregame-models': 'on',
     // The college Turnover Luck Plus board (owner 2026-12-07): /year/<y>/teams/turnover-luck, the NFL board's columns from
     // cfb.team_summaries (every season 2004 on carries them, with ranks). While 'gop-plus' is on it is a Plus page
     // (utils/plus.ts PLUS_TEAM_BOARDS), and the season team page's Five Factors table drops its Expected and Luck rows

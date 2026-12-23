@@ -53,7 +53,7 @@ const header = espnGame.gamepackageJSON.header;
 // summary endpoint only; started here, awaited after the SDV fetches so an
 // ESPN retry/relay episode overlaps them instead of stacking onto page latency
 const gameSummaryPromise = retrieveGameSummary(id, league);
-// 'pregame-talent' (preview): college only, the game's own season; started here beside the summary. Off (or the NFL): no read.
+// 'pregame-talent': college only, the game's own season; started here beside the summary. Off (or the NFL): no read.
 const teamTalentPromise = (league === 'cfb' && isFeatureEnabled('pregame-talent', Astro.locals))
     ? retrieveTeamTalent({ season: header.season.year, team_ids: [homeTeam.id, awayTeam.id] })
     : null;

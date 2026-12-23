@@ -376,29 +376,31 @@ describe("the pages behind 'league-multiples'", () => {
     }
     const PATHS = ['/charts/league', '/charts/league/', '/charts/league?season=2025&conference=sec', '/nfl/charts/league', '/nfl/charts/league/'];
 
-    test('the public gets the 404 and a preview viewer the page; flag off, nobody does; the other charts are untouched', async () => {
-        expect(FLAGS['league-multiples']).toBe('preview');
+    test("everyone gets the page; back in preview only a preview viewer does, and off nobody does; the other charts are untouched", async () => {
+        expect(FLAGS['league-multiples']).toBe('on');
         const preview = `${PREVIEW_COOKIE}=${await mintPreviewCookie('test-secret')}`;
-        for (const p of PATHS) {
-            expect(await run(p), p).toBe('/404');
-            expect(await run(p, preview), p).not.toBe('/404');
-        }
+        for (const p of PATHS) expect(await run(p), p).not.toBe('/404');
         for (const p of ['/charts/trends', '/charts/builder', '/nfl/charts/builder']) expect(await run(p), p).not.toBe('/404');
         for (const p of ['/charts/leagues', '/charts/league/x', '/nba/charts/league', '/league']) expect(isMultiplesPath(p), p).toBe(false);
-        FLAGS['league-multiples'] = 'off';
-        try { for (const p of PATHS) expect(await run(p, preview), p).toBe('/404'); } finally { FLAGS['league-multiples'] = 'preview'; }
+        try {
+            FLAGS['league-multiples'] = 'preview';
+            for (const p of PATHS) {
+                expect(await run(p), p).toBe('/404');
+                expect(await run(p, preview), p).not.toBe('/404');
+            }
+            FLAGS['league-multiples'] = 'off';
+            for (const p of PATHS) expect(await run(p, preview), p).toBe('/404');
+        } finally { FLAGS['league-multiples'] = 'on'; }
     });
-    test("the Charts menu and the sitemap list it only once the flag is public (preview renders keep main's bytes)", async () => {
+    test('the Charts menu and the sitemap list it only while the flag is public', async () => {
         const xml = async () => ((sitemap as any)({} as any) as Response).text();
         for (const [lg, href] of [['cfb', '/charts/league'], ['nfl', '/nfl/charts/league']] as const) {
-            expect(await container.renderToString(Header, { locals: { league: lg, preview: true } as App.Locals })).not.toContain('/charts/league');
-            expect(await container.renderToString(Header, { locals: { league: lg, flagOverrides: { 'league-multiples': true } } as any })).toContain(`href="${href}" id="nav-league-charts">`);
+            expect(await container.renderToString(Header, { locals: { league: lg } as App.Locals })).toContain(`href="${href}" id="nav-league-charts">`);
+            expect(await container.renderToString(Header, { locals: { league: lg, flagOverrides: { 'league-multiples': false } } as any })).not.toContain('/charts/league');
         }
-        expect(await xml()).not.toContain('/charts/league');
-        FLAGS['league-multiples'] = 'on';
-        try {
-            const body = await xml();
-            for (const p of ['/charts/league', '/nfl/charts/league']) expect(body).toContain(`<loc>https://gameonpaper.com${p}</loc>`);
-        } finally { FLAGS['league-multiples'] = 'preview'; }
+        const body = await xml();
+        for (const p of ['/charts/league', '/nfl/charts/league']) expect(body).toContain(`<loc>https://gameonpaper.com${p}</loc>`);
+        FLAGS['league-multiples'] = 'preview';
+        try { expect(await xml()).not.toContain('/charts/league'); } finally { FLAGS['league-multiples'] = 'on'; }
     }, 60_000);
 });
