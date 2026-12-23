@@ -13,6 +13,7 @@ import { ADMIN_COOKIE } from './adminSession';
 import { FLAGS_PARAM, SOURCE_PARAM, VIEW_PARAM } from './adminView';
 import { FLAGS } from './features';
 import { FINDER_STATS, FOOTBALL_PLAYER_STATS, FOOTBALL_TEAM_STATS } from '../features/gameFinder/filters';
+import { CONDITION_PARAMS } from '../features/seasonFinder/filters';
 import { isBasketballPath, isPlusGatedPage, isPlusPlayerPath } from './plus';
 import { readCookie } from './preview';
 import { hasProPanels } from './pro';
@@ -78,6 +79,8 @@ export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
     // the game finder (features/gameFinder/filters.ts): every sport's thresholds, read in a loop the scan cannot see, and site / result, and the
     // opponent (its team is `team`, above)
     ...Object.keys(FINDER_STATS), ...Object.keys(FOOTBALL_PLAYER_STATS), ...Object.keys(FOOTBALL_TEAM_STATS), 'ha', 'res', 'opp',
+    // the season finders' stat rows (features/seasonFinder/filters.ts); seasons, team, position, conference and sort are above
+    ...CONDITION_PARAMS,
 ]);
 
 /** Read only for an authenticated admin (middleware.ts applyAdminView, routes/game.ts and routes/basketball/game.ts

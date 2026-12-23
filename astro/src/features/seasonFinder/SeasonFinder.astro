@@ -1,0 +1,243 @@
+---
+// src/features/seasonFinder/SeasonFinder.astro: Season Finder and Team Season Finder, both leagues (ACC-2026-0373). A plain GET form
+// on the page's own path (every search is a shareable link, no script needed) over sdv-db's player and team seasons; the numbers are
+// the API's, this template formats them. The game finder's form and table (features/gameFinder/GameFinder.astro) are the pattern.
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import DarkModeLogos from '../../components/DarkModeLogos.astro';
+import PlayerLink from '../../components/player/PlayerLink.astro';
+import { FINDER_FLAG, type SeasonFinderPrep } from './route';
+import { FINDER_PAGE_ROWS, FINDER_READ_ROWS } from './data';
+import { conditionText, defaultSort, FINDER_CONDITIONS, finderColumns, finderConferences, finderStats, POSITIONS, seasonFinderSearch, sortedBy, type FinderCondition } from './filters';
+import { LEAGUES, leaguePath, teamLogoUrl } from '../../utils/league';
+import { cleanTextForTeam, groupCount, roundNumber } from '../../utils/misc';
+import { adminParams, carryAdminParams } from '../../utils/adminView';
+import { keepPreviewSurface } from '../../utils/preview';
+import { assetUrl } from '../../utils/assetUrl';
+import '../../styles/bootstrap-icons-subset.css';
+
+interface Props { data: SeasonFinderPrep }
+const { options, teams, filter, search, result, problem } = Astro.props.data;
+const { kind, league, seasons } = options;
+const player = kind === 'player';
+const nfl = league === 'nfl';
+const path = leaguePath(league, player ? '/search/seasons' : '/search/team-seasons');
+// a preview viewer's search stays on the uncached /preview surface (a clean URL can be the public page's cached copy)
+const action = keepPreviewSurface(path, Astro.originPathname ?? Astro.url.pathname);
+const link = (query: string) => carryAdminParams(action + query, Astro.url.search);
+const carried = Astro.locals.adminAuthed === true ? adminParams(Astro.url.search) : [];
+
+const title = player ? 'Season Finder' : 'Team Season Finder';
+const noun = player ? 'player season' : 'team season';
+const description = `Find every ${LEAGUES[league].name} ${noun} that matches the stats you set.`;
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Tools', active: false }, { title, url: path, active: true }];
+
+const stats = finderStats(kind, league);
+const groups = [...new Set(Object.values(stats).map((s) => s.group))];
+const slots = Array.from({ length: FINDER_CONDITIONS }, (_, i) => ({ n: i + 1, c: filter.conditions[i] as FinderCondition | undefined }));
+const OPEN_SLOTS = 3;
+const conferences = finderConferences(league);
+const firstStat = defaultSort(filter.conditions, kind);
+const sortLabel = filter.sort === 'season' ? 'Season' : stats[filter.sort].label;
+const order = filter.sort === 'season' ? (filter.dir === 'desc' ? 'latest season first' : 'earliest season first') : `${filter.dir === 'desc' ? 'highest' : 'lowest'} ${sortLabel} first`;
+
+const columns = finderColumns(filter, kind);
+const asked = new Set(filter.conditions.map((c) => c.stat));
+const cell = (key: string, v: number | null) => {
+    if (v === null) return '—';
+    const s = stats[key];
+    if (s.pct) return `${roundNumber(v * 100, s.digits, s.digits)}%`;
+    return s.int ? groupCount(roundNumber(v, 0, 0), true) : roundNumber(v, s.digits, s.digits);
+};
+const sortable = [{ key: 'season', label: 'Season', title: 'Season' }, { key: 'games', label: 'Games', title: 'Games played' }, ...columns.map((key) => ({ key, label: stats[key].label, title: stats[key].title }))]
+    // team seasons can't be asked for or ordered by games
+    .map((c) => ({ ...c, href: c.key === 'season' || c.key in stats ? link(seasonFinderSearch(sortedBy(filter, c.key, options), options)) : null }));
+const [seasonHead, gamesHead, ...statHeads] = sortable;
+const ariaSort = (key: string) => (key === filter.sort ? (filter.dir === 'desc' ? 'descending' : 'ascending') : undefined);
+
+const teamName = (id: number | null) => teams.find((t) => t.id === id)?.name;
+const span = filter.from === filter.to ? String(filter.from) : `${filter.from} to ${filter.to}`;
+const words = filter.conditions.map((c) => conditionText(c, stats));
+const terms = words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}` : words[0];
+const scope = [filter.position && POSITIONS[filter.position].toLowerCase(), teamName(filter.team), conferences.find((c) => c.slug === filter.conference)?.name].filter(Boolean).join(', ');
+const query = `${terms ? ` with ${terms}` : ''}, ${span}${scope ? ` (${scope})` : ''}`;
+const rows = result?.rows ?? [];
+const count = (n: number) => n.toLocaleString('en-US');
+const plural = (n: number) => (n === 1 ? noun : `${noun}s`);
+// position and conference searches stop once the page is full, or at the read limit (data.ts)
+const capped = result?.checked != null && rows.length < FINDER_PAGE_ROWS;
+
+const example = (conditions: FinderCondition[], more: Partial<typeof filter> = {}) => {
+    const f = { ...filter, conditions, from: seasons[0], to: seasons[seasons.length - 1], team: null, conference: null, position: null, ...more };
+    return link(seasonFinderSearch(sortedBy({ ...f, sort: '' }, defaultSort(conditions, kind), options), options));
+};
+const examples = player
+    ? [
+        { href: example([{ stat: 'pass_yards', op: 'min', value: 4000 }, { stat: 'pass_int', op: 'max', value: 8 }]), text: '4,000 passing yards with 8 interceptions or fewer' },
+        { href: example([{ stat: 'rec_yards', op: 'min', value: 1000 }], { position: 'TE' }), text: 'tight ends with 1,000 receiving yards' },
+    ]
+    : [
+        { href: example([{ stat: 'off_epa_play', op: 'min', value: 0.15 }, { stat: 'def_epa_play', op: 'max', value: 0 }]), text: 'offenses at 0.15 EPA per play or better whose defense allowed 0 or less' },
+        { href: example([{ stat: 'off_success', op: 'min', value: 50 }]), text: 'offenses with a 50% success rate' },
+    ];
+const early = !nfl && player && filter.position !== null && filter.from < 2014;
+const wide = { player: 'max-width: 11rem', team: 'max-width: 14rem' }[kind];
+---
+<GenericPage title={`${LEAGUES[league].name} ${title} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={path + search}>
+  <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+  {rows.length > 0 && (<DarkModeLogos teamIds={rows.map((r) => r.teamId).filter((t) => t !== null)} />)}
+  <div class="container my-4" data-flag={FINDER_FLAG[kind]}>
+    <h1 class="fs-3">{title}</h1>
+    {/* empty fields and selects left on their default (data-default) stay out of the URL, so a search is its shortest link */}
+    <form id="season-finder-form" method="get" action={action} class="row g-2 align-items-end mb-3" onsubmit="const off = [...this.elements].filter((e) => e.name && (!e.value || e.value === e.dataset.default)); off.forEach((e) => (e.disabled = true)); setTimeout(() => off.forEach((e) => (e.disabled = false)))">
+      {carried.map(([k, v]) => (<input type="hidden" name={k} value={v} />))}
+      {[slots.slice(0, OPEN_SLOTS), slots.slice(OPEN_SLOTS)].map((part, more) => {
+        const inputs = part.map(({ n, c }) => (
+          <div class="col-12 col-md-6 col-xl-4 d-flex gap-1" data-condition={n}>
+            <label class="visually-hidden" for={`season-finder-stat${n}`}>Stat {n}</label>
+            <select id={`season-finder-stat${n}`} name={`stat${n}`} class="form-select form-select-sm">
+              <option value="" selected={!c}>Stat {n}</option>
+              {groups.map((g) => (
+                <optgroup label={g}>
+                  {Object.entries(stats).filter(([, s]) => s.group === g).map(([key, s]) => (<option value={key} selected={c?.stat === key} title={s.title}>{s.label}</option>))}
+                </optgroup>
+              ))}
+            </select>
+            <label class="visually-hidden" for={`season-finder-op${n}`}>Stat {n}, at least or at most</label>
+            <select id={`season-finder-op${n}`} name={`op${n}`} data-default="min" class="form-select form-select-sm w-auto">
+              <option value="min" selected={c?.op !== 'max'}>at least</option>
+              <option value="max" selected={c?.op === 'max'}>at most</option>
+            </select>
+            <label class="visually-hidden" for={`season-finder-val${n}`}>Stat {n}, value</label>
+            <input id={`season-finder-val${n}`} type="number" name={`val${n}`} step="any" placeholder="Value" class="form-control form-control-sm flex-shrink-0" style="width: 5.5rem" value={c?.value} />
+          </div>
+        ));
+        return more ? (
+          <details class="col-12" open={filter.conditions.length > OPEN_SLOTS}>
+            <summary class="small fw-bold">More stats</summary>
+            <div class="row g-2">{inputs}</div>
+          </details>
+        ) : inputs;
+      })}
+      <div class="col-auto">
+        <label class="form-label small text-muted mb-0" for="season-finder-from">Seasons</label>
+        <div class="d-flex align-items-center gap-1">
+          <select id="season-finder-from" name="from" data-default={String(seasons[0])} class="form-select form-select-sm w-auto">
+            {[...seasons].reverse().map((s) => (<option value={String(s)} selected={s === filter.from}>{s}</option>))}
+          </select>
+          <span class="small text-muted">to</span>
+          <label class="visually-hidden" for="season-finder-to">Last season</label>
+          <select id="season-finder-to" name="to" data-default={String(seasons[seasons.length - 1])} class="form-select form-select-sm w-auto">
+            {[...seasons].reverse().map((s) => (<option value={String(s)} selected={s === filter.to}>{s}</option>))}
+          </select>
+        </div>
+      </div>
+      {player && (
+        <div class="col-auto">
+          <label class="form-label small text-muted mb-0" for="season-finder-pos">Position</label>
+          <select id="season-finder-pos" name="pos" class="form-select form-select-sm">
+            <option value="" selected={filter.position === null}>Any position</option>
+            {Object.entries(POSITIONS).map(([key, name]) => (<option value={key} selected={filter.position === key}>{name}</option>))}
+          </select>
+        </div>
+      )}
+      <div class="col-auto">
+        <label class="form-label small text-muted mb-0" for="season-finder-team">Team</label>
+        <select id="season-finder-team" name="team" class="form-select form-select-sm" style={wide}>
+          <option value="" selected={filter.team === null}>Any team</option>
+          {teams.map((t) => (<option value={String(t.id)} selected={t.id === filter.team}>{t.name}</option>))}
+        </select>
+      </div>
+      <div class="col-auto">
+        <label class="form-label small text-muted mb-0" for="season-finder-conference">{nfl ? 'Conference or division' : 'Conference'}</label>
+        <select id="season-finder-conference" name="conference" class="form-select form-select-sm" style={wide}>
+          <option value="" selected={filter.conference === null}>Any</option>
+          {conferences.map((c) => (<option value={c.slug} selected={c.slug === filter.conference}>{c.name}</option>))}
+        </select>
+      </div>
+      <div class="col-auto">
+        <label class="form-label small text-muted mb-0" for="season-finder-sort">Sort by</label>
+        <select id="season-finder-sort" name="sort" class="form-select form-select-sm" style={wide}>
+          <option value="" selected={filter.sort === firstStat}>The first stat set</option>
+          <option value="season" selected={filter.sort === 'season'}>Season</option>
+          {groups.map((g) => (
+            <optgroup label={g}>
+              {Object.entries(stats).filter(([, s]) => s.group === g).map(([key, s]) => (<option value={key} selected={filter.sort === key && key !== firstStat}>{s.label}</option>))}
+            </optgroup>
+          ))}
+        </select>
+      </div>
+      <div class="col-auto">
+        <button type="submit" class="btn btn-sm btn-primary">Find seasons</button>
+        {search && (<a class="btn btn-sm btn-link" href={link('')} id="season-finder-clear">Clear</a>)}
+      </div>
+    </form>
+
+    {!result && !problem && (
+      <p class="text-muted" id="season-finder-start">Set at least one stat and its value, or narrow the seasons. For example, {examples.map((e, i) => (<Fragment>{i > 0 && ', or '}<a href={e.href}>{e.text}</a></Fragment>))}.</p>
+    )}
+    {problem && (
+      <p class="text-muted" id="season-finder-problem" role="status">{problem === 'limited' ? 'Too many searches. Wait a minute and try again.' : 'Search is busy right now. Try again in a minute.'}</p>
+    )}
+
+    {result && (
+      <div id="season-finder-summary">
+        <p class="mb-1">
+          {rows.length === 0 ? `No ${noun} matches${query}.`
+            : result.total !== null ? (<Fragment><span class="fw-bold numeral">{count(result.total)}</span> {plural(result.total)}{query}, {order}.{result.total > rows.length && ` Showing the first ${count(rows.length)}.`}</Fragment>)
+            : (<Fragment>The {capped ? '' : 'first '}<span class="fw-bold numeral">{count(rows.length)}</span> {plural(rows.length)} found{query}, {order}.</Fragment>)}
+          {Astro.locals.plus && rows.length > 0 && (<Fragment> <a href={`/plus/export/${league}/${kind}-seasons.csv${search}`} id="season-finder-csv" download>{(result.total ?? 0) > FINDER_READ_ROWS ? `Download CSV (first ${count(FINDER_READ_ROWS)})` : 'Download CSV'}</a></Fragment>)}
+        </p>
+        {capped && (<p class="small text-muted mb-1" id="season-finder-capped">Only the first {count(FINDER_READ_ROWS)} seasons in this order were checked. Set a stat or narrow the seasons to reach the rest.</p>)}
+        {early && (<p class="small text-muted mb-1" id="season-finder-positions">College rosters list few positions before 2014, so most earlier players are missing from a search by position.</p>)}
+        {result.stale && (<p class="small text-muted mb-1" id="season-finder-stale">Search is busy right now, so this is an earlier answer to the same search.</p>)}
+      </div>
+    )}
+
+    {rows.length > 0 && (
+      <div class="table-responsive">
+        <table class="table table-sm align-middle table-fix-first-col" id="season-finder-table">
+          <thead>
+            <tr>
+              <th>{player ? 'Player' : 'Team'}</th>
+              {[seasonHead].map((h) => (<th class="text-center text-nowrap" aria-sort={ariaSort(h.key)}><a href={h.href} rel="nofollow">{h.label}</a>{h.key === filter.sort && (<Fragment> <i class={`bi bi-arrow-${filter.dir === 'desc' ? 'down' : 'up'}`}></i></Fragment>)}</th>))}
+              <th class={player ? undefined : 'text-center'}>{player ? 'Team' : nfl ? 'Division' : 'Conference'}</th>
+              {player && (<th class="text-center">Pos</th>)}
+              {[gamesHead, ...statHeads].map((h) => (
+                <th class="text-center text-nowrap" aria-sort={ariaSort(h.key)}>{h.href ? (<a href={h.href} rel="nofollow"><abbr title={h.title}>{h.label}</abbr></a>) : (<abbr title={h.title}>{h.label}</abbr>)}{h.key === filter.sort && (<Fragment> <i class={`bi bi-arrow-${filter.dir === 'desc' ? 'down' : 'up'}`}></i></Fragment>)}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => {
+              const logo = r.teamId !== null && (<img class={`team-logo-${r.teamId} me-2`} width="20" height="20" src={teamLogoUrl(league, r.teamId, false)} alt="" />);
+              const teamHref = r.teamId !== null ? leaguePath(league, `/year/${r.season}/team/${r.teamId}`) : null;
+              const label = cleanTextForTeam((player ? r.teamAbbr : r.name) ?? '—', r.teamId ?? 0);
+              const team = teamHref ? (<a href={teamHref}>{logo}<span>{label}</span></a>) : label;
+              return (
+                <tr>
+                  <td class="text-start text-nowrap">{player ? (<PlayerLink id={r.playerId} season={r.season}>{r.name}</PlayerLink>) : team}</td>
+                  <td class="text-center numeral">{r.season}</td>
+                  {player ? (<td class="text-nowrap">{team}</td>) : (<td class="text-center text-nowrap">{r.conference ?? '—'}</td>)}
+                  {player && (<td class="text-center text-nowrap">{r.position ?? '—'}</td>)}
+                  <td class:list={['text-center', 'numeral', asked.has('games') && 'fw-bold']}>{r.games ?? '—'}</td>
+                  {columns.map((key) => (<td class:list={['text-center', 'numeral', asked.has(key) && 'fw-bold']}>{cell(key, r.values[key])}</td>))}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    )}
+
+    <p class="small text-muted mt-3" id="season-finder-method">
+      How this works: one row per {player ? 'player' : 'team'} per season, from {seasons[0]} on.
+      {player
+        ? (nfl ? ' Totals are from regular season games.' : ' Totals are from all games, postseason included.')
+        : (nfl ? ' Numbers are from regular season games.' : ' Numbers are from FBS vs FBS games, postseason included.')}
+      {player
+        ? ' Position and conference are the ones listed for that season; a player with no listed position is left out of a search by position.'
+        : ' A rate is a percentage, so 45 means 45%. EPA and success rates are not adjusted for opponent, except where the stat says adjusted.'}
+      {' '}The list shows up to {FINDER_PAGE_ROWS} seasons. Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>.
+    </p>
+  </div>
+</GenericPage>

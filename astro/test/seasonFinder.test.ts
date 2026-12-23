@@ -1,0 +1,289 @@
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { loadRenderers } from 'astro:container';
+import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
+import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { FINDER_PAGE_ROWS, FINDER_READ_ROWS, runSeasonFinder } from '../src/features/seasonFinder/data';
+import { CONDITION_PARAMS, finderStats, isSearch, parseSeasonFinder, PLAYER_STATS, seasonFinderSearch, sortedBy, TEAM_STATS, type FinderKind, type FinderLeague } from '../src/features/seasonFinder/filters';
+import { finderSetup } from '../src/features/seasonFinder/route';
+import { keyedRequest } from '../src/utils/cacheKey';
+import { isPlusGatedPage, plusGatedPageNames } from '../src/utils/plus';
+import { api, requests } from './helpers/seasonFinderAnswers';
+
+// The season finders (ACC-2026-0373) on real answers of sdv-db's GraphQL API (fixtures/season-finder.json).
+const h = vi.hoisted(() => ({ env: {} as Record<string, unknown>, claim: 'ok' as string, refunds: 0 }));
+vi.mock('cloudflare:workers', async (orig) => { const real = await orig<any>(); return { ...real, env: new Proxy(real.env, { get: (t, k) => (k in h.env ? h.env[k as string] : t[k]) }) }; });
+vi.mock('../src/resources/sdv', async (orig) => ({ ...(await orig<object>()), requestSDVGraphQL: (await import('./helpers/seasonFinderAnswers')).answer }));
+vi.mock('../src/resources/plus', async (orig) => ({ ...(await orig<object>()), claimExport: async () => h.claim, refundExport: async () => { h.refunds++; } }));
+
+const parse = (q: string, kind: FinderKind = 'player', league: FinderLeague = 'cfb') => parseSeasonFinder(new URLSearchParams(q), finderSetup(kind, league).options);
+const run = (q: string, kind: FinderKind = 'player', league: FinderLeague = 'cfb', limit?: number) =>
+    runSeasonFinder(parse(q, kind, league), { kind, league, current: finderSetup(kind, league).current }, limit);
+beforeEach(() => { requests.length = 0; api.down = false; api.stale = false; h.env = {}; h.claim = 'ok'; h.refunds = 0; });
+
+const CFB_PASS = 'stat1=pass_yards&val1=5400';
+const CFB_RB = 'from=2024&to=2024&conference=big-ten&pos=RB&stat1=rush_yards&val1=1200';
+const BIG12 = 'from=2010&to=2013&conference=big-12&stat1=pass_yards&val1=3600';
+const NFL_TE = 'stat1=rec_yards&val1=1350&from=2018&to=2020&pos=TE';
+const CFB_TEAMS = 'from=2019&to=2019&stat1=off_success&val1=50&stat2=def_epa_play&op2=max&val2=0';
+const NFL_NORTH = 'from=2024&to=2024&conference=nfc-north';
+
+describe('the URL', () => {
+    test('reads stat rows, the old thresholds, and drops what the page does not offer', () => {
+        expect(parse('stat1=pass_yards&val1=4000&stat2=pass_int&op2=max&val2=8').conditions).toEqual([{ stat: 'pass_yards', op: 'min', value: 4000 }, { stat: 'pass_int', op: 'max', value: 8 }]);
+        // Season Search's own links keep working
+        expect(parse('pass_yards=3000&rush_yards=1000').conditions).toEqual([{ stat: 'pass_yards', op: 'min', value: 3000 }, { stat: 'rush_yards', op: 'min', value: 1000 }]);
+        for (const q of ['stat1=nope&val1=1', 'stat1=pass_yards', 'stat1=pass_yards&val1=abc', 'stat1=pass_yards&val1=Infinity', 'val1=5', 'stat1=__proto__&val1=1', 'stat1=constructor&val1=1']) expect(parse(q).conditions, q).toEqual([]);
+        const f = parse('from=1980&to=3000&team=999999999&conference=nope&pos=K&sort=nope&dir=sideways');
+        expect([f.team, f.conference, f.position]).toEqual([null, null, null]);
+        expect(isSearch(f, finderSetup('player', 'cfb').options.seasons)).toBe(false);
+        expect(finderSetup('player', 'cfb').options.seasons[0]).toBe(2004);
+        expect(finderSetup('team', 'nfl').options.seasons[0]).toBe(2002);
+    });
+
+    test('a search\'s link reads back as the same search', () => {
+        for (const [q, kind, league] of [[CFB_PASS, 'player', 'cfb'], [CFB_RB, 'player', 'cfb'], [NFL_TE, 'player', 'nfl'], [CFB_TEAMS, 'team', 'cfb'], [NFL_NORTH, 'team', 'nfl'], [`${CFB_PASS}&sort=season&dir=asc`, 'player', 'cfb']] as const) {
+            const { options } = finderSetup(kind, league);
+            const f = parse(q, kind, league);
+            const link = seasonFinderSearch(f, options);
+            expect(parseSeasonFinder(new URLSearchParams(link), options), q).toEqual(f);
+            const flipped = sortedBy(f, f.sort, options);
+            expect(flipped.dir).not.toBe(f.dir);
+            expect(parseSeasonFinder(new URLSearchParams(seasonFinderSearch(flipped, options)), options)).toEqual(flipped);
+        }
+    });
+
+    test('a team, conference or position alone is not a search', () => {
+        const { seasons } = finderSetup('player', 'cfb').options;
+        for (const q of ['', 'team=333', 'conference=sec', 'pos=QB', 'sort=rush_yards']) expect(isSearch(parse(q), seasons), q).toBe(false);
+        for (const q of [CFB_PASS, 'from=2024', 'to=2010']) expect(isSearch(parse(q), seasons), q).toBe(true);
+    });
+
+    test('every stat has its own key, and no key is a parameter the form uses', () => {
+        for (const stats of [PLAYER_STATS, TEAM_STATS]) for (const key of Object.keys(stats)) expect([...CONDITION_PARAMS, 'pos', 'team', 'conference', 'from', 'to', 'sort', 'dir']).not.toContain(key);
+        expect(finderStats('player', 'cfb')).not.toHaveProperty(Object.keys(PLAYER_STATS).find((k) => PLAYER_STATS[k].nflOnly) ?? 'none');
+    });
+});
+
+describe('the read', () => {
+    test('college passing seasons, highest first, all of them counted', async () => {
+        const r = await run(CFB_PASS);
+        expect(r.total).toBe(r.rows.length);
+        expect(r.rows[0]).toMatchObject({ season: 2021, name: 'Bailey Zappe', games: 14 });
+        expect(r.rows[0].values.pass_yards).toBe(5967);
+        for (const row of r.rows) expect(row.values.pass_yards).toBeGreaterThanOrEqual(5400);
+        expect(requests).toHaveLength(1);
+        expect(requests[0].variables).toMatchObject({ league: 'CFB', first: FINDER_PAGE_ROWS, count: true, after: null });
+        // the season in progress is in range: held 6 hours
+        expect(requests[0].cacheTTL).toBe(6 * 3600);
+    });
+
+    test('a position and conference search keeps only that season\'s members at that position', async () => {
+        const r = await run(CFB_RB);
+        expect(requests.map((q) => /query (\w+)/.exec(q.document)![1])).toEqual(['SeasonFinderMembers', 'SeasonFinderPlayers']);
+        expect(r.rows.map((x) => x.name)).toEqual(['Kaleb Johnson', 'Kyle Monangai', 'Jordan James']);
+        expect(r.total).toBe(r.rows.length);
+        expect(r.checked).toBeNull();
+        for (const row of r.rows) {
+            expect(row.position).toBe('RB');
+            expect(row.season).toBe(2024);
+            expect(row.values.rush_yards).toBeGreaterThanOrEqual(1200);
+        }
+        expect(requests[1].cacheTTL).toBe(7 * 24 * 3600);
+    });
+
+    test('a conference is the one the team was in that season', async () => {
+        const r = await run(BIG12);
+        // Johnny Manziel's 2012 and 2013 were at Texas A&M, a Big 12 member to 2011: read with the others, then left out
+        const read = JSON.stringify(requests).includes('"245"');
+        expect(read).toBe(true);
+        expect(r.rows.map((x) => x.name)).toContain('Ryan Tannehill');
+        expect(r.rows.map((x) => x.name)).not.toContain('Johnny Manziel');
+        for (const row of r.rows) if (row.teamId === 245 || row.teamId === 142) expect(row.season).toBeLessThan(2012);
+    });
+
+    test('NFL tight ends', async () => {
+        const r = await run(NFL_TE, 'player', 'nfl');
+        expect(r.rows.map((x) => [x.name, x.season, x.values.rec_yards])).toEqual([['Travis Kelce', 2020, 1416], ['George Kittle', 2018, 1377]]);
+    });
+
+    test('team seasons: a percentage in the URL is a share in the query', async () => {
+        const r = await run(CFB_TEAMS, 'team');
+        expect(JSON.stringify(requests[0].variables.filter)).toContain('0.5');
+        expect(r.rows.length).toBeGreaterThan(1);
+        for (const row of r.rows) { expect(row.values.off_success!).toBeGreaterThanOrEqual(0.5); expect(row.values.def_epa_play!).toBeLessThanOrEqual(0); }
+        const north = await run(NFL_NORTH, 'team', 'nfl');
+        expect(north.rows.map((x) => x.name).sort()).toEqual(['Chicago Bears', 'Detroit Lions', 'Green Bay Packers', 'Minnesota Vikings']);
+        expect(new Set(north.rows.map((x) => x.conference))).toEqual(new Set(['NFC North']));
+    });
+});
+
+const PAGES = {
+    'player/cfb': ['/search/seasons', '../src/pages/search/seasons.astro'], 'player/nfl': ['/nfl/search/seasons', '../src/pages/nfl/search/seasons.astro'],
+    'team/cfb': ['/search/team-seasons', '../src/pages/search/team-seasons.astro'], 'team/nfl': ['/nfl/search/team-seasons', '../src/pages/nfl/search/team-seasons.astro'],
+} as const;
+let container: AstroContainer;
+beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
+async function page(which: keyof typeof PAGES, query = '', locals: object = {}) {
+    const [path, file] = PAGES[which];
+    const { default: Page } = await import(/* @vite-ignore */ file);
+    const res = await container.renderToResponse(Page, { request: new Request(`https://gameonpaper.com${path}${query && `?${query}`}`), locals: { preview: true, ...locals } as any });
+    return { status: res.status, headers: res.headers, html: await res.text() };
+}
+const main = (html: string) => html.slice(html.indexOf('data-flag="'), html.indexOf('id="season-finder-method"') + 1200);
+const rowsOf = (html: string) => main(html).split('<tr').filter((r) => r.includes('<td'));
+
+describe('the pages', () => {
+    test('the bare form reads nothing', async () => {
+        for (const which of Object.keys(PAGES) as (keyof typeof PAGES)[]) {
+            const { html, status } = await page(which);
+            expect(status).toBe(200);
+            expect(html, which).toContain(`action="${PAGES[which][0]}"`);
+            expect(html).toContain('id="season-finder-start"');
+            expect(html).not.toContain('id="season-finder-table"');
+            expect(html).not.toMatch(/undefined|NaN|\[object/);
+        }
+        expect(requests).toHaveLength(0);
+    }, 60_000);
+
+    test('a search shows its rows, its words and its form', async () => {
+        const { html } = await page('player/cfb', CFB_PASS);
+        const rows = rowsOf(html);
+        expect(rows[0]).toContain('Bailey Zappe');
+        expect(rows[0]).toContain('5,967');
+        expect(rows[0]).toMatch(/href="\/year\/2021\/team\/98"/);
+        expect(html).toMatch(new RegExp(`<span class="fw-bold numeral">${rows.length}</span> player seasons with Pass Yds at least 5,400, 2004 to \\d{4}, highest Pass Yds first\\.`));
+        expect(html).toMatch(/<option value="pass_yards" selected/);
+        expect(html).toMatch(/name="val1"[^>]*value="5400"/);
+        expect(html.match(/aria-sort="descending"/g)).toHaveLength(1);
+        expect(html).not.toMatch(/undefined|NaN|\[object/);
+        // the example links are not shown over a result, and a viewer without Plus gets no download link
+        expect(html).not.toContain('id="season-finder-start"');
+        expect(html).not.toContain('season-finder-csv');
+        expect((await page('player/cfb', CFB_PASS, { plus: { email: 'a@example.com' } })).html).toContain('href="/plus/export/cfb/player-seasons.csv?');
+    }, 60_000);
+
+    test('percentages print as percentages; teams link to their season', async () => {
+        const { html } = await page('team/cfb', CFB_TEAMS);
+        expect(rowsOf(html)[0]).toMatch(/fw-bold[^>]*>5\d\.\d%</);
+        expect(html).toMatch(/href="\/year\/2019\/team\/\d+"/);
+        const nfl = await page('team/nfl', NFL_NORTH);
+        expect(rowsOf(nfl.html)).toHaveLength(4);
+        expect(nfl.html).toContain('NFC North');
+        expect(nfl.html).toContain('regular season games');
+    }, 60_000);
+
+    test('college positions before 2014 come with a warning', async () => {
+        expect((await page('player/cfb', CFB_RB)).html).not.toContain('season-finder-positions');
+        expect((await page('player/cfb', 'from=2010&to=2010&pos=QB&stat1=pass_yards&val1=4500')).html).toContain('season-finder-positions');
+    }, 60_000);
+
+    test('no match says so', async () => {
+        const { html, status } = await page('player/cfb', 'stat1=pass_yards&val1=9000');
+        expect(status).toBe(200);
+        expect(html).toContain('No player season matches with Pass Yds at least 9,000');
+    }, 60_000);
+
+    test('the API down: the form, a note and a 503; an earlier answer: the rows and a note', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        api.down = true;
+        const down = await page('player/cfb', CFB_PASS);
+        expect(down.status).toBe(503);
+        expect(down.headers.get('retry-after')).toBe('60');
+        expect(down.html).toContain('Search is busy right now.');
+        expect(down.html).toMatch(/name="val1"[^>]*value="5400"/);
+        api.down = false; api.stale = true;
+        const stale = await page('player/cfb', CFB_PASS);
+        expect(stale.status).toBe(200);
+        expect(stale.html).toContain('id="season-finder-stale"');
+        expect(rowsOf(stale.html).length).toBeGreaterThan(2);
+    }, 60_000);
+
+    test('over the search limit: 429 and no read, per subscriber', async () => {
+        const keys: string[] = [];
+        h.env.FINDER_RATE = { limit: async ({ key }: { key: string }) => { keys.push(key); return { success: false }; } };
+        const r = await page('player/cfb', CFB_PASS, { plus: { email: 'a@example.com' } });
+        expect(r.status).toBe(429);
+        expect(r.html).toContain('Too many searches.');
+        expect(requests).toHaveLength(0);
+        expect(keys).toEqual(['finder:a@example.com']);
+        expect((await page('player/cfb')).status).toBe(200);
+        expect(keys).toHaveLength(1);
+    }, 60_000);
+
+    test('both finders are Plus pages, each only under its own flag', () => {
+        const on = { preview: true } as any;
+        const off = (flag: string) => ({ preview: true, flagOverrides: { [flag]: false } }) as any;
+        for (const lg of ['', '/nfl']) {
+            expect(isPlusGatedPage(`${lg}/search/team-seasons`, on)).toBe(true);
+            expect(isPlusGatedPage(`${lg}/search/team-seasons`, off('team-season-finder'))).toBe(false);
+            expect(isPlusGatedPage(`${lg}/search/seasons`, on)).toBe(true);
+            // Season Search is on Plus with or without v2
+            expect(isPlusGatedPage(`${lg}/search/seasons`, off('season-finder-v2'))).toBe(true);
+        }
+        expect(plusGatedPageNames(() => true)).toEqual(expect.arrayContaining(['the Season Finder', 'the Team Season Finder']));
+        const without = plusGatedPageNames((f) => f === 'stat-search');
+        expect(without).toContain('Season Search');
+        expect(without.join()).not.toContain('Season Finder');
+    });
+
+    test('every parameter of a search is in the page\'s cache key', () => {
+        for (const path of ['/search/seasons', '/nfl/search/seasons', '/search/team-seasons', '/nfl/search/team-seasons']) {
+            for (const q of [...CONDITION_PARAMS, 'team', 'conference', 'from', 'to', 'sort', 'dir', ...(path.includes('team-') ? [] : ['pos', 'pass_yards'])]) {
+                expect(new URL(keyedRequest(new Request(`https://gameonpaper.com${path}?${q}=1`)).url).search, `${path} ${q}`).toBe(`?${q}=1`);
+            }
+            expect(new URL(keyedRequest(new Request(`https://gameonpaper.com${path}?junk=1`)).url).search).toBe('');
+        }
+    });
+
+    test('flags off: Season Search as it was, and no team page', async () => {
+        const off = { flagOverrides: { 'season-finder-v2': false, 'team-season-finder': false } };
+        const { html } = await page('player/cfb', '', off);
+        expect(html).not.toContain('season-finder');
+        expect(html).not.toContain('team-seasons');
+        // it hands the request to the site's 404, which a lone container has no route for
+        for (const which of ['team/cfb', 'team/nfl'] as const) await expect(page(which, '', off)).rejects.toThrow('/404');
+    }, 60_000);
+});
+
+describe('the download', () => {
+    const get = async (kind: FinderKind, league: string, query: string, locals: object = { preview: true, plus: { email: 'a@example.com' } }) => {
+        const { GET } = kind === 'player' ? await import('../src/pages/plus/export/[league]/player-seasons.csv') : await import('../src/pages/plus/export/[league]/team-seasons.csv');
+        const url = new URL(`https://gameonpaper.com/plus/export/${league}/${kind}-seasons.csv?${query}`);
+        const res = await GET({ params: { league }, locals, url, request: new Request(url) } as any) as Response;
+        return { status: res.status, headers: res.headers, text: await res.text() };
+    };
+
+    test('every stat of every row, a rate as a percentage', async () => {
+        const r = await get('team', 'cfb', CFB_TEAMS);
+        expect(r.status).toBe(200);
+        expect(r.headers.get('cache-control')).toBe('no-store');
+        expect(r.headers.get('content-disposition')).toBe('attachment; filename="gop-cfb-team-seasons.csv"');
+        const [head, ...rows] = r.text.replace(/^\uFEFF/, '').trim().split(/\r?\n/).map((l) => l.split(','));
+        expect(head.slice(0, 6)).toEqual(['season', 'team_id', 'team_name', 'team', 'conference', 'games']);
+        expect(head).toHaveLength(6 + Object.keys(finderStats('team', 'cfb')).filter((k) => k !== 'games').length);
+        expect(new Set(head).size).toBe(head.length);
+        const at = head.indexOf('off_success_pct');
+        for (const row of rows) { expect(row).toHaveLength(head.length); expect(Number(row[at])).toBeGreaterThanOrEqual(50); }
+        expect(requests[0].variables.first).toBe(1000);
+        expect(FINDER_READ_ROWS).toBe(5000);
+    });
+
+    test('refused, over a limit, or empty: a reason, and the day\'s file comes back', async () => {
+        expect((await get('player', 'cfb', CFB_PASS, { preview: true })).status).toBe(403);
+        expect((await get('player', 'nba', CFB_PASS)).status).toBe(404);
+        expect((await get('player', 'cfb', CFB_PASS, { plus: { email: 'a@example.com' } })).status).toBe(404);
+        expect((await get('player', 'cfb', 'team=333')).status).toBe(400);
+        h.claim = 'over';
+        expect((await get('player', 'cfb', CFB_PASS)).status).toBe(429);
+        h.claim = 'ok';
+        expect(h.refunds).toBe(0);
+        expect((await get('player', 'cfb', 'stat1=pass_yards&val1=9000')).status).toBe(404);
+        expect(h.refunds).toBe(1);
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        api.down = true;
+        expect((await get('player', 'cfb', CFB_PASS)).status).toBe(503);
+        expect(h.refunds).toBe(2);
+        h.env.FINDER_RATE = { limit: async () => ({ success: false }) };
+        expect((await get('player', 'cfb', CFB_PASS)).status).toBe(429);
+    });
+});
