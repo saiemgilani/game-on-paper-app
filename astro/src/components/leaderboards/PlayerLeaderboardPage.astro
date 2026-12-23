@@ -11,7 +11,7 @@ import { keepPreviewSurface } from "../../utils/preview";
 import type { PlayerCategory } from "../../utils/players";
 import { filterQueries, filterSearch, isFiltered, keepRow, mergeBoard, parseBoardFilter, tierLabel, type BoardFilter } from "../../utils/conferenceFilter";
 import { CLASSES, CLASS_LABEL, CLASS_NOUN, classNote, inClass } from "../../utils/classFilter";
-import type { ClassRead, WeekBoardRead } from "../../routes/leaderboards";
+import type { ClassRead, PlayerRowsRead, WeekBoardRead } from "../../routes/leaderboards";
 import { freshnessStamp } from "../../utils/freshness";
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
 import { LEAGUES, leaguePath } from "../../utils/league";
@@ -24,7 +24,7 @@ import WeekSelect from "../dropdowns/WeekSelect.svelte";
 import { PLAYER_LEADERBOARD_COPY, datasetJsonLd, playerWeekCopy } from "../../utils/seo";
 import { PLAYER_STAT_MINIMUMS, playerBoardSort, unqualifiedRows } from "../../utils/players";
 import { isFeatureEnabled } from "../../utils/features";
-import { usageBoardOn } from "../../routes/leaderboards";
+import { consistencyOn, usageBoardOn } from "../../routes/leaderboards";
 import { USAGE_FIRST_SEASON } from "../../utils/usageBoard";
 import { plusMark } from "../../utils/plus";
 import WeeklyLeaderboardTable from "./WeeklyLeaderboardTable.astro";
@@ -41,9 +41,11 @@ interface Props {
     weekRead?: WeekBoardRead
     /** 'leaderboards-v2': the page's averages read (routes/leaderboards.ts prepareAveragesRead); absent, the board reads them */
     averageRows?: SDVLeagueAverage[]
+    /** the page's read of an unfiltered season board (routes/leaderboards.ts preparePlayerRowsRead); absent, the board reads it */
+    playerRows?: PlayerRowsRead
 }
 
-let { season, category, metric, classRead, weekRead, averageRows } = Astro.props;
+let { season, category, metric, classRead, weekRead, averageRows, playerRows } = Astro.props;
 const league = Astro.locals.league ?? 'cfb';
 const cfg = LEAGUES[league];
 const AVAILABLE_SEASONS = cfg.seasons;
@@ -63,11 +65,9 @@ if (week !== undefined) metric = weekMetric(weekCategory, metric);
 // '' until Plus launches: the prop is left out then, so the page is the same bytes
 const allTimeMark = plusMark(leaguePath(league, `/all-time/players/${category}`), Astro.locals);
 const ngsHref = league === 'nfl' && ngsLive((f) => isFeatureEnabled(f, Astro.locals)) && ngsBoardPath(`/nfl/year/${season}/ngs/${category}`) ? `/nfl/year/${season}/ngs/${category}` : null;
-const pin = week === undefined ? sdvPin(await sdvIngestStamp(league, category)) : undefined;
-// TFD-5g: the consistency columns on the season boards (a week board has one game per row); the NFL's behind its own
-// flag (N9, 'nfl-leaderboard-consistency')
-const consistency = week === undefined && (league === 'cfb' ? isFeatureEnabled('leaderboard-consistency', Astro.locals)
-    : league === 'nfl' && isFeatureEnabled('nfl-leaderboard-consistency', Astro.locals));
+const pin = playerRows ? playerRows.pin : week === undefined ? sdvPin(await sdvIngestStamp(league, category)) : undefined;
+// TFD-5g: the consistency columns on the season boards (a week board has one game per row)
+const consistency = week === undefined && consistencyOn(league, Astro.locals);
 const { sortBy, ranked, filters: qualifiers } = playerBoardSort(category, metric, consistency);
 // ACC-2026-0092: the conference and Power / Group filter. A filtered board reads the
 // filter's own rows (utils/conferenceFilter.ts filterQueries), so its top 150 is the conference's,
@@ -114,6 +114,9 @@ if (week !== undefined) {
 } else if (isFiltered(filter)) {
     const reads = await Promise.all(filterQueries(filter, season).map((q) => retrievePlayerSummaries(season, category as SummaryType, null, sortBy, ranked, 150, season, league, pin, { ...q, ...qualifiers })));
     rows = mergeBoard(reads, keepRow(filter, season), sortBy, ranked, 150, (p) => `${p.player_id}-${p.team_id}`);
+} else if (playerRows) {
+    // a failed read renders the board empty; the page has already marked itself uncacheable
+    rows = playerRows.rows;
 } else {
     rows = pin ? await retrievePlayerSummaries(season, category as SummaryType, null, sortBy, ranked, 150, season, league, pin, qualifiers) : undefined;
 }
