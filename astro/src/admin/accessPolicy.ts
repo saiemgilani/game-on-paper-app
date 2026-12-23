@@ -4,7 +4,7 @@ import {
     hasProPanels, isOpenProPath, isProPath, proAllows,
 } from '../utils/pro';
 import {
-    isBasketballPath, isPlusGatedPage, isPlusPath, isPlusPlayerPath, plusTeamBoard, plusTeaserPage, teamBoardLive, usageTeaserDefault,
+    isBasketballPath, isPlusGatedPage, isPlusPath, isPlusPlayerPath, playerSectionLocked, plusTeamBoard, plusTeaserPage, teamBoardLive, usageTeaserDefault,
     PLUS_TEAM_BOARDS, PLUS_NFL_TEAM_BOARDS, type PlusViewer,
 } from '../utils/plus';
 import { isNbaTeamCapPath } from '../utils/nbaCap';
@@ -28,6 +28,8 @@ export const samples: Sample[] = [
     page('College scoreboard', '/'),
     page('NFL scoreboard', '/nfl', 'nfl'),
     page('College game', '/game/401729745'),
+    page('College player (QB)', '/players/5164313?season=2025', 'player-pages'),
+    page('College player (receiver)', '/players/5079720?season=2026', 'player-pages'),
     page('NFL game', '/nfl/game/401873094', 'nfl'),
     page('Pricing', '/pricing'),
     page('Plus home', '/plus'),
@@ -45,9 +47,13 @@ export const samples: Sample[] = [
             page('Season search', prefix + '/search/seasons', ...flags, 'stat-search'),
             page('Career passing', prefix + '/all-time/players/passing', ...flags, 'all-time-leaderboards'),
             page('All-time teams', prefix + '/leaders/teams', ...flags, 'team-leaders'),
+            page(prefix ? 'Franchises' : 'Programs', prefix + '/leaders/teams?view=programs', ...flags, 'team-leaders'),
             page('One-season teams', prefix + '/leaders/teams?season=2025', ...flags, 'team-leaders'),
             page('All-time special teams', prefix + '/leaders/special-teams', ...flags, 'special-teams-leaders'),
-            page('All-time coach seasons', prefix + '/coaches/efficiency?view=seasons', ...flags, 'coach-all-time'),
+            page('One-season special teams', prefix + '/leaders/special-teams?season=2025', ...flags, 'special-teams-leaders'),
+            page('All-time coach seasons', prefix + '/coaches/efficiency?view=seasons', ...flags, 'coaches', 'coach-all-time'),
+            page('Coach careers', prefix + '/coaches/efficiency', ...flags, 'coaches'),
+            page('One-season coaches', prefix + '/year/2025/coaches/efficiency', ...flags, 'coaches'),
             page('Usage', prefix + '/year/2026/players/usage', ...flags, 'usage-leaderboard'),
             page('Player chart', prefix + '/charts/builder?entity=player&category=passing', ...flags, 'chart-builder-v2', 'chart-builder-players'),
             ...(prefix ? PLUS_NFL_TEAM_BOARDS : PLUS_TEAM_BOARDS).map(slug =>
@@ -140,6 +146,11 @@ export function inspect(sample: Sample, { tier, surface, addons }: Selection) {
     }
     if (isNbaTeamCapPath(path) && !plus) return result('Teaser', 'Subscription required for cap data');
     if (isNbaTeamCapPath(path) || (isPlusLaunched(flags) && (isBasketballPath(path) || isPlusPlayerPath(path, live)))) locals.plus = plus;
+    // Value gates one section. Readers still get the free player page.
+    if (/^\/players\/\d+$/.test(path)) {
+        if (!live('cfb-player-war')) return result('Open', 'College WAR disabled');
+        return result('Open', playerSectionLocked(locals) ? 'College WAR requires Plus' : 'College WAR included when populated');
+    }
     if (hasProPanels(path, live)) {
         locals.pro = pro && proAllows(pro, '/pro/odds') ? pro : null;
         return result('Open', locals.pro ? 'Pro panels included when populated' : 'Without Pro panels');

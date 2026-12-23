@@ -95,7 +95,7 @@ const title = 'Route access';
                         const current = results.find(r => r.tier === view.tier)!;
                         return <tr data-route={sample.name + ' ' + sample.path}>
                             <th scope="row">{sample.name}<small class="d-block fw-normal">{sample.path}</small></th>
-                            <td><strong class="d-lg-none d-block">{current.access}</strong>{!sample.matrixOnly && readable(current.access)
+                            <td data-access={current.access}>{!sample.matrixOnly && readable(current.access)
                                 ? <a class="text-reset" aria-label={'Preview ' + sample.path + ' as ' + view.tier} href={'/admin/access?' + params + '&page=' + encodeURIComponent(sample.path) + '#snapshot'}>Preview</a>
                                 : <small>{sample.matrixOnly ? 'Policy only' : current.reason}</small>}</td>
 
@@ -118,6 +118,15 @@ const title = 'Route access';
     th small { overflow-wrap: anywhere; min-width: 10rem; max-width: 24rem; }
     td { white-space: nowrap; }
     td small { white-space: normal; }
+    /* Repeat the chosen plan’s result beside the action on phones. The
+       actual accessible result stays in its plan column at every width. */
+    @media (max-width: 991.98px) {
+        td[data-access]::before {
+            content: attr(data-access);
+            display: block;
+            font-weight: bolder;
+        }
+    }
 </style>
 <script>
     const search = document.querySelector<HTMLInputElement>('#route-filter')!;
