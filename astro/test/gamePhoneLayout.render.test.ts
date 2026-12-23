@@ -202,12 +202,17 @@ describe('game-phone-layout', () => {
 
         test(`[${league}] on: the phone order is CSS only -- EPA chart, Team Stats (Overall box, then Box Score), then Deserved Win %`, async () => {
             const html = await render(league, true);
-            const doc = new JSDOM(html).window.document;
+            const { window } = new JSDOM(html);
+            const doc = window.document;
             // Only the response prefix through the chart can have arrived when it first paints.
             const prefix = html.slice(0, html.indexOf('id="ep-section"'));
             expect(prefix).toContain('<div class="container-fluid" data-gp-layout="true">');
             expect(prefix).not.toContain('data-gp-phone');
-            const css = doc.head.querySelector('style[data-gp-styles]')!.textContent!;
+            // Use the parsed media rules so a comment or another breakpoint cannot supply the gap.
+            const style = doc.head.querySelector<HTMLStyleElement>('style[data-gp-styles]')!;
+            const phone = [...style.sheet!.cssRules].find((rule): rule is CSSMediaRule =>
+                rule instanceof window.CSSMediaRule && rule.media.mediaText === '(max-width: 767.98px)');
+            const css = [...phone!.cssRules].map(rule => rule.cssText);
             expect(css).toContain('#ep-section { margin-top: 1.5rem; }');
             expect(html.match(/#ep-section\s*\{/g)).toHaveLength(1);
             // the HTML keeps today's order (the byte-for-byte test above); the reorder is these rules, phone-only
