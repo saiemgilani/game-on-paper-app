@@ -1,0 +1,34 @@
+[
+  {
+    "season": 2027,
+    "player_id": "11509569",
+    "person_id": "pe04276b27de1",
+    "player": "GISELLA.MAUL",
+    "team": "California",
+    "orapm": 3.2704996696737454,
+    "drapm": 2.513310340130399,
+    "rapm_net": 5.783810009804144,
+    "off_poss": 590,
+    "def_poss": 579,
+    "estimand": "league",
+    "orapm_se": 3.0231284799032148,
+    "drapm_se": 3.0268028730009604,
+    "rapm_net_se": 4.278664872911085
+  },
+  {
+    "season": 2027,
+    "player_id": "11509571",
+    "person_id": "p084fc55ff8ad",
+    "player": "CAROLINE.THIEL",
+    "team": "Charlotte",
+    "orapm": -1.9030322734006146,
+    "drapm": -0.8848387400785972,
+    "rapm_net": -2.787871013479212,
+    "off_poss": 192,
+    "def_poss": 198,
+    "estimand": "league",
+    "orapm_se": 3.2511675594405105,
+    "drapm_se": 3.2453897947347037,
+    "rapm_net_se": 4.5938736667523425
+  }
+]

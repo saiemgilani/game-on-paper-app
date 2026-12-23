@@ -3,7 +3,7 @@ import { promisify } from 'node:util';
 import { workflowBash } from './helpers/workflowBash';
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { liveGame, reviewBatches, reviewQueue, reviewSummary, routeOrder } from '../scripts/lib/evidence-review.mjs';
+import { followUps, liveGame, reviewBatches, reviewQueue, reviewSummary, routeOrder } from '../scripts/lib/evidence-review.mjs';
 import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
 
 test('new manifest routes lead shared routes and no page is dropped or repeated', () => {
@@ -139,4 +139,18 @@ test('groups namespace and explicit prerequisite reviews, keeping external requi
     const cycle = reviewBatches([...items, row('a', ['b']), row('b', ['a']), row('c', ['b'])], groups);
     expect(cycle.reviewBatches).toEqual(batches);
     expect(cycle.unresolvedPrerequisites).toEqual(['a', 'b', 'c']);
+});
+
+test('the owner queue preserves gates and groups both missing props probes without changing grades', () => {
+    const row = { flag: 'nfl-props', owner: 'football', data: 'fail', gates: ['owner-decision'] };
+    const queue = { flags: [row, { ...row, flag: 'admin-access', data: 'n/a', gates: [] }], sources: [
+        { read: 'nfl/player_props', status: 'fail', flags: ['nfl-props'] },
+        { read: 'nfl/player_props?season=2026&game_id=401873094', status: 'fail', flags: ['nfl-props'] },
+    ] };
+    const actions = followUps(queue);
+    expect(actions.sources).toEqual([{ read: 'nfl/player_props', probes: 2, status: 'fail', flags: ['nfl-props'] }]);
+    expect(actions.manual.football).toEqual([{ flag: 'nfl-props', gates: ['owner-decision'] }]);
+    expect(actions.grades).toEqual({ pass: 0, warn: 0, fail: 1, unmeasured: 1 });
+    expect(actions.otherChecks).toEqual(['admin-access']);
+    expect(queue.sources).toHaveLength(2);
 });
