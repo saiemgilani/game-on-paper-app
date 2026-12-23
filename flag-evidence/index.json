@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-22T23:39:12.659Z",
+ "generated_at": "2026-12-23T02:18:50.734Z",
  "base": "https://gameonpaper.com",
- "commit": "c3f7333123594b95c508f4b6ce10b8e3050898c6",
+ "commit": "a514dcec2edb885838be0a240622355499243079",
  "previewFlags": [
   "team-epa-timeline",
   "game-story-partial",
@@ -558,9 +558,17 @@
    "verdict_digest": "96ca32457b85fbdba6feff592b97efb2c04554ae525d8f3e6fe093d564fd8f5e"
   },
   "cfb-luck": {
-   "generated_at": "2026-12-22T07:52:46.565Z",
-   "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
-   "manifestDigest": "6c1c6ea9d90a02a97730cfafea3e13b0809e88b4df1895a888aba64e6ccfe460",
+   "servedVersions": {
+    "/year/2025/teams/luck": [
+     "a514dcec2edb885838be0a240622355499243079-51222401592"
+    ],
+    "/year/2004/teams/luck": [
+     "a514dcec2edb885838be0a240622355499243079-51222401592"
+    ]
+   },
+   "generated_at": "2026-12-23T02:18:50.734Z",
+   "commit": "a514dcec2edb885838be0a240622355499243079",
+   "manifestDigest": "4d7afee7e1f7153a1b3f7df5f1f591bb84f45f57f16bd95c4a06813974e2e1b9",
    "method": "production-preview",
    "summary": "S10 (parity C2, NM-0300): the college Luck board, /year/<y>/teams/luck: the share of its own fumbles a team kept, the share of opponents' fumbles it took and its opponents' field-goal percentage, the public NFL Luck board's three columns from cfb.team_summaries, each with the producer's rank. A free board, as the NFL's is. Off: the route 404s and the category menu does not offer it, as today.",
    "routes": [
