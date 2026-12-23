@@ -112,13 +112,14 @@ describe("'cfb-luck': the college Luck board", () => {
         expect(order(await render(2004, 'luck_fumble_rec_pct_def'), 2004)).not.toContain(String(army.team_id));
     });
 
-    test('a free board behind its flag: offered and live only with it on, and never Plus', () => {
+    test('a free public board: offered and live by default, gone with its flag off, and never Plus', () => {
         const prep = (flags: Record<string, boolean>) => prepareTeamCategory({
             locals: { flagOverrides: flags }, params: { season: '2025', category: 'luck' }, url: new URL('https://gameonpaper.com/year/2025/teams/luck'),
         } as any, 'cfb');
         expect(prep({ 'cfb-luck': true })).not.toHaveProperty('notFound');
         expect(prep({ 'cfb-luck': false })).toEqual({ notFound: true });
-        expect(prep({})).toEqual({ notFound: true });
+        expect(prep({})).not.toHaveProperty('notFound');
+        expect(flaggedTeamCategories('cfb', { flagOverrides: {} } as any)).toContain('luck');
         expect(flaggedTeamCategories('cfb', { flagOverrides: { 'cfb-luck': true } } as any)).toContain('luck');
         expect(flaggedTeamCategories('nfl', { flagOverrides: { 'cfb-luck': true } } as any)).not.toContain('luck');
         expect(isPlusGatedPage('/year/2025/teams/luck', { flagOverrides: { 'gop-plus': true, 'cfb-luck': true } })).toBe(false);

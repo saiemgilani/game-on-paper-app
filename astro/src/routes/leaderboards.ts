@@ -59,7 +59,7 @@ export const SITUATIONAL = 'situational';
 // The college boards on NFL slugs (Q4, owner 2026-12-10): Situational (a Plus board) and Fourth Downs, behind 'cfb-situational'
 // and 'cfb-fourth-downs'. The college Fourth Downs board reads cfb.team_tendencies (resources/sdv.ts retrieveCfbFourthDowns)
 export const FOURTH_DOWNS = 'fourth-downs';
-// S10: fumble recoveries and opponents' field goals, public for the NFL and behind 'cfb-luck' for college; both leagues read team_summaries
+// S10: fumble recoveries and opponents' field goals, public for both leagues (college under 'cfb-luck'), read from team_summaries
 export const LUCK = 'luck';
 /** A league's flagged team categories, [slug, flag]; none for a league without any. */
 function flaggedTeamCategoryFlags(league: League): readonly (readonly [string, string])[] {

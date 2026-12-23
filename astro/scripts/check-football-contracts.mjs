@@ -3,7 +3,7 @@ import { checkUsage } from './lib/usage-parity.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { evidenceRegistry } from './lib/evidence-registry.mjs';
-import { checkSample, compareLuckBoards } from './lib/evidence-samples.mjs';
+import { LUCK_SAMPLES, checkSample, compareLuckBoards } from './lib/evidence-samples.mjs';
 
 const token = process.env.SDV_AUTH_TOKEN;
 if (!token) throw new Error('SDV_AUTH_TOKEN required');
@@ -25,7 +25,7 @@ async function get(url) {
 const [meta, schema] = await Promise.all([get(api + 'meta'), get(spec)]);
 const flags = ['cfb-luck', 'cfb-player-war', 'nfl-team-breakdowns', 'nfl-special-teams-phase', 'nfl-props'];
 for (const flag of flags) {
-    const samples = FLAG_EVIDENCE[flag]?.samples;
+    const samples = flag === 'cfb-luck' ? LUCK_SAMPLES : FLAG_EVIDENCE[flag]?.samples;
     if (!samples?.length) throw new Error('missing release samples for ' + flag);
     for (const sample of samples) {
         const stamp = meta.body?.datasets?.[sample.read.replace('/', '.')];

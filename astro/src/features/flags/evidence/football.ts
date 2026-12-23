@@ -5,10 +5,6 @@ import { SPECIAL_TEAMS_COLUMNS } from '../../../utils/specialTeamsColumns';
 import { LEAGUES } from '../../../utils/league';
 import { BB, games, FINDER_PROBE, NBA_FINAL, CFB_FINAL, GOP_INBOX_PR, type FlagEvidence } from './shared';
 
-// The season board asks for the rank beside each rate. A partial projection cannot certify it.
-const luckMetrics = ['luck_fumble_rec_pct_off', 'luck_fumble_rec_pct_def', 'luck_opp_fg_pct_def'];
-const luckColumns = ['pos_team', 'team_id', 'season', 'conference', 'division', 'fbs_class', ...luckMetrics, ...luckMetrics.map(k => k + '_rank')];
-
 export const football = {
     'team-epa-timeline': {
         leagues: ['cfb', 'nfl'],
@@ -215,16 +211,6 @@ export const football = {
         leagues: ['cfb'], routes: ['/year/2025/teams/situational', '/year/2012/teams/situational'], reads: ['cfb/team_summaries'],
         gates: ['owner-decision'], prs: [758],
         todo: "while 'gop-plus' is in preview a preview viewer without Plus is sent to the Plus card, so the live check needs a Plus session",
-    },
-    'cfb-luck': {
-        // 2004 has six teams with no opponent fumble or field goal on record (their cells read "-")
-        leagues: ['cfb'], routes: ['/year/2025/teams/luck', '/year/2004/teams/luck'], reads: ['cfb/team_summaries'],
-        gates: ['owner-decision'], prs: [921],
-        samples: [
-            { read: 'cfb/team_summaries', season: 2025, filter: { team_id: 333 }, columns: luckColumns, metrics: luckMetrics },
-            { read: 'cfb/team_summaries', season: 2004, filter: { team_id: 333 }, columns: luckColumns, metrics: luckMetrics },
-        ],
-        todo: 'Confirm the API accepts the luck columns in select, then compare both boards with their published rates. Preserve legitimate missing denominators on the 2004 board.',
     },
     'cfb-plus-fourth-downs': {
         // a /plus page: the evidence job loads it signed in as the test customer (scripts/lib/journey.mjs, the JOURNEY_KEY secret)

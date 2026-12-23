@@ -11,6 +11,7 @@ export const FOOTBALL_DEC22_OFF: Record<string, boolean> = {
     'cfb-fourth-downs': false,
     'champions': false,
     'leaderboards-v2': false,
+    'cfb-luck': false,
 };
 
 /** Runs `fn` with them back at 'preview' in FLAGS, for what reads FLAGS directly (the sitemap, the glossary). */
