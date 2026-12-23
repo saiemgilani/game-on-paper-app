@@ -9,6 +9,7 @@ import { METRIC_YEAR } from '../utils/constants';
 import { isFeatureEnabled } from '../utils/features';
 import type { League } from '../utils/league';
 import { PLAYER_NAME_FIELD, type PlayerCategory } from '../utils/players';
+import { teamAbbr } from '../utils/teams';
 
 export interface ChartPoint {
     team_id: number | string;
@@ -37,6 +38,8 @@ export interface PlayerModeData {
     min: number;
     /** team id -> colours, only the teams that plot */
     colors: Record<string, { color: string | null; alt_color: string | null }>;
+    /** team id -> abbreviation, the table's team text on a phone; a team the site's index lacks keeps its name */
+    abbrs: Record<string, string>;
     /** 'player-pages' admits the viewer, so names link to player pages */
     links: boolean;
 }
@@ -105,8 +108,9 @@ export async function loadChartBuilder(Astro: AstroGlobal, league: League): Prom
             loadPlayerPoints(category, Number(season), metricX, metricY, league),
             retrieveTeamColors(league),
         ]);
-        const colors = Object.fromEntries([...new Set(points.map((p) => String(p.team_id)))]
-            .filter((id) => allColors[id]).map((id) => [id, allColors[id]]));
+        const teamIds = [...new Set(points.map((p) => String(p.team_id)))];
+        const colors = Object.fromEntries(teamIds.filter((id) => allColors[id]).map((id) => [id, allColors[id]]));
+        const abbrs = Object.fromEntries(teamIds.map((id) => [id, teamAbbr(league, id)]).filter(([, abbr]) => abbr));
         // a preview render is never cached (withPreviewCacheGuard); this is the policy once the flag is on
         Astro.cache.set(points.length > 0 ? { maxAge: 60 * 60 * 24, tags: ['chart', 'favorites-enabled'] } : false);
         // player marks default to dots (a few hundred logos crowd the chart); ?mode=logos asks for logos
@@ -114,7 +118,7 @@ export async function loadChartBuilder(Astro: AstroGlobal, league: League): Prom
         return {
             league, season, metricX, metricY, points, v2, highlight, mode, registry, players: true, ...plus,
             player: {
-                entity: 'player', category, pos: playerPosition(query.get('pos')), min: playerMinimum(query.get('min')), colors,
+                entity: 'player', category, pos: playerPosition(query.get('pos')), min: playerMinimum(query.get('min')), colors, abbrs,
                 links: isFeatureEnabled('player-pages', Astro.locals),
             },
         };
