@@ -26,8 +26,8 @@ vi.mock('../src/resources/espn', async (orig) => ({
 // the processor's answer, through the real retrieveProcessedGame and parsePlays
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),
-    // the pregame page's own FPI read ('pregame-models') answers with no rows: a failed one holds the page 5 minutes (pregameModels.test.ts)
-    wrappedFetch: async (url: unknown) => (String(url instanceof Request ? url.url : url).includes('/fpi_weekly')
+    // the pregame page's own FPI and roster talent reads answer with no rows: a failed one holds the page 5 minutes (pregameModels.test.ts)
+    wrappedFetch: async (url: unknown) => (/\/(fpi_weekly|team_talent)\b/.test(String(url instanceof Request ? url.url : url))
         ? new Response('{"data":[]}', { status: 200 }) : new Response(state.body, { status: state.status })),
 }));
 

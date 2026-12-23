@@ -28,6 +28,7 @@ import { retrieveGameExcitement } from '../resources/footballBestGames';
 import { rankSettlesAt } from '../utils/footballGei';
 import { PREGAME_MODELS_FLAG, type PregameModels } from '../utils/pregameModels';
 import { readPregameModels } from './pregameModels';
+import { readPregameTalent, type PregameTalent } from './pregameTalent';
 
 export { isSettledFinal, processable };
 
@@ -48,6 +49,8 @@ export interface GameRouteData {
     source?: string;
     /** 'pregame-models': the pregame page's Model Ratings; none: not read */
     pregameModels?: PregameModels;
+    /** 'pregame-talent': the pregame page's Roster Talent, null when its read failed; none: not read */
+    pregameTalent?: PregameTalent;
 }
 
 export type GameRouteResult = { redirect: string } | GameRouteData;
@@ -82,6 +85,7 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
     let headerFallback = false;
     let renderSource: string | undefined;
     let modelsRead: Promise<PregameModels> | undefined;
+    let talentRead: Promise<PregameTalent> | undefined;
     try {
         // pinUnknown: KV failed, so the source is a guess and the render is never cached (below)
         // the kept copy's read (it never rejects) runs beside the pin's, and is waited for only when it can be used
@@ -133,6 +137,10 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
             const { season, week } = espnGame.gamepackageJSON.header;
             const [home, away] = comp0.competitors.map((c) => ({ season: season.year, teamId: c.team.id }));
             modelsRead = readPregameModels(home, away, { kickoff: comp0.date, seasonType: season.type, week });
+        }
+        // 'pregame-talent' (S16): the same, for the game's own season
+        if (PREGAME_STATUSES.includes(comp0.status?.type?.name ?? '')) {
+            talentRead = readPregameTalent(league, Astro.locals, espnGame.gamepackageJSON.header.season.year, comp0.competitors.map((c) => c.team.id));
         }
         let noPlaysYet = false;
         if (!game && processable(comp0)) {
@@ -229,8 +237,8 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
             // day, so the preview shows the teams within the hour of ESPN naming them (bowl selections). A pregame page with
             // no plays yet: 6 h at most, as basketball's (owner, 2026-12-05): PreGamePage renders through failed Data API
             // lookups, and its line and weather go stale, so a hollow or old preview must not stand for a day
-            const models = isPregame(comp0, game) ? await modelsRead : undefined;
-            const holds = [olderCopyAge, models?.failed ? 5 * 60 : null, firstFinalFailed ? 5 * 60 : null, firstFinalPending ? 60 * 60 : null, excitementFailed ? 5 * 60 : null, excitementPending ? 60 * 60 : null, rankUnsettled, hasPlaceholderCompetitor(comp0) ? 60 * 60 : null, noPlaysYet ? PREGAME_HOLD : null].filter((n): n is number => n !== null);
+            const [models, talent] = isPregame(comp0, game) ? await Promise.all([modelsRead, talentRead]) : [];
+            const holds = [olderCopyAge, models?.failed || talent === null ? 5 * 60 : null, firstFinalFailed ? 5 * 60 : null, firstFinalPending ? 60 * 60 : null, excitementFailed ? 5 * 60 : null, excitementPending ? 60 * 60 : null, rankUnsettled, hasPlaceholderCompetitor(comp0) ? 60 * 60 : null, noPlaysYet ? PREGAME_HOLD : null].filter((n): n is number => n !== null);
             Astro.cache.set(holds.length ? { ...config, maxAge: Math.min(config.maxAge ?? Infinity, ...holds) } : config); // a hold only shortens
             // 'share-card': keep this game's played card in KV, drawn from the game
             // just processed, after the page is sent (routes/shareCard.ts); never from an older copy, which a kept
@@ -261,7 +269,7 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
     // GamePage render (401858212, 2026-09-07: DELAYED with an empty plays payload).
     const pregameState = isPregame(espnGame?.gamepackageJSON?.header?.competitions?.[0], game);
     const gameRenderable = !!game && evaluateManifest(GAME_PAGE_MANIFEST, game).requiredMissing.length === 0;
-    return { league, id, espnGame, game, pregameState, gameRenderable, statusName, headerFallback, source: renderSource, ...(pregameState && modelsRead ? { pregameModels: await modelsRead } : {}) };
+    return { league, id, espnGame, game, pregameState, gameRenderable, statusName, headerFallback, source: renderSource, ...(pregameState && modelsRead ? { pregameModels: await modelsRead } : {}), ...(pregameState && talentRead ? { pregameTalent: await talentRead } : {}) };
 }
 
 function isPregame(comp: GameComp | undefined, game: ProcessedGame | null): boolean {
