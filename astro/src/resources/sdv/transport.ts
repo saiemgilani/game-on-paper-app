@@ -362,7 +362,12 @@ export async function requestTable<T = Row>(endpoint: string, options: TableOpti
     const result = await readTable<T>(endpoint, options);
     if (result.kind === 'rows' || result.kind === 'empty') return result.body;
     if (!(result.error instanceof SDVRequestError && result.error.status === 404)) {
-        console.error(`ERROR while loading data from SDV API endpoint (${endpoint}): ${result.error}`);
+        // Error messages can contain the entire upstream body. Keep strict callers'
+        // original error for handling, but omit bodies, query strings and IDs from logs.
+        const table = /^[a-z][a-z0-9_]*$/i.test(endpoint) ? endpoint : 'custom route';
+        const reason = result.kind === 'invalid' ? 'invalid payload'
+            : result.error instanceof SDVRequestError ? `HTTP ${result.error.status}` : 'request failed';
+        console.error(`ERROR while loading data from SDV API endpoint (${table}): ${reason}`);
     }
     if (options.strict) throw result.error;
     return { data: [] };

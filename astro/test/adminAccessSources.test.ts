@@ -45,11 +45,11 @@ test('only fixed samples are checked, including the previous release used by the
     });
     const response = await check(owner);
     expect(response.headers.get('cache-control')).toBe('private, no-store');
+    expect(response.headers.get('x-robots-tag')).toBe('noindex');
     const request = new Request('https://gameonpaper.com/admin/api/access-sources');
-    const context = { request, locals: owner } as APIContext;
+    const context = { request };
     const guarded = withPreviewCacheGuard(context, response);
     expect(guarded.headers.get('cache-control')).toBe('private, no-store');
-    expect(guarded.headers.get('x-robots-tag')).toBe('noindex');
     const unsafe = new Response(null, { headers: { 'Cache-Control': 'private, max-age=90' } });
     expect(withPreviewCacheGuard(context, unsafe).headers.get('cache-control')).toBe('no-store');
     expect(await response.json()).toEqual({ netsCap: 'unconfigured', odds: 'absent', nflProps: 'not-found', mbb: { season: 2027,
@@ -59,6 +59,13 @@ test('only fixed samples are checked, including the previous release used by the
         'pro/mbb/2026/players/5044426.json', 'pro/mbb/2026/rosters/97.json',
         'pro/mbb/2027/players/5044426.json', 'pro/mbb/2027/rosters/97.json', 'pro/odds/odds.json',
     ]);
+});
+
+test('the guard adds noindex to a preview response without robots headers', () => {
+    const request = new Request('https://gameonpaper.com/preview/nfl');
+    const guarded = withPreviewCacheGuard({ request }, new Response(null));
+    expect(guarded.headers.get('x-robots-tag')).toBe('noindex');
+    expect(guarded.headers.get('cache-control')).toBe('no-store');
 });
 
 test('reports only cap readability, including when the renderer would refuse private fields', async () => {
