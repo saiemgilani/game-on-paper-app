@@ -11,8 +11,9 @@ const print = async (page, seen, hidden) => {
     window.__printed = null;
     window.print = () => {
       window.dispatchEvent(new Event('beforeprint'));
-      // what paper gets at this moment: each shot chart's marks, and whether it is still fading or growing in
-      window.__printed = [...document.querySelectorAll('#shots .nba-chart')].map((s) => ({ marks: s.querySelectorAll('g *').length, moving: !!s.querySelector('[style*="opacity: 0;"], rect[height="0"]') }));
+      // what paper gets at this moment: each shot chart's marks, and whether d3 is still fading or growing one in (a bar of
+      // height 0 says nothing: a distance the team never shot from keeps one)
+      window.__printed = [...document.querySelectorAll('#shots .nba-chart')].map((s) => ({ marks: s.querySelectorAll('g *').length, moving: [...s.querySelectorAll('*')].some((n) => '__transition' in n) }));
     };
   });
   await page.locator('[data-print-page]').click();
