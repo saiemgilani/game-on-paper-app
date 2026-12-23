@@ -9,6 +9,7 @@ import ipaddress
 import json
 import logging
 import os
+import sys
 import threading
 import time
 from collections import deque
@@ -401,6 +402,9 @@ class Telemetry:
             return self._host_lock is not False
         if os.getenv("GOP_POOL", "").strip().lower() == "light":
             # each container has its own /tmp, so the heavy pool reports the host once for both
+            self._host_lock = False
+            return False
+        if sys.platform == "win32":
             self._host_lock = False
             return False
         try:

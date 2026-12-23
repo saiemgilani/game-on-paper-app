@@ -18,6 +18,7 @@ Both limits are computed at boot so the same file is correct on a 2-core
 droplet and on whatever it is resized to next. The chosen values are logged.
 """
 import os
+import sys
 import random
 import threading
 
@@ -29,9 +30,12 @@ MEM_FRACTION = 0.70          # never budget more than this share of RAM
 def _cores():
     try:
         # respects cgroup cpu limits when present, unlike cpu_count()
-        return max(1, len(os.sched_getaffinity(0)))
+        affinity = getattr(os, "sched_getaffinity", None)
+        if affinity is not None:
+            return max(1, len(affinity(0)))
     except (AttributeError, OSError):
-        return max(1, os.cpu_count() or 1)
+        pass
+    return max(1, os.cpu_count() or 1)
 
 
 def _cgroup_limit_mb():
@@ -192,6 +196,8 @@ loglevel = "info"
 
 
 def _rss_mb():
+    if sys.platform == "win32":
+        return None
     try:
         with open("/proc/self/statm") as f:
             return int(f.read().split()[1]) * os.sysconf("SC_PAGE_SIZE") / _MB

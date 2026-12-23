@@ -18,15 +18,12 @@ import orjson
 import os
 import logging
 import threading
-try:
-    import fcntl
-except ImportError:  # Windows: no cross-worker lock, so no cap (tests/test_old_game_slots.py skips)
-    fcntl = None
 import base64
 import hmac
 import urllib.parse
 import urllib.request
 
+from worker_admission import admit_live, lock_exclusive, HAS_FLOCK
 from telemetry import TEL, stage, init_flask
 from sentry_scrub import init_sentry
 import gop_routes
@@ -231,7 +228,7 @@ _SLOT_DIR = os.getenv("GOP_SLOT_DIR", "/tmp")
 def old_games_capped(func):
     @wraps(func)
     def run(*args, game_id: int, **kwargs):
-        if fcntl is None or game_id >= _OLD_ID_CEILING:
+        if not HAS_FLOCK or game_id >= _OLD_ID_CEILING:
             return func(*args, game_id=game_id, **kwargs)
         for k in range(OLD_GAME_SLOTS):
             try:
@@ -240,7 +237,7 @@ def old_games_capped(func):
                 logging.getLogger("root").warning(f"old-game slots off, {_SLOT_DIR} unusable: {e}")
                 return func(*args, game_id=game_id, **kwargs)
             try:
-                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                lock_exclusive(fd, blocking=False)
             except BlockingIOError:  # another worker holds this slot
                 os.close(fd)
                 continue
@@ -269,7 +266,6 @@ def old_games_capped(func):
 # (GOP_SLOT_DIR, /tmp): a new container starts it empty. GOP_LIVE_BUDGET is read at start.
 LIVE_BUDGET = int(os.getenv("GOP_LIVE_BUDGET", "150"))
 LIVE_WINDOW_S = 180
-_LIVE_WEIGHT = {"cfb": 6, "nfl": 6}
 
 
 def _live_dir() -> str:
@@ -277,46 +273,7 @@ def _live_dir() -> str:
 
 
 def _admit_live(league: str, game_id: int) -> bool:
-    """Whether this host computes one more live game: one it already holds, or room in LIVE_BUDGET. One file per game,
-    its mtime the last time it was admitted; flock'd across workers where there is a flock. A broken backend admits."""
-    now = time.time()
-    try:
-        os.makedirs(_live_dir(), exist_ok=True)
-        lock = os.open(os.path.join(_live_dir(), ".lock"), os.O_CREAT | os.O_RDWR, 0o600)
-    except OSError as e:  # never fail a game on an unusable GOP_SLOT_DIR
-        logging.getLogger("root").warning(f"live cap off, {_live_dir()} unusable: {e}")
-        return True
-    try:
-        if fcntl is not None:
-            fcntl.flock(lock, fcntl.LOCK_EX)
-        mine = f"{league}-{game_id}"
-        used, held = 0, False
-        for name in os.listdir(_live_dir()):
-            if name.startswith("."):
-                continue
-            path = os.path.join(_live_dir(), name)
-            try:
-                if now - os.path.getmtime(path) > LIVE_WINDOW_S:
-                    os.remove(path)
-                    continue
-            except OSError:  # another worker removed it first
-                continue
-            if name == mine:
-                held = True
-            else:
-                used += _LIVE_WEIGHT.get(name.split("-")[0], 1)
-        if not held and used + _LIVE_WEIGHT.get(league, 1) > LIVE_BUDGET:
-            return False
-        path = os.path.join(_live_dir(), mine)
-        with open(path, "a"):
-            pass
-        os.utime(path, (now, now))
-        return True
-    except OSError as e:
-        logging.getLogger("root").warning(f"live cap off: {e}")
-        return True
-    finally:
-        os.close(lock)  # closing the descriptor releases its lock
+    return admit_live(league, game_id, directory=_live_dir(), budget=LIVE_BUDGET, window=LIVE_WINDOW_S)
 
 
 # Outside one_heavy_at_a_time: a refusal is never masked by a busy 503 (which the Worker retries), and a held game

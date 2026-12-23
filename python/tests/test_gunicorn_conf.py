@@ -21,6 +21,14 @@ else:
     os.environ["GOP_WORKERS"] = _saved
 
 
+def test_core_count_without_affinity(monkeypatch):
+    monkeypatch.delattr(os, "sched_getaffinity", raising=False)
+    monkeypatch.setattr(os, "cpu_count", lambda: 3)
+    assert conf._cores() == 3
+    monkeypatch.setattr(os, "cpu_count", lambda: None)
+    assert conf._cores() == 1
+
+
 def _worker(monkeypatch, rss=0, share=1400, fds=10):
     monkeypatch.setattr(conf, "RECYCLE_RSS_MB", share)
     monkeypatch.setattr(conf, "_rss_mb", lambda: rss)
