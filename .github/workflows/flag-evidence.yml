@@ -101,17 +101,19 @@ jobs:
           # that finished during the rollout, but never chain off a skipped gate.
           if [ "$run" = false ]; then
             # A cancelled full job may finish before the next deploy starts.
-            # Include a failed or cancelled most recent automatic run.
+            # The last automatic run can finish green with a retained index.
+            # Inspect its publication job even when it ended before this rollout.
             # Ignore partial dispatches for this recovery path.
             candidates="$(gh api "repos/$REPO/actions/workflows/flag-evidence.yml/runs?branch=main&per_page=100" |
               jq -r --arg self "$GITHUB_RUN_ID" --arg start "$START" '.workflow_runs | map(select((.id | tostring) != $self)) |
                 (map(select(.event != "workflow_dispatch")) | first) as $auto |
                 .[] | select(.status != "completed" or .updated_at >= $start or
-                  (.id == $auto.id and (.conclusion == "failure" or .conclusion == "cancelled"))) | .id')"
+                  (.id == $auto.id)) | .id')"
             for id in $candidates; do
               overlap="$(gh api "repos/$REPO/actions/runs/$id/jobs" |
-                jq -r --arg start "$START" 'any(.jobs[]; (.name == "evidence" or (.name | startswith("lighthouse-"))) and .conclusion != "skipped" and
-                  (.completed_at == null or .completed_at >= $start or .conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out"))')"
+                jq -r --arg start "$START" 'any(.jobs[]; .name == "Publication / retained" or .name == "Publication / overtaken" or
+                  ((.name == "evidence" or (.name | startswith("lighthouse-"))) and .conclusion != "skipped" and
+                  (.completed_at == null or .completed_at >= $start or .conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out")))')"
               if [ "$overlap" = true ]; then
                 echo "Replacing interrupted evidence run $id for deploy $DEPLOY_ID" >> "$GITHUB_STEP_SUMMARY"
                 run=true
@@ -127,6 +129,8 @@ jobs:
 
   evidence:
     needs: [gate, lighthouse]
+    outputs:
+      publication: ${{ steps.health.outputs.publication }}
     if: >-
       !cancelled() && needs.gate.result == 'success' && needs.gate.outputs.run == 'true' &&
       ((needs.gate.outputs.shard == 'true' && needs.lighthouse.result == 'success') ||
@@ -162,13 +166,36 @@ jobs:
           node-version: 22
           check-latest: true
 
+      # A newer Worker can overtake the four shards or the queue for this job.
+      # Keep the same diagnostic artifact and publication guards, without starting
+      # another hour of measurements for a build that cannot be published.
+      - name: Recheck the queued deployment
+        id: queued
+        if: needs.gate.outputs.shard == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_BUILD: ${{ github.event.workflow_run.head_sha }}-${{ github.event.workflow_run.id }}
+          EXPECTED_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          latest="$(node astro/scripts/deployed-build.mjs)"
+          read -r build attempt _ <<< "$latest"
+          if [[ "$build" != "$EXPECTED_BUILD" || "$attempt" != "$EXPECTED_ATTEMPT" ]]; then
+            mkdir -p "$RUNNER_TEMP/flag-evidence"
+            jq -n --arg expected "$EXPECTED_BUILD" --arg build "$build" --arg attempt "$attempt" --arg wanted "$EXPECTED_ATTEMPT" \
+              '{reason:"unexpected-build",phase:"queue",versions:[$expected,$build],expectedAttempt:$wanted,attempt:$attempt}' > "$RUNNER_TEMP/flag-evidence/superseded.json"
+            echo "retained=true" >> "$GITHUB_OUTPUT"
+            echo "Skipped queued build $EXPECTED_BUILD attempt $EXPECTED_ATTEMPT. Now serving $build attempt $attempt." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Install
+        if: steps.queued.outputs.retained != 'true'
         working-directory: astro
         run: |
           npm ci --no-audit --no-fund
           npm i -g --no-audit --no-fund lighthouse@12 playwright-core@1
 
       - name: Read previous manifests for route ordering
+        if: steps.queued.outputs.retained != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -179,7 +206,7 @@ jobs:
           fi
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: needs.gate.outputs.shard == 'true'
+        if: needs.gate.outputs.shard == 'true' && steps.queued.outputs.retained != 'true'
         with:
           pattern: lighthouse-${{ github.run_attempt }}-*
           path: ${{ runner.temp }}/shards
@@ -187,6 +214,7 @@ jobs:
 
       - name: Build the evidence on production
         id: production
+        if: steps.queued.outputs.retained != 'true'
         working-directory: astro
         # its deadline (Lighthouse stops at 200 minutes) leaves the local step room; the limit only catches a hang
         timeout-minutes: 215
@@ -457,6 +485,7 @@ jobs:
           echo "published https://raw.githubusercontent.com/${{ github.repository }}/$(g rev-parse HEAD)/flag-evidence/index.json" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Check age of published production evidence
+        id: health
         # A run can finish green without publishing. A partial dispatch or
         # local fallback must not restart the 48-hour production clock.
         if: always()
@@ -466,6 +495,22 @@ jobs:
           PUBLICATION_RESULT: ${{ steps.publish.outputs.result || steps.publish.outcome }}
           JOB_RESULT: ${{ job.status }}
         run: node astro/.evidence-verifier/evidence-health.mjs
+
+  publication:
+    name: Publication / ${{ needs.evidence.outputs.publication || 'unverified' }}
+    needs: evidence
+    if: always() && needs.evidence.result != 'skipped'
+    runs-on: ubuntu-latest
+    permissions: {}
+    timeout-minutes: 2
+    steps:
+      - name: Report the publication outcome separately from measurement
+        env:
+          RESULT: ${{ needs.evidence.outputs.publication }}
+          MEASUREMENT: ${{ needs.evidence.result }}
+        run: |
+          echo "Publication — ${RESULT:-unverified}. Measurement — $MEASUREMENT." >> "$GITHUB_STEP_SUMMARY"
+          [[ "$MEASUREMENT" == success && -n "$RESULT" && "$RESULT" != unverified ]]
 
   lighthouse:
     name: lighthouse-${{ matrix.index }}

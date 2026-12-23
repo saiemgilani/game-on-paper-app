@@ -69,3 +69,17 @@ export function publicationHealth(index, latest, now = Date.now(), completed = 0
     const build = buildId.test(stamp?.build ?? '') ? stamp.build : 'unverified';
     return { status, stale, timestamp, build };
 }
+
+// A successful process can retain an older index. A partial write can also
+// preserve a current full marker. Keep the action and the freshness distinct.
+export function publicationOutcome(result, job, report) {
+    if (job !== 'success') return 'failed';
+    if (report.stale) return 'stale';
+    if (result === 'published full production evidence') {
+        return report.status === 'matches latest deploy' ? 'published' : 'overtaken';
+    }
+    if (result.startsWith('published partial refresh (')) return 'partial';
+    if (result === 'published local build') return 'local';
+    if (result.startsWith('superseded ') || result === 'unverified production response') return 'retained';
+    return result === 'no changes' ? 'unchanged' : 'unverified';
+}
