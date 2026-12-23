@@ -5,7 +5,7 @@
  * table. utils/form.ts picks, orders and labels the producer's rolling windows; nothing is computed here.
  */
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
-import DarkModeLogos from "../DarkModeLogos.astro";
+import TeamLogoPicture from '../TeamLogoPicture.astro';
 import PlayerLink from "../player/PlayerLink.astro";
 import type { FormParams } from "../../routes/form";
 import { SELECT_NAV, carryAdminParams } from "../../utils/adminView";
@@ -14,7 +14,7 @@ import {
     FORM_BASES, FORM_METRICS, FORM_UNITS, FORM_VIEWS, activeDays, activeRows, deltaArrow, deltaClass, formHref, formRows,
     formatDelta, formatValue, windowFor, type FormBasis, type FormMetric, type FormState, type FormUnit, type FormView,
 } from "../../utils/form";
-import { LEAGUES, leaguePath, teamLogoUrl } from "../../utils/league";
+import { LEAGUES, leaguePath } from "../../utils/league";
 import { cleanTextForTeam, formatRank } from "../../utils/misc";
 import { datasetJsonLd } from "../../utils/seo";
 
@@ -31,7 +31,6 @@ const noun = isTeam ? 'plays' : unit.label.toLowerCase();
 
 const { top, bottom } = formRows(activeOnly ? activeRows(league, rows ?? []) : rows ?? [], state.view, state.basis);
 const entries = [...top, ...(bottom.length > 0 ? [null] : []), ...bottom];
-const teamIds = [...new Set([...top, ...bottom].map((e) => e.r.team_id))];
 // the producer ranks the change on the previous window only, and on Most Improved the order already says it
 const showChangeRank = state.basis === 'prev' && state.view !== 'improved';
 const columns = 5 + (isTeam ? 0 : 1) + (showChangeRank ? 1 : 0);
@@ -66,7 +65,6 @@ const teamHref = (id: string) => carryAdminParams(leaguePath(league, `/year/${se
 ---
 
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug={pageUrl} breadcrumbs={breadcrumbs} jsonLd={[dataset]} canonicalPath={pageUrl}>
-    <DarkModeLogos teamIds={teamIds} />
     <div class="container" data-flag="form">
         <div class="row mb-3">
             <div class="col-12">
@@ -122,7 +120,9 @@ const teamHref = (id: string) => carryAdminParams(leaguePath(league, `/year/${se
                                 const { r, pos } = e;
                                 const team = cleanTextForTeam(r.team, r.team_id);
                                 const delta = r[basis.delta];
-                                const logo = <img class={`team-logo-${r.team_id}${isTeam ? ' me-2' : ' me-md-2'}`} width="20" height="20" loading={index >= 10 ? "lazy" : undefined} src={teamLogoUrl(league, r.team_id, false)} alt="" />;
+                                // The divider between top and bottom has no logo.
+                                const rowIndex = index > top.length ? index - 1 : index;
+                                const logo = <TeamLogoPicture league={league} id={r.team_id} size={20} class={isTeam ? 'me-2' : 'me-md-2'} lazy={rowIndex >= 10} />;
                                 return (
                                     <tr data-entity={r.entity_id}>
                                         <td class="text-right text-nowrap numeral">{formatRank(pos)}</td>

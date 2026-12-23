@@ -5,6 +5,7 @@
 // Every rank, percentile and probability is the producer's; this template orders and formats them.
 import { SELECT_NAV } from '../../utils/adminView';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import TeamLogoPicture from '../TeamLogoPicture.astro';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import PlayoffBracket from '../PlayoffBracket.astro';
 import { VIEWS, type BracketologyParams } from '../../routes/basketball/bracketology';
@@ -12,7 +13,7 @@ import type { BracketologyRow, SeasonSimRow, TeamResumeRow } from '../../resourc
 import { bubbleGroups, isFinalSnapshot, projectedField, record, snapshotDay, type FieldUnit } from '../../utils/bracketology';
 import { oddsShade, pct, type BracketSlot } from '../../utils/playoff';
 import { generateColorRampValue, generateMarginalString, roundNumber } from '../../utils/misc';
-import { LEAGUES, leaguePath, teamLogoUrl } from '../../utils/league';
+import { LEAGUES, leaguePath } from '../../utils/league';
 import { BASKETBALL, seasonLabelFor } from '../../basketball/config';
 import { teamHrefFromEspn, withParams } from '../../nba/links';
 import { assetUrl } from '../../utils/assetUrl';
@@ -49,7 +50,6 @@ const team = BASKETBALL[league].teams;
 const names: Record<string, string> = Object.fromEntries(sims.map((r) => [String(r.team_id), r.team]));
 const abbrs: Record<string, string> = Object.fromEntries(sims.map((r) => [String(r.team_id), team.byEspnId(r.team_id)?.tricode ?? r.team]));
 const href = (id: string | number) => teamHrefFromEspn({ id }, league, pick.season);
-const logo = (id: number) => teamLogoUrl(league, id, false);
 const bid = (id: number) => simById.get(id)?.bid_prob ?? 0;
 
 // the bracket: the First Four, then each region's eight first-round games
@@ -94,9 +94,8 @@ const prob = (p: number | null) => (p == null ? '—' : pct(p));
 const probShade = (p: number | null) => (p == null ? null : oddsShade(p));
 const q = (r: TeamResumeRow, k: 1 | 2 | 3 | 4) => record(r[`quad${k}_w`], r[`quad${k}_l`]);
 
-const shownIds = view === 'bracket'
-    ? [...new Set([...(data?.bracket ?? []).filter((r) => r.bid || r.bubble).map((r) => r.team_id), ...contenders.map((r) => r.team_id)])]
-    : view === 'standings' ? standings.flatMap((c) => c.rows.map((r) => r.team_id)) : sheets.map((r) => r.team_id);
+// Only the projected field still uses the legacy CSS logo replacements.
+const fieldIds = (data?.bracket ?? []).filter(r => r.bid).map(r => r.team_id);
 ---
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={url({})}>
   <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
@@ -158,7 +157,7 @@ const shownIds = view === 'bracket'
                       <tbody>
                         {g.rows.map((r) => (
                           <tr>
-                            <td class="text-left text-nowrap"><a href={href(r.team_id)}><img class={`team-logo-${r.team_id} me-1`} width="18" height="18" src={logo(r.team_id)} alt="" loading="lazy" /><span class="d-md-none">{abbrs[r.team_id]}</span><span class="d-none d-md-inline">{r.team}</span></a></td>
+                            <td class="text-left text-nowrap"><a href={href(r.team_id)}><TeamLogoPicture league={league} id={r.team_id} class="me-1" size={18} lazy /><span class="d-md-none">{abbrs[r.team_id]}</span><span class="d-none d-md-inline">{r.team}</span></a></td>
                             <td class="text-center text-muted text-nowrap">{record(r.wins, r.losses)}</td>
                             <td class="text-center numeral">{rk(r.net_estimate_rank)}</td>
                             <td class="text-center numeral">{rk(r.rpi_rank)}</td>
@@ -191,7 +190,7 @@ const shownIds = view === 'bracket'
             <tbody>
               {contenders.map((r) => (
                 <tr>
-                  <td class="text-left text-nowrap"><a href={href(r.team_id)}><img class={`team-logo-${r.team_id} me-1`} width="18" height="18" src={logo(r.team_id)} alt="" loading="lazy" /><span class="d-md-none">{abbrs[r.team_id]}</span><span class="d-none d-md-inline">{r.team}</span></a></td>
+                  <td class="text-left text-nowrap"><a href={href(r.team_id)}><TeamLogoPicture league={league} id={r.team_id} class="me-1" size={18} lazy /><span class="d-md-none">{abbrs[r.team_id]}</span><span class="d-none d-md-inline">{r.team}</span></a></td>
                   <td class:list={['text-center', 'numeral', 'fw-bold', probShade(r.bid_prob)]}>{prob(r.bid_prob)}</td>
                   <td class="text-center numeral">{r.seed_mean == null ? '—' : roundNumber(r.seed_mean, 1, 1)}</td>
                   {SEEDS.map((s) => (<td class:list={['text-center', 'numeral', oddsShade(seedProb(r, s))]}>{seedProb(r, s) > 0 ? pct(seedProb(r, s)) : ''}</td>))}
@@ -216,7 +215,7 @@ const shownIds = view === 'bracket'
                 <tbody>
                   {tourney.map((r) => (
                     <tr>
-                      <td class="text-left text-nowrap"><a href={href(r.team_id)}><img class={`team-logo-${r.team_id} me-1`} width="18" height="18" src={logo(r.team_id)} alt="" loading="lazy" /><span class="d-md-none">{abbrs[r.team_id]}</span><span class="d-none d-md-inline">{r.team}</span></a></td>
+                      <td class="text-left text-nowrap"><a href={href(r.team_id)}><TeamLogoPicture league={league} id={r.team_id} class="me-1" size={18} lazy /><span class="d-md-none">{abbrs[r.team_id]}</span><span class="d-none d-md-inline">{r.team}</span></a></td>
                       <td class:list={['text-center', 'numeral', probShade(r.bid_prob)]}>{prob(r.bid_prob)}</td>
                       {ROUNDS.map(([k]) => (<td class:list={['text-center', 'numeral', k === 'champion_prob' && 'fw-bold', probShade(r[k] ?? null)]}>{prob(r[k] ?? null)}</td>))}
                     </tr>
@@ -252,7 +251,7 @@ const shownIds = view === 'bracket'
             <tbody>
               {c.rows.map((r) => (
                 <tr>
-                  <td class="text-left text-nowrap"><a href={href(r.team_id)}><img class={`team-logo-${r.team_id} me-1`} width="18" height="18" src={logo(r.team_id)} alt="" loading="lazy" /><span class="d-md-none">{abbrs[r.team_id]}</span><span class="d-none d-md-inline">{r.team}</span></a></td>
+                  <td class="text-left text-nowrap"><a href={href(r.team_id)}><TeamLogoPicture league={league} id={r.team_id} class="me-1" size={18} lazy /><span class="d-md-none">{abbrs[r.team_id]}</span><span class="d-none d-md-inline">{r.team}</span></a></td>
                   <td class="text-center text-nowrap">{record(r.conf_wins, r.conf_losses)}</td>
                   <td class="text-center text-nowrap">{record(r.wins, r.losses)}</td>
                   <td class="text-center text-muted text-nowrap">{roundNumber(r.proj_conf_wins, 1, 1)}-{roundNumber(r.proj_conf_losses, 1, 1)}</td>
@@ -291,7 +290,7 @@ const shownIds = view === 'bracket'
           <tbody>
             {sheets.map((r) => (
               <tr>
-                <td class="text-left text-nowrap"><a href={href(r.team_id)}><img class={`team-logo-${r.team_id} me-1`} width="18" height="18" src={logo(r.team_id)} alt="" loading="lazy" /><span class="d-md-none">{abbrs[r.team_id]}</span><span class="d-none d-md-inline">{r.team}</span></a></td>
+                <td class="text-left text-nowrap"><a href={href(r.team_id)}><TeamLogoPicture league={league} id={r.team_id} class="me-1" size={18} lazy /><span class="d-md-none">{abbrs[r.team_id]}</span><span class="d-none d-md-inline">{r.team}</span></a></td>
                 {!conference && (<td class="text-left text-muted small">{r.conference ?? '—'}</td>)}
                 <td class="text-center text-nowrap">{record(r.wins, r.losses)}</td>
                 <td class:list={['text-center', 'numeral', shade(r.net_estimate_pct)]}>{rk(r.net_estimate_rank)}</td>
@@ -316,5 +315,5 @@ const shownIds = view === 'bracket'
       </p>
     )}
   </div>
-  <DarkModeLogos teamIds={shownIds} />
+  {view === 'bracket' && <DarkModeLogos teamIds={fieldIds} />}
 </GenericPage>
