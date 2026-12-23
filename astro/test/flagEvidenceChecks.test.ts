@@ -241,6 +241,11 @@ describe('entitlementRedirect / missingRoots', () => {
         }
         for (const r of ['/year/2025/players/usage', '/nfl/year/2025/players/usage/?sort=target_share', `/year/${USAGE_FIRST_SEASON}/players/usage`]) expect(entitlementRedirect(r, '/preview/pricing'), r).toBe(true);
         for (const r of [`/year/${USAGE_FIRST_SEASON - 1}/players/usage`, '/year/2025/players/rushing', '/nfl/year/2025/players/usages']) expect(entitlementRedirect(r, '/preview/pricing'), r).toBe(false);
+        // the Form page, held to the gate itself (src/utils/plus.ts isFormPlusPage)
+        for (const r of ['/form', '/nfl/form/', '/year/2025/form', '/nfl/year/2025/form/?view=coldest', '/nba/form', '/year/2025/form/x', '/year/2025/formation']) {
+            const u = new URL(r, 'https://x.y');
+            expect(entitlementRedirect(r, '/preview/pricing'), r).toBe(isPlusGatedPage(u.pathname, { preview: true }, u.searchParams));
+        }
         // a week's NFL Next Gen Stats board is a Plus page (src/utils/ngs.ts isNgsPlusView); the season board and an invalid week are free
         for (const r of ['/nfl/year/2025/ngs/receiving?week=3', '/nfl/year/2016/ngs/rushing/?week=21&sort=efficiency']) {
             expect(entitlementRedirect(r, '/preview/pricing'), r).toBe(true);

@@ -45,7 +45,7 @@ const breadcrumbs: PageBreadcrumb[] = [
 // and a board no longer than the teaser is shown whole
 const teaser = Astro.locals.plusTeaser === true && teaserCutsBoard(rows?.length ?? 0);
 // a reader without Plus gets the default view only (owner 2026-12-12): another season or sort redirects back here
-// (middleware.ts, utils/plus.ts usageTeaserDefault), so the page offers neither, even when the board is shown whole
+// (middleware.ts, utils/plus.ts plusTeaserDefault), so the page offers neither, even when the board is shown whole
 const defaultOnly = Astro.locals.plusTeaser === true;
 const content = teaser ? rows!.slice(0, PLUS_TEASER_ROWS) : rows ?? [];
 // as the other season boards; a teaser's is the paywall markup (utils/seo.ts plusTeaserJsonLd)

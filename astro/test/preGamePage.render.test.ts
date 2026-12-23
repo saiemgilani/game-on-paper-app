@@ -5,6 +5,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { readPregameTalent } from '../src/routes/pregameTalent';
 
 // PreGamePage, both leagues, from real ESPN pregame payloads. The NFL game page
 // test next door uses a FINAL game, so PreGamePage never rendered in the suite
@@ -104,10 +105,14 @@ beforeAll(async () => {
 const render = async (league: 'cfb' | 'nfl', flagOverrides: Record<string, boolean> = {}) => {
     const { id } = FIXTURES[league];
     const { default: PreGamePage } = await import('../src/components/game/PreGamePage.astro');
+    const locals = renderLocals({ league, preview: true, flagOverrides });
+    const { season, competitions } = payloads[league].playbyplay.gamepackageJSON.header;
+    // read by the route (routes/game.ts), which pregameModels.test.ts drives whole
+    const teamTalent = await readPregameTalent(league, locals as App.Locals, season.year, competitions[0].competitors.map((c: any) => c.team.id));
     const html = await container.renderToString(PreGamePage, {
-        props: { id, espnGame: payloads[league].playbyplay, league },
+        props: { id, espnGame: payloads[league].playbyplay, league, teamTalent },
         request: new Request(`https://gameonpaper.com${league === 'nfl' ? '/nfl' : ''}/game/${id}`),
-        locals: renderLocals({ league, preview: true, flagOverrides }),
+        locals,
     });
     if (process.env.DUMP_HTML) writeFileSync(`${process.env.DUMP_HTML}.${league}.html`, html);
     return html;

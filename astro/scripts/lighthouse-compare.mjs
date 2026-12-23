@@ -241,7 +241,7 @@ function prepareTree(name) {
       (m, q, key, colon, q2) => {
         if (only && !only.has(key)) return m;
         // 'gop-plus' on sends a cookie-less load of its gated public pages (the team boards, Season Search, the all-time
-        // boards, the Usage boards, a chart builder URL plotting a Plus stat or players, the game finder) to /pricing, so the head would measure the pricing page
+        // boards, the Usage boards, the Form page, a chart builder URL plotting a Plus stat or players, the game finder) to /pricing, so the head would measure the pricing page
         // against the base's page: on only when named.
         if (key === 'gop-plus' && !only) return m;
         flagsOn.push(key);

@@ -104,7 +104,7 @@ const bball = football ? null : (() => {
                             {isFeaturePublic("form", Astro.locals) && (
                                 <Fragment>
                                     <h6 class="dropdown-header">Form</h6>
-                                    <li><a class="dropdown-item" href={carryAdminParams(lp(`/year/${METRIC_YEAR}/form`), Astro.url.search)} id="nav-form">Hottest &amp; Coldest</a></li>
+                                    <li><a class="dropdown-item" href={carryAdminParams(lp(`/year/${METRIC_YEAR}/form`), Astro.url.search)} id="nav-form">Hottest &amp; Coldest{pm(`/year/${METRIC_YEAR}/form`)}</a></li>
                                 </Fragment>
                             )}
                             <h6 class="dropdown-header">Standings</h6>
@@ -127,8 +127,7 @@ const bball = football ? null : (() => {
                         <ul class="dropdown-menu">
                             <li><a class="dropdown-item" href={lp("/charts/trends")}>Trends</a></li>
                             <li><a class="dropdown-item" href={lp("/charts/builder")}>Builder</a></li>
-                            {/* 'league-multiples' (S11): listed only once the flag is public, so preview renders stay main's bytes; in
-                                preview the page is reached by URL */}
+                            {/* 'league-multiples' (S11): listed only while the flag is public */}
                             {isFeaturePublic("league-multiples", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams(lp("/charts/league"), Astro.url.search)} id="nav-league-charts">League</a></li>)}
                         </ul>
                     </li>

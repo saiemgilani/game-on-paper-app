@@ -11,7 +11,7 @@
 //   /search/team-seasons, /nfl twin       the Team Season Finder ('team-season-finder'; a public path Plus gates)
 //   /games/find, /<league>/games/find     the game finder, every league ('game-finder'; a public path Plus gates)
 
-import { BASKETBALL_LEAGUES, leaguePath, type League } from './league';
+import { BASKETBALL_LEAGUES, LEAGUES, leaguePath, type League } from './league';
 import type { ProcessedGame, ProcessedPlay } from '../resources/python';
 import type { NbaGame } from '../resources/nbaGame';
 import type { StoredEntitlement } from './pro';
@@ -32,6 +32,7 @@ import { parseSpecial } from './specialTeams';
 import { parseTeamLeaders } from './teamLeaders';
 import { RANKINGS_FLAG, parseRankingsView } from './rankings';
 import { USAGE_DEFAULT_SORT, USAGE_FIRST_SEASON, usageSort } from './usageBoard';
+import { FORM_FLAG, formSearch } from './form';
 
 /** What the middleware puts on `locals.plus` for a viewer with any live entitlement. */
 export interface PlusViewer extends StoredEntitlement { email: string }
@@ -100,13 +101,13 @@ function isAllTimeLeadersView(path: string, query: URLSearchParams, enabled: (fl
 
 /**
  * Whether a gated page answers a reader without Plus with its teaser ('plus-teasers') instead of the 302 to the Plus
- * card: the Plus team boards, the all-time boards (football's and basketball's), the all-time leaders views, the Usage boards and the rankings views, the gated pages people search for. The rest
+ * card: the Plus team boards, the all-time boards (football's and basketball's), the all-time leaders views, the Usage boards, the Form page and the rankings views, the gated pages people search for. The rest
  * (Season Search, the game finder, chart-builder URLs, NGS weeks) keep the redirect: their content is the query, not a page to rank.
  */
 export function plusTeaserPage(path: string, locals?: { preview?: boolean; flagOverrides?: Record<string, boolean> }, query = new URLSearchParams()): boolean {
     const on = (flag: string) => isFeatureEnabled(flag, locals);
     return on('plus-teasers')
-        && (isPlusTeamBoardPath(path) || isAllTimePath(path) || bballAllTimeBoardLeague(path) !== null || isUsageBoardPage(path, on) || isPlusRankingsView(path, query, on)
+        && (isPlusTeamBoardPath(path) || isAllTimePath(path) || bballAllTimeBoardLeague(path) !== null || isUsageBoardPage(path, on) || isFormPlusPage(path, on) || isPlusRankingsView(path, query, on)
             || isAllTimeLeadersView(path, query, on));
 }
 
@@ -120,12 +121,27 @@ function isUsageBoardPage(path: string, enabled: (flag: string) => boolean): boo
     return !!m && (!m[1] || enabled('nfl')) && enabled('usage-leaderboard') && Number(m[2]) >= USAGE_FIRST_SEASON;
 }
 
+const FORM_PAGE = /^(\/nfl)?(?:\/year\/(\d{4}))?\/form\/?$/;
+
 /**
- * The Usage board's teaser is its default view only (owner 2026-12-12, "Default view only"): this season, the default sort.
- * For a reader without Plus asking a Usage board for another season or sort, the default view's path (the middleware
- * redirects there); null for the default view itself or any other page. A season past this one goes there too.
+ * The Form page (/year/<y>/form, the /form index and the NFL twins, utils/form.ts), a Plus page with a teaser (owner
+ * 2026-12-23): live only with 'form' on, in one of the league's seasons, and the NFL site for the twin. Otherwise its
+ * route is the 404 (routes/form.ts prepareForm), never a sale.
  */
-export function usageTeaserDefault(path: string, query: URLSearchParams): string | null {
+function isFormPlusPage(path: string, enabled: (flag: string) => boolean): boolean {
+    const m = FORM_PAGE.exec(path);
+    return !!m && enabled(FORM_FLAG) && (!m[1] || enabled('nfl')) && (!m[2] || LEAGUES[m[1] ? 'nfl' : 'cfb'].seasons.includes(Number(m[2])));
+}
+
+/**
+ * The teasers of the Usage boards (owner 2026-12-12, "Default view only") and the Form page are the default view only:
+ * this season, the default sort or controls. For a reader without Plus asking one for another season or view, the default
+ * view's path (the middleware redirects there); null for the default view itself or any other page. A season past this one
+ * goes there too, and so does the /form index.
+ */
+export function plusTeaserDefault(path: string, query: URLSearchParams): string | null {
+    const form = FORM_PAGE.exec(path);
+    if (form) return Number(form[2]) === METRIC_YEAR && formSearch(query) === '' ? null : `${form[1] ?? ''}/year/${METRIC_YEAR}/form`;
     const m = /^(\/nfl)?\/year\/(\d{4})\/players\/usage\/?$/.exec(path);
     if (!m) return null;
     // an unknown ?sort= renders the default sort already (usageSort)
@@ -219,7 +235,7 @@ function isTeamSeasonFinderPage(path: string, enabled: (flag: string) => boolean
 /**
  * The public pages a Plus entitlement opens once 'gop-plus' is on: five college and five NFL team boards, the game finder of
  * every league (isGameFinderPage), the Team Season Finder (isTeamSeasonFinderPage), the stat search (football's and basketball's), the all-time boards (football's and
- * basketball's), the Usage boards (isUsageBoardPage), a chart builder URL plotting a Plus stat or players
+ * basketball's), the Usage boards (isUsageBoardPage), the Form page (isFormPlusPage), a chart builder URL plotting a Plus stat or players
  * (isPlusBuilderChart), a week's NFL Next Gen Stats board (utils/ngs.ts isNgsPlusView; the season board stays free), the
  * rankings views (isPlusRankingsView; the poll table stays free), the all-time leaders views (isAllTimeLeadersView), and the basketball depth pages (isBasketballPlusPage).
  * Only a page its own flag (and, for a board, its first season) renders: any other is its route's 404
@@ -235,7 +251,7 @@ export function isPlusGatedPage(path: string, locals?: { preview?: boolean; flag
     const allTimeLeague = bballAllTimeBoardLeague(path);
     if (allTimeLeague) return on(allTimeLeague) && on(BBALL_ALL_TIME_FLAG);
     return (isStatSearchPath(path) && on('stat-search')) || (bballSeasonSearchLeague(path) !== null && on(BBALL_SEASON_SEARCH_FLAG))
-        || (isAllTimePath(path) && on('all-time-leaderboards')) || isUsageBoardPage(path, on)
+        || (isAllTimePath(path) && on('all-time-leaderboards')) || isUsageBoardPage(path, on) || isFormPlusPage(path, on)
         || isPlusBuilderChart(path, query, on) || isNgsPlusView(path, query, on) || isGameFinderPage(path, on) || isTeamSeasonFinderPage(path, on)
         || isPlusRankingsView(path, query, on) || isAllTimeLeadersView(path, query, on)
         || (isPlusLaunched(locals) && isBasketballPlusPage(path, query, (flag) => isFlagLive(flag, locals)));
@@ -323,6 +339,7 @@ export function plusGatedPageNames(enabled: (flag: string) => boolean): string[]
         // basketball's (ACC-2026-0360): with 'bball-all-time' and a league whose pages are live, as isPlusGatedPage holds them
         ...(enabled(BBALL_ALL_TIME_FLAG) && BASKETBALL_LEAGUES.some((l) => enabled(l)) ? ['the basketball career boards'] : []),
         ...(enabled('usage-leaderboard') ? ['the player Usage boards'] : []),
+        ...(enabled(FORM_FLAG) ? ['the Form page'] : []),
         ...(enabled('cfb-player-war') ? ['wins above replacement on college football player pages'] : []),
         ...(enabled(RANKINGS_FLAG) ? ['the college poll Movement, Volatility and GoP vs Polls views'] : []),
         ...(enabled(RANKINGS_FLAG) && enabled('nfl') ? ['the NFL GoP Power Rankings'] : []),

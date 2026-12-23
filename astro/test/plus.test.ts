@@ -1560,7 +1560,7 @@ describe("'plus-teasers': the boards people search for render a teaser instead o
     // basketball's all-time boards (ACC-2026-0360, 'bball-all-time') are teased as football's
     const TEASED = ['/year/2025/teams/drive-efficiency', '/year/2025/teams/position-defense/', '/all-time/players/passing', '/nfl/all-time/players/rushing',
         `/year/${METRIC_YEAR}/players/usage`, `/nfl/year/${METRIC_YEAR}/players/usage`, '/nba/all-time/players/pts', '/wbb/all-time/players/pts_per36',
-        '/leaders/teams', '/nfl/leaders/teams?view=programs', '/leaders/special-teams?view=punting', '/coaches/pace?view=seasons'];
+        '/leaders/teams', '/nfl/leaders/teams?view=programs', '/leaders/special-teams?view=punting', '/coaches/pace?view=seasons', `/year/${METRIC_YEAR}/form`, `/nfl/year/${METRIC_YEAR}/form`];
     beforeEach(() => { FLAGS['plus-teasers'] = 'preview'; });
 
     test('no entitlement: the page renders (200, no-store) with locals.plusTeaser, and remembers the page', async () => {
@@ -1641,7 +1641,7 @@ describe("'plus-teasers': the boards people search for render a teaser instead o
             expect(admin.locals.plus, p).toBeNull();
             expect(admin.res.headers.get('Cache-Control'), p).toBe('no-store');
             // the anonymous page with Plus launched: the teaser, as a reader without Plus gets it
-            const live = await run(withParams(p, 'admin_view=live&flags=gop-plus:on,plus-teasers:on,usage-leaderboard:on,nfl:on,bball-all-time:on,nba:on,wbb:on,team-leaders:on,special-teams-leaders:on,coach-all-time:on'), { preview: true, admin: true });
+            const live = await run(withParams(p, 'admin_view=live&flags=gop-plus:on,plus-teasers:on,usage-leaderboard:on,nfl:on,bball-all-time:on,nba:on,wbb:on,team-leaders:on,special-teams-leaders:on,coach-all-time:on,form:on'), { preview: true, admin: true });
             expect(live.locals.adminPlus, p).toBe(false);
             expect(live.locals.plusTeaser, p).toBe(true);
             // without the admin cookie the same URL is a plain reader's: ?admin_view= and ?flags= are inert

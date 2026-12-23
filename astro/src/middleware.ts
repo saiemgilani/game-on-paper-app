@@ -12,7 +12,7 @@ import {
 } from './utils/preview';
 import { customerKey, hasProPanels, isOpenProPath, isProMbbPath, isProPath, proAllows } from './utils/pro';
 import { plusViewer, proOddsViewer, proSessionEmail, readEntitlement } from './resources/pro';
-import { isBasketballPath, isPlusApiPath, isPlusGatedPage, isPlusPath, isPlusPlayerPath, isSharedSignInPath, plusNextCookie, plusNextValue, plusTeaserPage, usageTeaserDefault } from './utils/plus';
+import { isBasketballPath, isPlusApiPath, isPlusGatedPage, isPlusPath, isPlusPlayerPath, isSharedSignInPath, plusNextCookie, plusNextValue, plusTeaserDefault, plusTeaserPage } from './utils/plus';
 import { ADMIN_COOKIE } from './utils/adminSession';
 import { failBuckets, firstThrottleInWindow, loginIp, loginLocked, recordLoginFailure, resolveAdminCookie, serviceUser } from './utils/adminAuth';
 import { applyAdminView, carryAdminParams, readAdminView } from './utils/adminView';
@@ -361,9 +361,9 @@ const handleRequest = (async (context, next) => {
         const next = plusNextValue(`${url.pathname}${url.search}`);
         // 'plus-teasers': a board people search for renders its teaser (first rows + the Plus card) at its own URL, a 200
         // a crawler can rank, instead of the redirect; still no-store (withPreviewCacheGuard), and it remembers the page too
-        // the Usage board teases its default view only: another season or sort goes there (utils/plus.ts usageTeaserDefault)
+        // the Usage board and the Form page tease their default view only: another season or view goes there (utils/plus.ts plusTeaserDefault)
         const teaser = plusTeaserPage(effectivePath, context.locals, url.searchParams);
-        const teaserHome = teaser ? usageTeaserDefault(effectivePath, url.searchParams) : null;
+        const teaserHome = teaser ? plusTeaserDefault(effectivePath, url.searchParams) : null;
         if (teaser && !teaserHome) {
           context.locals.plusTeaser = true;
           plusTeaserNext = next;

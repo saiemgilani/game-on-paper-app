@@ -14,6 +14,9 @@ export const FOOTBALL_DEC22_OFF: Record<string, boolean> = {
     'champions': false,
     'leaderboards-v2': false,
     'cfb-luck': false,
+    'league-multiples': false,
+    'pregame-talent': false,
+    'pregame-models': false,
     'season-finder-v2': false,
     'team-season-finder': false,
 };

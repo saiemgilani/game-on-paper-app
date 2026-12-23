@@ -11,8 +11,10 @@ vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV
 import { memEnv } from './helpers/memKV';
 import { POST } from '../src/pages/api/journey-token';
 import { redeemLoginSession } from '../src/resources/pro';
+import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
 import { verifyPreviewCookie } from '../src/utils/preview';
-import { gradeJourneyPage, JOURNEY_PAGES, journeyAlert, journeySignIn, keepCookies, mintPreviewCookie, sessionHolds, sessionPaths } from '../scripts/lib/journey.mjs';
+import { entitlementRedirect } from '../scripts/lib/flag-evidence-checks.mjs';
+import { gradeJourneyPage, JOURNEY_PAGES, journeyAlert, journeySignIn, keepCookies, mintPreviewCookie, plusViewerRoutes, sessionHolds, sessionPaths } from '../scripts/lib/journey.mjs';
 
 const KEY = 'k'.repeat(40);
 const EMAIL = 'journey@example.com';
@@ -141,6 +143,29 @@ describe('scripts/lib/journey.mjs', () => {
         expect(sessionHolds('pro', '/pro/odds')).toBe(true);
         expect(sessionHolds('pro', '/profile')).toBe(false);
         expect(sessionHolds(null, '/plus')).toBe(false);
+    });
+
+    test("a manifest route marked viewer: 'plus' is loaded as the test customer, unless another flag reads it as a guest", () => {
+        const builder = '/charts/builder?entity=player';
+        const routes = plusViewerRoutes({
+            players: { viewer: 'plus', routes: [builder, '/shared?a=1#x'] },
+            guest: { routes: ['/shared?a=1', '/charts/builder?x=wins'] },
+        });
+        expect([...routes]).toEqual([builder]);
+        expect(sessionPaths('plus', `${builder}#chart`, routes)).toEqual(['/plus', '/charts/builder']);
+        expect(sessionHolds('plus', builder, routes)).toBe(true);
+        expect(sessionHolds('plus', `${builder}#chart`, routes)).toBe(true);
+        // the free builder beside it, a shared page, and any page without a session stay a guest's
+        for (const route of ['/charts/builder?x=wins', '/shared?a=1']) expect(sessionHolds('plus', route, routes), route).toBe(false);
+        expect(sessionHolds(null, builder, routes)).toBe(false);
+    });
+
+    test("every viewer: 'plus' route in the manifest is one the middleware gates, so no shard measures it signed out", () => {
+        const marked = Object.values(FLAG_EVIDENCE).filter((e) => e.viewer === 'plus');
+        expect(marked.length).toBeGreaterThan(0);
+        for (const e of marked) for (const r of e.routes) expect(entitlementRedirect(r, '/pricing'), r).toBe(true);
+        // and no other flag turns one back into a guest's load
+        expect([...plusViewerRoutes(FLAG_EVIDENCE)].sort()).toEqual(marked.flatMap((e) => e.routes).sort());
     });
 
     test('gradeJourneyPage: a redirect, a wrong status and a page without its signed-in string each fail', () => {

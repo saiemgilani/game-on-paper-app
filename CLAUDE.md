@@ -506,7 +506,7 @@ Logic and tests: `utils/adminCustomersTab.ts`, `test/adminCustomers.test.ts`, `t
   `JOURNEY_EMAIL` is a role address, never a person's (the evidence job screenshots pages signed in as it). A leaked
   key: remove the test customer's entitlement in `/admin`, then rotate both secrets. `flag-evidence` uses the same
   sign-in for `/plus` and `/pro` pages (its cookie is scoped to those paths, so teaser cards still read as a reader
-  without Plus).
+  without Plus), and for the routes of a manifest entry with `viewer: 'plus'` (the player charts).
 - **Feature and funnel events**: the names are `FEATURE_EVENTS` (`utils/telemetry.ts`); each is a
   `gop.client_event` row with `tier = <plan>` (also in `type = 'feature:<tier>'`), `name = <event>` and no ip or user agent. The browser sends
   one with `track('<name>')` (`utils/track.ts`, also a Plausible custom event), called from the component that owns

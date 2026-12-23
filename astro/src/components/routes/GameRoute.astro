@@ -11,7 +11,7 @@ import { LEAGUES } from '../../utils/league';
 import type { GameRouteData } from '../../routes/game';
 
 type Props = GameRouteData;
-const { league, id, espnGame, game, pregameState, gameRenderable, source, pregameModels } = Astro.props;
+const { league, id, espnGame, game, pregameState, gameRenderable, source, pregameModels, pregameTalent } = Astro.props;
 const espnPath = LEAGUES[league].espnPath;
 const espnLink = `This may be due to a lack of data from ESPN. Double check that play-by-play is available at ESPN <a href='https://www.espn.com/${espnPath}/game/_/gameId/${id}' target='__blank'>here</a>.`;
 ---
@@ -32,7 +32,7 @@ const espnLink = `This may be due to a lack of data from ESPN. Double check that
        2026-09-07's 401858212). Routing it into GamePage used to hit the
        manifest's required-'plays' rewrite INSIDE a component -- illegal, the
        stream aborted, and the page served an empty 200. */
-    (espnGame && pregameState) && <PreGamePage id={id} espnGame={espnGame} league={league} models={pregameModels} />
+    (espnGame && pregameState) && <PreGamePage id={id} espnGame={espnGame} league={league} models={pregameModels} teamTalent={pregameTalent} />
 }
 {
     /* No processed game and not a pregame: ESPN's status is invalid, or the

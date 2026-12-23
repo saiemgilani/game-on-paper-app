@@ -374,10 +374,10 @@ describe('the loader', () => {
 
 describe('the page', { timeout: 60_000 }, () => {
     const PAGES = { cfb: () => import('../src/pages/year/[year]/form.astro'), nfl: () => import('../src/pages/nfl/year/[year]/form.astro') };
-    const render = async (lg: FormLeague, query = '') => {
+    const render = async (lg: FormLeague, query = '', locals: Record<string, unknown> = {}) => {
         const { default: Page } = await PAGES[lg]();
         const path = `${lg === 'nfl' ? '/nfl' : ''}/year/2025/form${query}`;
-        return withoutRoot(await container.renderToString(Page, { params: { year: '2025' }, request: new Request(`https://gameonpaper.com${path}`), locals: { preview: true } as any }));
+        return withoutRoot(await container.renderToString(Page, { params: { year: '2025' }, request: new Request(`https://gameonpaper.com${path}`), locals: { preview: true, ...locals } as any }));
     };
     const bodyRows = (html: string) => html.split('<tbody>')[1].split('</tbody>')[0].split('<tr').slice(1);
     const text = (cell: string) => cell.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
@@ -492,6 +492,33 @@ describe('the page', { timeout: 60_000 }, () => {
             expect(html.match(/<select/g)).toHaveLength(6);
         }
     });
+    test('without Plus: the first rows and the Plus card, the selects off and no team past the cut; with Plus the whole table', async () => {
+        const { PLUS_TEASER_ROWS } = await import('../src/utils/plus');
+        const full = await render('nfl');
+        const teaser = await render('nfl', '', { plusTeaser: true });
+        const rows = bodyRows(full);
+        const ids = (r: string) => [...r.matchAll(/href="(\/nfl\/(?:players|year\/2025\/team)\/[^"?]+)/g)].map((m) => m[1]);
+        expect(rows).toHaveLength(25);
+        expect(bodyRows(teaser).map(cells)).toEqual(rows.slice(0, PLUS_TEASER_ROWS).map(cells));
+        const shown = new Set(rows.slice(0, PLUS_TEASER_ROWS).flatMap(ids));
+        const cut = rows.slice(PLUS_TEASER_ROWS).flatMap(ids).filter((h) => !shown.has(h));
+        expect(cut.length).toBeGreaterThan(20);
+        for (const h of cut) expect(teaser.includes(`href="${h}"`), h).toBe(false);
+        expect(teaser).toContain('id="plus-teaser"');
+        expect(teaser).toContain('See the rest of the 2025 form rankings and every view with Game on Paper Plus.');
+        expect(teaser.match(/<select[^>]*id="form-[^>]*\sdisabled\b/g)).toHaveLength(6);
+        const dataset = (html: string) => [...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1])).flat().find((x) => x['@type'] === 'Dataset');
+        expect(dataset(teaser).isAccessibleForFree).toBe(false);
+        expect(full).not.toContain('plus-teaser');
+        expect(full).not.toMatch(/<select[^>]*\sdisabled/);
+        expect(dataset(full).isAccessibleForFree).toBe(true);
+        // a failed read has no rows to cut: its own notice, no card
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        reads.mockRejectedValue(new Error('503'));
+        const down = await render('nfl', '', { plusTeaser: true });
+        expect(down).toContain('id="form-unavailable"');
+        expect(down).not.toContain('plus-teaser');
+    });
     test('no rows and a failed read say so, under the same controls', async () => {
         const empty = await render('cfb', '?unit=target'); // not in the capture: an empty answer
         expect(empty).toContain('id="form-empty"');
@@ -533,9 +560,55 @@ describe("the pages behind 'form'", () => {
             expect(await run(p, preview), p).not.toBe('/404');
         }
         expect(await run('/formx')).not.toBe('/404');
-        expect(await run('/preview/nfl/year/2025/form', preview)).toBe('/nfl/year/2025/form');
+        // 'gop-plus' previews too: this reader has no Plus, so only the default view renders (the teaser; see below)
+        expect(await run(`/preview/nfl/year/${METRIC_YEAR}/form`, preview)).toBe(`/nfl/year/${METRIC_YEAR}/form`);
+        expect(await run(`/year/${METRIC_YEAR}/form`, preview)).toBeUndefined();
         FLAGS.form = 'off';
         try { for (const p of PATHS) expect(await run(p, preview), p).toBe('/404'); } finally { FLAGS.form = 'preview'; }
+    });
+    test('a Plus page: gated with its flag, in a season of its league; another view or season of the teaser goes to the default view', async () => {
+        const { isPlusGatedPage, plusMark, plusTeaserDefault, plusTeaserPage } = await import('../src/utils/plus');
+        const on = { form: true, nfl: true, 'gop-plus': true, 'plus-teasers': true };
+        for (const p of PATHS.map((x) => x.split('?')[0])) {
+            expect(isPlusGatedPage(p, { flagOverrides: on }), p).toBe(true);
+            expect(plusTeaserPage(p, { flagOverrides: on }), p).toBe(true);
+            expect(isPlusGatedPage(p, { flagOverrides: { ...on, form: false } }), p).toBe(false);
+            expect(isPlusGatedPage(p, { flagOverrides: { ...on, nfl: false } }), p).toBe(!p.startsWith('/nfl'));
+        }
+        // the route's 404s are never sold
+        for (const p of ['/year/2003/form', '/nfl/year/2001/form', '/year/2099/form', '/nba/form', '/year/2025/form/x']) expect(isPlusGatedPage(p, { flagOverrides: on }), p).toBe(false);
+        const to = (u: string) => { const { pathname, searchParams } = new URL(u, 'https://x.y'); return plusTeaserDefault(pathname, searchParams); };
+        for (const lg of ['', '/nfl']) {
+            const home = `${lg}/year/${METRIC_YEAR}/form`;
+            for (const u of [home, `${home}/`, `${home}?view=hottest`, `${home}?utm_source=x`]) expect(to(u), u).toBeNull();
+            for (const u of [`${lg}/form`, `${lg}/year/2025/form`, `${home}?view=coldest`, `${home}?window=300-career`, `${home}?unit=play`]) expect(to(u), u).toBe(home);
+        }
+        // the menu's mark waits for the launch
+        const was = FLAGS['gop-plus'];
+        try {
+            for (const [state, mark] of [['preview', ''], ['on', ' (Plus)']] as const) {
+                FLAGS['gop-plus'] = state;
+                expect(plusMark(`/year/${METRIC_YEAR}/form`, { flagOverrides: { form: true } })).toBe(mark);
+                const pub = await container.renderToString(Header, { locals: { league: 'cfb', flagOverrides: { form: true } } as any });
+                expect(pub).toContain(`id="nav-form">Hottest &amp; Coldest${mark}</a>`);
+            }
+        } finally { FLAGS['gop-plus'] = was; }
+    }, 60_000);
+    test('promoted with gop-plus: it skips Workers Caching, and leaves the sitemap only while Plus redirects', async () => {
+        const { skipsCache } = await import('../src/utils/cacheKey');
+        const xml = async () => ((sitemap as any)({} as any) as Response).text();
+        const names = ['gop-plus', 'plus-teasers', 'form'];
+        const was = names.map((n) => FLAGS[n]);
+        const page = new Request('https://gameonpaper.com/nfl/year/2025/form');
+        try {
+            FLAGS.form = 'on'; FLAGS['gop-plus'] = 'on'; FLAGS['plus-teasers'] = 'off';
+            expect(skipsCache(page)).toBe(true);
+            expect(await xml()).not.toContain('/form</loc>');
+            FLAGS['plus-teasers'] = 'on';
+            expect((await xml()).match(/\/form<\/loc>/g)).toHaveLength(2);
+            FLAGS['gop-plus'] = 'off';
+            expect(skipsCache(page)).toBe(false);
+        } finally { names.forEach((n, i) => { FLAGS[n] = was[i]; }); }
     });
     test("the Leaderboards menu and the sitemap list it only once the flag is public (preview renders keep main's bytes)", async () => {
         const xml = async () => ((sitemap as any)({} as any) as Response).text();

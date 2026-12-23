@@ -32,7 +32,8 @@ vi.mock('../src/utils/telemetry', async (orig) => ({
             const rows = (DATA.fpi_weekly as Record<string, any>[]).filter((r) => String(r.season) === q.get('season') && String(r.team_id) === q.get('team_id') && !api.missing.includes(String(r.team_id)));
             return json({ data: rows.map((r) => Object.fromEntries(cols.map((c) => [c, r[c]]))), next: null });
         }
-        return json({ data: [] });
+        if (table === 'team_talent' && api.fails.includes(table)) return new Response('{"detail":"no"}', { status: 400 });
+        return json(table === 'team_talent' ? api.body[table] ?? { data: [], next: null } : { data: [] });
     },
 }));
 vi.mock('../src/resources/espn', async (orig) => ({
@@ -245,6 +246,25 @@ describe('the college pregame page', () => {
         expect(none.html).not.toContain('Model Ratings');
         expect(none.cached[0].maxAge).toBeGreaterThan(5 * 60);
     }, 60_000);
+
+    // 'pregame-talent' is read by the same route step (routes/pregameTalent.ts), so its failure shortens the hold too
+    test('roster talent: on the page when the read answers; a failed one leaves the table out and is held 5 minutes', async () => {
+        const on = { flagOverrides: { 'pregame-talent': true } };
+        api.body = { team_talent: gz('cfb-team-talent-2026.json.gz') };
+        const good = await game(on);
+        expect(good.html).toContain('<div data-flag="pregame-talent">');
+        expect(good.cached[0].maxAge).toBeGreaterThan(5 * 60);
+        api.fails = ['team_talent'];
+        const bad = await game(on);
+        expect(bad.html).toContain('</html>');
+        expect(bad.html).not.toContain('Roster Talent');
+        expect(bad.data.pregameTalent).toBeNull();
+        expect(bad.cached.map((c) => c.maxAge)).toEqual([5 * 60]);
+        // off, or the NFL: not read, so nothing to hold for
+        api.tables = [];
+        for (const [viewer, league] of [[{ flagOverrides: { 'pregame-talent': false } }, 'cfb'], [on, 'nfl']] as const) expect((await game(viewer, league)).data).not.toHaveProperty('pregameTalent');
+        expect(api.tables).not.toContain('team_talent');
+    }, 120_000);
 
     test('flag off, or an NFL game: no section and no read', async () => {
         for (const [viewer, league] of [[{ flagOverrides: { 'pregame-models': false } }, 'cfb'], [{}, 'nfl']] as const) {

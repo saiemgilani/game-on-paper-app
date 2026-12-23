@@ -32,6 +32,11 @@ export interface FlagEvidence {
      * (nba, wnba, mbb, wbb) that every basketball entry needs for its leagues
      */
     requires?: string[];
+    /**
+     * 'plus': load `routes` signed in as the evidence job's test customer (scripts/lib/journey.mjs plusViewerRoutes),
+     * for a Plus page at a public URL that has no teaser. Not for a board 'plus-teasers' teases, which is read as a guest.
+     */
+    viewer?: 'plus';
     /** the rendered root the live check looks for; default [data-flag="<flag>"]; null when no preview viewer can see one */
     selector?: string | null;
     /** Page-specific roots, including negative controls anchored on a populated page. */

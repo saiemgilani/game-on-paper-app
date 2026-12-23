@@ -4,7 +4,7 @@ import {
     hasProPanels, isOpenProPath, isProPath, proAllows,
 } from '../utils/pro';
 import {
-    isBasketballPath, isPlusGatedPage, isPlusPath, isPlusPlayerPath, playerSectionLocked, plusTeamBoard, plusTeaserPage, teamBoardLive, usageTeaserDefault,
+    isBasketballPath, isPlusGatedPage, isPlusPath, isPlusPlayerPath, playerSectionLocked, plusTeamBoard, plusTeaserDefault, plusTeaserPage, teamBoardLive,
     PLUS_TEAM_BOARDS, PLUS_NFL_TEAM_BOARDS, type PlusViewer,
 } from '../utils/plus';
 import { isNbaTeamCapPath } from '../utils/nbaCap';
@@ -61,6 +61,7 @@ export const samples: Sample[] = [
             page('Coach careers', prefix + '/coaches/efficiency', ...flags, 'coaches'),
             page('One-season coaches', prefix + '/year/2025/coaches/efficiency', ...flags, 'coaches'),
             page('Usage', prefix + '/year/2026/players/usage', ...flags, 'usage-leaderboard'),
+            page('Form', prefix + '/year/2026/form', ...flags, 'form'),
             page('Player chart', prefix + '/charts/builder?entity=player&category=passing', ...flags, 'chart-builder-v2', 'chart-builder-players'),
             ...(prefix ? PLUS_NFL_TEAM_BOARDS : PLUS_TEAM_BOARDS).map(slug =>
                 page('Team board', prefix + '/year/2025/teams/' + slug, ...flags)),
@@ -144,7 +145,7 @@ export function inspect(sample: Sample, { tier, surface, addons }: Selection) {
     const gated = plusOn && isPlusGatedPage(path, flags, query);
     if (gated || isPlusPath(path)) {
         if (!plus) {
-            if (!gated || !plusTeaserPage(path, flags, query) || usageTeaserDefault(path, query)) return result('Plus', 'Plus required');
+            if (!gated || !plusTeaserPage(path, flags, query) || plusTeaserDefault(path, query)) return result('Plus', 'Plus required');
             locals.plusTeaser = true;
             return result('Teaser', 'Limited rows');
         }
