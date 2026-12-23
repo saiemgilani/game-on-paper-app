@@ -108,7 +108,7 @@ import { activeEntitlement, activeStoredEntitlement, hasPlus, mintProCookie, PRO
 import { csvCell, toCsv } from '../src/utils/csv';
 import { builderTeamAxis, isPlusBuilderMetric } from '../src/utils/chartBuilder';
 import { METRIC_YEAR, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS } from '../src/utils/constants';
-import { BOX_CSV_COLUMNS, passDirectionLocked, boxCsv, isPlusTeamBoardPath, PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS, parseSavedTeams, PLAYS_CSV_COLUMNS, playsCsv, plusCardItems, plusGatedPageNames, plusNextValue, plusPlans, plusReturnPath, PLUS_NEXT_COOKIE, SAVED_TEAMS_MAX, signInLanding } from '../src/utils/plus';
+import { BOX_CSV_COLUMNS, playerSectionLocked, boxCsv, isPlusTeamBoardPath, PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS, parseSavedTeams, PLAYS_CSV_COLUMNS, playsCsv, plusCardItems, plusGatedPageNames, plusNextValue, plusPlans, plusReturnPath, PLUS_NEXT_COOKIE, SAVED_TEAMS_MAX, signInLanding } from '../src/utils/plus';
 import { flaggedTeamCategories } from '../src/routes/leaderboards';
 import { shouldInvertSortForMetric } from '../src/utils/misc';
 import { clearPlusViewerMemo, createLoginToken, proSignInResponse, redeemLoginSession } from '../src/resources/pro';
@@ -1411,6 +1411,32 @@ describe("the football player page's Passing Direction panel (S2, owner 2026-12-
     });
 });
 
+describe("the college player page's Value block (S15, owner 2026-12-22: a Plus feature)", () => {
+    test("alone on, it opens the entitlement read and the cache skip on college player pages, never the NFL's", async () => {
+        const { rendersForPlus } = await import('../src/utils/cacheKey');
+        const { plusViewer } = await import('../src/resources/pro');
+        const isPlus = async (c: string) => !!(await plusViewer(c, 'pro-secret'));
+        const req = async (path: string, email = 'fan@example.com') => new Request(`https://gameonpaper.com${path}`, { headers: { cookie: `${PRO_COOKIE}=${await mintProCookie(email, 'pro-secret')}` } });
+        const keep = { ...FLAGS };
+        FLAGS['gop-plus'] = 'on';
+        FLAGS['player-pass-direction'] = 'preview';
+        FLAGS['nfl-player-war'] = 'on';
+        FLAGS['cfb-player-war'] = 'on';
+        try {
+            expect((await run('/players/4433971', { email: 'fan@example.com' })).locals.plus).toMatchObject({ email: 'fan@example.com' });
+            expect((await run('/players/4433971', { email: 'lapsed@example.com' })).locals.plus).toBeFalsy();
+            expect((await run('/players/4433971')).res.status, 'the free page, never a redirect').toBe(200);
+            expect((await run('/nfl/players/3139477', { email: 'fan@example.com' })).locals.plus, 'no Plus section there').toBeUndefined();
+            expect(await rendersForPlus(await req('/players/4433971'), isPlus)).toBe(true);
+            expect(await rendersForPlus(await req('/players/4433971', 'lapsed@example.com'), isPlus)).toBe(false);
+            expect(await rendersForPlus(await req('/nfl/players/3139477'), isPlus)).toBe(false);
+            FLAGS['cfb-player-war'] = 'preview';
+            expect((await run('/players/4433971', { email: 'fan@example.com' })).locals.plus, 'in preview: no read for the public').toBeUndefined();
+            expect(await rendersForPlus(await req('/players/4433971'), isPlus)).toBe(false);
+        } finally { Object.assign(FLAGS, keep); }
+    });
+});
+
 // ACC-2026-0423: Model Ratings ('pregame-models') is ESPN's FPI alone, free and the same for every reader, so a subscriber
 // gets the shared copy of the Matchup Builder and of a game page (NM-0496)
 test("no page with 'pregame-models' reads the entitlement or skips the shared cache for a subscriber", async () => {
@@ -1648,9 +1674,9 @@ describe("'plus-teasers': the boards people search for render a teaser instead o
         expect(isFeatureEnabled('bball-war', { flagOverrides: launched, adminAuthed: true, adminPlus: true })).toBe(true);
         expect(isFeatureEnabled('bball-war', { flagOverrides: launched, adminAuthed: true, adminPlus: false })).toBe(false);
         expect(isFeatureEnabled('bball-war', { flagOverrides: launched })).toBe(false);
-        // and the football player page's Passing Direction panel
-        expect(passDirectionLocked({ flagOverrides: { 'gop-plus': true }, adminPlus: true })).toBe(false);
-        expect(passDirectionLocked({ flagOverrides: { 'gop-plus': true }, adminPlus: false })).toBe(true);
+        // and the football player page's Plus sections (Passing Direction, the college Value block)
+        expect(playerSectionLocked({ flagOverrides: { 'gop-plus': true }, adminPlus: true })).toBe(false);
+        expect(playerSectionLocked({ flagOverrides: { 'gop-plus': true }, adminPlus: false })).toBe(true);
     });
 
     test('a Usage board teases its default view only: another season or sort redirects there; Plus keeps every view', async () => {

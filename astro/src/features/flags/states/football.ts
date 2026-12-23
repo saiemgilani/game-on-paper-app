@@ -249,7 +249,7 @@ export const football = {
     // over one passer's attempts that season (passer_player_id), no side select. Read only for a season he has a passing
     // row in, from the league's first charted season (utils/passDirection.ts). Off: no read, and the page is today's. A Plus
     // section once 'gop-plus' is on (owner 2026-12-12 ~17:55 ET, "Plus with teaser"): a reader without Plus gets the panel's
-    // header and the Plus card (utils/plus.ts passDirectionLocked); the middleware reads the entitlement on player pages.
+    // header and the Plus card (utils/plus.ts playerSectionLocked); the middleware reads the entitlement on player pages.
     // Promoting this before 'gop-plus' (or with it): the player pages cached free carry the splits, so purge PAGE_CACHE_TAG
     // once 'gop-plus' is on, as for the college team pages above.
     'player-pass-direction': 'preview',
@@ -262,7 +262,10 @@ export const football = {
     // regular-season WAR, its passing or receiving part and its rushing part from sdv-db cfb.player_war
     // (resources/playerWar.ts retrieveCfbPlayerWar, by his ESPN id), a receiver's split into air yards and yards after catch
     // from 2026, with the spread over the release's drive resamples. QBs from 2004; RBs, WRs and TEs from 2014. Off: no read,
-    // no sections.war key, and the page is today's.
+    // no sections.war key, and the page is today's. A Plus section once 'gop-plus' is on (owner 2026-12-22 21:48 ET, "Make it a
+    // Plus feature"): a reader without Plus gets the block's header and the Plus card for a player the model rates
+    // (utils/plus.ts playerSectionLocked). It stays 'preview' until 'gop-plus' is 'on': before that the gate is open, so 'on'
+    // would show everyone the numbers (test/cfbPlayerWar.render.test.ts holds this).
     'cfb-player-war': 'preview',
     // TFD-13 (ACC-2026-0298): the player page's Player Profile panel, season view only (components/player/PlayerProfile.astro):
     // his rushing profile (line / second-level / open-field carry shares, stuff rate, EPA per carry within one score and
