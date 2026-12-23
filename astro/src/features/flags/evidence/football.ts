@@ -313,7 +313,7 @@ export const football = {
     },
     'player-box-columns': {
         leagues: ['cfb', 'nfl'], routes: ['/year/2025/players/passing?sort=passing_td', '/year/2013/players/passing', '/nfl/year/2025/players/receiving', '/all-time/players/rushing?sort=rushing_td'],
-        reads: ['cfb/passing', 'cfb/rushing', 'cfb/receiving', 'nfl/passing', 'nfl/rushing', 'nfl/receiving'], gates: ['owner-decision'],
+        reads: ['cfb/passing', 'cfb/rushing', 'cfb/receiving', 'nfl/passing', 'nfl/rushing', 'nfl/receiving'], gates: ['owner-decision'], prs: [965],
         todo: 'yards per attempt and yards per catch are columns only: sorting by them needs the producer to publish them',
     },
 } satisfies Partial<Record<FlagName, FlagEvidence>>;

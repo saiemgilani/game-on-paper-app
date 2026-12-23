@@ -98,7 +98,7 @@ export function playerBoardSort(category: string, metric: string, consistency = 
 export function withBoxColumns<T extends object>(rows: T[], category: string, league: string, season?: number): T[] {
     const metrics = Object.entries(playerMetricsFor(category, false, true));
     return rows.map((row) => {
-        const out: Record<string, unknown> = { ...row };
+        const out = { ...row } as Record<string, unknown>;
         for (const [key, m] of metrics) {
             if (m.derived) {
                 const [num, den] = m.derived.map((c) => numberOrNull(out[c]));

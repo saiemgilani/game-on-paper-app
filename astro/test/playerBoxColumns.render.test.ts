@@ -1,0 +1,152 @@
+import { readFileSync } from 'node:fs';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { loadRenderers } from 'astro:container';
+import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
+import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { allTimePlayerQuery } from '../src/resources/sdv/playerBoards';
+import { prepareAllTime } from '../src/routes/allTime';
+import { playerMetricsFor, sortableMetrics } from '../src/utils/constants';
+import { formatPlayerMetric, playerBoardSort, withBoxColumns } from '../src/utils/players';
+
+// ACC-2026-0450 'player-box-columns': the box-score columns on the football player boards. The rows are the Data API's own
+// (fixtures/player-box-columns.json): the top 8 by EPA of each table, for the first season, a recent one and college 2013.
+const fx = JSON.parse(readFileSync(new URL('./fixtures/player-box-columns.json', import.meta.url)).toString()) as Record<string, any[]>;
+const calls = vi.hoisted(() => [] as unknown[][]);
+vi.mock('../src/utils/telemetry', async (orig) => ({
+    ...(await orig<typeof import('../src/utils/telemetry')>()),
+    wrappedFetch: async () => new Response('{"data":[]}', { status: 200, headers: { 'content-type': 'application/json' } }),
+}));
+vi.mock('../src/resources/sdv', async (orig) => ({
+    ...(await orig<typeof import('../src/resources/sdv')>()),
+    retrievePlayerSummaries: async (...a: unknown[]) => { calls.push(a); return fx[`${a[7]}/${a[1]}/${a[0]}`]; },
+}));
+beforeEach(() => { calls.length = 0; });
+
+let container: AstroContainer;
+beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
+
+const FLAG = 'player-box-columns';
+const AVERAGE = (metric: string, mean: number) => ({ season: 0, entity: 'player', category: 'passing', metric, level: 'fbs', mean, n: 125 });
+async function season(league: string, category: string, year: number, metric = 'TEPA', on = true, averageRows: any[] = []) {
+    const { default: Page } = await import('../src/components/leaderboards/PlayerLeaderboardPage.astro');
+    return container.renderToString(Page, {
+        props: { season: year, category, metric, averageRows },
+        request: new Request(`https://gameonpaper.com/year/${year}/players/${category}?sort=${metric}`),
+        locals: { league, flagOverrides: { [FLAG]: on, 'metric-help': false, 'leaderboards-v2': averageRows.length > 0 } } as any,
+    });
+}
+async function allTime(league: string, category: string, rows: any[], metric = 'TEPA', on = true) {
+    const { default: Page } = await import('../src/components/leaderboards/AllTimePage.astro');
+    return container.renderToString(Page, {
+        props: { category, metric, rows, stamp: null }, request: new Request(`https://gameonpaper.com/all-time/players/${category}`),
+        locals: { league, flagOverrides: { [FLAG]: on, 'metric-help': false } } as any,
+    });
+}
+const text = (s: string) => s.replace(/<[^>]*>/g, '').replace(/(\d),(?=\d{3})/g, '$1').replace(/\s+/g, ' ').trim();
+// names match without case: the site writes a meme list's team in lowercase (utils/teamDisplay.ts)
+/** The board's header titles and its rows' cells, the phone copy of the sorted column left out. */
+function board(html: string) {
+    const cells = (row: string, tag: string) => [...row.matchAll(new RegExp(`<${tag}([^>]*)>([\\s\\S]*?)</${tag}>`, 'g'))].filter((m) => !/d-md-none/.test(m[1])).map((m) => text(m[2]));
+    const heads = cells(/<thead[\s\S]*?<\/thead>/.exec(html)![0], 'th');
+    const body = [...html.matchAll(/<tr(?![^>]*lb-sizer)[^>]*>([\s\S]*?)<\/tr>/g)].map((m) => cells(m[1], 'td')).filter((r) => r.length === heads.length);
+    return { heads, col: (title: string, player: string) => body.find((r) => r.some((c) => c.toLowerCase() === player.toLowerCase()))?.[heads.indexOf(title)], column: (title: string) => body.map((r) => r[heads.indexOf(title)]) };
+}
+const NEW: Record<string, string[]> = {
+    passing: ['Cmp', 'Att', 'Cmp %', 'Pass Yds', 'Yards/Att', 'Pass TD', 'Sacks Taken'], rushing: ['Rush TD'], receiving: ['Yards/Catch', 'Rec TD'],
+};
+const NAME: Record<string, string> = { passing: 'passer_player_name', rushing: 'rusher_player_name', receiving: 'receiver_player_name' };
+
+describe('season boards', () => {
+    for (const key of Object.keys(fx)) {
+        const [league, category, year] = key.split('/');
+        test(`${key}: every row's new cells are its own row's numbers`, async () => {
+            const b = board(await season(league, category, Number(year)));
+            for (const t of NEW[category]) expect(b.heads).toContain(t);
+            for (const p of fx[key]) {
+                const at = (t: string) => b.col(t, p[NAME[category]]);
+                if (category === 'passing') {
+                    expect(at('Cmp')).toBe(String(p.comp));
+                    // college `att` leaves interceptions out; the attempts shown are the ones Cmp % divides by
+                    const att = league === 'cfb' ? p.att + p.pass_int : p.att;
+                    expect(at('Att')).toBe(String(att));
+                    expect(at('Cmp %')).toBe(`${(100 * p.comp / att).toFixed(1)}%`);
+                    expect(at('Pass Yds')).toBe(String(p.yards));
+                    expect(at('Yards/Att')).toBe((p.yards / att).toFixed(2));
+                    expect(at('Pass TD')).toBe(String(p.passing_td));
+                    expect(at('Sacks Taken')).toBe(key === 'cfb/passing/2013' ? '' : String(p.sacked));
+                } else if (category === 'rushing') expect(at('Rush TD')).toBe(String(p.rushing_td));
+                else {
+                    expect(at('Yards/Catch')).toBe((p.yards / p.comp).toFixed(2));
+                    expect(at('Rec TD')).toBe(String(p.passing_td));
+                }
+            }
+        });
+        test(`${key}: flag off, none of them`, async () => {
+            const { heads } = board(await season(league, category, Number(year), 'TEPA', false));
+            for (const t of NEW[category]) expect(heads).not.toContain(t);
+        });
+    }
+    test('college 2013 sacks: blank in the average row too, said in the note, and a sort by them says why the board is empty', async () => {
+        const avg = [AVERAGE('sacked', 0.272), AVERAGE('comp', 198)];
+        const html = await season('cfb', 'passing', 2013, 'TEPA', true, avg);
+        const row = /leaderboard-average"[\s\S]*?<\/tr>/.exec(html)![0];
+        expect(text(row)).toContain('198');
+        expect(text(row)).not.toMatch(/\b0\b/);
+        expect(html).toContain('Sacks were not recorded in the 2013 data');
+        expect(await season('cfb', 'passing', 2025, 'TEPA')).not.toContain('Sacks were not recorded');
+        expect(await season('cfb', 'passing', 2013, 'sacked')).toContain('No 2013 player has a published Sacks Taken');
+    });
+    test('the NFL passing board says spikes are not attempts; the college one does not', async () => {
+        expect(await season('nfl', 'passing', 2025)).toContain('Spikes are not counted as attempts');
+        expect(await season('cfb', 'passing', 2025)).not.toContain('Spikes are not counted');
+    });
+    test('a count sorts by value, a ranked column by rank, and an address naming a worked-out rate opens the default sort', async () => {
+        const order = async (m: string) => { calls.length = 0; await season('cfb', 'passing', 2025, m); return calls[0].slice(3, 5); };
+        expect(await order('sacked')).toEqual(['sacked', false]);
+        expect(await order('comppct_n')).toEqual(['comppct_n', false]);
+        expect(await order('passing_td')).toEqual(['passing_td_rank', true]);
+        expect(await order('yards_per_att')).toEqual(['TEPA_rank', true]);
+        // most sacks first
+        const sacks = board(await season('cfb', 'passing', 2025, 'sacked')).column('Sacks Taken').map(Number);
+        expect(sacks).toEqual(sacks.toSorted((a, b) => b - a));
+        // fewer sacks shade better (the producer's percentile), so the top of a sacks sort is never green
+        expect(fx['cfb/passing/2025'].toSorted((a, b) => b.sacked - a.sacked)[0].sacked_pct).toBeLessThan(fx['cfb/passing/2025'].toSorted((a, b) => a.sacked - b.sacked)[0].sacked_pct);
+    });
+});
+
+describe('all-time boards', () => {
+    test('the columns join, and a 2013 passer has no sacks', async () => {
+        const rows = [...fx['cfb/passing/2013'], ...fx['cfb/passing/2025']];
+        const html = await allTime('cfb', 'passing', rows);
+        const b = board(html);
+        for (const p of rows) expect(b.col('Sacks Taken', p.passer_player_name)).toBe(p.season === 2013 ? '' : String(p.sacked));
+        expect(html).toContain('Sacks were not recorded in the 2013 data');
+        expect(await allTime('nfl', 'passing', fx['nfl/passing/2025'])).not.toContain('Sacks were not recorded');
+        expect(board(await allTime('cfb', 'passing', rows, 'TEPA', false)).heads).not.toContain('Cmp');
+    });
+    test('the sort is offered only with the flag, never for a worked-out rate; Cmp % keeps the sample floor', () => {
+        const metric = (sort: string, on: boolean) => (prepareAllTime({ params: { category: 'passing' }, url: new URL(`https://x.y/?sort=${sort}`), locals: { flagOverrides: { [FLAG]: on } } } as any, 'cfb') as any).metric;
+        expect(metric('comppct', true)).toBe('comppct');
+        expect(metric('comppct', false)).toBe('TEPA');
+        expect(metric('yards_per_att', true)).toBe('TEPA');
+        expect(Object.fromEntries(allTimePlayerQuery('passing', 'comppct'))).toMatchObject({ order: '-comppct', comppct_rank__gte: '1', dropbacks__gte: '150' });
+        expect(Object.fromEntries(allTimePlayerQuery('passing', 'sacked'))).toMatchObject({ order: '-sacked', TEPA_rank__gte: '1' });
+        expect(allTimePlayerQuery('passing', 'passing_td').get('dropbacks__gte')).toBeNull();
+    });
+});
+
+test('withBoxColumns: no catch is a blank rate, never 0 or infinity, and a real 0 stays 0', () => {
+    const [none, zero] = withBoxColumns([{ season: 2020, comp: 0, yards: 0, passing_td: 0 }, { season: 2020, comp: 4, yards: 0, passing_td: null }], 'receiving', 'cfb') as any[];
+    expect(formatPlayerMetric('receiving', 'yards_per_catch', none.yards_per_catch, '')).toBe('');
+    expect(formatPlayerMetric('receiving', 'passing_td', none.passing_td, '')).toBe('0');
+    expect(formatPlayerMetric('receiving', 'yards_per_catch', zero.yards_per_catch, '')).toBe('0.00');
+    expect(formatPlayerMetric('receiving', 'passing_td', zero.passing_td, '')).toBe('');
+});
+
+test('the menus offer every new column but the worked-out rates', () => {
+    for (const [c, titles] of Object.entries(NEW)) {
+        const offered = Object.values(sortableMetrics(playerMetricsFor(c, false, true))).map((m) => m.title);
+        expect(titles.filter((t) => !offered.includes(t))).toEqual(titles.filter((t) => /Yards\//.test(t)));
+        expect(playerBoardSort(c, Object.keys(playerMetricsFor(c, false, true))[0], false, true)).toEqual(playerBoardSort(c, Object.keys(playerMetricsFor(c))[0]));
+    }
+});

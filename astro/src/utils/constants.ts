@@ -1199,6 +1199,11 @@ const SDV_PLAYER_BOX_METRICS: Record<string, Record<string, PlayerMetric>> = {
     "rushing": {
         "rushing_td": { title: "Rush TD" },
     },
+    "receiving": {
+        "yards_per_catch": { title: "Yards/Catch", rate: true, derived: ["yards", "comp"] },
+        // the receiving tables name a touchdown catch `passing_td`
+        "passing_td": { title: "Rec TD" },
+    },
 };
 
 /**
@@ -1283,6 +1288,8 @@ export const SDV_PLAYER_METRIC_FORMATTING_VALUES: Record<string, Record<string, 
         "targets": [1,2,0],
         "catchpct": [100,2,1],
         "yards": [1,2,0],
+        "yards_per_catch": [1,2,2],
+        "passing_td": [1,2,0],
         "TEPA": [1,2,2],
         "yardsplay": [1,2,2],
         "EPAplay": [1,2,2],
