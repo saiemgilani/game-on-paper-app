@@ -28,7 +28,7 @@ interface FinderRow {
     athlete_id?: number;
     athlete_display_name?: string | null;
     starter?: boolean | null;
-    /** coach unit only: the stats.nba.com / stats.wnba.com coach id, or the NFL coach's name (nflverse has no id) */
+    /** coach unit only: the stats.nba.com / stats.wnba.com coach id, the stats.ncaa.org person id (college basketball), or the coach's name (football) */
     coach_id?: number | string;
     coach?: string | null;
     /** NBA / WNBA player unit: the stats person id the player pages key on; null when the crosswalk has no pair */

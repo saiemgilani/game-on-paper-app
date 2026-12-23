@@ -2,7 +2,8 @@
 // 'game-finder'. Real data only (fixtures/README.md): game-finder-wnba-2025.json.gz, sdv-db's game finder run over the whole
 // 2025 WNBA release season, and game-finder-football-coach.json.gz, sdv-db #372's route run over its own warehouse fixtures
 // (NFL 2024, CFB 2024 week 1 and postseason, the WNBA 2025 and Memphis 2025 coaches of record). Every total, count and row on
-// the page is the route's answer. The Plus gate in front of the page is test/plus.test.ts.
+// the page is the route's answer. game-finder-college-coach.json.gz is the same for the college coaches (CFB 2024 week 1 and the
+// postseason, Ohio State's men in 2023-24, Utah's women in 2024-25). The Plus gate in front of the page is test/plus.test.ts.
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
@@ -17,8 +18,9 @@ afterAll(() => { vi.unstubAllGlobals(); expect(fetched).toEqual([]); });
 const gz = (f: string) => JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/${f}`, import.meta.url))).toString());
 const FIX = gz('game-finder-wnba-2025.json.gz');
 const FB = gz('game-finder-football-coach.json.gz');
-// the WNBA file predates the league field; the football one also holds the page's whole query (its sort and caps), checked exactly
-const ALL = [...Object.values(FIX).map((f: any) => ({ league: 'wnba', ...f })), ...Object.values(FB).map((f: any) => ({ ...f, exact: true }))] as any[];
+const CC = gz('game-finder-college-coach.json.gz');
+// the WNBA file predates the league field; the other two also hold the page's whole query (its sort and caps), checked exactly
+const ALL = [...Object.values(FIX).map((f: any) => ({ league: 'wnba', ...f })), ...[...Object.values(FB), ...Object.values(CC)].map((f: any) => ({ ...f, exact: true }))] as any[];
 const calls: [string, string, Record<string, string>][] = [];
 const read = vi.hoisted(() => ({ fail: false, bare: false }));
 // the filters a query carries, order-free (the page adds the unit, its sort and the caps)
@@ -39,7 +41,7 @@ vi.mock('../src/resources/sdv', () => ({
 import { finderTeams, prepareGameFinder } from '../src/features/gameFinder/route';
 import { keyedRequest } from '../src/utils/cacheKey';
 import { FLAGS } from '../src/utils/features';
-import { finderHref, finderQuery, finderStats, finderUnits, parseFinder } from '../src/features/gameFinder/filters';
+import { finderHref, finderQuery, finderStats, parseFinder } from '../src/features/gameFinder/filters';
 import type { League } from '../src/utils/league';
 import { bballOnly } from './helpers/flags';
 
@@ -102,9 +104,11 @@ describe('the URL', () => {
         expect(finderStats('nfl', 'coach').map(([k]) => k).sort()).toEqual(['pts', 'opp_pts', 'total_yds', 'pass_yds', 'rush_yds', 'rush_att', 'cmp', 'att', 'first_downs', 'tov', 'int', 'fum_lost', 'plays'].sort());
         expect(finderStats('cfb', 'player').some(([k]) => k === 'targets' || k === 'qb_hits')).toBe(false);
     });
-    test("the coach unit: the NBA, WNBA and NFL only (sdv-db's COACH_LEAGUES); elsewhere ?unit=coach is the player unit", () => {
-        expect(['cfb', 'nfl', 'nba', 'wnba', 'mbb', 'wbb'].filter((l) => finderUnits(l as League).includes('coach'))).toEqual(['nfl', 'nba', 'wnba']);
-        for (const l of ['cfb', 'mbb', 'wbb'] as const) expect(parseFinder(new URLSearchParams('unit=coach&pts=40'), SEASONS, 2026, l).unit, l).toBe('player');
+    test('the coach unit is in every league; an unknown unit is the player unit', () => {
+        for (const l of ['cfb', 'nfl', 'nba', 'wnba', 'mbb', 'wbb'] as const) {
+            expect(parseFinder(new URLSearchParams('unit=coach&pts=40'), SEASONS, 2026, l).unit, l).toBe('coach');
+            expect(parseFinder(new URLSearchParams('unit=referee&pts=40'), SEASONS, 2026, l).unit, l).toBe('player');
+        }
         // a coach's games are team games: the team keys
         expect(parseFinder(new URLSearchParams('unit=coach&pts=90&min=30'), SEASONS, 2026, 'wnba')).toMatchObject({ unit: 'coach', stats: { pts: 90 } });
     });
@@ -300,7 +304,7 @@ describe('football (sdv-db #372)', () => {
         expect(html).toContain(`<span class="fw-bold numeral">${body.count}</span> player games with 8+ REC, 100+ REC YDS, 2024`);
         expect(headers(html)).toEqual(['Receptions', 'Receiving yards', 'Receiving touchdowns', 'Targets']);
     });
-    test('college: players link /players and /game, the CFB form has no NFL-only fields, and no coach unit, with a note', async () => {
+    test('college: players link /players and /game, the CFB form has no NFL-only fields and offers the coach unit', async () => {
         const body = FB.cfb_player_rush_yds150.body;
         const html = await render('?rush_yds=150&from=2024&to=2024', on(), 'cfb');
         const r = body.data[0];
@@ -308,10 +312,7 @@ describe('football (sdv-db #372)', () => {
         expect(row(html, r.game_id)).toContain(`href="/game/${r.game_id}"`);
         expect(html).not.toContain('name="targets"');
         expect(html).not.toContain('name="qb_hits"');
-        expect(html).not.toContain('<option value="coach"');
-        expect(html).toContain('id="game-finder-coach-note"');
-        // the coach unit asked of a league without one: the player unit, never a 400 from the route
-        expect((await prep('?unit=coach&rush_yds=150&from=2024&to=2024', on(), 'cfb') as any).filter.unit).toBe('player');
+        expect(html).toContain('<option value="coach"');
     });
     test('college bowl games: the team unit, the Postseason badge, team pages', async () => {
         const body = FB.cfb_team_total_yds500_post.body;
@@ -363,7 +364,7 @@ describe('the coach unit (sdv-db #372)', () => {
         expect(typeof body.counts[0].id).toBe('string');
         const html = await render('?unit=coach&pts=30&from=2024&to=2024', on(), 'nfl');
         // the coach caveat and the closing sentence stay two sentences (a JSX expression ending a line drops the space after it)
-        expect(section(html, 'game-finder-method').replace(/\s+/g, ' ')).toContain('is not credited. The totals');
+        expect(section(html, 'game-finder-method').replace(/\s+/g, ' ')).toContain('left out, never guessed. The totals');
         expect(html).toContain(`<span class="fw-bold numeral">${body.count}</span> coach games with 30+ PTS, 2024, by <span class="numeral">${body.entities}</span> coaches.`);
         const counts = section(html, 'game-finder-counts');
         expect(counts).toContain(`<td class="text-start">${body.counts[0].name}</td>`);
@@ -371,8 +372,8 @@ describe('the coach unit (sdv-db #372)', () => {
         const r = body.data[0];
         expect(row(html, r.game_id)).toContain(`${r.coach}<span class="text-muted small ms-1">${r.team_abbreviation}</span>`);
         expect(html).toContain('<option value="coach" selected');
-        expect(html).toContain('opening-day coach');
-        expect(html).not.toContain('id="game-finder-coach-note"');
+        expect(html).toContain('an interim coach is credited from the first game after the change');
+        expect(html).not.toContain('Coaches start with');
     });
     test("NBA and WNBA coaches: the stats coach id; Memphis 2025's mid-season change splits its 120-point games", async () => {
         const nba = FB.nba_coach_pts120.body;
@@ -382,6 +383,36 @@ describe('the coach unit (sdv-db #372)', () => {
         const wnba = FB.wnba_coach_pts90.body;
         const w = await render('?unit=coach&pts=90&from=2025&to=2025', on(), 'wnba');
         expect(w).toContain(`<span class="fw-bold numeral">${wnba.count}</span> coach games with 90+ PTS, 2025`);
-        expect(w).toContain('never guessed');
+        expect(w).toContain('span fits is left out, never guessed');
+        expect(w).not.toContain('interim');
+    });
+    test("college football coaches: the count id is the coach's name, and the note says where coaches start", async () => {
+        const body = CC.cfb_coach_pts40.body;
+        const html = await render('?unit=coach&pts=40&from=2024&to=2024', on(), 'cfb');
+        expect(html).toContain(`<span class="fw-bold numeral">${body.count}</span> coach games with 40+ PTS, 2024, by <span class="numeral">${body.entities}</span> coaches.`);
+        const counts = section(html, 'game-finder-counts');
+        expect(counts).toContain(`<td class="text-start">${body.counts[0].name}</td>`);
+        expect(counts).not.toContain('<a ');
+        expect(html).toContain('<option value="coach" selected');
+        expect(section(html, 'game-finder-method').replace(/\s+/g, ' ')).toContain('Coaches start with the 2004 season. The totals');
+        expect(html).toContain('(a bowl waits for the update, since coaches often leave before it)');
+        // Each row carries its own W or L (both teams of a game can be listed)
+        const labels = [...section(html, 'game-finder-games').matchAll(/data-game-id="(\d+)"[\s\S]*?>(W|L|T|) <span/g)].map((m) => [m[1], m[2]]);
+        expect(labels).toEqual(body.data.map((r: any) => [String(r.game_id), r.team_winner ? 'W' : 'L']));
+    });
+    test("college basketball coaches: a mid-season change splits the team's 80-point games between the two", async () => {
+        const men = CC.mbb_coach_pts80.body;
+        expect(men.counts.map((c: any) => [c.id, c.name, c.games])).toEqual([['37775', 'Chris Holtmann', 6], ['2970540', 'Jake Diebler', 4]]);
+        const html = await render('?unit=coach&pts=80&from=2024&to=2024', on(), 'mbb');
+        expect([...section(html, 'game-finder-counts').matchAll(/data-count-id="(\d+)"/g)].map((m) => m[1])).toEqual(['37775', '2970540']);
+        const r = men.data[0];
+        expect(row(html, r.game_id)).toContain(`${r.coach}<span class="text-muted small ms-1">${r.team_abbreviation}</span>`);
+        expect(html).toContain('Coaches start with the 2009-10 season.');
+        const women = CC.wbb_coach_pts80.body;
+        expect(women.counts.map((c: any) => [c.name, c.games])).toEqual([['Gavin Petersen', 6], ['Lynne Roberts', 3]]);
+        const w = await render('?unit=coach&pts=80&from=2025&to=2025', on(), 'wbb');
+        expect(w).toContain(`<span class="fw-bold numeral">${women.count}</span> coach games with 80+ PTS, 2024-25`);
+        expect(w).toContain('Coaches start with the 2010-11 season.');
+        expect(w).not.toContain('a bowl waits');
     });
 });

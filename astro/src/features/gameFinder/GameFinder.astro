@@ -5,7 +5,7 @@
 // to its game page.
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import type { GameFinderParams } from './route';
-import { FINDER_ROWS, finderHref, finderStats, finderUnits, thresholdLabel } from './filters';
+import { FINDER_ROWS, finderHref, finderStats, FINDER_UNITS, thresholdLabel } from './filters';
 import { isBasketball, LEAGUES, leaguePath, type BasketballLeague } from '../../utils/league';
 import { seasonLabelFor } from '../../basketball/config';
 import { gameHref, playerHref as bballPlayerHref, seasonQuery, teamHrefFromEspn } from '../../nba/links';
@@ -20,7 +20,6 @@ const path = leaguePath(league, '/games/find');
 const name = LEAGUES[league].name;
 const unit = filter.unit;
 const player = unit === 'player';
-const units = finderUnits(league);
 const unitNames = { player: 'Players', team: 'Teams', coach: 'Coaches' } as const;
 const unitHead = { player: 'Player', team: 'Team', coach: 'Coach' }[unit];
 const plural = (n: number) => (n === 1 ? unit : unit === 'coach' ? 'coaches' : `${unit}s`);
@@ -55,6 +54,12 @@ const playerLink = (espnId: number | string | undefined, statsId: string | null 
     const key = pro ? statsId : espnId;
     return key ? bballPlayerHref(Number(key), seasonQuery(season, current), league as BasketballLeague) : null;
 };
+// The coach unit's source per league (sdv-db game_finder_routes.py): the NBA and WNBA credit by each coach's dates, the rest by
+// the coach of each game; the college tables start later than the box scores.
+const firstCoachSeason = ({ cfb: 2004, mbb: 2010, wbb: 2011 } as Partial<Record<typeof league, number>>)[league];
+const coachRule = pro
+    ? "a team-season no single coach's span fits is left out, never guessed."
+    : `an interim coach is credited from the first game after the change. A game played since the coach data was last updated goes to the coach of the team's last game before it${league === 'cfb' ? ' (a bowl waits for the update, since coaches often leave before it)' : ''}, and games whose coach could not be settled are left out, never guessed.${firstCoachSeason ? ` Coaches start with the ${seasonLabel(firstCoachSeason)} season.` : ''}`;
 const teamLink = (id: number | string) => (bb ? teamHrefFromEspn({ id }, league as BasketballLeague, filter.to) : leaguePath(league, `/team/${id}`));
 // a coach has no page of their own (the coach boards are by season), so a coach's name is plain text
 const countLink = (c: { id: number | string; stats_player_id?: string | null }) => (player ? playerLink(c.id, c.stats_player_id, filter.to) : unit === 'team' ? teamLink(c.id) : null);
@@ -69,7 +74,7 @@ const countLink = (c: { id: number | string; stats_player_id?: string | null }) 
       <div class="col-auto">
         <label class="form-label small text-muted mb-0" for="game-finder-unit">Games of</label>
         <select id="game-finder-unit" name="unit" class="form-select form-select-sm">
-          {units.map((u) => (<option value={u === 'player' ? '' : u} selected={u === unit}>{unitNames[u]}</option>))}
+          {FINDER_UNITS.map((u) => (<option value={u === 'player' ? '' : u} selected={u === unit}>{unitNames[u]}</option>))}
         </select>
       </div>
       {groups.map((g, i) => {
@@ -144,7 +149,6 @@ const countLink = (c: { id: number | string; stats_player_id?: string | null }) 
         {body && (<a class="btn btn-sm btn-link" href={path} id="game-finder-clear">Clear</a>)}
       </div>
     </form>
-    {!units.includes('coach') && (<p class="small text-muted" id="game-finder-coach-note">Coach games are coming to the {LEAGUES[league].shortName} finder.</p>)}
 
     {!body && (
       <p class="text-muted" id="game-finder-start">Set at least one stat to find the games that match it, for example <a href={example}>{exampleText}</a>. Every threshold is "at least".</p>
@@ -214,9 +218,7 @@ const countLink = (c: { id: number | string; stats_player_id?: string | null }) 
     <p class="small text-muted mt-3" id="game-finder-method">
       How this works: the search runs over the ESPN box scores, one row per {unit === 'player' ? 'player' : 'team'} per game, from the {seasonLabel(seasons[0])} season on.
       {bb ? " A player's game counts only when the player got in, and All-Star games and other exhibitions are left out." : ' Preseason and all-star games are left out.'}
-      {unit === 'coach' && (league === 'nfl'
-        ? " A coach's games are the team's games under the head coach of record in nflverse's schedules, which from 2024 name the opening-day coach for every game, so an interim coach since then is not credited."
-        : " A coach's games are the team's games under the head coach of record; a team-season no single coach's span fits is left out, never guessed.")}
+      {unit === 'coach' && ` A coach's games are the team's games under the head coach of record; ${coachRule}`}
       {" "}The totals and the most-games table cover every matching game; the list shows up to {FINDER_ROWS}, the highest first by the first stat set.
     </p>
   </div>
