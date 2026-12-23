@@ -15,8 +15,10 @@ interface Props {
     /** the home and away team ids: a tie's columns read home, then away */
     homeId: number;
     awayId: number;
+    /** 'game-story-box-line' (preview): team id -> its top performer's box score line (utils/gameStory storyBoxLines) */
+    lines?: Record<string, string>;
 }
-const { view, abbr, homeId, awayId } = Astro.props;
+const { view, abbr, homeId, awayId, lines } = Astro.props;
 const cols = view.decided && view.winnerId != null && view.loserId != null ? [view.winnerId, view.loserId] : [homeId, awayId];
 const name = (id: number | null) => (id == null ? '' : abbr[String(id)] ?? String(id));
 const value = (edge: string, v: number | null) =>
@@ -83,7 +85,7 @@ const metric = (p: { metric: string; value: number }) =>
                         <tr>
                             <th scope="row" class="fw-normal text-start">{name(id)}</th>
                             <td class="numeral text-center">{run ? `${run.points}-0` : '-'}</td>
-                            <td class="text-start">{p ? <Fragment>{p.player_name ?? ''}{' '}<span class="text-muted">{metric(p)}</span></Fragment> : '-'}</td>
+                            <td class="text-start">{p ? <Fragment>{p.player_name ?? ''}{' '}<span class="text-muted">{metric(p)}</span>{lines?.[String(id)] && <span class="d-block text-muted small" data-flag="game-story-box-line">{lines[String(id)]}</span>}</Fragment> : '-'}</td>
                         </tr>
                     );
                 })}

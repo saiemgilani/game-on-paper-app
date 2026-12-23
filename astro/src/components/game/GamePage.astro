@@ -20,7 +20,7 @@ import TeamPanel from '../../layouts/panel/TeamPanel.astro';
 import TeamPlayerStats from './metrics/TeamPlayerStats.astro';
 import PaperIndex from './metrics/PaperIndex.astro';
 import GameStory from '../GameStory.astro';
-import { storyView, visibleStory } from '../../utils/gameStory';
+import { storyBoxLines, storyView, visibleStory } from '../../utils/gameStory';
 import { retrieveGameStory } from '../../resources/gameStory';
 import Linescore from './metrics/Linescore.astro';
 import QuarterEpa from './metrics/QuarterEpa.astro';
@@ -213,6 +213,8 @@ const storyShown = storyOn ? (storyView(apiStory, true, storyHeader) ?? storyVie
 // note) shows only in preview; elsewhere such a game keeps no panel, as before sportsdataverse-py told it
 const storyPanel = visibleStory(storyShown, isFeatureEnabled('game-story-partial', Astro.locals));
 const storyAbbr = storyPanel ? { [String(homeTeam.id)]: cleanAbbreviation(homeTeam), [String(awayTeam.id)]: cleanAbbreviation(awayTeam) } : {};
+// 'game-story-box-line' (preview, ACC-2026-0304): each top performer's line from the ESPN box this payload already carries
+const storyLines = storyPanel && isFeatureEnabled('game-story-box-line', Astro.locals) ? storyBoxLines(storyPanel, game.advBoxScore?.espn_players) : undefined;
 // 'nfl-props' (ACC-2026-0367, a Pro panel: features.ts NFL_PRO_FLAGS): each player's closing prop line from sdv-db's
 // nfl.player_props beside this page's box score count. Any failed read (until the table is loaded the read is a 404)
 // drops the panel, as does a game with no matched line; nothing is read for CFB or without the flag and Pro. A Data API
@@ -490,7 +492,7 @@ if (wpGeiExtras?.boardHref) wpGeiExtras.boardHref = carryAdminParams(wpGeiExtras
                     <div class="row mb-3">
                         <div class="col-md-12 ms-sm-auto col-lg-12 px-md-4">
                             <Panel id="game-story" title="How they won it" show={true} class="mb-md-3">
-                                <div slot="panel-body"><GameStory view={storyPanel} abbr={storyAbbr} homeId={parseInt(homeTeam.id)} awayId={parseInt(awayTeam.id)} /></div>
+                                <div slot="panel-body"><GameStory view={storyPanel} abbr={storyAbbr} homeId={parseInt(homeTeam.id)} awayId={parseInt(awayTeam.id)} lines={storyLines} /></div>
                             </Panel>
                         </div>
                     </div>
