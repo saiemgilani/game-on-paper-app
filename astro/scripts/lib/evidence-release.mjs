@@ -1,0 +1,80 @@
+import { writeFileSync } from 'node:fs';
+import { maxAge } from './evidence-health.mjs';
+import { reviewBatches, reviewEntry } from './evidence-review.mjs';
+
+const checks = {
+    E1: 'check data coverage and freshness',
+    E2: 'verify desktop and mobile preview roots',
+    E3: 'inspect route performance and layout shifts',
+    E4: 'verify passing tests that turn the feature on',
+    E10: 'refresh the card',
+};
+
+// These are proposals for a reviewer, never votes. In particular, a dependency
+// scheduled for an earlier batch must actually be on before a dependent ships.
+function proposal(row, manifest, card) {
+    const reasons = [];
+    const blocked = row.prerequisites.filter(dep => dep.state !== 'on');
+    if (blocked.length) reasons.push('Enable first: ' + blocked.map(dep => dep.flag).join(', '));
+    if (row.gates.length) reasons.push('Verify manual approvals: ' + row.gates.join(', '));
+    if (manifest.todo) reasons.push(manifest.todo);
+    if (manifest.selector === null) reasons.push('Check with the intended account. Preview has no visible root.');
+    if (!card) {
+        reasons.unshift('Await a verified full publication for this deployment. Check the report’s publication issues.');
+        return { recommendation: 'retain', reasons };
+    }
+    for (const [key, action] of Object.entries(checks)) {
+        const grade = card.statuses?.[key];
+        if (grade === 'pass' || (key === 'E1' && grade === 'n/a' && !manifest.reads.length)) continue;
+        reasons.push(`${key} (${grade ?? 'missing'}): ${action}.`);
+    }
+    if (card.automated_state !== 'passing') reasons.push('Review the evidence card and screenshot coverage.');
+    if (row.flag === 'agent-demo') {
+        reasons.unshift('Confirm the unlinked sales tour is no longer needed before retiring its route and flag together. It links to existing free pages.');
+        return { recommendation: 'retire', reasons };
+    }
+    if (reasons.length) return { recommendation: 'retain', reasons };
+    return { recommendation: 'release', reasons: ['Checks passed and prerequisites are on. Review screenshots and entitlements before voting.'] };
+}
+
+// Only consider grades after verification of the live deployment, index and registry.
+// Exclude card prose and URLs from the remote publication. Use the local
+// manifest matching the deployed SHA for routes, notes, gates and ownership.
+export function releaseReview(live, registry, now, issues) {
+    const certified = issues.length === 0;
+    const { index, build, attempt, completed, sha } = live;
+    const { FLAGS, FLAG_EVIDENCE, flagGroups } = registry;
+    const rows = Object.keys(FLAGS).filter(flag => FLAGS[flag] === 'preview')
+        .map(flag => reviewEntry(flag, FLAG_EVIDENCE[flag], flagGroups));
+    const { reviewBatches: batches, unresolvedPrerequisites } = reviewBatches(rows, flagGroups);
+    const totals = { release: 0, retain: 0, retire: 0 };
+    const rounds = batches.map(batch => batch.map(row => {
+        const manifest = FLAG_EVIDENCE[row.flag];
+        const card = certified ? index.flags[row.flag] : null;
+        const { recommendation, reasons } = proposal(row, manifest, card);
+        totals[recommendation]++;
+        return { ...row, recommendation, reasons, routes: manifest.routes, measuredAt: card?.generated_at ?? null };
+    }));
+    totals.retain += unresolvedPrerequisites.length;
+    return {
+        certified, issues, build, attempt, deployedAt: new Date(completed).toISOString(), indexBlob: sha,
+        checkedAt: new Date(now).toISOString(), fullMeasurement: certified ? index.lastFullProduction.generated_at : null,
+        expiresAt: certified ? new Date(Date.parse(index.lastFullProduction.generated_at) + maxAge).toISOString() : null,
+        totals, manual: rows.filter(row => row.gates.length).length, rounds,
+        unresolvedPrerequisites: unresolvedPrerequisites.map(flag => ({
+            ...rows.find(row => row.flag === flag), decision: null, reason: null,
+            recommendation: 'retain', reasons: ['Resolve the prerequisite cycle before review.'],
+        })),
+    };
+}
+
+// Stage in memory. Recheck both remote identities after report construction,
+// then write exclusively so even a failed retry cannot overwrite a decision file.
+export function saveReleaseReview(output, live, review) {
+    const json = JSON.stringify(review, null, 2) + '\n';
+    live.verify();
+    if (review.certified && !(Date.now() <= Date.parse(review.expiresAt))) {
+        throw new Error('Full production evidence expired during verification. Refresh before review.');
+    }
+    writeFileSync(output, json, { flag: 'wx' });
+}

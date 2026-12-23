@@ -4,6 +4,7 @@
  * hub's line read: a failed read is a section or a sparkline left out, never a hub that does not render.
  */
 import { retrieveRowsFrom } from './sdv';
+import { inPlayOrder } from './nbaGame';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
 import { MAX_LINE_READS } from './gameLines';
 import { BASKETBALL } from '../basketball/config';
@@ -23,14 +24,24 @@ export async function retrieveDayBox(league: BasketballLeague, season: number, d
         .catch(() => []);
 }
 
-/** ESPN game id -> its home win probability by play, for the finals the nightly has ingested (the hub's first MAX_LINE_READS). */
+/**
+ * ESPN game id -> its home win probability by play, for the finals the nightly has ingested (the hub's first MAX_LINE_READS).
+ * play_wp carries ESPN's `game_play_number` alone, so the order the plays were played in comes from the game's pbp (`inPlayOrder`);
+ * a pbp read that failed or lacks a play leaves ESPN's order.
+ */
 export async function retrieveFinalsWp(league: BasketballLeague, games: readonly { id: string; season: number }[]): Promise<Map<string, (number | null)[]>> {
     const src = BASKETBALL[league].gamesSource;
     const got = await Promise.all(games.slice(0, MAX_LINE_READS).map(async ({ id, season }) => {
-        const r = await retrieveRowsFrom<{ home_win_prob: number | null }>(src, 'play_wp',
-            { season: String(season), game_id: id, select: 'game_play_number,home_win_prob', order: 'game_play_number', limit: '2000' }, TTL, false, NBA_READ_TIMEOUT_MS)
-            .catch(() => []);
-        return [id, r.map((x) => x.home_win_prob)] as const;
+        const read = <T>(table: string, select: string) => retrieveRowsFrom<T>(src, table,
+            { season: String(season), game_id: id, select, order: 'game_play_number', limit: '2000' }, TTL, false, NBA_READ_TIMEOUT_MS).catch((): T[] => []);
+        const [wp, pbp] = await Promise.all([
+            read<{ game_play_number: number; home_win_prob: number | null }>('play_wp', 'game_play_number,home_win_prob'),
+            read<{ game_play_number: number; order_index: number | null }>('pbp', 'game_play_number,order_index'),
+        ]);
+        const at = new Map(inPlayOrder(pbp).map((r, i) => [Number(r.game_play_number), i]));
+        const place = (r: { game_play_number: number }) => at.get(Number(r.game_play_number));
+        const plays = wp.every((r) => place(r) != null) ? [...wp].sort((a, b) => place(a)! - place(b)!) : wp;
+        return [id, plays.map((r) => r.home_win_prob)] as const;
     }));
     return new Map(got.filter(([, wp]) => wp.length > 0));
 }

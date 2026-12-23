@@ -54,6 +54,8 @@ export interface NbaPlay {
     /** the play's second athlete: on a made field goal, the assister (BB-G35's assist web); null when the feed sends none */
     athleteId2: number | null
     homeWinProb: number | null; wpDelta: number | null; wpRegime: 'reg' | 'ot'; xLegacy: number | null; yLegacy: number | null
+    /** the game's opening play as played, whatever ESPN numbered it: its wpDelta is measured from the pregame prior (isSettle) */
+    opening?: true
 }
 
 export interface NbaSide {
@@ -285,13 +287,13 @@ function playerRow(r: BasketballRow): NbaPlayerRow {
 }
 
 /** `wp` carries the win-probability columns: the same row for the processor, the `play_wp` row for the Data API. */
-function play(r: BasketballRow, wp: BasketballRow | undefined = r): NbaPlay {
+function play(r: BasketballRow, i: number, wp: BasketballRow | undefined = r): NbaPlay {
     return {
         id: String(r.id), n: num(r.game_play_number) ?? 0, period: num(r.period_number) ?? 0, clock: text(r.clock_display_value) ?? '',
         secondsRemaining: num(r.start_game_seconds_remaining), homeScore: num(r.home_score) ?? 0, awayScore: num(r.away_score) ?? 0, teamId: num(r.team_id),
         text: text(r.text) ?? '', typeText: text(r.type_text), scoringPlay: isTrue(r.scoring_play), scoreValue: num(r.score_value) ?? 0, shootingPlay: isTrue(r.shooting_play),
         athleteId: num(r.athlete_id_1), athleteId2: num(r.athlete_id_2), homeWinProb: num(wp?.home_win_prob), wpDelta: num(wp?.wp_delta), wpRegime: wp?.wp_regime === 'ot' ? 'ot' : 'reg',
-        xLegacy: num(wp?.x_legacy), yLegacy: num(wp?.y_legacy),
+        xLegacy: num(wp?.x_legacy), yLegacy: num(wp?.y_legacy), ...(i === 0 ? { opening: true as const } : {}),
     }
 }
 
@@ -341,7 +343,7 @@ export function fromProcessor(j: NbaProcessorPayload, league: BasketballLeague):
         status: { name: j.status.name, completed: j.status.completed, period: j.status.period, displayClock: j.status.display_clock, detail: j.status.detail },
         date: comp.date, venue: j.venue ?? null, periods: j.periods, season, regulation: reg.periods, periodKind: reg.kind,
         prior: { homeWinProb: j.prior.home_win_prob, source: priorSource(j.prior.source), homeTeamSpread: j.prior.home_team_spread, gameSpreadAvailable: j.prior.game_spread_available },
-        home: side('home'), away: side('away'), plays: j.plays.map((r) => play(r)), hasOvertime: j.periods > reg.periods,
+        home: side('home'), away: side('away'), plays: j.plays.map((r, i) => play(r, i)), hasOvertime: j.periods > reg.periods,
         ...(j.gameStory ? { story: j.gameStory } : {}),
         ...(j.excitement ? { excitement: { gei: num(j.excitement.gei), leadChanges: j.excitement.lead_changes, maxSwingPts: num(j.excitement.max_swing_pts), completed: j.excitement.completed === true } } : {}),
     })
@@ -359,11 +361,22 @@ function excitementRow(r: BasketballRow | undefined): NbaExcitement | null {
 /** Excitement the WP line and the share card draw a GEI from (NbaWinProbability, cardGei): taken to the result, with an index. */
 export const drawsGei = (ex: NbaExcitement | undefined): boolean => ex?.completed === true && ex.gei != null
 
+/**
+ * One game's plays in the order they were played: by `order_index` (sdv-py's repaired order, the one the pbp's scores fit) when
+ * every play has a distinct one, else by ESPN's `game_play_number`, as before. sdv-py `espn_order_repairs._sort_in_play_order`.
+ */
+export function inPlayOrder<T extends BasketballRow>(rows: readonly T[]): T[] {
+    const at = rows.map((r) => num(r.order_index))
+    const repaired = !at.includes(null) && new Set(at).size === rows.length
+    const key = repaired ? 'order_index' : 'game_play_number'
+    return [...rows].sort((a, b) => (num(a[key]) ?? 0) - (num(b[key]) ?? 0))
+}
+
 export function fromDataApi(rows: DataApiGameRows, league: BasketballLeague): NbaGame {
     const s = rows.schedule[0]
     const excitement = excitementRow(rows.game_excitement?.[0])
     const wpByN = new Map(rows.play_wp.map((w) => [num(w.game_play_number), w]))
-    const plays = [...rows.pbp].sort((a, b) => (num(a.game_play_number) ?? 0) - (num(b.game_play_number) ?? 0)).map((r) => play(r, wpByN.get(num(r.game_play_number))))
+    const plays = inPlayOrder(rows.pbp).map((r, i) => play(r, i, wpByN.get(num(r.game_play_number))))
     const reg = scheduleRegulation(s, league)
     const periods = Math.max(reg.periods, ...plays.map((p) => p.period))
     const wp0 = rows.play_wp[0]

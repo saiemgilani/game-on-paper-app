@@ -5,7 +5,7 @@ import type { NbaGame, NbaPlay, NbaPlayerRow } from '../../resources/nbaGame'
  * The first play's delta is measured from the pregame prior and a period-end or game-end row's delta is the terminal
  * settle, so none of them is a play that swung the game.
  */
-export const isSettle = (p: NbaPlay) => p.n === 1 || p.typeText === 'End Period' || p.typeText === 'End Game'
+export const isSettle = (p: NbaPlay) => p.opening === true || p.typeText === 'End Period' || p.typeText === 'End Game'
 
 /** Selection only; `isSettle` rows never count. */
 export function biggestPlays(plays: NbaPlay[], n = 10): NbaPlay[] {

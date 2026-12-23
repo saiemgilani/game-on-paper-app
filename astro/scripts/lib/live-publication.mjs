@@ -96,9 +96,9 @@ export function livePublication(root) {
     check();
     const sha = blob();
     const index = publishedIndex(sha);
-    return { build, index, completed, verify() {
+    return { build, index, attempt, completed, sha, verify() {
         check();
         const latest = latestDeployment();
-        if (sha !== blob() || build !== latest.build || attempt !== latest.attempt) throw new Error('Publication or deployment changed. Retry.');
+        if (sha !== blob() || build !== latest.build || attempt !== latest.attempt || completed !== latest.completed) throw new Error('Publication or deployment changed. Retry.');
     } };
 }

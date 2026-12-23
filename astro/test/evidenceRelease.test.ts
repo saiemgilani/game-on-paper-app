@@ -1,0 +1,65 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { expect, test } from 'vitest';
+import { releaseReview, saveReleaseReview } from '../scripts/lib/evidence-release.mjs';
+import { maxAge } from '../scripts/lib/evidence-health.mjs';
+import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
+import { flagGroups } from '../src/features/flags/registry';
+
+// Replay real grades against today's policies. The December 4 fixture predates
+// build tracking, so this only exercises proposals, never certification.
+const archive = new URL('./fixtures/flag-evidence/index-2026-12-04.json.gz', import.meta.url);
+const captured = JSON.parse(gunzipSync(readFileSync(archive)).toString());
+const measured = Date.parse(captured.generated_at);
+const live = {
+    completed: measured, index: { ...captured, lastFullProduction: { generated_at: captured.generated_at } },
+};
+const names = ['nba', 'bball-nba-cup', 'agent-demo', 'slate-sorts', 'gop-plus'];
+const registry = { FLAG_EVIDENCE, flagGroups, FLAGS: Object.fromEntries(names.map(name => [name, 'preview'])) };
+
+test('batch proposals keep owner decisions blank and hold even passing flags for preview dependencies and manual gates', () => {
+    const report = releaseReview(live, registry, measured, []);
+    expect(report.rounds.flat()).toHaveLength(names.length);
+    expect(report.totals).toEqual({ release: 0, retain: 4, retire: 1 });
+    expect(report.expiresAt).toBe(new Date(measured + maxAge).toISOString());
+    for (const row of report.rounds.flat()) expect(row).toMatchObject({ decision: null, reason: null });
+    expect(report.rounds[0]).toEqual(expect.arrayContaining([
+        expect.objectContaining({ flag: 'slate-sorts', recommendation: 'retain', gates: ['live-game-check'] }),
+        expect.objectContaining({ flag: 'agent-demo', recommendation: 'retire' }),
+        expect.objectContaining({ flag: 'nba', recommendation: 'retain', gates: ['design-owner-signoff'] }),
+        expect.objectContaining({ flag: 'gop-plus', recommendation: 'retain', reasons: expect.arrayContaining([expect.stringContaining('E2 (missing)')]) }),
+    ]));
+    expect(report.rounds[1][0]).toMatchObject({ flag: 'bball-nba-cup', recommendation: 'retain', reasons: expect.arrayContaining(['Enable first: nba']) });
+});
+
+test('missing or warning grades cannot use an aggregate pass to release a card', () => {
+    const card = captured.flags['slate-sorts'];
+    // Isolate the grade policy from this flag's separate live-game review.
+    const policy = {
+        ...registry, FLAGS: { 'slate-sorts': 'preview' },
+        FLAG_EVIDENCE: { 'slate-sorts': { ...FLAG_EVIDENCE['slate-sorts'], gates: [] } },
+    };
+    expect(releaseReview(live, policy, measured, []).totals.release).toBe(1);
+    for (const statuses of [undefined, { ...card.statuses, E3: 'warn' }]) {
+        const index = { ...live.index, flags: { 'slate-sorts': { ...card, statuses } } };
+        const report = releaseReview({ ...live, index }, policy, measured, []);
+        expect(report.rounds[0][0]).toMatchObject({ recommendation: 'retain', reasons: expect.arrayContaining([expect.stringContaining('E3')]) });
+    }
+});
+
+test.each([
+    ['absent', {}],
+    ['stale', live.index],
+] as const)('an uncertified index with %s cards produces only holds and no stale grades', (_label, index) => {
+    const review = releaseReview({ ...live, index }, registry, measured, ['awaiting full production evidence']);
+    expect(review).toMatchObject({ certified: false, expiresAt: null, totals: { release: 0, retire: 0, retain: names.length } });
+    for (const row of review.rounds.flat()) expect(row.measuredAt).toBeNull();
+});
+
+test('a changed publication or a measurement expiring during verification leaves no review file', () => {
+    const output = new URL('./fixtures/flag-evidence/not-published.json', import.meta.url);
+    const report = { ...releaseReview(live, registry, measured, []), expiresAt: new Date(0).toISOString() };
+    expect(() => saveReleaseReview(output, { verify() { throw new Error('Publication changed'); } }, report)).toThrow('Publication changed');
+    expect(() => saveReleaseReview(output, { verify() {} }, report)).toThrow('expired');
+    expect(existsSync(output)).toBe(false);
+});

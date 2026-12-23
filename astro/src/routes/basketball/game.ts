@@ -5,7 +5,7 @@ import { DateTime } from 'luxon';
 import { BASKETBALL } from '../../basketball/config';
 import { gameHref } from '../../nba/links';
 import { retrieveGameExcitement, retrieveNbaGameRows, retrieveNbaProcessedGame, retrieveNbaSchedule } from '../../resources/nbaGames';
-import { drawsGei, fromDataApi, fromProcessor, isTrue, requiredPeriods, scheduleRegulation, type DataApiGameRows, type NbaGame } from '../../resources/nbaGame';
+import { drawsGei, fromDataApi, fromProcessor, inPlayOrder, isTrue, requiredPeriods, scheduleRegulation, type DataApiGameRows, type NbaGame } from '../../resources/nbaGame';
 import { ESPN_INVALID_GAME_STATUS_NAMES, retrieveGamePageGuarded, type ESPNPlayByPlayResponse } from '../../resources/espn';
 import { ProcessorError, retrieveGameSources, type GameSources } from '../../resources/python';
 import { isLiveGame } from '../../resources/liveCopy';
@@ -156,7 +156,7 @@ export function sanityGate(rows: DataApiGameRows, league: BasketballLeague): str
     const s = rows.schedule[0];
     if (!s) return 'schedule: no row';
     const periods = requiredPeriods(s, scheduleRegulation(s, league).periods);
-    const last = [...rows.pbp].sort((a, b) => Number(a.game_play_number) - Number(b.game_play_number)).at(-1);
+    const last = inPlayOrder(rows.pbp).at(-1);
     if (!last) return 'pbp: no plays';
     const seen = new Set(rows.pbp.map((p) => Number(p.period_number)));
     for (let q = 1; q <= periods; q++) if (!seen.has(q)) return `pbp: no plays in period ${q}`;

@@ -578,6 +578,14 @@ Record panel on `/nfl/year/2025/team/6`, and the TeamCard's `7-9-1 (Div: 4-2)`).
   - `_api.json` is one object with a key per table (`schedule`, `pbp`, `team_box`, `player_box`, `play_wp`, `game_team_rates`, `game_player_rates`), read from a LOCAL sdv-db Data API over a local full-history warehouse loaded from the real `hoopR-nba-data` release parquet; `play_wp` and `game_*_rates` were built by the sdv-db `nba_game_pages` build (sdv-db PR #142, head 128093f) scoring with sdv-py PR #749. Its prior is the stored 6.0 line (`spread`, 0.6604). The schedule's `*_linescores` / `*_records` are Python-repr strings (single quotes, newline separators), not JSON.
   - Known, asserted differences: win probability differs across sources by design (different priors); `game_play_number` 440 and 441 carry 109-87 in the API (hoopR) and 108-87 in the processor (ESPN raw, sdv-py).
   - **To regenerate:** processor, run the Flask app in `python/` (`uv run --no-sync flask --app app run`) and `curl` the route with the base64 bearer token; API, repeat the seven reads against a Data API that has `play_wp` and `game_*_rates` built, `limit=5000`, `game_id=401766458` (`id=` for `schedule`).
+- `nba/game_401909281_api.json`: Orlando at Toronto, 2026-27, final 121-114, 486 plays, in the shape of `game_401766458_api.json` plus
+  `game_excitement`. A game ESPN numbered out of order: by `game_play_number` the running score steps back 13 times, by `order_index`
+  (sdv-py's repaired order, on `nba.pbp` since the December 2026 files) never.
+  - Built 2026-12-22 from the real public release files `nba_schedule_2027`, `play_by_play_2027`, `team_box_2027` and `player_box_2027`
+    (`sportsdataverse-data`), one game, only the columns `resources/nbaGames.ts` `SEL` selects. `play_wp`, `game_team_rates`,
+    `game_player_rates` and `game_excitement` are sdv-db's `nba_game_pages.score_season` over those rows, in the corrected order. No edits.
+  - **Used by:** `test/nba/game.test.ts`, `test/basketball/hubTonight.test.ts`.
+  - **To regenerate:** once the Data API serves `nba.pbp.order_index`, repeat the eight reads with the page's own `select`s.
 - `nba/game_excitement.json`: the production Data API's `{lg}.game_excitement` rows (sdv-db `nba_game_pages`, sdv-py
   `season_game_excitement`) for three finals, keyed `<league>/<game id>`: nba 401766458 (the game of `game_401766458_api.json`,
   which predates the read), nba 401909088 and mbb 401920536 (the `bball-gei` evidence routes; 0 lead changes). Captured
