@@ -53,6 +53,7 @@ const dataFrom = (lg: string) => async (_src: unknown, table: string, q: Record<
     if (table === 'game_lines') return LINES[lg].filter((r) => String(r.game_id) === q.game_id);
     if (table === 'player_box') return BOX[`${lg}:${q.game_date}`] ?? [];
     if (table === 'play_wp') return (WP[q.game_id] ?? []).map((home_win_prob, i) => ({ game_play_number: i + 1, home_win_prob }));
+    if (table === 'pbp') return []; // the capture holds play_wp alone: the sparkline keeps its order
     if (table === 'player_war') return WAR[`${lg}:${q.season}`] ?? [];
     if (table === 'schedule') return SCHED[`${lg}:${q.season}`] ?? [];
     if (table === 'season_standings') return SS.season_standings[`${lg}:${q.season}`] ?? [];
@@ -92,7 +93,7 @@ describe("flag off: BB-G48's hub, byte for byte, and no new read", () => {
             const html = await render(lg, { preview: true, flagOverrides: { 'bball-hub-dashboards': false } });
             // the snapshots were written by BB-G48's code (feat/basketball-hub-tonight at 7142124a, 'bball-hub-tonight' on), before this change
             await expect(normalize(html)).toMatchFileSnapshot(`./__hub_byte_identity__/tonight-${lg}.html`);
-            expect(new Set(rows.mock.calls.map((c) => c[1]))).toEqual(new Set(['game_lines', 'player_box', 'play_wp']));
+            expect(new Set(rows.mock.calls.map((c) => c[1]))).toEqual(new Set(['game_lines', 'player_box', 'play_wp', 'pbp']));
         });
     }
 });

@@ -11,6 +11,7 @@ import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/containe
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { sparkline, standouts } from '../../src/basketball/hub';
 import { MAX_LINE_READS } from '../../src/resources/gameLines';
+import { retrieveFinalsWp } from '../../src/resources/hubTonight';
 import type { BasketballLeague } from '../../src/utils/league';
 import { bballOnly } from '../helpers/flags';
 import { withoutRoot } from '../helpers/astroRoot';
@@ -41,6 +42,7 @@ const dataFrom = (lg: string) => async (_src: unknown, table: string, q: Record<
     if (table === 'game_lines') return LINES[lg].filter((r) => String(r.game_id) === q.game_id);
     if (table === 'player_box') return BOX[`${lg}:${q.game_date}`] ?? [];
     if (table === 'play_wp') return (WP[q.game_id] ?? []).map((home_win_prob, i) => ({ game_play_number: i + 1, home_win_prob }));
+    if (table === 'pbp') return []; // the capture holds play_wp alone: the sparkline keeps its order
     throw new Error(`unexpected read ${table}`);
 };
 const teams = vi.fn(async (..._args: unknown[]) => ({ unavailable: true }));
@@ -114,6 +116,28 @@ describe('standouts and sparkline', () => {
         expect(sparkline([0.5])).toBeNull();
         expect(sparkline([null, 0.5, Number.NaN])).toBeNull();
         expect(sparkline([0.5, 1])).toBe('0.0,12.0 100.0,0.0');
+    });
+});
+
+describe('retrieveFinalsWp reads a repaired game in the order it was played', () => {
+    // Orlando at Toronto, 2026-27: ESPN numbered 13 stretches of plays after ones they came before (fixtures/README.md)
+    const GAME = JSON.parse(fix('nba/game_401909281_api.json').toString()) as Record<string, any[]>;
+    const wpIn = (key: string) => {
+        const wp = new Map(GAME.play_wp.map((r) => [r.game_play_number, r.home_win_prob]));
+        return [...GAME.pbp].sort((a, b) => a[key] - b[key]).map((r) => wp.get(r.game_play_number));
+    };
+    const read = async (pbp: () => any[]) => {
+        rows.mockImplementation(async (_src: unknown, table: string) => (table === 'pbp' ? pbp() : GAME[table]));
+        return (await retrieveFinalsWp('nba', [{ id: '401909281', season: 2027 }])).get('401909281');
+    };
+    test('by the pbp order_index; ESPN numbering when the pbp read fails, is short, or has no whole corrected order', async () => {
+        expect(wpIn('order_index')).not.toEqual(wpIn('game_play_number'));
+        expect(await read(() => GAME.pbp)).toEqual(wpIn('order_index'));
+        expect(reads('pbp')).toEqual([{ season: '2027', game_id: '401909281', select: 'game_play_number,order_index', order: 'game_play_number', limit: '2000' }]);
+        const espn = wpIn('game_play_number');
+        expect(await read(() => { throw new Error('503'); })).toEqual(espn);
+        expect(await read(() => GAME.pbp.slice(1))).toEqual(espn);
+        expect(await read(() => GAME.pbp.map((r, i) => (i === 7 ? { ...r, order_index: null } : r)))).toEqual(espn);
     });
 });
 
