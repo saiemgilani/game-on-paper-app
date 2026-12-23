@@ -117,6 +117,11 @@ function entitlementGated(route) {
         // season's last postseason week, 17 + 4 before 2021 and 18 + 4 since); the season board stays free
         || ngsWeekBoard(path, q.get('week'))
         || /^(\/(nfl|nba|wnba|mbb|wbb))?\/search\/seasons$/.test(path) || /^(\/(nfl|nba|wnba|mbb|wbb))?\/all-time(\/|$)/.test(path)
+        // the leaders boards' all-time and program views and the coach boards' ?view=seasons (src/utils/plus.ts
+        // isAllTimeLeadersView); one season stays free
+        || (/^(\/nfl)?\/leaders\/(teams|special-teams)$/.test(path)
+            && (!/^20\d\d$/.test(q.get('season') ?? '') || (path.endsWith('/teams') && q.get('view') === 'programs')))
+        || (/^(\/nfl)?\/coaches\/[a-z-]+$/.test(path) && q.get('view') === 'seasons')
         // the game finder of every league (src/utils/plus.ts isGameFinderPage)
         || /^(\/(nfl|nba|wnba|mbb|wbb))?\/games\/find$/.test(path)
         // the season Usage boards from 2005, USAGE_FIRST_SEASON (src/utils/plus.ts isUsageBoardPage; test/flagEvidenceChecks.test.ts pins it)

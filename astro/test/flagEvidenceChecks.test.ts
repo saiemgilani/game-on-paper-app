@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS } from '../src/utils/plus';
+import { isPlusGatedPage, PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS } from '../src/utils/plus';
 import { USAGE_FIRST_SEASON } from '../src/utils/usageBoard';
 import {
     automatedState, beaconErrors, entitlementRedirect, expectedSeason, fallbackReason, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge,
@@ -233,6 +233,12 @@ describe('entitlementRedirect / missingRoots', () => {
         expect(entitlementRedirect('/year/2025/teams/offensive', '/preview/pricing')).toBe(false);
         // the season Usage boards (src/utils/plus.ts isUsageBoardPage), from USAGE_FIRST_SEASON (the mirror's literal is pinned
         // to the constant here); the other player boards stay free
+        // the leaders boards (ACC-2026-0450), held to the gate itself (src/utils/plus.ts isAllTimeLeadersView)
+        for (const lg of ['', '/nfl']) for (const v of ['/leaders/teams', '/leaders/teams?sort=success_off_rush', '/leaders/teams?view=programs&season=2025', '/leaders/teams?season=2025',
+            '/leaders/special-teams', '/leaders/special-teams?view=punting', '/leaders/special-teams?view=punting&season=2025', '/coaches/pace', '/coaches/pace?view=seasons', '/year/2025/coaches/splits']) {
+            const u = new URL(lg + v, 'https://x.y');
+            expect(entitlementRedirect(lg + v, '/preview/pricing'), lg + v).toBe(isPlusGatedPage(u.pathname, { preview: true }, u.searchParams));
+        }
         for (const r of ['/year/2025/players/usage', '/nfl/year/2025/players/usage/?sort=target_share', `/year/${USAGE_FIRST_SEASON}/players/usage`]) expect(entitlementRedirect(r, '/preview/pricing'), r).toBe(true);
         for (const r of [`/year/${USAGE_FIRST_SEASON - 1}/players/usage`, '/year/2025/players/rushing', '/nfl/year/2025/players/usages']) expect(entitlementRedirect(r, '/preview/pricing'), r).toBe(false);
         // a week's NFL Next Gen Stats board is a Plus page (src/utils/ngs.ts isNgsPlusView); the season board and an invalid week are free
