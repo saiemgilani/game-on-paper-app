@@ -41,7 +41,7 @@ export const football = {
         reads: ['cfb/team_summaries', 'nfl/team_summaries'], sources: ['Data API GraphQL teamSeasons (POST /v1/graphql)'],
         // Both queries have known matches. A form or an empty table alone cannot establish access.
         viewer: 'plus', selector: '#season-finder-table:has(tbody tr td)',
-        prs: [993], todo: 'the owner decides when it goes public',
+        prs: [993], gates: ['owner-decision'],
     },
     'game-story-partial': {
         leagues: ['cfb'], routes: ['/game/302450005', '/game/272580024', '/game/401628333'], requires: ['game-story'],

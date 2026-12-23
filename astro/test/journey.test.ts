@@ -15,7 +15,7 @@ import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
 import { verifyPreviewCookie } from '../src/utils/preview';
 import { shardPlan } from '../scripts/lib/evidence-shards.mjs';
 import { entitlementRedirect } from '../scripts/lib/flag-evidence-checks.mjs';
-import { gradeJourneyPage, JOURNEY_PAGES, journeyAlert, journeySignIn, keepCookies, mintPreviewCookie, plusViewerRoutes, sessionHolds, sessionPaths } from '../scripts/lib/journey.mjs';
+import { gradeJourneyPage, JOURNEY_PAGES, journeyAlert, journeySignIn, keepCookies, mintPreviewCookie, plusViewerRoutes, privateShotRoutes, sessionHolds, sessionPaths } from '../scripts/lib/journey.mjs';
 
 const KEY = 'k'.repeat(40);
 const EMAIL = 'journey@example.com';
@@ -161,13 +161,24 @@ describe('scripts/lib/journey.mjs', () => {
         expect(sessionHolds(null, builder, routes)).toBe(false);
     });
 
+    test('a shared guest route cannot publish a Plus screenshot under another fragment', () => {
+        const entries = {
+            guest: { routes: ['/shared?a=1#other', '/shared?a=2'] },
+            paid: { viewer: 'plus', routes: ['/shared?a=1#results'] },
+        };
+        expect(plusViewerRoutes(entries).size).toBe(0);
+        expect([...privateShotRoutes(entries)]).toEqual(['/shared?a=1']);
+    });
+
     test('team season evidence measures the Plus result and keeps the guest pricing redirects league-specific', () => {
         const finder = FLAG_EVIDENCE['team-season-finder'];
         const signedIn = plusViewerRoutes(FLAG_EVIDENCE);
+        const withheld = privateShotRoutes(FLAG_EVIDENCE);
         expect(finder.viewer).toBe('plus');
         expect(finder.selector).toBe('#season-finder-table:has(tbody tr td)');
         expect(finder.routes.map(route => route.split('?')[0])).toEqual(['/search/team-seasons', '/nfl/search/team-seasons']);
         for (const route of finder.routes) {
+            expect(withheld.has(route)).toBe(true);
             expect(shardPlan({ 'team-season-finder': finder }).flat()).not.toContain(route);
             const nfl = route.startsWith('/nfl/');
             expect(sessionHolds('plus', route, signedIn)).toBe(true);

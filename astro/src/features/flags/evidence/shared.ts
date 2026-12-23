@@ -33,6 +33,7 @@ export interface FlagEvidence {
      */
     requires?: string[];
     /**
+     * Both screenshot surfaces are withheld for these routes. Review their visuals privately.
      * 'plus': load `routes` signed in as the evidence job's test customer (scripts/lib/journey.mjs plusViewerRoutes),
      * for a Plus page at a public URL that has no teaser. Not for a board 'plus-teasers' teases, which is read as a guest.
      */
