@@ -2240,6 +2240,20 @@ written as the warehouse's true/false.
 `find_games` with each case's `query` (less `unit`, `limit` and `counts_limit`, passed as arguments), or capture
 `/v1/<league>/game_finder?<query>` from the live route (then the counts cover every season the warehouse holds).
 
+## `game-finder-college-coach.json.gz`
+The game finder's college coach reads (ACC-2026-0355), as `{<case>: {league, query, body}}` like the football file above. Each body is
+sdv-db's own `/v1/<league>/game_finder` answer (`python/src/sdv_db/api/game_finder_routes.py`) on 2026-12-23 over its warehouse
+fixtures (`tests/fixtures/game_finder`: real ESPN team boxes joined to `sportsdataverse/coaching-staffs-data`'s
+`team_game_head_coach`), the route's SQL on SQLite. Three searches: CFB 40-point coaches (`cfb_coach_pts40`, 2024 week 1 and the
+postseason), and 80-point coaches of two teams that changed coach in season, Ohio State's 2023-24 men (`mbb_coach_pts80`: Holtmann, then
+Diebler) and Utah's 2024-25 women (`wbb_coach_pts80`: Roberts, then Petersen). The one edit, as in the football file: SQLite answers
+`team_winner` as 1/0, and it is written as the warehouse's true/false (null stays null).
+
+**Used by:** `test/gameFinder.test.ts`.
+
+**To regenerate:** as the football file: call the route over that fixture with each case's `query` and write `team_winner` as a boolean, or capture
+`/v1/<league>/game_finder?<query>` from the live route once the college coach tables are loaded.
+
 ## `game-set-playoffs-wnba-2025.json.gz`
 BB-G14's Playoffs set: the playoff `team_game_possessions` rows (split `all`, `season_type` `playoffs`) of the 2025 WNBA team with
 the most playoff games (stats id 1611661319, 12 games) and its `team_season_rates` playoffs `all` row, the oracle. Both are
@@ -2313,6 +2327,19 @@ the Data API's `nfl.espn_pbp` table, its own (`pos_team_id=12`) and its opponent
 gzipped body of `/v1/nfl/espn_pbp?season=2025&<side>=12&pass_attempt=true&select=game_id,sack,completion,pass_direction,pass_depth,air_yards,EPA,EPA_success&limit=3000`
 (`PASS_PLAY_COLUMNS`), read 2026-12-12: 584 and 509 rows, `next` null, no sack among them. The offense charts 581 of
 584, the defense all 509. The test's expected numbers were computed from these files in Python. Nothing is edited.
+
+**Used by:** `test/nflTeamPanels.test.ts`, `test/nflTeamPanels.reads.test.ts`.
+
+## `pass-plays-nfl-2025-12-ids-{off,def}.json.gz`, `target-air-yards-nfl-2025-KC-{off,def}.json.gz`
+The NFL panel's aDOT ('nfl-target-depth', ACC-2026-0361), Kansas City 2025. Both are cut from the public release files the
+Data API's tables are loaded from, downloaded 2026-12-23, in the shape of its bodies (`count`, `next`, `data`):
+- `ids`: `play_by_play_2025.parquet` of `espn_nfl_pbp`, the same attempts as the pair above (`season_type` 2 or more;
+  584 and 509 rows, matched to it row for row on game, completion, depth, direction and EPA) with `PASS_PLAY_ID_COLUMNS`
+  (`id`, `nflverse_game_id`) after `PASS_PLAY_COLUMNS`.
+- `target-air-yards`: nflverse's own `play_by_play_2025.parquet` (what `nfl.pbp` loads), `pass_attempt` 1 with `posteam`
+  or `defteam` KC, `game_id,play_id,air_yards`: 634 and 545 rows, sacks included.
+
+The test's expected means were computed from the parquet files in Python (polars), apart from this code. Nothing is edited.
 
 **Used by:** `test/nflTeamPanels.test.ts`, `test/nflTeamPanels.reads.test.ts`.
 

@@ -18,7 +18,7 @@ import { rankTies, tiesOfRow, type RankTies } from '../utils/misc';
 import { teamSplitColumns } from '../utils/teamSplits';
 import { LEADER_HEADSHOT_FIRST_SEASON, leaderEspnIds, topByPlays } from '../utils/players';
 import type { LedgerRow } from '../utils/scheduleEffect';
-import { passDirectionFirstSeason, type PassPlay } from '../utils/passDirection';
+import { passDirectionFirstSeason, type TeamPassPlays } from '../utils/passDirection';
 import { breakdownsFirstSeason, type BreakdownRow } from '../utils/adjustedBreakdowns';
 import { specialTeamsFirstSeason, type SpecialTeamsRow } from '../utils/specialTeamsPhase';
 import type { RatingWeek } from '../utils/ratingTrajectory';
@@ -56,7 +56,7 @@ export interface SeasonTeamData {
     /** 'cfb-schedule-effect' / 'nfl-schedule-effect' only: the team-season's ledger rows; null with the flag off (no read) or when the read failed */
     ledger?: LedgerRow[] | null;
     /** 'team-pass-direction' (NFL: 'nfl-pass-direction') only: the team-season's pass attempts, its own and its opponents'; null with the flag off (no read) or when either read failed */
-    passPlays?: { off: PassPlay[], def: PassPlay[] } | null;
+    passPlays?: TeamPassPlays | null;
     /** 'cfb-adjusted-breakdowns' (NFL: 'nfl-team-breakdowns') only: the team-season's breakdowns row ([] when the season does not rate the team); null with the flag off (no read), before the league's first season or when the read failed */
     breakdowns?: BreakdownRow[] | null;
     /** 'cfb-special-teams-phase' (NFL: 'nfl-special-teams-phase') only: the team-season's special-teams row ([] when the season does not rate the team); null with the flag off (no read), before the league's first season or when the read failed */
@@ -137,7 +137,9 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     // the NFL's own flag ('nfl-pass-direction'), and its own first season: espn_pbp charts depth and direction from 2006
     const passDirectionOn = Number(year) >= passDirectionFirstSeason(league)
         && ((league === 'cfb' && isFeatureEnabled('team-pass-direction', Astro.locals)) || (league === 'nfl' && isFeatureEnabled('nfl-pass-direction', Astro.locals)));
-    const passPlaysRead = passDirectionOn ? retrieveTeamPassPlays(Number(year), id, league) : undefined;
+    // 'nfl-target-depth': every target's air yards on the NFL panel's plays, from a second read a side
+    const targetDepthOn = passDirectionOn && league === 'nfl' && isFeatureEnabled('nfl-target-depth', Astro.locals);
+    const passPlaysRead = passDirectionOn ? retrieveTeamPassPlays(Number(year), id, league, ...(targetDepthOn ? [true] : [])) : undefined;
     // the same for the breakdowns row; the college release starts in 2004, the NFL's in 1999: no read before it
     const breakdownsOn = Number(year) >= breakdownsFirstSeason(league)
         && ((league === 'cfb' && isFeatureEnabled('cfb-adjusted-breakdowns', Astro.locals)) || (league === 'nfl' && isFeatureEnabled('nfl-team-breakdowns', Astro.locals)));
@@ -200,8 +202,8 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
         dontCache();
     }
     const passPlays = passPlaysRead ? await passPlaysRead : null;
-    // a failed pass-play read drops the panel: keep that render out of the cache, as the ledger read does
-    if (passDirectionOn && passPlays == null) {
+    // a failed pass-play read drops the panel (a failed air-yards read its aDOT column): keep that render out of the cache, as the ledger read does
+    if (passDirectionOn && (passPlays == null || (targetDepthOn && !passPlays.targetAir))) {
         dontCache();
     }
     const seasonTendencies = await tendencies;

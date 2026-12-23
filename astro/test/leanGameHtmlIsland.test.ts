@@ -13,6 +13,9 @@ const box = (epa: number) => ({
 const props = { season: 2025, league: 'cfb', percentiles: [], teamIds: [1, 2], advBoxScoreSpans: { all: box(0.111) }, spanKeys: ['q1', 'h1', 'all'], spansUrl: '/game/1/spans.json' };
 const settle = async () => { for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0)); flushSync(); };
 
+/** the line that says a picked span did not load */
+const note = (target: HTMLElement) => target.querySelector('[role="status"][data-span-failed]')?.textContent ?? undefined;
+
 let app: any;
 afterEach(() => { if (app) unmount(app); app = null; document.body.innerHTML = ''; vi.unstubAllGlobals(); });
 
@@ -48,13 +51,28 @@ test('a failed load leaves the Game box shown and the select on Game, and the ne
     vi.stubGlobal('fetch', fetchMock);
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { target, select, choose } = render();
+    expect(note(target)).toBeUndefined();
     await choose('q1');
     expect(select.value).toBe('all');
     expect(target.textContent).toContain('0.11');
+    expect(note(target)).toContain("1st quarter team stats didn't load");
     fetchMock.mockImplementation(async () => new Response(JSON.stringify({ q1: box(0.777), h1: box(0.555) }), { status: 200 }));
     await choose('q1');
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(target.textContent).toContain('0.78');
+    expect(note(target)).toBeUndefined();
+});
+
+test('a load that fails after going back to Game says nothing', async () => {
+    let land!: (r: Response) => void;
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((r) => { land = r; })));
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { target, choose } = render();
+    await choose('q1');
+    await choose('all');
+    land(new Response('no', { status: 503 }));
+    await settle();
+    expect(note(target)).toBeUndefined();
 });
 
 test('without spansUrl every span is already there and nothing is fetched', async () => {
@@ -211,6 +229,8 @@ describe('the phone bar (phoneTabs)', () => {
         expect((window as any).gopSpan).toBe('all');
         expect(shownWindow()).toEqual(['all']);
         expect(target.textContent).toContain('0.11');
+        // the bar's own trip back to Game does not clear the line
+        expect(note(target)).toContain("1st quarter team stats didn't load");
         // the endpoint is back: the same bar pick loads and everything follows it
         fetchMock.mockImplementation(async () => new Response(JSON.stringify({ q1: box(0.777), h1: box(0.555) }), { status: 200 }));
         s.value = 'q1';
@@ -220,5 +240,6 @@ describe('the phone bar (phoneTabs)', () => {
         expect(s.value).toBe('q1');
         expect(shownWindow()).toEqual(['q1']);
         expect(target.textContent).toContain('0.78');
+        expect(note(target)).toBeUndefined();
     });
 });

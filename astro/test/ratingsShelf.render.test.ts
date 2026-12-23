@@ -103,7 +103,7 @@ describe('the Ratings panel on the season team page', () => {
     // a public viewer (every preview flag off) and a preview viewer with only this flag off
     const offCases: [string, object][] = [
         ['cfb-public', { flagOverrides: FOOTBALL_DEC22_OFF }],
-        ['cfb-preview-flag-off', { preview: true, flagOverrides: { 'cfb-ratings-shelf': false, 'print-export': false, 'champions': false, 'league-multiples': false } }],
+        ['cfb-preview-flag-off', { preview: true, flagOverrides: { 'cfb-ratings-shelf': false, 'print-export': false, 'champions': false, 'season-finder-v2': false, 'team-season-finder': false, 'league-multiples': false } }],
     ];
     for (const [name, locals] of offCases) {
         test(`flag off: byte for byte main's (${name})`, async () => {

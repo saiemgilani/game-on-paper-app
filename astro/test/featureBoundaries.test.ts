@@ -7,6 +7,7 @@ import { snapshotTTL } from '../src/features/playoffPicture/snapshotTTL';
 // The cache key builder and non-page consumers load these modules too.
 test.each([
     ['gameFinder/filters.ts', ['../../utils/league']],
+    ['seasonFinder/filters.ts', ['../../utils/conferenceLadder', '../../utils/conferenceFilter', '../../utils/statSearch']],
     ['playoffPicture/basketball/standings.ts', ['./types']],
     ['playoffPicture/nfl/standings.ts', ['./types']],
     ['playoffPicture/basketball/types.ts', []],

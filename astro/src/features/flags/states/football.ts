@@ -41,13 +41,14 @@ export const football = {
     // score line ("15/17, 212 yds, 1 TD, 0 INT; 10 car, 74 yds, 2 TD"), from the ESPN box the page already loads
     // (advBoxScore.espn_players; utils/gameStory storyBoxLines). No line for a player ESPN's box does not list or on a
     // partial play-by-play, and none on basketball. Inside 'game-story'. Off: the name and EPA alone, as before.
-    'game-story-box-line': 'preview',
+    // 'on' (owner 2026-12-23).
+    'game-story-box-line': 'on',
     // BB-G57, every league (ACC-2026-0355, owner 2026-12-07): /games/find (college football), /nfl/games/find and
     // /<nba|wnba|mbb|wbb>/games/find?unit=&pts=&...&from=&to=&type=&ha=&res=, the game finder: every player, team or head
     // coach's game with at least the given stats over a season range, home / away, result and season type, the "how many N+
     // games" table and the game rows linking to their game pages, all from one read of sdv-db's /v1/<league>/game_finder
-    // (BB-D41; football and the coach unit sdv-db #372: the totals and counts are the route's). Coaches for the NBA, WNBA
-    // and NFL, the leagues with a head coach of record per game. While 'gop-plus' is on it is a Plus page (utils/plus.ts
+    // (BB-D41; football and the coach unit sdv-db #372: the totals and counts are the route's). Coaches for every league
+    // (college from coaching-staffs-data's head coach per game: football 2004, men's 2010, women's 2011). While 'gop-plus' is on it is a Plus page (utils/plus.ts
     // isGameFinderPage), like the Plus team boards: a viewer without Plus gets the Plus card. Off: the route is the site's
     // 404. Replaces 'bball-game-finder' (#507); #596's flip of that flag is dropped on its rebase. Promoting this one is the
     // owner's call.
@@ -241,6 +242,10 @@ export const football = {
     // under 16 air yards). Off: no read, and the page is today's. On (owner 2026-12-22, with Akshay's agreement): free, like
     // its college twin 'team-pass-direction'.
     'nfl-pass-direction': 'on',
+    // ACC-2026-0361: average depth of target (aDOT) in the NFL team-season page's Passing Direction panel, the column its
+    // college twin has. ESPN's NFL plays carry air yards on completions only, so each target's air yards come from
+    // nflverse's play-by-play (nfl/pbp), matched to the same plays (2006 on). Off: no nfl/pbp read, and the page is today's.
+    'nfl-target-depth': 'preview',
     // ACC-2026-0362: the NFL team-season page's Team Breakdowns table: EPA/play and success rate by play type, down and
     // half for offense and defense, each with its league rank. The college Adjusted Breakdowns table on nfl-data's
     // nfl_adjusted_breakdowns (nfl/adjusted_breakdowns, regular season, 1999 on): 17 values shrunk toward the league
@@ -489,6 +494,16 @@ export const football = {
     // threshold from sdv-db's player_seasons_wide. Gated in middleware (utils/statSearch.ts isStatSearchPath);
     // the header's Tools entry reads the same flag. Not in the sitemap.
     'stat-search': 'on',
+    // Season Finder (ACC-2026-0373): a new page for football's /search/seasons and the /nfl twin that finds every player season
+    // matching up to six stats, each at least or at most a value, by season range, team, conference and position, sorted by any
+    // stat, with a CSV download for subscribers. A Plus page while 'gop-plus' is on, as Season Search is. Off: Season Search at
+    // the same address. Rows from sdv-db's GraphQL API (features/seasonFinder/data.ts); 'stat-search' still gates the path.
+    'season-finder-v2': 'preview',
+    // Team Season Finder (ACC-2026-0373): /search/team-seasons and the /nfl twin find every college or NFL team season matching
+    // up to six efficiency stats, each at least or at most a value, by season range, team and conference, sorted by any stat,
+    // with a CSV download for subscribers. A Plus page while 'gop-plus' is on (utils/plus.ts isTeamSeasonFinderPage). Off: the
+    // route is the site's 404 and the Tools menu leaves it out.
+    'team-season-finder': 'preview',
     // IF-6: on a final game, GameHeader shows "First <W>-<L> final (<span>)" when no earlier
     // completed game in the Data API schedule table ended with that score (CFB: FBS vs FBS
     // since 2001; NFL: since 1999). utils/finalScore.ts. Off: no read, the header is unchanged.
@@ -689,14 +704,17 @@ export const football = {
     // admin's ?source= render keeps every span inline. Off: the island's props are byte-for-byte today's and spans.json is 404.
     // spans.json is bound to the spans the page read (generation, source, digest; 409 otherwise) and cached as the page is. Demoting this
     // needs purge-game-cache with tags=game-completed once the deploy is out (CLAUDE.md, Feature flags).
-    'lean-game-html': 'preview',
-    // Phone LCP step 3 (ClaudeCowork specs/2026-12-05-gop-render-blocking-css-design.md): on a football game that is not live, the Win
+    // Public since 2026-12-23 (ACC-2026-0243, both owners agreed): with 'static-wp-line' below, phone LCP on six finals went from about
+    // 3.9 to 2.6 s (Lighthouse, median of 5, ClaudeCowork notes/2026-12-11-gop-phone-lcp-remeasure.md).
+    'lean-game-html': 'on',
+    // Phone LCP step 3 (ClaudeCowork specs/2026-12-05-gop-render-blocking-css-design.md): on a football game that has plays and is not live, the Win
     // Probability heading, the no-odds note and the GEI / odds / Download Chart line render with the page
     // (components/game/WinProbabilityHead.astro) instead of inside the client:only chart, so that line, the phone LCP
     // element, paints with the page instead of after the chart's script. The chart gets staticHead and leaves them
     // out. Same markup and colours as the chart's (utils/geiRamp.ts is shared). A live game or a game with no plays
     // is unchanged. Off: the page and the chart's props are byte-for-byte today's.
-    'static-wp-line': 'preview',
+    // Public since 2026-12-23 (ACC-2026-0243). Demoting it reaches cached finals only through the same purge as 'lean-game-html'.
+    'static-wp-line': 'on',
     // G25 (ACC-2026-0188): the deserved-wins board offers Wins and Deserved Wins as sorts. The producer ranks neither
     // (SDV_TEAM_UNRANKED_COLUMNS), so the page ranks them itself (SDV_TEAM_SITE_RANKED_COLUMNS, routes/leaderboards.ts
     // siteRankedColumns, components/leaderboards/TeamLeaderboardTable.astro): the same teams as the default sort, ties

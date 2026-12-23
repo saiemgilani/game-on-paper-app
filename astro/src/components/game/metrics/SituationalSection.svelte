@@ -48,9 +48,13 @@ let wanted = "all";
 // the span being loaded: the tables dim and say they are busy until it lands, so a span's label never sits over the
 // full game's numbers unmarked
 let pending: string | null = $state(null);
+// the span that last failed to load, for the line that says so. Going back to "all" keeps it: a failed phone pick does
+// that itself (the effect below)
+let failed: string | null = $state(null);
 /** Show `span`, loading it first if this page left it out. False when it could not be shown. */
 async function pick(span: string): Promise<boolean> {
     wanted = span;
+    if (span !== "all") failed = null;
     if (span !== "all" && !spans[span]) {
         if (!spansUrl || !availableSpans.some((s) => s!.key === span)) { pending = null; return false; }
         pending = span;
@@ -58,6 +62,7 @@ async function pick(span: string): Promise<boolean> {
             await loadSpans();
         } catch (e) {
             console.warn(e);
+            if (wanted === span) failed = span;
             return false;
         } finally {
             if (pending === span) pending = null;
@@ -143,6 +148,7 @@ $effect(() => {
     <p class="text-muted text-small official-box-note">Box Score: full game only (ESPN's box has no quarter, half or non-garbage split).</p>
     {/if}
 {/snippet}
+{#if failed}<p class="text-muted text-small" role="status" data-span-failed>{availableSpans.find((s) => s!.key === failed)?.label} team stats didn't load, so these are the full game's. Pick it again, or reload the page.</p>{/if}
 <div class="row" aria-busy={pending ? 'true' : undefined} style:opacity={pending ? '0.5' : undefined}>
     <div class="col-md-4 ms-sm-auto col-lg-4">
         <!-- a phone stacks the columns, so the familiar Box Score leads there (#540 review); from md up it heads column 2 -->

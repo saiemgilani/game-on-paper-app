@@ -3,7 +3,7 @@ import { readCapped } from '../../utils/feedback';
 
 export const prerender = false;
 
-// Browsers POST a violation of the Report-Only policy (utils/securityHeaders.ts, `report-uri`) here. One line per
+// Browsers POST a violation of the policy, enforced or Report-Only (utils/securityHeaders.ts, `report-uri`) here. One line per
 // report goes to the Workers logs (observability is on in wrangler.jsonc), where the enforcing decision reads them.
 // Nothing is stored, and the middleware writes no request_log row for it.
 // The logs are UNTRUSTED: anyone can post a report naming any origin. The enforcing PR checks every origin a report
@@ -11,7 +11,8 @@ export const prerender = false;
 const MAX_BODY = 8 * 1024;
 const FIELDS = ['effective-directive', 'violated-directive', 'blocked-uri', 'source-file', 'line-number', 'disposition'];
 // browser extensions inject their own scripts on any page: their reports say nothing about the site
-const EXTENSION = /^(chrome|moz|safari-web|ms-browser)-extension:/;
+// (some browsers name the scheme alone, without its colon)
+const EXTENSION = /^(chrome|moz|safari|safari-web|ms-browser)-extension(:|$)/;
 
 // Per-isolate bucket, as api/client-log.ts keeps: 30 reports a minute per IP. Imperfect on Workers (memory is
 // per isolate), enough to keep one client from flooding the log.

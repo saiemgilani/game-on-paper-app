@@ -24,9 +24,23 @@ export const football = {
     'game-finder': {
         leagues: ['cfb', 'nfl', ...BB], routes: ['/games/find', '/nfl/games/find', '/nba/games/find', '/mbb/games/find'],
         reads: [...(['cfb', 'nfl'] as const).map((l) => `${LEAGUES[l].sdvSchema}/game_finder`), ...games(['game_finder'])].map((r) => `${r}?${FINDER_PROBE}`),
-        prs: [507, 746], evidence: [746],
+        prs: [507, 746, 994], evidence: [746],
     },
 
+    // both are Plus pages while 'gop-plus' is on (see 'game-finder' above). The rows come through POST /v1/graphql, which the job
+    // cannot grade; the tables behind it can be
+    'season-finder-v2': {
+        leagues: ['cfb', 'nfl'], requires: ['stat-search'],
+        routes: ['/search/seasons?stat1=pass_yards&val1=4000&stat2=pass_int&op2=max&val2=8', '/nfl/search/seasons?stat1=rec_yards&val1=1000&pos=TE'],
+        reads: ['cfb/player_seasons_wide', 'nfl/player_seasons_wide'], sources: ['Data API GraphQL playerSeasons (POST /v1/graphql)'],
+        prs: [993], todo: 'the owner decides when it replaces Season Search',
+    },
+    'team-season-finder': {
+        leagues: ['cfb', 'nfl'],
+        routes: ['/search/team-seasons?stat1=off_epa_play&val1=0.15&stat2=def_epa_play&op2=max&val2=0', '/nfl/search/team-seasons?stat1=off_success&val1=48'],
+        reads: ['cfb/team_summaries', 'nfl/team_summaries'], sources: ['Data API GraphQL teamSeasons (POST /v1/graphql)'],
+        prs: [993], todo: 'the owner decides when it goes public',
+    },
     'game-story-partial': {
         leagues: ['cfb'], routes: ['/game/302450005', '/game/272580024', '/game/401628333'], requires: ['game-story'],
         reads: ['cfb/game_story_summary'],
@@ -35,13 +49,6 @@ export const football = {
         sources: ['sdv-db cfb.game_story_summary.pbp_partial (else the football fallback in utils/gameStory storyView)'],
         selector: '[data-story-partial]', prs: [858],
         todo: 'no partial story is in sdv-db until the CFB game-story rebuild of 2007-13 and 2024 (42 games), which rides the CFB reprocess; then re-capture the Data API snapshot so pbp_partial is served',
-    },
-    // two parts, one part and the longest line on record (71 characters)
-    'game-story-box-line': {
-        leagues: ['cfb', 'nfl'], routes: ['/game/401767514', '/nfl/game/401772933', '/game/400547798'], requires: ['game-story'],
-        reads: [], sources: ["the game page's own payload (advBoxScore.espn_players), for the top performers 'game-story' already reads"],
-        gates: ['owner-decision'], prs: [985],
-        todo: 'after promotion deploys, run purge-game-cache with tags=game-completed: a cached final keeps the panel it was rendered with',
     },
     // ACC-2026-0367: the NFL game page's props panel, Pro's like the basketball market panels above (features.ts NFL_PRO_FLAGS)
     'nfl-props': {
@@ -132,6 +139,12 @@ export const football = {
         leagues: ['nfl'], routes: ['/nfl/year/2025/teams/drive-efficiency', '/nfl/year/2015/teams/drive-efficiency'], reads: ['nfl/team_summaries', 'nfl/team_tendencies'],
         gates: ['owner-decision'], prs: [759],
         todo: "a Plus board without the opponent-adjusted drive rating until an NFL producer publishes fei_*; while 'gop-plus' is in preview the live check needs a Plus session",
+    },
+    'nfl-target-depth': {
+        leagues: ['nfl'], routes: ['/nfl/year/2025/team/12', '/nfl/year/2026/team/26', '/nfl/year/2006/team/12'], reads: ['nfl/pbp?season={season}', 'nfl/espn_pbp?season={season}'],
+        gates: ['owner-decision'], prs: [988],
+        selector: '[data-flag="nfl-target-depth"]',
+        todo: 'Check the aDOT column on the live page for a finished season and for 2026 after a game day, when nflverse can be behind ESPN.',
     },
     'nfl-team-breakdowns': {
         leagues: ['nfl'], routes: ['/nfl/year/2025/team/12', '/nfl/year/2026/team/26', '/nfl/year/1999/team/12'], reads: ['nfl/adjusted_breakdowns'],
@@ -231,26 +244,6 @@ export const football = {
         gates: ['alternate-adapter-check'], prs: [312],
         todo: 'admin-only control: a preview viewer sees nothing, so the live check has no root to find',
     },
-    'lean-game-html': {
-        leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [],
-        sources: ["the game page's own processor read (the settled-final copy), again from /game/<id>/spans.json"],
-        // the Team Stats island whose props name spans.json
-        selector: 'astro-island[props*="spansUrl"]', prs: [687],
-        // the three promotion todos, closed in #787 (test/leanGameHtml.test.ts):
-        // (1) bound to its render: spansUrl carries the page's CACHE_GENERATION, source and a digest of the spans it left
-        //     out (routes/gameSpans.ts spansBinding); another generation, another pin, an older generation's fallback copy
-        //     or a body with another digest (a copy rewritten in place) is a 409, never stored
-        // (2) Worker CPU: a 200 is cached as the page is (a year for a final, tags game-completed and html), so a game's
-        //     spans.json reaches the Worker once per colo and binding, not on every pick. Local workerd (astro preview, 10
-        //     loads each of 3 finals, 235-254 KB): a miss is a 141-207 ms median wall before, 124-162 ms after, and the
-        //     200 now carries Cloudflare-CDN-Cache-Control max-age=31449600 and Cache-Tag game-completed,html. Miniflare
-        //     has no Workers Caching, so a hit is not measurable locally; production cpuTimeMs needs /preview traffic,
-        //     which it has not had
-        // (3) demoting the flag, or removing the route: purge-game-cache with tags=game-completed once the deploy is out
-        //     (CLAUDE.md, Feature flags; features.ts says so beside the flag). purge-game's ids and a source pin change
-        //     clear each game's spans.json with its page
-        evidence: [787],
-    },
     'deserved-wins-sort': {
         leagues: ['cfb'], routes: ['/year/2025/teams/deserved-wins?sort=deserved_wins', '/year/2025/teams/deserved-wins?sort=paper_index_wins'],
         reads: [], sources: ["the board's own cfb/team_summaries rows (no new read)"],
@@ -271,11 +264,6 @@ export const football = {
         leagues: ['cfb', 'nfl'], routes: ['/game/401869546', '/nfl/game/401873108'], reads: [],
         sources: ["the game page's own payload (the plays' Fourth Down Bot cards)"],
         prs: [GOP_INBOX_PR],
-    },
-    'static-wp-line': {
-        leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [],
-        sources: ["the game page's own payload (GEI, odds, the WP plays) and the season's GEI ladder it already reads"],
-        prs: [688],
     },
     'cfb-ratings-shelf': {
         // the TeamCard's own team_summaries row: the flag adds no read

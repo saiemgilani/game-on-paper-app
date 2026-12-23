@@ -7,6 +7,8 @@
 //   /plus/export/<league>/<id>/box.csv    its advanced box score, one stat per row
 //   /plus/api/teams                       GET / PUT the saved teams ("My teams" on the scoreboard)
 //   /plus/fourth-downs                    the searchable fourth-down decision history (CFB; the NFL with 'nfl-fourth-down')
+//   /plus/export/<league>/*-seasons.csv   a season finder's rows: player-seasons.csv, team-seasons.csv (features/seasonFinder/csv.ts)
+//   /search/team-seasons, /nfl twin       the Team Season Finder ('team-season-finder'; a public path Plus gates)
 //   /games/find, /<league>/games/find     the game finder, every league ('game-finder'; a public path Plus gates)
 
 import { BASKETBALL_LEAGUES, LEAGUES, leaguePath, type League } from './league';
@@ -224,9 +226,15 @@ function isGameFinderPage(path: string, enabled: (flag: string) => boolean): boo
     return !!m && (!m[1] || enabled(m[1])) && enabled('game-finder');
 }
 
+/** The Team Season Finder (/search/team-seasons and the /nfl twin), with 'team-season-finder' on and, for the twin, 'nfl'. */
+function isTeamSeasonFinderPage(path: string, enabled: (flag: string) => boolean): boolean {
+    const m = /^(?:\/(nfl))?\/search\/team-seasons\/?$/.exec(path);
+    return !!m && (!m[1] || enabled(m[1])) && enabled('team-season-finder');
+}
+
 /**
  * The public pages a Plus entitlement opens once 'gop-plus' is on: five college and five NFL team boards, the game finder of
- * every league (isGameFinderPage), the stat search (football's and basketball's), the all-time boards (football's and
+ * every league (isGameFinderPage), the Team Season Finder (isTeamSeasonFinderPage), the stat search (football's and basketball's), the all-time boards (football's and
  * basketball's), the Usage boards (isUsageBoardPage), the Form page (isFormPlusPage), a chart builder URL plotting a Plus stat or players
  * (isPlusBuilderChart), a week's NFL Next Gen Stats board (utils/ngs.ts isNgsPlusView; the season board stays free), the
  * rankings views (isPlusRankingsView; the poll table stays free), the all-time leaders views (isAllTimeLeadersView), and the basketball depth pages (isBasketballPlusPage).
@@ -244,7 +252,7 @@ export function isPlusGatedPage(path: string, locals?: { preview?: boolean; flag
     if (allTimeLeague) return on(allTimeLeague) && on(BBALL_ALL_TIME_FLAG);
     return (isStatSearchPath(path) && on('stat-search')) || (bballSeasonSearchLeague(path) !== null && on(BBALL_SEASON_SEARCH_FLAG))
         || (isAllTimePath(path) && on('all-time-leaderboards')) || isUsageBoardPage(path, on) || isFormPlusPage(path, on)
-        || isPlusBuilderChart(path, query, on) || isNgsPlusView(path, query, on) || isGameFinderPage(path, on)
+        || isPlusBuilderChart(path, query, on) || isNgsPlusView(path, query, on) || isGameFinderPage(path, on) || isTeamSeasonFinderPage(path, on)
         || isPlusRankingsView(path, query, on) || isAllTimeLeadersView(path, query, on)
         || (isPlusLaunched(locals) && isBasketballPlusPage(path, query, (flag) => isFlagLive(flag, locals)));
 }
@@ -322,7 +330,8 @@ export function plusGatedPageNames(enabled: (flag: string) => boolean): string[]
         ...(bballLive.length ? [`basketball ${listPhrase(bballLive)}`] : []),
         // every league's: college football has no site flag, so the finder's own flag is enough to name it
         ...(enabled('game-finder') ? ['the game finder'] : []),
-        ...(enabled('stat-search') ? ['Season Search'] : []),
+        ...(enabled('stat-search') ? [enabled('season-finder-v2') ? 'the Season Finder' : 'Season Search'] : []),
+        ...(enabled('team-season-finder') ? ['the Team Season Finder'] : []),
         ...(enabled('all-time-leaderboards') ? ['the all-time player boards'] : []),
         ...(enabled('team-leaders') ? ['the all-time team and program boards'] : []),
         ...(enabled('special-teams-leaders') ? ['the all-time special teams boards'] : []),

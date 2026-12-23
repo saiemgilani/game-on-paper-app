@@ -214,7 +214,7 @@ const storyShown = storyOn ? (storyView(apiStory, true, storyHeader) ?? storyVie
 // note) shows only in preview; elsewhere such a game keeps no panel, as before sportsdataverse-py told it
 const storyPanel = visibleStory(storyShown, isFeatureEnabled('game-story-partial', Astro.locals));
 const storyAbbr = storyPanel ? { [String(homeTeam.id)]: cleanAbbreviation(homeTeam), [String(awayTeam.id)]: cleanAbbreviation(awayTeam) } : {};
-// 'game-story-box-line' (preview, ACC-2026-0304): each top performer's line from the ESPN box this payload already carries
+// 'game-story-box-line' (ACC-2026-0304): each top performer's line from the ESPN box this payload already carries
 const storyLines = storyPanel && isFeatureEnabled('game-story-box-line', Astro.locals) ? storyBoxLines(storyPanel, game.advBoxScore?.espn_players) : undefined;
 // 'nfl-props' (ACC-2026-0367, a Pro panel: features.ts NFL_PRO_FLAGS): each player's closing prop line from sdv-db's
 // nfl.player_props beside this page's box score count. Any failed read (until the table is loaded the read is a 404)
@@ -237,7 +237,7 @@ const phoneLayout = isFeatureEnabled('game-phone-layout', Astro.locals);
 // the bar's options are the Team Stats select's (SituationalSection.svelte): the payload's key order, known spans only
 const phoneSpans = phoneLayout ? Object.keys(game.advBoxScoreSpans ?? {}).map(parseSpan).filter((s) => !!s).map((s) => ({ key: s!.key, label: s!.label })) : [];
 const phoneProps = phoneLayout ? { phoneTabs: true } : {};
-// 'lean-game-html' (preview): on a settled final, the Team Stats island's props carry the Game box, the span keys and
+// 'lean-game-html': on a settled final, the Team Stats island's props carry the Game box, the span keys and
 // the ranked percentile columns only; the other spans load from spans.json when picked (utils/leanGameHtml.ts). Not on a
 // live game (its spans change every play) or an admin's ?source= render (spans.json reads the game's pinned source, or
 // the default, never a ?source= choice). Off, the island's props are byte-for-byte today's. Only an admin's ?source=
@@ -355,7 +355,7 @@ const wpLine = [
 ].filter(Boolean).join(' | ');
 const wpNoSpreadNote = wpPlays.length > 0 && !wpPlays[wpPlays.length - 1].gameSpreadAvailable;
 const wpPercentiles = percentiles.map(({ GEI }) => ({ GEI }));
-// 'static-wp-line' (preview): a game's (not live) Win Probability heading and GEI / odds / Download line render with the
+// 'static-wp-line': a game's (not live) Win Probability heading and GEI / odds / Download line render with the
 // page (WinProbabilityHead.astro), so the phone LCP text paints before the chart's script runs; the chart gets
 // staticHead and leaves them out. Not a live game (the chart updates its Current readout) or a game without plays.
 const staticWpHead = isFeatureEnabled('static-wp-line', Astro.locals) && !wpLive && wpPlays.length > 0;

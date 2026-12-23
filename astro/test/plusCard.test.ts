@@ -45,7 +45,10 @@ const SURFACES: { what: string; base?: string[]; plus: (off: readonly string[]) 
     { what: 'season turnover rows, NFL', plus: (off) => turnoverLuckGated('nfl', 2025, { flagOverrides: flagsBut(off) }), off: ['nfl-turnover-luck'], words: /turnover luck, which leave the free (college and )?NFL team pages/ },
     { what: 'NGS weekly boards', plus: page('/nfl/year/2025/ngs/passing?week=1'), off: ['nfl-ngs'], words: /weekly NFL Next Gen Stats/ },
     { what: 'game finder', plus: page('/games/find', '/nfl/games/find', '/nba/games/find', '/wbb/games/find'), off: ['game-finder'], words: /^the game finder$/ },
-    { what: 'Season Search', plus: page('/search/seasons'), off: ['stat-search'], words: /^Season Search$/ },
+    // one page under one of two names: 'season-finder-v2' makes Season Search the Season Finder
+    { what: 'Season Search', base: ['season-finder-v2'], plus: page('/search/seasons'), off: ['stat-search'], words: /^Season Search$/ },
+    { what: 'Season Finder', plus: page('/search/seasons', '/nfl/search/seasons'), off: ['stat-search'], words: /^the Season Finder$/ },
+    { what: 'Team Season Finder', plus: page('/search/team-seasons', '/nfl/search/team-seasons'), off: ['team-season-finder'], words: /^the Team Season Finder$/ },
     { what: 'all-time boards', plus: page('/all-time/players/passing'), off: ['all-time-leaderboards'], words: /all-time player boards/ },
     // the leaders boards' all-time views (ACC-2026-0450); one season is free
     { what: 'all-time team boards', plus: page('/leaders/teams', '/nfl/leaders/teams?view=programs'), off: ['team-leaders'], words: /^the all-time team and program boards$/ },
