@@ -6,6 +6,7 @@ import { isFeatureEnabled, isFeaturePublic, isFlagLive } from "../utils/features
 import { basketball, BASKETBALL_NAV, navMenu } from "../basketball/config";
 import { carryAdminParams } from "../utils/adminView";
 import { isCupWindow } from "../utils/nbaCup";
+import { championsLabel } from "../utils/champions";
 import SiteSearch from "./search/SiteSearch.svelte";
 import { glossaryNavHref } from "../utils/glossaryNav";
 import { sitePagePath } from "../utils/sitePages";
@@ -141,7 +142,7 @@ const bball = football ? null : (() => {
                         {isFeaturePublic("champions", Astro.locals) && (
                             <Fragment>
                                 <h6 class="dropdown-header">History</h6>
-                                <li><a class="dropdown-item" href={carryAdminParams(lp("/history/champions"), Astro.url.search)} id="nav-champions">Champions</a></li>
+                                <li><a class="dropdown-item" href={carryAdminParams(lp("/history/champions"), Astro.url.search)} id="nav-champions">{championsLabel(league)}</a></li>
                                 <h6 class="dropdown-header">Seasons</h6>
                             </Fragment>
                         )}

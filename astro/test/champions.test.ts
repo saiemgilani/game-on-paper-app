@@ -279,6 +279,8 @@ describe('the template', () => {
         const html = await page('cfb', '/history/champions');
         expect(html).toContain('data-flag="champions"');
         expect(html).toContain('<h1 class="fs-3 m-0">College Football Champions</h1>');
+        expect(html).toMatch(/aria-current="page"[^>]*>\s*Champions\s*</); // only the NFL's page is "Super Bowls"
+        expect(html).not.toContain('Super Bowls');
         expect(html.match(/<tr data-season=/g)).toHaveLength(22);
         expect(html).toContain('href="/game/401769076"');
         expect(html).toContain('href="/year/2025/team/84"'); // Indiana
@@ -301,7 +303,10 @@ describe('the template', () => {
     });
     test('the NFL: links under /nfl, no college footnote', async () => {
         const html = await page('nfl', '/nfl/history/champions');
-        expect(html).toContain('<h1 class="fs-3 m-0">NFL Champions</h1>');
+        expect(html).toContain('<h1 class="fs-3 m-0">Super Bowls</h1>');
+        expect(html).toContain('<title>Super Bowls | Game on Paper</title>');
+        expect(html).toMatch(/<li class="breadcrumb-item active"[^>]*>\s*Super Bowls\s*<\/li>/);
+        expect(html).not.toContain('NFL Champions');
         expect(html.match(/<tr data-season=/g)).toHaveLength(24);
         expect(html).toContain('href="/nfl/game/401772988"');
         expect(html).toContain('href="/nfl/year/2025/team/26"');
@@ -338,11 +343,11 @@ describe('the page files', () => {
     test('a failed read is a 503 nobody caches, never an empty page', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         reads.mockRejectedValue(new Error('503'));
-        for (const file of ['history/champions', 'nfl/history/champions'] as const) {
+        for (const [file, list] of [['history/champions', 'champions'], ['nfl/history/champions', 'Super Bowls']] as const) {
             const r = await render(file);
             expect(r.status).toBe(503);
             expect(r.headers.get('Cache-Control')).toBe('no-store');
-            expect(await r.text()).toBe('The champions list is temporarily unavailable. Please try again shortly.');
+            expect(await r.text()).toBe(`The ${list} list is temporarily unavailable. Please try again shortly.`);
         }
     });
 });
@@ -394,12 +399,12 @@ describe("the pages behind 'champions'", () => {
         } finally { FLAGS.champions = was; }
     });
     test('the Seasons menu lists the page while the flag is public, and not when it is off', async () => {
-        for (const [lg, href] of [['cfb', '/history/champions'], ['nfl', '/nfl/history/champions']] as const) {
+        for (const [lg, href, label] of [['cfb', '/history/champions', 'Champions'], ['nfl', '/nfl/history/champions', 'Super Bowls']] as const) {
             const off = await container.renderToString(Header, { locals: { league: lg, preview: true, flagOverrides: { champions: false } } as any });
             expect(off).not.toContain('/history/champions');
             expect(off).not.toContain('>History</h6>');
             const pub = await container.renderToString(Header, { locals: { league: lg } as any });
-            expect(pub).toContain(`href="${href}" id="nav-champions">Champions</a>`);
+            expect(pub).toContain(`href="${href}" id="nav-champions">${label}</a>`);
         }
     }, 60_000);
     test('the sitemap carries both pages while the flag is public', async () => {

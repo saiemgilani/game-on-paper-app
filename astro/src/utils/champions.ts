@@ -21,6 +21,9 @@
 export const CHAMPIONS_FLAG = 'champions';
 export type ChampionsLeague = 'cfb' | 'nfl';
 
+/** What the Seasons menu, the breadcrumb and the title call the page. The NFL's is "Super Bowls": every row is one (owner 2026-12-23, ACC-2026-0456). */
+export const championsLabel = (league: string): string => (league === 'nfl' ? 'Super Bowls' : 'Champions');
+
 /** The first season of the College Football Playoff; before it, the BCS. */
 export const CFP_FIRST_SEASON = 2014;
 

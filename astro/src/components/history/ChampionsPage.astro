@@ -7,7 +7,7 @@ import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astr
 import DarkModeLogos from '../DarkModeLogos.astro';
 import type { ChampionsData } from '../../routes/champions';
 import type { TitleTeam } from '../../utils/champions';
-import { CFP_FIRST_SEASON } from '../../utils/champions';
+import { CFP_FIRST_SEASON, championsLabel } from '../../utils/champions';
 import { LEAGUES, leaguePath, teamLogoUrl } from '../../utils/league';
 import { cleanTextForTeam } from '../../utils/misc';
 import { carryAdminParams } from '../../utils/adminView';
@@ -16,14 +16,14 @@ interface Props { data: ChampionsData }
 const { league, games } = Astro.props.data;
 const lp = (p: string) => leaguePath(league, p);
 const path = lp('/history/champions');
-const name = LEAGUES[league].name;
-const title = `${name} Champions`;
+const label = championsLabel(league);
+const title = league === 'nfl' ? label : `${LEAGUES[league].name} ${label}`;
 const description = league === 'cfb'
     ? `College football's national title games: the BCS National Championship through ${CFP_FIRST_SEASON - 1}, the College Football Playoff from ${CFP_FIRST_SEASON}.`
     : `The Super Bowl of each NFL season.`;
 // the BCS seasons whose title game was a bowl in the rotation (utils/champions.ts BCS_TITLE_GAME_PINS), as the rows show them
 const hostBowls = league !== 'cfb' ? [] : games.filter((g) => g.season < CFP_FIRST_SEASON && g.game !== 'BCS National Championship').sort((a, b) => a.season - b.season);
-const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES[league].shortName, url: lp('/'), active: false }, { title: 'Champions', active: true }];
+const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES[league].shortName, url: lp('/'), active: false }, { title: label, active: true }];
 // an admin's flag overrides ride along, so a preview viewer lands on the linked pages with the extras on
 const href = (p: string) => carryAdminParams(lp(p), Astro.url.search);
 const shownIds = [...new Set(games.flatMap((g) => [g.winner.id, g.loser.id]))];
