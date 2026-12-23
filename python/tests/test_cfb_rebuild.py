@@ -7,6 +7,7 @@ from pathlib import Path
 import polars as pl
 import pytest
 
+from tools.cfb_coverage import stories
 from tools.cfb_rebuild import candidate, story_controls
 from tools.cfb_shootouts import check_sequence, shootout
 from tools.nfl_usage import ContractError
@@ -43,23 +44,67 @@ def test_partial_and_full_story_controls_match_the_schedule():
     rows = capture()
     summary = rows["summary"]
     schedule = rows["schedule"]
-    assert story_controls(schedule, summary)["passed"]
+    periods = rows["periods"]
+    assert story_controls(schedule, summary, periods)["passed"]
     with pytest.raises(ContractError):
-        story_controls(schedule, summary[:-1])
+        story_controls(schedule, summary[:-1], periods)
     with pytest.raises(ContractError):
-        story_controls(schedule, [*summary, summary[0]])
+        story_controls(schedule, [*summary, summary[0]], periods)
     for row in summary:
         row["pbp_partial"] = not row["pbp_partial"]
-    assert len(story_controls(schedule, summary)["failed_controls"]) == 50
+    assert len(story_controls(schedule, summary, periods)["failed_controls"]) == 50
     summary = capture()["summary"]
     summary[0]["home_score"] += 1
-    assert story_controls(schedule, summary)["failed_controls"] == [summary[0]["game_id"]]
+    assert story_controls(schedule, summary, periods)["failed_controls"] == [summary[0]["game_id"]]
+
+
+def test_matching_markers_cannot_hide_incorrect_stories_or_periods():
+    rows = capture()
+    schedule, periods = rows["schedule"], rows["periods"]
+    for key in ("n_periods", "margin", "winner_team_id", "loser_team_id", "decided", "overtime", "periods_agree"):
+        summary = capture()["summary"]
+        summary[0][key] = None
+        assert story_controls(schedule, summary, periods)["failed_controls"] == [summary[0]["game_id"]]
+    assert story_controls(schedule, rows["summary"], periods[::-1])["passed"]
+    for changed in (periods[:-1], [*periods, periods[0]], [{**periods[0], "away_cum": 1}, *periods[1:]]):
+        assert not story_controls(schedule, rows["summary"], changed)["passed"]
+
+
+def test_whole_game_also_needs_final_score_and_correct_periods():
+    rows = capture()
+    game = 401628333
+    final = next(row for row in rows["schedule"] if row["game_id"] == game)
+    story = next(row for row in rows["summary"] if row["game_id"] == game)
+
+    def read(path):
+        return [final] if path.startswith("schedule?") else [story]
+
+    assert stories(2024, read)["passed"]
+    story["n_periods"] = 4
+    assert stories(2024, read)["failed_controls"] == [game]
+    story["home_score"] = 27
+    assert stories(2024, read)["score_conflicts"] == [game]
+
+
+def test_reversed_2024_bowl_teams_are_distinct_from_score_errors():
+    # /v1/cfb/schedule and game_story_summary for the Myrtle Beach Bowl.
+    game = 401677085
+    final = {"game_id": game, "completed": True, "home_id": 2636, "away_id": 324,
+             "home_points": 44, "away_points": 15}
+    story = {"game_id": game, "home_team_id": 324, "away_team_id": 2636, "home_score": 15, "away_score": 44}
+
+    def read(path):
+        return [final] if path.startswith("schedule?") else [story]
+
+    report = stories(2024, read)
+    assert report["team_conflicts"] == [game]
+    assert report["score_conflicts"] == []
 
 
 def test_offline_gate_checks_both_games_and_the_historical_stories(tmp_path):
     rows = capture()
     for name, output in (("401858528", "401858528"), ("401866418", "401866418"),
-                         ("summary", "story-summary"), ("schedule", "schedule")):
+                         ("periods", "story-periods"), ("summary", "story-summary"), ("schedule", "schedule")):
         pl.DataFrame(rows[name]).write_parquet(tmp_path / f"{output}.parquet")
     assert all(report["passed"] for report in candidate(tmp_path))
     rows["401866418"][-1]["wpa"] = None

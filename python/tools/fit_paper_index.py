@@ -231,7 +231,7 @@ def configure(league: str, pbp_dir: str | None = None, refresh: bool = False) ->
 
 
 def _release_assets(league: str) -> dict[str, dict]:
-    """name -> {size, updated_at} for the league's pbp release (one API call
+    """name -> {size, updated_at, digest} for the league's pbp release (one API call
     per league per process, memoized)."""
     if league in _ASSETS:
         return _ASSETS[league]
@@ -244,7 +244,7 @@ def _release_assets(league: str) -> dict[str, dict]:
     with urllib.request.urlopen(req, timeout=60) as resp:
         release = json.load(resp)
     _ASSETS[league] = {
-        a["name"]: {"size": a["size"], "updated_at": a["updated_at"]} for a in release["assets"]
+        a["name"]: {"size": a["size"], "updated_at": a["updated_at"], "digest": a.get("digest")} for a in release["assets"]
     }
     return _ASSETS[league]
 

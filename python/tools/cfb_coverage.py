@@ -39,6 +39,23 @@ WHOLE = {
 CONTROLS = dict.fromkeys(PARTIAL, True) | dict.fromkeys(WHOLE, False)
 
 
+# Captured period counts help distinguish a truncated summary from a legitimate
+# early final. The markers alone cannot establish where the recorded play ends.
+THROUGH_TWO = {
+    272580009, 272580012, 272580024, 272580265, 272580276, 272722393, 272862117,
+    273142655, 273202117, 283060098, 283270195, 293040278, 302890021, 312532567,
+    313160238, 323012711, 333332117,
+}
+
+
+def matches_control(game: int, story: Row) -> bool:
+    periods = 5 if game == 401628333 else 2 if game in THROUGH_TWO else 3
+    partial = CONTROLS[game]
+    return (story.get("pbp_partial") is partial and story.get("periods_agree") is (not partial)
+            and type(story.get("n_periods")) is int and story["n_periods"] == periods
+            and story.get("overtime") is (periods > 4))
+
+
 def rows(path: str) -> list[Row]:
     page = api(f"cfb/{path}&limit={LIMIT}")
     data = page["data"]
@@ -93,22 +110,28 @@ def ranking(season: int, game: int, play: int, read: Callable = rows) -> Row:
 
 
 def stories(season: int, read: Callable = rows) -> Row:
-    schedule = index(read(f"schedule?season={season}&select=game_id,completed,home_points,away_points"), "game_id")
+    schedule = index(read(f"schedule?season={season}&select=game_id,completed,home_id,away_id,home_points,away_points"), "game_id")
     finals = {k: v for k, v in schedule.items() if v["completed"] is True}
     data = index(read(f"game_story_summary?season={season}"), "game_id")
     if not finals or not data:
         raise ContractError("empty season")
     projected = all(type(r.get("pbp_partial")) is bool for r in data.values())
     partial = [k for k, v in data.items() if v.get("pbp_partial") is True]
-    conflicts = [k for k in partial if k not in finals or any(
+    # A venue reversal can preserve both teams' scores but fail the game's
+    # header check. Distinguish it from a scoring error for the data owner.
+    team_conflicts = sorted(k for k in data if k not in finals or any(
+        data[k][side + "_team_id"] != finals[k][side + "_id"] for side in ("home", "away")
+    ))
+    conflicts = sorted(k for k in data.keys() - set(team_conflicts) if any(
         not finite(data[k][side + "_score"]) or data[k][side + "_score"] != finals[k][side + "_points"]
         for side in ("home", "away")
-    )]
-    failures = [k for k, expected in CONTROLS.items() if k in schedule and data.get(k, {}).get("pbp_partial") is not expected]
+    ))
+    failures = [k for k in CONTROLS if k in schedule and not matches_control(k, data.get(k, {}))]
     gaps = len(finals.keys() - data.keys())
-    controls_ok = projected and not conflicts and not failures
+    controls_ok = projected and not team_conflicts and not conflicts and not failures
     return {"season": season, "finals": len(finals), "without_story": gaps,
-            "partial": len(partial) if projected else None, "score_conflicts": conflicts, "failed_controls": failures,
+            "partial": len(partial) if projected else None, "team_conflicts": team_conflicts,
+            "score_conflicts": conflicts, "failed_controls": failures,
             "controls": sorted(CONTROLS.keys() & schedule.keys()), "controls_passed": controls_ok,
             "passed": controls_ok and gaps == 0}
 

@@ -3,42 +3,77 @@
 uv run --locked python -m tools.check_paper_index_refit --season 2026
 
 Exit 1 means wait, exit 2 means unavailable evidence. Once the producer confirms
-the final republish, repeat with --confirmed-release <the reviewed identity>.
+the final republish, repeat with --confirmed-release <the reviewed identity> --release-file <local parquet>.
 This tool does not run the trainer, download play-by-play or move any pins.
 """
 
 import argparse
 from datetime import datetime
+import hashlib
+import io
 import json
-import os
-import urllib.error
-import urllib.parse
-import urllib.request
+from pathlib import Path
 
+import polars as pl
+import requests
+
+from tools.cfb_coverage import index, rows
+from tools.cfb_shootouts import COLUMNS, CONTROLS, shootout
 from tools.fit_paper_index import SPLITS, _release_assets
-
-LIMIT = 10000
+from tools.football_extremes import validate
 
 
 def schedule(season: int) -> list[dict]:
-    params = urllib.parse.urlencode({
-        "season": season,
-        "select": "game_id,notes,completed,start_date,season_type_id,status",
-        "limit": LIMIT,
-    })
-    request = urllib.request.Request(
-        "https://data.sportsdataverse.org/v1/cfb/schedule?" + params,
-        headers={"Authorization": "Bearer " + os.environ["SDV_AUTH_TOKEN"]},
-    )
-    with urllib.request.urlopen(request, timeout=30) as response:
-        rows = json.load(response)["data"]
-    if not isinstance(rows, list) or not rows or len(rows) >= LIMIT or not all(isinstance(row, dict) for row in rows):
-        raise ValueError("Missing or truncated CFB schedule")
-    return rows
+    return rows(f"schedule?season={season}&select=season,game_id,notes,completed,start_date,"
+                "season_type_id,status,home_id,away_id,home_points,away_points,fbs_participant")
 
 
-def check(season: int, games: list[dict], assets: dict[str, dict], confirmed: str | None) -> dict:
+def play_blockers(season: int, games: list[dict], championship: int | None, plays: pl.DataFrame) -> list[str]:
+    """Compare the entire published season to the completed schedule, even if one gate fails."""
+    blockers = []
+    try:
+        validate(plays)
+    except ValueError as exc:
+        blockers.append(str(exc))
+    if plays.select("game_id", "homeTeamId", "awayTeamId").n_unique() != plays["game_id"].n_unique():
+        blockers.append("Team identity changes within a game")
+    if plays["season"].null_count() or not (plays["season"] == season).all():
+        blockers.append("Release contains unexpected play seasons")
+    order = plays["game_play_number"]
+    if (not order.dtype.is_integer() or order.null_count() or (order <= 0).any()
+            or plays.select("game_id", "game_play_number").is_duplicated().any()):
+        blockers.append("Invalid game play order")
+    finals = index([game for game in games if game["completed"] is True], "game_id")
+    required = {k for k, game in finals.items() if game["fbs_participant"] is True}
+    if not required or any(type(game["fbs_participant"]) is not bool for game in finals.values()):
+        blockers.append("Cannot establish the FBS schedule")
+    if championship is not None:
+        required.add(championship)
+    last = index(plays.sort("game_play_number").group_by("game_id").last().to_dicts(), "game_id")
+    if missing := sorted(required - last.keys()):
+        blockers.append(f"Missing required finals: {missing}")
+    if pending := sorted(last.keys() - finals.keys()):
+        blockers.append(f"Released games without a completed schedule row: {pending}")
+    pairs = (("homeTeamId", "home_id"), ("awayTeamId", "away_id"),
+             ("homeScore", "home_points"), ("awayScore", "away_points"))
+    mismatches = sorted(game for game in last.keys() & finals.keys()
+                        if any(last[game][k] is None or last[game][k] != finals[game][v] for k, v in pairs))
+    if mismatches:
+        blockers.append(f"Terminal teams or scores disagree with the schedule: {mismatches}")
+    if season == 2026:
+        for game in CONTROLS:
+            report = shootout(game, plays.filter(pl.col("game_id") == game))
+            if not report["passed"]:
+                blockers.append(f"Shootout {game}: {report['failure']}")
+    return blockers
+
+
+def check(season: int, games: list[dict], assets: dict[str, dict], confirmed: str | None,
+          release_file: Path | None = None) -> dict:
     """A tag or a new timestamp alone cannot prove the last batch was published."""
+    if not games or any(game["season"] != season for game in games):
+        raise ValueError("Missing or mixed-season schedule")
+    index(games, "game_id")
     finals = [
         g for g in games
         if g.get("season_type_id") == 3
@@ -55,17 +90,31 @@ def check(season: int, games: list[dict], assets: dict[str, dict], confirmed: st
         blockers.append(f"Missing release asset {name}")
     else:
         published = datetime.fromisoformat(asset["updated_at"])
-        identity = f"{name}:{asset['size']}:{asset['updated_at']}"
+        if not asset.get("digest"):
+            blockers.append("Missing release SHA-256")
+        else:
+            identity = f"{name}:{asset['size']}:{asset['updated_at']}:{asset['digest']}"
         if final and published <= datetime.fromisoformat(final["start_date"]):
             blockers.append("Release predates the championship")
-        if confirmed != identity:
+        if not identity or confirmed != identity:
             blockers.append("Confirm this exact release with the reprocessing owner")
+        if release_file is None:
+            blockers.append("Supply the released Parquet with --release-file")
+        else:
+            # Hash and parse the same bytes, even if a refresh replaces the path.
+            data = release_file.read_bytes()
+            digest = "sha256:" + hashlib.sha256(data).hexdigest()
+            if len(data) != asset["size"] or digest != asset.get("digest"):
+                blockers.append("Local Parquet does not match the release size and SHA-256")
+            else:
+                plays = pl.read_parquet(io.BytesIO(data), columns=COLUMNS)
+                blockers.extend(play_blockers(season, games, final.get("game_id"), plays))
     train, holdout = SPLITS["cfb"]
-    if season not in holdout:
+    if not train or season not in holdout or max(train) >= min(holdout):
         blockers.append("Review the trainer split before fitting this season")
     return {
         "season": season, "championship_game": final.get("game_id"),
-        "release": identity, "train": list(train), "holdout": list(holdout),
+        "release": identity, "digest": asset.get("digest") if asset else None, "train": list(train), "holdout": list(holdout),
         "blockers": blockers, "ready_for_review": not blockers,
     }
 
@@ -74,10 +123,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--season", type=int, required=True)
     parser.add_argument("--confirmed-release")
+    parser.add_argument("--release-file", type=Path)
     args = parser.parse_args()
     try:
-        result = check(args.season, schedule(args.season), _release_assets("cfb"), args.confirmed_release)
-    except (KeyError, TypeError, ValueError, OSError) as exc:
+        result = check(args.season, schedule(args.season), _release_assets("cfb"), args.confirmed_release,
+                       args.release_file)
+    except (KeyError, TypeError, ValueError, OSError, requests.RequestException, pl.exceptions.PolarsError) as exc:
         parser.exit(2, f"Refit evidence unavailable ({type(exc).__name__}). Check SDV_AUTH_TOKEN and the release.\n")
     print(json.dumps(result, indent=2))
     return int(not result["ready_for_review"])
