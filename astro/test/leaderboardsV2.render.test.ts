@@ -283,7 +283,7 @@ describe('player boards', () => {
             expect(row).not.toContain('hulk-bg');
             // every value cell muted: Games, the phone copy and the board's columns
             const cells = row.match(/<td class="text-center[^"]*"/g) ?? [];
-            expect(cells.length).toBe(2 + Object.keys(playerMetricsFor('passing')).length);
+            expect(cells.length).toBe(2 + Object.keys(playerMetricsFor('passing', false, true)).length);
             for (const c of cells) expect(c).toContain('text-muted');
         }
         // the qualifiers above it keep their ranks and shading

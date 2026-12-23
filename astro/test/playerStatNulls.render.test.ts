@@ -96,7 +96,7 @@ describe('the receiving board, 2024: an unpublished value is a blank, unshaded c
         expect(withoutRoot(html)).not.toContain('Infinity');
         // leaf cells: Rk, the phones' copy of the sorted EPA, Games, then the board's columns in order
         const cells = row(html, 'Tetairoa McMillan');
-        const keys = Object.keys(playerMetricsFor('receiving', true));
+        const keys = Object.keys(playerMetricsFor('receiving', true, true));
         expect(cells).toHaveLength(3 + keys.length);
         const at = (k: string) => cells[3 + keys.indexOf(k)];
         for (const k of RATES) {
@@ -115,7 +115,7 @@ describe('the receiving board, 2024: an unpublished value is a blank, unshaded c
 
     test('every row of the board is blank in those four columns, and the order is the read\'s', async () => {
         const html = await board('TEPA');
-        const keys = Object.keys(playerMetricsFor('receiving', true));
+        const keys = Object.keys(playerMetricsFor('receiving', true, true));
         const names = fx.board.map((r: any) => r.receiver_player_name);
         const at = names.map((n: string) => html.indexOf(`<strong>${n}</strong>`));
         expect(at).toEqual([...at].sort((x: number, y: number) => x - y));

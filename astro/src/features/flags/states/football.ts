@@ -753,6 +753,7 @@ export const football = {
     // ACC-2026-0450 box-score columns on the football player boards, both leagues: completions, attempts, Cmp %, yards,
     // yards per attempt, touchdowns and sacks taken on Passing, touchdowns on Rushing, touchdowns and yards per catch on
     // Receiving. On the season boards (free) and the all-time boards (Plus, as they already are); every value comes from the
-    // rows the boards already read. College sacks in 2013 were never recorded and show as blanks. Off: today's boards.
-    'player-box-columns': 'preview',
+    // rows the boards already read. College sacks in 2013 were never recorded and show as blanks. Off: the boards without
+    // them. On (owner 2026-12-23).
+    'player-box-columns': 'on',
 } as const satisfies Record<string, FeatureState>;
