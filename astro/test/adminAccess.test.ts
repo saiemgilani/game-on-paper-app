@@ -8,7 +8,7 @@ import { inspect, samples, selection, audiences, type Selection } from '../src/a
 import { isPerViewerRender } from '../src/utils/responsePolicy';
 import { renderSample } from '../src/admin/accessFrame';
 import { renderLocals } from './helpers/renderLocals';
-import { isFlagName } from '../src/utils/features';
+import { FLAGS, isFlagName } from '../src/utils/features';
 import { hasPlus, proAllows } from '../src/utils/pro';
 
 const owner = { user: 'owner', role: 'owner', name: 'Owner' } as const;
@@ -101,6 +101,21 @@ test.each(audiences)('football board access for %s on all three surfaces with ev
                 expect(inspect(route, plan).access, path).toBe(surface === 'public' ? 'Off' : granted ? 'Open' : 'Restricted');
             }
         }
+    }
+});
+
+test('college player frames require player pages even when the WAR section is enabled', async () => {
+    const state = FLAGS['player-pages'];
+    const next = vi.fn();
+    try {
+        FLAGS['player-pages'] = 'off';
+        for (const path of ['/players/5164313?season=2025', '/players/5079720?season=2026']) {
+            expect(inspect(sample(path), guest)).toMatchObject({ access: 'Off', reason: 'player-pages' });
+            expect((await renderSample(request(path, 'plus'), next)).status).toBe(403);
+        }
+        expect(next).not.toHaveBeenCalled();
+    } finally {
+        FLAGS['player-pages'] = state;
     }
 });
 

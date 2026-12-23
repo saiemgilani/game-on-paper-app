@@ -11,9 +11,12 @@ async function checkBoard(page, base, tier) {
         throw new Error('Expected a private, read-only program board for ' + tier);
     }
     const fragment = JSDOM.fragment(await response.text());
-    const count = fragment.querySelectorAll('table tbody tr').length;
-    if (tier === 'guest' ? count !== 5 : count <= 5) throw new Error('Unexpected program row count for ' + tier);
+    const rows = Array.from(fragment.querySelectorAll('#team-leaders tbody tr'), row => row.outerHTML);
+    const guest = tier === 'guest';
+    if (guest ? rows.length !== 5 : rows.length <= 5) throw new Error('Unexpected program row count for ' + tier);
+    if (Boolean(fragment.querySelector('#plus-teaser')) !== guest) throw new Error('Unexpected program teaser for ' + tier);
     if (fragment.querySelector('script, a[href], form:not([inert])')) throw new Error('Program snapshot is interactive');
+    return rows;
 }
 
 // The CI runner signs in a temporary named owner locally before recording.
@@ -36,7 +39,16 @@ export default async function routeAccess(page, base) {
         await check(prefix + '/coaches/efficiency?view=seasons', 'Teaser', 'Open');
         await check(prefix + '/coaches/efficiency', 'Open', 'Open');
     }
-    for (const tier of ['guest', 'plus', 'pro', 'guest']) await checkBoard(page, base, tier);
+    // The five teaser rows must be exactly the leading rows, including every
+    // cell and attribute. Do not print the paid data on a mismatch.
+    const guest = await checkBoard(page, base, 'guest');
+    const plus = await checkBoard(page, base, 'plus');
+    const pro = await checkBoard(page, base, 'pro');
+    const back = await checkBoard(page, base, 'guest');
+    if (pro.length !== plus.length || pro.some((row, i) => row !== plus[i]) ||
+        guest.some((row, i) => row !== plus[i] || row !== back[i])) {
+        throw new Error('Program board rows changed across the plan switch');
+    }
     await page.locator('select[name="tier"]').selectOption('plus');
     await page.getByRole('button', { name: 'Apply', exact: true }).click();
     const filter = page.locator('#route-filter');
