@@ -4,7 +4,7 @@ import {
     hasProPanels, isOpenProPath, isProPath, proAllows,
 } from '../utils/pro';
 import {
-    isBasketballPath, isFootballPlayerPath, isPlusGatedPage, isPlusPath, plusTeamBoard, plusTeaserPage, teamBoardLive, usageTeaserDefault,
+    isBasketballPath, isPlusGatedPage, isPlusPath, isPlusPlayerPath, plusTeamBoard, plusTeaserPage, teamBoardLive, usageTeaserDefault,
     PLUS_TEAM_BOARDS, PLUS_NFL_TEAM_BOARDS, type PlusViewer,
 } from '../utils/plus';
 import { isNbaTeamCapPath } from '../utils/nbaCap';
@@ -139,7 +139,7 @@ export function inspect(sample: Sample, { tier, surface, addons }: Selection) {
         locals.plus = plus;
     }
     if (isNbaTeamCapPath(path) && !plus) return result('Teaser', 'Subscription required for cap data');
-    if (isNbaTeamCapPath(path) || (isPlusLaunched(flags) && (isBasketballPath(path) || (isFootballPlayerPath(path) && live('player-pass-direction'))))) locals.plus = plus;
+    if (isNbaTeamCapPath(path) || (isPlusLaunched(flags) && (isBasketballPath(path) || isPlusPlayerPath(path, live)))) locals.plus = plus;
     if (hasProPanels(path, live)) {
         locals.pro = pro && proAllows(pro, '/pro/odds') ? pro : null;
         return result('Open', locals.pro ? 'Pro panels included when populated' : 'Without Pro panels');

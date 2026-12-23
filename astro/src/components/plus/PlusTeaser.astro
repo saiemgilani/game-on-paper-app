@@ -11,10 +11,12 @@ import { PLUS_GATED_CLASS } from "../../utils/seo";
 interface Props {
     /** what the rest is, in a few words: "the rest of the 2025 rankings" */
     rest: string
-    /** inside a panel on a free page (the player page's Passing Direction): no page container, and not the board teaser's flag root */
+    /** inside a panel on a free page (the player page's Passing Direction and Value): no page container, and not the board teaser's flag root */
     inPanel?: boolean
+    /** the card's id: a page that can show two (the college player page: Value and Passing Direction) names one of them itself */
+    id?: string
 }
-const { rest, inPanel = false } = Astro.props;
+const { rest, inPanel = false, id = 'plus-teaser' } = Astro.props;
 // the path the visitor asked for: on /preview/<path> the render's own URL is the rewrite target
 const here = Astro.originPathname ?? Astro.url.pathname;
 ---
@@ -22,8 +24,9 @@ const here = Astro.originPathname ?? Astro.url.pathname;
     import { rememberPlusReturn } from "../../utils/plusReturn";
     import { track } from "../../utils/track";
     // The page script is bundled into every page that imports this component (the player page does, rendering it for
-    // locked viewers only), so count a paywall only where one is on the page.
-    if (document.getElementById('plus-teaser')) {
+    // locked viewers only), so count a paywall only where one is on the page, once however many cards it shows
+    // (utils/seo.ts PLUS_GATED_CLASS).
+    if (document.querySelector('.plus-gated')) {
         track('Paywall Seen');
         // both links remember this page. The server sets the same cookie on a gated board's render, but not on a panel's
         // cached free page, and another tab may have moved it on since
@@ -31,7 +34,7 @@ const here = Astro.originPathname ?? Astro.url.pathname;
     }
 </script>
 <div class={inPanel ? undefined : "container mb-4"} data-flag={inPanel ? undefined : 'plus-teasers'}>
-    <div class={`${PLUS_GATED_CLASS} border rounded p-3`} id="plus-teaser">
+    <div class={`${PLUS_GATED_CLASS} border rounded p-3`} id={id}>
         <p class="mb-2"><strong>See {rest} with Game on Paper Plus.</strong></p>
         <p class="mb-0"><a class="btn btn-sm btn-outline-secondary me-2" href={keepPreviewSurface(sitePagePath(Astro.locals.league, '/pricing#plus', Astro.locals), here)} data-plus-return>See Plus plans</a><span class="text-small text-muted">Already subscribed? <a href={keepPreviewSurface('/pro/login', here)} data-plus-return>Sign in</a></span></p>
     </div>

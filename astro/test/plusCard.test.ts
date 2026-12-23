@@ -6,7 +6,7 @@ import { describe, expect, test } from 'vitest';
 import { BBALL_PLUS_FLAGS, FLAGS } from '../src/utils/features';
 import { CFB_FLAGGED_TEAM_CATEGORIES, NFL_FLAGGED_TEAM_CATEGORIES } from '../src/utils/constants';
 import { turnoverLuckGated } from '../src/utils/fiveFactors';
-import { BBALL_EXPORT_FLAG, BBALL_MY_TEAMS_FLAG, BBALL_PLUS_PARTS, isPlusGatedPage, PLUS_EXPORT_LEAGUES, PLUS_LEAGUE_NAMES, PLUS_NFL_TEAM_BOARD_NAMES, PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS, plusCardItems, SAVED_TEAM_LEAGUES } from '../src/utils/plus';
+import { BBALL_EXPORT_FLAG, BBALL_MY_TEAMS_FLAG, BBALL_PLUS_PARTS, isPlusGatedPage, isPlusPlayerPath, PLUS_EXPORT_LEAGUES, PLUS_LEAGUE_NAMES, PLUS_NFL_TEAM_BOARD_NAMES, PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS, plusCardItems, SAVED_TEAM_LEAGUES } from '../src/utils/plus';
 
 /** Every flag on (Plus launched included) except `off`. */
 const flagsBut = (off: readonly string[]) => Object.fromEntries(Object.keys(FLAGS).map((f) => [f, !off.includes(f)]));
@@ -55,6 +55,8 @@ const SURFACES: { what: string; base?: string[]; plus: (off: readonly string[]) 
     { what: 'basketball all-time boards', plus: page('/nba/all-time/players/pts', '/wbb/all-time/players/pts_pg'), off: ['bball-all-time'], words: /^the basketball career boards$/ },
     { what: 'basketball all-time boards, no league live', plus: page('/nba/all-time/players/pts'), off: ['nba', 'wnba', 'mbb', 'wbb'], words: /^the basketball career boards$/ },
     { what: 'Usage boards', plus: page('/year/2025/players/usage', '/nfl/year/2025/players/usage'), off: ['usage-leaderboard'], words: /^the player Usage boards$/ },
+    // a section of the free college player page (utils/plus.ts isPlusPlayerPath), not a page the gate holds
+    { what: 'college player WAR', plus: (off) => isPlusPlayerPath('/players/4433971', (f) => f !== 'player-pass-direction' && !off.includes(f)), off: ['cfb-player-war'], words: /^wins above replacement on college football player pages$/ },
     { what: 'college rankings views', plus: page('/rankings?view=movement', '/rankings?view=volatility', '/rankings?view=gop'), off: ['rankings-analytics'], words: /^the college poll Movement, Volatility and GoP vs Polls views$/ },
     ...['rankings-analytics', 'nfl'].map((off) => ({ what: `GoP Power Rankings, ${off} off`, plus: page('/nfl/rankings'), off: [off], words: /^the NFL GoP Power Rankings$/ })),
     { what: 'chart builder Plus stats', plus: page('/charts/builder?x=early_down_EPA_off'), off: [], words: /chart builder's advanced efficiency stats/ },
