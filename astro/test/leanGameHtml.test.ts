@@ -19,12 +19,18 @@ const NFL_ID = 401772944;
 const fixture = (file: string) => gunzipSync(readFileSync(new URL(`./fixtures/${file}`, import.meta.url))).toString();
 const apiPayload = fixture('game-401729745.json.gz');
 const nflPayload = fixture('game-401772944-nfl.json.gz');
+const rawSpans = vi.hoisted(() => ({ on: false }));
+/** the payload with its own (unshaped) box score as two later spans */
+const withRawSpans = (body: string) => {
+    const g = JSON.parse(body);
+    return JSON.stringify({ ...g, advBoxScoreSpans: { q1: g.advBoxScore, h1: g.advBoxScore } });
+};
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),
     wrappedFetch: async (url: string) => {
         const body = String(url).includes(`/cfb/${GAME_ID}/process`) ? apiPayload : String(url).includes(`/nfl/${NFL_ID}/process`) ? nflPayload : null;
         if (body === null) throw new Error(`unexpected fetch in test: ${url}`);
-        return new Response(body, { status: 200, headers: { 'content-type': 'application/json' } });
+        return new Response(rawSpans.on ? withRawSpans(body) : body, { status: 200, headers: { 'content-type': 'application/json' } });
     },
 }));
 // a ladder with every column the Data API serves, so the trim has something to drop
@@ -218,10 +224,14 @@ describe('a public visitor, page to spans.json', () => {
         // would answer 409 to a span pick for up to a year. Update the digest, and run purge-game-cache with
         // tags=game-completed once that deploy is out (CLAUDE.md, Feature flags). A re-recorded fixture moves it too,
         // and needs no purge.
-        test(`[${league}] the shaped box score still has the digest saved pages were built with`, async () => {
+        test(`[${league}] the shaped box scores still have the digest saved pages were built with`, async () => {
             const { retrieveProcessedGame } = await import('../src/resources/python');
-            const read: any = await retrieveProcessedGame(league === 'nfl' ? NFL_ID : GAME_ID, 30, league);
-            expect(await spansDigest(JSON.stringify(withoutUsageSections({ all: read.advBoxScoreSpans.all })))).toBe(league === 'nfl' ? '6ea6877a9e72' : '57955378ca2f');
+            // the fixtures predate per-period boxes, so the raw payload gets its own box as q1 and h1 before it is shaped:
+            // the digest is then of the later spans, the body spans.json answers
+            rawSpans.on = true;
+            const read: any = await retrieveProcessedGame(league === 'nfl' ? NFL_ID : GAME_ID, 30, league).finally(() => { rawSpans.on = false; });
+            expect(Object.keys(read.advBoxScoreSpans)).toEqual(['q1', 'h1', 'all']);
+            expect(await digestOf(read)).toBe(league === 'nfl' ? 'b452065d897f' : 'e7b493101f21');
         });
     }
 });

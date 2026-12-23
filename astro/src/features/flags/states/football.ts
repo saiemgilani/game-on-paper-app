@@ -690,7 +690,7 @@ export const football = {
     // Public since 2026-12-23 (ACC-2026-0243, both owners agreed): with 'static-wp-line' below, phone LCP on six finals went from about
     // 3.9 to 2.6 s (Lighthouse, median of 5, ClaudeCowork notes/2026-12-11-gop-phone-lcp-remeasure.md).
     'lean-game-html': 'on',
-    // Phone LCP step 3 (ClaudeCowork specs/2026-12-05-gop-render-blocking-css-design.md): on a football game that is not live, the Win
+    // Phone LCP step 3 (ClaudeCowork specs/2026-12-05-gop-render-blocking-css-design.md): on a football game that has plays and is not live, the Win
     // Probability heading, the no-odds note and the GEI / odds / Download Chart line render with the page
     // (components/game/WinProbabilityHead.astro) instead of inside the client:only chart, so that line, the phone LCP
     // element, paints with the page instead of after the chart's script. The chart gets staticHead and leaves them
