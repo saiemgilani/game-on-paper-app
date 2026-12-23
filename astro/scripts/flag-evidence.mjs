@@ -22,7 +22,7 @@
 // synthetic fixtures scripts/seed-local-stores.mjs writes (FLAG_EVIDENCE_SEEDED=1; lib/local-store-fixtures.mjs): a page
 // reading only seeded sources is graded, and one reading any other KV or R2 source leaves E2 not measured.
 import { CLIENT_LOG_KEEPER, measurePaths } from './lib/evidence-lighthouse.mjs';
-import { BASE as PRODUCTION, RUNS as SHARD_RUNS, SHARDS, combineShards, identity, shardPlan } from './lib/evidence-shards.mjs';
+import { BASE as PRODUCTION, RUNS as SHARD_RUNS, SHARDS, combineShards, coordinatePaths, identity, shardPlan } from './lib/evidence-shards.mjs';
 import { flagSource } from './lib/flag-sources.mjs';
 import { execFileSync } from 'node:child_process';
 import { flagHistory } from './lib/flag-history.mjs';
@@ -525,17 +525,13 @@ async function runBrowser() {
             continue;
         }
         if (ownLoads.some(([, l]) => l.status === 403 && !l.blocked)) site403.add(path);
-        const sample = matrix?.measured.get(path);
-        if (sample && !site403.has(path)) {
-            const { ms, ...value } = sample;
-            measured[path] = value;
-            appendFileSync(join(OUT, 'timings.jsonl'), JSON.stringify({ phase: 'lighthouse', route: path, ms, runs: value.runs }) + '\n');
-        } else pending.push(path);
+        pending.push(path);
     }
-    Object.assign(measured, await measurePaths(pending, {
+    const results = await coordinatePaths(pending, matrix, site403, paths => measurePaths(paths, {
         chromium, cookies: [previewCookie(), ...bypassCookies(), ...sessionCookies()], deployment,
         base: BASE, runs: RUNS, timing, retries: RETRIES, backoff, deadline: DEADLINE, site403,
-    }));
+    }), row => appendFileSync(join(OUT, 'timings.jsonl'), JSON.stringify(row) + '\n'));
+    Object.assign(measured, results);
     if (deployment?.conflicted) return;
     // the page phase got through but a path's every Lighthouse run stayed challenged: the same fallback, one method per run
     if (!LOCAL && (fallbackReason = whyFallBack({ paths: measured, bypass: !!BYPASS }))) return;

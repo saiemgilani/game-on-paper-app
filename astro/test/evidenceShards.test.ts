@@ -1,5 +1,9 @@
-import { expect, test } from 'vitest';
-import { combineShards, identity, sample, shardPlan } from '../scripts/lib/evidence-shards.mjs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { expect, test, vi } from 'vitest';
+import { combineShards, coordinatePaths, identity, sample, shardPlan } from '../scripts/lib/evidence-shards.mjs';
 import { gradeVitals } from '../scripts/lib/flag-evidence-checks.mjs';
 import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
 import { FLAGS } from '../src/features/flags/registry';
@@ -50,10 +54,16 @@ test('the live registry splits evenly, preserving season queries, independent of
     expect(routes.flat()).toEqual([seasons[1]]);
 });
 
-test('an unmeasured path explicitly returns to the serial pass, never borrowing a partial median', () => {
+test('an unmeasured path explicitly returns to the serial pass, never borrowing a partial median', async () => {
     const reports = parts();
     reports[0].samples[0] = sample(duke, { ...captured[duke], runs: 2 }, 23000);
-    expect(combineShards(plan, key, reports, 10).measured.has(duke)).toBe(false);
+    const batch = combineShards(plan, key, reports, 10);
+    const serial = vi.fn(async () => ({ [duke]: captured[duke] }));
+    const record = vi.fn();
+    const result = await coordinatePaths([duke, carolina], batch, new Set(), serial, record);
+    expect(serial).toHaveBeenCalledWith([duke]);
+    expect(result).toEqual(captured);
+    expect(record).toHaveBeenCalledExactlyOnceWith({ phase: 'lighthouse', route: carolina, ms: 32000, runs: 3 });
     expect(sample(duke, { error: 'internal details' }, 0)).toEqual({ path: duke, retry: true });
 });
 
@@ -83,3 +93,35 @@ test('reject missing, reordered, cross-attempt, wrong-route or damaged measureme
     incomplete[0].samples.pop();
     expect(() => combineShards(plan, key, incomplete, 10)).toThrow();
 });
+
+test('the real coordinator stops before writing any cards after a worker loses the deployment', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'evidence-conflict-'));
+    const out = join(dir, 'cards');
+    try {
+        const commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+        const env = {
+            FLAG_EVIDENCE_DEPLOY_ID: '51197673772', FLAG_EVIDENCE_DEPLOY_ATTEMPT: '1',
+            GITHUB_RUN_ID: '51199641528', GITHUB_RUN_ATTEMPT: '1',
+        };
+        const entries = Object.entries(FLAG_EVIDENCE).filter(([f]) => FLAGS[f as keyof typeof FLAGS] === 'preview');
+        const paths = shardPlan(Object.fromEntries(entries));
+        paths.forEach((group: string[], index: number) => {
+            const payload = index === 0 ? { conflict: { path: group[0], reason: 'unexpected-build' } }
+                : { samples: group.map(path => ({ path, retry: true })) };
+            writeFileSync(join(dir, 'shard-' + index + '.json'), JSON.stringify({
+                ...identity(commit, env), index, started: Date.now(), ...payload,
+            }));
+        });
+        const blockNetwork = 'data:text/javascript,' + encodeURIComponent("globalThis.fetch = () => { throw Error('unexpected network'); };");
+        execFileSync(process.execPath, ['--import', blockNetwork, 'scripts/flag-evidence.mjs', '--out', out], {
+            env: { ...process.env, ...env, FLAG_EVIDENCE_SHARDS: dir, FLAG_EVIDENCE_BYPASS: 'test', ADMIN_PASS: '' },
+            timeout: 45_000, stdio: 'pipe',
+        });
+        expect(JSON.parse(readFileSync(join(out, 'superseded.json'), 'utf8'))).toEqual({
+            commit, reason: 'unexpected-build', route: paths[0][0], phase: 'lighthouse',
+        });
+        expect(existsSync(join(out, 'index.json'))).toBe(false);
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+}, 60_000);

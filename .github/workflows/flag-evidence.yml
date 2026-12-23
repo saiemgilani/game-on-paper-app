@@ -45,13 +45,19 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: astro/scripts
+      - id: access
+        if: github.event_name == 'workflow_run'
+        env:
+          ACCESS_KEY: ${{ secrets.CF_EVIDENCE_BYPASS }}
+        run: >-
+          node -e 'console.log("enabled=" + !!process.env.ACCESS_KEY.trim())' >> "$GITHUB_OUTPUT"
       - id: changed
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
           REPO: ${{ github.repository }}
           SHA: ${{ github.event.workflow_run.head_sha }}
-          PRODUCTION_ENABLED: ${{ secrets.CF_EVIDENCE_BYPASS != '' }}
+          PRODUCTION_ENABLED: ${{ steps.access.outputs.enabled }}
           ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
           START: ${{ github.event.workflow_run.run_started_at }}
           DEPLOY_ID: ${{ github.event.workflow_run.id }}

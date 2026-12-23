@@ -76,3 +76,19 @@ export function combineShards(plan, expected, parts, now) {
     }
     return { measured, started, conflict };
 }
+
+// Run the original serial check for every explicit retry and any route with
+// a site-specific 403. Callers already filtered owner and entitlement redirects.
+export async function coordinatePaths(paths, matrix, site403, serial, record) {
+    const measured = {};
+    const pending = [];
+    for (const path of paths) {
+        const sample = matrix?.measured.get(path);
+        if (sample && !site403.has(path)) {
+            const { ms, ...value } = sample;
+            measured[path] = value;
+            record({ phase: 'lighthouse', route: path, ms, runs: value.runs });
+        } else pending.push(path);
+    }
+    return Object.assign(measured, await serial(pending));
+}
