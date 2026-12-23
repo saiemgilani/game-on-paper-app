@@ -121,8 +121,8 @@ export const TEAM_PASS_PLAYS_LIMIT = 3000;
  *
  * 'nfl-target-depth' (`targetDepth`, NFL only): espn_pbp has air yards on completions only, so a second read a side
  * takes every target's from nfl/pbp and `withTargetAirYards` puts them on the same plays, with `targetAir` true. That
- * read failing, or returning rows that match no attempt on a side, returns the plays as they are without it, so the panel loses its
- * aDOT column and nothing else.
+ * read failing, or returning rows that match no attempt on a side, returns the plays as they are without it, so the
+ * panel loses its aDOT column and nothing else.
  */
 export async function retrieveTeamPassPlays(season: number, teamId: string | number, league: League = 'cfb', targetDepth = false): Promise<TeamPassPlays | null> {
     if ((league !== 'cfb' && league !== 'nfl') || !LEAGUES[league].sdvEnabled) return null;

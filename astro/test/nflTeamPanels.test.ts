@@ -240,6 +240,10 @@ describe('the NFL team-season page', () => {
             const failed = await render({ flagOverrides: { 'nfl-target-depth': true } });
             expect(failed).toContain('No aDOT (average depth of target)');
             expect(failed).not.toContain('nfl-target-depth');
+            // a season with no plays yet is an answer: no panel, and the page is kept
+            depth.answer = { off: [], def: [], targetAir: true };
+            expect(await cacheControl({ 'nfl-target-depth': true })).not.toBe('no-store');
+            expect(await render({ flagOverrides: { 'nfl-target-depth': true } })).not.toContain('id="pass-direction"');
         } finally { depth.answer = kcDepth; }
         expect(await cacheControl({})).not.toBe('no-store');
     });
