@@ -14,7 +14,8 @@ import { parseClass, type PlayerClass } from '../utils/classFilter';
 import { retrieveClassIds } from '../resources/playerClass';
 import { retrieveWeek, retrieveWeeks, WEEKLY_CATEGORIES, WEEKLY_FLAG, type WeekRead, type WeeklyCategory } from '../resources/weeklyLeaders';
 import { uncacheable } from './player';
-import { retrieveCfbFourthDowns, retrieveCoachAllSeasons, retrieveDefenseVsPosition, retrieveDeservedWins, retrieveDriveEfficiency, retrieveLeagueAverages, retrievePlayerSummaries, retrieveTeamSummaries, retrieveUsageLeaders, sdvIngestStamp, sdvPin, type SDVLeagueAverage, type SdvPin, type SDVPlayerSummary, type SDVTeamSummary, type SummaryType } from '../resources/sdv';
+import { retrieveCfbFourthDowns, retrieveCoachAllSeasons, retrieveDefenseVsPosition, retrieveDeservedWins, retrieveDriveEfficiency, retrieveLeagueAverages, retrievePlayerSummaries, retrieveSeasonConferences, retrieveTeamSummaries, retrieveUsageLeaders, sdvIngestStamp, sdvPin, type SDVLeagueAverage, type SdvPin, type SDVPlayerSummary, type SDVTeamSummary, type SummaryType } from '../resources/sdv';
+import { filterQueries, isFiltered, keepRow, mergeBoard, parseBoardFilter, type BoardFilter, type ConferenceOption } from '../utils/conferenceFilter';
 import { playerBoardSort } from '../utils/players';
 import { PLAYER_LEADERBOARD_CATEGORIES } from '../utils/seo';
 import { USAGE, USAGE_FIRST_SEASON, usageSort, type UsageRow } from '../utils/usageBoard';
@@ -167,20 +168,41 @@ export const consistencyOn = (league: League, locals: AstroGlobal['locals']): bo
     : league === 'nfl' && isFeatureEnabled('nfl-leaderboard-consistency', locals);
 
 /**
- * A season player board's top 150 with the ingest stamp they were read under, in the page's frontmatter for the reason
- * prepareTeamBoardRead gives above: a failed read is an empty one (retrievePlayerSummaries logs it and answers []), and that
- * blank board must not be cached. Undefined on a board that reads other rows: a week's or a class's (each has a read of its
- * own), or one a conference or tier is asked for (a filter with no qualifiers is a real answer), which the board reads itself.
+ * ACC-2026-0092: a season player board's conference and Power / Group filter, and the options its select offers. The NFL's (N10,
+ * 'nfl-leaderboard-division-filter') is AFC, NFC or a division, with no tier. `on` false: no filter for this viewer.
  */
-export interface PlayerRowsRead { rows: SDVPlayerSummary[]; pin: SdvPin | undefined }
+export interface PlayerBoardFilter { on: boolean; conferences: ConferenceOption[]; filter: BoardFilter }
+export async function readPlayerBoardFilter(league: League, season: number, asked: URLSearchParams, locals: AstroGlobal['locals']): Promise<PlayerBoardFilter> {
+    const nfl = league === 'nfl';
+    const on = nfl ? isFeatureEnabled('nfl-leaderboard-division-filter', locals) : league === 'cfb' && isFeatureEnabled('leaderboard-conference-filter', locals);
+    if (!on) return { on, conferences: [], filter: {} };
+    const conferences = await retrieveSeasonConferences(season, league);
+    return { on, conferences, filter: parseBoardFilter(asked, conferences, !nfl) };
+}
+
+/** A season player board's top 150: under a filter, from the filter's own reads (utils/conferenceFilter.ts filterQueries) */
+export async function readPlayerRows(league: League, season: number, category: string, metric: string, filter: BoardFilter, consistency: boolean, pin: SdvPin | undefined): Promise<SDVPlayerSummary[]> {
+    const { sortBy, ranked, filters } = playerBoardSort(category, metric, consistency);
+    const read = (q: Record<string, string> = {}) => retrievePlayerSummaries(season, category as SummaryType, null, sortBy, ranked, 150, season, league, pin, { ...q, ...filters });
+    if (!isFiltered(filter)) return read();
+    return mergeBoard(await Promise.all(filterQueries(filter, season).map(read)), keepRow(filter, season), sortBy, ranked, 150, (p) => `${p.player_id}-${p.team_id}`);
+}
+
+/**
+ * A season player board's rows, its filter and the ingest stamp they were read under, in the page's frontmatter for the
+ * reason prepareTeamBoardRead gives above: a failed read is an empty one (retrievePlayerSummaries logs it and answers []), and
+ * that blank board must not be cached. Nor is a filter that came back without its options (the asked conference would be
+ * ignored), or a board missing one of a filter's several reads (a failed read clears the pin). Undefined on a week's or a
+ * class's board, which has a read of its own.
+ */
+export interface PlayerRowsRead { rows: SDVPlayerSummary[]; pin: SdvPin | undefined; board: PlayerBoardFilter }
 export async function preparePlayerRowsRead(Astro: AstroGlobal, league: League, season: number, category: string, metric: string, other: { week?: WeekBoardRead; playerClass?: ClassRead } = {}): Promise<PlayerRowsRead | undefined> {
-    const asked = Astro.url.searchParams;
-    if (other.week?.week !== undefined || other.playerClass || asked.get('conference') || asked.get('tier')) return undefined;
-    const pin = sdvPin(await sdvIngestStamp(league, category));
-    const { sortBy, ranked, filters } = playerBoardSort(category, metric, consistencyOn(league, Astro.locals));
-    const rows = await retrievePlayerSummaries(season, category as SummaryType, null, sortBy, ranked, 150, season, league, pin, filters);
-    if (!rows.length) uncacheable(Astro);
-    return { rows, pin };
+    if (other.week?.week !== undefined || other.playerClass) return undefined;
+    const [stamp, board] = await Promise.all([sdvIngestStamp(league, category), readPlayerBoardFilter(league, season, Astro.url.searchParams, Astro.locals)]);
+    const pin = sdvPin(stamp);
+    const rows = await readPlayerRows(league, season, category, metric, board.filter, consistencyOn(league, Astro.locals), pin);
+    if (!rows.length || (board.on && !board.conferences.length) || (isFiltered(board.filter) && pin?.held === false)) uncacheable(Astro);
+    return { rows, pin, board };
 }
 
 /**

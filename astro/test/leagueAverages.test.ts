@@ -6,17 +6,20 @@ const seen: string[] = [];
 let stalled = '';
 let down = '';
 let body: unknown = { count: 0, data: [] };
+/** /v1/meta's ingest stamps; none by default, so a read has no pin */
+let datasets: Record<string, string> | undefined;
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),
     wrappedFetch: async (url: string) => {
         seen.push(String(url));
         if (stalled && String(url).includes(stalled)) return new Promise<Response>(() => {});
         if (down && String(url).includes(down)) return new Response('busy', { status: 503 });
-        return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
+        const answer = datasets && String(url).includes('/meta') ? { datasets } : body;
+        return new Response(JSON.stringify(answer), { status: 200, headers: { 'content-type': 'application/json' } });
     },
 }));
 
-beforeEach(() => { seen.length = 0; stalled = ''; down = ''; });
+beforeEach(() => { seen.length = 0; stalled = ''; down = ''; datasets = undefined; });
 afterEach(() => { vi.useRealTimers(); });
 
 const ROWS = [
@@ -156,7 +159,7 @@ describe('preparePlayerRowsRead (a player board\'s rows, in the page\'s frontmat
     };
     test('rows are left to the route\'s cache; a failed or an empty read is never cached', async () => {
         const { preparePlayerRowsRead } = await import('../src/routes/leaderboards');
-        body = { count: 1, data: [{ player_id: 1, season: 2015 }] };
+        body = { count: 1, data: [{ player_id: 1, season: 2015, team_id: 333, conference: 'SEC' }] };
         const ok = page();
         expect((await preparePlayerRowsRead(ok.a, 'cfb', 2015, 'passing', 'EPAplay'))?.rows).toHaveLength(1);
         const url = new URL(seen.find((u) => u.includes('/passing'))!);
@@ -172,13 +175,54 @@ describe('preparePlayerRowsRead (a player board\'s rows, in the page\'s frontmat
             expect(p.a.response.headers.get('Cache-Control')).toBe('no-store');
         }
     }, 30_000);
-    test('a week, a class or an asked conference or tier: no read here', async () => {
+    test('a filtered board reads the filter\'s own rows; one that fails is never cached', async () => {
         const { preparePlayerRowsRead } = await import('../src/routes/leaderboards');
-        const read = (search: string, other = {}) => preparePlayerRowsRead(page(search).a, 'cfb', 2018, 'passing', 'EPAplay', other);
-        expect(await read('?conference=sec')).toBeUndefined();
-        expect(await read('?tier=p4')).toBeUndefined();
-        expect(await read('', { week: { weeks: [1], week: 1 } })).toBeUndefined();
-        expect(await read('', { playerClass: { playerClass: 'fr', ids: null } })).toBeUndefined();
+        const read = (p: any, season: number, league: 'cfb' | 'nfl' = 'nfl') => preparePlayerRowsRead(p.a, league, season, 'passing', 'EPAplay');
+        body = { count: 1, data: [{ player_id: 1, season: 2015, conference: 'AFC', division: 'AFC East' }] };
+        const ok = page('?conference=afc-east');
+        const board = await read(ok, 2015);
+        expect(board?.board.filter.conference?.slug).toBe('afc-east');
+        expect(board?.rows).toHaveLength(1);
+        const { column, name } = board!.board.filter.conference!;
+        expect(new URL(seen.find((u) => u.includes('/passing'))!).searchParams.get(column!)).toBe(name);
+        expect(ok.set).toEqual([]);
+        // a conference the season does not have is ignored: the whole board, and a failed read of it is not cached either
+        for (const search of ['?conference=afc-east', '?conference=bogus']) {
+            down = '/passing';
+            const p = page(search);
+            expect((await read(p, 2016))?.rows).toEqual([]);
+            expect(p.set).toEqual([false]);
+        }
+    }, 30_000);
+    test('the conference options did not come back: the asked filter is ignored, so the board is not cached', async () => {
+        const { preparePlayerRowsRead } = await import('../src/routes/leaderboards');
+        body = { count: 1, data: [{ player_id: 1, season: 2019 }] };
+        down = '/team_summaries';
+        const p = page('?conference=sec');
+        const read = await preparePlayerRowsRead(p.a, 'cfb', 2019, 'passing', 'EPAplay');
+        expect(read?.rows).toHaveLength(1);
+        expect(read?.board.filter).toEqual({});
+        expect(p.set).toEqual([false]);
+    }, 30_000);
+    test('one of a filter\'s several reads failed: the board is missing teams, so it is not cached', async () => {
+        vi.resetModules(); // a fresh isolate: no ingest stamps held
+        datasets = { 'cfb.passing': '2026-12-22', 'cfb.team_summaries': '2026-12-22' };
+        body = { count: 1, data: [{ player_id: 1, season: 2010, team_id: 333, conference: 'SEC' }] };
+        const { preparePlayerRowsRead } = await import('../src/routes/leaderboards');
+        const read = async (part: string, season: number) => {
+            down = part;
+            const p = page('?tier=p5');
+            const rows = (await preparePlayerRowsRead(p.a, 'cfb', season, 'passing', 'EPAplay'))?.rows;
+            return { rows: rows?.length, set: p.set };
+        };
+        expect(await read('', 2010)).toEqual({ rows: 1, set: [] });
+        expect(await read('conference=ACC', 2009)).toEqual({ rows: 1, set: [false] });
+    }, 30_000);
+    test('a week or a class: no read here', async () => {
+        const { preparePlayerRowsRead } = await import('../src/routes/leaderboards');
+        const read = (other = {}) => preparePlayerRowsRead(page().a, 'cfb', 2018, 'passing', 'EPAplay', other);
+        expect(await read({ week: { weeks: [1], week: 1 } })).toBeUndefined();
+        expect(await read({ playerClass: { playerClass: 'fr', ids: null } })).toBeUndefined();
         expect(seen).toEqual([]);
     });
 });

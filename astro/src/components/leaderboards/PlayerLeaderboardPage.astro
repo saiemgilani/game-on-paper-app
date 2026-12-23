@@ -2,14 +2,14 @@
 import PrintExport from "../PrintExport.astro";
 import { SELECT_NAV, carryAdminParams } from "../../utils/adminView";
 import FreshnessStamp from "../FreshnessStamp.astro";
-import { retrieveLeagueAverages, retrievePlayerSummaries, retrieveSeasonConferences, sdvIngestStamp, sdvPin, type SDVLeagueAverage, type SDVPlayerSummary, type SummaryType } from "../../resources/sdv";
+import { retrieveLeagueAverages, retrievePlayerSummaries, sdvIngestStamp, sdvPin, type SDVLeagueAverage, type SDVPlayerSummary, type SummaryType } from "../../resources/sdv";
 import { indexLeagueAverages, leaderboardLevel, leagueAverageFor } from "../../utils/leagueAverages";
 import { rankedPlayerRows } from "../../utils/boardRows";
 import { ALL_TIME_MIN_SAMPLE, playerMetricsFor } from "../../utils/constants";
 import { playerBoardChartAxes, playerBuilderUrl } from "../../utils/chartBuilder";
 import { keepPreviewSurface } from "../../utils/preview";
 import type { PlayerCategory } from "../../utils/players";
-import { filterQueries, filterSearch, isFiltered, keepRow, mergeBoard, parseBoardFilter, tierLabel, type BoardFilter } from "../../utils/conferenceFilter";
+import { filterQueries, filterSearch, isFiltered, keepRow, mergeBoard, tierLabel } from "../../utils/conferenceFilter";
 import { CLASSES, CLASS_LABEL, CLASS_NOUN, classNote, inClass } from "../../utils/classFilter";
 import type { ClassRead, PlayerRowsRead, WeekBoardRead } from "../../routes/leaderboards";
 import { freshnessStamp } from "../../utils/freshness";
@@ -24,7 +24,7 @@ import WeekSelect from "../dropdowns/WeekSelect.svelte";
 import { PLAYER_LEADERBOARD_COPY, datasetJsonLd, playerWeekCopy } from "../../utils/seo";
 import { PLAYER_STAT_MINIMUMS, playerBoardSort, unqualifiedRows } from "../../utils/players";
 import { isFeatureEnabled } from "../../utils/features";
-import { consistencyOn, usageBoardOn } from "../../routes/leaderboards";
+import { consistencyOn, readPlayerBoardFilter, readPlayerRows, usageBoardOn } from "../../routes/leaderboards";
 import { USAGE_FIRST_SEASON } from "../../utils/usageBoard";
 import { plusMark } from "../../utils/plus";
 import WeeklyLeaderboardTable from "./WeeklyLeaderboardTable.astro";
@@ -41,7 +41,7 @@ interface Props {
     weekRead?: WeekBoardRead
     /** 'leaderboards-v2': the page's averages read (routes/leaderboards.ts prepareAveragesRead); absent, the board reads them */
     averageRows?: SDVLeagueAverage[]
-    /** the page's read of an unfiltered season board (routes/leaderboards.ts preparePlayerRowsRead); absent, the board reads it */
+    /** the page's read of a season board and its filter (routes/leaderboards.ts preparePlayerRowsRead); absent, the board reads it */
     playerRows?: PlayerRowsRead
 }
 
@@ -73,10 +73,8 @@ const { sortBy, ranked, filters: qualifiers } = playerBoardSort(category, metric
 // filter's own rows (utils/conferenceFilter.ts filterQueries), so its top 150 is the conference's,
 // not the national top 150 cut down. The NFL's (N10, 'nfl-leaderboard-division-filter') is AFC, NFC or a division,
 // with no tier, in its own select below (rendered here, so the college dropdown's markup is today's).
-const nflFilterOn = league === 'nfl' && isFeatureEnabled('nfl-leaderboard-division-filter', Astro.locals);
-const filterOn = (league === 'cfb' && isFeatureEnabled('leaderboard-conference-filter', Astro.locals)) || nflFilterOn;
-const conferences = filterOn ? await retrieveSeasonConferences(season, league) : [];
-const filter: BoardFilter = filterOn ? parseBoardFilter(Astro.url.searchParams, conferences, !nflFilterOn) : {};
+const { on: filterOn, conferences, filter } = playerRows?.board ?? await readPlayerBoardFilter(league, season, Astro.url.searchParams, Astro.locals);
+const nflFilterOn = filterOn && league === 'nfl';
 // the NFL select's links: this board (its week too) under another filter; `&conference=` is kept across the metric
 // dropdown's changes through its classSearch, which appends it as it does a class
 const nflSearch = nflFilterOn ? filterSearch(filter.conference?.slug) : "";
@@ -111,14 +109,11 @@ if (week !== undefined) {
     const keep = keepRow(filter, season);
     const isClass = inClass(classRead!.ids!, "player_id");
     rows = mergeBoard(reads, (p) => keep(p) && isClass(p as unknown as Record<string, unknown>), sortBy, ranked, 150, (p) => `${p.player_id}-${p.team_id}`);
-} else if (isFiltered(filter)) {
-    const reads = await Promise.all(filterQueries(filter, season).map((q) => retrievePlayerSummaries(season, category as SummaryType, null, sortBy, ranked, 150, season, league, pin, { ...q, ...qualifiers })));
-    rows = mergeBoard(reads, keepRow(filter, season), sortBy, ranked, 150, (p) => `${p.player_id}-${p.team_id}`);
 } else if (playerRows) {
     // a failed read renders the board empty; the page has already marked itself uncacheable
     rows = playerRows.rows;
 } else {
-    rows = pin ? await retrievePlayerSummaries(season, category as SummaryType, null, sortBy, ranked, 150, season, league, pin, qualifiers) : undefined;
+    rows = pin || isFiltered(filter) ? await readPlayerRows(league, season, category, metric, filter, consistency, pin) : undefined;
 }
 // 'leaderboards-v2' on the season boards: the average row (the producer's league_averages over the
 // season's qualifiers), Chart This, and on a board sorted by a ranked metric the Qualified / All Players select. All
