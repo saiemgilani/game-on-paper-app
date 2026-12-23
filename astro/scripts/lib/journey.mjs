@@ -75,15 +75,32 @@ export async function journeySignIn({ base, key, jar = {}, fetchFn = fetch }) {
 
 /**
  * Where the evidence job sends the test customer's session cookie, by what the sign-in landed on (`opens`: 'pro',
- * 'plus' or null): /plus pages, and /pro ones on a Pro tier. Never a Plus board at a public URL: 'plus-teasers'
- * reads those routes as a reader without Plus, and one load serves every flag on a route.
- * ponytail: so the full Plus boards are still not measured signed in; a per-flag viewer on the manifest (and a load
- * per viewer) if those cards need it.
+ * 'plus' or null): /plus pages, /pro ones on a Pro tier, and, for the load of a route in `plusRoutes` alone, that
+ * route's own path. No other public URL gets it: 'plus-teasers' reads the Plus boards as a reader without Plus, and one
+ * load serves every flag on a route.
  */
-export const sessionPaths = (opens) => (opens ? ['/plus', ...(opens === 'pro' ? ['/pro'] : [])] : []);
+export const sessionPaths = (opens, route = '', plusRoutes = new Set()) => (opens
+    ? ['/plus', ...(opens === 'pro' ? ['/pro'] : []), ...(plusRoutes.has(route.split('#')[0]) ? [route.split(/[?#]/)[0]] : [])]
+    : []);
 
 /** Whether a load of `route` carries that session: a whole path segment, as a cookie's Path matches. */
-export const sessionHolds = (opens, route) => sessionPaths(opens).some((p) => route === p || route.startsWith(`${p}/`) || route.startsWith(`${p}?`));
+export const sessionHolds = (opens, route, plusRoutes) => sessionPaths(opens, route, plusRoutes)
+    .some((p) => route === p || ['/', '?', '#'].some((c) => route.startsWith(p + c)));
+
+/**
+ * The manifest routes to load as the test customer: the ones whose entry says `viewer: 'plus'`, without their fragment.
+ * A route another flag also lists without it stays a guest's load, since both flags are read from the one page.
+ */
+export function plusViewerRoutes(entries) {
+    const wanted = new Map();
+    for (const e of Object.values(entries)) {
+        for (const r of e.routes) {
+            const path = r.split('#')[0];
+            wanted.set(path, e.viewer === 'plus' && wanted.get(path) !== false);
+        }
+    }
+    return new Set([...wanted.keys()].filter((p) => wanted.get(p)));
+}
 
 /**
  * The pages the journey opens once signed in, each with the string only the signed-in, entitled render carries.

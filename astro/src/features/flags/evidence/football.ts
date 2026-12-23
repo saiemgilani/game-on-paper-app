@@ -260,7 +260,7 @@ export const football = {
         // back to preview 2026-12-13 until Plus launches; promoting it with 'gop-plus' on puts player charts behind the Plus card
         leagues: ['cfb', 'nfl'], routes: ['/charts/builder?entity=player&category=passing&season=2026', '/nfl/charts/builder?entity=player&category=passing'],
         reads: ['cfb/passing', 'cfb/rushing', 'cfb/receiving', 'nfl/passing', 'nfl/rushing', 'nfl/receiving'],
-        selector: '#builder-entity', gates: ['owner-decision'], prs: [567, 836],
+        viewer: 'plus', selector: '#builder-entity', gates: ['owner-decision'], prs: [567, 836],
     },
     'game-drive-filters': {
         leagues: ['cfb', 'nfl'], routes: ['/game/401869533', '/nfl/game/401873108'], reads: [],

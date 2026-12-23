@@ -42,6 +42,8 @@ Lighthouse 12 can navigate to Chrome's internal terms document between preview r
 
 On a deploy of the current main revision with production access, four read-only jobs split eligible Lighthouse paths. Each runner opens a separate Chrome profile per path and measures its three runs serially. Queries stay distinct. Routes that require the test customer's session, panel checks, owner routes and live samples stay with the main evidence job. Manual refreshes, scheduled runs, local fallback and rollbacks keep the serial path.
 
+The session goes to `/plus` pages, to `/pro` pages on a Pro tier, and to a manifest route whose entry says `viewer: 'plus'` (a Plus page at a public URL without a teaser, such as the Chart Builder's player mode). It is scoped to that one load's `/preview` path. A route another flag lists without `viewer` stays a guest's load.
+
 Only complete CLS and LCP medians from this exact deployment, workflow run and attempt can enter the coordinator. A missing or malformed report stops publication. A version change during measurement retains the prior index. A path explicitly marked for retry is measured on the coordinator, which also handles site 403s. Skipped, challenged and unavailable routes still go through the usual checks. The earliest shard start determines evidence age.
 
 Use **Re-run all jobs** for a failed matrix. Re-running only a failed job can mix attempts, so the coordinator rejects that combination. A deployment that interrupts even the first worker queues a replacement. Check the latest deployment before retrying. Never transfer an artifact to a different run.

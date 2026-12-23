@@ -177,7 +177,7 @@ export async function measurePaths(paths, {
         // viewport null: Playwright must not emulate a size on the tabs Lighthouse opens. Port 0: Chrome picks a free
         // port and writes it to DevToolsActivePort in its profile.
         chrome = await chromium.launchPersistentContext(profile, { ...lo, viewport: null, args: [...(lo.args ?? []), '--remote-debugging-port=0'] });
-        await chrome.addCookies(cookies);
+        await chrome.addCookies(typeof cookies === 'function' ? cookies(paths[k]) : cookies);
         // the tabs Lighthouse opens keep the telemetry beacon in the page too (CLIENT_LOG_KEEPER): nothing graded reads it here
         if (deployment) chrome.on('response', res => {
             if (res.request().isNavigationRequest() && res.frame() === res.frame().page().mainFrame()) {

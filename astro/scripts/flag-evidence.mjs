@@ -40,7 +40,7 @@ import { evidenceRegistry, manifestDigest } from './lib/evidence-registry.mjs';
 import { launchOptions, loadChromium, slugger } from './lib/browser.mjs';
 import { checkSample } from './lib/evidence-samples.mjs';
 import { FIXTURE_EMAIL, SEEDED_SOURCES, mintProCookie } from './lib/local-store-fixtures.mjs';
-import { journeySignIn, mintPreviewCookie, sessionHolds, sessionPaths } from './lib/journey.mjs';
+import { journeySignIn, mintPreviewCookie, plusViewerRoutes, sessionHolds, sessionPaths } from './lib/journey.mjs';
 import {
     automatedState, beaconErrors, entitlementRedirect, fallbackReason as whyFallBack, flagSummary, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge,
     localStores, missingRoots, onPreview, ownerRoute, pageException, panelCookie, panelResult, panelSelector, panelSessionPath, panelTier, previewLoad, pricingDiagnostics, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
@@ -272,7 +272,8 @@ let lighthouseDone = false;
 const JOURNEY_KEY = LOCAL ? '' : (process.env.JOURNEY_KEY ?? '').trim();
 // the seeded build's fixture viewer opens every gated page; the test customer's cookie goes only where
 // lib/journey.mjs sessionPaths says
-const holds = (route) => (SEEDED ? !!proCookie : sessionHolds(sessionOpens, route));
+const plusRoutes = plusViewerRoutes(entries);
+const holds = (route) => (SEEDED ? !!proCookie : sessionHolds(sessionOpens, route, plusRoutes));
 // a gated Pro or Plus page sent to /pricing because the job holds no entitlement for it: not measured. With a session
 // that opens the page, the same redirect is the page's failure (the cookie check or entitlement broke).
 const unentitled = (route, final) => !holds(route) && entitlementRedirect(route, final);
@@ -286,13 +287,13 @@ const previewCookie = () => ({ name: 'gop_preview', value: cookie, url: BASE, ht
 // host the page loads from (and Lighthouse cannot scope one)
 const bypassCookies = () => (BYPASS ? [{ name: 'gop_evidence', value: BYPASS, url: BASE, httpOnly: true, secure: BASE.startsWith('https:'), sameSite: 'Lax' }] : []);
 
-// the gop_pro session: the seeded build's fixture viewer on every page; production's test customer on sessionPaths
-// only, under the /preview surface every graded load uses (a cookie's Path matches whole segments)
-const sessionCookies = () => {
+// the gop_pro session: the seeded build's fixture viewer on every page; production's test customer on `route`'s
+// sessionPaths only, under the /preview surface every graded load uses (a cookie's Path matches whole segments)
+const sessionCookies = (route) => {
     if (!proCookie) return [];
     const c = { name: 'gop_pro', value: proCookie, httpOnly: true, secure: BASE.startsWith('https:'), sameSite: 'Lax' };
     if (SEEDED) return [{ ...c, url: BASE }];
-    return sessionPaths(sessionOpens).map((p) => ({ ...c, domain: new URL(BASE).hostname, path: `/preview${p}` }));
+    return sessionPaths(sessionOpens, route, plusRoutes).map((p) => ({ ...c, domain: new URL(BASE).hostname, path: `/preview${p}` }));
 };
 
 
@@ -314,7 +315,7 @@ async function loadPage(browser, route, device, surface, panelPath = null) {
     const ctx = await browser.newContext({
         viewport: { width: device.width, height: device.height }, colorScheme: 'light', deviceScaleFactor: 1,
     });
-    const jar = [...bypassCookies(), ...(panelPath ? [] : sessionCookies()), ...(surface === 'preview' ? [previewCookie()] : [])];
+    const jar = [...bypassCookies(), ...(panelPath ? [] : sessionCookies(route)), ...(surface === 'preview' ? [previewCookie()] : [])];
     if (jar.length) await ctx.addCookies(jar);
     const page = await ctx.newPage();
     if (surface === 'preview' && deployment) page.on('response', res => {
@@ -550,7 +551,7 @@ async function runBrowser() {
         pending.push(path);
     }
     const results = await coordinatePaths(pending, matrix, site403, paths => measurePaths(paths, {
-        chromium, cookies: [previewCookie(), ...bypassCookies(), ...sessionCookies()], deployment,
+        chromium, cookies: (path) => [previewCookie(), ...bypassCookies(), ...sessionCookies(path)], deployment,
         base: BASE, runs: RUNS, timing, retries: RETRIES, backoff, deadline: DEADLINE, site403,
     }), row => appendFileSync(join(OUT, 'timings.jsonl'), JSON.stringify(row) + '\n'));
     Object.assign(measured, results);
