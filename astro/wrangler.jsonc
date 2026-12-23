@@ -116,6 +116,13 @@
 			"name": "PUSH_FOLLOW_RATE",
 			"namespace_id": "6123",
 			"simple": { "limit": 10, "period": 60 }
+		},
+		// Season finder searches (features/seasonFinder/route.ts), pages and CSVs together, per subscriber, or per IP when no
+		// one is signed in: each is a database query on the Data API. 30 a minute is more than a person changing a form.
+		{
+			"name": "FINDER_RATE",
+			"namespace_id": "6124",
+			"simple": { "limit": 30, "period": 60 }
 		}
 	],
 	"r2_buckets": [

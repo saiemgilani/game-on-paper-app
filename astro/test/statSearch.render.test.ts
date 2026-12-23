@@ -22,7 +22,8 @@ async function render(lg: 'cfb' | 'nfl', query: string) {
     const { default: Page } = await import(/* @vite-ignore */ PAGES[lg]);
     return container.renderToString(Page, {
         request: new Request(`https://gameonpaper.com${lg === 'nfl' ? '/nfl' : ''}/search/seasons${query}`),
-        locals: { preview: true } as any,
+        // 'season-finder-v2' replaces this page (test/seasonFinder.test.ts)
+        locals: { preview: true, flagOverrides: { 'season-finder-v2': false } } as any,
     });
 }
 const bodyRows = (html: string) => html.split('<tr').filter((r) => r.includes('<td'));

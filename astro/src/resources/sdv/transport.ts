@@ -402,3 +402,91 @@ export async function retrieveBodyFrom<T extends { data: unknown[] }>(source: Sd
     const content = await requestTable<T['data'][number]>(endpoint, { source, query: new URLSearchParams(query), cacheTTL, strict: true, timeoutMs });
     return content as T;
 }
+
+/** sdv-db's GraphQL route (specs/2026-12-12-sdv-graphql-api-design.md), one endpoint for every league: `POST /v1/graphql`. */
+const SDV_GRAPHQL_URL = new URL('graphql', LEAGUES.cfb.sdvApiBase).toString();
+/** The last good answer is kept this long under a key with no ingest stamp, for the renders the API cannot answer. */
+const SDV_GRAPHQL_LAST_TTL = 60 * 60 * 24 * 7;
+
+export interface GraphQLOptions<T> {
+    /** The /v1/meta tables the document reads (`cfb.player_seasons_wide`): the entry is keyed by all their ingest stamps. */
+    tables: [schema: string, table: string][];
+    cacheTTL: number;
+    timeoutMs?: number;
+    /** Checks `data` and returns it typed; throws InvalidPayload. */
+    decode: Decoder<T>;
+}
+/** `stale`: the API did not answer and this is the last good answer, up to a week old. */
+export interface GraphQLResult<T> { data: T; stale: boolean }
+
+/** Object keys sorted at every level, so two requests for the same variables share one entry. */
+function canonicalJSON(value: unknown): string {
+    return JSON.stringify(value, (_key, v) => isRecord(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)) : v);
+}
+
+/** `data` of a GraphQL answer. The API answers 200 with `errors` when part of a document failed: never a usable answer. */
+function graphQLData(value: unknown, endpoint: string): unknown {
+    if (!isRecord(value) || value.errors !== undefined || !isRecord(value.data)) {
+        throw new InvalidPayload(endpoint, 'the GraphQL answer has errors or no data');
+    }
+    return value.data;
+}
+
+/**
+ * One GraphQL read: a fixed document (named, so the API's log says which: `/v1/graphql#<operation>`) and validated
+ * variables. Same contract as the REST reads: SDV_API_CACHE by document, variables and ingest stamps, one retry of a read
+ * the API shed, InvalidPayload never cached. On top, the last good answer: when the API is busy, slow or down, a query
+ * someone already ran is answered with it (`stale: true`) instead of an error. A refused document (400) always throws.
+ */
+export async function requestSDVGraphQL<T>(document: string, variables: Record<string, unknown>, options: GraphQLOptions<T>): Promise<GraphQLResult<T>> {
+    const { tables, cacheTTL, timeoutMs, decode } = options;
+    const endpoint = `graphql#${/^\s*query\s+(\w+)/.exec(document)?.[1] ?? 'anonymous'}`;
+    if (!SDV_AUTH_TOKEN) throw new Error('SDV_AUTH_TOKEN not set, can not fire request');
+    const decodeBody: Decoder<T> = (value, at) => decode(graphQLData(value, at), at);
+    const body = JSON.stringify({ query: document, variables });
+    const key = `gql:${await generateSDVCacheKey(document)}:${canonicalJSON(variables)}`;
+    const stamps = await Promise.all(tables.map(([schema, table]) => ingestStamp(schema, table)));
+    const [cacheKey, lastKey] = await Promise.all([
+        generateSDVCacheKey(stamps.every(Boolean) ? `${key}#${stamps.join('|')}` : key),
+        generateSDVCacheKey(`${key}#last`),
+    ]);
+    const read = async (at: string, ttl: number): Promise<T | null> => {
+        try {
+            return await readSDVCache(at, ttl, endpoint, decodeBody);
+        } catch (error) {
+            // an entry that cannot be used is dropped; a cache that cannot be read is a miss, and the API is asked
+            if (error instanceof InvalidPayload || error instanceof SyntaxError) dropPayload(at);
+            else console.warn(`SDV API ${endpoint}: the cache could not be read, asking the API: ${error}`);
+            return null;
+        }
+    };
+    const cached = await read(cacheKey, cacheTTL);
+    if (cached !== null) return { data: cached, stale: false };
+    try {
+        const deadline = timeoutMs ? Date.now() + timeoutMs : Infinity;
+        const res = await fetchSDV(SDV_GRAPHQL_URL, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${SDV_AUTH_TOKEN}`, 'Content-Type': 'application/json' },
+            body,
+            ...(timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : {}),
+        }, deadline);
+        const raw = await res.text();
+        // callers log the error: enough of the body to name the fault, not a whole error page
+        if (!res.ok) throw new SDVRequestError(res.status, endpoint, raw.slice(0, 300));
+        const data = decodeBody(parseJSON(raw, endpoint), endpoint);
+        await Promise.all([
+            safeCachePut(env.SDV_API_CACHE, cacheKey, raw, cacheTTL),
+            safeCachePut(env.SDV_API_CACHE, lastKey, raw, SDV_GRAPHQL_LAST_TTL),
+        ]);
+        return { data, stale: false };
+    } catch (error) {
+        const failure = error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')
+            ? new SDVRequestError(504, endpoint, `timed out after ${timeoutMs}ms`) : error;
+        // a 4xx is this caller's own fault (a refused document or key): the last answer would hide it
+        const refused = failure instanceof SDVRequestError && failure.status < 500 && failure.status !== 429;
+        const last = refused ? null : await read(lastKey, SDV_GRAPHQL_LAST_TTL);
+        if (last === null) throw failure;
+        console.error(`SDV API ${endpoint} failed (${failure instanceof SDVRequestError ? `HTTP ${failure.status}` : 'request failed'}); served its last good answer`);
+        return { data: last, stale: true };
+    }
+}

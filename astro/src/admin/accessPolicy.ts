@@ -42,12 +42,15 @@ export const samples: Sample[] = [
     page('NFL cumulative EPA', '/nfl/charts/team-epa?team=12&from=2025-08-01&to=2026-02-28', 'nfl', 'team-epa-timeline'),
     policy('Saved teams API', '/plus/api/teams'),
     policy('Play export', '/plus/export/cfb/401729745/plays.csv'),
+    policy('Season finder export', '/plus/export/cfb/player-seasons.csv?stat1=pass_yards&val1=4000', 'season-finder-v2'),
+    policy('Team season finder export', '/plus/export/nfl/team-seasons.csv?from=2025', 'nfl', 'team-season-finder'),
     policy('Box score export', '/plus/export/nfl/401872922/box.csv', 'nfl'),
     ...['', '/nfl'].flatMap(prefix => {
         const flags = prefix ? ['nfl'] : [];
         return [
             page('Game finder', prefix + '/games/find', ...flags, 'game-finder'),
             page('Season search', prefix + '/search/seasons', ...flags, 'stat-search'),
+            page('Team season finder', prefix + '/search/team-seasons', ...flags, 'team-season-finder'),
             page('Career passing', prefix + '/all-time/players/passing', ...flags, 'all-time-leaderboards'),
             page('All-time teams', prefix + '/leaders/teams', ...flags, 'team-leaders'),
             page(prefix ? 'Franchises' : 'Programs', prefix + '/leaders/teams?view=programs', ...flags, 'team-leaders'),

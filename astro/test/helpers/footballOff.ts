@@ -1,6 +1,7 @@
 /**
  * flagOverrides that turn off the football features made public on 2026-12-22 and 2026-12-23. Spread it into the overrides of a
- * capture written before they were public, so the capture still compares against the page it was taken from.
+ * capture written before they were public, so the capture still compares against the page it was taken from. The season finders
+ * are here too: their entries in the Header's Tools menu are in every preview render.
  */
 export const FOOTBALL_DEC22_OFF: Record<string, boolean> = {
     'nfl-leaderboard-division-filter': false,
@@ -13,6 +14,8 @@ export const FOOTBALL_DEC22_OFF: Record<string, boolean> = {
     'champions': false,
     'leaderboards-v2': false,
     'cfb-luck': false,
+    'season-finder-v2': false,
+    'team-season-finder': false,
 };
 
 /** Runs `fn` with them back at 'preview' in FLAGS, for what reads FLAGS directly (the sitemap, the glossary). */
