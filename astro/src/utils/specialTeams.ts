@@ -57,7 +57,7 @@ export const SPECIAL_BOARDS: Record<string, SpecialBoard> = {
     'kick-returns': { title: 'Kick Returns', noun: 'Kick Return', table: 'usage_st_returners', defaultSort: 'kick_return_yards', count: 'kick_returns', stats: returns('kick', 15) },
     'punt-returns': { title: 'Punt Returns', noun: 'Punt Return', table: 'usage_st_returners', defaultSort: 'punt_return_yards', count: 'punt_returns', stats: returns('punt', 10) },
 };
-export const SPECIAL_DEFAULT = 'kicking';
+const SPECIAL_DEFAULT = 'kicking';
 export const SPECIAL_LIMIT = 100;
 /** Rows read to list SPECIAL_LIMIT: the API sorts by one column, and 1,139 college kickers share a 100% extra point season (2026-12-22). */
 export const SPECIAL_READ = 1500;

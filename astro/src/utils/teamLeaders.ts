@@ -11,7 +11,7 @@ import { formatNumberForMetric, roundNumber } from './misc';
 export type FootballLeague = 'cfb' | 'nfl';
 export type TeamLeadersView = { kind: 'all-time' } | { kind: 'programs' } | { kind: 'season'; season: number };
 
-export const TEAM_LEADERS_DEFAULT = 'net_adj_epa';
+const TEAM_LEADERS_DEFAULT = 'net_adj_epa';
 /** The all-time board's length, as the all-time player boards'. */
 export const TEAM_LEADERS_LIMIT = 100;
 /** A team-season under this many plays (early play-by-play gaps, short 2020 seasons) is left out of the pooled views: its rates are too noisy to compare. */

@@ -5,6 +5,7 @@ new one past the budget 503 `live-cap`, not retried. Without the header nothing 
 import base64
 import importlib
 import os
+import sys
 import time
 
 import pytest
@@ -163,6 +164,8 @@ def _try_admit(mod, game_id, barrier, out):
 
 def test_workers_racing_for_the_last_place_admit_one(app_mod):
     """Eight workers ask for the budget's last football place at once: the flock lets exactly one in."""
+    if sys.platform == "win32":
+        pytest.skip("Requires POSIX fork and flock")
     pytest.importorskip("fcntl")  # the cross-worker lock is a flock; Windows has none
     import multiprocessing
 
