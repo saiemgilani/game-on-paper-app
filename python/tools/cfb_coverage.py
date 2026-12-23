@@ -1,15 +1,22 @@
 """Read-only release checks for CFB play rankings and historical story coverage.
 
 From python/ with SDV_AUTH_TOKEN, run python -m tools.cfb_coverage.
+Live reads are diagnostic until matched against a frozen CFB_COVERAGE_SHA256.
 The live slice is independent of a replay. Never infer a complete season
 from three matching plays or zero missing values from an unavailable query.
 """
 
+import hashlib
 import json
 import math
+import os
 from collections.abc import Callable
 from typing import Any
 
+import polars as pl
+
+from tools.cfb_shootouts import COLUMNS, shootout
+from tools.cfb_shootouts import CONTROLS as SHOOTOUTS
 from tools.nfl_usage import ContractError, Row, api, timestamp
 
 LIMIT = 10_000
@@ -106,6 +113,16 @@ def stories(season: int, read: Callable = rows) -> Row:
             "passed": controls_ok and gaps == 0}
 
 
+def live_shootout(game: int, read: Callable = rows) -> Row:
+    cols = ",".join("period.number" if name == "period" else name for name in COLUMNS)
+    plays = read(f"pbp?season=2026&game_id={game}&select={cols}")
+    # The serving API serializes play IDs as strings. Validate before conversion.
+    for identity, play in index(plays, "id").items():
+        play["id"] = identity
+        play["period"] = play.pop("period.number")
+    return shootout(game, pl.DataFrame(plays, infer_schema_length=None))
+
+
 def revisions() -> dict[str, str]:
     datasets = api("meta")["datasets"]
     stamps = {name: datasets[name] for name in ("cfb.pbp", "cfb.schedule", "cfb.game_story_summary")}
@@ -114,20 +131,37 @@ def revisions() -> dict[str, str]:
     return stamps
 
 
-def probe() -> list[Row]:
-    # Buffer every result until a second metadata read confirms the cuts
-    # stayed stable across all seasons. Never print mixed-revision ranks.
+def read_digest(data: list[Row]) -> str:
+    # API page order has no meaning. Keep every field and duplicate in the digest.
+    serialized = sorted(json.dumps(row, sort_keys=True, allow_nan=False) for row in data)
+    return hashlib.sha256("\n".join(serialized).encode()).hexdigest()
+
+
+def probe(expected: str | None = None) -> list[Row]:
+    # /meta may be cached. Hash the exact rows we consume, before normalizing
+    # IDs, and bind every query to an independently verified frozen cut.
     before = revisions()
-    result = [ranking(2026, 401874295, 401874295199), *(stories(year) for year in SEASONS)]
+    pages: dict[str, str] = {}
+
+    def read(path: str) -> list[Row]:
+        result = rows(path)
+        pages[path] = read_digest(result)
+        return result
+
+    result = [ranking(2026, 401874295, 401874295199, read), *(stories(year, read) for year in SEASONS)]
+    result.extend(live_shootout(game, read) for game in SHOOTOUTS)
     if revisions() != before:
         raise ContractError("feed changed during coverage check")
-    return [dict(row, revisions=before) for row in result]
+    digest = hashlib.sha256(json.dumps(pages, sort_keys=True).encode()).hexdigest()
+    if expected is not None and digest != expected:
+        raise ContractError("content differs from frozen coverage cut")
+    return [dict(row, revisions=before, cut_sha256=digest, snapshot_matched=expected is not None) for row in result]
 
 
 def main() -> int:
     try:
-        reports = probe()
-    except (ValueError, KeyError, TypeError, OSError) as error:
+        reports = probe(os.environ.get("CFB_COVERAGE_SHA256"))
+    except (ValueError, KeyError, TypeError, OSError, pl.exceptions.PolarsError) as error:
         print(json.dumps({"error": str(error) if isinstance(error, ContractError) else type(error).__name__,
                           "passed": False}))
         return 1
@@ -138,7 +172,7 @@ def main() -> int:
     if controls != CONTROLS.keys():
         print(json.dumps({"missing_controls": sorted(CONTROLS.keys() - controls)}))
         return 1
-    return int(not all(row["passed"] is True for row in reports))
+    return int(not all(row["passed"] is True and row["snapshot_matched"] for row in reports))
 
 
 if __name__ == "__main__":
