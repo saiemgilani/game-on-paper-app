@@ -100,11 +100,11 @@ test.skipIf(!tools && !process.env.CI)('an unrelated deploy overtaking a long me
                 { build: '6bb84172b-51041116272', attempt: 1, success: true },
             ]),
             EVIDENCE: JSON.stringify({ workflow_runs: [{
-                id: 51031248506, event: 'workflow_run', status: conclusion === 'cancelled' ? 'completed' : 'in_progress',
+                id: 51031248506, event: 'workflow_run', status: conclusion ? 'completed' : 'in_progress',
                 updated_at: '2026-12-22T10:55:00Z', conclusion,
             }] }),
             JOBS: JSON.stringify({ jobs: [{ name: job, conclusion,
-                completed_at: conclusion === 'cancelled' ? '2026-12-22T10:55:00Z' : null }] }),
+                completed_at: conclusion ? '2026-12-22T10:55:00Z' : null }] }),
         } });
         return result.stdout;
     };
@@ -114,12 +114,33 @@ test.skipIf(!tools && !process.env.CI)('an unrelated deploy overtaking a long me
         expect(check(null)).resolves.toContain('run=true'),
         expect(check(null, undefined, undefined, undefined, 'lighthouse-2')).resolves.toContain('run=true'),
         expect(check('cancelled')).resolves.toContain('run=true'),
+        expect(check('success', undefined, undefined, undefined, 'Publication / retained')).resolves.toContain('run=true'),
+        expect(check('success', undefined, undefined, undefined, 'Publication / published')).resolves.toContain('run=false'),
         expect(check('skipped')).resolves.toContain('run=false'),
         expect(check('skipped', '51041116270', '1', 'astro/scripts/lib/basketball-season-report.mjs')).resolves.toContain('run=true'),
         expect(check('skipped', '51041116270', '2')).resolves.toContain('run=true'),
         expect(check(null, '51041116271')).resolves.toContain('run=false'),
     ]);
 }, 30_000);
+
+test.skipIf(!tools && !process.env.CI)('a deployment overtaking queued shards skips the serial browser pass, including same-build retries', () => {
+    const step = workflow.split('      - name: Recheck the queued deployment')[1].split('        run: |\n')[1]
+        .split('      - name: Install')[0].replace(/^          /gm, '');
+    const build = '457f958bc706f7313eb472b56f20e8aee6a250e0-51431748784';
+    const run = (observed: string) => {
+        const script = 'node() { echo "$OBSERVED"; }\n' + step.replace('>> "$GITHUB_OUTPUT"', '')
+            .replace('mkdir -p "$RUNNER_TEMP/flag-evidence"', ':')
+            .replace('> "$RUNNER_TEMP/flag-evidence/superseded.json"', '');
+        const result = spawnSync(workflowBash, ['-e', '-c', script], { encoding: 'utf8', env: {
+            ...process.env, EXPECTED_BUILD: build, EXPECTED_ATTEMPT: '1', OBSERVED: observed, GITHUB_STEP_SUMMARY: '/dev/null',
+        } });
+        expect(result.status, result.stderr).toBe(0);
+        return result.stdout;
+    };
+    expect(run(build + ' 1 1798058400000')).toBe('');
+    expect(run(build + ' 2 1798058400000')).toContain('retained=true');
+    expect(run('a770f4f9f6a69f5a5b20486a40877dc0796c8a45-51445522912 1 1798058400000')).toContain('retained=true');
+});
 
 test('partial dispatches cannot replace pending full refreshes', () => {
     expect(workflow).toContain("inputs.flags != '' && 'flag-evidence-partial' || 'flag-evidence'");

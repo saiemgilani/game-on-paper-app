@@ -38,6 +38,17 @@ A full production refresh checks the staged index before pushing. After a push, 
 
 Lighthouse 12 can navigate to Chrome's internal terms document between preview requests. The tracker ignores only that exact internal URL during Lighthouse collection. It still rejects an unversioned preview, a different deployment, or a public page reached instead of preview.
 
+### Reading the publication job
+
+Check the **Publication** job name in Actions. A green measurement can leave the old index in place.
+
+- **published** means a full production write matched the latest completed deployment when checked. Still verify the live footer and run the release check before voting.
+- **partial**, **local** and **unchanged** do not establish a new full production measurement.
+- **retained** means the workflow withheld a write. Inspect the artifact's `superseded.json` for the phase, observed versions and reason. A queue mismatch skips the serial pass after Lighthouse. **overtaken** means the deployment changed after a full write.
+- **stale**, **failed** and **unverified** need investigation. Check the publication log, latest deployment attempt and any replacement run. The 48-hour freshness limit still applies.
+
+After a retained or overtaken automatic run, the next deployment can queue a full replacement even if its own diff is unrelated. If no replacement is pending, run the existing full dispatch with the flag list blank.
+
 ### Production timing and recovery
 
 On a deploy of the current main revision with production access, four read-only jobs split eligible Lighthouse paths. Each runner opens a separate Chrome profile per path and measures its three runs serially. Queries stay distinct. Routes that require the test customer's session, panel checks, owner routes and live samples stay with the main evidence job. Manual refreshes, scheduled runs, local fallback and rollbacks keep the serial path.

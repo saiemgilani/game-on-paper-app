@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { CARD_MAX_AGE_MS } from '../src/utils/flagVotes';
-import { maxAge, publicationHealth, publicationIndex } from '../scripts/lib/evidence-health.mjs';
+import { maxAge, publicationOutcome, publicationHealth, publicationIndex } from '../scripts/lib/evidence-health.mjs';
 
 // Deployment #950 overtook the #949 measurement. Both were distinct main builds.
 const commit = '631387ef675537a1f61e4bd0df005c4471465daa';
@@ -73,4 +73,20 @@ describe('published evidence age', () => {
             }
         }
     });
+});
+
+test('publication distinguishes the write from the health of the published index', () => {
+    const current = { status: 'matches latest deploy', stale: false };
+    const full = 'published full production evidence';
+    expect(publicationOutcome(full, 'success', current)).toBe('published');
+    expect(publicationOutcome(full, 'success', { ...current, status: 'awaiting full production evidence' })).toBe('overtaken');
+    expect(publicationOutcome('published partial refresh (production-preview)', 'success', current)).toBe('partial');
+    expect(publicationOutcome('published local build', 'success', current)).toBe('local');
+    expect(publicationOutcome('no changes', 'success', current)).toBe('unchanged');
+    for (const result of ['superseded during measurement', 'superseded before publication', 'unverified production response']) {
+        expect(publicationOutcome(result, 'success', current)).toBe('retained');
+        expect(publicationOutcome(result, 'success', { ...current, stale: true })).toBe('stale');
+    }
+    expect(publicationOutcome(full, 'failure', current)).toBe('failed');
+    expect(publicationOutcome('unknown', 'success', current)).toBe('unverified');
 });
