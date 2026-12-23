@@ -59,8 +59,9 @@ ingestion, since a stale page or teaser may differ from the origin response.
 
 Run from `python/` with no network or database credentials. Use two builds
 from the **same** raw cutoff, with an independently frozen set of completed
-ESPN summaries. A newer season download is a different experiment. Record
-the raw and SDK revisions, season, expected game list and input hashes in the
+ESPN summaries. A newer season download is a different experiment. Use immutable, isolated input directories.
+The audit fingerprints the inputs before, during and after the comparison.
+Record the raw and SDK revisions, season, expected game list and input hashes in the
 rebuild handoff. Keep scheduled jobs and releases under the producer owner's
 control.
 
@@ -78,7 +79,10 @@ The audit checks each changed player credit against the team, player, stat
 category, attempts or catches and yards in the box score. It reconciles the
 group **deltas** by game. Group totals can include plays with no player
 credit. Both sets of season rollups must match their respective game rows
-after excluding preseason. Every other board must retain its identities,
+after excluding preseason. Recompute rates from season numerators and
+denominators, including the team totals for games in that player's stint.
+Keep NFL SDK #1829's exact carry check. A box score including extra kneels
+cannot authorize a correction to usage yards for a different set of rushes. Every other board must retain its identities,
 games and non-EPA values. The report counts changed competition ranks for
 qualified team-player stints (30+ opportunities, equal values tie). These
 are sensitivity checks, including displaced players. They don't represent
