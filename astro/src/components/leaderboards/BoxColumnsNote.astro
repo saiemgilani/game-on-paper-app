@@ -1,0 +1,12 @@
+---
+/** ACC-2026-0450 ('player-box-columns'): what the box-score columns count, where it differs from a printed box score. */
+import { playerColumnMissing } from "../../utils/constants";
+interface Props { category: string; league: string; seasons: number[] }
+const { category, league, seasons } = Astro.props;
+// `seasons`: the seasons of the rows the board read, so an all-time board without a 2013 row does not mention it (a reader
+// without Plus sees the first five of those rows, and may read the note with none of them from 2013)
+const noSacks = seasons.some((s) => playerColumnMissing(league, category, "sacked", s));
+const spikes = category === "passing" && league === "nfl";
+---
+{spikes && <p class="m-0 mb-2 text-muted text-small">Spikes are not counted as attempts, so Att, Cmp % and Yards/Att can differ slightly from the box score.</p>}
+{noSacks && <p class="m-0 mb-2 text-muted text-small">Sacks were not recorded in the 2013 data, so Sacks Taken is blank for that season.</p>}

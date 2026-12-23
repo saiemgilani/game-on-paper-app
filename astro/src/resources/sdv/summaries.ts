@@ -411,6 +411,8 @@ export interface SDVPassingSummary {
     comp: number
     att: number
     comppct: number
+    /** the attempts `comppct` divides by: interceptions counted, which the college `att` leaves out */
+    comppct_n?: number
     passing_td: number
     sacked: number
     sack_yds: number

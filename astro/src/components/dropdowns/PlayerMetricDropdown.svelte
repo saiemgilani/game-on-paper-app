@@ -1,6 +1,6 @@
 <script>
     import { toTitleCase } from "../../utils/misc";
-    import { SDV_PLAYER_METRIC_CATEGORIES, allTimeMetrics, playerMetricsFor } from "../../utils/constants";
+    import { SDV_PLAYER_METRIC_CATEGORIES, allTimeMetrics, playerMetricsFor, sortableMetrics } from "../../utils/constants";
     import { LEAGUES, leaguePath } from "../../utils/league";
     import { filterChoice, filterChoiceSearch, filterSearch } from "../../utils/conferenceFilter";
     import { track } from "../../utils/track";
@@ -13,11 +13,12 @@
     // `weekly` (TFD-1, the 'weekly-leaders' flag, college only; its Week select is WeekSelect.svelte): { week, metrics },
     // a week board's week and its { key: { title } } metrics, which replace the season metrics in the Metric select.
     // `consistency` (TFD-5g, the 'leaderboard-consistency' flag, read by the page) adds the season boards' consistency metrics.
+    // `box` (ACC-2026-0450, the 'player-box-columns' flag, read by the page) adds the box-score metrics a board can sort by.
     // `classSearch` (ACC-2026-0118, the 'leaderboard-class-filter' flag; the page renders the Class select itself): the
     // season board's `&class=<fr|so|jr|sr>`, kept across a season, category, metric or filter change.
     // `allTimeMark`: ' (Plus)' after All-Time once Plus gates that board (utils/plus.ts plusMark), as in the Header.
     // `compact` ('leaderboards-v2', season boards): shorter placeholders, which set a select's width, so the menus share lines on a phone
-    const { season, category, metric, league = 'cfb', allTime = false, filter = null, weekly = null, consistency = false, classSearch = '', allTimeMark = '', compact = false } = $props()
+    const { season, category, metric, league = 'cfb', allTime = false, filter = null, weekly = null, consistency = false, box = false, classSearch = '', allTimeMark = '', compact = false } = $props()
     const seasons = $derived(LEAGUES[league].seasons);
     const ALL_TIME = 'all-time';
     // the filter select's value: '' (All FBS), tier:p4 / tier:g6 or conference:<slug>
@@ -78,7 +79,7 @@
                 {#each Object.keys(SDV_PLAYER_METRIC_CATEGORIES) as c}
 					{#if category == c}
                     <optgroup label={toTitleCase(c)}>
-                        {#each Object.entries(weekly?.week ? weekly.metrics : allTime && season == null ? allTimeMetrics(c, league) : playerMetricsFor(c, consistency)) as [key, m]}
+                        {#each Object.entries(weekly?.week ? weekly.metrics : sortableMetrics(allTime && season == null ? allTimeMetrics(c, league, box) : playerMetricsFor(c, consistency, box))) as [key, m]}
                             <option value={key} selected={(metric == key)}>{m.title}</option>
                         {/each}
                     </optgroup>

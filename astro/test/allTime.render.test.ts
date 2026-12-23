@@ -56,7 +56,7 @@ describe('all-time passing, cfb', () => {
         expect(html).toContain('>Season</th>');
         expect(rows[0]).toContain('<td class="text-center numeral" colspan="1">2018</td>');
         // Rk is the position on this board, not the row's rank within its own season (every row is 1st there)
-        expect(rows.map((r) => r.match(/<td class="text-right numeral" colspan="1">(\d+)<\/td>/)?.[1])).toEqual(['1', '2', '3', '4', '5']);
+        expect(rows.map((r) => r.match(/<td class="text-right numeral(?: text-nowrap)?" colspan="1">(\d+)<\/td>/)?.[1])).toEqual(['1', '2', '3', '4', '5']);
         // the season board's shading: each row's percentile within its own season
         expect(rows[0]).toContain('hulk-bg-level');
     }, 60_000);
@@ -136,7 +136,7 @@ describe('all-time cells and ranks', () => {
             locals: { league: 'cfb', preview: true } as App.Locals,
         });
     }
-    const rk = (r: string) => r.match(/<td class="text-right numeral" colspan="1">([^<]+)<\/td>/)?.[1];
+    const rk = (r: string) => r.match(/<td class="text-right numeral(?: text-nowrap)?" colspan="1">([^<]+)<\/td>/)?.[1];
     // the cells md and up show: the phone-only copy of the sorted metric (d-md-none) is left out
     const danielsCells = (html: string) => bodyRows(html).find((r) => r.includes('Jayden Daniels'))!.match(/<td class="text-center(?![^"]*\bd-md-none\b)[^"]*" colspan="1">([^<]*)<\/td>/g)!.map((c) => c.replace(/<[^>]+>/g, '').trim());
 

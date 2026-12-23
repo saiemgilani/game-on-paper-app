@@ -1133,7 +1133,9 @@ export const NFL_TEAM_METRIC_HOVER_TEXT: Record<string, Record<string, string>> 
  */
 /** `counting`: a season total with no _rank column. `rate`: a per-play/percentage metric, which the all-time boards hold to ALL_TIME_MIN_SAMPLE. */
 /** `qualifiersOnly`: published with no _rank, so the board sorts it by value over the producer's qualifiers (rows with a TEPA_rank). */
-export interface PlayerMetric { title: string; counting?: true; rate?: true; qualifiersOnly?: true }
+/** `derived`: a rate the producer does not publish, worked out here as [numerator, denominator] columns of the same row. The
+ *  API cannot order by it, so it is a column but never a sort. */
+export interface PlayerMetric { title: string; counting?: true; rate?: true; qualifiersOnly?: true; derived?: readonly [string, string] }
 
 export const SDV_PLAYER_METRIC_CATEGORIES: Record<string, Record<string, PlayerMetric>> = {
     "passing": {
@@ -1178,9 +1180,45 @@ const SDV_PLAYER_CONSISTENCY_METRICS: Record<string, PlayerMetric> = {
     "bust_rate": { title: "Bust %", qualifiersOnly: true },
 };
 
-/** A season board's metrics: the category's own, then the consistency columns when that flag is on for the request. */
-export function playerMetricsFor(category: string, consistency = false): Record<string, PlayerMetric> {
-    const metrics = SDV_PLAYER_METRIC_CATEGORIES[category];
+/**
+ * ACC-2026-0450 ('player-box-columns'): the box-score columns the boards' own tables already carry, over the same plays
+ * as the columns beside them (player_seasons_wide counts every game, so it is not used).
+ * `comppct_n` is Att: the attempts Cmp% divides by. The college table's `att` leaves interceptions out (every season
+ * 2004-2026); `comppct_n` counts them in both leagues, and leaves out NFL spikes.
+ */
+const SDV_PLAYER_BOX_METRICS: Record<string, Record<string, PlayerMetric>> = {
+    "passing": {
+        "comp": { title: "Cmp", counting: true },
+        "comppct_n": { title: "Att", counting: true },
+        "comppct": { title: "Cmp %", rate: true },
+        "yards": { title: "Pass Yds" },
+        "yards_per_att": { title: "Yards/Att", rate: true, derived: ["yards", "comppct_n"] },
+        "passing_td": { title: "Pass TD" },
+        "sacked": { title: "Sacks Taken", counting: true },
+    },
+    "rushing": {
+        "rushing_td": { title: "Rush TD" },
+    },
+    "receiving": {
+        "yards_per_catch": { title: "Yards/Catch", rate: true, derived: ["yards", "comp"] },
+        // the receiving tables name a touchdown catch `passing_td`
+        "passing_td": { title: "Rec TD" },
+    },
+};
+
+/**
+ * Seasons whose stored value of a column is not a real count: college sacks in 2013 are 0 for 96 of the 125 qualified
+ * passers (34 in all, against about 2,300 in the seasons either side), so a 0 there is a missing number, not a clean year.
+ */
+const PLAYER_COLUMN_GAPS: Record<string, Record<string, Record<string, number[]>>> = {
+    cfb: { passing: { sacked: [2013] } },
+};
+export const playerColumnMissing = (league: string, category: string, metric: string, season: number): boolean =>
+    PLAYER_COLUMN_GAPS[league]?.[category]?.[metric]?.includes(season) ?? false;
+
+/** A season board's metrics: the category's own, then the box-score and the consistency columns, each when its flag is on for the request. */
+export function playerMetricsFor(category: string, consistency = false, box = false): Record<string, PlayerMetric> {
+    const metrics = box ? { ...SDV_PLAYER_METRIC_CATEGORIES[category], ...SDV_PLAYER_BOX_METRICS[category] } : SDV_PLAYER_METRIC_CATEGORIES[category];
     return consistency ? { ...metrics, ...SDV_PLAYER_CONSISTENCY_METRICS } : metrics;
 }
 
@@ -1201,12 +1239,16 @@ export const ALL_TIME_MIN_SAMPLE: Record<string, { column: string; min: number; 
  * NFL 2003 receiving rows are fixed upstream (Nov 17 decision on #361); the season
  * boards keep it.
  */
-export function allTimeMetrics(category: string, league: string): Record<string, PlayerMetric> {
-    const metrics = SDV_PLAYER_METRIC_CATEGORIES[category] ?? {};
+export function allTimeMetrics(category: string, league: string, box = false): Record<string, PlayerMetric> {
+    const metrics = playerMetricsFor(category, false, box) ?? {};
     if (league !== 'nfl' || category !== 'receiving') return metrics;
     const { catchpct: _hidden, ...rest } = metrics;
     return rest;
 }
+
+/** The metrics a board can be sorted by: every one but the `derived` rates. */
+export const sortableMetrics = (metrics: Record<string, PlayerMetric>): Record<string, PlayerMetric> =>
+    Object.fromEntries(Object.entries(metrics).filter(([, m]) => !m.derived));
 
 export const SDV_PLAYER_METRIC_FORMATTING_VALUES: Record<string, Record<string, number[]>> = {
     "passing": {
@@ -1216,6 +1258,13 @@ export const SDV_PLAYER_METRIC_FORMATTING_VALUES: Record<string, Record<string, 
         "sack_adj_yards": [1,2,0],
         "TEPA": [1,2,2],
         "yardsdropback": [1,2,2],
+        "comp": [1,2,0],
+        "comppct_n": [1,2,0],
+        "comppct": [100,2,1],
+        "yards": [1,2,0],
+        "yards_per_att": [1,2,2],
+        "passing_td": [1,2,0],
+        "sacked": [1,2,0],
         "EPAplay": [1,2,2],
         "success": [100,2,1],
         "boom_rate": [100,2,1],
@@ -1225,6 +1274,7 @@ export const SDV_PLAYER_METRIC_FORMATTING_VALUES: Record<string, Record<string, 
         "games": [1,2,0],
         "plays": [1,2,0],
         "yards": [1,2,0],
+        "rushing_td": [1,2,0],
         "TEPA": [1,2,2],
         "yardsplay": [1,2,2],
         "EPAplay": [1,2,2],
@@ -1238,6 +1288,8 @@ export const SDV_PLAYER_METRIC_FORMATTING_VALUES: Record<string, Record<string, 
         "targets": [1,2,0],
         "catchpct": [100,2,1],
         "yards": [1,2,0],
+        "yards_per_catch": [1,2,2],
+        "passing_td": [1,2,0],
         "TEPA": [1,2,2],
         "yardsplay": [1,2,2],
         "EPAplay": [1,2,2],
@@ -1277,6 +1329,7 @@ export const SDV_TEAM_SITE_RANKED_COLUMNS: string[] = ["paper_index_wins", "dese
 export const SDV_PLAYER_PERCENT_COLUMNS: string[] = [
     "success",
     "catchpct",
+    "comppct",
     "boom_rate",
     "bust_rate",
 ];

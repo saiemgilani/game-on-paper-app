@@ -1,5 +1,5 @@
 import { URLSearchParams } from 'node:url';
-import { ALL_TIME_MIN_SAMPLE, SDV_PLAYER_METRIC_CATEGORIES } from '../../utils/constants';
+import { ALL_TIME_MIN_SAMPLE, playerMetricsFor } from '../../utils/constants';
 import { LEAGUES, type League, leagueSource } from '../../utils/league';
 import { playerBoardSort } from '../../utils/players';
 import { statSearchQuery } from '../../utils/statSearch';
@@ -17,12 +17,13 @@ import type { SummaryType } from './seasonSummaries';
  * qualified rows from 1999, the site's NFL seasons start in 2002): their season and
  * team links would land on pages the site does not serve, and they would take top-100 places.
  * A rate metric also needs ALL_TIME_MIN_SAMPLE in the season (`dropbacks__gte=150` etc.).
+ * The box-score metrics are always known here: the route offers one only with 'player-box-columns' on (prepareAllTime).
  */
 export function allTimePlayerQuery(category: string, metric: string, league: League = 'cfb'): URLSearchParams {
-    const qualifier = playerBoardSort(category, metric).ranked ? metric : 'TEPA';
+    const qualifier = playerBoardSort(category, metric, false, true).ranked ? metric : 'TEPA';
     const q = new URLSearchParams({ order: `-${metric}`, [`${qualifier}_rank__gte`]: '1', season__gte: String(LEAGUES[league].seasons[0]), limit: '100' });
     const floor = ALL_TIME_MIN_SAMPLE[category];
-    if (floor && SDV_PLAYER_METRIC_CATEGORIES[category]?.[metric]?.rate) q.set(`${floor.column}__gte`, String(floor.min));
+    if (floor && playerMetricsFor(category, false, true)?.[metric]?.rate) q.set(`${floor.column}__gte`, String(floor.min));
     return q;
 }
 

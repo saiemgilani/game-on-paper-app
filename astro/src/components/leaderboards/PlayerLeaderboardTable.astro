@@ -4,17 +4,19 @@ import { teamLogoUrl, leaguePath, LEAGUES } from '../../utils/league';
 import { retrievePlayerSummaries, type SDVPlayerSummary, SummaryType }  from '../../resources/sdv';
 import { formatPlayerMetric, playerBoardSort } from '../../utils/players';
 import { leagueAverageFor, type LeagueAverageIndex } from '../../utils/leagueAverages';
-import { allTimeMetrics, playerMetricsFor } from '../../utils/constants';
+import { allTimeMetrics, playerColumnMissing, playerMetricsFor } from '../../utils/constants';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import { isFeatureEnabled } from '../../utils/features';
 import { HELP_ABOVE, metricHelpButton, metricHelpPopovers } from '../../utils/metricHelp';
 import PlayerLink from '../player/PlayerLink.astro';
-import { percentileOf } from '../../utils/players';
+import { percentileOf, withBoxColumns } from '../../utils/players';
 import { allTimeRanks } from '../../routes/allTime';
 import { rankedPlayerRows } from '../../utils/boardRows';
 import "../../styles/bootstrap-icons-subset.css";
 
-type Props = { category: string; metric: string } & (
+type Props = { category: string; metric: string;
+    /** ACC-2026-0450 ('player-box-columns', set by the page): the box-score columns join */
+    box?: boolean } & (
     /** a season board; a stamped page reads its rows itself (pinned to its stamp) and passes them */
     | { allTime?: false; season: number; rows?: SDVPlayerSummary[];
         /** a filtered board's conference or Power / Group label (ACC-2026-0092): its rows are the filter's, and Rk stays the FBS rank */
@@ -35,21 +37,23 @@ type Props = { category: string; metric: string } & (
 
 const props = Astro.props;
 const { category, metric } = props;
+const box = props.box === true;
 const allTime = props.allTime === true;
 const season = props.season;
 const filterName = props.allTime ? undefined : props.filterName;
 const consistency = props.allTime ? false : props.consistency === true;
 const v2 = props.allTime ? undefined : props.v2;
 const tiePool = props.allTime ? undefined : props.tiePool;
-const average = (m: string) => (v2 ? leagueAverageFor(v2.averages, category, m) : undefined);
-const { sortBy, ranked: isMetricRanked, filters: qualifiers } = playerBoardSort(category, metric, consistency);
+const average = (m: string) => (v2 && !(box && playerColumnMissing(Astro.locals.league ?? 'cfb', category, m, season!)) ? leagueAverageFor(v2.averages, category, m) : undefined);
+const { sortBy, ranked: isMetricRanked, filters: qualifiers } = playerBoardSort(category, metric, consistency, box);
 
-const read: SDVPlayerSummary[] = props.allTime ? props.rows
-    : props.rows ?? await retrievePlayerSummaries(props.season, category as SummaryType, null, sortBy, isMetricRanked, 150, props.season, Astro.locals.league, undefined, qualifiers);
+const boxed = (rows: SDVPlayerSummary[]) => (box ? withBoxColumns(rows, category, Astro.locals.league ?? 'cfb', season) : rows);
+const read: SDVPlayerSummary[] = boxed(props.allTime ? props.rows
+    : props.rows ?? await retrievePlayerSummaries(props.season, category as SummaryType, null, sortBy, isMetricRanked, 150, props.season, Astro.locals.league, undefined, qualifiers));
 let content = rankedPlayerRows(read, metric, isMetricRanked);
 // v2 All Players: never under a board whose ranked rows fill the read (a qualifier past it would be missing above the
 // divider; the read is ordered by rank, unranked rows last), nor under an empty one (a failed qualifier read)
-const partial = v2 && content.length > 0 && content.length < v2.boardRows ? v2.partial : [];
+const partial = v2 && content.length > 0 && content.length < v2.boardRows ? boxed(v2.partial) : [];
 
 // every row read has no value for the sorted metric (a rate the producer withholds for the whole season, or a
 // consistency column under 3 games), so the board would be an empty table: it says why instead
@@ -66,7 +70,7 @@ const rampPool = content.length;
 if (props.allTime && props.limit !== undefined) content = content.slice(0, props.limit);
 
 // the all-time board drops what its league hides (NFL Catch %); the season boards show every column
-const columns = allTime ? allTimeMetrics(category, Astro.locals.league ?? 'cfb') : playerMetricsFor(category, consistency);
+const columns = allTime ? allTimeMetrics(category, Astro.locals.league ?? 'cfb', box) : playerMetricsFor(category, consistency, box);
 // the glossary's copy is the college one, so the NFL boards have their own ('nfl-metric-help', utils/nflMetricHelp.ts)
 const nfl = Astro.locals.league === 'nfl';
 const help = isFeatureEnabled('metric-help', Astro.locals) && (!nfl || isFeatureEnabled('nfl-metric-help', Astro.locals));
@@ -165,7 +169,7 @@ const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAI
         <div class="col-12">
             <div class="table-responsive">
                 <table class="table table-sm table-responsive" data-flag={consistency && Astro.locals.league === 'nfl' ? 'nfl-leaderboard-consistency' : undefined}>
-                    <thead>
+                    <thead data-flag={box ? 'player-box-columns' : undefined}>
                         <th class="text-right" colspan="1">{filterName && isMetricRanked ? <abbr title={`Rank among all ${pool} players, kept when the board is filtered`}>{pool} Rk</abbr> : "Rk"}</th>
                         <th class="text-left" colspan="1">Player</th>
                         {phoneSorted && (<th class={`text-center ${PHONE_ONLY}`} colspan="1">{helpAbove && metricHelpButton(metric, true, ...helpFor)
@@ -211,7 +215,7 @@ const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAI
                         {
                             content.map((p, i) => (
                                 <tr>
-                                    <td class={`text-right${allTime ? " numeral" : ""}${metricTies?.size ? " text-nowrap" : ""}`} colspan="1">{rankText(p, i)}</td>
+                                    <td class={`text-right${allTime ? " numeral" : ""}${metricTies?.size || (allTime && box) ? " text-nowrap" : ""}`} colspan="1">{rankText(p, i)}</td>
                                     <td class="text-left text-nowrap" colspan="1"><PlayerLink id={p.player_id} season={allTime ? p.season : season}><strong>{cleanField(p, nameField)}</strong></PlayerLink></td>
                                     {phoneSorted && <Fragment set:html={generateMetricCell(p, category, metric, PHONE_ONLY)} />}
                                     {allTime && (<td class="text-center numeral" colspan="1">{p.season}</td>)}

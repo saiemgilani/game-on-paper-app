@@ -750,4 +750,9 @@ export const football = {
     // the Run/Pass Splits board (utils/coaches.ts). Off: no All-Time option, ?view= is ignored, and the splits board 404s.
     // The view is Plus, as above; careers and one season, the splits board's too, are free.
     'coach-all-time': 'preview',
+    // ACC-2026-0450 box-score columns on the football player boards, both leagues: completions, attempts, Cmp %, yards,
+    // yards per attempt, touchdowns and sacks taken on Passing, touchdowns on Rushing, touchdowns and yards per catch on
+    // Receiving. On the season boards (free) and the all-time boards (Plus, as they already are); every value comes from the
+    // rows the boards already read. College sacks in 2013 were never recorded and show as blanks. Off: today's boards.
+    'player-box-columns': 'preview',
 } as const satisfies Record<string, FeatureState>;

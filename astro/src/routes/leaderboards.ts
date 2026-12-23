@@ -6,7 +6,7 @@
  * components.
  */
 import type { AstroGlobal } from 'astro';
-import { CFB_FLAGGED_TEAM_CATEGORIES, CURRENT_YEAR, NFL_FLAGGED_TEAM_CATEGORIES, METRIC_YEAR, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_SITE_RANKED_COLUMNS, SDV_TEAM_UNRANKED_COLUMNS, teamBoardColumns, teamCategoryFirstSeason } from '../utils/constants';
+import { CFB_FLAGGED_TEAM_CATEGORIES, CURRENT_YEAR, NFL_FLAGGED_TEAM_CATEGORIES, METRIC_YEAR, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_SITE_RANKED_COLUMNS, SDV_TEAM_UNRANKED_COLUMNS, playerMetricsFor, sortableMetrics, teamBoardColumns, teamCategoryFirstSeason } from '../utils/constants';
 import { leaguePath, teamCategoriesFor, type League } from '../utils/league';
 import { modifyMetricForCategory } from '../utils/misc';
 import { isFeatureEnabled } from '../utils/features';
@@ -168,6 +168,19 @@ export const consistencyOn = (league: League, locals: AstroGlobal['locals']): bo
     : league === 'nfl' && isFeatureEnabled('nfl-leaderboard-consistency', locals);
 
 /**
+ * A season player board's optional columns and its sort, for the read here and for the page, so the two agree. `box`: the
+ * box-score columns (ACC-2026-0450, 'player-box-columns'), both leagues. With them on, an address naming a sort the board does
+ * not have opens the default one: a rate worked out on the page (the API cannot order by it), or another category's column,
+ * which the category menu carries over (Sacks Taken, then Rushing).
+ */
+export function playerBoardColumns(league: League, category: string, metric: string, locals: AstroGlobal['locals']): { consistency: boolean; box: boolean; metric: string } {
+    const consistency = consistencyOn(league, locals);
+    const box = (league === 'cfb' || league === 'nfl') && isFeatureEnabled('player-box-columns', locals);
+    const known = !box || Object.hasOwn(sortableMetrics(playerMetricsFor(category, consistency, box) ?? {}), metric);
+    return { consistency, box, metric: known ? metric : 'TEPA' };
+}
+
+/**
  * ACC-2026-0092: a season player board's conference and Power / Group filter, and the options its select offers. The NFL's (N10,
  * 'nfl-leaderboard-division-filter') is AFC, NFC or a division, with no tier. `on` false: no filter for this viewer.
  */
@@ -181,8 +194,8 @@ export async function readPlayerBoardFilter(league: League, season: number, aske
 }
 
 /** A season player board's top 150: under a filter, from the filter's own reads (utils/conferenceFilter.ts filterQueries) */
-export async function readPlayerRows(league: League, season: number, category: string, metric: string, filter: BoardFilter, consistency: boolean, pin: SdvPin | undefined): Promise<SDVPlayerSummary[]> {
-    const { sortBy, ranked, filters } = playerBoardSort(category, metric, consistency);
+export async function readPlayerRows(league: League, season: number, category: string, metric: string, filter: BoardFilter, consistency: boolean, box: boolean, pin: SdvPin | undefined): Promise<SDVPlayerSummary[]> {
+    const { sortBy, ranked, filters } = playerBoardSort(category, metric, consistency, box);
     const read = (q: Record<string, string> = {}) => retrievePlayerSummaries(season, category as SummaryType, null, sortBy, ranked, 150, season, league, pin, { ...q, ...filters });
     if (!isFiltered(filter)) return read();
     return mergeBoard(await Promise.all(filterQueries(filter, season).map(read)), keepRow(filter, season), sortBy, ranked, 150, (p) => `${p.player_id}-${p.team_id}`);
@@ -200,7 +213,8 @@ export async function preparePlayerRowsRead(Astro: AstroGlobal, league: League, 
     if (other.week?.week !== undefined || other.playerClass) return undefined;
     const [stamp, board] = await Promise.all([sdvIngestStamp(league, category), readPlayerBoardFilter(league, season, Astro.url.searchParams, Astro.locals)]);
     const pin = sdvPin(stamp);
-    const rows = await readPlayerRows(league, season, category, metric, board.filter, consistencyOn(league, Astro.locals), pin);
+    const columns = playerBoardColumns(league, category, metric, Astro.locals);
+    const rows = await readPlayerRows(league, season, category, columns.metric, board.filter, columns.consistency, columns.box, pin);
     if (!rows.length || (board.on && !board.conferences.length) || (isFiltered(board.filter) && pin?.held === false)) uncacheable(Astro);
     return { rows, pin, board };
 }
