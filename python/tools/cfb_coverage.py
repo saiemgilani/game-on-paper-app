@@ -14,8 +14,22 @@ from tools.nfl_usage import ContractError, Row, api
 
 LIMIT = 10_000
 SEASONS = (*range(2007, 2014), 2024)
-# Two truncated games and one full control from the preview manifest.
-CONTROLS = {302450005: True, 272580024: True, 401628333: False}
+# Replayed 5,408 real plays from 49 games that stopped before the fourth
+# quarter with cfb_game_story (4baa610a9cb). Seven reached the final.
+# Recheck changed captures before removing a control after a feed repair.
+PARTIAL = {
+    272440038, 272442572, 272580009, 272580012, 272580024, 272580265, 272580276,
+    272650167, 272722393, 272860127, 272862117, 273142655, 273202117, 273210059,
+    273210164, 273210166, 273212229, 273352440, 282432572, 282852229, 283060098,
+    283270195, 292480062, 292482572, 292620070, 292900218, 293040278, 302450005,
+    302540202, 302680062, 302750235, 302890021, 303240005, 303242572, 312530189,
+    312532567, 313160238, 322660326, 323012711, 323292638, 333332117, 401634301,
+}
+WHOLE = {
+    282432305, 283272509, 312460130, 312600239, 322520052, 322870008, 401628324,
+    401628333,  # full-length preview control
+}
+CONTROLS = dict.fromkeys(PARTIAL, True) | dict.fromkeys(WHOLE, False)
 
 
 def rows(path: str) -> list[Row]:
@@ -42,7 +56,7 @@ def finite(value: Any) -> bool:
 
 def ranking(season: int, game: int, play: int, read: Callable = rows) -> Row:
     path = f"pbp?season={season}&select=season,game_id,id,wpa,EPA,wp_before,wp_after"
-    target, = read(f"{path}&game_id={game}&id={play}")
+    (target,) = read(f"{path}&game_id={game}&id={play}")
     if int(target["id"]) != play or target["game_id"] != game or target["season"] != season:
         raise ContractError("target mismatch")
     before, after = target["wp_before"], target["wp_after"]
