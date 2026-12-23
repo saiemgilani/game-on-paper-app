@@ -168,6 +168,20 @@ test('the rendered sort menus offer the new columns with the flag, never without
     }
 });
 
+test('the route reads the rows the page shows: the same sort, with the flag on and off', async () => {
+    const { preparePlayerRowsRead } = await import('../src/routes/leaderboards');
+    for (const on of [true, false]) for (const m of ['passing_td', 'sacked', 'yards_per_att', 'EPAplay', 'dropbacks']) {
+        calls.length = 0;
+        const flags = { [FLAG]: on, 'leaderboard-conference-filter': false, 'leaderboard-consistency': false };
+        await preparePlayerRowsRead({ url: new URL('https://x.y/'), locals: { league: 'cfb', flagOverrides: flags } } as any, 'cfb', 2025, 'passing', m);
+        const route = calls[0].slice(3, 5);
+        calls.length = 0;
+        await season('cfb', 'passing', 2025, m, on, [], flags);
+        expect(calls[0].slice(3, 5), `${m} ${on}`).toEqual(route);
+        if (on) expect(route, m).toEqual({ passing_td: ['passing_td_rank', true], sacked: ['sacked', false], yards_per_att: ['TEPA_rank', true], EPAplay: ['EPAplay_rank', true], dropbacks: ['dropbacks', false] }[m]);
+    }
+});
+
 test('the consistency sorts stay sorts with both flags on', async () => {
     const order = async (m: string) => { calls.length = 0; await season('cfb', 'passing', 2025, m, true, [], { 'leaderboard-consistency': true }); return calls[0].slice(3, 5); };
     expect(await order('boom_rate')).toEqual(['boom_rate_rank', true]);

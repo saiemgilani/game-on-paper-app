@@ -17,6 +17,8 @@ export function routeOrder(entries, changed) {
 }
 
 function sourceFollowUp({ read, status }) {
+    if (read === 'nfl/player_props' || read.startsWith('nfl/player_props?')) return 'Verify the licensed publisher, closing lines and Pro access before release.';
+    if (/^(nba|wnba|mbb|wbb)\/postseason coverage /.test(read) && status === 'warn') return 'Recheck after the first eligible final.';
     if (read.startsWith('nfl/usage_players?')) return 'Verify the NFL season rebuild and ingestion against counted game credits before promoting the board or tiles.';
     if (status === 'fail') return 'Check the served endpoint, selected columns and sample rows.';
     if (/^(mbb|wbb)\/ncaa_rapm$/.test(read)) return 'Check the NCAA RAPM release for the requested season before retrying its SDV ingestion. Within-team RAPM is a different model.';
@@ -101,7 +103,38 @@ export function reviewQueue(cards, groups) {
     return { flags: rows, ...reviewBatches(rows, groups), sources: [...sources.values()].sort((a, b) => b.flags.length - a.flags.length), routes: [...affected.values()].sort((a, b) => b.failures.length - a.failures.length) };
 }
 
+// Group related release tasks without changing individual data or route grades.
+// The same table can fail both a season probe and a filtered sample.
+export function followUps(queue) {
+    const sources = new Map();
+    for (const source of queue.sources) {
+        const table = source.read.split('?')[0];
+        const prior = sources.get(table);
+        const strongest = !prior || (source.status === 'fail' && prior.status !== 'fail') ? source : prior;
+        sources.set(table, {
+            ...strongest, read: table, probes: (prior?.probes ?? 0) + 1,
+            flags: [...new Set([...(prior?.flags ?? []), ...source.flags])].sort(),
+        });
+    }
+    const grades = { pass: 0, warn: 0, fail: 0, unmeasured: 0 };
+    const manual = new Map();
+    const otherChecks = [];
+    for (const row of queue.flags) {
+        if (['pass', 'fail', 'warn'].includes(row.data)) grades[row.data]++;
+        else {
+            grades.unmeasured++;
+            otherChecks.push(row.flag);
+        }
+        if (!row.gates.length) continue;
+        const owner = row.owner ?? 'unassigned';
+        if (!manual.has(owner)) manual.set(owner, []);
+        manual.get(owner).push({ flag: row.flag, gates: row.gates });
+    }
+    return { grades, sources: [...sources.values()], manual: Object.fromEntries(manual), otherChecks };
+}
+
 export function reviewSummary(index, queue, now = Date.now()) {
+    const actions = followUps(queue);
     const failed = queue.routes.filter(r => r.failures.length);
     const count = name => queue.flags.filter(f => f.state === name).length;
     return [
@@ -109,10 +142,16 @@ export function reviewSummary(index, queue, now = Date.now()) {
         'Started ' + index.generated_at + ', ' + Math.round((now - Date.parse(index.generated_at)) / 60000) + ' min ago.',
         count('failing') + ' failing flags, ' + count('incomplete') + ' incomplete. ' +
             queue.flags.filter(f => f.gates.length).length + ' flags require manual gates.',
+        'Data checks: ' + actions.grades.pass + ' passed, ' + actions.grades.warn + ' warned, ' +
+            actions.grades.fail + ' failed, ' + actions.grades.unmeasured + ' without a grade.',
         'Failing routes: ' + failed.length + ', ' + queue.routes.filter(r => r.unmeasured.length).length + ' partially or fully unmeasured.',
         ...failed.slice(0, 15).map(r => '- `' + r.route + '` affects ' + r.failures.length + ' flags'),
-        ...queue.sources.map(s => '- `' + s.read + '` (' + s.status + ', ' + s.flags.length + ' flags, season ' +
+        ...actions.sources.map(s => '- `' + s.read + '` (' + s.status + ', ' + s.probes + ' probes, ' + s.flags.join(', ') + ', season ' +
             (Number.isInteger(s.newest_season) ? s.newest_season : 'unknown') + ', ingested ' + ingestionTime(s.ingested_at) + '). ' + s.followUp),
+        'Manual reviews by owner (some flags have multiple gates):',
+        ...Object.entries(actions.manual).map(([owner, tasks]) => '- ' + owner + ' (' + tasks.length + '): ' +
+            tasks.map(t => t.flag + ' [' + t.gates.join(', ') + ']').join(', ')),
+        'No API grade. Verify other evidence: ' + (actions.otherChecks.join(', ') || 'none'),
         ...(queue.unresolvedPrerequisites.length ? [
             'Hold flags affected by a prerequisite cycle: ' + queue.unresolvedPrerequisites.join(', '),
         ] : []),

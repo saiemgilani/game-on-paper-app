@@ -6,7 +6,7 @@
  * components.
  */
 import type { AstroGlobal } from 'astro';
-import { CFB_FLAGGED_TEAM_CATEGORIES, CURRENT_YEAR, NFL_FLAGGED_TEAM_CATEGORIES, METRIC_YEAR, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_SITE_RANKED_COLUMNS, SDV_TEAM_UNRANKED_COLUMNS, teamBoardColumns, teamCategoryFirstSeason } from '../utils/constants';
+import { CFB_FLAGGED_TEAM_CATEGORIES, CURRENT_YEAR, NFL_FLAGGED_TEAM_CATEGORIES, METRIC_YEAR, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_SITE_RANKED_COLUMNS, SDV_TEAM_UNRANKED_COLUMNS, playerMetricsFor, sortableMetrics, teamBoardColumns, teamCategoryFirstSeason } from '../utils/constants';
 import { leaguePath, teamCategoriesFor, type League } from '../utils/league';
 import { modifyMetricForCategory } from '../utils/misc';
 import { isFeatureEnabled } from '../utils/features';
@@ -14,7 +14,9 @@ import { parseClass, type PlayerClass } from '../utils/classFilter';
 import { retrieveClassIds } from '../resources/playerClass';
 import { retrieveWeek, retrieveWeeks, WEEKLY_CATEGORIES, WEEKLY_FLAG, type WeekRead, type WeeklyCategory } from '../resources/weeklyLeaders';
 import { uncacheable } from './player';
-import { retrieveCfbFourthDowns, retrieveCoachAllSeasons, retrieveDefenseVsPosition, retrieveDeservedWins, retrieveDriveEfficiency, retrieveLeagueAverages, retrieveUsageLeaders, sdvIngestStamp, sdvPin, type SDVLeagueAverage, type SdvPin, type SDVTeamSummary } from '../resources/sdv';
+import { retrieveCfbFourthDowns, retrieveCoachAllSeasons, retrieveDefenseVsPosition, retrieveDeservedWins, retrieveDriveEfficiency, retrieveLeagueAverages, retrievePlayerSummaries, retrieveSeasonConferences, retrieveTeamSummaries, retrieveUsageLeaders, sdvIngestStamp, sdvPin, type SDVLeagueAverage, type SdvPin, type SDVPlayerSummary, type SDVTeamSummary, type SummaryType } from '../resources/sdv';
+import { filterQueries, isFiltered, keepRow, mergeBoard, parseBoardFilter, type BoardFilter, type ConferenceOption } from '../utils/conferenceFilter';
+import { playerBoardSort } from '../utils/players';
 import { PLAYER_LEADERBOARD_CATEGORIES } from '../utils/seo';
 import { USAGE, USAGE_FIRST_SEASON, usageSort, type UsageRow } from '../utils/usageBoard';
 import { COACH_BOARDS, COACH_MIN_PLAYS, COACH_SEASON_VIEW_CURRENT, COACH_VIEW_SEASONS, DEFAULT_COACH_BOARD, coachBoardColumns, coachBoardSlugs, coachColumnSources, resolveCoachSort, type CoachRow } from '../utils/coaches';
@@ -124,6 +126,97 @@ export async function prepareTeamBoardRead(Astro: AstroGlobal, league: League, s
     });
     if (!rows?.length) uncacheable(Astro);
     return { rows, pin };
+}
+
+/**
+ * 'leaderboards-v2': a team_summaries board's rows (every team board without a read of its own above), with the ingest stamp
+ * they were read under and `sample`, the `<metric>_n` column behind its Plays column.
+ *
+ * The producer publishes `<metric>_n` for every offensive and defensive column but the opponent-adjusted ratings, and for no
+ * margin (test/leaderboardsV2.render.test.ts checks the real rows). A column the read asks for that does not exist fails the
+ * whole read, so it is asked for only where it is published, and only for one of the board's own columns (never
+ * ?sort=<anything>). One the producer no longer publishes fails the read (a 400, which also clears the pin): the board
+ * reads again without it, and has no Plays column. The retry decides the pin. Any empty first read is retried, so a board
+ * with no rows yet reads twice (one cached KV miss more) and a stalled read waits twice.
+ */
+export interface TeamRowsRead { rows: SDVTeamSummary[]; pin: SdvPin | undefined; sample?: string }
+export async function readTeamRows(league: League, season: number, category: string, metric: string): Promise<TeamRowsRead> {
+    const pin = sdvPin(await sdvIngestStamp(league, 'team_summaries'));
+    const ask = { season, category, maxLookback: season, league, ...(pin ? { pin } : {}) };
+    const sample = ['offensive', 'defensive'].includes(category) && Object.hasOwn(teamBoardColumns(category, league) ?? {}, metric)
+        && !metric.startsWith('adj_') ? `${metric}_n` : undefined;
+    if (!sample) return { rows: await retrieveTeamSummaries(ask), pin };
+    const rows = await retrieveTeamSummaries({ ...ask, extraColumns: [sample] });
+    if (rows.length) return { rows, pin, sample };
+    if (pin) pin.held = true;
+    return { rows: await retrieveTeamSummaries(ask), pin };
+}
+
+/**
+ * readTeamRows in the page's frontmatter, for the reason prepareTeamBoardRead gives above: a failed read is an empty one
+ * (retrieveTeamSummaries logs it and answers []), and that blank board must not be cached. Undefined with the flag off.
+ */
+export async function prepareTeamRowsRead(Astro: AstroGlobal, league: League, season: number, category: string, metric: string): Promise<TeamRowsRead | undefined> {
+    if (!isFeatureEnabled('leaderboards-v2', Astro.locals)) return undefined;
+    const read = await readTeamRows(league, season, category, metric);
+    if (!read.rows.length) uncacheable(Astro);
+    return read;
+}
+
+/** TFD-5g: a season player board shows the consistency columns; the NFL's behind its own flag (N9, 'nfl-leaderboard-consistency') */
+export const consistencyOn = (league: League, locals: AstroGlobal['locals']): boolean => league === 'cfb' ? isFeatureEnabled('leaderboard-consistency', locals)
+    : league === 'nfl' && isFeatureEnabled('nfl-leaderboard-consistency', locals);
+
+/**
+ * A season player board's optional columns and its sort, for the read here and for the page, so the two agree. `box`: the
+ * box-score columns (ACC-2026-0450, 'player-box-columns'), both leagues. With them on, an address naming a sort the board does
+ * not have opens the default one: a rate worked out on the page (the API cannot order by it), or another category's column,
+ * which the category menu carries over (Sacks Taken, then Rushing).
+ */
+export function playerBoardColumns(league: League, category: string, metric: string, locals: AstroGlobal['locals']): { consistency: boolean; box: boolean; metric: string } {
+    const consistency = consistencyOn(league, locals);
+    const box = (league === 'cfb' || league === 'nfl') && isFeatureEnabled('player-box-columns', locals);
+    const known = !box || Object.hasOwn(sortableMetrics(playerMetricsFor(category, consistency, box) ?? {}), metric);
+    return { consistency, box, metric: known ? metric : 'TEPA' };
+}
+
+/**
+ * ACC-2026-0092: a season player board's conference and Power / Group filter, and the options its select offers. The NFL's (N10,
+ * 'nfl-leaderboard-division-filter') is AFC, NFC or a division, with no tier. `on` false: no filter for this viewer.
+ */
+export interface PlayerBoardFilter { on: boolean; conferences: ConferenceOption[]; filter: BoardFilter }
+export async function readPlayerBoardFilter(league: League, season: number, asked: URLSearchParams, locals: AstroGlobal['locals']): Promise<PlayerBoardFilter> {
+    const nfl = league === 'nfl';
+    const on = nfl ? isFeatureEnabled('nfl-leaderboard-division-filter', locals) : league === 'cfb' && isFeatureEnabled('leaderboard-conference-filter', locals);
+    if (!on) return { on, conferences: [], filter: {} };
+    const conferences = await retrieveSeasonConferences(season, league);
+    return { on, conferences, filter: parseBoardFilter(asked, conferences, !nfl) };
+}
+
+/** A season player board's top 150: under a filter, from the filter's own reads (utils/conferenceFilter.ts filterQueries) */
+export async function readPlayerRows(league: League, season: number, category: string, metric: string, filter: BoardFilter, consistency: boolean, box: boolean, pin: SdvPin | undefined): Promise<SDVPlayerSummary[]> {
+    const { sortBy, ranked, filters } = playerBoardSort(category, metric, consistency, box);
+    const read = (q: Record<string, string> = {}) => retrievePlayerSummaries(season, category as SummaryType, null, sortBy, ranked, 150, season, league, pin, { ...q, ...filters });
+    if (!isFiltered(filter)) return read();
+    return mergeBoard(await Promise.all(filterQueries(filter, season).map(read)), keepRow(filter, season), sortBy, ranked, 150, (p) => `${p.player_id}-${p.team_id}`);
+}
+
+/**
+ * A season player board's rows, its filter and the ingest stamp they were read under, in the page's frontmatter for the
+ * reason prepareTeamBoardRead gives above: a failed read is an empty one (retrievePlayerSummaries logs it and answers []), and
+ * that blank board must not be cached. Nor is a filter that came back without its options (the asked conference would be
+ * ignored), or a board missing one of a filter's several reads (a failed read clears the pin). Undefined on a week's or a
+ * class's board, which has a read of its own.
+ */
+export interface PlayerRowsRead { rows: SDVPlayerSummary[]; pin: SdvPin | undefined; board: PlayerBoardFilter }
+export async function preparePlayerRowsRead(Astro: AstroGlobal, league: League, season: number, category: string, metric: string, other: { week?: WeekBoardRead; playerClass?: ClassRead } = {}): Promise<PlayerRowsRead | undefined> {
+    if (other.week?.week !== undefined || other.playerClass) return undefined;
+    const [stamp, board] = await Promise.all([sdvIngestStamp(league, category), readPlayerBoardFilter(league, season, Astro.url.searchParams, Astro.locals)]);
+    const pin = sdvPin(stamp);
+    const columns = playerBoardColumns(league, category, metric, Astro.locals);
+    const rows = await readPlayerRows(league, season, category, columns.metric, board.filter, columns.consistency, columns.box, pin);
+    if (!rows.length || (board.on && !board.conferences.length) || (isFiltered(board.filter) && pin?.held === false)) uncacheable(Astro);
+    return { rows, pin, board };
 }
 
 /**

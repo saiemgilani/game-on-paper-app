@@ -148,7 +148,9 @@ describe('public/sw.js', () => {
 
     test('per-viewer paths, APIs, non-GETs, other origins and non-navigation fetches are left to the network', async () => {
         const w = await worker();
-        for (const p of ['/account', '/account/delete', '/billing/checkout', '/pro/auth', '/plus', '/plus/x', '/admin', '/api/x', '/preview/account', '/preview/plus/x'])
+        for (const p of ['/account', '/account/delete', '/billing/checkout', '/pro/auth', '/plus', '/plus/x', '/admin',
+            '/admin/access?admin_view=preview&tier=pro&frame=%2Fpro%2Fteams', '/admin/api/access-sources',
+            '/preview/admin/access', '/api/x', '/preview/account', '/preview/plus/x'])
             expect(await w.get(p, nav), p).toBeUndefined();
         expect(await w.get('/game/1', { ...nav, method: 'POST' })).toBeUndefined();
         expect(await w.get('/game/1', { ...nav, origin: 'https://a.espncdn.com' })).toBeUndefined();

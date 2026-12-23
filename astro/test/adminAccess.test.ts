@@ -5,9 +5,10 @@ import type { APIContext } from 'astro';
 import { JSDOM } from 'jsdom';
 import { expect, test, vi } from 'vitest';
 import { inspect, samples, selection, audiences, type Selection } from '../src/admin/accessPolicy';
+import { isPerViewerRender } from '../src/utils/responsePolicy';
 import { renderSample } from '../src/admin/accessFrame';
 import { renderLocals } from './helpers/renderLocals';
-import { isFlagName } from '../src/utils/features';
+import { FLAGS, isFlagName } from '../src/utils/features';
 import { hasPlus, proAllows } from '../src/utils/pro';
 
 const owner = { user: 'owner', role: 'owner', name: 'Owner' } as const;
@@ -67,6 +68,72 @@ test('MBB reports, files and saved boards enforce separate tier and add-on requi
     }
 });
 
+// Fixed expectations, separate from the policy functions. A parser or gate change should
+// surface here even when the matrix and the middleware change in lockstep.
+test.each(audiences)('football board access for %s on all three surfaces with every add-on combination', tier => {
+    const paid = ['/leaders/teams', '/leaders/teams?view=programs', '/leaders/special-teams', '/coaches/efficiency?view=seasons'];
+    const free = ['/leaders/teams?season=2025', '/leaders/special-teams?season=2025', '/coaches/efficiency', '/year/2025/coaches/efficiency'];
+    for (const surface of ['public', 'preview', 'launch'] as const) {
+        for (const addons of [[], ['portal'], ['dossier'], ['portal', 'dossier']] as Selection['addons'][]) {
+            const plan = { tier, surface, addons };
+            for (const prefix of ['', '/nfl']) {
+                for (const suffix of [...free, ...paid]) {
+                    const path = prefix + suffix;
+                    const route = sample(path);
+                    expect(route.matrixOnly, path).toBeFalsy();
+                    const { access, locals } = inspect(route, plan);
+                    const hidden = surface === 'public' && (paid.includes(suffix) || suffix.startsWith('/leaders/'));
+                    const subscription = paid.includes(suffix) && !hidden;
+                    expect(access, path).toBe(hidden ? 'Off' : subscription && tier === 'guest' ? 'Teaser' : 'Open');
+                    expect(Boolean(locals.plusTeaser), path).toBe(subscription && tier === 'guest');
+                    expect(locals.plus?.tier, path).toBe(subscription && tier !== 'guest' ? tier : undefined);
+                    expect(locals.pro, path).toBeNull();
+                    if (!hidden) {
+                        const url = new URL(path, 'https://gameonpaper.com');
+                        expect(isPerViewerRender({ locals }, url), path).toBe(subscription);
+                    }
+                }
+            }
+            for (const [path, addon] of [['/pro/portal', 'portal'], ['/pro/file/pro/coaches/report.pdf', 'dossier']] as const) {
+                const route = sample(path);
+                const granted = tier !== 'guest' && tier !== 'plus' && addons.includes(addon);
+                expect(route.matrixOnly).toBe(true);
+                expect(inspect(route, plan).access, path).toBe(surface === 'public' ? 'Off' : granted ? 'Open' : 'Restricted');
+            }
+        }
+    }
+});
+
+test('college player frames require player pages even when the WAR section is enabled', async () => {
+    const state = FLAGS['player-pages'];
+    const next = vi.fn();
+    try {
+        FLAGS['player-pages'] = 'off';
+        for (const path of ['/players/5164313?season=2025', '/players/5079720?season=2026']) {
+            expect(inspect(sample(path), guest)).toMatchObject({ access: 'Off', reason: 'player-pages' });
+            expect((await renderSample(request(path, 'plus'), next)).status).toBe(403);
+        }
+        expect(next).not.toHaveBeenCalled();
+    } finally {
+        FLAGS['player-pages'] = state;
+    }
+});
+
+test.each(audiences)('college players stay open while launch gates the WAR section for %s', tier => {
+    for (const path of ['/players/5164313?season=2025', '/players/5079720?season=2026']) {
+        const player = sample(path);
+        const plan = { ...guest, tier };
+        expect(inspect(player, { ...plan, surface: 'public' })).toMatchObject({ access: 'Open', reason: 'College WAR disabled' });
+        expect(inspect(player, plan)).toMatchObject({ access: 'Open', reason: 'College WAR included when populated' });
+        const result = inspect(player, { ...plan, surface: 'launch' });
+        expect(result.access).toBe('Open');
+        expect(result.reason).toBe(tier === 'guest' ? 'College WAR requires Plus' : 'College WAR included when populated');
+        expect(result.locals.plus?.tier).toBe(tier === 'guest' ? undefined : tier);
+        expect(result.locals.adminPlus).toBe(false);
+        expect(result.locals.pro).toBeNull();
+    }
+});
+
 test('preview distinguishes paid NFL decisions from guest EPA timelines', () => {
     const decisions = sample('/plus/fourth-downs?league=nfl&season=2025');
     expect(inspect(decisions, guest).access).toBe('Plus');
@@ -98,6 +165,9 @@ test('admin-access is owner only even with the flag on', async () => {
     expect(check.searchParams.get('page')).toBe('/pro/market');
     expect(doc.querySelector('#sources dl')).toBeNull();
     expect(doc.querySelectorAll('tr[data-route]')).toHaveLength(samples.length);
+    for (const row of doc.querySelectorAll('tr[data-route]')) {
+        expect(row.querySelector('td[data-access]')?.getAttribute('data-access')).toBe(row.querySelector('td.chosen')?.textContent);
+    }
     expect(doc.querySelectorAll('h1')).toHaveLength(1);
     expect(doc.querySelector('h1')?.textContent).toBe('Route access');
     expect(doc.querySelector('#route-filter')?.getAttribute('aria-controls')).toBe('route-table');
@@ -125,6 +195,28 @@ test('no rendering arbitrary destinations, downloads, gated pages, reviewer acce
         expect((await renderSample(ctx, next)).status).toBeGreaterThanOrEqual(400);
     }
     expect(next).not.toHaveBeenCalled();
+});
+
+test('an owner switching back to a guest leaderboard frame never reuses a paid session or cookies', async () => {
+    for (const tier of ['guest', 'plus', 'pro', 'guest']) {
+        const ctx = request('/leaders/teams?view=programs', tier);
+        ctx.locals.plus = { tier: 'plus', email: 'original@example.invalid', expires: '2099-01-01' };
+        const next = vi.fn(async (_target?: unknown) => new Response(null, { status: 503 }));
+        const result = await renderSample(ctx, next);
+        expect(next).toHaveBeenCalledOnce();
+        const target = next.mock.calls[0][0];
+        expect(target).toBeInstanceOf(Request);
+        expect((target as Request).headers.has('cookie')).toBe(false);
+        expect((target as Request).url).toBe('https://gameonpaper.com/leaders/teams?view=programs');
+        expect(ctx.locals.adminAuthed).toBe(false);
+        expect(ctx.locals.adminPlus).toBe(false);
+        expect(ctx.locals.pro).toBeNull();
+        expect(Boolean(ctx.locals.plusTeaser)).toBe(tier === 'guest');
+        if (tier === 'guest') expect(ctx.locals.plus).toBeNull();
+        else expect(ctx.locals.plus).toMatchObject({ tier, email: 'viewer@example.invalid' });
+        expect(result.status).toBe(502);
+        expect(result.headers.get('cache-control')).toBe('private, no-store');
+    }
 });
 
 test('a render has no operator identity and cannot return a redirect or set cookies', async () => {
@@ -201,13 +293,14 @@ test('a successful snapshot strips navigation, active content, cookies and the t
         const result = await renderSample(ctx, async () => {
             set({ maxAge: 600 });
             return new Response(doc.documentElement.outerHTML, { headers: {
-                'content-type': 'text/html', 'cache-control': 'public', 'set-cookie': 'bad=1',
+                'content-type': 'text/html', 'cache-control': 'public', 'set-cookie': 'bad=1', 'x-gop-offline': 'final',
             } });
         });
         expect(result.status).toBe(200);
         expect(set).toHaveBeenLastCalledWith(false);
         expect(result.headers.get('cache-control')).toBe('private, no-store');
         expect(result.headers.has('set-cookie')).toBe(false);
+        expect(result.headers.has('x-gop-offline')).toBe(false);
         expect(result.headers.get('content-security-policy')).toContain("style-src 'self' https://gameonpaper.com");
         const page = new JSDOM(await result.text()).window.document;
         expect(page.querySelector('script,a[href],link[crossorigin]')).toBeNull();

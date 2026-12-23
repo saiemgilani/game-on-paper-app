@@ -9,9 +9,9 @@ export const FOOTBALL_DEC22_OFF: Record<string, boolean> = {
     'game-drive-summary': false,
     'penalty-breakdown': false,
     'cfb-fourth-downs': false,
+    'player-box-columns': false,
     'champions': false,
     'leaderboards-v2': false,
-    'player-box-columns': false,
     'cfb-luck': false,
 };
 

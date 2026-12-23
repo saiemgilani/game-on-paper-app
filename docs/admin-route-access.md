@@ -21,6 +21,24 @@ The PR comparison runner isolates the owner evidence route, `/admin/access?admin
 
 For `--mode e2e` or `--mode both`, the comparison runner uses Playwright to launch a fresh local browser for each owner measurement and connects Lighthouse to it. Install the same Playwright and Lighthouse tools as the evidence job. Only a successful navigation to the matrix counts. The temporary admin cookie stays in the local browser profile and is scoped to `/admin`. The profile is discarded after each measurement.
 
+## Football board checks
+
+From `astro`, run `npx vitest run test/adminAccess.test.ts test/adminAccessSources.test.ts test/plusCacheRules.test.ts test/pwa.test.ts`. The matrix covers six plans, three surfaces and four add-on combinations. The owner walkthrough checks the rendered plan columns in both leagues. It verifies the program board response for Guest, Plus, Pro and Guest again, then opens the glossary in the recorded frame.
+
+Use a named owner to compare the following views with preview flags. Repeat with the launch setting. On live, confirm that any unreleased route shows **Off**.
+
+| View | Guest | Plus and Pro plans |
+| --- | --- | --- |
+| Teams or special teams, 2025 | Open | Open |
+| Teams or special teams, all seasons | Teaser | Open |
+| Programs or franchises | Teaser | Open |
+| Coach careers or 2025 coaches | Open | Open |
+| Coach seasons, all years | Teaser | Open |
+
+Choose **Preview + Plus launched** on the two college player examples. The page is open for all plans. Verify that Guest sees the subscription card without WAR values and a subscriber sees the Value section. In preview before launch, the section is available without a subscription when the flag is enabled.
+
+Open a populated board in the frame and switch from Guest to Plus, Pro and back to Guest. Check that the guest response contains only teaser rows for the paid views. Check both the response body and the visible rows. Verify the snapshot response is private, has no session cookie or offline-final marker, and cannot be opened in a clean guest session. A missing document needs a separate data check.
+
 ## Checking a launch
 
 As a named owner, open the preview matrix and select **Check report sources**. This runs the same fixed probes as the private access-sources endpoint. Normal matrix requests skip the probes. The six labels cover the Brooklyn cap sheet, odds and both seasons of the two college report examples. A positive object size does not establish that a report renders. Verify the actual season shown, stripped fields, correct report and denied plan next. A failed read or an empty file needs investigation even if the previous season exists.

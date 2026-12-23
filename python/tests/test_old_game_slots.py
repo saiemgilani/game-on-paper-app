@@ -4,12 +4,13 @@ old games answers busy past that, and the rest of the host stays free for this s
 import base64
 import importlib
 import os
+import sys
 
 import pytest
 
-fcntl = pytest.importorskip(
-    "fcntl"
-)  # the cap is a flock; off where there is none (Windows)
+if sys.platform == "win32":
+    pytest.skip("Requires POSIX flock", allow_module_level=True)
+fcntl = pytest.importorskip("fcntl")
 
 
 @pytest.fixture
