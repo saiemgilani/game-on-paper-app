@@ -64,7 +64,18 @@ const bubble = bubbleGroups(data?.bracket ?? []);
 const CONTENDER_FLOOR = 0.05;
 const contenders = sims.filter((r) => (r.bid_prob ?? 0) > CONTENDER_FLOOR).sort((a, b) => (a.seed_mean ?? 99) - (b.seed_mean ?? 99));
 const SEEDS = Array.from({ length: 16 }, (_, i) => i + 1);
-const seedProb = (r: SeasonSimRow, s: number) => r[`seed_${s}_prob`] ?? 0;
+// Keep all 16 seed positions, but emit a single cell for each run of empty
+// columns. Positive probabilities, including those displayed as <1%, stand alone.
+function seedCells(row: SeasonSimRow) {
+    const cells: { probability: number; span: number }[] = [];
+    for (const seed of SEEDS) {
+        const probability = row[`seed_${seed}_prob`] ?? 0;
+        const previous = cells.at(-1);
+        if (probability === 0 && previous?.probability === 0) previous.span++;
+        else cells.push({ probability, span: 1 });
+    }
+    return cells;
+}
 // tournament odds ('bball-bracketology-odds'): every team with a Sweet 16 chance that prints as at least 1%, by title chance
 // then each earlier round; none once the producer nulls them (the day after the First Four starts) or before sdv-db carried them
 // the third label is the phone header (below md), so the Title column fits a 375px screen
@@ -193,7 +204,9 @@ const fieldIds = (data?.bracket ?? []).filter(r => r.bid).map(r => r.team_id);
                   <td class="text-left text-nowrap"><a href={href(r.team_id)}><TeamLogoPicture league={league} id={r.team_id} class="me-1" size={18} lazy /><span class="d-md-none">{abbrs[r.team_id]}</span><span class="d-none d-md-inline">{r.team}</span></a></td>
                   <td class:list={['text-center', 'numeral', 'fw-bold', probShade(r.bid_prob)]}>{prob(r.bid_prob)}</td>
                   <td class="text-center numeral">{r.seed_mean == null ? '—' : roundNumber(r.seed_mean, 1, 1)}</td>
-                  {SEEDS.map((s) => (<td class:list={['text-center', 'numeral', oddsShade(seedProb(r, s))]}>{seedProb(r, s) > 0 ? pct(seedProb(r, s)) : ''}</td>))}
+                  {seedCells(r).map(({ probability, span }) => (
+                    <td colspan={span > 1 ? span : undefined} class:list={['text-center', 'numeral', oddsShade(probability)]}>{probability > 0 ? pct(probability) : ''}</td>
+                  ))}
                 </tr>
               ))}
             </tbody>
