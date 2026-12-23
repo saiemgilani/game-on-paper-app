@@ -11,7 +11,7 @@
     import { draftAxes, plotUrl } from '../../utils/chartDraft';
     import { chartFilterCaption, compareAxis, chartSummary, chartTitle, emptyChartMessage, filterPlayers, formatPlayerAxis, keepPreviewSurface, lowerIsBetter, metricRail, metricTitle, PLAYER_AXES, PLAYER_CATEGORY_TITLES, PLAYER_NOUN, PLAYER_VOLUME, playerBuilderUrl, playerChartHref, playerMetricTitle, playerRail, positionsPresent, quadrantLabels, randomAxes, isPlusBuilderMetric } from '../../utils/chartBuilder';
     import { CHART_TEXT, chartLabelLayout, dotColor, LABEL_PX, labelOrder, placeLabels, plottedMedians } from '../../utils/chartLayout';
-    import { cleanField } from '../../utils/teamDisplay';
+    import { cleanField, cleanTextForTeam } from '../../utils/teamDisplay';
     import { GAME_BACKGROUNDS } from '../../utils/misc';
     import { PLAYER_CATEGORIES } from '../../utils/players';
 
@@ -715,7 +715,7 @@
         </form>
         <form class="col-xs-12 col-sm-auto mb-3 mr-xs-0 mr-sm-2 d-flex align-items-center gap-2" onsubmit={(e) => e.preventDefault()}>
             <label class="form-label text-muted text-small mb-0 text-nowrap" for="builder-min">Min. {volume.label}</label>
-            <input id="builder-min" class="form-control form-control-md w-auto" type="number" min="0" step="1" inputmode="numeric" size="5"
+            <input id="builder-min" class="form-control form-control-md" type="number" min="0" step="1" inputmode="numeric"
                 value={selectedMin} onchange={(e) => { selectedMin = Math.max(0, Math.floor(Number(e.currentTarget.value) || 0)); e.currentTarget.value = String(selectedMin); syncPlayerUrl(); }} />
         </form>
         <form class="col-xs-12 col-sm-auto mb-3 mr-xs-0 mr-sm-2 d-flex align-items-center gap-2" onsubmit={(e) => e.preventDefault()}>
@@ -763,7 +763,8 @@
             {#if cat}
             <p class="text-muted text-small mb-1" id="player-count" aria-live="polite">{chartedPoints.length} of {points.length} qualified {PLAYER_NOUN[cat]} (the season leaderboards' minimum){selectedMin > 0 ? `, at least ${selectedMin} ${volume.label}` : ''}.</p>
             <p class="text-muted text-small">Tap/click on the metric titles to sort the table. Focus or hover a name to find the player on the chart.</p>
-            <div class="table">
+            <!-- seven columns: wider than a phone, so the table scrolls inside its own box, as the leaderboards' do -->
+            <div class="table-responsive">
                 <table class="table table-responsive table-sm">
                     <thead>
                         <tr>
@@ -795,7 +796,7 @@
                                 <button type="button" class="btn btn-link p-0 align-baseline fw-bold text-reset text-decoration-none" onclick={() => showPoint(i)} onfocus={() => showPoint(i)} onblur={() => showPoint(null)} onmouseenter={() => showPoint(i)} onmouseleave={() => showPoint(null)}>{p.name}</button>
                                 {/if}
                             </td>
-                            <td class="text-left text-nowrap" colspan="1"><a href={leaguePath(league, `/year/${season}/team/${p.team_id}`)}>{@render teamMark(p.team_id)}{cleanField(p, "pos_team")}</a></td>
+                            <td class="text-left text-nowrap" colspan="1"><a href={leaguePath(league, `/year/${season}/team/${p.team_id}`)}>{@render teamMark(p.team_id)}<span class="d-md-none">{cleanTextForTeam(player.abbrs[String(p.team_id)] ?? p.pos_team, p.team_id)}</span><span class="d-none d-md-inline">{cleanField(p, "pos_team")}</span></a></td>
                             <td class="text-center" colspan="1">{p.pos && p.pos !== 'other' ? p.pos : '—'}</td>
                             <td class="text-center" colspan="1">{formatValue(volume.column, p.vol)}</td>
                             <td class={`text-center ${generateColorRampValue(Number(p.x_rank), points.length, true)}`} colspan="1">{formatValue(selectedMetricX, p.x)}</td>

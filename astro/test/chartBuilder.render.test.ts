@@ -324,6 +324,23 @@ describe("'chart-builder-players' on: player mode on the real cfb 2026 rows", ()
         expect(html).toMatch(/<div role="img"[^>]*aria-label="Pass SR% vs EPA\/DB: Passing \(2026\)"/);
     });
 
+    test('the player table scrolls inside its own box, with the team abbreviated on a phone', async () => {
+        const html = await islandMarkup('cfb', `${P}&category=passing`, ON);
+        // the minimum box takes the row's width: at its own default width (w-auto) it ran past a 390px screen
+        expect(html).toMatch(/<input id="builder-min" class="form-control form-control-md" type="number"/);
+        const table = html.slice(html.indexOf('id="points_table"'));
+        expect(table).toMatch(/<div class="table-responsive">\s*<table /);
+        const rows = table.slice(table.indexOf('<tbody>'), table.indexOf('</tbody>'));
+        const short = rows.match(/<span class="d-md-none">[^<]+<\/span><span class="d-none d-md-inline">[^<]+<\/span>/g) ?? [];
+        expect(short).toHaveLength(138);
+        const ohioState = PLAYERS.passing.filter((r: any) => r.pos_team === 'Ohio State').length;
+        expect(ohioState).toBeGreaterThan(0);
+        expect(short.filter((t) => t === '<span class="d-md-none">OSU</span><span class="d-none d-md-inline">Ohio State</span>')).toHaveLength(ohioState);
+        // a team on the meme list is lowercase in both forms, as everywhere else
+        expect(short.filter((t) => t === '<span class="d-md-none">uga</span><span class="d-none d-md-inline">georgia</span>'))
+            .toHaveLength(PLAYERS.passing.filter((r: any) => r.pos_team === 'Georgia').length);
+    });
+
     test('a ?pos= nobody plays this season reads as All Positions, not an empty chart', async () => {
         const html = await islandMarkup('cfb', `${P}&category=passing&pos=WR`, ON);
         expect(html).toMatch(/<select id="builder-pos"[^>]*>\s*<option value="all" selected="">All Positions<\/option>/);

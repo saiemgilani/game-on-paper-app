@@ -19,6 +19,10 @@ export default async (page, base) => {
   const count = page.locator('#player-count');
   if (!/qualified receivers/.test(await count.innerText())) throw new Error(`count line reads "${await count.innerText()}"`);
 
+  // clientWidth, not innerWidth: a phone's innerWidth grows with the overflow it should catch
+  const [content, screen] = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+  if (content > screen) throw new Error(`the page is ${content}px wide on a ${screen}px screen`);
+
   await page.locator('#builder-pos').scrollIntoViewIfNeeded();
   await page.selectOption('#builder-pos', 'WR');
   await page.fill('#builder-min', '60');
