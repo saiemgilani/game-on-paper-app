@@ -210,7 +210,8 @@
             if (off) count++;
         });
         button.textContent = count ? count + (count === 1 ? ' column hidden' : ' columns hidden') : 'Hide columns';
-        showAll.disabled = count === 0;
+        // a hidden column this board lacks counts too: Show all is the only way to let go of it
+        showAll.disabled = hidden.size === 0;
         // only what this width offers counts: a phone can't untick a column it doesn't list
         hideAll.disabled = menu.querySelector('.form-check:not(.d-none) input:not(:disabled):checked') === null;
     }
@@ -270,6 +271,9 @@
     });
 
     function start() { apply(); link(); }
+    // a "#" link (the footer's Back to top) adds an unmarked entry with this address, and Back within the page returns to an
+    // older address: popstate fires for both
+    win.addEventListener('popstate', link);
     // Back can bring the page itself back, as it was left
     win.addEventListener('pageshow', function (e) {
         if (!e.persisted) return;

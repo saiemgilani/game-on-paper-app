@@ -186,6 +186,36 @@ describe('a player board', () => {
         expect([before.hide(), before.button()]).toEqual([null, 'Hide columns']);
     });
 
+    test('"Back to top" (a # link) leaves no entry that later reads as somebody\'s link, and Back within the page keeps the address true', async () => {
+        const p = await open(html);
+        const { window: w } = p.dom;
+        const popped = () => new Promise((r) => w.addEventListener('popstate', () => setTimeout(r), { once: true }));
+        p.toggle('Team');
+        const top = popped();
+        w.location.hash = '#top';
+        await top;
+        const entry = { url: w.location.href, state: w.history.state };
+        expect(p.hide()).toBe('team');
+        const next = await open(html, { url: `${URL_}?sort=EPAplay`, ...p.next() });
+        next.toggle('Team');
+        const back = await open(html, { ...entry, ...next.next() });
+        expect(back.heads()).toContain('Team');
+        expect(back.stored('sessionStorage')).toEqual({});
+        p.toggle('Team');
+        const left = popped();
+        w.history.back();
+        await left;
+        expect([p.heads().includes('Team'), p.hide()]).toEqual([true, null]);
+    });
+
+    test('a hidden column this board does not have can be let go of with Show all', async () => {
+        const p = await open(html, { url: `${URL_}?hide=another-season` });
+        expect([p.button(), p.hide()]).toEqual(['Hide columns', 'another-season']);
+        p.press('all');
+        expect([p.hide(), p.stored(), p.stored('sessionStorage')]).toEqual([null, {}, {}]);
+        expect(p.doc.querySelector<HTMLButtonElement>('[data-columns-all]')!.disabled).toBe(true);
+    });
+
     test('with storage blocked, the link is always followed and other history state is kept', async () => {
         const p = await open(html, { url: `${URL_}?hide=team`, state: { other: 1 }, blocked: true });
         expect(p.heads()).not.toContain('Team');
