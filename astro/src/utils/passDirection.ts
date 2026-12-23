@@ -35,9 +35,39 @@ export interface PassPlay {
     air_yards?: string | number | null;
     EPA?: number | null;
     EPA_success?: boolean | null;
+    /** NFL with 'nfl-target-depth' only (PASS_PLAY_ID_COLUMNS) */
+    id?: string | number | null;
+    nflverse_game_id?: string | null;
 }
 
 export const PASS_PLAY_COLUMNS = ['game_id', 'sack', 'completion', 'pass_direction', 'pass_depth', 'air_yards', 'EPA', 'EPA_success'];
+/** what `withTargetAirYards` matches an NFL play on, beside `game_id` */
+export const PASS_PLAY_ID_COLUMNS = ['id', 'nflverse_game_id'];
+
+/** A team-season's pass attempts and its opponents'. `targetAir`: the NFL plays carry every target's air yards. */
+export interface TeamPassPlays { off: PassPlay[]; def: PassPlay[]; targetAir?: boolean }
+
+/** One pass attempt of nfl/pbp, the nflverse play-by-play. */
+export interface TargetAirYards { game_id: string; play_id: number | string; air_yards: number | null }
+
+/**
+ * 'nfl-target-depth': the plays with nflverse's air yards, which every target has, in place of ESPN's, which only
+ * completions have. A play without a match gets null, never ESPN's number. Null when neither list is empty and no
+ * play matches: the key broke. An empty list is not a failure: a season not started, or nflverse behind ESPN in week 1.
+ * ESPN's NFL play id is its game id followed by nflverse's play_id. Checked 2026-12-23 on every play of the 2006-2026
+ * releases: no key twice, and 99.4-100% of each season's charted attempts have air yards (99.3% for the least covered team side).
+ */
+export function withTargetAirYards(plays: PassPlay[], targets: TargetAirYards[]): PassPlay[] | null {
+    const air = new Map(targets.map((t) => [`${t.game_id}/${Number(t.play_id)}`, t.air_yards]));
+    let matched = 0;
+    const joined = plays.map((p) => {
+        const id = String(p.id ?? ''), game = String(p.game_id);
+        const key = id.length > game.length && id.startsWith(game) ? `${p.nflverse_game_id}/${Number(id.slice(game.length))}` : '';
+        if (air.has(key)) matched++;
+        return { ...p, air_yards: air.get(key) ?? null };
+    });
+    return matched > 0 || !plays.length || !targets.length ? joined : null;
+}
 
 const DEPTHS = [['short', 'Short'], ['deep', 'Deep']] as const;
 const DIRECTIONS = [['left', 'Left'], ['middle', 'Middle'], ['right', 'Right']] as const;
@@ -53,6 +83,9 @@ export const passDirectionFirstSeason = (league: League): number => (league === 
 
 /** Below this share of charted attempts the panel says the season is partly charted. */
 export const PASS_DIRECTION_COVERAGE_FLOOR = 0.9;
+/** Below this share of charted attempts with air yards the NFL panel says how many aDOT covers: a complete season has
+ *  99.3% or more a side, and one under way has less while nflverse's play-by-play is behind ESPN's. */
+export const TARGET_AIR_COVERAGE_FLOOR = 0.98;
 
 interface DirectionRow {
     key: string;
@@ -74,6 +107,8 @@ export interface DirectionTable {
     attempts: number;
     /** attempts with both a depth and a direction */
     charted: number;
+    /** charted attempts with air yards: what aDOT averages */
+    withAir: number;
     coverage: number | null;
     rows: DirectionRow[];
 }
@@ -110,7 +145,7 @@ export function passDirectionTable(plays: PassPlay[]): DirectionTable {
             rows.push(rowOf(`${depth}-${dir}`, dirLabel, true, atDepth.filter((c) => c.dir === dir).map((c) => c.p), n));
         }
     }
-    return { attempts: attempts.length, charted: n, coverage: attempts.length ? n / attempts.length : null, rows };
+    return { attempts: attempts.length, charted: n, withAir: charted.filter((c) => numberOrNull(c.p.air_yards) !== null).length, coverage: attempts.length ? n / attempts.length : null, rows };
 }
 
 /** Does either side chart an attempt? A season before ESPN's text carried depth and direction has no panel. */

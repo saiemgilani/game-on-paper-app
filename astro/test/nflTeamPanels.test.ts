@@ -3,16 +3,20 @@ import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { nflRatingWeeks, pointTitle, ratingTrajectory, trajectorySummary, type RatingWeek } from '../src/utils/ratingTrajectory';
-import { passDirectionTable, passDirectionFirstSeason, type PassPlay } from '../src/utils/passDirection';
+import { passDirectionTable, passDirectionFirstSeason, withTargetAirYards, type PassPlay, type TargetAirYards, type TeamPassPlays } from '../src/utils/passDirection';
 
 // ACC-2026-0361 on the NFL team-season page: 'nfl-rating-trajectory' and 'nfl-pass-direction', on Kansas City's (ESPN 12)
 // real 2025 rows (fixtures/README.md: ratings-weekly-nfl-2025-KC.json, pass-plays-nfl-2025-12-{off,def}.json.gz). The
 // expected numbers were computed from the same files in Python, apart from this code (2026-12-12).
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 const weeks: RatingWeek[] = nflRatingWeeks(JSON.parse(readFileSync(new URL('./fixtures/ratings-weekly-nfl-2025-KC.json', import.meta.url), 'utf8')).data);
-const plays = (side: 'off' | 'def'): PassPlay[] =>
-    JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/pass-plays-nfl-2025-12-${side}.json.gz`, import.meta.url))).toString()).data;
+const gz = (name: string) => JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/${name}.json.gz`, import.meta.url))).toString()).data;
+const plays = (side: 'off' | 'def'): PassPlay[] => gz(`pass-plays-nfl-2025-12-${side}`);
 const kc = { off: plays('off'), def: plays('def') };
+// 'nfl-target-depth': the same plays with the two columns they are matched on, and nflverse's air yards for them
+const withIds = (side: 'off' | 'def'): PassPlay[] => gz(`pass-plays-nfl-2025-12-ids-${side}`);
+const targets = (side: 'off' | 'def'): TargetAirYards[] => gz(`target-air-yards-nfl-2025-KC-${side}`);
+const kcDepth: TeamPassPlays = { off: withTargetAirYards(withIds('off'), targets('off'))!, def: withTargetAirYards(withIds('def'), targets('def'))!, targetAir: true };
 
 describe('the NFL rows through the college code', () => {
     test("Kansas City 2025: 21 weeks, the summary in the college sentence, the tooltip in the NFL's words", () => {
@@ -38,12 +42,45 @@ describe('the NFL rows through the college code', () => {
         expect(row(def, 'deep')).toMatchObject({ completions: 38, attempts: 85 });
     });
 
+    test('target depth: nflverse air yards on every charted attempt, and the mean of each depth and direction', () => {
+        const off = passDirectionTable(kcDepth.off), def = passDirectionTable(kcDepth.def);
+        expect([off.charted, off.withAir, def.charted, def.withAir]).toEqual([581, 581, 509, 509]);
+        const adot = (t: typeof off) => Object.fromEntries(t.rows.map((r) => [r.key, Number(r.adot!.toFixed(4))]));
+        expect(adot(off)).toEqual({ all: 7.8021, short: 3.0427, 'short-left': 1.9442, 'short-middle': 4.6329, 'short-right': 3.5156, deep: 27.5133, 'deep-left': 27.1026, 'deep-middle': 33.381, 'deep-right': 25.4906 });
+        expect(adot(def)).toEqual({ all: 6.7348, short: 3.2099, 'short-left': 2.5902, 'short-middle': 5.4151, 'short-right': 3.1915, deep: 24.3176, 'deep-left': 25.2273, 'deep-middle': 21.6364, 'deep-right': 23.9667 });
+        // nothing but aDOT moves: the other columns are the same plays'
+        const rest = (t: typeof off) => t.rows.map(({ adot: _, ...r }) => r);
+        expect(rest(off)).toEqual(rest(passDirectionTable(kc.off)));
+        expect(rest(def)).toEqual(rest(passDirectionTable(kc.def)));
+    });
+
+    test("target depth: an attempt with no nflverse play has no air yards, never ESPN's; rows that all fail to match are null, an empty side is not", () => {
+        // nflverse behind by Kansas City's last game: its attempts keep their other columns and lose air yards
+        const last = targets('off').at(-1)!.game_id;
+        const behind = withTargetAirYards(withIds('off'), targets('off').filter((t) => t.game_id !== last))!;
+        const lost = behind.filter((p) => p.nflverse_game_id === last);
+        expect(lost.length).toBeGreaterThan(0);
+        expect(lost.every((p) => p.air_yards === null)).toBe(true);
+        expect(withIds('off').some((p) => p.nflverse_game_id === last && p.air_yards != null)).toBe(true);
+        expect(behind.filter((p) => p.nflverse_game_id !== last).every((p) => p.air_yards !== null || p.pass_depth == null)).toBe(true);
+        // week 1 with nflverse behind, then a season not started: nothing failed, so the page stays cacheable
+        expect(withTargetAirYards(withIds('off'), [])!.every((p) => p.air_yards === null)).toBe(true);
+        expect(withTargetAirYards([], [])).toEqual([]);
+        expect(withTargetAirYards([], targets('off'))).toEqual([]);
+        // plays read without the id columns match nothing
+        expect(withTargetAirYards(kc.off, targets('off'))).toBeNull();
+        // ids as text (a String column) match the same
+        expect(withTargetAirYards(withIds('off').map((p) => ({ ...p, id: String(p.id) })), targets('off'))!.map((p) => p.air_yards)).toEqual(kcDepth.off.map((p) => p.air_yards));
+    });
+
     test('the first season with depth and direction: 2006 for the NFL, 2025 for college', () => {
         expect([passDirectionFirstSeason('nfl'), passDirectionFirstSeason('cfb')]).toEqual([2006, 2025]);
     });
 });
 
 const reads: unknown[][] = [];
+// what the page's pass-play read answers when it asks for target depth
+const depth: { answer: TeamPassPlays } = { answer: kcDepth };
 // 'nfl-projected-schedule' (ACC-2026-0361 part 2): the team page's season-wide summaries read, and the season it renders
 const summaryReqs: { team_id?: unknown; withGames?: boolean }[] = [];
 const sched: { events: unknown[]; summaries: unknown[] } = { events: [], summaries: [] };
@@ -62,7 +99,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     retrieveTeamAdjustedBreakdowns: async () => [],
     retrieveTeamSpecialTeamsPhase: async () => [],
     resolveEspnAthleteId: async () => null,
-    retrieveTeamPassPlays: async (...a: unknown[]) => { reads.push(['pass', ...a]); return kc; },
+    retrieveTeamPassPlays: async (...a: unknown[]) => { reads.push(['pass', ...a]); return a[3] ? depth.answer : kc; },
     retrieveTeamRatingsWeekly: async (...a: unknown[]) => { reads.push(['ratings', ...a]); return weeks; },
 }));
 vi.mock('../src/resources/espn', async (orig) => ({
@@ -115,6 +152,29 @@ describe('the panels with league="nfl"', () => {
         const thin = await container.renderToString(Panel, { props: { plays: half, season: 2006, league: 'nfl' }, request: new Request('https://gameonpaper.com/nfl/year/2006/team/12') });
         expect(thin).toContain('Some 2006 games&#39; play text carries no depth or direction.');
     });
+
+    test("'nfl-target-depth': the aDOT column on both sides, its own caption, and how many it covers only while nflverse is behind", async () => {
+        const { default: Panel } = await import('../src/components/team/PassDirectionTable.astro');
+        const render = (p: TeamPassPlays) => container.renderToString(Panel, { props: { plays: p, season: 2025, league: 'nfl' }, request: new Request('https://gameonpaper.com/nfl/year/2025/team/12') });
+        const html = await render(kcDepth);
+        expect(html).toMatch(/<table[^>]*data-flag="nfl-target-depth"/);
+        expect(html).toContain('<abbr title="Average depth of target">aDOT</abbr>');
+        expect(html).toContain('aDOT = average depth of target (air yards per attempt, from nflverse).');
+        expect(html).not.toContain('No aDOT');
+        expect(html).not.toContain('aDOT covers');
+        const cells = (side: string) => [...html.matchAll(new RegExp(`<tr data-side="${side}"[^>]*>([\\s\\S]*?)</tr>`, 'g'))].map((m) => [...m[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((c) => c[1].replace(/<[^>]*>/g, '').trim()));
+        expect(cells('off')[0]).toEqual(['All', '364/581', '100.0%', '0.13', '47.7%', '7.8']);
+        expect(cells('off')[5]).toEqual(['Deep', '40/113', '19.4%', '0.27', '35.4%', '27.5']);
+        expect(cells('def').map((r) => r[5])).toEqual(['6.7', '3.2', '2.6', '5.4', '3.2', '24.3', '25.2', '21.6', '24.0']);
+        const last = targets('off').at(-1)!.game_id;
+        const behind = withTargetAirYards(withIds('off'), targets('off').filter((t) => t.game_id !== last))!;
+        const n = passDirectionTable(behind).withAir;
+        expect(n).toBeLessThan(581 * 0.98);
+        expect((await render({ ...kcDepth, off: behind })).match(/aDOT covers \d+ of them\./g)).toEqual([`aDOT covers ${n} of them.`]);
+        const none = await render({ off: withTargetAirYards(withIds('off'), [])!, def: withTargetAirYards(withIds('def'), [])!, targetAir: true });
+        expect(none.match(/aDOT covers \d+ of them\./g)).toEqual(['aDOT covers 0 of them.', 'aDOT covers 0 of them.']);
+        expect(none).not.toMatch(/NaN|null|undefined/);
+    });
 });
 
 describe('the NFL team-season page', () => {
@@ -152,6 +212,36 @@ describe('the NFL team-season page', () => {
         reads.length = 0;
         await render({ flagOverrides: { 'nfl-pass-direction': true, 'nfl-rating-trajectory': false } });
         expect(reads).toEqual([['pass', 2025, '12', 'nfl']]);
+    });
+
+    test("'nfl-target-depth': on, the read asks for it and the panel has aDOT; never without the panel's own flag; an answer without it keeps the page out of the cache", async () => {
+        reads.length = 0;
+        const on = await render({ flagOverrides: { 'nfl-target-depth': true, 'nfl-rating-trajectory': false } });
+        expect(reads).toEqual([['pass', 2025, '12', 'nfl', true]]);
+        expect(on).toContain('data-flag="nfl-target-depth"');
+        reads.length = 0;
+        const alone = await render({ flagOverrides: { 'nfl-target-depth': true, 'nfl-pass-direction': false, 'nfl-rating-trajectory': false } });
+        expect(reads).toEqual([]);
+        expect(alone).not.toContain('nfl-target-depth');
+        // the public flags whose reads fail in this file's mocks are off, so this read alone decides
+        const cacheControl = async (flagOverrides: object) => {
+            const headers = new Headers();
+            const { loadSeasonTeam } = await import('../src/routes/seasonTeam');
+            await loadSeasonTeam({
+                params: { year: '2025', id: '12' }, url: new URL('https://gameonpaper.com/nfl/year/2025/team/12'),
+                locals: { league: 'nfl', flagOverrides: { 'game-set-filter': false, 'season-target-tree': false, ...flagOverrides } } as any, cache: { set: () => {} }, response: { headers },
+            } as any, 'nfl');
+            return headers.get('Cache-Control');
+        };
+        expect(await cacheControl({ 'nfl-target-depth': true })).not.toBe('no-store');
+        depth.answer = kc;
+        try {
+            expect(await cacheControl({ 'nfl-target-depth': true })).toBe('no-store');
+            const failed = await render({ flagOverrides: { 'nfl-target-depth': true } });
+            expect(failed).toContain('No aDOT (average depth of target)');
+            expect(failed).not.toContain('nfl-target-depth');
+        } finally { depth.answer = kcDepth; }
+        expect(await cacheControl({})).not.toBe('no-store');
     });
 
     test("'nfl-projected-schedule': on, the Schedule panel under its data-flag from a summaries read with valid_games; off, neither", async () => {

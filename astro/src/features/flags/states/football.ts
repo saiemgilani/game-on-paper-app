@@ -239,6 +239,10 @@ export const football = {
     // under 16 air yards). Off: no read, and the page is today's. On (owner 2026-12-22, with Akshay's agreement): free, like
     // its college twin 'team-pass-direction'.
     'nfl-pass-direction': 'on',
+    // ACC-2026-0361: average depth of target (aDOT) in the NFL team-season page's Passing Direction panel, the column its
+    // college twin has. ESPN's NFL plays carry air yards on completions only, so each target's air yards come from
+    // nflverse's play-by-play (nfl/pbp), matched to the same plays (2006 on). Off: no nfl/pbp read, and the page is today's.
+    'nfl-target-depth': 'preview',
     // ACC-2026-0362: the NFL team-season page's Team Breakdowns table: EPA/play and success rate by play type, down and
     // half for offense and defense, each with its league rank. The college Adjusted Breakdowns table on nfl-data's
     // nfl_adjusted_breakdowns (nfl/adjusted_breakdowns, regular season, 1999 on): 17 values shrunk toward the league
