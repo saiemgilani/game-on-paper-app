@@ -282,12 +282,15 @@ describe('player boards', () => {
             expect(row).toContain('<td class="text-right text-muted" colspan="1">—</td>');
             expect(row).not.toContain('hulk-bg');
             // every value cell muted: Games, the phone copy and the board's columns
-            const cells = row.match(/<td class="text-center[^"]*"[^>]*>[^<]*/g) ?? [];
-            expect(cells.length).toBe(2 + Object.keys(playerMetricsFor('passing', false, true)).length);
+            const cells = row.match(/<td class="text-center[^"]*"[\s\S]*?<\/td>/g) ?? [];
+            const keys = Object.keys(playerMetricsFor('passing', false, true));
+            expect(cells.length).toBe(2 + keys.length);
             // an empty cell has no text to mute: Cmp % and Yards/Att, for a passer with no attempts
-            const plain = cells.filter((c) => !c.includes('text-muted'));
-            for (const c of plain) expect(c).toMatch(/>\s*$/);
-            expect(plain.length).toBeLessThanOrEqual(2);
+            const plain = cells.flatMap((c, i) => (c.includes('text-muted') ? [] : [i]));
+            for (const i of plain) {
+                expect(['comppct', 'yards_per_att']).toContain(keys[i - 2]);
+                expect(cells[i]).toMatch(/^<td [^>]*><\/td>$/);
+            }
         }
         // the qualifiers above it keep their ranks and shading
         expect(html.split('leaderboard-partial-divider')[0]).toContain('hulk-bg');

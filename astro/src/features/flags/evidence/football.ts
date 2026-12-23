@@ -296,6 +296,6 @@ export const football = {
     'coach-all-time': {
         leagues: ['cfb', 'nfl'], routes: ['/coaches/efficiency?view=seasons', '/coaches/splits', '/year/2025/coaches/splits', '/nfl/coaches/fourth-downs?view=seasons'],
         reads: ['cfb/coach_tendencies', 'nfl/coach_tendencies', 'cfb/coach_careers', 'nfl/coach_careers'], gates: ['owner-decision'], prs: [960],
-        todo: 'two of the 87 college team-seasons first missing a coach at renamed schools still are (UConn 2013, Florida International 2016: the source leaves out the interim), and seven more are not in the source (Idaho 2007-2012, Florida A&M 2004); a season no coach led for 80% of its games has none by design',
+        todo: 'the renamed-school fix is live (85 of 87 college team-seasons); seven others are not in the source (Idaho 2007-2012, Florida A&M 2004). A season no coach led for 80% of its games has none by design, UConn 2013 and Florida International 2016 (4 of 12 games) among them',
     },
 } satisfies Partial<Record<FlagName, FlagEvidence>>;
