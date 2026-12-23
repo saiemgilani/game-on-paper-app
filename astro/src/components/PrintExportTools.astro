@@ -40,6 +40,8 @@ const { game = false } = Astro.props;
 }
 </style>
 {game && <style is:inline data-print-game>
+/* while the Print button gets the charts ready (utils/printPage.ts) */
+.panel > .print-open { display: block !important; height: auto !important; overflow: visible !important; transition: none !important; }
 @media print {
     /* the score is in a <header> on these pages; its phone copy has no button column, so that one prints */
     header.blog-header.d-lg-none { display: block !important; }
@@ -47,7 +49,7 @@ const { game = false } = Astro.props;
     a[download], [data-player-span-bar], [data-gp-explain], #back-to-top, .spinner-border { display: none !important; }
     /* a closed panel prints open: its heading alone says nothing. All Plays is pages long, so it prints only when
        the reader opened it, and a play's or drive's own detail row, or a period of the play-by-play, stays as they left it */
-    .panel > .collapse { display: block !important; height: auto !important; }
+    .panel > .collapse, .panel > .collapsing { display: block !important; height: auto !important; overflow: visible !important; }
     .panel-group:has(> .panel > #all-plays:not(.show)) { display: none !important; }
     h2, h3, h4, h5 { break-after: avoid; }
     /* break-after does not hold a heading to a table or a row of columns: ask for room below it instead */
@@ -76,40 +78,22 @@ const { game = false } = Astro.props;
     caption:has(> ul > li > .text-danger) { display: none !important; }
     .target-tree svg { max-height: 2.75in; }
     .target-tree, .card { break-inside: avoid; }
-    /* a shot chart draws once scrolled to: the Print button waits for it, the browser's own menu can't */
-    astro-island[ssr][client="visible"] .nba-chart { display: none !important; }
+    /* a shot chart draws once scrolled to: the Print button waits for it, the browser's own menu can't. One that still
+       has not loaded says so instead of leaving a blank box */
+    astro-island[ssr] .nba-chart { display: none !important; }
+    astro-island[ssr]:has(.nba-chart)::after { content: "The charts here had not loaded when this page was printed."; display: block; }
 }
 </style>}
 <script>
     import { chartExportTitle, composeChartPng, exportStyleOf, pngFileName } from '../utils/chartExport';
     import { labelFilters } from '../utils/printFilters';
+    import { printPage } from '../utils/printPage';
 
     const print = document.querySelector<HTMLButtonElement>('[data-print-page]');
     print?.addEventListener('click', async () => {
         if (print.disabled) return;
         print.disabled = true;
-        // a basketball game's shot charts draw once scrolled to, which a closed panel never is: open it, bring each into
-        // view, then print
-        const waiting = [...document.querySelectorAll('astro-island[ssr][client="visible"]')].filter((el) => el.querySelector('.nba-chart'));
-        const closed = [...document.querySelectorAll('.panel > .collapse:not(.show)')].filter((el) => el.querySelector('.nba-chart'));
-        try {
-            closed.forEach((el) => el.classList.add('show'));
-            if (waiting.length > 0) {
-                const y = window.scrollY;
-                const until = Date.now() + 3000;
-                for (const el of waiting) {
-                    (el.firstElementChild ?? el).scrollIntoView({ behavior: 'instant', block: 'center' });
-                    while (el.hasAttribute('ssr') && Date.now() < until) await new Promise((r) => setTimeout(r, 50));
-                }
-                window.scrollTo({ top: y, behavior: 'instant' });
-            }
-            // the first draw grows its bars and fades its curve in (600 ms, shootingSignature.ts)
-            if (waiting.length + closed.length > 0) await new Promise((r) => setTimeout(r, 800));
-            window.print();
-        } finally {
-            closed.forEach((el) => el.classList.remove('show'));
-            print.disabled = false;
-        }
+        try { await printPage(); } finally { print.disabled = false; }
     });
     if (document.querySelector('style[data-print-game]')) {
         let unlabel = () => {};

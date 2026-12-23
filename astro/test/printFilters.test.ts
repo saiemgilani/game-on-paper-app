@@ -50,3 +50,27 @@ test('menus outside a panel, or in a pop-out, are left alone', () => {
     labelFilters(document);
     expect(notes()).toEqual([]);
 });
+
+test('an order is not a cut', () => {
+    const sort = '<select data-drive-choice="sort"><option>Game order</option><option selected>EPA/play</option></select>';
+    page(select('Both teams', '*KU') + sort);
+    labelFilters(document);
+    expect(notes()).toEqual(['Showing: KU. Sorted by: EPA/play']);
+    page(select('Both teams', 'KU') + sort);
+    labelFilters(document);
+    expect(notes()).toEqual(['Sorted by: EPA/play']);
+});
+
+test('a switch with no menus beside it: a period of the shot chart, not a change of view', () => {
+    const group = (...b: string[]) => `<div class="btn-group flex-wrap" role="group">${b.map((x) => `<button aria-pressed="${x.startsWith('*')}">${x.replace('*', '')}</button>`).join('')}</div>`;
+    document.body.innerHTML = `<div class="panel-body">${group('All', 'Q1', '*Q2')}<svg></svg>${group('*All', 'Q1')}${group('Share', '*FG%')}</div>`;
+    labelFilters(document);
+    expect(notes()).toEqual(['Showing: Q2']);
+    expect(document.querySelector('svg')!.previousElementSibling!.textContent).toBe('Showing: Q2');
+});
+
+test('one line for a row of menus that is itself a group, inside a wider row', () => {
+    document.body.innerHTML = `<div class="panel-body"><div class="flex-wrap"><div class="flex-wrap" role="group">${select('Both teams', '*KU')}<button>Reset</button></div></div></div>`;
+    labelFilters(document);
+    expect(notes()).toEqual(['Showing: KU']);
+});

@@ -87,11 +87,12 @@ describe('game pages (<PrintExport game />)', () => {
         expect(html.indexOf('<style data-print-game>')).toBeGreaterThan(html.indexOf('<style>'));
         const css = gameCss(html)!.replace(/\/\*[\s\S]*?\*\//g, '');
         expect(css.match(/@media/g)).toHaveLength(1);
-        expect(css.replace(/@media print \{(?:[^{}]*\{[^}]*\})*\s*\}/, '').trim()).toBe('');
+        // bar the one that holds a panel open while its charts get ready
+        expect(css.replace(/@media print \{(?:[^{}]*\{[^}]*\})*\s*\}/, '').trim()).toMatch(/^\.panel > \.print-open \{[^{}]*\}$/);
         // the score is a <header>, which the shared rules hide
         expect(css).toContain('header.blog-header.d-lg-none { display: block !important; }');
         // closed panels print; All Plays only when it was opened
-        expect(css).toContain('.panel > .collapse { display: block !important; height: auto !important; }');
+        expect(css).toContain('.panel > .collapse, .panel > .collapsing { display: block !important; height: auto !important; overflow: visible !important; }');
         expect(css).toContain('#all-plays:not(.show)) { display: none !important; }');
     });
 

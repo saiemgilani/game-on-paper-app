@@ -31,12 +31,13 @@ const print = async (page, seen, hidden) => {
 
 export default async (page, base) => {
   await open(page, base + '/game/401856682');
-  // the phone layout has its own menu for the same choice
+  // the phone layout has its own menu for the same choice, and it covers the player tables too
+  const phone = await page.locator('#gp-span').isVisible();
   const span = page.locator('#gp-span:visible, #span-stats:visible').first();
   await span.scrollIntoViewIfNeeded();
   await span.selectOption({ index: 1 });
   await page.waitForTimeout(800);
-  await print(page, ['header.blog-header.d-lg-none', '#team-stats [data-print-filters]', '#big-plays table', '#most-important-plays table'], ['.game-nav-sticky', '[data-print-page]']);
+  await print(page, ['header.blog-header.d-lg-none', '#team-stats [data-print-filters]', ...(phone ? ['#away-stats-panel [data-print-filters]', '#home-stats-panel [data-print-filters]'] : []), '#big-plays table', '#most-important-plays table'], ['.game-nav-sticky', '[data-print-page]']);
 
   await open(page, base + '/mbb/game/401820775');
   const toggle = page.locator('.panel-heading:has(+ #shots) .toggle-link, a[href="#shots"].toggle-link, [data-bs-target="#shots"]').first();

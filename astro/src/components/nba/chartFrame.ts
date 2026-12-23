@@ -27,6 +27,8 @@ export const chartFrame: Action<SVGSVGElement, Draw> = (node, draw) => {
         first = false;
     };
     let measured = false;
+    // 'print-export': a closed panel measures 0, and its drawing stays because paper opens it (PrintExportTools.astro)
+    const printable = document.querySelector('style[data-print-game]') !== null;
     const later = debounce((w: number) => { width = w; run(); }, RESIZE_DEBOUNCE_MS);
     const observer = new ResizeObserver(([entry]) => {
         const w = Math.round(entry.contentRect.width);
@@ -34,7 +36,7 @@ export const chartFrame: Action<SVGSVGElement, Draw> = (node, draw) => {
             measured = true;
             width = w;
             run();
-        } else if (w) later(w); // 0 is a closed panel: the drawing stays, for paper (PrintExport.astro opens it there)
+        } else if (w || !printable) later(w);
     });
     observer.observe(node);
     const query = window.matchMedia('(prefers-color-scheme: dark)');

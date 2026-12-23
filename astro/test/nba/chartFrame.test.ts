@@ -13,6 +13,25 @@ class FakeResizeObserver {
 }
 
 describe('chartFrame', () => {
+    test('a closed panel (width 0) keeps its drawing only on a page that prints', () => {
+        vi.useFakeTimers();
+        (globalThis as any).ResizeObserver = FakeResizeObserver;
+        window.matchMedia = (() => ({ matches: false, addEventListener() {}, removeEventListener() {} })) as any;
+        const widths = (html: string) => {
+            document.head.innerHTML = html;
+            const calls: string[] = [];
+            const action = chartFrame(document.createElementNS('http://www.w3.org/2000/svg', 'svg'), (_s, w) => { calls.push(`draw ${w}`); return () => calls.push('clear'); })!;
+            for (const w of [300, 0]) { FakeResizeObserver.last!.fire(w); vi.advanceTimersByTime(RESIZE_DEBOUNCE_MS); }
+            const seen = [...calls];
+            action.destroy!();
+            return seen;
+        };
+        expect(widths('<style data-print-game></style>')).toEqual(['draw 300']);
+        // without 'print-export': as before it
+        expect(widths('')).toEqual(['draw 300', 'clear']);
+        vi.useRealTimers();
+    });
+
     test('draws at the first measured width at once, debounces later ones, cleans up before each redraw', () => {
         vi.useFakeTimers();
         (globalThis as any).ResizeObserver = FakeResizeObserver;
@@ -35,16 +54,8 @@ describe('chartFrame', () => {
         action.update!((_s, w, a) => { calls.push([w, a]); return () => cleanups.push(-w); });
         expect(calls.at(-1)).toEqual([320, false]);
         expect(cleanups).toEqual([300, 320]);
-        // a closed panel measures 0: the drawing stays (a print opens the panel), and opening it again redraws
-        FakeResizeObserver.last!.fire(0);
-        vi.advanceTimersByTime(RESIZE_DEBOUNCE_MS);
-        expect(cleanups).toEqual([300, 320]);
-        FakeResizeObserver.last!.fire(320);
-        vi.advanceTimersByTime(RESIZE_DEBOUNCE_MS);
-        expect(cleanups).toEqual([300, 320, -320]);
-        expect(calls.at(-1)).toEqual([320, false]);
         action.destroy!();
-        expect(cleanups).toEqual([300, 320, -320, -320]);
+        expect(cleanups).toEqual([300, 320, -320]);
         vi.useRealTimers();
     });
 });
