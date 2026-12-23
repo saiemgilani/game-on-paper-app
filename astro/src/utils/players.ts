@@ -17,7 +17,7 @@
  *    plays, which would silently publish a different number.
  */
 
-import { SDV_PLAYER_METRIC_CATEGORIES, SDV_PLAYER_METRIC_FORMATTING_VALUES, SDV_PLAYER_PERCENT_COLUMNS, playerMetricsFor } from './constants';
+import { SDV_PLAYER_METRIC_CATEGORIES, SDV_PLAYER_METRIC_FORMATTING_VALUES, SDV_PLAYER_PERCENT_COLUMNS, playerColumnMissing, playerMetricsFor } from './constants';
 import { isFeatureEnabled } from './features';
 import { leaguePath, type League } from './league';
 import { formatStat, groupCount, numberOrNull } from './misc';
@@ -81,14 +81,34 @@ export interface PlayerBoardSort {
 
 /**
  * How the player leaderboard sorts a metric: a `counting` metric in the dropdown's own
- * config (SDV_PLAYER_METRIC_CATEGORIES, plus the consistency columns when `consistency`) by value,
+ * config (SDV_PLAYER_METRIC_CATEGORIES, plus the consistency and box-score columns when on) by value,
  * a `qualifiersOnly` one by value over the qualifiers, the rest by rank (ranked = ascending).
  */
-export function playerBoardSort(category: string, metric: string, consistency = false): PlayerBoardSort {
-    const m = playerMetricsFor(category, consistency)?.[metric];
+export function playerBoardSort(category: string, metric: string, consistency = false, box = false): PlayerBoardSort {
+    const m = playerMetricsFor(category, consistency, box)?.[metric];
     if (m?.counting === true) return { sortBy: metric, ranked: false };
     if (m?.qualifiersOnly === true) return { sortBy: metric, ranked: false, filters: { TEPA_rank__isnull: 'false' } };
     return { sortBy: `${metric}_rank`, ranked: true };
+}
+
+/**
+ * 'player-box-columns': the rows with the rates worked out here added (blank with no denominator) and the values a season
+ * never recorded blanked, their rank and percentile with them.
+ */
+export function withBoxColumns<T extends object>(rows: T[], category: string, league: string, season?: number): T[] {
+    const metrics = Object.entries(playerMetricsFor(category, false, true));
+    return rows.map((row) => {
+        const out: Record<string, unknown> = { ...row };
+        for (const [key, m] of metrics) {
+            if (m.derived) {
+                const [num, den] = m.derived.map((c) => numberOrNull(out[c]));
+                out[key] = num !== null && den !== null && den > 0 ? num / den : null;
+            } else if (playerColumnMissing(league, category, key, season ?? Number(out.season))) {
+                out[key] = out[`${key}_rank`] = out[`${key}_pct`] = null;
+            }
+        }
+        return out as T;
+    });
 }
 
 /**

@@ -11,7 +11,8 @@
 import type { AstroGlobal } from 'astro';
 import type { League } from '../utils/league';
 import { PLAYER_LEADERBOARD_CATEGORIES } from '../utils/seo';
-import { allTimeMetrics } from '../utils/constants';
+import { allTimeMetrics, sortableMetrics } from '../utils/constants';
+import { isFeatureEnabled } from '../utils/features';
 import { retrieveAllTimePlayerSeasons, sdvIngestStamp, sdvPin, type SDVPlayerSummary, type SummaryType } from '../resources/sdv';
 import { freshnessStamp } from '../utils/freshness';
 import type { BasketballLeague } from '../utils/league';
@@ -46,7 +47,7 @@ export function prepareAllTime(Astro: AstroGlobal, league: League): AllTimePrep 
         return { notFound: true };
     }
     const sort = Astro.url.searchParams.get('sort');
-    const metric = sort && Object.hasOwn(allTimeMetrics(category, league), sort) ? sort : ALL_TIME_DEFAULT_METRIC;
+    const metric = sort && Object.hasOwn(sortableMetrics(allTimeMetrics(category, league, isFeatureEnabled('player-box-columns', Astro.locals))), sort) ? sort : ALL_TIME_DEFAULT_METRIC;
     return { category, metric };
 }
 

@@ -18,6 +18,7 @@ import { LEAGUES, leaguePath } from "../../utils/league";
 import PlayerLeaderboardTable from "./PlayerLeaderboardTable.astro";
 import BoardTools from "./BoardTools.astro";
 import PhoneFold from "./PhoneFold.astro";
+import BoxColumnsNote from "./BoxColumnsNote.astro";
 import { toTitleCase } from "../../utils/misc";
 import PlayerMetricDropdown from "../dropdowns/PlayerMetricDropdown.svelte";
 import WeekSelect from "../dropdowns/WeekSelect.svelte";
@@ -68,7 +69,11 @@ const pin = week === undefined ? sdvPin(await sdvIngestStamp(league, category)) 
 // flag (N9, 'nfl-leaderboard-consistency')
 const consistency = week === undefined && (league === 'cfb' ? isFeatureEnabled('leaderboard-consistency', Astro.locals)
     : league === 'nfl' && isFeatureEnabled('nfl-leaderboard-consistency', Astro.locals));
-const { sortBy, ranked, filters: qualifiers } = playerBoardSort(category, metric, consistency);
+// ACC-2026-0450 ('player-box-columns'): the box-score columns on the season boards, both leagues (not a week board)
+const box = week === undefined && (league === 'cfb' || league === 'nfl') && isFeatureEnabled('player-box-columns', Astro.locals);
+// a rate worked out here is a column, never a sort (the API cannot order by it): an address naming one opens the default sort
+if (box && playerMetricsFor(category, consistency, box)[metric]?.derived) metric = "TEPA";
+const { sortBy, ranked, filters: qualifiers } = playerBoardSort(category, metric, consistency, box);
 // ACC-2026-0092: the conference and Power / Group filter. A filtered board reads the
 // filter's own rows (utils/conferenceFilter.ts filterQueries), so its top 150 is the conference's,
 // not the national top 150 cut down. The NFL's (N10, 'nfl-leaderboard-division-filter') is AFC, NFC or a division,
@@ -134,7 +139,7 @@ const BOARD_ROWS = 150;
 const rankedRead = rows !== undefined ? rankedPlayerRows(rows, metric, true).length : undefined;
 const qualifierCount = rankedRead !== undefined ? (rankedRead > 0 ? rankedRead : undefined) : averages ? leagueAverageFor(averages, category, metric)?.n : undefined;
 // a ranked metric of the board's own (an unknown ?sort= has no rank column to ask about)
-const qualifiedSelect = v2 && ranked && !playerClass && Object.hasOwn(playerMetricsFor(category, consistency), metric)
+const qualifiedSelect = v2 && ranked && !playerClass && Object.hasOwn(playerMetricsFor(category, consistency, box), metric)
     && qualifierCount !== undefined && qualifierCount < BOARD_ROWS;
 const showAll = qualifiedSelect && Astro.url.searchParams.get('qualified') === 'all';
 const PARTIAL_READ = 100;
@@ -216,12 +221,13 @@ const statMinimum = (week !== undefined ? weeklyMinimumLabel(weekCategory, leagu
                     (category == "receiving" && league == "cfb") && (<p class="m-0 mb-2 text-muted text-small"><strong>Note: </strong> ESPN does not consistently mark targeted receivers for incomplete passes, which affects Catch %, EPA/target and Yards/Target averages.</p>)
                 }
                 {week === undefined && <p class="m-0 mb-2 text-muted text-small">Adj EPA/Play accounts for home-field advantage, quality of opponent, and garbage time.{league === 'cfb' && " Only considers FBS vs FBS games -- as a result, adj EPA/Play and normal EPA/Play numbers may differ significantly until all teams have played multiple FBS vs FBS games."}</p>}
+                {box && <BoxColumnsNote category={category} league={league} season={season} />}
                 </PhoneFold>
                 {playerClass && <p class="m-0 mb-2 text-muted text-small" id="lb-class-note">{classNote(playerClass)}</p>}
                 <FreshnessStamp stamp={stamp} />
             </div>
             <div class="ms-auto col-lg-6 col-xs-12">
-                <PlayerMetricDropdown client:idle season={season} category={category} metric={metric} league={league} {...(isFeatureEnabled('all-time-leaderboards', Astro.locals) ? { allTime: true } : {})} {...(allTimeMark ? { allTimeMark } : {})} {...(dropdownFilter ? { filter: dropdownFilter } : {})} {...(week !== undefined ? { weekly: { week, metrics: WEEKLY_METRICS[weekCategory] } } : {})} {...(consistency ? { consistency: true } : {})} {...(playerClass ? { classSearch: `&class=${playerClass}` } : {})} {...(nflSearch || showAll ? { classSearch: `${nflSearch}${showAll ? "&qualified=all" : ""}` } : {})} {...(v2 ? { compact: true } : {})} />
+                <PlayerMetricDropdown client:idle season={season} category={category} metric={metric} league={league} {...(isFeatureEnabled('all-time-leaderboards', Astro.locals) ? { allTime: true } : {})} {...(allTimeMark ? { allTimeMark } : {})} {...(dropdownFilter ? { filter: dropdownFilter } : {})} {...(week !== undefined ? { weekly: { week, metrics: WEEKLY_METRICS[weekCategory] } } : {})} {...(consistency ? { consistency: true } : {})} {...(box ? { box: true } : {})} {...(playerClass ? { classSearch: `&class=${playerClass}` } : {})} {...(nflSearch || showAll ? { classSearch: `${nflSearch}${showAll ? "&qualified=all" : ""}` } : {})} {...(v2 ? { compact: true } : {})} />
                 <BoardTools on={v2}>
                 {classOn && (
                     <form class="mb-0 mb-sm-3 d-flex justify-content-xs-start justify-content-md-end" data-flag="leaderboard-class-filter">
@@ -276,5 +282,5 @@ const statMinimum = (week !== undefined ? weeklyMinimumLabel(weekCategory, leagu
     {classProblem ? <div class="container"><p class="text-muted" id="lb-class-unavailable">{classProblem === "missing" ? `There is no class listing for ${season} yet, so this board cannot be filtered by class. ` : "The class lists are temporarily unavailable, so this board cannot be filtered by class right now. Please try again shortly. "}<a href={classUrl("")}>Show every class</a>.</p></div>
     : week !== undefined
         ? <WeeklyLeaderboardTable season={season} week={week} category={weekCategory} metric={metric} rows={weekRows} {...(filterName ? { filterName } : {})} />
-        : <PlayerLeaderboardTable season={season} category={category} metric={metric} rows={rows} tiePool={tiePool} {...(filterName ? { filterName } : {})} {...(consistency ? { consistency: true } : {})} {...tableV2} />}
+        : <PlayerLeaderboardTable season={season} category={category} metric={metric} rows={rows} tiePool={tiePool} {...(filterName ? { filterName } : {})} {...(consistency ? { consistency: true } : {})} {...(box ? { box: true } : {})} {...tableV2} />}
 </GenericPage>

@@ -18,8 +18,10 @@ import { toTitleCase } from "../../utils/misc";
 import PlayerMetricDropdown from "../dropdowns/PlayerMetricDropdown.svelte";
 import { datasetJsonLd, playerAllTimeCopy, plusTeaserJsonLd } from "../../utils/seo";
 import { PLAYER_STAT_MINIMUMS, playerBoardSort } from "../../utils/players";
-import { ALL_TIME_MIN_SAMPLE, METRIC_YEAR, SDV_PLAYER_METRIC_CATEGORIES } from "../../utils/constants";
+import { ALL_TIME_MIN_SAMPLE, METRIC_YEAR, playerMetricsFor } from "../../utils/constants";
 import { ALL_TIME_SPAN } from "../../routes/allTime";
+import { isFeatureEnabled } from "../../utils/features";
+import BoxColumnsNote from "./BoxColumnsNote.astro";
 
 interface Props {
     category: string
@@ -34,7 +36,10 @@ const league = Astro.locals.league === 'nfl' ? 'nfl' : 'cfb';
 const first = ALL_TIME_SPAN[league][category];
 
 const categoryTitle = toTitleCase(category);
-const metricTitle = SDV_PLAYER_METRIC_CATEGORIES[category][metric]?.title ?? metric;
+// 'player-box-columns': the box-score columns, sorts and note; off, the board is today's
+const box = isFeatureEnabled('player-box-columns', Astro.locals);
+const metrics = playerMetricsFor(category, false, box);
+const metricTitle = metrics[metric]?.title ?? metric;
 const copy = playerAllTimeCopy(category, league, first, METRIC_YEAR);
 const pageUrl = leaguePath(league, `/all-time/players/${category}`);
 const allTimeMark = plusMark(pageUrl, Astro.locals);
@@ -50,7 +55,7 @@ const dataset = datasetJsonLd({
 // 'plus-teasers': a reader without Plus gets the board's first rows and the Plus card, marked as a paywall (middleware's Plus gate)
 // counted on the rows the table shows: a missing or empty read, or a board no longer than the teaser, is shown as it is
 const teaser = Astro.locals.plusTeaser === true
-    && teaserCutsBoard(rankedPlayerRows(rows ?? [], metric, playerBoardSort(category, metric).ranked).length);
+    && teaserCutsBoard(rankedPlayerRows(rows ?? [], metric, playerBoardSort(category, metric, false, box).ranked).length);
 
 const breadcrumbs: PageBreadcrumb[] = [
     { title: "All-Time", active: false },
@@ -60,7 +65,7 @@ const breadcrumbs: PageBreadcrumb[] = [
 const statMinimum = (PLAYER_STAT_MINIMUMS[category] ?? "")
     + "."
 // a rate metric's board also needs a season's worth of plays (Nov 17 decision on #361)
-const floor = SDV_PLAYER_METRIC_CATEGORIES[category][metric]?.rate ? ALL_TIME_MIN_SAMPLE[category] : undefined;
+const floor = metrics[metric]?.rate ? ALL_TIME_MIN_SAMPLE[category] : undefined;
 ---
 
 <GenericPage title={copy.title} subtitle={`${categoryTitle} across every season, ${first} to ${METRIC_YEAR}`} description={copy.description} slug={pageUrl} breadcrumbs={breadcrumbs} jsonLd={[teaser ? plusTeaserJsonLd(dataset) : dataset]}>
@@ -74,16 +79,17 @@ const floor = SDV_PLAYER_METRIC_CATEGORIES[category][metric]?.rate ? ALL_TIME_MI
                 {
                     (category == "receiving" && league == "cfb") && (<p class="m-0 mb-2 text-muted text-small"><strong>Note: </strong> ESPN does not consistently mark targeted receivers for incomplete passes, which affects Catch %, EPA/target and Yards/Target averages.</p>)
                 }
+                {box && <BoxColumnsNote category={category} league={league} />}
                 </PhoneFold>
                 <FreshnessStamp stamp={stamp} />
             </div>
             <div class="ms-auto col-lg-6 col-12">
-                <PlayerMetricDropdown client:idle season={null} category={category} metric={metric} league={league} allTime={true} {...(allTimeMark ? { allTimeMark } : {})} />
+                <PlayerMetricDropdown client:idle season={null} category={category} metric={metric} league={league} allTime={true} {...(box ? { box: true } : {})} {...(allTimeMark ? { allTimeMark } : {})} />
             </div>
         </div>
     </div>
     {rows === null
         ? <div class="container"><p class="m-0 mb-3 text-muted text-small" id="all-time-unavailable">This leaderboard is unavailable right now. Try again in a few minutes.</p></div>
-        : <PlayerLeaderboardTable category={category} metric={metric} rows={rows} allTime={true} {...(teaser ? { limit: PLUS_TEASER_ROWS } : {})} />}
+        : <PlayerLeaderboardTable category={category} metric={metric} rows={rows} allTime={true} {...(box ? { box: true } : {})} {...(teaser ? { limit: PLUS_TEASER_ROWS } : {})} />}
     {teaser && <PlusTeaser rest="the rest of the top 100" />}
 </GenericPage>
