@@ -63,7 +63,7 @@ const PHONE_PROP = ',&quot;phoneTabs&quot;:[0,true]';
 
 /**
  * The flag-on page with everything the flag adds taken out, by source offsets (so the rest is untouched bytes): the
- * wrapper's tags (its children stay), its style / noscript / bar, the tab strip, the team toggle, every `data-ptab`
+ * wrapper's tags (its children stay), the head style, layout marker, noscript and bar, the tab strip, the team toggle, every `data-ptab`
  * attribute, the island's `phoneTabs` prop and the block's script.
  */
 function withoutPhone(html: string): string {
@@ -71,22 +71,28 @@ function withoutPhone(html: string): string {
     const doc = dom.window.document;
     const cuts: [number, number][] = [];
     const whole = (el: Element) => { const l = dom.nodeLocation(el)!; cuts.push([l.startOffset, l.endOffset]); };
+    const styles = doc.head.querySelectorAll('style[data-gp-styles]');
+    expect(styles).toHaveLength(1);
+    whole(styles[0]);
     const wrappers = [...doc.querySelectorAll('[data-gp-phone]')];
     expect(wrappers).toHaveLength(1);
     const wrap = wrappers[0];
+    const cutAttribute = (el: Element, name: string) => {
+        // jsdom returns a generic node location, but parse5 also supplies attribute ranges for elements.
+        const loc = dom.nodeLocation(el)!;
+        const attr = (loc as typeof loc & { attrs: Record<string, typeof loc> }).attrs[name];
+        cuts.push([attr.startOffset - 1, attr.endOffset]); // with the space before it
+    };
+    cutAttribute(wrap.parentElement!, 'data-gp-layout');
     const wl = dom.nodeLocation(wrap) as any;
     cuts.push([wl.startTag.startOffset, wl.startTag.endOffset], [wl.endTag.startOffset, wl.endTag.endOffset]);
-    for (const el of wrap.querySelectorAll(':scope > style, :scope > noscript, :scope > .gp-bar')) whole(el);
+    for (const el of wrap.querySelectorAll(':scope > noscript, :scope > .gp-bar')) whole(el);
     for (const el of doc.querySelectorAll('.gp-tabs, .gp-teams, [data-gp-explain]')) whole(el);
     // the fourth-down explainer's id, which the toggle names
     for (const el of doc.querySelectorAll('caption#decision-summary-explainer')) {
-        const a = (dom.nodeLocation(el) as any).attrs.id;
-        cuts.push([a.startOffset - 1, a.endOffset]);
+        cutAttribute(el, 'id');
     }
-    for (const el of doc.querySelectorAll('[data-ptab]')) {
-        const a = (dom.nodeLocation(el) as any).attrs['data-ptab'];
-        cuts.push([a.startOffset - 1, a.endOffset]); // with the space before it
-    }
+    for (const el of doc.querySelectorAll('[data-ptab]')) cutAttribute(el, 'data-ptab');
     // each cut also takes the indentation and line break the component's tag sat on, as Astro left them
     let out = html;
     for (const [s, e] of cuts.sort((a, b) => b[0] - a[0])) {
@@ -100,6 +106,14 @@ function withoutPhone(html: string): string {
     return out.replace(PHONE_PROP, '').replace(PHONE_SCRIPT, '');
 }
 
+// Parse the actual phone breakpoint so a CSS comment or a different media query cannot satisfy the checks.
+function phoneRules(style: HTMLStyleElement) {
+    const { CSSMediaRule } = style.ownerDocument.defaultView!;
+    const phone = [...style.sheet!.cssRules].find((rule): rule is CSSMediaRule =>
+        rule instanceof CSSMediaRule && rule.media.mediaText === '(max-width: 767.98px)');
+    return [...phone!.cssRules].map(rule => rule.cssText);
+}
+
 describe('game-phone-layout', () => {
     test('is on', () => {
         expect(FLAGS['game-phone-layout']).toBe('on');
@@ -109,7 +123,7 @@ describe('game-phone-layout', () => {
         const spans = !league.endsWith('nospans');
         test(`[${league}] off: nothing of it renders`, async () => {
             const off = await render(league, false);
-            for (const needle of ['data-gp-phone', 'gp-phone', 'gp-bar', 'gp-tabs', 'gp-teams', 'data-gp-tab', 'data-gp-team', 'data-ptab', 'phoneTabs', 'id="gp-span"', 'GamePhoneBlock', 'data-gp-explain', 'decision-summary-explainer']) {
+            for (const needle of ['data-gp-styles', 'data-gp-layout', 'data-gp-phone', 'gp-phone', 'gp-bar', 'gp-tabs', 'gp-teams', 'data-gp-tab', 'data-gp-team', 'data-ptab', 'phoneTabs', 'id="gp-span"', 'GamePhoneBlock', 'data-gp-explain', 'decision-summary-explainer']) {
                 expect(off, needle).not.toContain(needle);
             }
         });
@@ -141,7 +155,7 @@ describe('game-phone-layout', () => {
             // the visible additions are all hidden from md up
             for (const el of wrap.querySelectorAll('.gp-bar, .gp-tabs, .gp-teams')) expect(el.classList.contains('d-md-none'), el.className).toBe(true);
             // every style rule is inside a phone-width media query (the noscript one too)
-            const css = [...wrap.querySelectorAll(':scope > style')].map((s) => s.textContent).join('\n')
+            const css = doc.head.querySelector('style[data-gp-styles]')!.textContent!
                 + (wrap.querySelector(':scope > noscript')?.textContent ?? '');
             const outside = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@media \(max-width: 767\.98px\)( and \((prefers-color-scheme: dark|prefers-reduced-motion: no-preference)\))? \{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '').replace(/<\/?style>/g, '').trim();
             expect(outside).toBe('');
@@ -190,6 +204,10 @@ describe('game-phone-layout', () => {
                 expect(caption?.tagName).toBe('CAPTION');
                 // right after the table, which the folding rule reads (table:has(+ toggle) > caption)
                 expect(explain!.previousElementSibling).toBe(caption!.parentElement);
+                // With scripts disabled the button is hidden, so the caption must undo the closed state.
+                const fallback = phoneRules(wrap.querySelector<HTMLStyleElement>(':scope > noscript > style')!);
+                expect(fallback).toContain('#decision-summary-explainer { display: table-caption; position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }');
+                expect(fallback).toContain('.gp-phone [data-gp-explain] { display: none !important; }');
             }
             expect(html).toMatch(PHONE_SCRIPT);
         });
@@ -197,11 +215,17 @@ describe('game-phone-layout', () => {
         test(`[${league}] on: the phone order is CSS only -- EPA chart, Team Stats (Overall box, then Box Score), then Deserved Win %`, async () => {
             const html = await render(league, true);
             const doc = new JSDOM(html).window.document;
-            const css = doc.querySelector('[data-gp-phone] > style')!.textContent!;
+            // Only the response prefix through the chart can have arrived when it first paints.
+            const prefix = html.slice(0, html.indexOf('id="ep-section"'));
+            expect(prefix).toContain('<div class="container-fluid" data-gp-layout="true">');
+            expect(prefix).not.toContain('data-gp-phone');
+            const css = phoneRules(doc.head.querySelector<HTMLStyleElement>('style[data-gp-styles]')!);
+            expect(css).toContain('#ep-section { margin-top: 1.5rem; }');
+            expect(html.match(/#ep-section\s*\{/g)).toHaveLength(1);
             // the HTML keeps today's order (the byte-for-byte test above); the reorder is these rules, phone-only
-            expect(css).toContain('.container-fluid:has(> .gp-phone) { display: flex; flex-direction: column; }');
-            expect(css).toContain('.container-fluid:has(> .gp-phone) > .row:has(#paper-index-panel, #game-story-panel) { order: 1; }');
-            expect(css).toContain('.container-fluid:has(> .gp-phone) > .gp-phone ~ * { order: 2; }');
+            expect(css).toContain('.container-fluid[data-gp-layout] { display: flex; flex-direction: column; }');
+            expect(css).toContain('.container-fluid[data-gp-layout] > .row:has(#paper-index-panel, #game-story-panel) { order: 1; }');
+            expect(css).toContain('.container-fluid[data-gp-layout] > .gp-phone ~ * { order: 2; }');
             // the Overall box is lifted, so with or without the script it leads ESPN's Box Score copy and the rest
             expect(css).toContain('.gp-phone #team-stats .row > div > [data-ptab="box"]:not(.d-md-none) { order: -1; }');
             // what those rules move is where they expect it: the block is a child of the container the charts are in,
@@ -209,7 +233,7 @@ describe('game-phone-layout', () => {
             // shares a column with the Overall (Binion) box
             const block = doc.querySelector('[data-gp-phone]')!;
             const container = block.parentElement!;
-            expect(container.classList.contains('container-fluid')).toBe(true);
+            expect(container.matches('.container-fluid[data-gp-layout]')).toBe(true);
             expect(container.querySelector(':scope > .row #ep-section')).not.toBeNull();
             const paper = doc.querySelector('#paper-index-panel');
             if (paper) expect(paper.closest('.container-fluid > .row')?.parentElement).toBe(container);
@@ -278,7 +302,7 @@ describe('game-phone-layout', () => {
         // at phone width the Team Stats body is the tabpanel, labelled by the selected tab
         expect([panel.getAttribute('role'), panel.getAttribute('aria-labelledby')]).toEqual(['tabpanel', 'gp-tab-box']);
         // every tab has its hiding rule, so a typo in a key or a selector shows here
-        const css = root.querySelector(':scope > style')!.textContent!;
+        const css = doc.head.querySelector('style[data-gp-styles]')!.textContent!;
         for (const b of root.querySelectorAll<HTMLElement>('[data-gp-tab]')) {
             const k = b.dataset.gpTab;
             expect(css).toContain(`.gp-phone[data-tab="${k}"] [data-ptab]:not([data-ptab="${k}"])`);
@@ -404,7 +428,7 @@ describe('game-phone-layout', () => {
     });
 
     test('the nav hides by transform, and every animation is under no-preference for reduced motion', () => {
-        const src = readFileSync(new URL('../src/components/game/GamePhoneBlock.astro', import.meta.url), 'utf8');
+        const src = readFileSync(new URL('../src/components/game/GamePhoneStyles.astro', import.meta.url), 'utf8');
         expect(src).toContain('html.gp-nav-hidden .game-nav-sticky { transform: translateY(-100%); }');
         // each @media block's query and body, by brace depth
         const css = src.replace(/\/\*[\s\S]*?\*\//g, '');
