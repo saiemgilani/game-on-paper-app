@@ -1,11 +1,10 @@
 {
- "generated_at": "2026-12-23T16:58:34.040Z",
+ "generated_at": "2026-12-23T20:02:50.113Z",
  "base": "https://gameonpaper.com",
- "commit": "5a5e4961e581b547425d49cc12763bf68b853625",
+ "commit": "41b95f5c605f2cbc848e5cbd1f71904bc21b1be4",
  "previewFlags": [
   "team-epa-timeline",
   "game-story-partial",
-  "game-story-box-line",
   "game-finder",
   "nfl-turnover-luck",
   "nfl-situational",
@@ -17,13 +16,11 @@
   "nfl-playoff-picture",
   "football-best-games",
   "form",
-  "league-multiples",
   "rankings-analytics",
-  "pregame-talent",
-  "pregame-models",
   "cfb-turnover-luck",
   "cfb-situational",
   "cfb-plus-fourth-downs",
+  "nfl-target-depth",
   "nfl-team-breakdowns",
   "nfl-special-teams-phase",
   "player-pass-direction",
@@ -36,11 +33,11 @@
   "nfl-weekly-leaders",
   "nfl-leaderboard-consistency",
   "slate-sorts",
+  "season-finder-v2",
+  "team-season-finder",
   "usage-leaderboard",
   "prediction-tracker",
   "defender-play-credits",
-  "lean-game-html",
-  "static-wp-line",
   "deserved-wins-sort",
   "game-drive-filters",
   "decision-in-team-stats",
@@ -139,6 +136,7 @@
   "plus-gold-logo",
   "nfl-site-pricing",
   "admin-access",
+  "csp-enforce",
   "about-page",
   "agent-demo",
   "pwa",
@@ -543,78 +541,32 @@
   "form": {
    "servedVersions": {
     "/year/2026/form": [
-     "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
-    ],
-    "/year/2026/form?view=improved&window=300-prev": [
-     "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+     "41b95f5c605f2cbc848e5cbd1f71904bc21b1be4-51424485179"
     ],
     "/nfl/year/2026/form": [
-     "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
-    ],
-    "/nfl/year/2026/form?unit=play&view=coldest": [
-     "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+     "41b95f5c605f2cbc848e5cbd1f71904bc21b1be4-51424485179"
     ]
    },
-   "generated_at": "2026-12-23T10:27:20.883Z",
-   "commit": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
-   "manifestDigest": "ff1227e2e66ad44f711fac241e496ebacfe2bfb468a44767f5422a90bc2ff053",
+   "generated_at": "2026-12-23T20:02:50.113Z",
+   "commit": "41b95f5c605f2cbc848e5cbd1f71904bc21b1be4",
+   "manifestDigest": "752ad45739c1f68af23e04c51526cbbedd3206344066bcf25cb76f7408b24e43",
    "method": "production-preview",
-   "summary": "The Form page (S1, owner 2026-12-15): /year/<y>/form, /form and the /nfl twins rank players by EPA/play or success rate over their last 50 to 300 dropbacks, carries or targets, and offenses over their last 150 or 300 plays, as Hottest, Most Improved (then the biggest drops) or Coldest, against the window before, their form entering the season or their career. Every value is the producer's (rolling_windows, full windows only); a change within one standard error is gray (utils/form.ts). Gated in middleware (isFormPath). The Leaderboards menu lists the page and the sitemap carries it only once the flag is public, so preview renders keep main's bytes. Off: every path is the site's 404.",
+   "summary": "The Form page (S1, owner 2026-12-15): /year/<y>/form, /form and the /nfl twins rank players by EPA/play or success rate over their last 50 to 300 dropbacks, carries or targets, and offenses over their last 150 or 300 plays, as Hottest, Most Improved (then the biggest drops) or Coldest, against the window before, their form entering the season or their career. Every value is the producer's (rolling_windows, full windows only); a change within one standard error is gray (utils/form.ts). Gated in middleware (isFormPath). The Leaderboards menu lists the page and the sitemap carries it only once the flag is public, so preview renders keep main's bytes. A Plus page once 'gop-plus' is on (owner 2026-12-23): utils/plus.ts isFormPlusPage, and a reader without Plus gets the 'plus-teasers' teaser of the default view. Off: every path is the site's 404.",
    "routes": [
     "/year/2026/form",
-    "/year/2026/form?view=improved&window=300-prev",
-    "/nfl/year/2026/form",
-    "/nfl/year/2026/form?unit=play&view=coldest"
-   ],
-   "automated_state": "failing",
-   "statuses": {
-    "E1": "pass",
-    "E2": "pass",
-    "E3": "fail",
-    "E4": "pass",
-    "E6": "n/a",
-    "E10": "pass",
-    "E5": "n/a"
-   },
-   "verdict_digest": "771a5bad8fa0db6f237209a4ee7c9754134aaa9b5b5904313158cc1086518847"
-  },
-  "league-multiples": {
-   "servedVersions": {
-    "/charts/league?season=2025&conference=sec": [
-     "5a5e4961e581b547425d49cc12763bf68b853625-51378263409"
-    ],
-    "/charts/league?metric=margin&conference=big-ten": [
-     "5a5e4961e581b547425d49cc12763bf68b853625-51378263409"
-    ],
-    "/nfl/charts/league?season=2025&conference=nfc-south": [
-     "5a5e4961e581b547425d49cc12763bf68b853625-51378263409"
-    ],
-    "/nfl/charts/league?metric=def": [
-     "5a5e4961e581b547425d49cc12763bf68b853625-51378263409"
-    ]
-   },
-   "generated_at": "2026-12-23T16:58:34.040Z",
-   "commit": "5a5e4961e581b547425d49cc12763bf68b853625",
-   "manifestDigest": "781810a8ca5f6ad43b1c6a227d3747f5c4405057a402646015534e3641fa72e7",
-   "method": "production-preview",
-   "summary": "League small multiples (S11): /charts/league and /nfl/charts/league draw every team in a conference (or an NFL division) as a small EPA/play-by-week chart, offense, defense or net, all on one scale, and a press enlarges one, on offense and defense against the median of the conference's teams. Every value is the producer's (team_opponent_splits, the defense being the opponent's row of the same game; utils/multiples.ts). Gated in middleware (isMultiplesPath). The Charts menu lists the page and the sitemap carries it only once the flag is public, so preview renders keep main's bytes. Off: both paths are the site's 404. On promotion: purge both paths, whose public 404s are cached.",
-   "routes": [
-    "/charts/league?season=2025&conference=sec",
-    "/charts/league?metric=margin&conference=big-ten",
-    "/nfl/charts/league?season=2025&conference=nfc-south",
-    "/nfl/charts/league?metric=def"
+    "/nfl/year/2026/form"
    ],
    "automated_state": "passing",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": "pass",
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "68c52362f9d6b8b7a672416317ebb0c7edfed4f37fa62079e3af1799776e4eba"
+   "verdict_digest": "6b8fade23b60f247d1ef44e9f786f008eb549befe03b7e6cb883fa3a6f6f3593"
   },
   "rankings-analytics": {
    "servedVersions": {
@@ -653,70 +605,6 @@
     "E5": "n/a"
    },
    "verdict_digest": "e6dfa11adf1171cd4688baabf95e359de6dba024f8ef0eb8f75da30220d30003"
-  },
-  "pregame-talent": {
-   "servedVersions": {
-    "/game/401874396": [
-     "5a5e4961e581b547425d49cc12763bf68b853625-51378263409"
-    ],
-    "/game/401874432": [
-     "5a5e4961e581b547425d49cc12763bf68b853625-51378263409"
-    ]
-   },
-   "generated_at": "2026-12-23T16:58:34.040Z",
-   "commit": "5a5e4961e581b547425d49cc12763bf68b853625",
-   "manifestDigest": "073a3c889508ac1992561b225b268b70bc901e14456e1c421c1f99fc93c300a0",
-   "method": "production-preview",
-   "summary": "Talent in pregame (S16, owner 2026-12-15): a college game's pregame page adds a Roster Talent table to the matchup view, each team's talent composite and blue-chip ratio for the game's season with their ranks, from the Data API's cfb.team_talent (resources/sdv.ts retrieveTeamTalent: one read per season, shared by every game that season). A team with no row shows a dash; no row for either team, or a failed read, renders no table. The NFL pregame and the matchup builder are unchanged. Off: no table and no read.",
-   "routes": [
-    "/game/401874396",
-    "/game/401874432"
-   ],
-   "automated_state": "passing",
-   "statuses": {
-    "E1": "pass",
-    "E2": "pass",
-    "E3": "warn",
-    "E4": "pass",
-    "E6": "n/a",
-    "E10": "pass",
-    "E5": "n/a"
-   },
-   "verdict_digest": "ff64b3a59afa70b6ca18a8aa276d227b90136f77efe2840da976c960d9b380c6"
-  },
-  "pregame-models": {
-   "servedVersions": {
-    "/game/401874396": [
-     "5a5e4961e581b547425d49cc12763bf68b853625-51378263409"
-    ],
-    "/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333": [
-     "5a5e4961e581b547425d49cc12763bf68b853625-51378263409"
-    ],
-    "/game/matchup?awaySeason=2019&awayTeamId=99&homeSeason=2026&homeTeamId=194": [
-     "5a5e4961e581b547425d49cc12763bf68b853625-51378263409"
-    ]
-   },
-   "generated_at": "2026-12-23T16:58:34.040Z",
-   "commit": "5a5e4961e581b547425d49cc12763bf68b853625",
-   "manifestDigest": "08582429875b16b5d52c0d9c7e86666a122d81ee763458be54ba13471413a9fb",
-   "method": "production-preview",
-   "summary": "Model ratings in the college matchup view (S18, owner 2026-12-15): a game's pregame page and the Matchup Builder add each team's ESPN FPI with its rank and the day it is from: the Data API's cfb.fpi_weekly, one read per team-season (routes/pregameModels.ts). A pregame page shows the newest FPI from before its kickoff; the builder, which compares whole seasons, each season's newest (utils/pregameModels.ts pickSnapshot). FPI is ESPN's number and free to everyone (owner 2026-12-16), so the page is the same for every reader and cached as today. Our preseason projected wins were removed before promotion (owner 2026-12-21, ACC-2026-0423). The NFL is unchanged. Off: no table and no read.",
-   "routes": [
-    "/game/401874396",
-    "/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333",
-    "/game/matchup?awaySeason=2019&awayTeamId=99&homeSeason=2026&homeTeamId=194"
-   ],
-   "automated_state": "passing",
-   "statuses": {
-    "E1": "pass",
-    "E2": "pass",
-    "E3": "warn",
-    "E4": "pass",
-    "E6": "n/a",
-    "E10": "pass",
-    "E5": "n/a"
-   },
-   "verdict_digest": "0b24b62749fbc38cb07d6cb015d44c25b09dbee040804745dafa7990ad133ce8"
   },
   "cfb-turnover-luck": {
    "servedVersions": {
@@ -1051,32 +939,32 @@
   "chart-builder-players": {
    "servedVersions": {
     "/charts/builder?entity=player&category=passing&season=2026": [
-     "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+     "41b95f5c605f2cbc848e5cbd1f71904bc21b1be4-51424485179"
     ],
     "/nfl/charts/builder?entity=player&category=passing": [
-     "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+     "41b95f5c605f2cbc848e5cbd1f71904bc21b1be4-51424485179"
     ]
    },
-   "generated_at": "2026-12-23T10:27:20.883Z",
-   "commit": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
-   "manifestDigest": "867b217392f5823298c370bdff5a9c4bba4767ed3125f5b11cc7978b23474c80",
+   "generated_at": "2026-12-23T20:02:50.113Z",
+   "commit": "41b95f5c605f2cbc848e5cbd1f71904bc21b1be4",
+   "manifestDigest": "314bd7b43b87773ef9dd742f65e3e39f680f9e49dcf590a851a042d3fe4502a5",
    "method": "production-preview",
    "summary": "Player mode on the v2 builder (roadmap S4.2; /charts/builder and the /nfl twin): a Teams / Players select in the control bar; ?entity=player&category=passing|rushing|receiving plots the season's qualified players (the producer's ranked rows) on two of the category's columns, as team-colour dots or team logos (no headshots, by decision), with position and minimum-volume filters (?pos=, ?min=, ?mode=logos) kept in the URL. Off: ?entity= is never read and the builder, its props and its one team_summaries read are today's. Back to preview (owner 2026-12-13, after Jack asked whether it should be live): player mode waits for Plus.",
    "routes": [
     "/charts/builder?entity=player&category=passing&season=2026",
     "/nfl/charts/builder?entity=player&category=passing"
    ],
-   "automated_state": "incomplete",
+   "automated_state": "passing",
    "statuses": {
     "E1": "pass",
-    "E2": null,
-    "E3": null,
+    "E2": "pass",
+    "E3": "warn",
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "4ede9a49de0b202c6f8c43fa6dd18acc6ababd592e99c3a4a862f2e82983c200"
+   "verdict_digest": "b2eb7ff27f7799896bbc97454ee9ecf08db56c6039fc90f50fb6b1f278ef513f"
   },
   "nfl-weekly-leaders": {
    "servedVersions": {
@@ -1285,66 +1173,6 @@
     "E5": "n/a"
    },
    "verdict_digest": "ce819190483793d5ff3a25491009aa796736a318405bef277679efc6ee02d36f"
-  },
-  "lean-game-html": {
-   "servedVersions": {
-    "/game/401856682": [
-     "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
-    ],
-    "/nfl/game/401772944": [
-     "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
-    ]
-   },
-   "generated_at": "2026-12-23T10:27:20.883Z",
-   "commit": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
-   "manifestDigest": "b6c050507fabe834e6b6c5f1a1888463e955de54967b479c7a1f075127cd2967",
-   "method": "production-preview",
-   "summary": "Phone LCP step 2 (ClaudeCowork specs/2026-12-05-gop-render-blocking-css-design.md): on a settled final, the Team Stats island's props carry the Game box, the span keys and the percentile columns the Overall box ranks against; the quarter, half and overtime boxes load from /game/<id>/spans.json the first time a span is picked (utils/leanGameHtml.ts, routes/gameSpans.ts). About 500 KB less HTML on /game/401856682. A live game or an admin's ?source= render keeps every span inline. Off: the island's props are byte-for-byte today's and spans.json is 404. spans.json is bound to the spans the page read (generation, source, digest; 409 otherwise) and cached as the page is. Demoting this needs purge-game-cache with tags=game-completed once the deploy is out (CLAUDE.md, Feature flags).",
-   "routes": [
-    "/game/401856682",
-    "/nfl/game/401772944"
-   ],
-   "automated_state": "passing",
-   "statuses": {
-    "E1": "n/a",
-    "E2": "pass",
-    "E3": "warn",
-    "E4": "pass",
-    "E6": "n/a",
-    "E10": "pass",
-    "E5": "n/a"
-   },
-   "verdict_digest": "d01e95ea710e2a1d27f9f7143b7f05bfaf3129ac66b9441b2d7e1fb05df943c9"
-  },
-  "static-wp-line": {
-   "servedVersions": {
-    "/game/401856682": [
-     "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
-    ],
-    "/nfl/game/401772944": [
-     "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
-    ]
-   },
-   "generated_at": "2026-12-23T10:27:20.883Z",
-   "commit": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
-   "manifestDigest": "263c60405138bd0a9528200fe15002145cf53908e8883513aefce9f5a429dea2",
-   "method": "production-preview",
-   "summary": "Phone LCP step 3 (ClaudeCowork specs/2026-12-05-gop-render-blocking-css-design.md): on a football game that is not live, the Win Probability heading, the no-odds note and the GEI / odds / Download Chart line render with the page (components/game/WinProbabilityHead.astro) instead of inside the client:only chart, so that line, the phone LCP element, paints with the page instead of after the chart's script. The chart gets staticHead and leaves them out. Same markup and colours as the chart's (utils/geiRamp.ts is shared). A live game or a game with no plays is unchanged. Off: the page and the chart's props are byte-for-byte today's.",
-   "routes": [
-    "/game/401856682",
-    "/nfl/game/401772944"
-   ],
-   "automated_state": "passing",
-   "statuses": {
-    "E1": "n/a",
-    "E2": "pass",
-    "E3": "warn",
-    "E4": "pass",
-    "E6": "n/a",
-    "E10": "pass",
-    "E5": "n/a"
-   },
-   "verdict_digest": "cc9b3b004605461c2eaa864ca28d368571cff6455119718e6fa6375c628c928a"
   },
   "deserved-wins-sort": {
    "servedVersions": {
