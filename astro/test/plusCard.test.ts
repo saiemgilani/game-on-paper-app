@@ -47,6 +47,10 @@ const SURFACES: { what: string; base?: string[]; plus: (off: readonly string[]) 
     { what: 'game finder', plus: page('/games/find', '/nfl/games/find', '/nba/games/find', '/wbb/games/find'), off: ['game-finder'], words: /^the game finder$/ },
     { what: 'Season Search', plus: page('/search/seasons'), off: ['stat-search'], words: /^Season Search$/ },
     { what: 'all-time boards', plus: page('/all-time/players/passing'), off: ['all-time-leaderboards'], words: /all-time player boards/ },
+    // the leaders boards' all-time views (ACC-2026-0450); one season is free
+    { what: 'all-time team boards', plus: page('/leaders/teams', '/nfl/leaders/teams?view=programs'), off: ['team-leaders'], words: /^the all-time team and program boards$/ },
+    { what: 'all-time special teams boards', plus: page('/leaders/special-teams', '/nfl/leaders/special-teams?view=punting'), off: ['special-teams-leaders'], words: /^the all-time special teams boards$/ },
+    { what: 'all-time coach seasons', plus: page('/coaches/pace?view=seasons', '/nfl/coaches/splits?view=seasons'), off: ['coach-all-time'], words: /^the all-time coach season boards$/ },
     // basketball's (ACC-2026-0360): its own flag, and a league whose pages are live (with every league off each board is the 404)
     { what: 'basketball all-time boards', plus: page('/nba/all-time/players/pts', '/wbb/all-time/players/pts_pg'), off: ['bball-all-time'], words: /^the basketball career boards$/ },
     { what: 'basketball all-time boards, no league live', plus: page('/nba/all-time/players/pts'), off: ['nba', 'wnba', 'mbb', 'wbb'], words: /^the basketball career boards$/ },

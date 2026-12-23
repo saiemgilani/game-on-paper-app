@@ -66,6 +66,9 @@ const through = (viewer.plusExpires && Date.parse(viewer.plusExpires) > Date.par
             {on('game-finder') && <li><strong><a href="/games/find">Game finder</a>.</strong> Find games by season and team in every league the site covers, and open any of them.</li>}
             {bball.length > 0 && <li><strong>Basketball.</strong> {listPhrase(bball).replace(/^./, (c) => c.toUpperCase())}, on the basketball pages.</li>}
             {isFeatureEnabled('all-time-leaderboards', Astro.locals) && <li><strong><a href="/all-time/players/passing">All-time boards</a>.</strong> Player leaders across every season on the site.</li>}
+            {on('team-leaders') && <li><strong><a href="/leaders/teams">All-time team boards</a>.</strong> Team seasons and programs ranked by any chart builder stat; a single season's board is free.</li>}
+            {on('special-teams-leaders') && <li><strong><a href="/leaders/special-teams">All-time special teams boards</a>.</strong> Kicking, punting and returns across every season; a single season's board is free.</li>}
+            {on('coach-all-time') && <li><strong><a href="/coaches/efficiency?view=seasons">All-time coach seasons</a>.</strong> The best single seasons by a head coach; careers and a single season's boards are free.</li>}
         </ul>
     </div>
     <script>

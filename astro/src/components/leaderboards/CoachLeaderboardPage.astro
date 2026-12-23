@@ -7,7 +7,9 @@ import { COACH_ALL_TIME_LIMIT, COACH_BOARDS, COACH_EARLY_SEASON_MIN_RANKED, COAC
 import { isFeatureEnabled } from "../../utils/features";
 import { LEAGUES, leaguePath } from "../../utils/league";
 import { cleanField } from "../../utils/misc";
-import { COACH_BOARD_COPY, datasetJsonLd } from "../../utils/seo";
+import { plusMark, PLUS_TEASER_ROWS, teaserCutsBoard } from "../../utils/plus";
+import { COACH_BOARD_COPY, datasetJsonLd, plusTeaserJsonLd } from "../../utils/seo";
+import PlusTeaser from "../plus/PlusTeaser.astro";
 import CoachLeaderboardTable from "./CoachLeaderboardTable.astro";
 
 interface Props {
@@ -43,6 +45,8 @@ let rows: CoachRow[] = allTime
 // handful of coaches: show the last season's board, which has a full one, and say
 // so. The reader can still open the sparse board (`?season_view=current`).
 const sortKey = resolveCoachSort(board, metric, league, allTime);
+// 'plus-teasers': a reader without Plus gets the all-time view's first rows and the Plus card (utils/plus.ts isAllTimeLeadersView)
+const teaser = allTime && Astro.locals.plusTeaser === true && teaserCutsBoard(coachRankedCount(rows.filter((r) => numericValue(r, sortKey) !== null), def, sortKey, league));
 let early: { season: number; ranked: number } | undefined;
 if (requestedSeason === CURRENT_YEAR && def.previousSeasonEarly && seasonView !== COACH_SEASON_VIEW_CURRENT) {
     const ranked = coachRankedCount(rows, def, sortKey, league);
@@ -60,6 +64,7 @@ const seasonOrNull = season ?? null;
 
 // the season boards live under the year; careers under a bare /coaches
 const boardBase = careers || allTime ? leaguePath(league, '/coaches') : leaguePath(league, `/year/${season}/coaches`);
+const allTimeUrl = `${leaguePath(league, `/coaches/${board}`)}?view=${COACH_VIEW_SEASONS}`;
 const viewQuery = allTime ? `?view=${COACH_VIEW_SEASONS}` : '';
 const pageUrl = `${boardBase}/${board}${viewQuery}`;
 const allTimeHeading = `${cfg.shortName} All-Time Coach Seasons: ${def.title}`;
@@ -135,7 +140,7 @@ const earlyHref = early && `${leaguePath(league, `/year/${early.season}/coaches/
 const subtitle = allTime ? `The top head coach seasons by ${def.title.toLowerCase()}` : careers ? `Head coach ${def.title.toLowerCase()} across every season` : `Head coach ${def.title.toLowerCase()} during the ${season} season`;
 ---
 
-<GenericPage title={pageTitle} subtitle={subtitle} description={description} slug={pageUrl} breadcrumbs={breadcrumbs} jsonLd={[dataset]} heading={heading} canonicalPath={early || allTime ? pageUrl : undefined}>
+<GenericPage title={pageTitle} subtitle={subtitle} description={description} slug={pageUrl} breadcrumbs={breadcrumbs} jsonLd={[teaser ? plusTeaserJsonLd(dataset) : dataset]} heading={heading} canonicalPath={early || allTime ? pageUrl : undefined}>
     <div class="container">
         {early && (
             <p class="alert alert-info coach-early-season" role="note">Early in {early.season}, only {early.ranked} {early.ranked === 1 ? 'coach has' : 'coaches have'} the {earlyFloors} a rank needs, so this shows {season}. <a href={earlyHref}>See {early.season} so far →</a></p>
@@ -166,7 +171,7 @@ const subtitle = allTime ? `The top head coach seasons by ${def.title.toLowerCas
                             <label class="visually-hidden" for="coach-season">Season</label>
                             <select id="coach-season" class="form-select form-select-md" onchange={SELECT_NAV}>
                                 <option value={leaguePath(league, `/coaches/${board}`)}>Career</option>
-                                {!def.notAllTime && isFeatureEnabled('coach-all-time', Astro.locals) && <option data-flag="coach-all-time" value={`${leaguePath(league, `/coaches/${board}`)}?view=${COACH_VIEW_SEASONS}`} selected={allTime}>All-Time</option>}
+                                {!def.notAllTime && isFeatureEnabled('coach-all-time', Astro.locals) && <option data-flag="coach-all-time" value={allTimeUrl} selected={allTime}>All-Time{plusMark(allTimeUrl, Astro.locals)}</option>}
                                 {seasons.map((y) => (
                                     <option value={leaguePath(league, `/year/${y}/coaches/${board}`)} selected={y === season}>{y}</option>
                                 ))}
@@ -187,5 +192,6 @@ const subtitle = allTime ? `The top head coach seasons by ${def.title.toLowerCas
     </div>
     {allSeasons === null
         ? <div class="container"><p class="text-muted" id="coach-seasons-unavailable">This leaderboard is unavailable right now. Try again in a few minutes.</p></div>
-        : <CoachLeaderboardTable season={season} board={board} metric={metric} rows={rows} seasonView={seasonView} allTime={allTime} />}
+        : <CoachLeaderboardTable season={season} board={board} metric={metric} rows={rows} seasonView={seasonView} allTime={allTime} limit={teaser ? PLUS_TEASER_ROWS : undefined} />}
+    {teaser && <PlusTeaser rest={`the rest of the top ${COACH_ALL_TIME_LIMIT}`} />}
 </GenericPage>

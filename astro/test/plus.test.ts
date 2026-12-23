@@ -351,6 +351,26 @@ describe('the public pages Plus gates', () => {
         expect(isPlusTeamBoardPath('/nfl/year/2025/teams/offensive')).toBe(false);
     });
 
+    test('the leaders boards (ACC-2026-0450): all-time and programs are Plus; one season, careers and a view that does not exist are free', () => {
+        const gated = (url: string, locals: Record<string, unknown> = { preview: true }) => {
+            const u = new URL(url, 'https://x.y');
+            return isPlusGatedPage(u.pathname, locals, u.searchParams);
+        };
+        const PLUS = ['/leaders/teams', '/leaders/teams/', '/leaders/teams?sort=success_off_rush', '/leaders/teams?view=programs', '/leaders/teams?view=programs&season=2025',
+            '/leaders/special-teams', '/leaders/special-teams?view=punting', '/coaches/pace?view=seasons', '/coaches/splits?view=seasons&sort=epa_per_rush'];
+        // a season the page does not list falls back to its all-time board: 1999, and college punting before 2005
+        const FALLBACK = ['/leaders/teams?season=1999', '/leaders/teams?season=x', '/leaders/special-teams?view=punting&season=2004'];
+        const FREE_VIEWS = ['/leaders/teams?season=2025', '/leaders/special-teams?season=2004', '/leaders/special-teams?view=punting&season=2025', '/coaches/pace', '/coaches/splits',
+            '/year/2025/coaches/splits', '/coaches/pace?view=careers', '/coaches/situations?view=seasons', '/coaches/toString?view=seasons', '/coaches/nope?view=seasons'];
+        for (const p of ['', '/nfl']) {
+            for (const url of [...PLUS, ...FALLBACK]) expect(gated(p + url), p + url).toBe(true);
+            for (const url of FREE_VIEWS) expect(gated(p + url), p + url).toBe(false);
+            // its flag off, each is a 404 or the free careers board
+            for (const url of PLUS) expect(gated(p + url, { preview: true, flagOverrides: { 'team-leaders': false, 'special-teams-leaders': false, 'coach-all-time': false } }), p + url).toBe(false);
+        }
+        expect(gated('/nfl/leaders/teams', { preview: true, flagOverrides: { nfl: false } })).toBe(false);
+    });
+
     test('the NFL boards: gated only with their own flag on; the public NFL categories and a CFB slug stay free', () => {
         const NFL = ['/nfl/year/2025/teams/turnover-luck', '/nfl/year/2025/teams/situational/'];
         const on = { flagOverrides: { 'nfl-turnover-luck': true, 'nfl-situational': true } };
@@ -1513,7 +1533,8 @@ describe("'plus-teasers': the boards people search for render a teaser instead o
     // the Usage boards are Plus pages too (owner 2026-12-12), college and NFL, their teaser this season's default view;
     // basketball's all-time boards (ACC-2026-0360, 'bball-all-time') are teased as football's
     const TEASED = ['/year/2025/teams/drive-efficiency', '/year/2025/teams/position-defense/', '/all-time/players/passing', '/nfl/all-time/players/rushing',
-        `/year/${METRIC_YEAR}/players/usage`, `/nfl/year/${METRIC_YEAR}/players/usage`, '/nba/all-time/players/pts', '/wbb/all-time/players/pts_per36'];
+        `/year/${METRIC_YEAR}/players/usage`, `/nfl/year/${METRIC_YEAR}/players/usage`, '/nba/all-time/players/pts', '/wbb/all-time/players/pts_per36',
+        '/leaders/teams', '/nfl/leaders/teams?view=programs', '/leaders/special-teams?view=punting', '/coaches/pace?view=seasons'];
     beforeEach(() => { FLAGS['plus-teasers'] = 'preview'; });
 
     test('no entitlement: the page renders (200, no-store) with locals.plusTeaser, and remembers the page', async () => {
@@ -1527,6 +1548,36 @@ describe("'plus-teasers': the boards people search for render a teaser instead o
                 expect(plusReturnPath(nextCookie(res)!.split(';')[0].split('=')[1]), p).toBe(p);
             }
         }
+    });
+
+    test('the leaders boards for the public, every viewer, gop-plus on and off (ACC-2026-0450)', async () => {
+        const names = ['gop-plus', 'plus-teasers', 'team-leaders', 'special-teams-leaders', 'coach-all-time'] as const;
+        const was = names.map((n) => FLAGS[n]);
+        const VIEWS = ['/leaders/teams', '/leaders/teams?view=programs', '/leaders/special-teams?view=punting', '/coaches/splits?view=seasons'];
+        const FREE_VIEWS = ['/leaders/teams?season=2025', '/leaders/special-teams?season=2025', '/coaches/splits', '/year/2025/coaches/splits'];
+        // signed out, an account whose Plus lapsed, a subscriber
+        const VIEWERS = [undefined, 'lapsed@example.com', 'fan@example.com'];
+        try {
+            for (const n of names) FLAGS[n] = 'on';
+            for (const p of ['', '/nfl']) for (const email of VIEWERS) {
+                for (const v of VIEWS) {
+                    const { res, locals, rewrittenTo } = await run(p + v, { email });
+                    expect(rewrittenTo, `${p}${v} ${email}`).toBeUndefined();
+                    expect(locals.plusTeaser, `${p}${v} ${email}`).toBe(email === 'fan@example.com' ? undefined : true);
+                    expect(res.headers.get('Cache-Control'), `${p}${v} ${email}`).toBe('no-store');
+                }
+                for (const v of FREE_VIEWS) expect((await run(p + v, { email })).locals.plusTeaser, `${p}${v} ${email}`).toBeUndefined();
+            }
+            // teasers off, a reader without Plus goes to the card
+            FLAGS['plus-teasers'] = 'off';
+            for (const v of VIEWS) expect((await run(v)).res.headers.get('Location'), v).toBe('/pricing#plus');
+            FLAGS['gop-plus'] = 'off';
+            for (const v of [...VIEWS, ...FREE_VIEWS]) for (const email of VIEWERS) {
+                const { res, locals } = await run(v, { email });
+                expect(locals.plusTeaser, `${v} ${email}`).toBeUndefined();
+                expect(res.headers.get('Location'), `${v} ${email}`).toBeNull();
+            }
+        } finally { names.forEach((n, i) => { FLAGS[n] = was[i]; }); }
     });
 
     test('the query pages keep the redirect; a subscriber gets the full page; off for the viewer, nothing changes', async () => {
@@ -1564,7 +1615,7 @@ describe("'plus-teasers': the boards people search for render a teaser instead o
             expect(admin.locals.plus, p).toBeNull();
             expect(admin.res.headers.get('Cache-Control'), p).toBe('no-store');
             // the anonymous page with Plus launched: the teaser, as a reader without Plus gets it
-            const live = await run(withParams(p, 'admin_view=live&flags=gop-plus:on,plus-teasers:on,usage-leaderboard:on,nfl:on,bball-all-time:on,nba:on,wbb:on'), { preview: true, admin: true });
+            const live = await run(withParams(p, 'admin_view=live&flags=gop-plus:on,plus-teasers:on,usage-leaderboard:on,nfl:on,bball-all-time:on,nba:on,wbb:on,team-leaders:on,special-teams-leaders:on,coach-all-time:on'), { preview: true, admin: true });
             expect(live.locals.adminPlus, p).toBe(false);
             expect(live.locals.plusTeaser, p).toBe(true);
             // without the admin cookie the same URL is a plain reader's: ?admin_view= and ?flags= are inert

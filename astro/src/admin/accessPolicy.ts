@@ -44,6 +44,10 @@ export const samples: Sample[] = [
             page('Game finder', prefix + '/games/find', ...flags, 'game-finder'),
             page('Season search', prefix + '/search/seasons', ...flags, 'stat-search'),
             page('Career passing', prefix + '/all-time/players/passing', ...flags, 'all-time-leaderboards'),
+            page('All-time teams', prefix + '/leaders/teams', ...flags, 'team-leaders'),
+            page('One-season teams', prefix + '/leaders/teams?season=2025', ...flags, 'team-leaders'),
+            page('All-time special teams', prefix + '/leaders/special-teams', ...flags, 'special-teams-leaders'),
+            page('All-time coach seasons', prefix + '/coaches/efficiency?view=seasons', ...flags, 'coach-all-time'),
             page('Usage', prefix + '/year/2026/players/usage', ...flags, 'usage-leaderboard'),
             page('Player chart', prefix + '/charts/builder?entity=player&category=passing', ...flags, 'chart-builder-v2', 'chart-builder-players'),
             ...(prefix ? PLUS_NFL_TEAM_BOARDS : PLUS_TEAM_BOARDS).map(slug =>

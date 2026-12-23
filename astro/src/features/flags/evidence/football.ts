@@ -299,7 +299,7 @@ export const football = {
     'team-leaders': {
         leagues: ['cfb', 'nfl'], routes: ['/leaders/teams', '/leaders/teams?season=2025&sort=success_off_rush', '/leaders/teams?view=programs&sort=EPAplay_def', '/nfl/leaders/teams'],
         reads: ['cfb/team_summaries', 'nfl/team_summaries'], gates: ['owner-decision'], prs: [960],
-        todo: 'owner decides whether the all-time and programs views are free or a Plus page, as the all-time player boards are once gop-plus is on, and about the menu stats the chart builder gates then (havoc, line yards)',
+        todo: 'the owner put all-time and programs in Plus and left one season free (2026-12-22); still to settle: a free season board ranks stats the chart builder gates once gop-plus is on (havoc, line yards)',
     },
     'special-teams-leaders': {
         leagues: ['cfb', 'nfl'], routes: ['/leaders/special-teams', '/leaders/special-teams?view=punting&season=2025', '/leaders/special-teams?view=kick-returns', '/nfl/leaders/special-teams'],

@@ -25,6 +25,9 @@ import { BBALL_SEASON_SEARCH_FLAG, bballSeasonSearchLeague } from './bballSeason
 import { BBALL_ALL_TIME_FLAG, bballAllTimeBoardLeague } from './bballAllTime';
 import { isNgsPlusView, ngsLive } from './ngs';
 import { boardsFor } from './leaderboards';
+import { COACH_BOARDS, COACH_VIEW_SEASONS } from './coaches';
+import { parseSpecial } from './specialTeams';
+import { parseTeamLeaders } from './teamLeaders';
 import { RANKINGS_FLAG, parseRankingsView } from './rankings';
 import { USAGE_DEFAULT_SORT, USAGE_FIRST_SEASON, usageSort } from './usageBoard';
 
@@ -79,14 +82,30 @@ function isPlusRankingsView(path: string, query: URLSearchParams, enabled: (flag
 }
 
 /**
+ * The all-time views of the leaders boards (ACC-2026-0450, owner 2026-12-22, "All-time in Plus"; one season stays free): Team
+ * Leaders over every season or by program, Special Teams over every season, and the coach boards' ?view=seasons (their
+ * careers stay free). The page's own parser reads the query, so a season or view the page does not list, which it answers
+ * with its all-time board, is gated too.
+ */
+function isAllTimeLeadersView(path: string, query: URLSearchParams, enabled: (flag: string) => boolean): boolean {
+    const m = /^(\/nfl)?\/(leaders\/teams|leaders\/special-teams|coaches\/([a-z-]+))\/?$/.exec(path);
+    if (!m || (m[1] && !enabled('nfl'))) return false;
+    const league = m[1] ? 'nfl' : 'cfb';
+    if (m[2] === 'leaders/teams') return enabled('team-leaders') && parseTeamLeaders(query, league).view.kind !== 'season';
+    if (m[2] === 'leaders/special-teams') return enabled('special-teams-leaders') && parseSpecial(query, league).season === null;
+    return enabled('coach-all-time') && query.get('view') === COACH_VIEW_SEASONS && Object.hasOwn(COACH_BOARDS, m[3]) && !COACH_BOARDS[m[3]].notAllTime;
+}
+
+/**
  * Whether a gated page answers a reader without Plus with its teaser ('plus-teasers') instead of the 302 to the Plus
- * card: the Plus team boards, the all-time boards (football's and basketball's), the Usage boards and the rankings views, the gated pages people search for. The rest
+ * card: the Plus team boards, the all-time boards (football's and basketball's), the all-time leaders views, the Usage boards and the rankings views, the gated pages people search for. The rest
  * (Season Search, the game finder, chart-builder URLs, NGS weeks) keep the redirect: their content is the query, not a page to rank.
  */
 export function plusTeaserPage(path: string, locals?: { preview?: boolean; flagOverrides?: Record<string, boolean> }, query = new URLSearchParams()): boolean {
     const on = (flag: string) => isFeatureEnabled(flag, locals);
     return on('plus-teasers')
-        && (isPlusTeamBoardPath(path) || isAllTimePath(path) || bballAllTimeBoardLeague(path) !== null || isUsageBoardPage(path, on) || isPlusRankingsView(path, query, on));
+        && (isPlusTeamBoardPath(path) || isAllTimePath(path) || bballAllTimeBoardLeague(path) !== null || isUsageBoardPage(path, on) || isPlusRankingsView(path, query, on)
+            || isAllTimeLeadersView(path, query, on));
 }
 
 /**
@@ -191,7 +210,7 @@ function isGameFinderPage(path: string, enabled: (flag: string) => boolean): boo
  * every league (isGameFinderPage), the stat search (football's and basketball's), the all-time boards (football's and
  * basketball's), the Usage boards (isUsageBoardPage), a chart builder URL plotting a Plus stat or players
  * (isPlusBuilderChart), a week's NFL Next Gen Stats board (utils/ngs.ts isNgsPlusView; the season board stays free), the
- * rankings views (isPlusRankingsView; the poll table stays free), and the basketball depth pages (isBasketballPlusPage).
+ * rankings views (isPlusRankingsView; the poll table stays free), the all-time leaders views (isAllTimeLeadersView), and the basketball depth pages (isBasketballPlusPage).
  * Only a page its own flag (and, for a board, its first season) renders: any other is its route's 404
  * for everyone, never a sale of a page that does not exist. The middleware gates on it, and utils/cacheKey.ts skipsCache keeps
  * these pages out of Workers Caching while they are gated for everyone.
@@ -207,7 +226,7 @@ export function isPlusGatedPage(path: string, locals?: { preview?: boolean; flag
     return (isStatSearchPath(path) && on('stat-search')) || (bballSeasonSearchLeague(path) !== null && on(BBALL_SEASON_SEARCH_FLAG))
         || (isAllTimePath(path) && on('all-time-leaderboards')) || isUsageBoardPage(path, on)
         || isPlusBuilderChart(path, query, on) || isNgsPlusView(path, query, on) || isGameFinderPage(path, on)
-        || isPlusRankingsView(path, query, on)
+        || isPlusRankingsView(path, query, on) || isAllTimeLeadersView(path, query, on)
         || (isPlusLaunched(locals) && isBasketballPlusPage(path, query, (flag) => isFlagLive(flag, locals)));
 }
 
@@ -286,6 +305,9 @@ export function plusGatedPageNames(enabled: (flag: string) => boolean): string[]
         ...(enabled('game-finder') ? ['the game finder'] : []),
         ...(enabled('stat-search') ? ['Season Search'] : []),
         ...(enabled('all-time-leaderboards') ? ['the all-time player boards'] : []),
+        ...(enabled('team-leaders') ? ['the all-time team and program boards'] : []),
+        ...(enabled('special-teams-leaders') ? ['the all-time special teams boards'] : []),
+        ...(enabled('coach-all-time') ? ['the all-time coach season boards'] : []),
         // basketball's (ACC-2026-0360): with 'bball-all-time' and a league whose pages are live, as isPlusGatedPage holds them
         ...(enabled(BBALL_ALL_TIME_FLAG) && BASKETBALL_LEAGUES.some((l) => enabled(l)) ? ['the basketball career boards'] : []),
         ...(enabled('usage-leaderboard') ? ['the player Usage boards'] : []),
