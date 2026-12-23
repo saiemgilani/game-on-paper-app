@@ -1,4 +1,4 @@
-// 'static-wp-line' (preview): a final game's Win Probability heading, no-odds note and GEI / odds / Download line render
+// 'static-wp-line' (public since 2026-12-23): a final game's Win Probability heading, no-odds note and GEI / odds / Download line render
 // with the page (WinProbabilityHead.astro); the client:only chart gets staticHead and leaves them out. The server copy
 // must read exactly as the chart's own: this mounts the real chart and compares the two.
 import { gunzipSync } from 'node:zlib';
@@ -63,8 +63,8 @@ const wpIsland = (html: string) => html.match(/<astro-island[^>]*component-url="
 const wpProps = (html: string) => JSON.parse(decode(wpIsland(html).match(/ props="([^"]*)"/)![1]));
 
 describe('the game page', () => {
-    test('preview, a final: the head renders with the page, the chart is told staticHead, its fallback keeps no copy', async () => {
-        const html = await page({ league: 'cfb', preview: true });
+    test.each([['public', undefined], ['preview', { league: 'cfb', preview: true }]])('%s, a final: the head renders with the page, the chart is told staticHead, its fallback keeps no copy', async (_, locals) => {
+        const html = await page(locals);
         const head = html.indexOf('data-flag="static-wp-line"');
         expect(head).toBeGreaterThan(0);
         // directly above the chart, inside the same section
@@ -81,14 +81,12 @@ describe('the game page', () => {
         expect(island).not.toContain('id="wp-download"');
     }, 60_000);
 
-    test('public, or the flag overridden off: no static head, no staticHead prop, the fallback keeps its invisible copy', async () => {
-        for (const locals of [undefined, { league: 'cfb', preview: true, flagOverrides: { 'static-wp-line': false } }]) {
-            const html = await page(locals);
-            expect(html).not.toContain('data-flag="static-wp-line"');
-            expect(wpProps(html)).not.toHaveProperty('staticHead');
-            expect(wpIsland(html)).toContain('Win Probability</h2>');
-        }
-    }, 120_000);
+    test('the flag overridden off: no static head, no staticHead prop, the fallback keeps its invisible copy', async () => {
+        const html = await page({ league: 'cfb', preview: true, flagOverrides: { 'static-wp-line': false } });
+        expect(html).not.toContain('data-flag="static-wp-line"');
+        expect(wpProps(html)).not.toHaveProperty('staticHead');
+        expect(wpIsland(html)).toContain('Win Probability</h2>');
+    }, 60_000);
 });
 
 describe('the server copy against the chart', () => {

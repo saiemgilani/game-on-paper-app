@@ -12,7 +12,7 @@ import { BOX_PERCENTILE_KEYS } from '../src/utils/binionBox';
 import { CACHE_GENERATION } from '../src/resources/python';
 import { PAGE_CACHE_TAG } from '../src/utils/pageCacheTag';
 
-// 'lean-game-html' (preview): a settled final's Team Stats island gets the Game box, the span keys and the ranked
+// 'lean-game-html' (public since 2026-12-23): a settled final's Team Stats island gets the Game box, the span keys and the ranked
 // percentile columns; the other spans come from spans.json. 401729745 (2024) is a settled final.
 const GAME_ID = 401729745;
 const apiPayload = gunzipSync(readFileSync(new URL('./fixtures/game-401729745.json.gz', import.meta.url))).toString();
@@ -101,8 +101,8 @@ function teamStatsProps(html: string): Record<string, any> {
 const spanKeysOf = (game: any) => Object.keys(game.advBoxScoreSpans);
 
 describe('the Team Stats island', () => {
-    test('preview, settled final: the Game box, every span key, spans.json, the ranked percentile columns only', async () => {
-        const html = await page({ league: 'cfb', preview: true });
+    test.each([['public', undefined], ['preview', { league: 'cfb', preview: true }]])('%s, settled final: the Game box, every span key, spans.json, the ranked percentile columns only', async (_, locals) => {
+        const html = await page(locals);
         const p = teamStatsProps(html);
         expect(Object.keys(p.advBoxScoreSpans[1])).toEqual(['all']);
         expect(p.spanKeys[1].map((k: any) => k[1])).toEqual(spanKeysOf(game));
@@ -122,9 +122,9 @@ describe('the Team Stats island', () => {
         expect(teamStatsProps(legacy).spansUrl[1]).toBe(`/game/${GAME_ID}/spans.json?gen=${GEN}&h=${await digestOf(game)}&admin_view=preview&flags=lean-game-html%3Aon`);
     }, 60_000);
 
-    test('public, overridden off, or an admin ?source= render: every span and the whole ladder, no spans.json', async () => {
-        const cases: [Record<string, unknown> | undefined, string?][] = [
-            [undefined], [{ league: 'cfb', preview: true, flagOverrides: { 'lean-game-html': false } }],
+    test('overridden off, or an admin ?source= render: every span and the whole ladder, no spans.json', async () => {
+        const cases: [Record<string, unknown>, string?][] = [
+            [{ league: 'cfb', preview: true, flagOverrides: { 'lean-game-html': false } }],
             [{ league: 'cfb', preview: true, adminAuthed: true }, `https://gameonpaper.com/game/${GAME_ID}?source=espn`],
         ];
         for (const [locals, url] of cases) {
@@ -269,7 +269,7 @@ describe('spans.json', () => {
     });
 
     test('flag off, a bad id, or no game: 404, never stored', async () => {
-        for (const [locals, id] of [[{ league: 'cfb', preview: false }, String(GAME_ID)], [{ league: 'cfb', preview: true }, 'x1']] as const) {
+        for (const [locals, id] of [[{ league: 'cfb', flagOverrides: { 'lean-game-html': false } }, String(GAME_ID)], [{ league: 'cfb', preview: false }, 'x1']] as const) {
             const res = await call(locals, id);
             expect(res.status).toBe(404);
             expect(res.headers.get('cache-control')).toBe('no-store');

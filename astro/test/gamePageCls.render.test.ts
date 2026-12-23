@@ -9,6 +9,8 @@ import { beforeAll, describe, expect, test, vi } from 'vitest';
 // so the server sent an 80px spinner where ~300px of chart lands, and nothing for the date line; everything below jumped
 // when they mounted. Each fallback now repeats its island's markup with the canvas as a 2:1 box. Real processed games
 // (fixtures/README.md): game-401729745.json.gz (cfb) and game-401772944-nfl.json.gz.
+// 'static-wp-line' renders the WP chart's text with the page on a game that is not live, so the WP fallback's invisible
+// copy is for a live game, or that flag overridden off (staticWp = false).
 const GAMES = { cfb: 401729745, nfl: 401772944 } as const;
 const payload = {
     cfb: gunzipSync(readFileSync(new URL('./fixtures/game-401729745.json.gz', import.meta.url))).toString(),
@@ -37,7 +39,7 @@ beforeAll(async () => {
     games.nfl = await retrieveProcessedGame(GAMES.nfl, 30, 'nfl');
 });
 
-async function render(league: 'cfb' | 'nfl', on: boolean, edit: (game: any) => void = () => {}, flags: Record<string, boolean> = {}) {
+async function render(league: 'cfb' | 'nfl', on: boolean, edit: (game: any) => void = () => {}, flags: Record<string, boolean> = {}, staticWp = false) {
     const { default: Page } = await import('../src/components/game/GamePage.astro');
     const prefix = league === 'nfl' ? '/nfl' : '';
     const game = structuredClone(games[league]);
@@ -45,7 +47,7 @@ async function render(league: 'cfb' | 'nfl', on: boolean, edit: (game: any) => v
     return container.renderToString(Page, {
         props: { id: GAMES[league], game },
         request: new Request(`https://gameonpaper.com${prefix}/game/${GAMES[league]}`),
-        locals: { league, flagOverrides: { 'game-story': on, 'final-score-first': on, ...flags } } as any,
+        locals: { league, flagOverrides: { 'game-story': on, 'final-score-first': on, 'static-wp-line': staticWp, ...flags } } as any,
     });
 }
 // the fallback's invisible copy of the WP chart's text line
@@ -84,10 +86,25 @@ describe('game page: the client:only islands reserve their final height', () => 
         });
     }
 
+    for (const league of ['cfb', 'nfl'] as const) {
+        test(`[${league}] 'static-wp-line' (public): the page's own head sits above a WP fallback of only the 2:1 canvas box`, async () => {
+            const html = await render(league, true, () => {}, {}, true);
+            const wp = island(html, 'WinProbabilityChart');
+            expect(wp).toMatch(BOX);
+            // nothing held twice: the text is in the page's head, not repeated invisibly under it
+            expect(wp).not.toContain('Win Probability</h2>');
+            expect(wpTextLine(wp)).toBeUndefined();
+            const head = html.match(/<div class="row" data-flag="static-wp-line"[^>]*>[\s\S]*?<\/div>\s*<\/div>/)![0];
+            expect(head).toContain('<h2 class="mb-0">Win Probability</h2>');
+            expect(head).not.toContain('invisible');
+        });
+    }
+
     test('a live game: the line carries Current and no GEI, as the chart does mid-game', async () => {
+        // ('static-wp-line' on, as it is in public: a live game keeps the line in the fallback)
         const wp = island(await render('cfb', true, (g) => {
             g.header.competitions[0].status.type = { ...g.header.competitions[0].status.type, completed: false, name: 'STATUS_IN_PROGRESS', description: 'In Progress', state: 'in' };
-        }), 'WinProbabilityChart');
+        }, {}, true), 'WinProbabilityChart');
         expect(wpTextLine(wp)).toMatch(/^Odds: (\S+ -?[\d.]+|PUSH), O\/U [\d.]+ \| Current: \S+ 00\.0% \| Download Chart$/);
     });
 

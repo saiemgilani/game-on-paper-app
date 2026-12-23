@@ -305,7 +305,7 @@ same kind of purge, since a final game page keeps its markup for a year. After
 the demoting deploy has fully rolled out, run `purge-game-cache` with
 `tags=game-completed` (every final game page and its cached `spans.json`; run it
 again if a page still shows the old markup):
-- `'lean-game-html'` (or removing `/game/<id>/spans.json`): a cached final's span
+- `'lean-game-html'` (on since 2026-12-23; or removing `/game/<id>/spans.json`): a cached final's span
   picks load `spans.json`, which answers 404 with the flag off, so without the
   purge they fall back to the Game box. `spans.json` is cached as its page is and
   bound to the spans its page read (generation, source and a digest;
@@ -317,6 +317,10 @@ again if a page still shows the old markup):
   stops. A deploy purge that did not succeed is retried by the next deploy; a
   backfill one that failed or was skipped (a dropped session, 255) is not: run it
   by hand then.
+- `'static-wp-line'` (on since 2026-12-23): a promotion or demotion reaches cached
+  finals only through the purge. Until then a cached page keeps the head it was
+  rendered with; the chart reads `staticHead` from that page's own props, so either
+  version still works.
 - `'lean-game-css'` (on since 2026-12-12): a promotion or demotion reaches cached
   finals only through the purge; until then they keep the links they were rendered
   with, which still style them while the four sheets and
