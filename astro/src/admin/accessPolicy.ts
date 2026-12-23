@@ -4,7 +4,7 @@ import {
     hasProPanels, isOpenProPath, isProPath, proAllows,
 } from '../utils/pro';
 import {
-    isBasketballPath, isPlusGatedPage, isPlusPath, isPlusPlayerPath, plusTeamBoard, plusTeaserPage, teamBoardLive, usageTeaserDefault,
+    isBasketballPath, isPlusGatedPage, isPlusPath, isPlusPlayerPath, playerSectionLocked, plusTeamBoard, plusTeaserPage, teamBoardLive, usageTeaserDefault,
     PLUS_TEAM_BOARDS, PLUS_NFL_TEAM_BOARDS, type PlusViewer,
 } from '../utils/plus';
 import { isNbaTeamCapPath } from '../utils/nbaCap';
@@ -28,6 +28,8 @@ export const samples: Sample[] = [
     page('College scoreboard', '/'),
     page('NFL scoreboard', '/nfl', 'nfl'),
     page('College game', '/game/401729745'),
+    page('College player (QB)', '/players/5164313?season=2025'),
+    page('College player (receiver)', '/players/5079720?season=2026'),
     page('NFL game', '/nfl/game/401873094', 'nfl'),
     page('Pricing', '/pricing'),
     page('Plus home', '/plus'),
@@ -144,6 +146,11 @@ export function inspect(sample: Sample, { tier, surface, addons }: Selection) {
     }
     if (isNbaTeamCapPath(path) && !plus) return result('Teaser', 'Subscription required for cap data');
     if (isNbaTeamCapPath(path) || (isPlusLaunched(flags) && (isBasketballPath(path) || isPlusPlayerPath(path, live)))) locals.plus = plus;
+    // Value gates one section. Readers still get the free player page.
+    if (/^\/players\/\d+$/.test(path)) {
+        if (!live('cfb-player-war')) return result('Open', 'College WAR disabled');
+        return result('Open', playerSectionLocked(locals) ? 'College WAR requires Plus' : 'College WAR included when populated');
+    }
     if (hasProPanels(path, live)) {
         locals.pro = pro && proAllows(pro, '/pro/odds') ? pro : null;
         return result('Open', locals.pro ? 'Pro panels included when populated' : 'Without Pro panels');

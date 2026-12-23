@@ -35,6 +35,8 @@ Use a named owner to compare the following views with preview flags. Repeat with
 | Coach careers or 2025 coaches | Open | Open |
 | Coach seasons, all years | Teaser | Open |
 
+Choose **Preview + Plus launched** on the two college player examples. The page is open for all plans. Verify that Guest sees the subscription card without WAR values and a subscriber sees the Value section. In preview before launch, the section is available without a subscription when the flag is enabled.
+
 Open a populated board in the frame and switch from Guest to Plus, Pro and back to Guest. Check that the guest response contains only teaser rows for the paid views. Check both the response body and the visible rows. Verify the snapshot response is private, has no session cookie or offline-final marker, and cannot be opened in a clean guest session. A missing document needs a separate data check.
 
 ## Checking a launch

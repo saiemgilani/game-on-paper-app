@@ -104,6 +104,21 @@ test.each(audiences)('football board access for %s on all three surfaces with ev
     }
 });
 
+test.each(audiences)('college players stay open while launch gates the WAR section for %s', tier => {
+    for (const path of ['/players/5164313?season=2025', '/players/5079720?season=2026']) {
+        const player = sample(path);
+        const plan = { ...guest, tier };
+        expect(inspect(player, { ...plan, surface: 'public' })).toMatchObject({ access: 'Open', reason: 'College WAR disabled' });
+        expect(inspect(player, plan)).toMatchObject({ access: 'Open', reason: 'College WAR included when populated' });
+        const result = inspect(player, { ...plan, surface: 'launch' });
+        expect(result.access).toBe('Open');
+        expect(result.reason).toBe(tier === 'guest' ? 'College WAR requires Plus' : 'College WAR included when populated');
+        expect(result.locals.plus?.tier).toBe(tier === 'guest' ? undefined : tier);
+        expect(result.locals.adminPlus).toBe(false);
+        expect(result.locals.pro).toBeNull();
+    }
+});
+
 test('preview distinguishes paid NFL decisions from guest EPA timelines', () => {
     const decisions = sample('/plus/fourth-downs?league=nfl&season=2025');
     expect(inspect(decisions, guest).access).toBe('Plus');
