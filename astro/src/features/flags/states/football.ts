@@ -189,8 +189,9 @@ export const football = {
     // S10 (parity C2, NM-0300): the college Luck board, /year/<y>/teams/luck: the share of its own fumbles a team kept, the
     // share of opponents' fumbles it took and its opponents' field-goal percentage, the public NFL Luck board's three columns
     // from cfb.team_summaries, each with the producer's rank. A free board, as the NFL's is. Off: the route 404s and the
-    // category menu does not offer it, as today.
-    'cfb-luck': 'preview',
+    // category menu does not offer it.
+    // 'cfb-luck' on (owner 2026-12-22, with Akshay's agreement): free, like the NFL's board.
+    'cfb-luck': 'on',
     // The college season board on the Plus fourth-down history (/plus/fourth-downs before a team is picked): every FBS
     // team's go rate, agreement with the bot and win probability left, as the NFL view has ('nfl-fourth-down'), from
     // cfb.team_tendencies. Off: the college page asks for a team, as today.
