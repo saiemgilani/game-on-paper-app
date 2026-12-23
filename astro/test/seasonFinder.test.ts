@@ -162,6 +162,25 @@ describe('the pages', () => {
         expect((await page('player/cfb', CFB_PASS, { plus: { email: 'a@example.com' } })).html).toContain('href="/plus/export/cfb/player-seasons.csv?');
     }, 60_000);
 
+    test('what was searched comes right after the name, and every cell is under its heading', async () => {
+        const text = (cell: string) => cell.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+        for (const [which, query, first] of [['player/cfb', CFB_PASS, ['Player', 'Season', 'Team', 'Pass Yds', 'Pos', 'Games']], ['team/nfl', NFL_NORTH, ['Team', 'Season', 'Division', 'Games']]] as const) {
+            const { html } = await page(which, query);
+            const table = html.slice(html.indexOf('id="season-finder-table"'));
+            const heads = [...table.slice(0, table.indexOf('</thead>')).matchAll(/<th[ >].*?<\/th>/gs)].map((m) => text(m[0].slice(m[0].indexOf('>') + 1)));
+            const at = (label: string) => heads.indexOf(label);
+            expect(heads.filter((h) => (first as readonly string[]).includes(h))).toEqual(first);
+            for (const row of rowsOf(html)) {
+                const cells = [...row.matchAll(/<td[ >].*?<\/td>/gs)].map((m) => text(m[0].slice(m[0].indexOf('>') + 1)));
+                expect(cells).toHaveLength(heads.length);
+                expect(cells[at('Season')]).toMatch(/^20\d\d$/);
+                expect(cells[at('Games')]).toMatch(/^\d{1,2}$/);
+                if (which === 'player/cfb') { expect(cells[at('Pass Yds')]).toMatch(/^5,\d{3}$/); expect(cells[at('Pos')]).toMatch(/^(QB|—)$/); expect(at('Pass Yds')).toBe(3); }
+                else expect(cells[at('Division')]).toBe('NFC North');
+            }
+        }
+    }, 60_000);
+
     test('percentages print as percentages; teams link to their season', async () => {
         const { html } = await page('team/cfb', CFB_TEAMS);
         expect(rowsOf(html)[0]).toMatch(/fw-bold[^>]*>5\d\.\d%</);
