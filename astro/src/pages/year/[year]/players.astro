@@ -1,6 +1,6 @@
 ---
 import PlayerLeaderboardPage from "../../../components/leaderboards/PlayerLeaderboardPage.astro";
-import { prepareAveragesRead, prepareClassRead, prepareLeaderboard, prepareWeekRead } from "../../../routes/leaderboards";
+import { prepareAveragesRead, prepareClassRead, prepareLeaderboard, preparePlayerRowsRead, prepareWeekRead } from "../../../routes/leaderboards";
 
 const r = prepareLeaderboard(Astro, 'cfb', 'players');
 if ('notFound' in r) {
@@ -11,8 +11,9 @@ if ('redirect' in r) {
 }
 // independent reads, both before the headers are built: in parallel
 const [classRead, weekRead] = await Promise.all([prepareClassRead(Astro, 'cfb', r.season), prepareWeekRead(Astro, 'cfb', r.season, "passing")]);
-// 'leaderboards-v2': the average row's read, before the headers are built (routes/leaderboards.ts prepareAveragesRead)
-const averageRows = weekRead?.week === undefined ? await prepareAveragesRead(Astro, 'cfb', r.season, "passing") : undefined;
+// the board's rows and ('leaderboards-v2') its average row, read before the headers are built (routes/leaderboards.ts preparePlayerRowsRead)
+const [playerRows, averageRows] = await Promise.all([preparePlayerRowsRead(Astro, 'cfb', r.season, "passing", "EPAplay", { week: weekRead, playerClass: classRead }),
+    weekRead?.week === undefined ? prepareAveragesRead(Astro, 'cfb', r.season, "passing") : undefined]);
 ---
 
-<PlayerLeaderboardPage season={r.season} category={"passing"} metric={"EPAplay"} {...(classRead ? { classRead } : {})} {...(weekRead ? { weekRead } : {})} averageRows={averageRows} />
+<PlayerLeaderboardPage season={r.season} category={"passing"} metric={"EPAplay"} {...(classRead ? { classRead } : {})} {...(weekRead ? { weekRead } : {})} averageRows={averageRows} playerRows={playerRows} />

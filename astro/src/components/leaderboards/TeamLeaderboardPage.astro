@@ -6,9 +6,9 @@ import { indexLeagueAverages, leaderboardLevel } from "../../utils/leagueAverage
 import { boardChartAxes, builderUrl } from "../../utils/chartBuilder";
 import { keepPreviewSurface } from "../../utils/preview";
 import { adminParams, SELECT_NAV } from "../../utils/adminView";
-import { DEFENSE_VS_POSITION, DESERVED_WINS, DRIVE_EFFICIENCY, FOURTH_DOWNS, LUCK, SITUATIONAL, TURNOVER_LUCK, flaggedTeamCategories, siteRankedColumns, type TeamBoardRead } from "../../routes/leaderboards";
+import { DEFENSE_VS_POSITION, DESERVED_WINS, DRIVE_EFFICIENCY, FOURTH_DOWNS, LUCK, SITUATIONAL, TURNOVER_LUCK, flaggedTeamCategories, readTeamRows, siteRankedColumns, type TeamBoardRead, type TeamRowsRead } from "../../routes/leaderboards";
 import { paperIndexSpanNote } from "../../utils/paperIndexSpan";
-import { CFB_THIN_FUMBLE_SEASONS, teamBoardColumns, teamCategoryFirstSeason } from "../../utils/constants";
+import { CFB_THIN_FUMBLE_SEASONS, teamCategoryFirstSeason } from "../../utils/constants";
 import { freshnessStamp } from "../../utils/freshness";
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
 import { LEAGUES, leaguePath } from "../../utils/league";
@@ -32,9 +32,11 @@ interface Props {
     board?: TeamBoardRead
     /** 'leaderboards-v2': the page's averages read (routes/leaderboards.ts prepareAveragesRead); absent, the board reads them */
     averageRows?: SDVLeagueAverage[]
+    /** 'leaderboards-v2': the page's read of a team_summaries board (routes/leaderboards.ts prepareTeamRowsRead); absent, the board reads it */
+    teamRows?: TeamRowsRead
 }
 
-let { season, category, metric, board, averageRows } = Astro.props;
+let { season, category, metric, board, averageRows, teamRows } = Astro.props;
 const league = Astro.locals.league ?? 'cfb';
 const cfg = LEAGUES[league];
 const AVAILABLE_SEASONS = cfg.seasons;
@@ -62,7 +64,6 @@ const fourthBoard = league === 'cfb' && category === FOURTH_DOWNS && flagged.inc
 // 'cfb-luck': the NFL Luck board's three columns from cfb.team_summaries, read like a free board (luckBoard is Deserved Wins)
 const fumbleLuckBoard = league === 'cfb' && category === LUCK && flagged.includes(category);
 const collegeFlag = league !== 'cfb' ? undefined : fourthBoard ? 'cfb-fourth-downs' : situationalBoard ? 'cfb-situational' : fumbleLuckBoard ? 'cfb-luck' : undefined;
-const pin = board ? board.pin : sdvPin(await sdvIngestStamp(league, dvpBoard ? 'defense_vs_position' : fourthBoard ? 'team_tendencies' : 'team_summaries'));
 // ACC-2026-0092: the conference and Power / Group filter, college only. The board already reads every
 // FBS team, each with its conference in this season, so the filter and its options come from the rows.
 const filterOn = league === 'cfb' && isFeatureEnabled('leaderboard-conference-filter', Astro.locals);
@@ -71,31 +72,22 @@ const filterOn = league === 'cfb' && isFeatureEnabled('leaderboard-conference-fi
 // Plays column, Chart This, and the NFL's All NFL / AFC / NFC / division select. The page reads the rows then.
 const v2 = isFeatureEnabled('leaderboards-v2', Astro.locals) && !board && !dvpBoard && !driveBoard && !luckBoard && !fourthBoard;
 const nflFilterOn = v2 && league === 'nfl';
-// the producer's sample behind the sorted column, `<metric>_n`: published for every offensive and defensive column but
-// the opponent-adjusted ratings, and for no margin (test/leaderboardsV2.render.test.ts checks the real rows). A column the
-// read asks for that does not exist fails the whole read, so the Plays column is only where it is published, and only
-// for one of the board's own columns (never ?sort=<anything>)
-const sample = v2 && ['offensive', 'defensive'].includes(category) && Object.hasOwn(teamBoardColumns(category, league) ?? {}, metric)
-    && !metric.startsWith('adj_') ? `${metric}_n` : undefined;
-const extra = sample ? { extraColumns: [sample] } : {};
+// 'leaderboards-v2' boards: their rows, their stamp and the `<metric>_n` behind the Plays column, read together
+const v2Read = v2 ? (teamRows ?? await readTeamRows(league, season, category, metric)) : undefined;
+const pin = board ? board.pin : v2Read ? v2Read.pin : sdvPin(await sdvIngestStamp(league, dvpBoard ? 'defense_vs_position' : fourthBoard ? 'team_tendencies' : 'team_summaries'));
+const sample = v2Read?.sample;
 // a failed board read renders the board empty; the page has already marked itself uncacheable
-const firstRows = board ? (board.rows ?? []) : dvpBoard ? await retrieveDefenseVsPosition(season, pin ?? undefined, league)
+const rows = board ? (board.rows ?? []) : v2Read ? v2Read.rows : dvpBoard ? await retrieveDefenseVsPosition(season, pin ?? undefined, league)
     : driveBoard ? await retrieveDriveEfficiency(season, pin ?? undefined, league)
     : luckBoard ? await retrieveDeservedWins(season, pin ?? undefined, league)
     : fourthBoard ? await retrieveCfbFourthDowns(season, pin ?? undefined)
-    : pin || filterOn || v2 ? await retrieveTeamSummaries({ season, category, maxLookback: season, league, ...(pin ? { pin } : {}), ...extra }) : undefined;
-// v2: a `<metric>_n` the producer no longer publishes fails the whole read (a 400, which also clears the pin); the board
-// reads again without it, and has no Plays column. The retry decides the pin. Any empty first read is retried, so a board
-// with no rows yet reads twice (one cached KV miss more) and a stalled read waits twice
-const sampleLost = sample !== undefined && firstRows?.length === 0;
-if (sampleLost && pin) pin.held = true;
-const rows = sampleLost ? await retrieveTeamSummaries({ season, category, maxLookback: season, league, ...(pin ? { pin } : {}) }) : firstRows;
+    : pin || filterOn ? await retrieveTeamSummaries({ season, category, maxLookback: season, league, ...(pin ? { pin } : {}) }) : undefined;
 // a failed read is no averages: the board renders without its average row (the page has marked itself uncacheable)
 const averages = v2 ? indexLeagueAverages(averageRows ?? await retrieveLeagueAverages(season, { entity: 'team', category: 'team_summaries' }, league).catch(() => []), leaderboardLevel(league)) : undefined;
 const chartAxes = v2 ? boardChartAxes(category, metric, league) : null;
 const chartPath = chartAxes ? builderUrl(league, { season, x: chartAxes[0], y: chartAxes[1] }) : null;
 // flag off: no prop, so the table's markup is today's
-const tableV2 = averages ? { v2: { averages, ...(sample && !sampleLost ? { sample } : {}) } } : {};
+const tableV2 = averages ? { v2: { averages, ...(sample ? { sample } : {}) } } : {};
 // the season's fit span as the producer labels it (utils/paperIndexSpan.ts, shared with the week pages' TFD-7 section)
 // no rows read is no label: a failed read says nothing about the season
 const spanNote = luckBoard && rows?.length ? paperIndexSpanNote(rows.find((r) => r.paper_index_span)?.paper_index_span, season, league) : undefined;
