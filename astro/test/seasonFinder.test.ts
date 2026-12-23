@@ -7,6 +7,7 @@ import { CONDITION_PARAMS, finderStats, isSearch, parseSeasonFinder, PLAYER_STAT
 import { finderSetup } from '../src/features/seasonFinder/route';
 import { keyedRequest } from '../src/utils/cacheKey';
 import { isPlusGatedPage, plusGatedPageNames } from '../src/utils/plus';
+import { withoutRoot } from './helpers/astroRoot';
 import { api, requests } from './helpers/seasonFinderAnswers';
 
 // The season finders (ACC-2026-0373) on real answers of sdv-db's GraphQL API (fixtures/season-finder.json).
@@ -152,7 +153,7 @@ describe('the pages', () => {
             expect(html, which).toContain(`action="${PAGES[which][0]}"`);
             expect(html).toContain('id="season-finder-start"');
             expect(html).not.toContain('id="season-finder-table"');
-            expect(html).not.toMatch(/undefined|NaN|\[object/);
+            expect(withoutRoot(html)).not.toMatch(/undefined|NaN|\[object/);
         }
         expect(requests).toHaveLength(0);
     }, 60_000);
@@ -173,7 +174,7 @@ describe('the pages', () => {
         expect(html).toMatch(/<option value="pass_yards" selected/);
         expect(html).toMatch(/name="val1"[^>]*value="5400"/);
         expect(html.match(/aria-sort="descending"/g)).toHaveLength(1);
-        expect(html).not.toMatch(/undefined|NaN|\[object/);
+        expect(withoutRoot(html)).not.toMatch(/undefined|NaN|\[object/);
         // the example links are not shown over a result, and a viewer without Plus gets no download link
         expect(html).not.toContain('id="season-finder-start"');
         expect(html).not.toContain('season-finder-csv');
