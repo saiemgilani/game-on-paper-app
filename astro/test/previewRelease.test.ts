@@ -13,16 +13,24 @@ import { retrieveScheduleEffect } from '../src/resources/bballScheduleEffect';
 const processor = vi.hoisted(() => vi.fn());
 vi.mock('../src/resources/python', () => ({ requestProcessor: processor }));
 const api = vi.hoisted(() => vi.fn());
-const tableRead = vi.hoisted(() => vi.fn());
-vi.mock('../src/resources/sdv/transport', () => ({ requestTable: tableRead }));
-vi.mock('../src/resources/sdv', async () => ({
-    retrieveRowsFrom: api, PLAYER_READ_TIMEOUT_MS: 4000,
-    SDVRequestError: (await import('../src/resources/sdv/response')).SDVRequestError,
+const response = vi.hoisted(() => vi.fn());
+vi.mock('../src/utils/telemetry', async orig => ({
+    ...(await orig<typeof import('../src/utils/telemetry')>()),
+    wrappedFetch: async (url: string) => String(url).endsWith('/v1/meta') ? Response.json({}) : response(String(url)),
 }));
+vi.mock('../src/resources/sdv', async orig => {
+    const real = await orig<typeof import('../src/resources/sdv')>();
+    return { ...real, retrieveRowsFrom: (...args: Parameters<typeof real.retrieveRowsFrom>) =>
+        args[1] === 'team_adjustment_ledger' ? api(...args) : real.retrieveRowsFrom(...args) };
+});
+const serve = (data: unknown[], change = {}) => response.mockImplementation(() =>
+    Response.json({ data, count: data.length, next: null, ...change }));
+const fail = (table: string, status: number) => response.mockImplementation(() =>
+    Response.json({ detail: 'unknown table ' + table }, { status }));
 const absent = (table: string, status = 404) =>
     new SDVRequestError(status, table, JSON.stringify({ detail: 'unknown table ' + table }));
 const sample = (file: string) => JSON.parse(readFileSync(new URL('./fixtures/' + file + '.json', import.meta.url), 'utf8'));
-beforeEach(() => { processor.mockReset(); api.mockReset(); tableRead.mockReset(); });
+beforeEach(() => { processor.mockReset(); api.mockReset(); response.mockReset(); });
 
 test.each([
     ['adjusted_breakdowns', 'nfl-adjusted-breakdowns', breakdownColumns('nfl'), retrieveTeamAdjustedBreakdowns],
@@ -30,19 +38,17 @@ test.each([
 ] as const)('%s validates the Chiefs row and never retries a failed table via the processor', async (table, file, columns, load) => {
     const row = sample(file).rows[0];
     const read = () => load(2025, 12, 'nfl');
-    tableRead.mockResolvedValueOnce({ data: [row] }).mockResolvedValueOnce({ data: [] });
+    serve([row]);
     expect(await read()).toEqual([row]);
-    const [requested, options] = tableRead.mock.calls[0];
-    expect(requested).toBe(table);
-    const valid = (data: unknown[]) => options.checkTable({ data, count: data.length, next: null });
-    expect(valid([row])).toBe(true);
-    expect(valid([])).toBe(true);
-    for (const invalid of [[row, row], [{ ...row, team_id: 23 }], [{ ...row, [columns.at(-1)!]: 'bad' }]]) {
-        expect(valid(invalid)).toBe(false);
-    }
+    expect(response).toHaveBeenCalledWith(expect.stringContaining('/nfl/' + table + '?'));
+    serve([]);
     expect(await read()).toEqual([]);
+    for (const invalid of [[row, row], [{ ...row, team_id: 23 }], [{ ...row, [columns.at(-1)!]: 'bad' }]]) {
+        serve(invalid);
+        expect(await read()).toBeNull();
+    }
     for (const status of [404, 403, 503, 504]) {
-        tableRead.mockRejectedValueOnce(absent('nfl.' + table, status));
+        fail('nfl.' + table, status);
         expect(await read()).toBeNull();
     }
     expect(processor).not.toHaveBeenCalled();
@@ -51,19 +57,17 @@ test.each([
 test('college WAR distinguishes unrated players from missing tables and failed reads', async () => {
     const row = sample('cfb-player-war').data[0];
     const read = () => retrieveCfbPlayerWar(row.season, row.player_id);
-    api.mockResolvedValueOnce([row]).mockResolvedValueOnce([]);
+    serve([row]);
     expect(await read()).toEqual([row]);
+    serve([]);
     expect(await read()).toEqual([]);
-    const check = api.mock.calls[0].at(-1);
-    const page = { data: [row], next: null, count: 1 };
-    expect(check(page)).toBe(true);
     for (const change of [{ next: 'more' }, { count: 2 }, { data: [{ ...row, season: 2019 }] }]) {
-        expect(check({ ...page, ...change })).toBe(false);
+        serve([row], change);
+        await expect(read()).rejects.toMatchObject({ status: 502 });
     }
     for (const status of [404, 403, 503, 504]) {
-        const error = absent('cfb.player_war', status);
-        api.mockRejectedValueOnce(error);
-        await expect(read()).rejects.toBe(error);
+        fail('cfb.player_war', status);
+        await expect(read()).rejects.toMatchObject({ status });
     }
     expect(processor).not.toHaveBeenCalled();
 });
