@@ -1504,7 +1504,7 @@ wheels = [
 [[package]]
 name = "sportsdataverse"
 version = "0.2.0"
-source = { git = "https://github.com/sportsdataverse/sportsdataverse-py?branch=main#9ee5e25ee6be3b946d69eeae4b4aaa8fa9d8d860" }
+source = { git = "https://github.com/sportsdataverse/sportsdataverse-py?branch=main#9b0a76eaa352495305e72ec755608e08c8d0373e" }
 dependencies = [
     { name = "beautifulsoup4" },
     { name = "cyclopts" },
@@ -1518,6 +1518,7 @@ dependencies = [
     { name = "rich" },
     { name = "scikit-learn" },
     { name = "scipy" },
+    { name = "threadpoolctl" },
     { name = "tqdm" },
     { name = "tzdata", marker = "sys_platform == 'win32'" },
     { name = "urllib3" },

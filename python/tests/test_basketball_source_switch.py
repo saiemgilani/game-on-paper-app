@@ -36,8 +36,10 @@ def _register_live(monkeypatch, adapter=None):
             # (download is patched to the real capture by _app)
             from sportsdataverse.nba.nba_pbp import espn_nba_pbp
 
+            summary = espn_nba_pbp(espn_id, raw=True)
+            assert isinstance(summary, dict)
             return dispatch.AdaptedGame(
-                summary=espn_nba_pbp(espn_id, raw=True),
+                summary=summary,
                 native_ids={"live_game_id": "0022300001"},
             )
 
