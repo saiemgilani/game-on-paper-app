@@ -278,20 +278,19 @@ describe('player boards', () => {
         expect(rows.length).toBeGreaterThan(30);
         // most dropbacks first, each row's own player
         expect(rows.map((r) => /<strong>([^<]+)<\/strong>/.exec(r)?.[1].replaceAll('&#39;', "'"))).toEqual(expected.map((p: any) => String(cleanField(p, 'passer_player_name'))));
-        for (const row of rows) {
+        for (const [i, row] of rows.entries()) {
             expect(row).toContain('<td class="text-right text-muted" colspan="1">—</td>');
             expect(row).not.toContain('hulk-bg');
             // every value cell muted: Games, the phone copy and the board's columns
             const cells = row.match(/<td class="text-center[^"]*"[\s\S]*?<\/td>/g) ?? [];
             const keys = Object.keys(playerMetricsFor('passing', false, true));
             expect(cells.length).toBe(2 + keys.length);
-            // an empty cell has no text to mute: Cmp % and Yards/Att, for a passer with no attempts
-            const plain = cells.flatMap((c, i) => (c.includes('text-muted') ? [] : [i]));
-            for (const i of plain) {
-                expect(['comppct', 'yards_per_att']).toContain(keys[i - 2]);
-                expect(cells[i]).toMatch(/^<td [^>]*><\/td>$/);
-            }
+            // an empty cell has no text to mute: a passer with no attempts has no Cmp % or Yards/Att, and no one else has a blank
+            const plain = cells.flatMap((c, j) => (c.includes('text-muted') ? [] : [j]));
+            expect(plain.map((j) => keys[j - 2])).toEqual(Number(expected[i].att) > 0 ? [] : ['comppct', 'yards_per_att']);
+            for (const j of plain) expect(cells[j]).toMatch(/^<td [^>]*><\/td>$/);
         }
+        expect(expected.some((p: any) => !(Number(p.att) > 0))).toBe(true);
         // the qualifiers above it keep their ranks and shading
         expect(html.split('leaderboard-partial-divider')[0]).toContain('hulk-bg');
         expectAligned(html);
