@@ -14,7 +14,7 @@ export const basketball = {
         // the player page and the board's Season vs Current view carry 'wnba-current-impact' ('on' since NM-0434)
         leagues: ['wnba'], routes: ['/wnba', '/wnba/teams', WNBA_PLAYER, '/wnba/leaderboards?season=2026&board=impact&impact=current'], reads: namespace('wnba'),
         selectors: {
-            [WNBA_PLAYER]: '#impact-table:has(tr[data-flag="wnba-current-impact"] td:not(:empty))',
+            [WNBA_PLAYER]: '#impact-current_impact[data-flag="wnba-current-impact"] td:not(:empty)',
             '/wnba/leaderboards?season=2026&board=impact&impact=current': 'body:has(#lb-impact option[data-flag="wnba-current-impact"]:checked) #lb-table[data-board="impact"]',
         },
         sources: ['processor: GET /wnba/<id>/process'],
@@ -215,12 +215,19 @@ export const basketball = {
             { read: 'mbb/team_adjustment_ledger', season: 2025, filter: { team_id: 150 }, columns: ledgerColumns, metrics: ['adj_em'] },
             { read: 'wbb/team_adjustment_ledger', season: 2025, filter: { team_id: 2579 }, columns: ledgerColumns, metrics: ['adj_em'] },
         ],
-        todo: 'Verify both Data API ledgers after first load and compare the season splits with the preview release rows.',
+        todo: 'Compare the rendered season splits with both 2025 Data API ledgers. Recheck 2027 coverage before dropping the release fallback.',
     },
     'bball-two-for-one': {
-        leagues: PRO, routes: ['/nba/team/1610612751?season=2026#two-for-one', '/nba/game/401810492#plays'], // the game: four marked plays
+        leagues: PRO, routes: [
+            '/nba/team/1610612751?season=2026#two-for-one', '/nba/game/401810492#plays',
+            WNBA_TEAM + '#two-for-one', '/wnba/game/401856929#plays',
+        ],
+        selectors: {
+            '/nba/team/1610612751?season=2026#two-for-one': '#two-for-one-table tbody tr',
+            [WNBA_TEAM + '#two-for-one']: '#two-for-one-table tbody tr',
+        },
         reads: [...stats(['possessions'], PRO), ...games(['schedule_crosswalk'], PRO)], gates: ['owner-decision'], prs: [868],
-        todo: 'Verify WNBA possessions for game 1022600040 include two_for_one, first_shot_clock and margin_at_change before adding the team and game routes.',
+        todo: 'Compare Seattle rates against regular-season possessions. Three plays qualify in ESPN game 401856929 (WNBA 1022600040). Exclude the fourth-quarter attempt down 18.',
     },
     'bball-shot-profile': {
         leagues: BB, routes: [NBA_TEAM, NBA_PLAYER, MBB_TEAM],
@@ -235,8 +242,8 @@ export const basketball = {
     // NM-0406: Arike Ogunbowale's 2025 row; the chips' root is BB-G17's (PlayStyleChips.astro), so the check finds it by id
     'wnba-play-styles': {
         leagues: ['wnba'], routes: ['/wnba/players/1629481?season=2025'],
-        reads: games(['player_play_styles'], ['wnba']), requires: ['bball-play-styles'], selector: '#play-styles', prs: [829],
-        todo: 'Verify the 2025 Ogunbowale chip against wnba_player_id 1629481 and check historical coverage before updating the glossary.',
+        reads: games(['player_play_styles'], ['wnba']), requires: ['bball-play-styles'], selector: '#play-styles [data-side]', prs: [829],
+        samples: [{ read: 'wnba/player_play_styles', season: 2025, filter: { wnba_player_id: 1629481 }, metrics: ['min', 'cluster'] }],
     },
     // ACC-0375: the Nets' cap sheet; no Data API read, the private release asset only (resources/nbaCap.ts)
     'nba-team-cap-sheet': {
@@ -260,13 +267,25 @@ export const basketball = {
     'bball-impact': {
         leagues: BB, routes: [NBA_PLAYER, NBA_PLAYER_2026],
         reads: [...games(['player_impact'], PRO), ...stats(['ncaa_rapm', 'player_value', 'ncaa_player_crosswalk'], COLLEGE)], prs: [470],
+        selector: '#impact-table #impact-rapm td:not(:empty)',
+        samples: [
+            { read: 'nba/player_impact', season: 2027, filter: { player_id: 1629029, season_type: 'Regular Season' }, metrics: ['off_poss', 'def_poss', 'rapm'] },
+            { read: 'nba/player_impact', season: 2026, filter: { player_id: 1629008, season_type: 'Regular Season' }, metrics: ['off_poss', 'def_poss', 'rapm'] },
+        ],
         todo: 'Verify both college leagues have usable current-season RAPM, including player identity and possession counts.',
     },
     'bball-current-impact': {
-        leagues: ['nba'], routes: [NBA_PLAYER], reads: games(['current_impact', 'player_impact'], ['nba']), prs: [470], todo: 'Compare the as-of date and values for the selected NBA player against the latest published row.',
+        leagues: ['nba'], routes: [NBA_PLAYER], reads: games(['current_impact', 'player_impact'], ['nba']), prs: [470],
+        selector: '#impact-current_impact[data-flag="bball-current-impact"] td:not(:empty)',
+        todo: 'Recheck the Current impact row against the latest as_of for player 1629029 in 2027 after the next update.',
     },
     'bball-war': {
         leagues: BB, routes: [NBA_PLAYER, NBA_PLAYER_2026], reads: stats(['player_war', 'epv_player_seasons']), prs: [470], evidence: [596],
+        selector: '#value-table #value-war td:first-of-type:not(:empty)',
+        samples: [
+            { read: 'nba_stats/player_war', season: 2027, filter: { player_id: 1629029 }, metrics: ['war', 'war_lo', 'war_hi'] },
+            { read: 'nba_stats/player_war', season: 2026, filter: { player_id: 1629008 }, metrics: ['war', 'war_lo', 'war_hi'] },
+        ],
     },
     'bball-career': {
         leagues: BB, routes: [NBA_PLAYER, NBA_PLAYER_2026], reads: [...stats(['player_war']), ...games(['player_impact'], PRO)], prs: [470], evidence: [596],

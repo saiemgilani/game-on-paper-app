@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { JSDOM } from 'jsdom';
 import { expect, test } from 'vitest';
 import { breakdownColumns } from '../src/utils/adjustedBreakdowns';
 import { SPECIAL_TEAMS_COLUMNS } from '../src/utils/specialTeamsPhase';
@@ -7,6 +8,37 @@ import { checkSample, compareLuckBoards } from '../scripts/lib/evidence-samples.
 
 const api = 'https://data.sportsdataverse.org/v1/';
 const samples = Object.values(FLAG_EVIDENCE).flatMap(e => (e.samples ?? []).map(sample => ({ e, sample })));
+
+// Real projected Data API responses captured on 2026-12-22. For the NFL,
+// the page's numeric ESPN ID is deliberately different from its GSIS key.
+const players = JSON.parse(readFileSync(new URL('./fixtures/flag-evidence/player-samples-2026-12-22.json', import.meta.url), 'utf8'));
+test.each([
+    ['nfl-player-war', 'nfl-2025-war', 'nfl-2024-war'],
+    ['bball-war', 'nba-2027-war', 'nba-2026-war'],
+    ['bball-impact', 'nba-2027-impact', 'nba-2026-impact'],
+    ['wnba-play-styles', 'wnba-2025-style'],
+])('%s validates the player attached to each sampled route', async (flag, ...fixtures) => {
+    const { samples, routes } = FLAG_EVIDENCE[flag];
+    expect(routes).toHaveLength(fixtures.length);
+    expect(samples).toHaveLength(fixtures.length);
+    for (const [index, key] of fixtures.entries()) {
+        const sample = samples![index];
+        const check = (body: unknown) => checkSample(api, sample, async () => ({ status: 200, body }));
+        expect((await check(players[key])).status).toBe('pass');
+        // Each control has the same season, schema and cardinality as the positive row.
+        expect(await check(players['alt-' + key])).toMatchObject({ status: 'fail', reason: 'sample identity mismatch' });
+    }
+});
+
+test.each(['cfb-player-war', 'nfl-player-war'])('%s requires a populated total, even when the other cells have dashes', flag => {
+    // The Value component shares this row, captured from Mahomes' 2025 page.
+    const row = '<tr id="player-value-war"><th scope="row" class="text-left fw-bold" colspan="1">Total</th><td class="text-center numeral fw-bold" colspan="1">2.66</td><td class="text-center numeral" colspan="1">—</td><td class="text-center numeral" colspan="1">—</td></tr>';
+    const table = JSDOM.fragment(`<div data-flag="${flag}"><table>${row}</table></div>`);
+    const selector = FLAG_EVIDENCE[flag].selector!;
+    expect(table.querySelector(selector)?.textContent).toBe('2.66');
+    table.querySelector('td')!.replaceChildren();
+    expect(table.querySelector(selector)).toBeNull();
+});
 
 test('route samples only augment declared table reads and always bound the query', async () => {
     expect(samples.length).toBeGreaterThan(0);

@@ -67,6 +67,14 @@ describe('each term carries its sport and leagues', () => {
         expect(nba).not.toContain('Tournament run');
     });
 
+    test('the WNBA style note is available to metric help but stays out of the public glossary during preview', async () => {
+        const g = await withLeagues(['wnba']);
+        const term = 'Play style (WNBA)';
+        expect(termsOf(g.generateGlossaryItems())).not.toContain(term);
+        const entry = [...g.generateGlossaryItems(true).values()].flat().find(t => t.term === term);
+        expect(entry).toMatchObject({ flag: 'wnba-play-styles', leagues: ['wnba'] });
+    });
+
     test('metric help (withFlagged) reads the basketball terms while their leagues are in preview', async () => {
         const g = await withLeagues(['nfl']);
         expect(termsOf(g.generateGlossaryItems(true))).toEqual(expect.arrayContaining(['Four factors', 'Usage rate (USG%)', 'Tournament run']));

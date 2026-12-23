@@ -57,7 +57,13 @@ export function publicationHealth(index, latest, now = Date.now(), completed = 0
     const then = Date.parse(measured);
     const age = now - then;
     const stale = !Number.isFinite(age) || age < 0 || age > maxAge;
-    const observed = stamp?.build === latest && then >= completed && completeProduction(index, latest);
+    // A partial write can replace a good card without moving the full marker.
+    // Reject older, undated and future cards, including a prior attempt of this build.
+    const observed = stamp?.build === latest && then >= completed && completeProduction(index, latest)
+        && Object.values(index.flags).every(card => {
+            const measuredAt = Date.parse(card.generated_at);
+            return measuredAt >= then && measuredAt <= now;
+        });
     const status = stale ? 'stale' : observed ? 'matches latest deploy' : 'awaiting full production evidence';
     const timestamp = Number.isFinite(then) ? new Date(then).toISOString() : 'unknown';
     const build = buildId.test(stamp?.build ?? '') ? stamp.build : 'unverified';

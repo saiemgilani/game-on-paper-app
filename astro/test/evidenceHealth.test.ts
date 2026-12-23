@@ -27,6 +27,14 @@ describe('published evidence age', () => {
         expect(() => publicationIndex({}, incomplete, false)).toThrow('unverified');
     });
 
+    test('a full marker cannot rescue a missing, older or future individual measurement', () => {
+        const full = publicationIndex({}, run, false);
+        for (const generated_at of [undefined, 'invalid', new Date(time - 1).toISOString(), new Date(time + 1).toISOString()]) {
+            const index = { ...full, flags: { nba: { ...card, generated_at } } };
+            expect(publicationHealth(index, build, time).status).toBe('awaiting full production evidence');
+        }
+    });
+
     test('partial writes and local fallback never move the production measurement clock', () => {
         const full = publicationIndex({}, run, false);
         const later = { ...run, generated_at: new Date(time + maxAge).toISOString() };
