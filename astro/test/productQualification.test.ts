@@ -30,7 +30,7 @@ describe('read-only qualification', () => {
             expect(() => report(bad)).toThrow();
         }
         for (const edit of [{ league: 'wbb' }, { season: 2026 }, { pHome: 1.02 }, { margin: NaN },
-            { kickoff: 'bad' }, { final: { home: 1, away: 0, at: row.at } }]) {
+            { kickoff: 'bad' }, { final: { home: 1, away: 0, at: null } }]) {
             expect(() => report([{ ...key, metadata: { ...row, ...edit } }])).toThrow();
         }
     });
@@ -47,14 +47,22 @@ describe('read-only qualification', () => {
         expect(report([{ ...key, metadata: late }])).toMatchObject({ excluded: 1, scored: 0, postseason: { excluded: 1, scored: 0 } });
     });
 
-    test('the postseason subset excludes the regular season and no metric scores preseason games', () => {
+    test('the postseason subset excludes the regular season and preseason only contributes to the tracker', () => {
         const rows = [1, 2, 3].map(seasonType => {
             const gameId = String(401909524 + seasonType);
             const final = { home: seasonType === 3 ? 1 : 0, away: 0, at: Date.parse(row.kickoff) + 1 };
             return { name: predictionKey(row.league, row.season, gameId), metadata: { ...row, gameId, seasonType, final } };
         });
-        expect(report(rows)).toMatchObject({ records: 3, preseason: 1, scored: 2, decided: 1,
+        expect(report(rows)).toMatchObject({ records: 3, preseason: 1, scored: 2, decided: 1, state: 'observed',
+            tracker: { scored: 3, decided: 1, brier: (2 * (row.pHome - 0.5) ** 2 + (1 - row.pHome) ** 2) / 3 },
             postseason: { scored: 1, brier: (1 - row.pHome) ** 2 } });
+        expect(report(rows.slice(0, 1))).toMatchObject({ state: 'missing', scored: 0, tracker: { scored: 1 } });
+    });
+
+    test('an impossible settlement clock blocks qualification without changing the tracker score', () => {
+        const metadata = { ...row, final: { home: 1, away: 0, at: row.at } };
+        expect(report([{ ...key, metadata }])).toMatchObject({ state: 'unavailable', clockAnomalies: 1,
+            scored: 1, tracker: { scored: 1, brier: (1 - row.pHome) ** 2 } });
     });
 
     test('absent shell assets are distinct from blocked reads and line endings', () => {

@@ -40,9 +40,8 @@ async function predictions() {
             { cwd, env, timeout: 90_000, maxBuffer: 32 * 1024 * 1024 });
             stage = 'metadata';
             const scores = predictionReport(JSON.parse(stdout), league, season);
-            const state = scores.scored ? 'observed' : 'missing';
-            out.predictions.push({ ...scores, state });
-            record(state);
+            out.predictions.push(scores);
+            record(scores.state);
         } catch {
             // A subprocess error may contain raw KV metadata. Never print it.
             out.predictions.push({ league, season, state: 'unavailable', stage });

@@ -30,7 +30,7 @@ function validate(keys, league, season) {
             || typeof r.kickoff !== 'string' || !Number.isFinite(Date.parse(r.kickoff)) || !timestamp(r.at)
             || !Number.isFinite(r.margin) || !Number.isFinite(r.pHome) || r.pHome < 0 || r.pHome > 1
             || (r.final !== undefined && (!points(r.final?.home) || !points(r.final?.away)
-                || !timestamp(r.final.at) || r.final.at < Math.max(Date.parse(r.kickoff), r.at)))) {
+                || !timestamp(r.final.at)))) {
             throw new Error('Invalid or duplicate prediction');
         }
         seen.add(r.gameId);
@@ -39,11 +39,22 @@ function validate(keys, league, season) {
 }
 
 export function predictionReport(keys, league, season) {
-    const records = validate(keys, league, season).filter(r => r.seasonType !== 1);
+    const all = validate(keys, league, season);
+    const records = all.filter(r => r.seasonType !== 1);
     const { byWeek: _weeks, ...scores } = scorePredictions(records);
     const postseason = scorePredictions(records.filter(r => r.seasonType === 3));
+    // The page includes preseason. Report its totals separately without changing
+    // the qualification sample or introducing a second definition of leakage.
+    const { scored, pending, excluded, correct, decided, accuracy, brier, marginMae } =
+        records.length === all.length ? scores : scorePredictions(all);
+    // Settlement time is provenance, not the prediction time. Flag impossible
+    // clocks for investigation without changing the shared scoring predicate.
+    const clockAnomalies = all.filter(r => r.final && r.final.at < Math.max(Date.parse(r.kickoff), r.at)).length;
     return {
-        league, season, records: keys.length, preseason: keys.length - records.length, ...scores,
+        league, season, records: all.length, preseason: all.length - records.length, clockAnomalies,
+        state: clockAnomalies ? 'unavailable' : scores.scored ? 'observed' : 'missing',
+        sample: 'regular and postseason', ...scores,
+        tracker: { scored, pending, excluded, correct, decided, accuracy, brier, marginMae },
         postseason: { scored: postseason.scored, pending: postseason.pending, excluded: postseason.excluded, brier: postseason.brier },
     };
 }
