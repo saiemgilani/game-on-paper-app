@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/teams/compare?ids=1610612751,1610612738&season=2027": [
-   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
   ],
   "/mbb/teams/compare?ids=150,153&season=2027": [
-   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
   ]
  },
  "flag": "bball-team-compare",
- "generated_at": "2026-12-23T04:42:13.672Z",
+ "generated_at": "2026-12-23T06:33:52.927Z",
  "base": "https://gameonpaper.com",
- "commit": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
+ "commit": "2c5c127204bd6266763bf912a58dd075c06a36b4",
  "method": "production-preview",
  "summary": "BB-G60: /<league>/teams/compare?ids=&season=, two to four teams' season blocks side by side (the player compare page's layout): each team's team_season_rates all split and team_strength rows, the team page's reads, with the producer's ranks and percentiles. Off: the route is the site's 404.",
  "manifest": {
@@ -158,7 +158,7 @@
     {
      "route": "/nba/teams/compare?ids=1610612751,1610612738&season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2458.156,
+     "lcp_ms": 2300.1509000000005,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -166,7 +166,7 @@
     {
      "route": "/mbb/teams/compare?ids=150,153&season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2323.465,
+     "lcp_ms": 2325.0833999999995,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -194,8 +194,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51248300774"
+    "sha": "2c5c127204bd6266763bf912a58dd075c06a36b4",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51265855910"
    }
   },
   "E6": {
@@ -208,7 +208,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-23T04:42:13.672Z"
+   "generated_at": "2026-12-23T06:33:52.927Z"
   },
   "E5": {
    "status": "n/a",

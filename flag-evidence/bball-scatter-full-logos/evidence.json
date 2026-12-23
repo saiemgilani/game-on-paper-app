@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/mbb/scatter?season=2026&view=teams&conference=sec": [
-   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
   ],
   "/wbb/scatter?season=2026&view=teams&conference=sec": [
-   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
   ]
  },
  "flag": "bball-scatter-full-logos",
- "generated_at": "2026-12-23T04:42:13.672Z",
+ "generated_at": "2026-12-23T06:33:52.927Z",
  "base": "https://gameonpaper.com",
- "commit": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
+ "commit": "2c5c127204bd6266763bf912a58dd075c06a36b4",
  "method": "production-preview",
  "summary": "ACC-2026-0383, inside 'bball-college-impact-scatter': the college team view's Faces mode draws each team's whole logo, unclipped, as football's scatters do, while the logos would cover at most a fifth of the plot (nba/charts/scatterChart.ts logosUncrowded: every conference; All D-I keeps the crop while more than ~107 teams are rated), the dark-mode file in dark mode; crowded, the circle crop stays. Off: the circle crop everywhere and the page is today's, byte for byte.",
  "manifest": {
@@ -110,7 +110,7 @@
     {
      "route": "/mbb/scatter?season=2026&view=teams&conference=sec",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2475.6712500000003,
+     "lcp_ms": 2324.7999000000004,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -118,7 +118,7 @@
     {
      "route": "/wbb/scatter?season=2026&view=teams&conference=sec",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2483.43665,
+     "lcp_ms": 2336.0380999999998,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -138,8 +138,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51248300774"
+    "sha": "2c5c127204bd6266763bf912a58dd075c06a36b4",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51265855910"
    }
   },
   "E6": {
@@ -150,7 +150,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-23T04:42:13.672Z"
+   "generated_at": "2026-12-23T06:33:52.927Z"
   },
   "E5": {
    "status": "n/a",

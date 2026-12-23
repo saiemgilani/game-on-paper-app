@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/pro/mbb": [
-   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
   ],
   "/pro/mbb/portal": [
-   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
   ],
   "/pro/mbb/rosters": [
-   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
   ],
   "/pro/methodology": [
-   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
   ]
  },
  "flag": "pro-mbb",
- "generated_at": "2026-12-23T04:42:13.672Z",
+ "generated_at": "2026-12-23T06:33:52.927Z",
  "base": "https://gameonpaper.com",
- "commit": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
+ "commit": "2c5c127204bd6266763bf912a58dd075c06a36b4",
  "method": "production-preview",
  "summary": "Men's college basketball in Game on Paper Pro (/pro/mbb/**, ACC-2026-0369): the transfer portal board, player profiles and roster reports, on wins above replacement with no dollar figures, plus their PDF and CSV downloads. The files are gop-pro's pro/mbb/<season>/ in the private bucket. Inside 'pro' and its entitlement: the board is the Portal add-on, roster reports are Pro and Program, profiles are every tier's (utils/pro.ts). Off: those paths are the site's 404, and ProNav and /pro/methodology are as before. Promote after the owner's first publish (NM-0390).",
  "manifest": {
@@ -55,7 +55,7 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/pro/mbb @ mobile: 4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1], no [data-flag=\"pro-mbb\"]; /pro/mbb @ desktop: 4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1], no [data-flag=\"pro-mbb\"]; /pro/mbb/portal @ mobile: 8 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1], no [data-flag=\"pro-mbb\"]; /pro/mbb/portal @ desktop: 4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1], no [data-flag=\"pro-mbb\"]; /pro/mbb/rosters @ desktop: 12 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1], no [data-flag=\"pro-mbb\"]",
+   "reason": "/pro/mbb @ mobile: 4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1], no [data-flag=\"pro-mbb\"]; /pro/mbb/portal @ desktop: 4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1], no [data-flag=\"pro-mbb\"]; /pro/mbb/rosters @ mobile: 4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1], no [data-flag=\"pro-mbb\"]",
    "loads": [
     {
      "route": "/pro/mbb",
@@ -78,59 +78,14 @@
      "route": "/pro/mbb",
      "device": "desktop",
      "http": 200,
-     "ok": false,
+     "ok": null,
      "problems": [
-      "4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "no [data-flag=\"pro-mbb\"]"
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
      ],
-     "errors": [
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]"
-     ],
-     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+     "errors": []
     },
     {
      "route": "/pro/mbb/portal",
-     "device": "mobile",
-     "http": 200,
-     "ok": false,
-     "problems": [
-      "8 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "no [data-flag=\"pro-mbb\"]"
-     ],
-     "errors": [
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]"
-     ],
-     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
-    },
-    {
-     "route": "/pro/mbb/portal",
-     "device": "desktop",
-     "http": 200,
-     "ok": false,
-     "problems": [
-      "4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "no [data-flag=\"pro-mbb\"]"
-     ],
-     "errors": [
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]"
-     ],
-     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
-    },
-    {
-     "route": "/pro/mbb/rosters",
      "device": "mobile",
      "http": 200,
      "ok": null,
@@ -140,29 +95,48 @@
      "errors": []
     },
     {
-     "route": "/pro/mbb/rosters",
+     "route": "/pro/mbb/portal",
      "device": "desktop",
      "http": 200,
      "ok": false,
      "problems": [
-      "12 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
+      "4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
       "no [data-flag=\"pro-mbb\"]"
      ],
      "errors": [
       "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
       "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
       "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
+      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]"
+     ],
+     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/pro/mbb/rosters",
+     "device": "mobile",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
+      "no [data-flag=\"pro-mbb\"]"
+     ],
+     "errors": [
       "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
       "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
       "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
       "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]"
      ],
      "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/pro/mbb/rosters",
+     "device": "desktop",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
     },
     {
      "route": "/pro/methodology",
@@ -209,7 +183,7 @@
     {
      "route": "/pro/methodology",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2147.9100000000003,
+     "lcp_ms": 2157.564,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -227,8 +201,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51248300774"
+    "sha": "2c5c127204bd6266763bf912a58dd075c06a36b4",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51265855910"
    }
   },
   "E6": {
@@ -239,7 +213,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-23T04:42:13.672Z"
+   "generated_at": "2026-12-23T06:33:52.927Z"
   },
   "E5": {
    "status": "n/a",

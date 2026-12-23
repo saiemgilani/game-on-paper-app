@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nba/search/seasons?pts=2000&ast=500": [
-   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
   ],
   "/wnba/search/seasons?pts=500": [
-   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
   ],
   "/wbb/search/seasons?pts=700": [
-   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
   ]
  },
  "flag": "bball-season-search",
- "generated_at": "2026-12-23T04:42:13.672Z",
+ "generated_at": "2026-12-23T06:33:52.927Z",
  "base": "https://gameonpaper.com",
- "commit": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
+ "commit": "2c5c127204bd6266763bf912a58dd075c06a36b4",
  "method": "production-preview",
  "summary": "ACC-2026-0360: Season Search for basketball (/nba|wnba|mbb|wbb/search/seasons, inside each league's flag), the football stat-threshold form over the Data API's {lg}.player_season_box_rates (points, rebounds, assists, games, minutes; ESPN's season totals: the pros' regular season, every college game), named one team at a time from player_season_stats (the generic route has no __in). A Plus page once 'gop-plus' is on, as football's. Off: the paths are the site's 404 and nothing is read.",
  "manifest": {
@@ -116,7 +116,7 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/wnba/search/seasons?pts=500 @ mobile: 8 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1], no [data-flag=\"bball-season-search\"]; /wnba/search/seasons?pts=500 @ desktop: 4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1], no [data-flag=\"bball-season-search\"]; /wbb/search/seasons?pts=700 @ mobile: 8 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1], no [data-flag=\"bball-season-search\"]; /wbb/search/seasons?pts=700 @ desktop: 4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1], no [data-flag=\"bball-season-search\"]",
+   "reason": "/wnba/search/seasons?pts=500 @ desktop: 4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1], no [data-flag=\"bball-season-search\"]; /wbb/search/seasons?pts=700 @ mobile: 4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1], no [data-flag=\"bball-season-search\"]; /wbb/search/seasons?pts=700 @ desktop: 4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1], no [data-flag=\"bball-season-search\"]",
    "loads": [
     {
      "route": "/nba/search/seasons?pts=2000&ast=500",
@@ -142,22 +142,11 @@
      "route": "/wnba/search/seasons?pts=500",
      "device": "mobile",
      "http": 200,
-     "ok": false,
+     "ok": null,
      "problems": [
-      "8 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "no [data-flag=\"bball-season-search\"]"
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/wnba/pricing)"
      ],
-     "errors": [
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]"
-     ],
-     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+     "errors": []
     },
     {
      "route": "/wnba/search/seasons?pts=500",
@@ -182,14 +171,10 @@
      "http": 200,
      "ok": false,
      "problems": [
-      "8 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
+      "4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
       "no [data-flag=\"bball-season-search\"]"
      ],
      "errors": [
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
       "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
       "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
       "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
@@ -255,8 +240,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51248300774"
+    "sha": "2c5c127204bd6266763bf912a58dd075c06a36b4",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51265855910"
    }
   },
   "E6": {
@@ -267,7 +252,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-23T04:42:13.672Z"
+   "generated_at": "2026-12-23T06:33:52.927Z"
   },
   "E5": {
    "status": "n/a",

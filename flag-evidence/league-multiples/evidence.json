@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/charts/league?season=2025&conference=sec": [
-   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
   ],
   "/charts/league?metric=margin&conference=big-ten": [
-   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
   ],
   "/nfl/charts/league?season=2025&conference=nfc-south": [
-   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
   ],
   "/nfl/charts/league?metric=def": [
-   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
   ]
  },
  "flag": "league-multiples",
- "generated_at": "2026-12-23T04:42:13.672Z",
+ "generated_at": "2026-12-23T06:33:52.927Z",
  "base": "https://gameonpaper.com",
- "commit": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
+ "commit": "2c5c127204bd6266763bf912a58dd075c06a36b4",
  "method": "production-preview",
  "summary": "League small multiples (S11): /charts/league and /nfl/charts/league draw every team in a conference (or an NFL division) as a small EPA/play-by-week chart, offense, defense or net, all on one scale, and a press enlarges one, on offense and defense against the median of the conference's teams. Every value is the producer's (team_opponent_splits, the defense being the opponent's row of the same game; utils/multiples.ts). Gated in middleware (isMultiplesPath). The Charts menu lists the page and the sitemap carries it only once the flag is public, so preview renders keep main's bytes. Off: both paths are the site's 404. On promotion: purge both paths, whose public 404s are cached.",
  "manifest": {
@@ -173,20 +173,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/charts/league?season=2025&conference=sec: CLS 0.100, LCP 3213 ms; /charts/league?metric=margin&conference=big-ten: CLS 0.000, LCP 3030 ms; /nfl/charts/league?season=2025&conference=nfc-south: CLS 0.092, LCP 2370 ms; /nfl/charts/league?metric=def: CLS 0.087, LCP 2458 ms",
+   "reason": "/charts/league?season=2025&conference=sec: CLS 0.000, LCP 3046 ms; /charts/league?metric=margin&conference=big-ten: CLS 0.085, LCP 3182 ms; /nfl/charts/league?season=2025&conference=nfc-south: CLS 0.092, LCP 3627 ms; /nfl/charts/league?metric=def: CLS 0.087, LCP 3209 ms",
    "routes": [
     {
      "route": "/charts/league?season=2025&conference=sec",
-     "cls": 0.0996833263701839,
-     "lcp_ms": 3213.019156684656,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3045.815898261639,
      "runs": 3,
      "cls_observed": 0.04909314619030259,
      "status": "warn"
     },
     {
      "route": "/charts/league?metric=margin&conference=big-ten",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 3029.7111999999997,
+     "cls": 0.08450253778809963,
+     "lcp_ms": 3182.1317000000004,
      "runs": 3,
      "cls_observed": 0.027743742653279727,
      "status": "warn"
@@ -194,7 +194,7 @@
     {
      "route": "/nfl/charts/league?season=2025&conference=nfc-south",
      "cls": 0.09181839569237744,
-     "lcp_ms": 2370.4502999999995,
+     "lcp_ms": 3626.566599999999,
      "runs": 3,
      "cls_observed": 0.03234338707345828,
      "status": "warn"
@@ -202,7 +202,7 @@
     {
      "route": "/nfl/charts/league?metric=def",
      "cls": 0.0866712218712545,
-     "lcp_ms": 2457.6154000000006,
+     "lcp_ms": 3208.593566547615,
      "runs": 3,
      "cls_observed": 0.0284560109634232,
      "status": "warn"
@@ -220,8 +220,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51248300774"
+    "sha": "2c5c127204bd6266763bf912a58dd075c06a36b4",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51265855910"
    }
   },
   "E6": {
@@ -232,7 +232,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-23T04:42:13.672Z"
+   "generated_at": "2026-12-23T06:33:52.927Z"
   },
   "E5": {
    "status": "n/a",

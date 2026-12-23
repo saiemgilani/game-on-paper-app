@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/pro/odds": [
-   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
   ]
  },
  "flag": "pro-odds",
- "generated_at": "2026-12-23T04:42:13.672Z",
+ "generated_at": "2026-12-23T06:33:52.927Z",
  "base": "https://gameonpaper.com",
- "commit": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
+ "commit": "2c5c127204bd6266763bf912a58dd075c06a36b4",
  "method": "production-preview",
  "summary": "The Pro odds board (/pro/odds, ACC-2026-0066): every book's moneyline per upcoming game, its hold and no-vig fair %, the consensus and the best price per side, read from gop-pro odds.py's pro/odds/odds.json. Inside 'pro' (and its entitlement); off, the page is the site's 404 and ProNav has no Odds link. Promote once reviewed.",
  "manifest": {
@@ -37,46 +37,27 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/pro/odds @ mobile: 8 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1], no [data-flag=\"pro-odds\"]; /pro/odds @ desktop: 4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1], no [data-flag=\"pro-odds\"]",
+   "reason": "2 of 2 loads not measured: /pro/odds @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /pro/odds @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)",
    "loads": [
     {
      "route": "/pro/odds",
      "device": "mobile",
      "http": 200,
-     "ok": false,
+     "ok": null,
      "problems": [
-      "8 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "no [data-flag=\"pro-odds\"]"
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
      ],
-     "errors": [
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]"
-     ],
-     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+     "errors": []
     },
     {
      "route": "/pro/odds",
      "device": "desktop",
      "http": 200,
-     "ok": false,
+     "ok": null,
      "problems": [
-      "4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "no [data-flag=\"pro-odds\"]"
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
      ],
-     "errors": [
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]"
-     ],
-     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+     "errors": []
     }
    ]
   },
@@ -109,8 +90,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51248300774"
+    "sha": "2c5c127204bd6266763bf912a58dd075c06a36b4",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51265855910"
    }
   },
   "E6": {
@@ -122,7 +103,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-23T04:42:13.672Z"
+   "generated_at": "2026-12-23T06:33:52.927Z"
   },
   "E5": {
    "status": "n/a",
@@ -158,5 +139,5 @@
   }
  },
  "automated_state": "incomplete",
- "verdict_digest": "a21b4648ffbd82628fae17f504ab915c14bf623aba979896987513201120fbcd"
+ "verdict_digest": "9a4da4e05d09c4176d0cba1751357e74e6ddeeaf880c5352d88d69c6bfc812b4"
 }

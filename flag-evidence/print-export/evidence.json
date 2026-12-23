@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/year/2025/teams": [
-   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
   ],
   "/year/2025/team/333": [
-   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
   ],
   "/game/matchup": [
-   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
   ],
   "/nfl/year/2025/team/12": [
-   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
   ]
  },
  "flag": "print-export",
- "generated_at": "2026-12-23T04:42:13.672Z",
+ "generated_at": "2026-12-23T06:33:52.927Z",
  "base": "https://gameonpaper.com",
- "commit": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
+ "commit": "2c5c127204bd6266763bf912a58dd075c06a36b4",
  "method": "production-preview",
  "summary": "ACC-2026-0297 (CFBE-9): print and image export on the football leaderboards (team, player, usage), the team pages (season and profile) and the Matchup Builder, both leagues. A print stylesheet (no header, breadcrumbs, footer or controls; tables unclipped with their header repeated; a page break between panels; black on white when the viewer's theme is dark), a Print button, and a Download PNG link under each chart panel that draws the panel's canvases with a title and the page URL (utils/chartExport.ts composeChartPng, the WP chart download's helper). Off: components/PrintExport.astro renders nothing and every surface is byte-for-byte today's.",
  "manifest": {
@@ -117,20 +117,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/year/2025/team/333: CLS 0.000, LCP 2898 ms; /game/matchup: CLS 0.000, LCP 3245 ms; /nfl/year/2025/team/12: CLS 0.000, LCP 2872 ms",
+   "reason": "/year/2025/team/333: CLS 0.000, LCP 2878 ms; /game/matchup: CLS 0.000, LCP 3253 ms; /nfl/year/2025/team/12: CLS 0.000, LCP 2874 ms",
    "routes": [
     {
      "route": "/year/2025/teams",
      "cls": 0.00001639793382020385,
-     "lcp_ms": 2231.1144999999997,
+     "lcp_ms": 2425.9052499999993,
      "runs": 3,
-     "cls_observed": 0.000011705798300888258,
+     "cls_observed": 0.014962317102300903,
      "status": "pass"
     },
     {
      "route": "/year/2025/team/333",
-     "cls": 0,
-     "lcp_ms": 2897.5132,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2878.490599999999,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -138,7 +138,7 @@
     {
      "route": "/game/matchup",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3245.112125,
+     "lcp_ms": 3252.71325,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -146,7 +146,7 @@
     {
      "route": "/nfl/year/2025/team/12",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2871.8010499999996,
+     "lcp_ms": 2874.1168,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -180,8 +180,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51248300774"
+    "sha": "2c5c127204bd6266763bf912a58dd075c06a36b4",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51265855910"
    }
   },
   "E6": {
@@ -192,7 +192,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-23T04:42:13.672Z"
+   "generated_at": "2026-12-23T06:33:52.927Z"
   },
   "E5": {
    "status": "n/a",

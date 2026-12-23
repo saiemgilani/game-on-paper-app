@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/pricing": [
-   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+   "2c5c127204bd6266763bf912a58dd075c06a36b4-51265855934"
   ]
  },
  "flag": "pro",
- "generated_at": "2026-12-23T04:42:13.672Z",
+ "generated_at": "2026-12-23T06:33:52.927Z",
  "base": "https://gameonpaper.com",
- "commit": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
+ "commit": "2c5c127204bd6266763bf912a58dd075c06a36b4",
  "method": "production-preview",
  "summary": "Game on Paper Pro: /pro/** (the paid player profiles, portal board and their files), /pricing, the \"Pro profile\" link on the free player page and the header's Pro entry. Gated in middleware like 'nfl': without the preview cookie every one of those paths is the site's 404. Behind the flag, /pro/** also needs a live entitlement (utils/pro.ts, resources/pro.ts) except login, auth, logout and methodology. Promote to 'on' at launch.",
  "manifest": {
@@ -41,22 +41,15 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/pricing @ mobile: 4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]; /pricing @ desktop: 12 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
+   "reason": "/pricing @ desktop: 8 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
    "loads": [
     {
      "route": "/pricing",
      "device": "mobile",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]"
-     ],
-     "errors": [
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]"
-     ]
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/pricing",
@@ -64,13 +57,9 @@
      "http": 200,
      "ok": false,
      "problems": [
-      "12 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]"
+      "8 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]"
      ],
      "errors": [
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
-      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
       "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
       "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
       "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
@@ -84,16 +73,16 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/pricing: CLS 0.058, LCP 2291 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 1 routes",
    "routes": [
     {
      "route": "/pricing",
-     "cls": 0.05806605835970177,
-     "lcp_ms": 2291.4459,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2305.5354999999995,
      "runs": 3,
      "cls_observed": 0.056516890041518865,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -157,8 +146,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51248300774"
+    "sha": "2c5c127204bd6266763bf912a58dd075c06a36b4",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51265855910"
    }
   },
   "E6": {
@@ -179,7 +168,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-23T04:42:13.672Z"
+   "generated_at": "2026-12-23T06:33:52.927Z"
   },
   "E5": {
    "status": "n/a",
@@ -213,5 +202,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "18b9fe8097c84721229a1c0d4dddca2619542e2304415d3ec8c4255038b77110"
+ "verdict_digest": "5561a830fe18d19ff433fec41c126c6b70d79f0a342abae84976a90281d32176"
 }
