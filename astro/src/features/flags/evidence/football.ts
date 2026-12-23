@@ -24,7 +24,7 @@ export const football = {
     'game-finder': {
         leagues: ['cfb', 'nfl', ...BB], routes: ['/games/find', '/nfl/games/find', '/nba/games/find', '/mbb/games/find'],
         reads: [...(['cfb', 'nfl'] as const).map((l) => `${LEAGUES[l].sdvSchema}/game_finder`), ...games(['game_finder'])].map((r) => `${r}?${FINDER_PROBE}`),
-        prs: [507, 746], evidence: [746],
+        prs: [507, 746, 994], evidence: [746],
     },
 
     // both are Plus pages while 'gop-plus' is on (see 'game-finder' above). The rows come through POST /v1/graphql, which the job
