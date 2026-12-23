@@ -215,7 +215,7 @@ const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAI
                         {
                             content.map((p, i) => (
                                 <tr>
-                                    <td class={`text-right${allTime ? " numeral" : ""}${metricTies?.size ? " text-nowrap" : ""}`} colspan="1">{rankText(p, i)}</td>
+                                    <td class={`text-right${allTime ? " numeral" : ""}${metricTies?.size || (allTime && box) ? " text-nowrap" : ""}`} colspan="1">{rankText(p, i)}</td>
                                     <td class="text-left text-nowrap" colspan="1"><PlayerLink id={p.player_id} season={allTime ? p.season : season}><strong>{cleanField(p, nameField)}</strong></PlayerLink></td>
                                     {phoneSorted && <Fragment set:html={generateMetricCell(p, category, metric, PHONE_ONLY)} />}
                                     {allTime && (<td class="text-center numeral" colspan="1">{p.season}</td>)}

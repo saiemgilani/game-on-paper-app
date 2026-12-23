@@ -28,12 +28,12 @@ beforeAll(async () => { container = await AstroContainer.create({ renderers: awa
 
 const FLAG = 'player-box-columns';
 const AVERAGE = (metric: string, mean: number) => ({ season: 0, entity: 'player', category: 'passing', metric, level: 'fbs', mean, n: 125 });
-async function season(league: string, category: string, year: number, metric = 'TEPA', on = true, averageRows: any[] = []) {
+async function season(league: string, category: string, year: number, metric = 'TEPA', on = true, averageRows: any[] = [], flags: Record<string, boolean> = {}) {
     const { default: Page } = await import('../src/components/leaderboards/PlayerLeaderboardPage.astro');
     return container.renderToString(Page, {
         props: { season: year, category, metric, averageRows },
         request: new Request(`https://gameonpaper.com/year/${year}/players/${category}?sort=${metric}`),
-        locals: { league, flagOverrides: { [FLAG]: on, 'metric-help': false, 'leaderboards-v2': averageRows.length > 0 } } as any,
+        locals: { league, flagOverrides: { [FLAG]: on, 'metric-help': false, 'leaderboards-v2': averageRows.length > 0, ...flags } } as any,
     });
 }
 async function allTime(league: string, category: string, rows: any[], metric = 'TEPA', on = true) {
@@ -150,6 +150,37 @@ describe('all-time boards', () => {
         expect(Object.fromEntries(allTimePlayerQuery('passing', 'sacked'))).toMatchObject({ order: '-sacked', TEPA_rank__gte: '1' });
         expect(allTimePlayerQuery('passing', 'passing_td').get('dropbacks__gte')).toBeNull();
     });
+});
+
+test('the rendered sort menus offer the new columns with the flag, never without it, and never a worked-out rate', async () => {
+    const option = (html: string, key: string) => new RegExp(`<option value="${key}"`).test(html);
+    for (const on of [true, false]) {
+        for (const html of [await season('cfb', 'passing', 2025, 'TEPA', on), await allTime('cfb', 'passing', fx['cfb/passing/2025'], 'TEPA', on)]) {
+            expect(option(html, 'TEPA')).toBe(true);
+            for (const k of ['comp', 'comppct_n', 'comppct', 'yards', 'passing_td', 'sacked']) expect(option(html, k), `${k} ${on}`).toBe(on);
+            expect(html).not.toContain('value="yards_per_att"');
+        }
+    }
+});
+
+test('the consistency sorts stay sorts with both flags on', async () => {
+    const order = async (m: string) => { calls.length = 0; await season('cfb', 'passing', 2025, m, true, [], { 'leaderboard-consistency': true }); return calls[0].slice(3, 5); };
+    expect(await order('boom_rate')).toEqual(['boom_rate_rank', true]);
+    expect((await order('EPAplay_sd'))[0]).toContain('EPAplay_sd');
+});
+
+test('the rows All Players adds under the divider: worked-out rates filled, 2013 sacks blank', async () => {
+    const { default: Table } = await import('../src/components/leaderboards/PlayerLeaderboardTable.astro');
+    const [ranked, unranked] = fx['cfb/passing/2013'];
+    const html = await container.renderToString(Table, {
+        props: { box: true, season: 2013, category: 'passing', metric: 'TEPA', rows: [ranked], v2: { averages: new Map(), partial: [{ ...unranked, sacked: 0 }], partialNote: 'n', boardRows: 150 } } as any,
+        locals: { league: 'cfb', flagOverrides: { [FLAG]: true } } as any,
+    });
+    const heads = board(html).heads;
+    const cells = [...html.split('<tr class="leaderboard-partial"')[1].split('</tr>')[0].matchAll(/<td([^>]*)>([\s\S]*?)<\/td>/g)].filter((c) => !/d-md-none/.test(c[1])).map((c) => text(c[2]));
+    expect(cells).toHaveLength(heads.length);
+    expect(cells[heads.indexOf('Yards/Att')]).toBe((unranked.yards / unranked.comppct_n).toFixed(2));
+    expect(cells[heads.indexOf('Sacks Taken')]).toBe('');
 });
 
 test('withBoxColumns: no catch is a blank rate, never 0 or infinity, and a real 0 stays 0', () => {

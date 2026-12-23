@@ -3,7 +3,8 @@
 import { playerColumnMissing } from "../../utils/constants";
 interface Props { category: string; league: string; seasons: number[] }
 const { category, league, seasons } = Astro.props;
-// `seasons`: the seasons of the rows shown, so an all-time board says it only when it lists such a row
+// `seasons`: the seasons of the rows the board read, so an all-time board without a 2013 row does not mention it (a reader
+// without Plus sees the first five of those rows, and may read the note with none of them from 2013)
 const noSacks = seasons.some((s) => playerColumnMissing(league, category, "sacked", s));
 const spikes = category === "passing" && league === "nfl";
 ---
