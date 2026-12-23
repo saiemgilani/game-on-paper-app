@@ -396,6 +396,9 @@ describe('the coach unit (sdv-db #372)', () => {
         expect(html).toContain('<option value="coach" selected');
         expect(section(html, 'game-finder-method').replace(/\s+/g, ' ')).toContain('Coaches start with the 2004 season. The totals');
         expect(html).toContain('(a bowl waits for the update, since coaches often leave before it)');
+        // Each row carries its own W or L (both teams of a game can be listed)
+        const labels = [...section(html, 'game-finder-games').matchAll(/data-game-id="(\d+)"[\s\S]*?>(W|L|T|) <span/g)].map((m) => [m[1], m[2]]);
+        expect(labels).toEqual(body.data.map((r: any) => [String(r.game_id), r.team_winner ? 'W' : 'L']));
     });
     test("college basketball coaches: a mid-season change splits the team's 80-point games between the two", async () => {
         const men = CC.mbb_coach_pts80.body;

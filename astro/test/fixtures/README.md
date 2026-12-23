@@ -2246,11 +2246,12 @@ sdv-db's own `/v1/<league>/game_finder` answer (`python/src/sdv_db/api/game_find
 fixtures (`tests/fixtures/game_finder`: real ESPN team boxes joined to `sportsdataverse/coaching-staffs-data`'s
 `team_game_head_coach`), the route's SQL on SQLite. Three searches: CFB 40-point coaches (`cfb_coach_pts40`, 2024 week 1 and the
 postseason), and 80-point coaches of two teams that changed coach in season, Ohio State's 2023-24 men (`mbb_coach_pts80`: Holtmann, then
-Diebler) and Utah's 2024-25 women (`wbb_coach_pts80`: Roberts, then Petersen). Nothing is edited.
+Diebler) and Utah's 2024-25 women (`wbb_coach_pts80`: Roberts, then Petersen). The one edit, as in the football file: SQLite answers
+`team_winner` as 1/0, and it is written as the warehouse's true/false (null stays null).
 
 **Used by:** `test/gameFinder.test.ts`.
 
-**To regenerate:** as the football file: call the route over that fixture with each case's `query`, or capture
+**To regenerate:** as the football file: call the route over that fixture with each case's `query` and write `team_winner` as a boolean, or capture
 `/v1/<league>/game_finder?<query>` from the live route once the college coach tables are loaded.
 
 ## `game-set-playoffs-wnba-2025.json.gz`
