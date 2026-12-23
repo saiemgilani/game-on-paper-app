@@ -12,7 +12,11 @@ import { sitePagePath } from "../utils/sitePages";
 import { plusMark } from "../utils/plus";
 import { PLUS_HINT_SET, PLUS_LOGO_SRC, PLUS_LOGO_SWAP, plusGoldLogo, plusGoldViewer } from "../utils/plusLogo";
 
-const league: League = Astro.locals.league ?? 'cfb';
+interface Props {
+    /** whose Header this is, when it is not the page's own league (The Daily, public ahead of the NBA section) */
+    league?: League
+}
+const league: League = Astro.props.league ?? Astro.locals.league ?? 'cfb';
 const cfg = LEAGUES[league];
 const football = cfg.sport === 'football';
 // every other league a viewer may switch to: a football viewer's public Header stays the cfb<->nfl

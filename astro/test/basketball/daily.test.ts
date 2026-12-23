@@ -227,6 +227,39 @@ describe('the page', () => {
 });
 
 describe('who sees it', () => {
+    test('the NBA page is public ahead of the section: the same page with the football Header and no link into /nba', async () => {
+        serve('nba');
+        const full = await page('nba');
+        const { html, res } = await page('nba', { preview: false });
+        expect(res.status).toBe(200);
+        expect(res.headers.get('Cache-Control') ?? '').not.toContain('no-store');
+        for (const id of ['daily-up', 'daily-down']) expect(tableRows(html, id)).toEqual(tableRows(full.html, id));
+        // every game with its line, and nothing but the links gone
+        const shown = (h: string) => text(body(h));
+        const unlinked = shown(full.html).replace(' Full scoreboard \u2192', '').replace(' Full scoreboard &rarr;', '').replace(/ (Stats|Preview)(?= |$)/g, '');
+        expect(shown(html)).toBe(unlinked);
+        expect(body(html)).not.toContain('<a ');
+        // every other /nba and /wnba path is the site's 404 for this reader
+        const hrefs = [...html.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
+        expect(hrefs.filter((h) => /^(https:\/\/gameonpaper\.com)?\/(w?nba|[mw]bb)(\/|$)/.test(h))).toEqual(['https://gameonpaper.com/nba/daily']);
+        expect(html).not.toContain('gameonpaper.com/nba"');
+        const { default: Header } = await import('../../src/components/Header.astro');
+        const cfb = withoutRoot(await container.renderToString(Header, { request: new Request('https://gameonpaper.com/nba/daily'), locals: { preview: false } as App.Locals }));
+        const bar = (h: string) => h.slice(h.indexOf('<nav'), h.indexOf('</nav>')).replace(/uid="[^"]*"/g, '');
+        expect(bar(html)).toBe(bar(cfb));
+    });
+    test("public: 'off' for the ratings flag hides them, and the Plus card stands in once Plus launches", async () => {
+        serve('nba');
+        const off = await page('nba', { preview: false, flagOverrides: { 'bball-current-impact': false } });
+        expect(off.html).not.toContain('id="daily-movers"');
+        expect(off.html).toContain('id="daily-games"');
+        const free = await page('nba', { preview: false, flagOverrides: { 'gop-plus': true } });
+        expect(free.html).toContain('id="plus-teaser"');
+        expect(free.html).not.toContain('id="daily-up"');
+        expect(ratingReads()).toEqual([]);
+        const plus = await page('nba', { preview: false, flagOverrides: { 'gop-plus': true }, plus: { email: 'x' } as any });
+        expect(tableRows(plus.html, 'daily-up')).toHaveLength(10);
+    });
     test("'bball-daily' off: the site's 404, no read", async () => {
         serve('nba');
         for (const lg of ['nba', 'wnba'] as const) {

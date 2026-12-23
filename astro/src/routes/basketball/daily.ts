@@ -4,8 +4,10 @@
  * update and why, then today's games through the hub's own reads (ESPN's current day, each game's market line). The two
  * halves are independent: a failed ratings read leaves the games up, and the page is then not cached.
  *
- * The ratings are 'bball-current-impact' / 'wnba-current-impact' numbers, which Plus sells once 'gop-plus' launches, so the
- * section follows that flag: a viewer it is locked for gets the Plus card and no ratings read is made for the render.
+ * The NBA's ratings come with the page: it went public (2026-12-23) before 'bball-current-impact', the flag for the same
+ * numbers on the player pages and leaderboards, which hides them here only when it is off. The WNBA's follow
+ * 'wnba-current-impact'. Plus sells both once 'gop-plus' launches: a viewer without it then gets the Plus card and no
+ * ratings read is made for the render.
  */
 import type { AstroGlobal } from 'astro';
 import { DateTime } from 'luxon';
@@ -16,13 +18,13 @@ import { retrieveGameLines, type GameLineRow } from '../../resources/gameLines';
 import { IMPACT_FLOOR } from '../../resources/leaderboards';
 import type { HubLine } from '../../basketball/hub';
 import { movers, type Movers } from '../../utils/bballDaily';
-import { isFeatureEnabled, isFlagLive } from '../../utils/features';
+import { FLAGS, hasPlusView, isFlagLive, isPlusLaunched } from '../../utils/features';
 import { seasonCache, setCache, uncacheable } from './cache';
 import { hubLines } from './hub';
 import { prepareBasketballScoreboard, type BasketballScoreboardParams } from './scoreboard';
 
 type DailyRatings =
-    /** the league's ratings flag is off for this viewer: no section */
+    /** the league's ratings are off for this viewer (ratingsLive): no section */
     | { state: 'hidden' }
     /** Plus has launched and this viewer has none: the Plus card */
     | { state: 'locked' }
@@ -44,10 +46,14 @@ export interface DailyParams {
     tonight: boolean;
 }
 
-async function prepareRatings(Astro: AstroGlobal, league: ProLeague, season: number): Promise<DailyRatings> {
+function ratingsLive(league: ProLeague, locals: App.Locals): boolean {
     const flag = currentImpactFlag(league);
-    if (!isFlagLive(flag, Astro.locals) || !hasCurrentImpact(league, season)) return { state: 'hidden' };
-    if (!isFeatureEnabled(flag, Astro.locals)) return { state: 'locked' };
+    return league === 'nba' ? locals.flagOverrides?.[flag] ?? FLAGS[flag] !== 'off' : isFlagLive(flag, locals);
+}
+
+async function prepareRatings(Astro: AstroGlobal, league: ProLeague, season: number): Promise<DailyRatings> {
+    if (!ratingsLive(league, Astro.locals) || !hasCurrentImpact(league, season)) return { state: 'hidden' };
+    if (isPlusLaunched(Astro.locals) && !hasPlusView(Astro.locals)) return { state: 'locked' };
     try {
         const u = await retrieveImpactUpdate(league, season);
         if (!u.asOf || !u.previous) return { state: 'none', asOf: u.asOf };

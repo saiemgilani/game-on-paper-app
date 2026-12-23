@@ -105,6 +105,8 @@ function buildEntries(): SitemapEntry[] {
     // public: a gated route answers 404 and a sitemap must never list one. Player pages are not listed here: this file
     // makes no network calls, and the player ids are only in the API. /sitemap-index.xml lists them in per-season
     // player sitemaps under the same flag (utils/sitemap.ts basketballPlayerSitemapFiles).
+    // The Daily is public ahead of the rest of /nba (utils/bballDaily.ts isStandaloneDaily)
+    if (FLAGS.nba !== 'on' && FLAGS['bball-daily'] === 'on') out.push({ loc: leaguePath('nba', '/daily'), lastmod: today, changefreq: 'daily', priority: '0.6' });
     for (const lg of BASKETBALL_LEAGUES) {
         if (FLAGS[lg] !== 'on') continue;
         const cfg = BASKETBALL[lg];

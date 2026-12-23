@@ -6,8 +6,9 @@
 // byte-identity captures (test/nba/__byte_identity__) predate. 'game-finder' (every league, was 'bball-game-finder') is
 // forced off the same way: its Tools-menu link would otherwise land in every preview capture. So is 'pwa' (NM-0385):
 // its manifest link and Footer line are on every page. 'wnba-current-impact' (NM-0407; 'on' since NM-0434) is the WNBA's 'bball-current-impact';
+// 'bball-daily' (on since 2026-12-23) adds a menu link to every NBA and WNBA Header.
 // 'wnba-*' preview flags (sections inside a 'bball-*' one, such as 'wnba-play-styles', NM-0406) are forced off the same way.
 import { FLAGS } from '../../src/utils/features';
 
 export const bballOnly = (...keep: string[]): Record<string, boolean> =>
-    Object.fromEntries(Object.keys(FLAGS).filter((k) => (((k.startsWith('bball-') || k.startsWith('wnba-')) && FLAGS[k] === 'preview') || k === 'image-fallback' || k === 'game-finder' || k === 'pwa' || k === 'plus-gold-logo' || k === 'wnba-current-impact') && !keep.includes(k)).map((k) => [k, false]));
+    Object.fromEntries(Object.keys(FLAGS).filter((k) => (((k.startsWith('bball-') || k.startsWith('wnba-')) && FLAGS[k] === 'preview') || k === 'image-fallback' || k === 'game-finder' || k === 'pwa' || k === 'plus-gold-logo' || k === 'wnba-current-impact' || k === 'bball-daily') && !keep.includes(k)).map((k) => [k, false]));

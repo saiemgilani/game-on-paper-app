@@ -9,6 +9,7 @@
  */
 import type { CurrentImpactRow, ImpactUpdate } from '../resources/currentImpact';
 import { numberOrNull } from './misc';
+import { isFeatureEnabled } from './features';
 
 export interface Mover {
     playerId: number;
@@ -79,3 +80,10 @@ export function signed2(v: number): string {
     const r = Math.round(v * 100) / 100;
     return `${r > 0 ? '+' : r < 0 ? '−' : ''}${Math.abs(r).toFixed(2)}`;
 }
+
+/**
+ * The NBA's Daily is public by itself ('bball-daily', owner 2026-12-23) while the rest of /nba is still behind 'nba': the
+ * middleware's league gate lets this one path through. The WNBA's stays inside 'wnba'.
+ */
+export const isStandaloneDaily = (path: string, locals: Parameters<typeof isFeatureEnabled>[1]): boolean =>
+    /^\/nba\/daily\/?$/.test(path) && isFeatureEnabled('bball-daily', locals);

@@ -36,6 +36,10 @@ describe('the nba flag', () => {
         for (const p of NBA_PATHS) expect((await run(p, null)).rewrittenTo, p).toBe('/404');
         for (const p of ['/', '/teams', '/nbax', '/game/401752746']) expect((await run(p, null)).rewrittenTo, p).not.toBe('/404');
     });
+    test('The Daily alone is public ahead of the section (ACC-2026-0426)', async () => {
+        for (const p of ['/nba/daily', '/nba/daily/', '/nba/daily?x=1']) expect((await run(p, null)).rewrittenTo, p).not.toBe('/404');
+        for (const p of ['/nba/dailyx', '/nba/daily/x', '/nba/players', '/wnba/daily', '/mbb/daily']) expect((await run(p, null)).rewrittenTo, p).toBe('/404');
+    });
     test('a preview viewer reaches the routes', async () => {
         const cookie = await mintPreviewCookie('test-secret');
         for (const p of NBA_PATHS) expect((await run(p, cookie)).rewrittenTo, p).not.toBe('/404');

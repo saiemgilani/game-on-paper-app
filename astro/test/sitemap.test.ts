@@ -65,8 +65,8 @@ describe('sitemap.xml', () => {
     expect(xml).toContain('<loc>https://gameonpaper.com/nfl</loc>');
   });
 
-  test('no /nba URL while the nba flag is not public (a gated route answers 404)', () => {
-    expect(xml).not.toContain('gameonpaper.com/nba');
+  test('no /nba URL but The Daily while the nba flag is not public (a gated route answers 404)', () => {
+    expect(xml.match(/gameonpaper\.com\/w?nba[^<]*/g)).toEqual(['gameonpaper.com/nba/daily']);
   });
 
   test('no doubled slashes or undefined leaked into a URL', () => {

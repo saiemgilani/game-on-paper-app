@@ -42,12 +42,13 @@ const digest = (s: string) => `${createHash('sha256').update(s).digest('hex')} $
 const CONFERENCES_OFF = { 'cfb-conference-ladder': false, 'cfb-conference-hub': false, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF };
 async function withConferenceFlagsPreview<T>(fn: () => Promise<T>): Promise<T> {
     const { FLAGS } = await import('../src/utils/features');
-    // 'cfb-deserved-wins' (on) adds its board to the sitemap, so it goes back to 'preview' here too
-    const was = [FLAGS['cfb-conference-ladder'], FLAGS['cfb-conference-hub'], FLAGS['cfb-deserved-wins']];
+    // 'cfb-deserved-wins' and 'bball-daily' (on) each add a page to the sitemap, so they go back to 'preview' here too
+    const was = [FLAGS['cfb-conference-ladder'], FLAGS['cfb-conference-hub'], FLAGS['cfb-deserved-wins'], FLAGS['bball-daily']];
     FLAGS['cfb-conference-ladder'] = 'preview';
     FLAGS['cfb-conference-hub'] = 'preview';
     FLAGS['cfb-deserved-wins'] = 'preview';
-    try { return await fn(); } finally { [FLAGS['cfb-conference-ladder'], FLAGS['cfb-conference-hub'], FLAGS['cfb-deserved-wins']] = was; }
+    FLAGS['bball-daily'] = 'preview';
+    try { return await fn(); } finally { [FLAGS['cfb-conference-ladder'], FLAGS['cfb-conference-hub'], FLAGS['cfb-deserved-wins'], FLAGS['bball-daily']] = was; }
 }
 
 describe('flag off: what it touches is unchanged', () => {

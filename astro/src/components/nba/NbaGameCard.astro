@@ -12,8 +12,12 @@ import { basketball, regulationFor } from '../../basketball/config';
 import { basketballSpice } from '../../basketball/parity';
 import { SpiceLevel } from '../../utils/misc';
 
-interface Props { game: ESPNScheduleEvent }
-const { game } = Astro.props;
+interface Props {
+    game: ESPNScheduleEvent
+    /** false drops the button to the game page, for a page public ahead of its league (The Daily) */
+    linked?: boolean
+}
+const { game, linked = true } = Astro.props;
 const cfg = basketball(Astro.locals.league);
 const league = cfg.league;
 const comp = game.competitions[0];
@@ -57,9 +61,9 @@ const spice = basketballSpice({ state, period: rawStatus.period ?? 0, clock: raw
                 </p>
             )}
             <slot />
-            <div class="d-flex justify-content-between game-thumb-actions">
+            {linked && <div class="d-flex justify-content-between game-thumb-actions">
                 <a class="btn btn-sm btn-outline-primary" role="button" href={gameHref(league, game.id)}>{state === 'pre' ? 'Preview' : 'Stats'}</a>
-            </div>
+            </div>}
         </div>
     </div>
 </div>

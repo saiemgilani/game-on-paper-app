@@ -25,6 +25,7 @@ import { isAllTimePath, isPlayerPath } from './utils/players';
 import { isStatSearchPath } from './utils/statSearch';
 import { CHAMPIONS_FLAG, isChampionsPath } from './utils/champions';
 import { FORM_FLAG, isFormPath } from './utils/form';
+import { isStandaloneDaily } from './utils/bballDaily';
 import { MULTIPLES_FLAG, isMultiplesPath } from './utils/multiples';
 import { RANKINGS_FLAG } from './utils/rankings';
 import { BBALL_SEASON_SEARCH_FLAG, bballSeasonSearchLeague } from './utils/bballSeasonSearch';
@@ -229,10 +230,12 @@ const handleRequest = (async (context, next) => {
   // the page file stay one-to-one.
   const effectivePath = previewRewrite ? new URL(previewRewrite, url).pathname : url.pathname;
   // Each prefixed league (the NFL, every basketball league) is its own 'preview' namespace, gated by the
-  // flag named after its slug: a viewer without access gets the site's 404 for the whole prefix.
+  // flag named after its slug: a viewer without access gets the site's 404 for the whole prefix. The one page public ahead
+  // of its league is the NBA's Daily.
   for (const lg of PREFIXED_LEAGUES) {
     const prefix = LEAGUES[lg].urlPrefix;
-    if ((effectivePath === prefix || effectivePath.startsWith(prefix + '/')) && !isFeatureEnabled(lg, context.locals)) {
+    if ((effectivePath === prefix || effectivePath.startsWith(prefix + '/')) && !isFeatureEnabled(lg, context.locals)
+      && !isStandaloneDaily(effectivePath, context.locals)) {
       previewRewrite = '/404';
     }
   }

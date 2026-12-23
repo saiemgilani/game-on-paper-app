@@ -4,7 +4,7 @@ import SiteIcons from "../components/SiteIcons.astro";
 import Header from "../components/Header.astro";
 import Scripts from "../components/Scripts.astro";
 import { breadcrumbListJsonLd, jsonLdScript } from "../utils/seo";
-import { isBasketball } from "../utils/league";
+import { isBasketball, type League } from "../utils/league";
 import "../styles/bootstrap-icons-subset.css";
 import { assetUrl } from '../utils/assetUrl';
 
@@ -33,9 +33,11 @@ interface Props {
     noAnalytics?: boolean
     /** og:image / twitter:image in place of the site's social card, same 1200x630 ('bball-share-card': a game's card) */
     image?: { url: string, alt: string }
+    /** the Header's league, when it is not the page's own (Header.astro) */
+    headerLeague?: League
 }
 
-const { title, subtitle, breadcrumbs, description, jsonLd, heading, canonicalPath, noAnalytics, image } = Astro.props;
+const { title, subtitle, breadcrumbs, description, jsonLd, heading, canonicalPath, noAnalytics, image, headerLeague } = Astro.props;
 const socialImage = image?.url ?? "https://gameonpaper.com/assets/img/social-card.png";
 const metaDescription = description || subtitle;
 // One <script> per object: a single tag holding an array is valid JSON-LD, but
@@ -124,7 +126,7 @@ function generateBreadcrumbsListHtml(): string {
         )}
     </head>
     <body>
-        <Header />
+        <Header league={headerLeague} />
         <Fragment set:html={generateBreadcrumbsListHtml()} />
         {heading && <h1 class="visually-hidden">{heading}</h1>}
         <slot />
