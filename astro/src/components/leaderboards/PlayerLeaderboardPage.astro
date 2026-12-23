@@ -5,7 +5,7 @@ import FreshnessStamp from "../FreshnessStamp.astro";
 import { retrieveLeagueAverages, retrievePlayerSummaries, retrieveSeasonConferences, sdvIngestStamp, sdvPin, type SDVLeagueAverage, type SDVPlayerSummary, type SummaryType } from "../../resources/sdv";
 import { indexLeagueAverages, leaderboardLevel, leagueAverageFor } from "../../utils/leagueAverages";
 import { rankedPlayerRows } from "../../utils/boardRows";
-import { ALL_TIME_MIN_SAMPLE, playerMetricsFor } from "../../utils/constants";
+import { ALL_TIME_MIN_SAMPLE, playerMetricsFor, sortableMetrics } from "../../utils/constants";
 import { playerBoardChartAxes, playerBuilderUrl } from "../../utils/chartBuilder";
 import { keepPreviewSurface } from "../../utils/preview";
 import type { PlayerCategory } from "../../utils/players";
@@ -71,8 +71,9 @@ const consistency = week === undefined && (league === 'cfb' ? isFeatureEnabled('
     : league === 'nfl' && isFeatureEnabled('nfl-leaderboard-consistency', Astro.locals));
 // ACC-2026-0450 ('player-box-columns'): the box-score columns on the season boards, both leagues (not a week board)
 const box = week === undefined && (league === 'cfb' || league === 'nfl') && isFeatureEnabled('player-box-columns', Astro.locals);
-// a rate worked out here is a column, never a sort (the API cannot order by it): an address naming one opens the default sort
-if (box && playerMetricsFor(category, consistency, box)[metric]?.derived) metric = "TEPA";
+// an address naming a sort this board does not have opens the default one: a rate worked out here (the API cannot order by
+// it), or another category's column, which the category menu carries over (Sacks Taken, then Rushing)
+if (box && !Object.hasOwn(sortableMetrics(playerMetricsFor(category, consistency, box) ?? {}), metric)) metric = "TEPA";
 const { sortBy, ranked, filters: qualifiers } = playerBoardSort(category, metric, consistency, box);
 // ACC-2026-0092: the conference and Power / Group filter. A filtered board reads the
 // filter's own rows (utils/conferenceFilter.ts filterQueries), so its top 150 is the conference's,
@@ -221,7 +222,7 @@ const statMinimum = (week !== undefined ? weeklyMinimumLabel(weekCategory, leagu
                     (category == "receiving" && league == "cfb") && (<p class="m-0 mb-2 text-muted text-small"><strong>Note: </strong> ESPN does not consistently mark targeted receivers for incomplete passes, which affects Catch %, EPA/target and Yards/Target averages.</p>)
                 }
                 {week === undefined && <p class="m-0 mb-2 text-muted text-small">Adj EPA/Play accounts for home-field advantage, quality of opponent, and garbage time.{league === 'cfb' && " Only considers FBS vs FBS games -- as a result, adj EPA/Play and normal EPA/Play numbers may differ significantly until all teams have played multiple FBS vs FBS games."}</p>}
-                {box && <BoxColumnsNote category={category} league={league} season={season} />}
+                {box && <BoxColumnsNote category={category} league={league} seasons={[season]} />}
                 </PhoneFold>
                 {playerClass && <p class="m-0 mb-2 text-muted text-small" id="lb-class-note">{classNote(playerClass)}</p>}
                 <FreshnessStamp stamp={stamp} />

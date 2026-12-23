@@ -79,7 +79,7 @@ const floor = metrics[metric]?.rate ? ALL_TIME_MIN_SAMPLE[category] : undefined;
                 {
                     (category == "receiving" && league == "cfb") && (<p class="m-0 mb-2 text-muted text-small"><strong>Note: </strong> ESPN does not consistently mark targeted receivers for incomplete passes, which affects Catch %, EPA/target and Yards/Target averages.</p>)
                 }
-                {box && <BoxColumnsNote category={category} league={league} />}
+                {box && <BoxColumnsNote category={category} league={league} seasons={(rows ?? []).map((r) => Number(r.season))} />}
                 </PhoneFold>
                 <FreshnessStamp stamp={stamp} />
             </div>

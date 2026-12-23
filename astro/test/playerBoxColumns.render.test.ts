@@ -6,6 +6,7 @@ import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { allTimePlayerQuery } from '../src/resources/sdv/playerBoards';
 import { prepareAllTime } from '../src/routes/allTime';
 import { playerMetricsFor, sortableMetrics } from '../src/utils/constants';
+import { generateColorRampValue } from '../src/utils/misc';
 import { formatPlayerMetric, playerBoardSort, withBoxColumns } from '../src/utils/players';
 
 // ACC-2026-0450 'player-box-columns': the box-score columns on the football player boards. The rows are the Data API's own
@@ -106,11 +107,26 @@ describe('season boards', () => {
         expect(await order('comppct_n')).toEqual(['comppct_n', false]);
         expect(await order('passing_td')).toEqual(['passing_td_rank', true]);
         expect(await order('yards_per_att')).toEqual(['TEPA_rank', true]);
+        // a sort carried over from another category's board
+        for (const m of ['sacked', 'yards_per_att', 'yards_per_catch', 'dropbacks']) {
+            calls.length = 0;
+            await season('nfl', 'rushing', 2025, m);
+            expect(calls[0].slice(3, 5), m).toEqual(['TEPA_rank', true]);
+        }
         // most sacks first
         const sacks = board(await season('cfb', 'passing', 2025, 'sacked')).column('Sacks Taken').map(Number);
         expect(sacks).toEqual(sacks.toSorted((a, b) => b - a));
-        // fewer sacks shade better (the producer's percentile), so the top of a sacks sort is never green
-        expect(fx['cfb/passing/2025'].toSorted((a, b) => b.sacked - a.sacked)[0].sacked_pct).toBeLessThan(fx['cfb/passing/2025'].toSorted((a, b) => a.sacked - b.sacked)[0].sacked_pct);
+        // fewer sacks shade better: the cell takes the color of the producer's percentile, which is lower for more sacks
+        const html = await season('cfb', 'passing', 2025, 'TEPA');
+        const byRate = fx['cfb/passing/2025'].toSorted((x, y) => x.sacked - y.sacked);
+        const [fewest, most] = [byRate[0], byRate.at(-1)];
+        expect(fewest.sacked_pct).toBeGreaterThan(most.sacked_pct);
+        for (const p of [fewest, most]) {
+            const row = html.split('<tr').find((r) => r.includes(p.passer_player_name) && !r.includes('lb-sizer'))!;
+            const cell = [...row.matchAll(/<td([^>]*)>([\s\S]*?)<\/td>/g)].filter((c) => text(c[2]) === String(p.sacked)).at(-1)!;
+            const color = generateColorRampValue(p.sacked_pct, 100);
+            if (color) expect(cell[1]).toContain(color); else expect(cell[1]).not.toMatch(/ramp|bg-/);
+        }
     });
 });
 
@@ -121,6 +137,7 @@ describe('all-time boards', () => {
         const b = board(html);
         for (const p of rows) expect(b.col('Sacks Taken', p.passer_player_name)).toBe(p.season === 2013 ? '' : String(p.sacked));
         expect(html).toContain('Sacks were not recorded in the 2013 data');
+        expect(await allTime('cfb', 'passing', fx['cfb/passing/2025'])).not.toContain('Sacks were not recorded');
         expect(await allTime('nfl', 'passing', fx['nfl/passing/2025'])).not.toContain('Sacks were not recorded');
         expect(board(await allTime('cfb', 'passing', rows, 'TEPA', false)).heads).not.toContain('Cmp');
     });
