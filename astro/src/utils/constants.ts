@@ -1196,6 +1196,9 @@ const SDV_PLAYER_BOX_METRICS: Record<string, Record<string, PlayerMetric>> = {
         "passing_td": { title: "Pass TD" },
         "sacked": { title: "Sacks Taken", counting: true },
     },
+    "rushing": {
+        "rushing_td": { title: "Rush TD" },
+    },
 };
 
 /**
@@ -1266,6 +1269,7 @@ export const SDV_PLAYER_METRIC_FORMATTING_VALUES: Record<string, Record<string, 
         "games": [1,2,0],
         "plays": [1,2,0],
         "yards": [1,2,0],
+        "rushing_td": [1,2,0],
         "TEPA": [1,2,2],
         "yardsplay": [1,2,2],
         "EPAplay": [1,2,2],
