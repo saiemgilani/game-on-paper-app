@@ -21,8 +21,10 @@
 // 'production-preview'); there LCP is not graded (the runner's, not a visitor's). A local build's KV and R2 hold only the
 // synthetic fixtures scripts/seed-local-stores.mjs writes (FLAG_EVIDENCE_SEEDED=1; lib/local-store-fixtures.mjs): a page
 // reading only seeded sources is graded, and one reading any other KV or R2 source leaves E2 not measured.
+import { CLIENT_LOG_KEEPER, measurePaths } from './lib/evidence-lighthouse.mjs';
+import { BASE as PRODUCTION, RUNS as SHARD_RUNS, SHARDS, combineShards, identity, shardPlan } from './lib/evidence-shards.mjs';
 import { flagSource } from './lib/flag-sources.mjs';
-import { execFileSync, execSync, spawn } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { flagHistory } from './lib/flag-history.mjs';
 import { liveGame, reviewQueue, reviewSummary, routeOrder } from './lib/evidence-review.mjs';
 import { seasonReport, seriesEvidence, wnbaEvidence } from './lib/basketball-season-report.mjs';
@@ -30,9 +32,8 @@ import { expectedSeason } from './lib/flag-evidence-checks.mjs';
 import { checkUsage } from './lib/usage-parity.mjs';
 import { dataReadPacer } from './lib/evidence-pacing.mjs';
 import { deploymentTracker } from './lib/evidence-deployment.mjs';
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { freemem, tmpdir } from 'node:os';
-import { delimiter, join, relative, resolve } from 'node:path';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { evidenceRegistry, manifestDigest } from './lib/evidence-registry.mjs';
@@ -42,7 +43,7 @@ import { FIXTURE_EMAIL, SEEDED_SOURCES, mintProCookie } from './lib/local-store-
 import { journeySignIn, mintPreviewCookie, sessionHolds, sessionPaths } from './lib/journey.mjs';
 import {
     automatedState, beaconErrors, entitlementRedirect, fallbackReason as whyFallBack, flagSummary, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge,
-    lighthouseChallenged, localStores, median, missingRoots, onPreview, ownerLoginRedirect, ownerRoute, pageException, panelCookie, panelResult, panelSelector, panelSessionPath, panelTier, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
+    localStores, missingRoots, onPreview, ownerLoginRedirect, ownerRoute, pageException, panelCookie, panelResult, panelSelector, panelSessionPath, panelTier, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
 } from './lib/flag-evidence-checks.mjs';
 
 const ASTRO = fileURLToPath(new URL('..', import.meta.url));
@@ -82,6 +83,24 @@ if (opt.flags && !flags.length) { console.error('No preview flags selected'); pr
 // none left in preview (all promoted): an empty index, so the published set empties too
 if (!flags.length) say('no preview flag to check');
 const entries = Object.fromEntries(flags.map((f) => [f, FLAG_EVIDENCE[f]]));
+const commit = execFileSync('git', ['-C', ASTRO, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+const shardDir = process.env.FLAG_EVIDENCE_SHARDS;
+let matrix = null;
+if (shardDir) {
+    if (BASE !== PRODUCTION || RUNS !== SHARD_RUNS || opt.flags || opt['no-browser'] || !BYPASS) {
+        throw new Error('Lighthouse shards require the full production run');
+    }
+    const reports = Array.from({ length: SHARDS }, (_, index) =>
+        JSON.parse(readFileSync(join(shardDir, 'shard-' + index + '.json'), 'utf8')));
+    matrix = combineShards(shardPlan(entries), identity(commit), reports, now.getTime());
+    if (matrix.conflict) {
+        mkdirSync(OUT, { recursive: true });
+        writeFileSync(join(OUT, 'superseded.json'), JSON.stringify({ commit, ...matrix.conflict }));
+        say('Deployment changed during the Lighthouse matrix. Retaining previous evidence.');
+        process.exit(0);
+    }
+    say('Validated ' + matrix.measured.size + ' Lighthouse measurements from this deployment');
+}
 let liveRoute = null;
 if (entries['bball-latest-strip'] && !opt['no-browser']) {
     // This endpoint is public. Do not use getJson, whose default is the Data API credential.
@@ -290,29 +309,6 @@ const DEADLINE = Number(process.env.FLAG_EVIDENCE_DEADLINE) * 1000 || Infinity;
 // the layout shifts a phone visitor sees, summed the way the walkthrough and #579 measured them
 const CLS_OBSERVER = `window.__cls = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true });`;
 
-// The site's telemetry beacon (/api/client-log, components/Scripts.astro) is kept in the page, never sent. The endpoint
-// allows 60 events a minute per IP and every load of a run shares one IP, so its 429 failed E2 on 19 flags (run
-// 47520204072); and the web-vitals beacons a closing page sends would otherwise land in the site's real-user telemetry.
-// Replacing sendBeacon and fetch for that one URL catches the close-time beacons too, which a network route does not.
-// The kept bodies are read back: a js_error in them is graded (beaconErrors), since Playwright never sees some of them.
-const CLIENT_LOG_KEEPER = `(() => {
-    const kept = (window.__clientLog = []);
-    const pending = (window.__clientLogPending = []); // a Blob or Request body is read asynchronously: the read-back waits
-    const isLog = (u) => { try { const x = new URL(String(u), location.href); return x.origin === location.origin && x.pathname === '/api/client-log'; } catch { return false; } };
-    const later = (p) => pending.push(p.then((t) => kept.push(t), () => {}));
-    const keep = (b) => { try { if (b instanceof Blob) later(b.text()); else if (typeof b === 'string') kept.push(b); } catch {} };
-    if (navigator.sendBeacon) { const send = navigator.sendBeacon.bind(navigator); navigator.sendBeacon = (u, d) => (isLog(u) ? (keep(d), true) : send(u, d)); }
-    const get = window.fetch.bind(window);
-    window.fetch = (input, init) => {
-        const u = typeof input === 'string' || input instanceof URL ? input : input?.url;
-        if (u && isLog(u)) {
-            if (init?.body !== undefined) keep(init.body); else if (input instanceof Request) later(input.clone().text());
-            return Promise.resolve(new Response(null, { status: 204 }));
-        }
-        return get(input, init);
-    };
-})();`;
-
 async function loadPage(browser, route, device, surface, panelPath = null) {
     const ctx = await browser.newContext({
         viewport: { width: device.width, height: device.height }, colorScheme: 'light', deviceScaleFactor: 1,
@@ -438,43 +434,6 @@ async function loadWithRetry(browser, route, device, surface, panelPath = null) 
     }
 }
 
-function findLighthouse() {
-    const roots = [join(ASTRO, 'node_modules')];
-    try { roots.push(execSync('npm root -g', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()); } catch { /* none */ }
-    roots.push(...(process.env.NODE_PATH ?? '').split(delimiter).filter(Boolean));
-    return roots.map((r) => join(r, 'lighthouse', 'cli', 'index.js')).find(existsSync) ?? null;
-}
-
-// Lighthouse attaches (--port) to a Chrome launched here, whose cookie jar holds the preview cookie for BASE's host
-// only: an --extra-headers cookie would go to every host the page loads from, and the token is an HMAC of
-// ADMIN_PASS. Lighthouse 12 resets service workers and caches between runs, never cookies.
-function lighthouseRun(cli, url, port, reportPath) {
-    const args = [cli, url, '--output=json', `--output-path=${reportPath}`, '--quiet', '--only-categories=performance',
-        `--port=${port}`, '--max-wait-for-load=90000'];
-    // never read a previous run's report: a run killed before writing would report that route's numbers
-    rmSync(reportPath, { force: true });
-    return new Promise((ok) => {
-        // Lighthouse never needs the job's secrets: the cookies are already in Chrome's jar
-        const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(ADMIN_PASS|SDV_AUTH_TOKEN|GH_TOKEN|FLAG_EVIDENCE_BYPASS|PYTHON_HTTP_TOKEN|PRO_COOKIE_SECRET|JOURNEY_KEY)$/.test(k)));
-        const child = spawn(process.execPath, args, { stdio: 'ignore', env });
-        const timer = setTimeout(() => child.kill('SIGKILL'), 300_000);
-        child.on('exit', () => {
-            clearTimeout(timer);
-            try {
-                const rep = JSON.parse(readFileSync(reportPath, 'utf8'));
-                // Lighthouse refuses a 403/429 document ("... (Status code: 403)"): Cloudflare's answer, not the page's
-                if (rep.runtimeError) return ok({ error: rep.runtimeError.message, blocked: lighthouseChallenged(rep.runtimeError.message) });
-                // a redirect off the preview surface would grade the public page
-                const landed = new URL(rep.finalDisplayedUrl ?? rep.finalUrl ?? url);
-                if (landed.origin !== new URL(BASE).origin || !onPreview(landed.pathname)) {
-                    return ok({ error: `left the preview surface for ${landed.pathname}` });
-                }
-                ok({ cls: rep.audits['cumulative-layout-shift']?.numericValue ?? null, lcp: rep.audits['largest-contentful-paint']?.numericValue ?? null });
-            } catch { ok({ error: 'no report' }); } finally { rmSync(reportPath, { force: true }); }
-        });
-    });
-}
-
 // called at the end, once everything writeCards reads is defined
 // Append as routes finish so an interrupted run still shows where the time went.
 // Keep diagnostics in the workflow artifact, separate from published verdicts.
@@ -498,8 +457,9 @@ async function runBrowser() {
     try {
         // one load first (with its retries), so a challenged run falls back in a minute instead of after the page phase.
         // Passing it proves nothing about the rest: every later load is checked too.
+        let probe;
         if (!LOCAL && routes.length) {
-            const probe = await loadWithRetry(browser, routes[0], DEVICES[0], 'preview');
+            probe = await loadWithRetry(browser, routes[0], DEVICES[0], 'preview');
             if (probe.blocked) { fallbackReason = whyFallBack({ loads: [probe], bypass: !!BYPASS }); return; }
         }
         await pool(routes, POOL, async (route, k) => {
@@ -507,7 +467,12 @@ async function runBrowser() {
             const started = Date.now();
             pages[route] = { preview: {}, public: {} };
             for (const surface of ['preview', 'public']) {
-                for (const d of DEVICES) pages[route][surface][d.name] = await loadWithRetry(browser, route, d, surface);
+                for (const d of DEVICES) {
+                    if (deployment?.conflicted) return;
+                    // Only the first preview load has the same URL, device and cookie jar as the probe.
+                    pages[route][surface][d.name] = probe && k === 0 && surface === 'preview' && d === DEVICES[0]
+                        ? probe : await loadWithRetry(browser, route, d, surface);
+                }
             }
             // Never replace a shared preview load with a paid one. Keep the
             // normal screenshots, Lighthouse measurements and guest checks.
@@ -540,108 +505,38 @@ async function runBrowser() {
     writeCards(); // E1, E2, E4-E6 survive whatever happens to the Lighthouse phase
     if (deployment?.conflicted) return;
 
-    const cli = findLighthouse();
-    const tmp = mkdtempSync(join(tmpdir(), 'flag-evidence-'));
-    const lo = launchOptions();
-    // the fragment is the browser's, never the server's; Lighthouse loads the page itself, once per distinct URL
-    const paths = [...new Set(routes.map((r) => r.split('#')[0]))];
     const measured = {};
-    let chrome = null;
-    let profile = null;
-    // A fresh Chrome per path: Lighthouse's storage reset unregisters the page's service worker (the 'pwa' flag's
-    // /sw.js) before every run, and in a local reproduction a long-lived Chrome kept one more process per run (none
-    // without the worker). One Chrome for every path lost the runner ~100 minutes in, on every run of 2026-12-13 after
-    // #825. Closing Chrome ends them all.
-    // Each launch gets its own profile folder, so one a late Chrome helper still holds is only left for the end.
-    // A close that fails falls back to the browser's; when that fails too the error stops the phase, so no Chrome is
-    // launched beside one that may still be running.
-    const closeChrome = async () => {
-        const c = chrome;
-        chrome = null;
-        if (c) await c.close().catch((e) => { const b = c.browser(); if (!b) throw e; return b.close(); });
-        if (profile) try { rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* tmp's removal retries it */ }
-        profile = null;
-    };
-    const openChrome = async (k) => {
-        profile = join(tmp, `profile-${k}`);
-        // viewport null: Playwright must not emulate a size on the tabs Lighthouse opens. Port 0: Chrome picks a free
-        // port and writes it to DevToolsActivePort in its profile.
-        chrome = await chromium.launchPersistentContext(profile, { ...lo, viewport: null, args: [...(lo.args ?? []), '--remote-debugging-port=0'] });
-        await chrome.addCookies([previewCookie(), ...bypassCookies(), ...sessionCookies()]);
-        // the tabs Lighthouse opens keep the telemetry beacon in the page too (CLIENT_LOG_KEEPER): nothing graded reads it here
-        if (deployment) chrome.on('response', res => {
-            if (res.request().isNavigationRequest() && res.frame() === res.frame().page().mainFrame()) {
-                deployment.observe(paths[k], res, 'lighthouse');
-            }
-        });
-        await chrome.addInitScript(CLIENT_LOG_KEEPER);
-        // up to 5 s for Chrome to write the file, a tiny chance per launch that ~170 launches a run would otherwise meet
-        for (let wait = 0; ; wait++) {
-            try { const port = Number(readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]); if (port) return port; } catch { /* not written yet */ }
-            if (wait >= 50) throw new Error('Chrome reported no debugging port');
-            await new Promise((r) => setTimeout(r, 100));
+    const pending = [];
+    const site403 = new Set();
+    // Preserve the original entitlement and challenge checks even for a premeasured route.
+    for (const path of new Set(routes.map(r => r.split('#')[0]))) {
+        // Lighthouse sees a status, never a body: a 403 the page phase already read as the site's own is the page's
+        // answer, not Cloudflare's
+        // a page that needs an entitlement the job does not hold lands on /pricing: Lighthouse would grade that page
+        const ownLoads = routes.filter((r) => r.split('#')[0] === path).flatMap((r) => Object.values(pages[r].preview).map((l) => [r, l]));
+        // one redirect settles it: a gated route never renders for the job, and a load that failed before landing
+        // anywhere must not send Lighthouse to grade the pricing page as the route
+        if (ownLoads.some(([r, l]) => unentitled(r, l.final))) {
+            measured[path] = { error: 'not measured: needs an entitlement the job does not hold (redirected to /pricing)', runs: 0, entitlement: true };
+            continue;
         }
-    };
-    try {
-        if (!cli) throw new Error('lighthouse not installed');
-        for (const [k, path] of paths.entries()) {
-            if (deployment?.conflicted) return;
-            if (Date.now() > DEADLINE) { measured[path] = { error: 'not measured: the run reached its deadline', runs: 0, outOfTime: true }; continue; }
-            // Lighthouse sees a status, never a body: a 403 the page phase already read as the site's own is the page's
-            // answer, not Cloudflare's
-            // a page that needs an entitlement the job does not hold lands on /pricing: Lighthouse would grade that page
-            const ownLoads = routes.filter((r) => r.split('#')[0] === path).flatMap((r) => Object.values(pages[r].preview).map((l) => [r, l]));
-            // one redirect settles it: a gated route never renders for the job, and a load that failed before landing
-            // anywhere must not send Lighthouse to grade the pricing page as the route
-            if (ownLoads.some(([r, l]) => unentitled(r, l.final))) {
-                measured[path] = { error: 'not measured: needs an entitlement the job does not hold (redirected to /pricing)', runs: 0, entitlement: true };
-                continue;
-            }
-            if (ownerRoute(path)) {
-                measured[path] = { error: 'not measured: admin login requires owner verification', runs: 0, unmeasured: true };
-                continue;
-            }
-            const site403 = routes.some((r) => r.split('#')[0] === path && Object.values(pages[r].preview).some((l) => l.status === 403 && !l.blocked));
-            const started = Date.now();
-            await closeChrome();
-            let port;
-            // a launch that fails costs this path, never the paths after it, and leaves it not measured, not failed
-            try { port = await openChrome(k); } catch (e) {
-                await closeChrome();
-                measured[path] = { error: `not measured: Chrome did not start: ${String(e?.message ?? e).split('\n')[0]}`, runs: 0, unmeasured: true };
-                say(`lighthouse ${k + 1}/${paths.length} ${path}: ${measured[path].error}`);
-                continue;
-            }
-            const runs = [];
-            for (let i = 0; i < RUNS; i++) {
-                let run;
-                for (let attempt = 0; ; attempt++) {
-                    if (deployment?.conflicted) return;
-                    run = await lighthouseRun(cli, `${BASE}/preview${path}`, port, join(tmp, `r${i}.json`));
-                    if (site403 && run.blocked) run = { error: run.error };
-                    if (!run.blocked || attempt >= RETRIES) break;
-                    await backoff(attempt);
-                }
-                runs.push(run);
-            }
-            if (deployment?.conflicted) return;
-            const ok = runs.filter((r) => !r.error);
-            measured[path] = ok.length
-                ? { cls: median(ok.map((r) => r.cls)), lcp: median(ok.map((r) => r.lcp)), runs: ok.length }
-                : runs.length && runs.every((r) => r.blocked) ? { blocked: true, runs: 0 }
-                : { error: runs.find((r) => !r.blocked)?.error ?? runs[0]?.error ?? 'no runs', runs: 0 };
-            timing('lighthouse', path, started, measured[path].runs);
-            // free memory in the log, so the next leak shows as a falling number instead of a runner that vanishes
-            say(`lighthouse ${k + 1}/${paths.length} ${path}${measured[path].blocked ? ' (every run blocked by Cloudflare)' : ''} · ${(freemem() / 2 ** 30).toFixed(1)} GiB free`);
+        if (ownerRoute(path)) {
+            measured[path] = { error: 'not measured: admin login requires owner verification', runs: 0, unmeasured: true };
+            continue;
         }
-    } catch (e) {
-        const error = `not measured: the lighthouse phase stopped: ${String(e?.message ?? e).split('\n')[0]}`;
-        say(error);
-        for (const p of paths) measured[p] ??= { error, runs: 0, unmeasured: true };
-    } finally {
-        await closeChrome().catch(() => {});
-        try { rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* the runner's temp folder goes with the job */ }
+        if (ownLoads.some(([, l]) => l.status === 403 && !l.blocked)) site403.add(path);
+        const sample = matrix?.measured.get(path);
+        if (sample && !site403.has(path)) {
+            const { ms, ...value } = sample;
+            measured[path] = value;
+            appendFileSync(join(OUT, 'timings.jsonl'), JSON.stringify({ phase: 'lighthouse', route: path, ms, runs: value.runs }) + '\n');
+        } else pending.push(path);
     }
+    Object.assign(measured, await measurePaths(pending, {
+        chromium, cookies: [previewCookie(), ...bypassCookies(), ...sessionCookies()], deployment,
+        base: BASE, runs: RUNS, timing, retries: RETRIES, backoff, deadline: DEADLINE, site403,
+    }));
+    if (deployment?.conflicted) return;
     // the page phase got through but a path's every Lighthouse run stayed challenged: the same fallback, one method per run
     if (!LOCAL && (fallbackReason = whyFallBack({ paths: measured, bypass: !!BYPASS }))) return;
     for (const r of routes) vitals[r] = measured[r.split('#')[0]];
@@ -793,8 +688,7 @@ function e6(flag) {
 
 // ---------------------------------------------------------------- the cards
 // the code that was checked out (on a deploy-triggered run GITHUB_SHA is main's tip, not the deployed commit)
-const commit = execFileSync('git', ['-C', ASTRO, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
-const generated_at = now.toISOString();
+const generated_at = new Date(matrix?.started ?? now).toISOString();
 // on a local build: what was measured, and why production was not (the workflow passes the production run's reason)
 const methodNote = LOCAL ? {
     method_note: `a production build of ${commit.slice(0, 7)} served on the runner at ${BASE}, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; `

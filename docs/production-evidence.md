@@ -38,6 +38,14 @@ A full production refresh checks the staged index before pushing. After a push, 
 
 Lighthouse 12 can navigate to Chrome's internal terms document between preview requests. The tracker ignores only that exact internal URL during Lighthouse collection. It still rejects an unversioned preview, a different deployment, or a public page reached instead of preview.
 
+### Production timing and recovery
+
+On a deploy of the current main revision with production access, four read-only jobs split eligible Lighthouse paths. Each runner opens a separate Chrome profile per path and measures its three runs serially. Queries stay distinct. Routes that require the test customer's session, panel checks, owner routes and live samples stay with the main evidence job. Manual refreshes, scheduled runs, local fallback and rollbacks keep the serial path.
+
+Only complete CLS and LCP medians from this exact deployment, workflow run and attempt can enter the coordinator. A missing or malformed report stops publication. A version change during measurement retains the prior index. A path explicitly marked for retry is measured on the coordinator, which also handles site 403s. Skipped, challenged and unavailable routes still go through the usual checks. The earliest shard start determines evidence age.
+
+Use **Re-run all jobs** for a failed matrix. Re-running only a failed job can mix attempts, so the coordinator rejects that combination. A deployment that interrupts even the first worker queues a replacement. Check the latest deployment before retrying. Never transfer an artifact to a different run.
+
 For a skipped publication, inspect the job summary and the artifact's `superseded.json` if present. Check for a later successful deploy before scheduling new work. The artifact also contains `timings.jsonl` for completed page and Lighthouse measurements, in milliseconds per route including retries. Use the slowest routes to diagnose timeouts. Interrupted attempts retain completed lines. The workflow never reuses those measurements for another build.
 
 The Data API probes share a five-requests-per-second start limit. A 429 pauses both workers for the server's Retry-After interval or the existing backoff. A requested wait beyond the remaining two-minute cooldown budget stops further Data API calls. The remaining checks stay failed.
