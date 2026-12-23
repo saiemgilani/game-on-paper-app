@@ -60,7 +60,7 @@ export const platform = {
         leagues: ['cfb', 'nfl', 'nba', 'wnba', 'mbb', 'wbb'],
         routes: ['/nfl/year/2025/players/passing', '/year/2025/teams/differential', '/nba/leaderboards', '/nba/leaders'],
         reads: [], sources: ["each board's own rendered table (no new read)"],
-        prs: [998], todo: 'after promotion: run purge-game-cache with tags=season,nba,wnba,mbb,wbb, or cached boards keep a page without the menu',
+        prs: [999], todo: 'after promotion: run purge-game-cache with tags=season,nba,wnba,mbb,wbb, or cached boards keep a page without the menu',
     },
     'admin-accounts': {
         // owner-only, behind the admin login: no public route renders it, and no preview viewer without an owner session sees it
