@@ -380,7 +380,7 @@ describe('the page', { timeout: 60_000 }, () => {
         return withoutRoot(await container.renderToString(Page, { params: { year: '2025' }, request: new Request(`https://gameonpaper.com${path}`), locals: { preview: true, ...locals } as any }));
     };
     const bodyRows = (html: string) => html.split('<tbody>')[1].split('</tbody>')[0].split('<tr').slice(1);
-    const text = (cell: string) => cell.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+    const text = (cell: string) => cell.replace(/<script[\s\S]*?<\/script>|<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
     const cells = (row: string) => row.split('<td').slice(1).map((c) => text(`<td${c}`));
     const head = (html: string) => html.split('<thead>')[1].split('</thead>')[0];
     /** an option's value as the browser reads it */

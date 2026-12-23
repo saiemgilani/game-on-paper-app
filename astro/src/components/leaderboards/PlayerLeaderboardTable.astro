@@ -1,5 +1,6 @@
 ---
 import { formatStat, cleanField, retrieveValue, generateColorRampValue, formatRank, tiedRanks, numberOrNull } from '../../utils/misc';
+import ColumnPicker from './ColumnPicker.astro';
 import { teamLogoUrl, leaguePath, LEAGUES } from '../../utils/league';
 import { retrievePlayerSummaries, type SDVPlayerSummary, SummaryType }  from '../../resources/sdv';
 import { formatPlayerMetric, playerBoardSort } from '../../utils/players';
@@ -167,7 +168,7 @@ const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAI
 <div class="container" data-flag={v2 ? "leaderboards-v2" : undefined}>
     <div class="row mb-3">
         <div class="col-12">
-            <div class="table-responsive">
+            <ColumnPicker board={`players/${category}`} /><div class="table-responsive">
                 <table class="table table-sm table-responsive" data-flag={consistency && Astro.locals.league === 'nfl' ? 'nfl-leaderboard-consistency' : undefined}>
                     <thead data-flag={box ? 'player-box-columns' : undefined}>
                         <th class="text-right" colspan="1">{filterName && isMetricRanked ? <abbr title={`Rank among all ${pool} players, kept when the board is filtered`}>{pool} Rk</abbr> : "Rk"}</th>

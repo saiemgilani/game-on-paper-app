@@ -55,6 +55,13 @@ export const platform = {
         prs: [854, 906, 984],
         todo: 'after promotion: run purge-game-cache with tags=game-completed, or cached finals keep a page without the button',
     },
+    'hide-columns': {
+        // one board per table shape: football players and teams, the basketball two-row header, and the NBA leaders' island
+        leagues: ['cfb', 'nfl', 'nba', 'wnba', 'mbb', 'wbb'],
+        routes: ['/nfl/year/2025/players/passing', '/year/2025/teams/differential', '/nba/leaderboards', '/nba/leaders'],
+        reads: [], sources: ["each board's own rendered table (no new read)"],
+        prs: [998], todo: 'after promotion: run purge-game-cache with tags=season, or cached boards keep a page without the menu',
+    },
     'admin-accounts': {
         // owner-only, behind the admin login: no public route renders it, and no preview viewer without an owner session sees it
         leagues: ['site'], routes: ['/admin/login'], reads: [],

@@ -4,6 +4,7 @@
  * season, or programs. The all-time player boards' layout (AllTimePage), with the season team boards' cells and shading.
  */
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
+import ColumnPicker from './ColumnPicker.astro';
 import DarkModeLogos from "../DarkModeLogos.astro";
 import FreshnessStamp from "../FreshnessStamp.astro";
 import PlusTeaser from "../plus/PlusTeaser.astro";
@@ -106,7 +107,7 @@ const dataset = datasetJsonLd({ name: `${h1}: ${title}`, description, url: pageU
         {ranks.length > 0 && (
             <Fragment>
             <DarkModeLogos teamIds={logoIds} league={league} />
-            <div class="table-responsive position-relative mb-3" role="region" aria-label="Team leaders" tabindex="0">
+            <ColumnPicker board="team-leaders" /><div class="table-responsive position-relative mb-3" role="region" aria-label="Team leaders" tabindex="0">
                 <table class="table table-sm table-responsive" id="team-leaders">
                     <thead>
                         <tr>

@@ -6,6 +6,7 @@
 // divider. Every rank and percentile is the producer's; cells are shaded by its percentile on the green-purple ramp
 // (pace is ranked, never shaded). The coverage notice is required: an ambiguous team-season has no row at all.
 import { SELECT_NAV } from '../../utils/adminView';
+import ColumnPicker from '../leaderboards/ColumnPicker.astro';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import type { BasketballCoachesParams } from '../../routes/basketball/coaches';
@@ -111,7 +112,7 @@ const cutoff = careers ? 'one full season of games' : "half the most games any t
                     <p class="text-muted coach-empty">No head coach data {careers ? 'yet' : `for the ${label} season yet`}. {sourcing.empty}</p>
                 )}
                 {rows.length > 0 && (
-                <div class="table-responsive">
+                <ColumnPicker board={`coaches/${board}`} /><div class="table-responsive">
                     <table class="table table-sm table-responsive coach-board" data-board={board} data-sort={sortColumn.key}>
                         <thead>
                             <tr>

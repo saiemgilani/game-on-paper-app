@@ -1,5 +1,6 @@
 ---
 import PrintExport from "../PrintExport.astro";
+import ColumnPicker from './ColumnPicker.astro';
 /**
  * USAGE-LB ('usage-leaderboard'): the season Usage board, a player category beside Passing, Rushing and Receiving. The
  * page reads its rows (routes/leaderboards.ts prepareUsageRead) and passes them; null is a failed read. Sorted by
@@ -95,7 +96,7 @@ const seasonUrl = (s: number) => `${leaguePath(league, `/year/${s}/players/${USA
     <div class="container">
         <div class="row mb-3">
             <div class="col-12">
-                <div class="table-responsive">
+                <ColumnPicker board="players/usage" /><div class="table-responsive">
                     <table class="table table-sm table-responsive" id="usage-board">
                         <thead>
                             <tr>
