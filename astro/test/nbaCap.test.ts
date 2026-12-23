@@ -196,7 +196,7 @@ describe('readCapFile: the private release asset', () => {
         expect(calls[0].redirect, 'the token-bearing release read follows no redirect').toBe('error');
         expect(calls[1].redirect).toBe('manual');
         expect(calls[2].headers.Authorization, 'the signed storage URL never sees the token').toBeUndefined();
-        await readCapFile(1_000 + CAP_TTL_MS - 1);
+        expect(await readCapFile(1_000 + CAP_TTL_MS - 1)).not.toHaveProperty('stale');
         expect(fetchMock).toHaveBeenCalledTimes(3);
         await readCapFile(1_000 + CAP_TTL_MS);
         expect(fetchMock).toHaveBeenCalledTimes(6);
@@ -221,6 +221,7 @@ describe('readCapFile: the private release asset', () => {
         for (const [, init] of fetchMock.mock.calls) expect((init as RequestInit).signal).toBe(timeout.mock.results[fetchMock.mock.calls.findIndex(([, i]) => i === init)].value);
         github(file(), { releaseStatus: 503 });
         const stale = await readCapFile(1_000 + CAP_TTL_MS);
+        expect(stale).toMatchObject({ ok: true, stale: true });
         expect(stale.ok && stale.file.as_of_date).toBe('2026-12-13');
         const { fetchMock: idle } = github(file());
         expect((await readCapFile(1_000 + CAP_TTL_MS + 59_999)).ok, 'the stale copy, no refetch inside the minute').toBe(true);

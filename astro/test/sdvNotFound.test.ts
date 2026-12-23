@@ -19,7 +19,7 @@ vi.mock('../src/utils/telemetry', async (orig) => ({
         seen.push(String(url));
         if (String(url) === META) return new Response(JSON.stringify(metaBody));
         if (tableStatus === 200) return new Response(JSON.stringify({ data: [{ id: 1 }] }));
-        return new Response(tableStatus === 404 ? notFoundBody : 'down', { status: tableStatus });
+        return new Response(tableStatus === 404 || tableStatus === 403 ? notFoundBody : 'down', { status: tableStatus });
     },
 }));
 vi.mock('cloudflare:workers', () => {
@@ -46,6 +46,16 @@ beforeEach(() => {
     notFoundBody = '{"detail":"no cfb player with ESPN id 999"}';
     vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.spyOn(console, 'info').mockImplementation(() => {});
+});
+
+test('strict table errors retain the response for the caller but logs only identify the table and status', async () => {
+    const { sdv, lg } = await load();
+    tableStatus = 403;
+    notFoundBody = '{"detail":"private upstream message"}';
+    vi.mocked(console.error).mockClear();
+    await expect(sdv.retrieveRowsFrom(lg.leagueSource('nfl'), 'player_props', { game_id: '401873094' }, 60, true))
+        .rejects.toMatchObject({ status: 403, message: notFoundBody });
+    expect(console.error).toHaveBeenCalledExactlyOnceWith('ERROR while loading data from SDV API endpoint (player_props): HTTP 403');
 });
 
 describe('Data API 404s are cached', () => {

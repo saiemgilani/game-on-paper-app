@@ -1,10 +1,15 @@
 import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import type { APIContext } from 'astro';
 import { beforeEach, expect, test, vi } from 'vitest';
+import { nflSample } from '../src/admin/accessPolicy';
+import { InvalidPayload, SDVRequestError } from '../src/resources/sdv/response';
 import { accessSources, sourceRows } from '../src/admin/accessSources';
+import { withPreviewCacheGuard } from '../src/utils/responsePolicy';
 import { GET } from '../src/pages/admin/api/access-sources';
 
-const { head, read } = vi.hoisted(() => ({ head: vi.fn(), read: vi.fn() }));
+const { head, read, props } = vi.hoisted(() => ({ head: vi.fn(), read: vi.fn(), props: vi.fn() }));
+vi.mock('../src/resources/playerProps', () => ({ retrieveNflPlayerProps: props }));
 vi.mock('cloudflare:workers', () => ({ env: { PRO_BUCKET: { head } } }));
 vi.mock('../src/resources/nbaCap', () => ({ readCapFile: read }));
 vi.mock('../src/resources/pro', () => ({ PRO_MBB_SEASON: 2027 }));
@@ -15,6 +20,7 @@ function check(locals: object, method = 'GET') {
     return GET({ request, locals } as APIContext);
 }
 beforeEach(() => {
+    props.mockReset().mockRejectedValue(new SDVRequestError(404, 'private', 'private error'));
     head.mockReset().mockResolvedValue(null);
     read.mockReset().mockResolvedValue({ ok: false, reason: 'unconfigured' });
 });
@@ -28,9 +34,10 @@ test('only a preview owner can inspect stores, and only with GET', async () => {
     expect((await check(owner, 'HEAD')).status).toBe(405);
     expect(head).not.toHaveBeenCalled();
     expect(read).not.toHaveBeenCalled();
+    expect(props).not.toHaveBeenCalled();
 });
 
-test('only fixed metadata is read, including the previous release used by the MBB fallback', async () => {
+test('only fixed samples are checked, including the previous release used by the MBB fallback', async () => {
     head.mockImplementation(async (key: string) => {
         if (key.includes('rosters')) throw new Error('private error');
         if (key.includes('2027')) return { size: 0 };
@@ -38,18 +45,35 @@ test('only fixed metadata is read, including the previous release used by the MB
     });
     const response = await check(owner);
     expect(response.headers.get('cache-control')).toBe('private, no-store');
-    expect(await response.json()).toEqual({ netsCap: 'unconfigured', odds: 'absent', mbb: { season: 2027,
+    expect(response.headers.get('x-robots-tag')).toBe('noindex');
+    const request = new Request('https://gameonpaper.com/admin/api/access-sources');
+    const context = { request };
+    const guarded = withPreviewCacheGuard(context, response);
+    expect(guarded.headers.get('cache-control')).toBe('private, no-store');
+    const unsafe = new Response(null, { headers: { 'Cache-Control': 'private, max-age=90' } });
+    expect(withPreviewCacheGuard(context, unsafe).headers.get('cache-control')).toBe('no-store');
+    expect(await response.json()).toEqual({ netsCap: 'unconfigured', odds: 'absent', nflProps: 'not-found', mbb: { season: 2027,
         player: { current: 'empty', previous: 'present' }, roster: { current: 'unavailable', previous: 'unavailable' } } });
+    expect(props.mock.calls).toEqual([[2026, '401873094']]);
     expect(head.mock.calls.map(([key]) => key).sort()).toEqual([
         'pro/mbb/2026/players/5044426.json', 'pro/mbb/2026/rosters/97.json',
         'pro/mbb/2027/players/5044426.json', 'pro/mbb/2027/rosters/97.json', 'pro/odds/odds.json',
     ]);
 });
 
+test('the guard adds noindex to a preview response without robots headers', () => {
+    const request = new Request('https://gameonpaper.com/preview/nfl');
+    const guarded = withPreviewCacheGuard({ request }, new Response(null));
+    expect(guarded.headers.get('x-robots-tag')).toBe('noindex');
+    expect(guarded.headers.get('cache-control')).toBe('no-store');
+});
+
 test('reports only cap readability, including when the renderer would refuse private fields', async () => {
     const file = JSON.parse(readFileSync(new URL('./fixtures/nba-team-cap.json', import.meta.url), 'utf8'));
     read.mockResolvedValueOnce({ ok: true, file });
     expect(await (await check(owner)).json()).toMatchObject({ netsCap: 'present' });
+    read.mockResolvedValueOnce({ ok: true, file, stale: true });
+    expect(await (await check(owner)).json()).toMatchObject({ netsCap: 'stale' });
     read.mockResolvedValueOnce({ ok: true, file: { ...file, admin_only_fields: ['unrecognized'] } });
     expect(await (await check(owner)).json()).toMatchObject({ netsCap: 'unsupported' });
 });
@@ -63,6 +87,7 @@ test('source rows keep the two MBB years distinct and never display exception de
     expect(sourceRows(await accessSources())).toEqual([
         { name: 'Brooklyn cap sheet', status: 'Not configured' },
         { name: 'Odds report', status: 'Missing' },
+        { name: 'NFL props · 401873094', status: 'Not found (404)' },
         { name: 'MBB player · 2027', status: 'Empty' },
         { name: 'MBB player · 2026', status: 'Present' },
         { name: 'MBB roster · 2027', status: 'Read failed' },
@@ -82,5 +107,44 @@ test('a stalled object check preserves the results of the other probes', async (
         expect(vi.getTimerCount()).toBe(0);
     } finally {
         vi.useRealTimers();
+    }
+});
+
+test('the fixed props sample matches the captured NFL game and season', () => {
+    const game = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/game-401873094-nfl.json.gz', import.meta.url))).toString());
+    expect(nflSample).toEqual({
+        season: game.season.year, game: String(game.gameId),
+        ...Object.fromEntries(game.header.competitions[0].competitors.map((t: { homeAway: string; id: string }) => [t.homeAway, Number(t.id)])),
+    });
+});
+
+test('denied, invalid and failed props reads never leak details or hide the other results', async () => {
+    for (const [error, state] of [
+        [new SDVRequestError(401, 'secret', 'private'), 'denied'],
+        [new SDVRequestError(403, 'secret', 'private'), 'denied'],
+        [new InvalidPayload('secret', 'private'), 'invalid'],
+        [new SDVRequestError(502, 'secret', 'private'), 'unavailable'],
+        [new Error('secret'), 'unavailable'],
+    ]) {
+        props.mockRejectedValueOnce(error);
+        const result = await (await check(owner)).json();
+        expect(result).toMatchObject({ nflProps: state, odds: 'absent' });
+        expect(JSON.stringify(result)).not.toMatch(/secret|private/);
+    }
+});
+
+test('book counts are only a diagnostic and all sample lines must pass', async () => {
+    // Same stub as the panel render test. The captured game has no published props yet.
+    const row = { athlete_id: 4685720, team_id: 29, player_name: 'Bryce Young', stat: 'pass_yds', line: 215.5, n_books: 5 };
+    for (const [rows, state] of [
+        [[], 'empty'], [[row], 'multiple'], [[row, row], 'invalid'],
+        [[{ ...row, athlete_id: null }], 'unmapped'], [[{ ...row, team_id: 5 }], 'unmapped'],
+        [[{ ...row, line: null }], 'invalid'], [[{ ...row, stat: 'points' }], 'invalid'],
+        [[{ ...row, n_books: null }], 'unconfirmed'], [[row, { ...row, stat: 'pass_tds', n_books: 1 }], 'unconfirmed'],
+    ]) {
+        props.mockResolvedValueOnce(rows);
+        const result = await (await check(owner)).json();
+        expect(result).toMatchObject({ nflProps: state });
+        expect(JSON.stringify(result)).not.toMatch(/Bryce|215|4685720/);
     }
 });
