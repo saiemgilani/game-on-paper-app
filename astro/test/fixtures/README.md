@@ -420,8 +420,8 @@ Seven whole rows of the `cfb_player_war` release's `cfb_player_war.parquet`: Tim
 2019, Ashton Jeanty 2024, Jeremiah Smith and Jaron-Keawe Sagapolutele 2025 (`pass`), Jeremiah Smith and Bear Bachmeier 2026
 (`split`; a QB's `air_*` and `yac_*` stay null).
 
-**Provenance (2026-12-22):** sportsdataverse/sportsdataverse-data, updated 2026-12-15; no edits. The Data API does not serve
-`cfb.player_war` yet.
+**Provenance (2026-12-22):** sportsdataverse/sportsdataverse-data, updated 2026-12-15; no edits. The Data API has served the
+same rows at `/v1/cfb/player_war` since 2026-12-22 (sdv-db #452).
 
 **Used by:** `test/cfbPlayerWar.render.test.ts`. **To regenerate:** filter a newer file to the same players and seasons; the
 numbers the test types by hand change with a retrain.

@@ -13,7 +13,7 @@ import { ADMIN_COOKIE } from './adminSession';
 import { FLAGS_PARAM, SOURCE_PARAM, VIEW_PARAM } from './adminView';
 import { FLAGS } from './features';
 import { FINDER_STATS, FOOTBALL_PLAYER_STATS, FOOTBALL_TEAM_STATS } from '../features/gameFinder/filters';
-import { isBasketballPath, isFootballPlayerPath, isPlusGatedPage } from './plus';
+import { isBasketballPath, isPlusGatedPage, isPlusPlayerPath } from './plus';
 import { readCookie } from './preview';
 import { hasProPanels } from './pro';
 import { STAT_FILTERS } from './statSearch';
@@ -134,8 +134,8 @@ export function skipsCache(request: Request): boolean {
  * Once 'gop-plus' is on, a basketball page renders the depth sections (features.ts BBALL_PLUS_FLAGS) for a Plus viewer
  * only, so only a Plus viewer's request skips Workers Caching. Anyone else signed in (a lapsed or unpaid account) gets the
  * cached free page anonymous visitors get, which is the same page: nothing else on a basketball page reads the cookie.
- * The football player page joins once 'player-pass-direction' is 'on': its Passing Direction panel is a Plus section
- * (utils/plus.ts isFootballPlayerPath, passDirectionLocked), so a Plus viewer's player page skips the cache the same way.
+ * The football player page joins once 'player-pass-direction' (or, in college, 'cfb-player-war') is 'on': its Passing Direction
+ * panel and college Value block are Plus sections (utils/plus.ts isPlusPlayerPath, playerSectionLocked), so a Plus viewer's player page skips the cache the same way.
  * `isPlus` is the entitlement check (worker.ts: resources/pro.ts plusViewer, never rejecting), asked only for a GET or
  * HEAD with cookies on a basketball path; it reads KV only for a valid gop_pro cookie (proSession verifies it first).
  * No leak either way: Site caches only renders the middleware made without Plus (withPreviewCacheGuard marks a Plus
@@ -145,8 +145,8 @@ export async function rendersForPlus(request: Request, isPlus: (cookieHeader: st
     if (FLAGS['gop-plus'] !== 'on' || (request.method !== 'GET' && request.method !== 'HEAD')) return false;
     const cookie = request.headers.get('cookie');
     const path = new URL(request.url).pathname;
-    // the football player page's Passing Direction panel is a Plus section once its flag is public (utils/plus.ts isFootballPlayerPath)
-    if (!cookie || !(isBasketballPath(path) || (FLAGS['player-pass-direction'] === 'on' && isFootballPlayerPath(path)))) return false;
+    // the football player page has a Plus section once a section's flag is public (utils/plus.ts isPlusPlayerPath)
+    if (!cookie || !(isBasketballPath(path) || isPlusPlayerPath(path, (flag) => FLAGS[flag] === 'on'))) return false;
     return isPlus(cookie);
 }
 

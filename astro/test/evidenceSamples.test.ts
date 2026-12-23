@@ -4,7 +4,7 @@ import { expect, test } from 'vitest';
 import { breakdownColumns } from '../src/utils/adjustedBreakdowns';
 import { SPECIAL_TEAMS_COLUMNS } from '../src/utils/specialTeamsPhase';
 import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
-import { checkSample, compareLuckBoards } from '../scripts/lib/evidence-samples.mjs';
+import { LUCK_SAMPLES, checkSample, compareLuckBoards } from '../scripts/lib/evidence-samples.mjs';
 
 const api = 'https://data.sportsdataverse.org/v1/';
 const samples = Object.values(FLAG_EVIDENCE).flatMap(e => (e.samples ?? []).map(sample => ({ e, sample })));
@@ -60,7 +60,7 @@ test('route samples only augment declared table reads and always bound the query
 });
 
 test('wrong rows and bad metrics cannot certify a sample, and values stay private', async () => {
-    const sample = FLAG_EVIDENCE['cfb-luck'].samples![0];
+    const sample = LUCK_SAMPLES[0];
     const season: Record<string, unknown>[] = JSON.parse(readFileSync(new URL('./fixtures/cfb-luck.json', import.meta.url), 'utf8')).data[2025];
     const row = season.find(r => r.team_id === 333)!;
     expect(sample.columns).toEqual(expect.arrayContaining(['luck_fumble_rec_pct_off_rank', 'luck_opp_fg_pct_def_rank']));
@@ -126,7 +126,7 @@ test('a truncated response cannot certify a single player release', async () => 
 test('the Luck preflight compares all fifteen new columns and the independent release rates and ranks', async () => {
     const captured = JSON.parse(readFileSync(new URL('./fixtures/cfb-luck-contract.json', import.meta.url), 'utf8'));
     const oracle = JSON.parse(readFileSync(new URL('./fixtures/cfb-luck.json', import.meta.url), 'utf8')).data;
-    for (const sample of FLAG_EVIDENCE['cfb-luck'].samples!) {
+    for (const sample of LUCK_SAMPLES) {
         const full = captured.find((r: { season: number }) => r.season === sample.season);
         const fixture = oracle[sample.season].filter((r: { team_id: number }) => r.team_id === full.team_id);
         const check = (projection: object) => compareLuckBoards(api, sample, fixture, async (url: string) => {

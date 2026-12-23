@@ -1,9 +1,11 @@
 import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { CfbPlayerWarRow } from '../src/resources/playerWar';
+import { FLAGS } from '../src/utils/features';
 import { NO_COHORT } from '../src/utils/players';
 
 // S15, 'cfb-player-war': the college player page's Value block over sdv-db cfb.player_war. Every row is real, from the
@@ -124,6 +126,67 @@ describe('the college player page', () => {
         expect(html.indexOf('id="player-splits-panel"')).toBeLessThan(html.indexOf('data-flag="cfb-player-war"'));
         expect(html).toContain('data-flag="cfb-player-war"');
         expect(await page()).not.toContain('player-value');
+    });
+});
+
+// owner 2026-12-22 21:48 ET: "Make it a Plus feature"
+describe('a Plus section once Plus launched', () => {
+    const launched = { flagOverrides: { 'gop-plus': true } };
+    const as = async (rows: unknown[] | null, locals: Record<string, unknown>, season = 2024, name = 'Ashton Jeanty') => {
+        const { default: V } = await import('../src/components/player/PlayerValue.astro');
+        return container.renderToString(V, { props: { rows, season, name } as any, locals: { league: 'cfb', ...locals } as any,
+            request: new Request('https://gameonpaper.com/players/1') });
+    };
+    const jeanty = [row('Ashton Jeanty', 2024)];
+    test("without Plus: the header and the Plus card, never one of his numbers", async () => {
+        const free = await as(jeanty, launched);
+        expect(free).toContain('data-flag="cfb-player-war"');
+        expect(free).toContain('id="player-value-method"');
+        expect(free).toContain('id="player-value-plus"');
+        expect(free).toContain('See his 2024 wins above replacement with Game on Paper Plus.');
+        expect(free).toMatch(/<a href="[^"]*\/pro\/login"[^>]*data-plus-return/);
+        for (const paid of ['player-value-table', 'player-value-war', 'player-value-interval', 'player-value-targets', '1.56', '0.0039', '341 rushes']) {
+            expect(free, paid).not.toContain(paid);
+        }
+    });
+    test('with Plus, or an admin reading as Plus: his numbers and no card; before the launch, every viewer with the flag', async () => {
+        for (const locals of [{ ...launched, plus: { email: 'fan@example.com', tier: 'plus' } }, { ...launched, adminPlus: true }, { flagOverrides: { 'gop-plus': false } }]) {
+            const html = await as(jeanty, locals);
+            expect(cells(html, 'player-value-rush')).toEqual(['Rushing', '1.56', '0.0039', '341 rushes']);
+            expect(html).not.toContain('plus-gated');
+        }
+    });
+    test('nothing to sell: an unrated season and a failed read stay the lines everyone gets', async () => {
+        const unrated = await as([], launched, 2012, 'A Receiver');
+        expect(unrated).toContain('id="player-value-empty"');
+        expect(unrated).not.toContain('plus-gated');
+        const failed = await as(null, launched);
+        expect(failed).toContain('id="player-value-unavailable"');
+        expect(failed).not.toContain('plus-gated');
+    });
+    test("the NFL's block is not a Plus section", async () => {
+        // the lock is the league's, so a college row stands in for an NFL one
+        const html = await as([row('Jeremiah Smith', 2026)], { ...launched, league: 'nfl' });
+        expect(html).toContain('id="player-value-war"');
+        expect(html).not.toContain('plus-gated');
+    });
+    test('the page passes the block to a locked reader with one card id each beside Passing Direction', async () => {
+        const passPlays = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/pass-plays-cfb-2026-passer-5141629.json.gz', import.meta.url))).toString()).data;
+        const { default: Page } = await import('../src/components/player/PlayerPage.astro');
+        const html = await container.renderToString(Page, {
+            props: { player: identity, season: 2024, sections: {
+                seasonRows: [], games: [], splits: [], espnGameIds: {}, leagueBreaks: {}, leagueCohort: NO_COHORT, splitBreaks: {},
+                splitCohorts: {}, teamRows: [], neighborLists: [], passPlays, war: jeanty,
+                failed: { seasons: false, games: false, splits: false, neighbors: false },
+            } } as any,
+            locals: { league: 'cfb', ...launched } as any, request: new Request('https://gameonpaper.com/players/4433971?season=2024'),
+        });
+        expect(html.match(/id="player-value-plus"/g)).toHaveLength(1);
+        expect(html.match(/id="plus-teaser"/g)).toHaveLength(1);
+        expect(html).not.toContain('1.56');
+    });
+    test("the public never sees the numbers before the launch: the flag is not 'on' until 'gop-plus' is", () => {
+        expect(FLAGS['cfb-player-war'] !== 'on' || FLAGS['gop-plus'] === 'on').toBe(true);
     });
 });
 

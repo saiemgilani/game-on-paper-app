@@ -2,7 +2,7 @@
 
 From `astro`, run `node scripts/check-football-contracts.mjs` with `SDV_AUTH_TOKEN` supplied by the normal secret store.
 This read-only check calls the production Data API directly. It bypasses the app's caches and compatibility reads.
-Run it before promoting the five football previews or removing the Luck fallback. It does not need an admin session.
+Run it before promoting the four football previews below or removing the Luck fallback (`cfb-luck` is public since 2026-12-22). It does not need an admin session.
 
 Each output line gives the flag, sample identity, HTTP status, OpenAPI registration (`listed`), dataset timestamp
 (`ingested`) and sample result. The check exits 1 if a stamp is missing, a sample fails or either Luck season fails

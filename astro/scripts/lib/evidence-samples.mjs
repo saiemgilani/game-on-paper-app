@@ -48,6 +48,14 @@ export async function checkSample(api, sample, getJson) {
     return { ...info, status: 'pass', reason: 'sample row and metrics verified' };
 }
 
+// The college Luck board's release samples. 'cfb-luck' is public, so it has no evidence entry; check-football-contracts.mjs
+// still checks its data. The board asks for the rank beside each rate: a partial projection cannot certify it.
+// 2004 has six teams with no opponent fumble or field goal on record (their cells read "-").
+const luckMetrics = ['luck_fumble_rec_pct_off', 'luck_fumble_rec_pct_def', 'luck_opp_fg_pct_def'];
+const luckColumns = ['pos_team', 'team_id', 'season', 'conference', 'division', 'fbs_class', ...luckMetrics, ...luckMetrics.map(k => k + '_rank')];
+export const LUCK_SAMPLES = [2025, 2004].map(season =>
+    ({ read: 'cfb/team_summaries', season, filter: { team_id: 333 }, columns: luckColumns, metrics: luckMetrics }));
+
 // Exercise both seasons on demand. Keep multi-megabyte full-row reads out of the nightly evidence job.
 // The frozen parquet extracts pin the roster and board values, including tied ranks and missing denominators.
 export async function compareLuckBoards(api, sample, oracle, getJson) {

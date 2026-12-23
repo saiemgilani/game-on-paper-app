@@ -722,7 +722,7 @@ const NFL_UNPUBLISHED_TEAM_COLUMNS = ['fei_net', 'fei_off', 'fei_def'];
 export const SDV_TEAM_METRIC_CATEGORIES: Record<string, Record<string, string>> = {
     // rbsdm.com parity: columns the nfl-data producer adds to team_summaries, public categories
     // for the NFL only (utils/league.ts decides which league offers which category). The college
-    // table has the luck columns too, behind 'cfb-luck' (CFB_FLAGGED_TEAM_CATEGORIES above)
+    // table has the luck columns too, public under 'cfb-luck' (CFB_FLAGGED_TEAM_CATEGORIES above)
     "tendencies": {
         "pass_rate_off": "Pass Rate",
         "xpass_rate_off": "Expected Pass Rate",

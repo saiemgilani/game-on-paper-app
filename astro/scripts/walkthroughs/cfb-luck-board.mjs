@@ -1,6 +1,5 @@
 // From the 2025 Net board, pick "Luck" in the category dropdown (S10, the 'cfb-luck' flag): the board opens on Own Fumbles
-// Recovered. Re-sort by Opp FG%, then switch to 2004, a season with the thin-fumble note. The evidence build forces every
-// 'preview' flag on.
+// Recovered. Re-sort by Opp FG%, then switch to 2004, a season with the thin-fumble note.
 export default async (page, base) => {
   // the dropdowns are a client:idle island; a change before it hydrates does nothing
   const selects = async () => {

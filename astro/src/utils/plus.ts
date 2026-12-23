@@ -158,17 +158,20 @@ export function isBasketballPath(path: string): boolean {
 }
 
 /**
- * A football player page (/players/<id>, /nfl/players/<id>), where the Passing Direction panel ('player-pass-direction') is a
- * Plus section (owner 2026-12-12 ~17:55 ET, "Plus with teaser"): once Plus launched, a reader without Plus gets the panel's
- * header and the Plus card, a Plus reader the splits (passDirectionLocked). The middleware reads the entitlement here while
- * the flag is live for the viewer; cacheKey.ts rendersForPlus keeps a Plus reader off the shared copy once the flag is 'on'.
+ * A football player page (/players/<id>, /nfl/players/<id>) with a Plus section live: the Passing Direction panel in both
+ * leagues ('player-pass-direction', owner 2026-12-12 ~17:55 ET, "Plus with teaser") and the college page's Value block
+ * ('cfb-player-war', owner 2026-12-22 21:48 ET, "Make it a Plus feature"; the NFL's is not Plus). Once Plus launched, a reader
+ * without Plus gets the section's header and the Plus card, a Plus reader its numbers (playerSectionLocked). The middleware
+ * reads the entitlement here while a flag is live for the viewer; cacheKey.ts rendersForPlus keeps a Plus reader off the
+ * shared copy once one is 'on'.
  */
-export function isFootballPlayerPath(path: string): boolean {
-    return /^(\/nfl)?\/players\/\d+\/?$/.test(path);
+export function isPlusPlayerPath(path: string, live: (flag: string) => boolean): boolean {
+    const m = /^(\/nfl)?\/players\/\d+\/?$/.exec(path);
+    return !!m && (live('player-pass-direction') || (!m[1] && live('cfb-player-war')));
 }
 
-/** Whether the Plus section of a free football page (Passing Direction) shows this viewer its header and the Plus card instead of its numbers. */
-export function passDirectionLocked(locals: { flagOverrides?: Record<string, boolean>; plus?: unknown; adminPlus?: boolean } | undefined): boolean {
+/** Whether a Plus section of the free football player page (Passing Direction, the college Value block) shows this viewer its header and the Plus card instead of its numbers. */
+export function playerSectionLocked(locals: { flagOverrides?: Record<string, boolean>; plus?: unknown; adminPlus?: boolean } | undefined): boolean {
     return isPlusLaunched(locals) && !hasPlusView(locals);
 }
 
@@ -311,6 +314,7 @@ export function plusGatedPageNames(enabled: (flag: string) => boolean): string[]
         // basketball's (ACC-2026-0360): with 'bball-all-time' and a league whose pages are live, as isPlusGatedPage holds them
         ...(enabled(BBALL_ALL_TIME_FLAG) && BASKETBALL_LEAGUES.some((l) => enabled(l)) ? ['the basketball career boards'] : []),
         ...(enabled('usage-leaderboard') ? ['the player Usage boards'] : []),
+        ...(enabled('cfb-player-war') ? ['wins above replacement on college football player pages'] : []),
         ...(enabled(RANKINGS_FLAG) ? ['the college poll Movement, Volatility and GoP vs Polls views'] : []),
         ...(enabled(RANKINGS_FLAG) && enabled('nfl') ? ['the NFL GoP Power Rankings'] : []),
         'the chart builder\'s advanced efficiency stats' + (enabled('chart-builder-v2') && enabled('chart-builder-players') ? ' and player charts' : ''),
