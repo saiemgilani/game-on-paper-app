@@ -102,6 +102,7 @@ describeBballNav('wnba', {
         'bball-all-time': [
             '  Career Leaders /wnba/all-time/players/pts',
         ],
+        'bball-conferences': [],
         'game-finder': [
             '  Game Finder /wnba/games/find',
         ],

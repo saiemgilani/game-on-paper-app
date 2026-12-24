@@ -8,7 +8,7 @@
 import type { AstroGlobal } from 'astro';
 import { retrieveGameFinder, type FinderBody } from './data';
 import { isFeatureEnabled } from '../../utils/features';
-import { finderHref, finderQuery, parseFinder, type FinderFilter } from './filters';
+import { finderHref, finderQuery, isSearch, parseFinder, type FinderFilter } from './filters';
 import { setNoindex } from '../../utils/seo';
 import { isBasketball, LEAGUES, type League } from '../../utils/league';
 import { retrieveAllTeams } from '../../utils/teams';
@@ -47,7 +47,7 @@ export interface GameFinderParams {
     current: number;
     teams: FinderTeam[];
     filter: FinderFilter;
-    /** null: no threshold yet, so no read */
+    /** null: no threshold or sort yet, so no read */
     body: FinderBody | null;
 }
 
@@ -66,7 +66,7 @@ export async function prepareGameFinder(Astro: AstroGlobal, league: League): Pro
     // the bare finder (the form) is a page; every filtered search is a query over the game logs, and its
     // permutations are endless: indexed, they are thin near-duplicates of each other
     if (finderHref(Astro.url.pathname, filter, current).includes('?')) setNoindex(Astro);
-    if (Object.keys(filter.stats).length === 0) {
+    if (!isSearch(filter)) {
         setCache(Astro, playerCache(league));
         return { league, seasons, current, teams, filter, body: null };
     }

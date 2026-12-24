@@ -3,7 +3,8 @@
  * (`/games/find` for college football), and the Data API query it becomes (sdv-db's `/v1/<league>/game_finder`, BB-D41). Pure,
  * so the page and the tests share it.
  *
- * Every threshold is "at least N". The whitelist is the only thing between the query string and the API; the route answers 400 to
+ * Every threshold is "at least N"; `sort=fga` lists the highest of a stat first and `sort=fga-low` the lowest (ACC-2026-0508), alone or with
+ * thresholds. The whitelist is the only thing between the query string and the API; the route answers 400 to
  * an unknown key, so an unlisted one would turn the page into "unavailable" rather than a quiet unfiltered list, and is dropped here.
  */
 import { isBasketball, type League } from '../../utils/league';
@@ -13,6 +14,9 @@ export type FinderUnit = 'player' | 'team' | 'coach';
 export const FINDER_UNITS: readonly FinderUnit[] = ['player', 'team', 'coach'];
 
 export interface FinderStat { label: string; title: string; units?: readonly FinderUnit[]; group?: string; nflOnly?: boolean }
+
+/** Basketball's folded group: the page shows one of its columns only when a search uses it. */
+export const MORE = 'More stats';
 
 /** Basketball threshold keys (the API's stat keys) and their column labels, in the form's order. `min` is on the player box only. */
 export const FINDER_STATS: Record<string, FinderStat & { units: readonly FinderUnit[] }> = {
@@ -25,6 +29,14 @@ export const FINDER_STATS: Record<string, FinderStat & { units: readonly FinderU
     ftm: { label: 'FTM', title: 'Free throws made', units: ['player', 'team'] },
     tov: { label: 'TOV', title: 'Turnovers', units: ['player', 'team'] },
     min: { label: 'MIN', title: 'Minutes', units: ['player'] },
+    oreb: { label: 'OREB', title: 'Offensive rebounds', units: ['player', 'team'], group: MORE },
+    dreb: { label: 'DREB', title: 'Defensive rebounds', units: ['player', 'team'], group: MORE },
+    fgm: { label: 'FGM', title: 'Field goals made', units: ['player', 'team'], group: MORE },
+    fga: { label: 'FGA', title: 'Field goal attempts', units: ['player', 'team'], group: MORE },
+    fg3a: { label: '3PA', title: 'Three-point attempts', units: ['player', 'team'], group: MORE },
+    fta: { label: 'FTA', title: 'Free throw attempts', units: ['player', 'team'], group: MORE },
+    pf: { label: 'PF', title: 'Fouls', units: ['player', 'team'], group: MORE },
+    opp_pts: { label: 'OPP PTS', title: 'Points by the opponent', units: ['player', 'team'], group: MORE },
 };
 
 /** Football player keys, grouped as the box's categories. `nflOnly`: the CFB box lacks the column (the route answers 400). */
@@ -103,7 +115,12 @@ export interface FinderFilter {
     /** the player's (team's, coach's) team and its opponent: ESPN team ids from the league's team list (BB-G63); null any */
     team: number | null;
     opp: number | null;
+    /** the stat the games are ordered by, highest or lowest first; null: the first threshold, highest first */
+    sort: { key: string; low: boolean } | null;
 }
+
+/** A search reads something: a threshold, or a stat to sort by. */
+export const isSearch = (f: FinderFilter): boolean => f.sort !== null || Object.keys(f.stats).length > 0;
 
 const pick = <T extends string>(raw: string | null, allowed: readonly T[]): T | null => (allowed.includes(raw as T) ? (raw as T) : null);
 
@@ -125,10 +142,12 @@ export function parseFinder(q: URLSearchParams, seasons: readonly number[], curr
     const type = q.get('type') === '2' ? 2 : q.get('type') === '3' ? 3 : null;
     const results = isBasketball(league) ? (['W', 'L'] as const) : (['W', 'L', 'T'] as const);
     const team = (raw: string | null) => (raw && /^\d+$/.test(raw) && teamIds.includes(Number(raw)) ? Number(raw) : null);
-    return { unit, stats, from: Math.min(a, b), to: Math.max(a, b), type, homeAway: pick(q.get('ha'), ['home', 'away'] as const), result: pick(q.get('res'), results), team: team(q.get('team')), opp: team(q.get('opp')) };
+    const [, key, low] = q.get('sort')?.match(/^([a-z0-9_]+?)(-low)?$/) ?? [];
+    const sort = finderStats(league, unit).some(([k]) => k === key) ? { key, low: low !== undefined } : null;
+    return { unit, stats, from: Math.min(a, b), to: Math.max(a, b), type, homeAway: pick(q.get('ha'), ['home', 'away'] as const), result: pick(q.get('res'), results), team: team(q.get('team')), opp: team(q.get('opp')), sort };
 }
 
-/** The API query: one `<stat>__gte` per threshold, the first threshold descending (newest first among ties). */
+/** The API query: one `<stat>__gte` per threshold, by the sort stat or else the first threshold descending (newest first among ties). */
 export function finderQuery(f: FinderFilter): Record<string, string> {
     const q: Record<string, string> = { unit: f.unit, season_from: String(f.from), season_to: String(f.to) };
     for (const [k, v] of Object.entries(f.stats)) q[`${k}__gte`] = String(v);
@@ -138,7 +157,7 @@ export function finderQuery(f: FinderFilter): Record<string, string> {
     if (f.team) q.team_id = String(f.team);
     if (f.opp) q.opponent_team_id = String(f.opp);
     const first = Object.keys(f.stats)[0];
-    q.order = first ? `-${first}` : '-game_date';
+    q.order = f.sort ? `${f.sort.low ? '' : '-'}${f.sort.key}` : first ? `-${first}` : '-game_date';
     q.limit = String(FINDER_ROWS);
     q.counts_limit = String(FINDER_COUNTS);
     return q;
@@ -155,6 +174,7 @@ export function finderHref(path: string, f: FinderFilter, current: number): stri
     if (f.result) q.set('res', f.result);
     if (f.team) q.set('team', String(f.team));
     if (f.opp) q.set('opp', String(f.opp));
+    if (f.sort) q.set('sort', `${f.sort.key}${f.sort.low ? '-low' : ''}`);
     const s = q.toString();
     return s ? `${path}?${s}` : path;
 }

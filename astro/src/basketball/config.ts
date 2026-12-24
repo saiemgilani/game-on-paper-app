@@ -179,6 +179,7 @@ export const BASKETBALL_NAV: { leaderboards: NavMenu; season: NavMenu; tools: Na
             { label: 'Playoffs', path: '/series', leagues: PRO, flags: ['bball-series'] },
             { label: 'Tournaments', path: '/tournaments', leagues: COLLEGE, flags: ['bball-series'] },
             { label: 'NBA Cup', path: '/cup', leagues: ['nba'], flags: ['bball-nba-cup'], cup: true },
+            { label: 'Conferences', path: '/conferences', leagues: COLLEGE, flags: ['bball-conferences'] },
             { label: 'Best Games', path: '/best-games', flags: ['bball-best-games'] },
         ] }],
     },
