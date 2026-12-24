@@ -1,0 +1,12 @@
+---
+/** /rosters: every FBS team's talent, returning production and transfers ('cfb-roster-board'). College only. Flag off: the site's 404. */
+import RosterBoard from '../components/teamtools/RosterBoard.astro';
+import { prepareRosterBoard } from '../routes/teamTools';
+import { isFeatureEnabled } from '../utils/features';
+
+if (!isFeatureEnabled('cfb-roster-board', Astro.locals)) {
+    return Astro.rewrite('/404');
+}
+const props = await prepareRosterBoard(Astro);
+---
+<RosterBoard {...props} />

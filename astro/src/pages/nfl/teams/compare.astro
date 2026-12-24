@@ -1,0 +1,12 @@
+---
+/** /nfl/teams/compare: up to four team-seasons side by side ('team-compare'). Flag off: the site's 404. */
+import TeamCompare from '../../../components/teamtools/TeamCompare.astro';
+import { prepareTeamCompare } from '../../../routes/teamTools';
+import { isFeatureEnabled } from '../../../utils/features';
+
+if (!isFeatureEnabled('team-compare', Astro.locals)) {
+    return Astro.rewrite('/404');
+}
+const props = await prepareTeamCompare(Astro, 'nfl');
+---
+<TeamCompare {...props} />

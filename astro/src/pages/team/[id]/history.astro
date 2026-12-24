@@ -1,0 +1,15 @@
+---
+/** /team/<id>/history: one team's records, season by season ('team-history'). Flag off: the site's 404. */
+import TeamHistory from '../../../components/teamtools/TeamHistory.astro';
+import { prepareTeamHistory } from '../../../routes/teamTools';
+import { isFeatureEnabled } from '../../../utils/features';
+
+if (!isFeatureEnabled('team-history', Astro.locals)) {
+    return Astro.rewrite('/404');
+}
+const props = await prepareTeamHistory(Astro, 'cfb');
+if ('notFound' in props) {
+    return Astro.rewrite('/404');
+}
+---
+<TeamHistory {...props} />

@@ -170,6 +170,10 @@ function buildEntries(): SitemapEntry[] {
         if (FLAGS['team-leaders'] === 'on' && !plusRedirects()) out.push({ loc: lp('/leaders/teams'), lastmod: today, changefreq: 'weekly', priority: '0.6' });
         // the transfer portal totals (ACC-2026-0483) once their flag is public; college only
         if (league === 'cfb' && FLAGS['cfb-portal-totals'] === 'on') out.push({ loc: '/portal', lastmod: today, changefreq: 'daily', priority: '0.6' });
+        // the team tools (ACC-2026-0545 to 0547) once their flags are public; the roster board is college only
+        if (league === 'cfb' && FLAGS['cfb-roster-board'] === 'on') out.push({ loc: '/rosters', lastmod: today, changefreq: 'weekly', priority: '0.6' });
+        if (FLAGS['team-compare'] === 'on') out.push({ loc: lp('/teams/compare'), lastmod: today, changefreq: 'weekly', priority: '0.5' });
+        if (FLAGS['team-series'] === 'on') out.push({ loc: lp('/series'), lastmod: today, changefreq: 'weekly', priority: '0.5' });
         // the league small multiples (S11) once their flag is public
         if (FLAGS['league-multiples'] === 'on') out.push({ loc: lp('/charts/league'), lastmod: today, changefreq: 'weekly', priority: '0.5' });
         // the NFL's GoP Power Rankings (S10) once their flag is public, and while a crawler gets the page (college's /rankings is above)
@@ -179,6 +183,8 @@ function buildEntries(): SitemapEntry[] {
                 loc: lp(`/team/${team.team_id}`),
                 lastmod: today, changefreq: 'weekly', priority: '0.6',
             });
+            // its history (ACC-2026-0550) once the flag is public
+            if (FLAGS['team-history'] === 'on') out.push({ loc: lp(`/team/${team.team_id}/history`), lastmod: today, changefreq: 'weekly', priority: '0.5' });
             // one entry per season the team actually played, so we never advertise a
             // team-season page that would render empty
             for (const year of team.seasons ?? []) {
