@@ -28,6 +28,6 @@ test('the page: a section a rating, no record\'s file name on it, and the 404 wi
         for (const m of METHODS) expect(html.includes(`<section id="${m.id}"`), `${l} ${m.id}`).toBe(m.leagues.includes(l));
         const main = html.slice(html.indexOf('id="methods"'), html.indexOf('id="changes"'));
         expect(main).not.toMatch(/\.json|\.py|project-files/);
-        expect(html).toContain(l === 'nba' ? 'December 23, 2026: RAPM, BPM and WAR' : 'No change to published');
+        expect(html).toContain(l === 'nba' ? 'December 23, 2026: RAPM, BPM and WAR' : 'changes are listed here yet');
     }
 });
