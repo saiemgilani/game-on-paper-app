@@ -509,6 +509,15 @@ export const football = {
     // they did not use are shown. It sits on the finders' pages, so it needs 'season-finder-v2' or 'team-season-finder'. Off: the
     // finders without the box.
     'season-finder-ask': 'preview',
+    // Written answer above a season finder's table (ACC-2026-0457): a sentence or two saying who tops the list a question found, by how
+    // much, and who was next, with links. The site writes it from the table by fixed patterns, no AI. Needs 'season-finder-ask'.
+    // Off: the table alone.
+    'season-finder-answers': 'preview',
+    // "Try reading it with AI" under a question the fixed rules could not read in full (ACC-2026-0457): a Claude model picks the stats,
+    // values, seasons, team and position, the finder's own checks drop anything it does not have, and the page shows the filled-in
+    // form. Admins only while it is tested, since each press costs about a fifth of a cent. Needs 'season-finder-ask' and
+    // the ANTHROPIC_API_KEY secret. Off: no button.
+    'season-finder-ai-read': 'preview',
     // IF-6: on a final game, GameHeader shows "First <W>-<L> final (<span>)" when no earlier
     // completed game in the Data API schedule table ended with that score (CFB: FBS vs FBS
     // since 2001; NFL: since 1999). utils/finalScore.ts. Off: no read, the header is unchanged.

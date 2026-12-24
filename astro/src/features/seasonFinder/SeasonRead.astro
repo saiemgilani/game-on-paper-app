@@ -1,0 +1,33 @@
+---
+// src/features/seasonFinder/SeasonRead.astro: the button under a question the rules could not read in full ('season-finder-ai-read',
+// ACC-2026-0457), admins only while it is tested. A press asks POST /api/season-read, then opens the finder it answers with.
+import type { FinderKind, FinderLeague } from './filters';
+interface Props { kind: FinderKind; league: FinderLeague; question: string }
+const { kind, league, question } = Astro.props;
+---
+<div id="season-finder-ai" class="mt-1" data-flag="season-finder-ai-read" data-kind={kind} data-league={league} data-ask={question}>
+  <button type="button" class="btn btn-sm btn-outline-secondary">Try reading it with AI</button>
+  <span class="small text-muted ms-1" role="status"></span>
+</div>
+<script>
+  import { carryAdminParams } from '../../utils/adminView';
+  import { keepPreviewSurface } from '../../utils/preview';
+  const box = document.getElementById('season-finder-ai');
+  const button = box?.querySelector('button'), status = box?.querySelector<HTMLElement>('[role="status"]');
+  if (box && button && status) button.addEventListener('click', async () => {
+    const { kind, league, ask } = box.dataset;
+    // an admin can compare models: ?model=claude-sonnet-5-6
+    const model = new URLSearchParams(location.search).get('model');
+    button.disabled = true;
+    status.textContent = 'Reading the question…';
+    try {
+      const res = await fetch(carryAdminParams('/api/season-read', location.search), {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, league, ask, ...(model ? { model } : {}) }),
+      });
+      const said = await res.json() as { href: string | null; reason?: string };
+      if (said.href) { location.assign(carryAdminParams(keepPreviewSurface(said.href, location.pathname), location.search)); return; }
+      status.textContent = said.reason === 'nothing to search for' ? "AI couldn't turn it into a search either." : `That didn't work (${said.reason}).`;
+    } catch { status.textContent = "That didn't work. Try again in a minute."; }
+    button.disabled = false;
+  });
+</script>

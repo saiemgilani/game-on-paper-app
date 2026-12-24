@@ -82,7 +82,7 @@ export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
     // the season finders' stat rows (features/seasonFinder/filters.ts); seasons, team, position, conference and sort are above
     ...CONDITION_PARAMS,
     // their question box, and the every-season search only its table's links ask for (features/seasonFinder/route.ts)
-    'ask', 'all',
+    'ask', 'all', 'by', 'unused',
 ]);
 
 /** Read only for an authenticated admin (middleware.ts applyAdminView, routes/game.ts and routes/basketball/game.ts
