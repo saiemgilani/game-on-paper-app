@@ -1,5 +1,7 @@
 // ACC-2026-0499: the spread chart above a rating board behind 'bball-spread-chart'. The board render is in leaderboardsV2.test.ts.
 import { describe, expect, test } from 'vitest';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import SpreadStrip from '../src/components/leaderboards/SpreadStrip.astro';
 import { DOT_PCT, SPREAD_MIN_ROWS, spreadStrip } from '../src/utils/spreadStrip';
 
 const row = (name: string, value: number | null, pct: number | null = null) => ({ name, value, pct });
@@ -31,5 +33,20 @@ describe('spreadStrip', () => {
     test('too few values, or all equal: no chart', () => {
         expect(spreadStrip(rows.slice(0, SPREAD_MIN_ROWS - 1))).toBeNull();
         expect(spreadStrip(Array.from({ length: 20 }, (_, i) => row(`P${i}`, 4)))).toBeNull();
+    });
+    test('the plot grows with a tall stack so its dots stay apart, up to its ceiling; a short one keeps the compact height', async () => {
+        const container = await AstroContainer.create();
+        const plot = async (equal: number) => {
+            const spread = spreadStrip([...Array.from({ length: equal }, (_, i) => row(`P${i}`, 82)), row('Last', 1)])!;
+            const html = await container.renderToString(SpreadStrip, { props: { spread, label: 'GP', noun: 'player', format: String, shaded: false } });
+            const tops = [...html.matchAll(/top: ([\d.]+)px/g)].map((m) => Number(m[1])).slice(0, equal).sort((a, b) => a - b);
+            return { height: Number(html.match(/height: (\d+)px/)![1]), gap: Math.min(...tops.slice(1).map((t, i) => t - tops[i])), ends: [tops[0], tops.at(-1)!] };
+        };
+        expect(await plot(9)).toMatchObject({ height: 100, gap: 8 });
+        expect(await plot(31)).toMatchObject({ height: 252, gap: 8 }); // 15 dots each way
+        const tall = await plot(101);
+        expect(tall.height).toBe(252);
+        expect(tall.ends[0]).toBeGreaterThanOrEqual(0);
+        expect(tall.ends[1]).toBeLessThanOrEqual(252);
     });
 });

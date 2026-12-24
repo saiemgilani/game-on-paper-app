@@ -36,7 +36,7 @@ const skill = (key: string, label: string, hover: string, pct: number, sample: n
     ({ key, label, hover, grade: letterGrade(pct), pct, sample, unit });
 
 export interface ReportCardReads {
-    /** The page's shooting ranks (at or above the attempt bars), and the attempts behind them. */
+    /** The page's shooting ranks (at or above the attempt bars), and the attempts behind them (eFG%'s are the season stats', as its rank's). */
     ranks: readonly RankSummary[];
     fga: number;
     fg3a: number;
@@ -75,7 +75,8 @@ export function reportCard({ ranks, fga, fg3a, zones, playTypes, impact }: Repor
     const team = playTypes?.[0];
     const lines = (list: ReportSkill[], end: string, rows: readonly PlayTypeLine[], hover: string) => {
         for (const l of rows) {
-            if (l.pct === null || l.poss === null || l.poss < MIN_PLAY_TYPE_POSS || l.key === 'Misc') continue;
+            if (l.poss === null || l.poss < MIN_PLAY_TYPE_POSS || l.key === 'Misc') continue;
+            if (l.pct === null) { ungraded.push(`${l.label} (${end === 'off' ? 'offense' : 'defense'})`); continue; }
             list.push(skill(`${end}-${l.key}`, l.label, hover, l.pct * 100, l.poss, 'poss'));
         }
     };

@@ -91,6 +91,13 @@ describe('the card', () => {
         expect(hovers(true)).toEqual([['BPM, offense', 12], ['BPM, defense', 88]]);
         expect(hovers(false)).toEqual([['RAPM, offense', 97], ['RAPM, defense', 41]]);
     });
+    test('a play type run enough but published with no percentile is ungraded, by end; one under the floor is still left out', () => {
+        const line = (key: string, poss: number, pct: number | null) => ({ key, label: key, freq: 0.1, poss, ppp: 1, pct });
+        const card = reportCard({ ranks: [], fga: 0, fg3a: 0, playTypes: [{ teamId: 1, team: 'A', gp: 50,
+            offense: [line('Isolation', 60, 0.8), line('Cut', 60, null), line('Transition', 49, null), line('Misc', 90, null)], defense: [line('Post-up', 60, null)] }] })!;
+        expect(card.offense.map((r) => r.key)).toEqual(['off-Isolation']);
+        expect(card.ungraded).toEqual(['Cut (offense)', 'Post-up (defense)']);
+    });
     test('nothing ranked: no card at all', () => {
         expect(reportCard({ ranks: [rank('efgPct', null, 0)], fga: 20, fg3a: 4, zones: null, playTypes: null, impact: null })).toBeNull();
     });

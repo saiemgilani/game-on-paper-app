@@ -10,9 +10,11 @@ import type { Spread } from '../../utils/spreadStrip';
  * `shaded`: the table's column is colored; `percentiles`: the table prints percentiles, which would space the dots evenly */
 interface Props { spread: Spread; label: string; noun: string; format: (value: number) => string; shaded: boolean; percentiles?: boolean }
 const { spread, label, noun, format, shaded, percentiles = false } = Astro.props;
-// a stack never passes the plot's height; a short one is spaced a dot apart
-const HALF = 44;
-const step = Math.min(8, HALF / Math.max(spread.maxLevel, 1));
+// dots are 8px, stacked a dot apart: the plot grows with its tallest stack up to MAX_HALF, and past that the stack closes up
+// (a games-played column can hold a hundred players at one value)
+const DOT = 8, MAX_HALF = 120;
+const half = Math.min(MAX_HALF, Math.max(44, spread.maxLevel * DOT));
+const step = Math.min(DOT, half / Math.max(spread.maxLevel, 1));
 const round = (v: number) => Math.round(v * 100) / 100;
 const named = (d: { name: string; value: number }) => `${d.name}: ${format(d.value)}`;
 const { low, high } = spread;
@@ -22,9 +24,9 @@ const summary = `${label} for ${spread.dots.length} ${noun}s, from ${named(low)}
   <PhoneFold summary={`${label} spread`}>
     <h2 class="h6 mb-0">{label} spread</h2>
     <p class="small text-muted mb-2">Each dot is a {noun}{shaded && ', shaded as in the table'}. The line is the median: <span class="numeral">{format(spread.median)}</span>.{percentiles && ' Dots sit at the value, not the percentile.'}</p>
-    <div role="img" aria-label={summary} class="position-relative border-bottom mx-1" style={`height: ${(HALF + 6) * 2}px`}>
+    <div role="img" aria-label={summary} class="position-relative border-bottom mx-1" style={`height: ${(half + 6) * 2}px`}>
       <span class="position-absolute top-0 bottom-0 border-start" id="lb-spread-median" style={`left: ${round(spread.medianX)}%`}></span>
-      {spread.dots.map((d) => (<span class:list={['position-absolute', 'translate-middle', 'rounded-circle', 'p-1', d.tone ?? 'bg-secondary']} style={`left: ${round(d.x)}%; top: ${round(HALF + 6 - d.level * step)}px`} title={named(d)}></span>))}
+      {spread.dots.map((d) => (<span class:list={['position-absolute', 'translate-middle', 'rounded-circle', 'p-1', d.tone ?? 'bg-secondary']} style={`left: ${round(d.x)}%; top: ${round(half + 6 - d.level * step)}px`} title={named(d)}></span>))}
     </div>
     <div class="d-flex justify-content-between small numeral mt-1">
       <span>{named(low)}</span>
