@@ -191,7 +191,8 @@ export const basketball = {
         leagues: PRO, routes: ['/nba/coaches/staff', '/nba/coaches/staff?coach=2166'], reads: stats(['coaches'], PRO), prs: [1033],
     },
     'bball-rotation-minutes': {
-        leagues: BB, routes: ['/nba/teams/rotation?team=1610612738&season=2026', '/mbb/teams/rotation?team=150&season=2026&games=10'], reads: stats(['game_stints']), prs: [1033],
+        leagues: BB, routes: ['/nba/teams/rotation?team=1610612738&season=2026', '/mbb/teams/rotation?team=150&season=2026&games=10'],
+        reads: [...stats(['game_stints']), ...stats(['shot_player_games', 'shot_season_players'], PRO), ...stats(['ncaa_player_box'], COLLEGE)], prs: [1033],
     },
     'bball-odds-history': {
         leagues: BB, routes: ['/nba/team/1610612738', '/mbb/team/150'],

@@ -1,8 +1,8 @@
 /** Page-side step of /<league>/teams/range ('bball-team-range', ACC-2026-0539) and /<league>/teams/betting ('bball-betting-record', ACC-2026-0523): one read of the season's schedule, and betting's read of its lines. */
 import type { AstroGlobal } from 'astro';
 import { BASKETBALL, listedSeasons } from '../../basketball/config';
+import { teamsThen } from '../../basketball/seasonTeams';
 import type { Team } from '../../nba/data/teams';
-import { WNBA_DEFUNCT } from '../../nba/data/wnbaTeams';
 import { NBA_READ_TIMEOUT_MS } from '../../resources/nbaGames';
 import { retrieveRowsFrom } from '../../resources/sdv';
 import { isFeatureEnabled } from '../../utils/features';
@@ -37,8 +37,7 @@ async function prepare<T>(Astro: AstroGlobal, league: BasketballLeague, flag: 'b
     const seasons = listedSeasons(league), asked = Number(Astro.url.searchParams.get('season')), season = seasons.includes(asked) ? asked : seasons.at(-1)!;
     try {
         const games = gamesByTeam(await read<GameRow>(league, 'schedule', { season: String(season), select: SCHEDULE }), PRO_LEAGUES.includes(league));
-        const module = BASKETBALL[league].teams, ids = new Set([...module.all.map((t) => t.team_id), ...(league === 'wnba' ? WNBA_DEFUNCT.map((t) => t.team_id) : [])]);
-        const teams = [...ids].flatMap((id) => { const team = module.inSeason(id, season), own = team && games.get(String(team.espn_id)); return team && own ? [{ team, games: own }] : []; });
+        const teams = teamsThen(league, season).flatMap((team) => { const own = games.get(String(team.espn_id || team.team_id)); return own ? [{ team, games: own }] : []; });
         const built = await build(season, teams);
         // an empty table before the season's first games is not held for the season's window
         if (built.rows.length) setCache(Astro, seasonCache(league));

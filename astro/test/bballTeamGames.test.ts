@@ -24,7 +24,7 @@ const [MARGIN, , ALLOWED] = RANGE_STATS;
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
 beforeEach(() => { sdv.rows.mockReset(); });
-const PAGES = { '/nba/teams/range': () => import('../src/pages/nba/teams/range.astro'), '/mbb/teams/range': () => import('../src/pages/mbb/teams/range.astro'), '/nba/teams/betting': () => import('../src/pages/nba/teams/betting.astro') };
+const PAGES = { '/nba/teams/range': () => import('../src/pages/nba/teams/range.astro'), '/mbb/teams/range': () => import('../src/pages/mbb/teams/range.astro'), '/wbb/teams/range': () => import('../src/pages/wbb/teams/range.astro'), '/nba/teams/betting': () => import('../src/pages/nba/teams/betting.astro') };
 const page = async (path: keyof typeof PAGES, query = '', flags = bballOnly('bball-team-range', 'bball-betting-record')) =>
     container.renderToResponse((await PAGES[path]()).default, { request: new Request(`https://gameonpaper.com${path}${query}`), locals: { preview: true, flagOverrides: flags } as any });
 
@@ -113,6 +113,11 @@ describe('the pages', () => {
         const html = await (await page('/mbb/teams/range', '?season=2025')).text();
         expect(html.match(/data-team="/g)!.length).toBeGreaterThan(340);
         expect(html).toContain('no credit for the opponent');
+    });
+    test('women\'s college: a Division I program outside ESPN\'s core list has its row (Southern Indiana, 32 games)', async () => {
+        sdv.rows.mockResolvedValue(season('wbb:2026'));
+        const html = await (await page('/wbb/teams/range', '?season=2026')).text();
+        expect(cells(html, 88)[6]).toBe('32');
     });
     test('betting: the Nets\' line; no lines is said, not shown as 0-0; a failed read is a 503', async () => {
         sdv.rows.mockImplementation(async (_s: unknown, table: string) => (table === 'schedule' ? NETS_GAMES : [...CONTEXT.lines]));

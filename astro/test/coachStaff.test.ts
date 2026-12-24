@@ -50,6 +50,7 @@ test('the NBA\'s first list, a season before the site\'s: on the page, with no l
     const html = await (await page('?season=1997')).text();
     expect(sdv.rows.mock.calls[0][2].season).toBe('1997');
     expect(html).toContain('Seattle SuperSonics');
+    expect(html).toContain('>SEA</span>');
     expect(html).not.toContain('/nba/team/1610612760');
 });
 test('an unknown or mistyped coach is a 404, the second without a read; a failed read is a 503; off, no read', async () => {

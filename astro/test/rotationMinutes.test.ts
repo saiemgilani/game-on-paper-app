@@ -12,6 +12,7 @@ const sdv = vi.hoisted(() => ({ rows: vi.fn(), players: vi.fn() }));
 vi.mock('../src/resources/sdv', async (orig) => ({ ...(await orig<typeof import('../src/resources/sdv')>()), retrieveRowsFrom: (...a: unknown[]) => sdv.rows(...a) }));
 vi.mock('../src/resources/nbaShots', async (orig) => ({ ...(await orig<typeof import('../src/resources/nbaShots')>()), retrieveSeasonPlayerRows: (...a: unknown[]) => sdv.players(...a) }));
 import { pickGames, ROTATION_ROWS, rotationMinutes, type StintRow } from '../src/utils/rotationMinutes';
+import { teamsThen } from '../src/basketball/seasonTeams';
 import { withoutRoot } from './helpers/astroRoot';
 import { bballOnly } from './helpers/flags';
 
@@ -68,7 +69,22 @@ test('the pages: a row a player, a cell a minute, quarters for the NBA and halve
     expect(college).toContain('>H2</abbr>');
     expect(college).toContain('10 games. A cell');
     expect(college.match(/<rect /g)!.length % 40).toBe(0);
+    // the drawing is hidden from a screen reader, so every minute is in the table under it: a share, and Derrick White's minutes added up again
+    const numbers = html.split('id="rotation-numbers"')[1].split('</table>')[0];
+    expect(numbers.match(/<td /g)).toHaveLength(ROTATION_ROWS * 48);
+    const white = numbers.split('Derrick White</th>')[1].split('</tr>')[0], shares = [...white.matchAll(/>(\d+)%</g)].map((m) => Number(m[1]));
+    expect(shares).toHaveLength(48);
+    expect(shares.reduce((a, b) => a + b, 0) / 100).toBeCloseTo(34.1, 0);
     for (const h of [html, college]) expect(withoutRoot(h)).not.toMatch(/NaN|undefined/);
+});
+test('a season\'s teams are that season\'s: folded franchises in their years, today\'s expansion teams not yet, old names and abbreviations', () => {
+    const names = (l: 'nba' | 'wnba' | 'mbb' | 'wbb', y: number) => teamsThen(l, y).map((t) => `${t.tricode} ${t.name}`);
+    expect(names('wnba', 2003)).toContain('CHA Charlotte Sting');
+    expect(names('wnba', 2025).join()).not.toMatch(/Sting|Portland/);
+    expect(names('nba', 2005)).toEqual(expect.arrayContaining(['SEA Seattle SuperSonics', 'NJN New Jersey Nets']));
+    expect(names('nba', 2026)).toEqual(expect.arrayContaining(['OKC Oklahoma City Thunder', 'BKN Brooklyn Nets']));
+    expect(teamsThen('nba', 1997)).toHaveLength(30);
+    expect(teamsThen('wbb', 2026).map((t) => t.team_id)).toContain(88);
 });
 test('no team, no read; no stretches is said; a failed read is a 503; off, no page', async () => {
     expect(await (await page('nba')).text()).toContain('id="rotation-pick"');

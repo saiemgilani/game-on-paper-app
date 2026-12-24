@@ -1,6 +1,7 @@
 /** Page-side step of /<league>/coaches/staff ('bball-coach-staff', ACC-2026-0540): ?season= lists every team's coaches, ?coach= one coach's jobs over the years. One read. */
 import type { AstroGlobal } from 'astro';
-import { BASKETBALL, listedSeasons } from '../../basketball/config';
+import { listedSeasons } from '../../basketball/config';
+import { teamThen } from '../../basketball/seasonTeams';
 import type { Team } from '../../nba/data/teams';
 import { NBA_READ_TIMEOUT_MS } from '../../resources/nbaGames';
 import { retrieveRowsFrom } from '../../resources/sdv';
@@ -32,7 +33,7 @@ export async function prepareCoachStaff(Astro: AstroGlobal, league: ProLeague): 
         return { notFound: true };
     }
     if (Astro.url.search) Astro.response.headers.set('X-Robots-Tag', 'noindex');
-    const q = Astro.url.searchParams, module = BASKETBALL[league].teams, seasons = [...new Set([FIRST_SEASON, ...listedSeasons(league)])], asked = Number(q.get('season'));
+    const q = Astro.url.searchParams, seasons = [...new Set([FIRST_SEASON, ...listedSeasons(league)])], asked = Number(q.get('season'));
     const season = seasons.includes(asked) ? asked : seasons.at(-1)!, coachId = q.get('coach') ?? '';
     // a mistyped id is no coach, and makes no read
     if (q.has('coach') && !/^\d{1,10}$/.test(coachId)) { uncacheable(Astro); return { notFound: true }; }
@@ -40,10 +41,10 @@ export async function prepareCoachStaff(Astro: AstroGlobal, league: ProLeague): 
         const rows = await retrieveRowsFrom<CoachRow>(leagueSource(league), 'coaches', { ...(coachId ? { coach_id: coachId } : { season: String(season) }), select: SELECT, limit: LIMIT }, TTL, true, NBA_READ_TIMEOUT_MS);
         const jobs = coachId ? jobsOf(rows) : [];
         if (coachId && !jobs.length) { uncacheable(Astro); return { notFound: true }; }
-        const teams = coachId ? [] : staffs(rows).flatMap((staff) => { const team = module.inSeason(staff.teamId, season); return team ? [{ team, staff }] : []; }).sort((a, b) => a.team.name.localeCompare(b.team.name));
+        const teams = coachId ? [] : staffs(rows).flatMap((staff) => { const team = teamThen(league, staff.teamId, season); return team ? [{ team, staff }] : []; }).sort((a, b) => a.team.name.localeCompare(b.team.name));
         if (coachId || teams.length) setCache(Astro, seasonCache(league));
         else uncacheable(Astro);
-        return { league, seasons, season, teams, coach: coachId ? { name: rows[0].coach_name?.trim() || 'Coach', jobs: jobs.map((j) => ({ ...j, team: module.inSeason(j.teamId, j.season) ?? null })) } : null };
+        return { league, seasons, season, teams, coach: coachId ? { name: rows[0].coach_name?.trim() || 'Coach', jobs: jobs.map((j) => ({ ...j, team: teamThen(league, j.teamId, j.season) ?? null })) } : null };
     } catch (e: any) {
         console.error(`ERROR while loading the ${league} coaching staffs: ${e}, ${e?.stack}`);
         uncacheable(Astro);

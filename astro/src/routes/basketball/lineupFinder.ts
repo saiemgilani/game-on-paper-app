@@ -1,6 +1,6 @@
 /** Page-side step of /<league>/lineups/find ('bball-lineup-finder', ACC-2026-0463): ?team=&season=&players=&opponent=&result=&venue=&games=&with=. */
 import type { AstroGlobal } from 'astro';
-import { BASKETBALL } from '../../basketball/config';
+import { teamsThen } from '../../basketball/seasonTeams';
 import type { Team } from '../../nba/data/teams';
 import { retrieveFinder } from '../../resources/lineupFinder';
 import { isFeatureEnabled, isFlagLive } from '../../utils/features';
@@ -35,8 +35,7 @@ export async function prepareLineupFinder(Astro: AstroGlobal, league: Basketball
     // a Plus page once 'gop-plus' launches (BBALL_PLUS_FLAGS): the card, and no read
     if (!isFeatureEnabled('bball-lineup-finder', Astro.locals)) return { locked: true };
     const { season, seasons, current } = resolveBasketballSeason(Astro, league);
-    const module = BASKETBALL[league].teams, q = Astro.url.searchParams;
-    const teams = module.all.map((t) => module.inSeason(t.team_id, season)).filter((t): t is Team => t !== undefined).sort((a, b) => a.name.localeCompare(b.name));
+    const q = Astro.url.searchParams, teams = teamsThen(league, season);
     const team = teams.find((t) => String(t.team_id) === q.get('team')) ?? null;
     const base = { league, season, seasons, current, teams, team, filters: parseFinderFilters(q) };
     if (!team) {

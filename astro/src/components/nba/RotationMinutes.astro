@@ -69,6 +69,18 @@ const x = (m: number) => m * CELL + Math.floor(m / periodMinutes) * GAP;
           </tbody>
         </table>
       </div>
+      <details class="mb-2" id="rotation-numbers"><summary>The numbers</summary>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle table-fix-first-col mb-0">
+            <caption class="small text-muted">The share of the games played with the player on the floor, by minute.</caption>
+            <thead>
+              <tr><th scope="col" rowspan="2">Player</th>{Array.from({ length: periods }, (_, i) => (<th scope="colgroup" colspan={periodMinutes}>{period(i)}</th>))}</tr>
+              <tr>{Array.from({ length: total }, (_, m) => (<th scope="col" class="text-end fw-normal">{(m % periodMinutes) + 1}</th>))}</tr>
+            </thead>
+            <tbody>{rotation.players.map((p) => (<tr><th scope="row" class="fw-normal text-nowrap">{p.name}</th>{p.shares.map((s) => (<td class="text-end numeral">{fmtPct(s, 0)}</td>))}</tr>))}</tbody>
+          </table>
+        </div>
+      </details>
       <p class="small text-muted mb-0">{fmtInt(rotation.games)} {rotation.games === 1 ? 'game' : 'games'}{league === 'nba' || league === 'wnba' ? ' of the regular season' : ''}. A cell is a minute of the game: the stronger the blue, the more of the games a player appeared in had that player on the floor then.{rotation.more > 0 && ` ${rotation.more} more played less.`}</p>
     </Fragment>)}
   </div>
