@@ -345,6 +345,10 @@ describe('bowl eligibility', () => {
         expect(end).not.toContain('Made it');
         expect(end).not.toContain('can still get there and');
     });
+    test('2020, when no wins were needed, is not offered', async () => {
+        const props = await prepareBowls(request('/bowl-eligibility?season=2020').astro);
+        expect([props.season, props.seasons.includes(2020)]).toEqual([2026, false]);
+    });
     test('a failed read is not held', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         feed.fail = ['schedule'];

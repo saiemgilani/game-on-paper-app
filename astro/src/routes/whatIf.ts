@@ -8,7 +8,7 @@
 import type { AstroGlobal } from 'astro';
 import { retrieveLaterPlayoffs } from '../resources/cfpHistory';
 import { retrieveApRankings, retrieveCommitteeRankings, retrieveSeasonRatings, retrieveSeasonSchedule, retrieveWeeklyRatings } from '../resources/whatIf';
-import { BOWL_FIRST_SEASON, bowlBoard, type BowlBoard } from '../utils/bowlEligibility';
+import { BOWL_FIRST_SEASON, NO_BOWL_RULE, bowlBoard, type BowlBoard } from '../utils/bowlEligibility';
 import { pickGames, type PickTeam, type Picks } from '../utils/bracketPick';
 import { CFP_FIRST_SEASON, CFP_LAST_KEPT, CFP_TWELVE_FROM, finishedGames, historyBracket, scheduleGames, winnerOf, type CfpGame } from '../utils/cfpHistory';
 import { METRIC_YEAR } from '../utils/constants';
@@ -130,7 +130,9 @@ export interface BowlProps {
     board: BowlBoard | null | undefined;
 }
 export async function prepareBowls(Astro: AstroGlobal): Promise<BowlProps> {
-    const view = seasonOf(Astro, BOWL_FIRST_SEASON);
+    const { season, seasons } = seasonOf(Astro, BOWL_FIRST_SEASON);
+    // every team could play in a bowl in 2020, whatever its record
+    const view = { season: season === NO_BOWL_RULE ? METRIC_YEAR : season, seasons: seasons.filter((s) => s !== NO_BOWL_RULE) };
     const week = Number(Astro.url.searchParams.get('week')) || null;
     try {
         const [rows, ratings] = await Promise.all([retrieveSeasonSchedule(view.season), retrieveWeeklyRatings(view.season)]);

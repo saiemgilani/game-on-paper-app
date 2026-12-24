@@ -1,0 +1,97 @@
+---
+/**
+ * Conference history (/conferences/history, 'cfb-conference-history'): one conference's members and when they were in it, then every change of
+ * conference since 2004 with the team's ranks before and after. utils/conferenceHistory.ts computes; routes/lineup.ts reads.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import TeamLink from './TeamLink.astro';
+import type { ConferenceProps } from '../../routes/lineup';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { SPAN, joinerRanks, stayText } from '../../utils/conferenceHistory';
+import { footballTeamHref } from '../../utils/league';
+import { formatNumber } from '../../utils/misc';
+import { keepPreviewSurface } from '../../utils/preview';
+import { teamAbbr } from '../../utils/teams';
+
+type Props = ConferenceProps;
+const { conference, history } = Astro.props;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+const url = (c: string) => `/conferences/history${c === 'SEC' ? '' : `?conference=${encodeURIComponent(c)}`}`;
+const label = (c: string) => (c === 'FBS Independents' ? 'Independent' : c);
+const members = (conference && history?.members.get(conference)) || [];
+const sizes = [...((conference && history?.sizes.get(conference)) || [])].sort((a, b) => a[0] - b[0]);
+const now = history && conference ? members.filter((m) => m.stays.at(-1)![1] === history.last).length : 0;
+const joiners = history && conference ? joinerRanks(history.moves, conference) : null;
+const rank = (v: number | null) => (v === null ? '-' : formatNumber(v, 0, 0));
+const title = conference ? `${label(conference)} Membership Since ${history?.first}` : 'College Football Conference Membership';
+const description = 'Which college football teams were in each conference and when, with every change of conference since 2004 and how the teams rated before and after.';
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Conferences', url: '/conferences', active: false }, { title: 'Membership', url: '/conferences/history', active: true }];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/conferences/history" breadcrumbs={breadcrumbs} canonicalPath={url(conference ?? 'SEC')}>
+    <div class="container" data-flag="cfb-conference-history">
+        <h1 class="fs-3 m-0">{title}</h1>
+        {history && conference ? (
+            <Fragment>
+                <p class="m-0 mb-2 text-muted text-small" id="membership-lead">
+                    {now > 0 ? `${now} members in ${history.last}` : `Last played football in ${Math.max(...members.map((m) => m.stays.at(-1)![1]))}`}, {members.length} since {history.first}.{conference === 'Big East' && ' Its football league carried on as the American in 2013.'}{conference === 'American Athletic' && ' It carried on the Big East\'s football league in 2013.'}{conference === 'Pac-12' && ' It was the Pac-10 through 2010.'}
+                    {joiners && ` The ${joiners.teams === 1 ? 'team that joined' : `${joiners.teams} teams that joined`} with ${SPAN} rated seasons on each side ranked No. ${rank(joiners.before)} on average in the ${SPAN} before and No. ${rank(joiners.after)} in the first ${SPAN} after.`}
+                </p>
+                <select id="membership-conference" class="form-select form-select-sm w-auto mb-3" aria-label="Conference" onchange={SELECT_NAV}>
+                    {history.conferences.map((c) => <option value={url(c)} selected={c === conference}>{label(c)}</option>)}
+                </select>
+                <div class="row">
+                    <section class="col-12 col-lg-7 mb-4" aria-labelledby="membership-members-heading">
+                        <h2 class="fs-5" id="membership-members-heading">Members</h2>
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle" id="membership-members">
+                                <thead><tr><th scope="col" class="text-left">Team</th><th scope="col" class="text-left">Seasons</th><th scope="col" class="text-center" title={`Seasons in the conference since ${history.first}`}>Count</th></tr></thead>
+                                <tbody>
+                                    {members.map((m) => (
+                                        <tr>
+                                            <td class="text-left text-nowrap"><TeamLink league="cfb" id={m.id} name={m.name} abbr={teamAbbr('cfb', m.id, m.name)} href={keep(footballTeamHref('cfb', m.id, m.stays.at(-1)![1]))} lazy /></td>
+                                            <td class="text-left numeral">{stayText(m.stays, history.last)}</td>
+                                            <td class="text-center numeral">{m.seasons}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                    <section class="col-12 col-lg-5 mb-4" aria-labelledby="membership-size-heading">
+                        <h2 class="fs-5" id="membership-size-heading">Size by season</h2>
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle" id="membership-size">
+                                <thead><tr><th scope="col" class="text-left">Season</th><th scope="col" class="text-center">Teams</th></tr></thead>
+                                <tbody>{sizes.filter(([, n], i) => i === 0 || n !== sizes[i - 1][1]).map(([s, n]) => <tr><td class="text-left numeral">From {s}</td><td class="text-center numeral">{n}</td></tr>)}</tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+                <section class="mb-4" aria-labelledby="membership-moves-heading">
+                    <h2 class="fs-5" id="membership-moves-heading">Every change since {history.first}</h2>
+                    <p class="text-muted text-small mb-2">Before and after are a team's average national rank in net EPA per play over the {SPAN} seasons on each side of its move, where it has all of them. Teams that sat out 2020 are not counted as leaving.</p>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle" id="membership-moves">
+                            <thead><tr><th scope="col" class="text-left">Season</th><th scope="col" class="text-left">Team</th><th scope="col" class="text-left">From</th><th scope="col" class="text-left">To</th><th scope="col" class="text-center">Before</th><th scope="col" class="text-center">After</th></tr></thead>
+                            <tbody>
+                                {history.moves.map((m) => (
+                                    <tr>
+                                        <td class="text-left numeral">{m.season}</td>
+                                        <td class="text-left text-nowrap"><TeamLink league="cfb" id={m.id} name={m.name} abbr={teamAbbr('cfb', m.id, m.name)} href={keep(footballTeamHref('cfb', m.id, m.to ? m.season : m.season - 1))} lazy /></td>
+                                        <td class="text-left text-nowrap">{m.from ? label(m.from) : 'New to the FBS'}</td>
+                                        <td class="text-left text-nowrap">{m.to ? label(m.to) : 'Left the FBS'}</td>
+                                        <td class="text-center numeral">{rank(m.before)}</td>
+                                        <td class="text-center numeral">{rank(m.after)}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </Fragment>
+        ) : history === null
+            ? <p class="text-muted" id="membership-unavailable">The conference tables are unavailable right now. Try again in a minute.</p>
+            : <p class="text-muted" id="membership-empty">There are no seasons to compare yet.</p>}
+    </div>
+</GenericPage>

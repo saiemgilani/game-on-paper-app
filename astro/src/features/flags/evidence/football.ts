@@ -376,6 +376,10 @@ export const football = {
     'cfb-schedule-swap': { leagues: ['cfb'], routes: ['/schedule-swap', '/schedule-swap?team=2005&opponent=333&season=2025'], reads: ['cfb/schedule', 'cfb/ratings_weekly', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1032] },
     'cfb-bowl-eligibility': { leagues: ['cfb'], routes: ['/bowl-eligibility', '/bowl-eligibility?week=9'], reads: ['cfb/schedule', 'cfb/ratings_weekly', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1032] },
     'cfb-rank-builder': { leagues: ['cfb'], routes: ['/rankings/build', '/rankings/build?season=2024'], reads: ['cfb/schedule', 'cfb/ratings_weekly', 'cfb/team_summaries', 'cfb/poll_analytics'], gates: ['owner-decision'], prs: [1032] },
+    'cfb-award-ballot': { leagues: ['cfb'], routes: ['/ballot', '/ballot?season=2025'], reads: ['cfb/usage_players', 'cfb/passing', 'cfb/usage_tackles', 'cfb/usage_st_kickers', 'cfb/usage_st_punters', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1032] },
+    'cfb-all-time-roster': { leagues: ['cfb'], routes: ['/all-time-roster', '/all-time-roster?team=333'], reads: ['cfb/usage_players', 'cfb/passing', 'cfb/usage_st_kickers', 'cfb/usage_st_punters', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1032] },
+    'football-kneel-out': { leagues: ['cfb'], routes: ['/kneel'], reads: [], sources: ['rules only: nothing is read'], gates: ['owner-decision'], prs: [1032] },
+    'cfb-conference-history': { leagues: ['cfb'], routes: ['/conferences/history', '/conferences/history?conference=ACC'], reads: ['cfb/team_summaries'], gates: ['owner-decision'], prs: [1032] },
     'cfb-poll-ratings': { leagues: ['cfb'], routes: ['/rankings?view=gop&poll=ap&season=2026'], reads: ['cfb/poll_analytics', 'cfb/ratings_weekly', 'cfb/fpi_weekly'], gates: ['owner-decision'], prs: [1032] },
     'cfb-portal-team': {
         leagues: ['cfb'], routes: ['/portal?season=2026&team=61'],

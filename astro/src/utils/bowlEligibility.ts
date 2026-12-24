@@ -6,6 +6,8 @@ import { atLeast, winChance, winDistribution, type RatedTeam } from './whatIf';
 
 export const WINS_NEEDED = 6;
 export const BOWL_FIRST_SEASON = 2004;
+/** The NCAA waived the six wins this season. */
+export const NO_BOWL_RULE = 2020;
 /** Before it too few games are behind a rating: of teams given 80 to 90% after Week 4, 73% got there. */
 export const BOWL_FIRST_WEEK = 5;
 /** FBS teams over FCS teams, 2004 to 2026 without 2020: 2,076 of 2,237. An FCS team has no rating here. */

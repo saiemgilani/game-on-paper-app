@@ -1,0 +1,13 @@
+---
+/**
+ * Conference membership by season (/conferences/history), behind 'cfb-conference-history': 404 with the flag off.
+ * components/teamtools/ConferenceHistory.astro renders. routes/lineup.ts reads.
+ */
+import ConferenceHistory from '../../components/teamtools/ConferenceHistory.astro';
+import { prepareConferenceHistory } from '../../routes/lineup';
+import { isFeatureEnabled } from '../../utils/features';
+
+if (!isFeatureEnabled('cfb-conference-history', Astro.locals)) return Astro.rewrite('/404');
+const props = await prepareConferenceHistory(Astro);
+---
+<ConferenceHistory {...props} />

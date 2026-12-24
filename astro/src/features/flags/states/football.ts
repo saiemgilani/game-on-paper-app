@@ -879,6 +879,18 @@ export const football = {
     // ACC-2026-0592: every College Football Playoff bracket since 2014 with its scores, records by seed, school and conference, and the
     // upsets (/playoff/history, utils/cfpHistory.ts), linked from /playoff. Off: a 404 and no link.
     'cfb-playoff-history': 'preview',
+    // ACC-2026-0596: each conference's members by season since 2004, every change of conference, and the teams' ranks before and after one
+    // (/conferences/history, utils/conferenceHistory.ts). Off: a 404.
+    'cfb-conference-history': 'preview',
+    // ACC-2026-0601: whether an offense can kneel out the clock from the time, the down and the defense's timeouts, by rules college and the
+    // NFL share (/kneel, utils/kneelOut.ts). Off: a 404.
+    'football-kneel-out': 'preview',
+    // ACC-2026-0599: build one team's lineup from its real player seasons since 2014 and share it as a link (/all-time-roster,
+    // utils/lineup.ts). Off: a 404.
+    'cfb-all-time-roster': 'preview',
+    // ACC-2026-0600: fill in an All-America team from a season's leaders at each position and share it as a link (/ballot, utils/lineup.ts).
+    // Off: a 404.
+    'cfb-award-ballot': 'preview',
     // ACC-2026-0597: weigh results, schedule, efficiency and margin to rank every FBS team, set beside the committee's order and graded on the
     // season's bowls (/rankings/build, utils/rankBuilder.ts). Off: a 404.
     'cfb-rank-builder': 'preview',

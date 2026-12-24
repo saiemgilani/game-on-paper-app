@@ -2966,6 +2966,14 @@ Real rows for `test/cfbTransferClasses.test.ts`, stored as `{columns, rows}` a t
 teams' 2025 rows and those players' 2024 rows) and `cfb_team_summaries`. `oracle` holds the board worked out a second time, in Python with
 joins over the same rows. The same script over every team agreed with the page for all 133 teams that took a transfer in 2025.
 
+### `cfb-lineup.json.gz`
+
+What the award ballot, all-time roster and conference history pages read, captured 2026-12-24 from the public `sportsdataverse-data` releases
+behind `cfb.passing`, `cfb.usage_players`, `cfb.usage_st_kickers`, `cfb.usage_st_punters` and `cfb.usage_tackles` (the leaders of 2025, and every
+Georgia season from 2014) and `cfb.team_summaries` (name, conference and rank of every team season, 2004 to 2026, wrong conferences included).
+`oracle` is a second calculation with polars: position leaders, Georgia's best passing seasons, and the conference changes counted from the
+schedule's own home and away conferences.
+
 ### `cfb-player-tools.json.gz`
 
 Real rows for `test/cfbPlayerTools.test.ts`, stored as `{columns, rows}` a table and rounded to five decimals. Read on 2026-12-24 from the

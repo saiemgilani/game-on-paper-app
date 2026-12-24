@@ -1,0 +1,13 @@
+---
+/**
+ * Whether an offense can kneel out the clock (/kneel), behind 'football-kneel-out': 404 with the flag off.
+ * components/teamtools/KneelOutPage.astro renders. Rules only, no reads.
+ */
+import KneelOutPage from '../components/teamtools/KneelOutPage.astro';
+import { isFeatureEnabled } from '../utils/features';
+
+if (!isFeatureEnabled('football-kneel-out', Astro.locals)) return Astro.rewrite('/404');
+Astro.locals.league = 'cfb';
+Astro.cache.set({ maxAge: 86400, swr: 86400, tags: ['season'] });
+---
+<KneelOutPage />

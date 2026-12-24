@@ -1,0 +1,37 @@
+---
+/** The award ballot's page (/ballot, 'cfb-award-ballot'): the season select and the picker (LineupPicker.svelte). routes/lineup.ts reads. */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import DarkModeLogos from '../DarkModeLogos.astro';
+import LineupPicker from './LineupPicker.svelte';
+import type { BallotProps } from '../../routes/lineup';
+import { SELECT_NAV } from '../../utils/adminView';
+import { DEFENSE_FROM } from '../../utils/lineup';
+
+type Props = BallotProps;
+const { season, seasons, groups, options } = Astro.props;
+const url = (s: number) => `/ballot${s === seasons[0] ? '' : `?season=${s}`}`;
+const title = `Your ${season} All-America Ballot`;
+const description = "Fill in an All-America team from the season's leaders at each position and share it as a link.";
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'All-America Ballot', url: '/ballot', active: true }];
+const teamIds = [...new Set(Object.values(options ?? {}).flat().map((c) => c.team.id))];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/ballot" breadcrumbs={breadcrumbs} canonicalPath={url(season)}>
+    <DarkModeLogos teamIds={teamIds} />
+    <div class="container" data-flag="cfb-award-ballot">
+        <h1 class="fs-3 m-0">{title}</h1>
+        <p class="m-0 mb-2 text-muted text-small" id="ballot-lead">
+            Each menu lists the position's 20 leaders. Your ballot is saved in the link. Offensive linemen are not here, because the play-by-play does not name them{season < DEFENSE_FROM ? `, and neither are defenders before ${DEFENSE_FROM}, when many tackles went unrecorded` : ''}.
+        </p>
+        <select id="ballot-season" class="form-select form-select-sm w-auto mb-3" aria-label="Season" onchange={SELECT_NAV}>
+            {seasons.map((s) => <option value={url(s)} selected={s === season}>{s}</option>)}
+        </select>
+        {options
+            ? <Fragment>
+                <LineupPicker client:load groups={groups} options={options} show="team" noun="Player" />
+                <p class="text-muted text-small mt-3">Passing numbers count games between two FBS teams. The rest count every game.</p>
+            </Fragment>
+            : options === null
+                ? <p class="text-muted" id="ballot-unavailable">The {season} leaders are unavailable right now. Try again in a minute.</p>
+                : <p class="text-muted" id="ballot-empty">There are no {season} players yet.</p>}
+    </div>
+</GenericPage>

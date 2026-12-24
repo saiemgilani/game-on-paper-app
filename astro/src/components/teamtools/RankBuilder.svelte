@@ -89,7 +89,7 @@
                 </tbody>
             </table>
         </div>
-        <button type="button" class="btn btn-sm btn-outline-secondary" id="rank-all" disabled={!ready} aria-expanded={all} onclick={() => { all = !all; }}>{all ? 'Show the top 25' : `Show all ${ranking.length} teams`}</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary mb-4" id="rank-all" disabled={!ready} aria-expanded={all} onclick={() => { all = !all; }}>{all ? 'Show the top 25' : `Show all ${ranking.length} teams`}</button>
     {:else}
         <p class="text-muted" id="rank-none" aria-live="polite">Give at least one part some weight to see a ranking.</p>
     {/if}
