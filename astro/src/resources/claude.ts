@@ -35,8 +35,8 @@ export type ClaudeAnswer = { ok: true; json: unknown; usd: number; model: Claude
 /** Room for the thinking these models always do, which bills as output. */
 const MAX_TOKENS = 4000;
 
-/** The most one call can cost, in dollars. */
-export const claudeMost = (model: ClaudeModel, system: string, user: string) => ((system.length + user.length) / 3 * CLAUDE_MODELS[model].in * 1.25 + MAX_TOKENS * CLAUDE_MODELS[model].out) / 1_000_000;
+/** The most one call can cost, in dollars: every output token it may use, and two characters to a token (English runs near four). */
+export const claudeMost = (model: ClaudeModel, system: string, user: string, schema: object) => ((system.length + user.length + JSON.stringify(schema).length) / 2 * CLAUDE_MODELS[model].in * 1.25 + MAX_TOKENS * CLAUDE_MODELS[model].out) / 1_000_000;
 
 /**
  * One request for JSON in `schema`. Never throws. ponytail: the total is read, then written, so calls at the same moment can each
@@ -51,7 +51,7 @@ export async function askClaude({ model, system, user, schema }: { model: Claude
     const price = CLAUDE_MODELS[model];
     // the most this call can cost is written down before it is made, and corrected after: a call that is cut off, or a correction
     // that fails, leaves the total too high, never too low
-    const most = claudeMost(model, system, user);
+    const most = claudeMost(model, system, user, schema);
     const write = (usd: number) => env.GOP_ADMIN.put(spendKey(now), JSON.stringify({ usd: spent.usd + usd, calls: spent.calls + 1 }), { expirationTtl: 400 * 86_400 });
     try { await write(most); } catch { return { ok: false, reason: 'ceiling', detail: 'the spend could not be written', usd: 0 }; }
     const record = async (usd: number) => { try { await write(usd); } catch (e) { console.error(`claude spend left at its most ($${most.toFixed(4)}, was $${usd.toFixed(4)}): ${e}`); } return usd; };

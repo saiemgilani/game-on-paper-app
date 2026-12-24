@@ -65,9 +65,9 @@ test('reading the questions, per model', async () => {
     // calls under way count at their most, so those made at once can't pass the limit together
     let held = 0;
     const input = (q: (typeof all)[number]) => readInput(q.question, q, finderSetup(q.kind, q.league).current);
-    const fits = (model: ClaudeModel, q: (typeof all)[number]) => usd + held + claudeMost(model, READ_SYSTEM, input(q)) <= MAX;
+    const fits = (model: ClaudeModel, q: (typeof all)[number]) => usd + held + claudeMost(model, READ_SYSTEM, input(q), READ_SCHEMA) <= MAX;
     const ask = async (model: ClaudeModel, q: (typeof all)[number]) => {
-        const at = performance.now(), most = claudeMost(model, READ_SYSTEM, input(q));
+        const at = performance.now(), most = claudeMost(model, READ_SYSTEM, input(q), READ_SCHEMA);
         held += most;
         const said = await askClaude({ model, system: READ_SYSTEM, user: input(q), schema: READ_SCHEMA });
         held -= most;

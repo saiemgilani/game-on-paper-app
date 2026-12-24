@@ -119,11 +119,12 @@ export function readFilter(json: unknown, question: string, setup: (kind: Finder
     const [first, last] = [options.seasons[0], options.seasons[options.seasons.length - 1]];
     const a = typeof r.first_season === 'number' ? r.first_season : first, b = typeof r.last_season === 'number' ? r.last_season : last;
     if (a > b || b < first || a > last) return null;
-    // a season it starts or ends at has to be one the question names (or the next one, or for the end the one before: "after 2015", "before 2015"), unless the question counts
+    // a season it starts or ends at has to be one the question names ("after 2015" is 2016, "before 2015" 2014), unless the question counts
     // back from now ("the last five years"); and a year the question names can't be left out in silence
     const years = [...asked.matchAll(/\b(19[2-9]\d|20\d\d)(s?)\b/g)].filter((m) => !conditions.some((c) => typeof c.value === 'number' && Math.abs(c.value - Number(m[1])) <= 1)).map((m) => [Number(m[1]), Number(m[1]) + (m[2] ? 9 : 0)] as const);
     const relative = /['’]\d\d\b|\b(since|from|in|through|thru|to|after|before|until)\s+\d\d\b/i.test(question) || /\b(\d\ds|this|last|past|previous|prior|modern|decades?|century|era|since|recent|recently|now|today|current|currently|nineties|aughts)\b/.test(asked);
-    if (years.length ? (a > first && !years.some(([from, to]) => a >= from && a <= to + 1)) || (b < last && !years.some(([from, to]) => b >= from - 1 && b <= to)) : (a > first || b < last) && !relative) return null;
+    const after = /\b(after|later|following|end of)\b/.test(asked) ? 1 : 0, before = /\b(before|prior|earlier|until|till|pre|start of)\b/.test(asked) ? 1 : 0;
+    if (years.length ? (a > first && !years.some(([from, to]) => a >= from && a <= to + after)) || (b < last && !years.some(([from, to]) => b >= from - before && b <= to)) : (a > first || b < last) && !relative) return null;
     if (a <= first && b >= last) for (const [y] of years) if (y > first && y <= last) unused.push(String(y));
     if (a < first) unused.push(asked.includes(String(a)) ? String(a) : LEFT_OUT);
     if (b > last) unused.push(asked.includes(String(b)) ? String(b) : LEFT_OUT);

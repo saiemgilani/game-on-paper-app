@@ -172,7 +172,7 @@ describe('what a model\'s reading can become', () => {
         expect(read({ ...stat('def_epa_play', 'most', 0), form: 'team_seasons' }, 'defenses with negative EPA allowed since 2015')?.link).toContain('val1=0');
         // the seasons are the question's too
         const seasons = (first_season: number | null, last_season: number | null, q: string) => read({ first_season, last_season, not_covered: [], team: null }, `passers with 4,000 yards ${q}`);
-        for (const [a, b, q] of [[2018, null, 'since 2015'], [2014, null, 'since 2015'], [2018, null, 'in their best seasons'], [2015, 2018, 'since 2015'], [2018, null, '']] as const) expect(seasons(a, b, q), q).toBeNull();
+        for (const [a, b, q] of [[2018, null, 'since 2015'], [2014, null, 'since 2015'], [2016, null, 'since 2015'], [null, 2014, 'through 2015'], [2018, null, 'in their best seasons'], [2015, 2018, 'since 2015'], [2018, null, '']] as const) expect(seasons(a, b, q), q).toBeNull();
         for (const [a, b, q] of [[2016, null, 'after 2015'], [2015, 2018, 'from 2015 to 2018'], [2010, 2019, 'in the 2010s'], [2020, null, 'in the last five years'], [2015, null, "since '15"], [2015, null, 'since 15'], [2015, 2015, 'in 2015'], [null, 2014, 'before 2015']] as const) expect(seasons(a, b, q), q).not.toBeNull();
         expect(seasons(null, null, 'since 2015')?.unused).toEqual(['2015']);
         // a season after the last one is cut back and said
