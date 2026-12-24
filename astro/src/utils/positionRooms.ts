@@ -17,7 +17,7 @@ export interface RoomSpec { key: RoomKey; label: string; title: string; what: st
 
 const PLAYERS: RoomInput[] = [{ key: 'perPlay', label: 'EPA/Play', format: 'epa', higher: true }, { key: 'plays', label: 'Plays', format: 'count', higher: true }];
 export const ROOMS: RoomSpec[] = [
-    { key: 'qb', label: 'QB', title: 'Quarterbacks', position: 'QB', what: 'EPA above the average quarterback play, on dropbacks and runs, per game.', inputs: PLAYERS },
+    { key: 'qb', label: 'QB', title: 'Quarterbacks', position: 'QB', what: 'EPA above the average quarterback play, on dropbacks and runs, per game. Passing counts games against FBS teams only.', inputs: PLAYERS },
     { key: 'rb', label: 'RB', title: 'Running Backs', position: 'RB', what: 'EPA above the average running back play, on carries and targets, per game.', inputs: PLAYERS },
     { key: 'wr', label: 'WR', title: 'Wide Receivers', position: 'WR', what: 'EPA above the average wide receiver play, on targets and carries, per game.', inputs: PLAYERS },
     { key: 'te', label: 'TE', title: 'Tight Ends', position: 'TE', what: 'EPA above the average tight end play, on targets and carries, per game.', inputs: PLAYERS },

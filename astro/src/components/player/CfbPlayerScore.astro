@@ -41,6 +41,7 @@ const list = score && isFeatureEnabled('cfb-player-lists', Astro.locals)
                         </svg>
                     </div></div>
                     {locked ? <PlusTeaser inPanel id="player-score-plus" rest={`what his ${season} score is made of`} /> : (
+                        <Fragment>
                         <div class="table-responsive"><table class="table table-sm mb-0 w-auto" id="player-score-parts"><tbody>
                             <tr><th scope="row" class="fw-normal">{spec.plays[0].toUpperCase() + spec.plays.slice(1)}</th><td class="numeral text-end">{groupCount(score.player.plays, true)}</td></tr>
                             <tr><th scope="row" class="fw-normal">EPA on them</th><td class="numeral text-end">{signed(score.player.epa, 1)}</td></tr>
@@ -49,6 +50,8 @@ const list = score && isFeatureEnabled('cfb-player-lists', Astro.locals)
                             <tr><th scope="row" class="fw-normal">EPA above average a game</th><td class="numeral text-end">{signed(score.player.value)}</td></tr>
                             <tr><th scope="row" class="fw-normal">The typical starter's</th><td class="numeral text-end">{signed(score.line)}</td></tr>
                         </tbody></table></div>
+                        {score.position === 'QB' && <p class="m-0 mt-2 text-muted text-small" id="player-score-games">His passing counts games against FBS teams only. His runs count every game.</p>}
+                        </Fragment>
                     )}
                 </Fragment>
             )}

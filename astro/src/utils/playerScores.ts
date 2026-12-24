@@ -22,7 +22,7 @@ export interface ScoreUsageRow {
     rushes: number | null; targets: number | null; rush_epa: number | null; target_epa: number | null;
 }
 export interface ScorePuntRow { player_id: number | string; pos_team_id: number; player_name: string | null; punts: number | null; punt_epa: number | null }
-export interface ScoreTeam { team_id: number; pos_team: string | null; conference: string | null }
+export interface ScoreTeam { team_id: number; pos_team: string | null; conference: string | null; plays_off?: number | null; playsgame_off?: number | null }
 export interface ScoreRows { passing: ScorePassingRow[]; usage: ScoreUsageRow[]; punting: ScorePuntRow[]; teams: ScoreTeam[] }
 
 /**
@@ -75,6 +75,8 @@ export interface PositionScores {
 export interface PlayerScoreRead extends Omit<PositionScores, 'players'> { position: ScorePosition; player: PlayerScore; rank: number; count: number }
 export const scorePosition = (position: string | null | undefined): ScorePosition | null => SCORE_POSITIONS.find((p) => p === position) ?? null;
 
+/** plays, their EPA, one play's standard deviation, and the games they came from where those are not all the team's */
+type Count = [plays: number, epa: number, sd: number, games?: number];
 const num = (v: number | null | undefined) => Number(v ?? 0);
 export function median(values: number[]): number {
     const v = [...values].sort((a, b) => a - b), m = v.length >> 1;
@@ -86,11 +88,16 @@ export function playerValues(rows: ScoreRows, position: RoomPosition, season: nu
     const teams = new Map(rows.teams.map((t) => [Number(t.team_id), t]));
     const games = new Map<number, number>();
     for (const u of rows.usage) games.set(Number(u.pos_team_id), Math.max(games.get(Number(u.pos_team_id)) ?? 0, num(u.games)));
-    const parts: { id: string; name: string | null; teamId: number; plays: number; epa: number; variance: number }[] = [];
-    const add = (id: number | string, name: string | null, teamId: number, counts: [number, number, number][]) => {
+    // the passing table leaves out games against FCS teams, which carries, targets, punts and `games` count: its EPA goes over its own games
+    const fbsGames = (id: number) => {
+        const t = teams.get(Number(id)), n = Math.round(num(t?.plays_off) / num(t?.playsgame_off));
+        return n > 0 && Number.isFinite(n) ? n : undefined;
+    };
+    const parts: { id: string; name: string | null; teamId: number; plays: number; epa: number; counts: Count[] }[] = [];
+    const add = (id: number | string, name: string | null, teamId: number, counts: Count[]) => {
         const plays = counts.reduce((n, [c]) => n + c, 0);
         // a team's plays with no player named sit under ids below zero
-        if (Number(id) > 0 && plays > 0) parts.push({ id: String(id), name, teamId: Number(teamId), plays, epa: counts.reduce((n, [, e]) => n + e, 0), variance: counts.reduce((n, [c, , sd]) => n + c * sd * sd, 0) });
+        if (Number(id) > 0 && plays > 0) parts.push({ id: String(id), name, teamId: Number(teamId), plays, epa: counts.reduce((n, [, e]) => n + e, 0), counts });
     };
     if (position === 'P') {
         for (const r of rows.punting) add(r.player_id, r.player_name, r.pos_team_id, [[num(r.punts), num(r.punt_epa), PLAY_SD.punt]]);
@@ -100,7 +107,7 @@ export function playerValues(rows: ScoreRows, position: RoomPosition, season: nu
         for (const r of rows.passing) {
             if (r.position_group !== 'QB') continue;
             const u = runs.get(`${r.player_id}|${r.team_id}`);
-            add(r.player_id, r.passer_player_name, r.team_id, [[num(r.dropbacks ?? r.plays), num(r.TEPA), PLAY_SD.pass], [num(u?.rushes), num(u?.rush_epa), PLAY_SD.rush]]);
+            add(r.player_id, r.passer_player_name, r.team_id, [[num(r.dropbacks ?? r.plays), num(r.TEPA), PLAY_SD.pass, fbsGames(r.team_id)], [num(u?.rushes), num(u?.rush_epa), PLAY_SD.rush]]);
         }
     } else {
         for (const u of rows.usage) {
@@ -124,8 +131,8 @@ export function playerValues(rows: ScoreRows, position: RoomPosition, season: nu
         players: list.map((p) => {
             const g = games.get(p.teamId)!;
             return {
-                id: p.id, name: p.name ?? '', teamId: p.teamId, position, plays: p.plays, epa: p.epa, value: (p.epa - average * p.plays) / g,
-                error: Math.sqrt(p.variance) / g, power: isPower(teams.get(p.teamId)!.conference, p.teamId, season),
+                id: p.id, name: p.name ?? '', teamId: p.teamId, position, plays: p.plays, epa: p.epa, value: p.counts.reduce((n, [c, e, , own]) => n + (e - average * c) / (own ?? g), 0),
+                error: Math.sqrt(p.counts.reduce((n, [c, , sd, own]) => n + c * (sd / (own ?? g)) ** 2, 0)), power: isPower(teams.get(p.teamId)!.conference, p.teamId, season),
             };
         }),
     };

@@ -140,7 +140,7 @@ const headers = view === 'starters'
                                         <td class={`text-center numeral ${generateColorRampValue(e.rank, teams.length, true) ?? ''}`}>#{e.rank}</td>
                                         {before && <td class="text-center numeral text-nowrap">{change === null ? '—' : `${change > 0 ? '+' : ''}${change}`}{last !== undefined && <small style="opacity: 50%"> from #{last}</small>}</td>}
                                         {!locked && room.inputs.map((c) => <td class="text-center numeral">{input(c, e.inputs[c.key])}</td>)}
-                                        {!locked && (room.position || room.key === 'kicking') && <td class="text-left text-nowrap">{e.players.map((p, n) => <Fragment>{n > 0 && ', '}<a href={keep(playerPath('cfb', p.id, season))}>{p.name}</a> <small style="opacity: 50%">{formatPercent(p.share, 0)}</small></Fragment>)}</td>}
+                                        {!locked && (room.position || room.key === 'kicking') && <td class="text-left text-nowrap">{e.players.map((p, n) => <Fragment>{n > 0 && ', '}<a href={keep(playerPath('cfb', p.id, season))}>{p.name}</a> <small style="opacity: 50%">{p.share < 0.005 ? '<1%' : formatPercent(p.share, 0)}</small></Fragment>)}</td>}
                                     </tr>
                                 );
                             })}

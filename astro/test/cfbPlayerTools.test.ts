@@ -97,6 +97,7 @@ describe('scores', () => {
         for (const h of [open, locked]) { clean(h); expect(h).toContain('id="player-score-value"'); expect(shown(h)).toContain(`1 of ${oracle.QB.count}`); }
         expect(open).toContain('id="player-score-parts"');
         expect(locked).not.toContain('id="player-score-parts"');
+        expect(open).toContain('id="player-score-games"');
         expect(locked).toContain('id="player-score-plus"');
         expect(await html(Score, { ...props, score: null, unavailable: 'Not enough plays yet.' })).toContain('Not enough plays yet.');
         expect(await retrievePlayerScore('QB', '1', 2025)).toBeNull();
@@ -132,6 +133,8 @@ describe('position rooms', () => {
         const shares = [...open.matchAll(/(\d+)%/g)].map((m) => Number(m[1]));
         expect(shares.length).toBeGreaterThan(0);
         expect(Math.max(...shares)).toBeLessThanOrEqual(100);
+        expect(shares).not.toContain(0);
+        expect(open).toContain('&lt;1%');
         clean(open); clean(locked);
         expect(bodyRows(open, 'room-table')).toBe(one.teams!.length);
         const starter = one.teams!.find((t) => t.rooms.qb!.players.length)!.rooms.qb!.players[0];

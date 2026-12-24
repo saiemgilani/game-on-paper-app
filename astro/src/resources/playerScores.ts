@@ -23,7 +23,7 @@ export async function readSeason<T>(table: string, season: number, select: strin
 const PASSING = 'player_id,team_id,passer_player_name,position_group,plays,TEPA,dropbacks,sacked,EPAplay,yards,passing_td,pass_int,games';
 const USAGE = 'player_id,pos_team_id,player_name,position_group,games,rushes,targets,rush_epa,target_epa,opportunities,touches,rush_yards,receiving_yards,touchdowns,epa_per_opportunity';
 const PUNTING = 'player_id,pos_team_id,player_name,punts,punt_epa,punt_avg,punt_inside_20,games';
-const TEAM = 'team_id,pos_team,conference,line_yards_off,play_stuffed_off,line_yards_def,play_stuffed_def,EPAplay_def_pass,havoc_def';
+const TEAM = 'team_id,pos_team,conference,plays_off,playsgame_off,line_yards_off,play_stuffed_off,line_yards_def,play_stuffed_def,EPAplay_def_pass,havoc_def';
 
 export type PassingListRow = ScorePassingRow & PassingRow;
 export type UsageListRow = ScoreUsageRow & UsageRow;
