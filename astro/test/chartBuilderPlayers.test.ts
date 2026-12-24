@@ -23,6 +23,8 @@ describe('URL parsing: anything the categories cannot plot falls back, never rea
     test('axes: a known column is kept, an unknown or another category\'s falls back per axis', () => {
         expect(playerAxes('passing', 'comppct', 'sacked')).toEqual(['comppct', 'sacked']);
         expect(playerAxes('passing', 'catchpct', 'success')).toEqual(['EPAplay', 'success']);
+        // a link saved when Attempts read the college table's `att`, which leaves interceptions out
+        expect(playerAxes('passing', 'att', 'success')).toEqual(['comppct_n', 'success']);
         expect(playerAxes('rushing', 'stuff_rate', 'drop table')).toEqual(['stuff_rate', 'success']);
         expect(playerAxes('receiving', null, null)).toEqual(['EPAplay', 'success']);
         // inherited object keys are not columns

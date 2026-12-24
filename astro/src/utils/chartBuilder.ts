@@ -55,13 +55,15 @@ export function lowerIsBetter(metric: string, v2: boolean, registry = false): bo
 export interface RailFamily { family: string; metrics: { key: string; title: string; label: string }[] }
 const FAMILY_ORDER = ['Differential: Passing', 'Differential: Rushing', 'Differential: Other', 'Offensive: Passing',
     'Defensive: Passing', 'Offensive: Rushing', 'Defensive: Rushing', 'Offensive: Other', 'Defensive: Other'];
+/** Run-blocking stats have no pass-play value: the tables carry these six columns empty (every CFB row, all but 5 of 893 NFL rows, 2026-12-22). */
+const RUN_ONLY = /^(play_stuffed|line_yards|opportunity_rate)_(off|def)_pass$/;
 const NOT_METRICS = ['fbs_class', 'valid_games', 'team_id', 'pos_team', 'division', 'conference', 'season'];
 
 /** Every plottable team column once, grouped as the builder's selects group them today; with `registry` each is titled by its short label. */
 export function metricRail(columns: string[] = SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS, registry = false): RailFamily[] {
     const byFamily = new Map<string, RailFamily>();
     for (const m of columns) {
-        if (NOT_METRICS.includes(m) || m.endsWith('_rank')) continue;
+        if (NOT_METRICS.includes(m) || m.endsWith('_rank') || RUN_ONLY.test(m)) continue;
         if ((m.includes('passrate') && m.includes('_rush')) || (m.includes('rushrate') && m.includes('_pass'))) continue;
         const family = `${generateCategoryForMetric(m)}: ${generateSubCategoryForMetric(m)}`;
         if (!byFamily.has(family)) byFamily.set(family, { family, metrics: [] });
@@ -197,7 +199,8 @@ export interface PlayerAxis { title: string; fmt: Fmt; pct?: true; counting?: tr
 export const PLAYER_AXES: Record<PlayerCategory, Record<string, PlayerAxis>> = {
     passing: {
         dropbacks: { title: 'Dropbacks', fmt: INT, counting: true },
-        att: { title: 'Attempts', fmt: INT, counting: true },
+        // the attempts Comp % divides by; the college table's own `att` leaves interceptions out
+        comppct_n: { title: 'Attempts', fmt: INT, counting: true },
         TEPA: { title: 'EPA', fmt: NUM },
         EPAplay: { title: 'EPA/DB', fmt: NUM },
         EPAgame: { title: 'EPA/Game', fmt: NUM },
@@ -266,6 +269,8 @@ export function playerCategory(value: string | null | undefined): PlayerCategory
 export function playerAxes(category: PlayerCategory, x: string | null, y: string | null): [string, string] {
     const ok = (m: string | null): m is string => !!m && Object.hasOwn(PLAYER_AXES[category], m);
     const [dx, dy] = PLAYER_DEFAULT_AXES[category];
+    // links from before Attempts moved to `comppct_n`
+    if (category === 'passing') [x, y] = [x, y].map((m) => (m === 'att' ? 'comppct_n' : m));
     return [ok(x) ? x : dx, ok(y) ? y : dy];
 }
 
