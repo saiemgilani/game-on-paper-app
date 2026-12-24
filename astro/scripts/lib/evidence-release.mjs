@@ -18,6 +18,9 @@ function proposal(row, manifest, card) {
     if (blocked.length) reasons.push('Enable first: ' + blocked.map(dep => dep.flag).join(', '));
     if (row.gates.length) reasons.push('Verify manual approvals: ' + row.gates.join(', '));
     if (manifest.todo) reasons.push(manifest.todo);
+    // Paid rows are intentionally absent from shared screenshots. A passing
+    // load or a nominally clean aggregate cannot supply private signoff.
+    if (manifest.viewer === 'plus') reasons.push('Verify Plus results privately and check the guest pricing redirect.');
     if (manifest.selector === null) reasons.push('Check with the intended account. Preview has no visible root.');
     if (!card) {
         reasons.unshift('Await a verified full publication for this deployment. Check the report’s publication issues.');
@@ -53,14 +56,16 @@ export function releaseReview(live, registry, now, issues) {
         const card = certified ? index.flags[row.flag] : null;
         const { recommendation, reasons } = proposal(row, manifest, card);
         totals[recommendation]++;
-        return { ...row, recommendation, reasons, routes: manifest.routes, measuredAt: card?.generated_at ?? null };
+        return { ...row, recommendation, reasons, viewer: manifest.viewer ?? null, routes: manifest.routes, measuredAt: card?.generated_at ?? null };
     }));
     totals.retain += unresolvedPrerequisites.length;
     return {
         certified, issues, build, attempt, deployedAt: new Date(completed).toISOString(), indexBlob: sha,
         checkedAt: new Date(now).toISOString(), fullMeasurement: certified ? index.lastFullProduction.generated_at : null,
         expiresAt: certified ? new Date(Date.parse(index.lastFullProduction.generated_at) + maxAge).toISOString() : null,
-        totals, manual: rows.filter(row => row.gates.length).length, rounds,
+        totals, manual: rows.filter(row => row.gates.length).length,
+        privateReview: rows.filter(row => FLAG_EVIDENCE[row.flag].viewer === 'plus').map(row => row.flag),
+        rounds,
         unresolvedPrerequisites: unresolvedPrerequisites.map(flag => ({
             ...rows.find(row => row.flag === flag), decision: null, reason: null,
             recommendation: 'retain', reasons: ['Resolve the prerequisite cycle before review.'],

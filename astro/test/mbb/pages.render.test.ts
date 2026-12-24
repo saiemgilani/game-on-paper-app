@@ -99,7 +99,11 @@ function mbbPage(html: string, label: string) {
 const hexDesc = (shots: any[], season: 2019 | 2026) =>
     describeHex(buildDashboard(shotsFromRows(shots), leagueContextFromRows(leagueContext(season)), courtFor('mbb', season)).hex);
 const sizes: Record<string, number> = {};
-const size = (k: string, html: string) => { sizes[k] = Buffer.byteLength(html); return html; };
+// Match the LF checkout. Keep all markup, excluding the machine-specific dev module root.
+const size = (k: string, html: string) => {
+    sizes[k] = Buffer.byteLength(withoutRoot(html).replaceAll('\r\n', '\n'));
+    return html;
+};
 
 describe('the MBB dashboard pages', () => {
     test('/mbb: the teams index by conference is the landing, with a scoreboard link and the coverage note', async () => {

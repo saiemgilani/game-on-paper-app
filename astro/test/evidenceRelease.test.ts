@@ -40,6 +40,13 @@ test('missing or warning grades cannot use an aggregate pass to release a card',
         FLAG_EVIDENCE: { 'slate-sorts': { ...FLAG_EVIDENCE['slate-sorts'], gates: [] } },
     };
     expect(releaseReview(live, policy, measured, []).totals.release).toBe(1);
+    const plusOnly = {
+        ...policy, FLAG_EVIDENCE: { 'slate-sorts': { ...policy.FLAG_EVIDENCE['slate-sorts'], viewer: 'plus' } },
+    };
+    const restricted = releaseReview(live, plusOnly, measured, []);
+    expect(restricted.privateReview).toEqual(['slate-sorts']);
+    expect(restricted.rounds[0][0]).toMatchObject({ viewer: 'plus', recommendation: 'retain',
+        reasons: [expect.stringContaining('privately')], decision: null });
     for (const statuses of [undefined, { ...card.statuses, E3: 'warn' }]) {
         const index = { ...live.index, flags: { 'slate-sorts': { ...card, statuses } } };
         const report = releaseReview({ ...live, index }, policy, measured, []);

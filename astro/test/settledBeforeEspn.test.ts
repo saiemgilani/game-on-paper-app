@@ -3,7 +3,10 @@
  * (resources/python.ts retrieveSettledGame): the game page, its share card, the Plus CSV reader. Everything else asks
  * ESPN as before: no copy, a slow or broken one, a game whose own header is not a settled final, a pinned source.
  */
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+// Resolve the route tree before starting any test's cache or outage deadline.
+import { loadGameRoute } from '../src/routes/game';
+import { CACHE_GENERATION } from '../src/resources/python';
 import { loadGzJson } from './helpers/tables';
 
 const net = vi.hoisted(() => ({ espn: 0, process: 0, page: null as any, body: '', cards: [] as any[] }));
@@ -52,7 +55,6 @@ const sample = (text?: string) => {
 };
 const gz = async (s: string) => new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
 const keep = async (game: any, back = 0) => {
-    const { CACHE_GENERATION } = await import('../src/resources/python');
     r2.objs.set(`processed/g${Number(CACHE_GENERATION) - back}/cfb/${ID}.json.gz`, await gz(typeof game === 'string' ? game : JSON.stringify(game)));
 };
 
@@ -67,12 +69,16 @@ async function route({ locals = {}, query = '' }: { locals?: any; query?: string
     const headers = new Headers();
     const astro: any = { params: { id: ID }, url: new URL(`https://gameonpaper.com/game/${ID}${query}`), response: { headers, status: 200 }, redirect: (l: string) => l,
         locals: { league: 'cfb', flagOverrides: { 'final-score-first': false, 'share-card': false }, ...locals }, cache: { set: (v: unknown) => sets.push(v) } };
-    const { loadGameRoute } = await import('../src/routes/game');
     const r: any = await loadGameRoute(astro, 'cfb');
     return { r, text: r.game?.plays?.[0]?.text, cache: sets.at(-1), noStore: headers.get('Cache-Control') === 'no-store', noindex: astro.locals.noindex };
 }
 
 describe('the game page', () => {
+    // The first R2 lookup races a 750ms timer. Keep Blob, streams, gzip and
+    // the captured game real, but separate binding latency from host load.
+    beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }); });
+    afterEach(() => { vi.useRealTimers(); });
+
     test('a kept final: neither ESPN nor the processor is asked, and the page is held the final-game year', async () => {
         await keep(sample('kept'));
         const { r, text, cache, noStore } = await route();
@@ -123,21 +129,23 @@ describe('the game page', () => {
     test('a stalled R2 costs under a second before ESPN is asked', async () => {
         r2.mode = 'hang';
         net.page.gamepackageJSON.header.competitions[0].date = new Date(Date.now() - 86_400_000).toISOString();
-        const timers = vi.spyOn(globalThis, 'setTimeout');
-        const { text } = await route();
-        const waits = timers.mock.calls.map(([, ms]) => ms);
-        timers.mockRestore();
-        expect(text).toBe('processor');
-        expect(waits).toContain(750);
-        expect(waits).not.toContain(2000); // the wait a read after ESPN gets
+        const pending = route();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(r2.keys).toHaveLength(1);
+        await vi.advanceTimersByTimeAsync(749);
+        expect(net.espn).toBe(0);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(net.espn).toBe(1);
+        expect((await pending).text).toBe('processor');
     });
 
     test('a stalled R2 costs a pinned game nothing: its copy is not waited for', async () => {
         r2.mode = 'hang';
         const { overrideKey } = await import('../src/utils/sourceOverride');
         kv.rows.set(overrideKey('cfb', ID), { source: 'cbs' });
-        const first = Promise.race([route({ locals: { preview: true } }).then(({ text }) => text), new Promise((r) => setTimeout(r, 700, 'waited'))]);
-        expect(await first).toBe('processor');
+        // Do not advance the clock. Waiting for the speculative lookup would stall.
+        const first = await route({ locals: { preview: true } });
+        expect(first.text).toBe('processor');
     });
 
     test("a pinned source, or an admin's ?source=, is never answered with ESPN's copy", async () => {
