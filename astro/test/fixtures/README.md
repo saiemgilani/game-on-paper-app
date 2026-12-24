@@ -2942,3 +2942,12 @@ The league hub's last seven days (ACC-2026-0510), built 2026-12-24 with sportsda
 **Used by:** `test/basketball/hubTrending.test.ts`, with `hub-season-schedule.json.gz` for the scores.
 
 **To regenerate:** rerun the two functions and the release read for those days.
+
+### `cfb-player-tools.json.gz`
+
+Real rows for `test/cfbPlayerTools.test.ts`, stored as `{columns, rows}` a table and rounded to five decimals. Read on 2026-12-24 from the
+`sportsdataverse-data` releases behind the Data API tables: `cfb_passing`, `usage_players`, `usage_st_punters`, `usage_st_kickers`
+and `cfb_team_summaries` (2024, 2025; teams for 2026 too), `usage_tackles` (2025 linebackers), `cfb_rosters` (2025 quarterbacks, running
+backs and linebackers), `cfb_ratings_weekly` (2026) and `rolling_windows` (2026 EPA: 50 dropbacks, 50 carries, 30 targets).
+`oracle` holds the 2025 player scores worked out a second time, in Python over the same files, from the rule in the header of
+`src/utils/playerScores.ts`: each position's count, line, spread and average, and 50 players' scores and ranges.

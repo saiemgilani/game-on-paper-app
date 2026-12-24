@@ -9,6 +9,8 @@
  * policy, as `game.ts` / `matchup.ts` / `charts.ts` own theirs.
  */
 import { retrieveSimilarSeasons } from '../resources/cfbSimilarSeasons';
+import { scoredIn, scorePosition, type PlayerScoreRead } from '../utils/playerScores';
+import { retrievePlayerScore } from '../resources/playerScores';
 import { SIMILAR_FIRST_SEASON, similarGroup, type SimilarRead } from '../utils/cfbSimilarSeasons';
 import { retrieveCfbPlayerCareer } from '../resources/cfbPlayerCareer';
 import type { CareerRows } from '../utils/cfbPlayerCareer';
@@ -71,6 +73,8 @@ export interface PlayerSections {
     /** the season view's Similar Seasons ('cfb-similar-seasons'): undefined = no read (flag off, NFL, the career view, or a position the pool
      *  does not cover), null = a failed read */
     similar?: SimilarRead | null;
+    /** the season view's Player Score ('cfb-player-scores'): undefined = no read or no score that season; null = the read failed */
+    score?: PlayerScoreRead | null;
     /** which panels have to say "unavailable" instead of "nothing to show" */
     failed: { seasons: boolean; games: boolean; splits: boolean; neighbors: boolean; usage: boolean };
 }
@@ -277,6 +281,7 @@ export async function loadPlayerSections(player: SDVPlayer, season: number | nul
     locals: { preview?: boolean; flagOverrides?: Record<string, boolean> } = {}, page?: SDVPlayerPage):
     Promise<{ sections: PlayerSections, degraded: boolean }> {
     const seasons: Promise<SeasonRow[]> = page ? Promise.resolve(page.seasons) : retrievePlayerSeasons(player.espn_id, league);
+    const scoreAt = scorePosition(player.position);
     const reads = await Promise.allSettled([
         withDeadline(seasons),
         withDeadline(season === null ? Promise.resolve([]) : page ? Promise.resolve(page.games) : retrievePlayerGames(player.espn_id, season, league)),
@@ -313,8 +318,10 @@ export async function loadPlayerSections(player: SDVPlayer, season: number | nul
             : retrieveCfbPlayerCareer(player.espn_id)),
         withDeadline<PlayerSections['similar']>(season === null || league !== 'cfb' || season < SIMILAR_FIRST_SEASON || !similarGroup(player.position) || !isFeatureEnabled('cfb-similar-seasons', locals) ? Promise.resolve(undefined)
             : retrieveSimilarSeasons(similarGroup(player.position)!, String(player.espn_id), season)),
+        withDeadline<PlayerSections['score']>(season === null || league !== 'cfb' || !scoreAt || !scoredIn(scoreAt, season) || !isFeatureEnabled('cfb-player-scores', locals) ? Promise.resolve(undefined)
+            : retrievePlayerScore(scoreAt, String(player.espn_id), season)),
     ]);
-    const [history, games, splits, ids, percentiles, teams, splitStats, passing, war, usage, career, similar] = reads;
+    const [history, games, splits, ids, percentiles, teams, splitStats, passing, war, usage, career, similar, score] = reads;
     function value<T, F>(r: PromiseSettledResult<T>, empty: F): T | F {
         if (r.status === 'fulfilled') return r.value;
         console.error(`player page: a section read failed: ${r.reason}`);
@@ -351,6 +358,7 @@ export async function loadPlayerSections(player: SDVPlayer, season: number | nul
             ...(war.status === 'fulfilled' && war.value === undefined ? {} : { war: value(war, null) }),
             ...(career.status === 'fulfilled' && career.value === undefined ? {} : { career: value(career, null) }),
             ...(similar.status === 'fulfilled' && similar.value === undefined ? {} : { similar: value(similar, null) }),
+            ...(score.status === 'fulfilled' && !score.value ? {} : { score: value(score, null) }),
             failed: {
                 seasons: history.status === 'rejected', games: games.status === 'rejected',
                 splits: splits.status === 'rejected', neighbors: neighborsFailed,

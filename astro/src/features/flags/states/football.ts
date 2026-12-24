@@ -835,4 +835,16 @@ export const football = {
     // ACC-2026-0563: a college player's season page draws his EPA added up game by game, with every opponent marked
     // (utils/runningValue.ts). A Plus section once Plus launched. Off: no panel.
     'cfb-running-value': 'preview',
+    // Player Score on a college player's page: his season's EPA above the position's average per game, on a scale whose 50 is the
+    // typical power conference starter (utils/playerScores.ts). What it is made of is a Plus section once Plus launched. Off: no panel.
+    'cfb-player-scores': 'preview',
+    // Player lists by position (/players/positions/<key>): every FBS player at a position with school, conference and class filters,
+    // defenders and specialists included (utils/playerLists.ts). Off: a 404.
+    'cfb-player-lists': 'preview',
+    // Position rooms (/rooms): every FBS team's rooms ranked by what they produced, one room in detail, and each team's starters
+    // above the typical one (utils/positionRooms.ts). The numbers behind a rank are a Plus section once Plus launched. Off: a 404.
+    'cfb-position-rooms': 'preview',
+    // Movers (/movers): the teams and players that changed most since the week before (utils/movers.ts). The players are a Plus
+    // section once Plus launched. Off: a 404.
+    'cfb-movers': 'preview',
 } as const satisfies Record<string, FeatureState>;

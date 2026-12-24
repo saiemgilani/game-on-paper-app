@@ -3,6 +3,7 @@
  * depth chart is read: the order is starts, then the position's own workload, from the box scores and play-by-play. Pure:
  * resources/depthChart.ts reads the rows.
  */
+import { roundNumber } from './numberDisplay';
 
 export interface RosterRow {
     athlete_id: number; full_name: string | null; jersey: string | null; position_abbreviation: string | null;
@@ -77,6 +78,23 @@ const sum = (...v: (number | null | undefined)[]) => (v.every((x) => x == null) 
 export const roleOf = (starts: number, listed: number, used: boolean): Role =>
     (starts > 0 && starts * 2 >= listed ? 'Starter' : starts > 0 ? 'Spot starter' : used ? 'Played' : 'Reserve');
 
+/** A player's numbers by column key, from whichever stat rows he has. The group decides whose yards and EPA count. */
+export function statCells(group: string, row: { usage?: UsageRow; passing?: PassingRow; tackles?: TackleRow; kicking?: KickRow; punting?: PuntRow }): Record<string, number | string | null> {
+    const { usage: u, passing: q, tackles: t, punting: n } = row, k = row.kicking;
+    const kick = k && (k.fg_attempts || k.xp_attempts || k.kickoffs) ? k : undefined;
+    return {
+        touches: u?.touches ?? null, targets: u?.targets ?? null, tackles: sum(t?.tackles, t?.assists), share: t?.tackle_share ?? null,
+        ...(group === 'QB' ? { dropbacks: q?.dropbacks ?? null, epa: q?.EPAplay ?? null, yards: q?.yards ?? null, td: q?.passing_td ?? null, int: q?.pass_int ?? null }
+            : { yards: u ? sum(u.rush_yards, u.receiving_yards) : null, td: u?.touchdowns ?? null, epa: u?.epa_per_opportunity ?? null }),
+        kicks: sum(kick?.fg_attempts, kick?.xp_attempts, kick?.kickoffs), fg: kick?.fg_attempts ? `${kick.fg_made ?? 0}-${kick.fg_attempts}` : null,
+        long: kick?.fg_made ? kick.fg_long : null, xp: kick?.xp_attempts ? `${kick.xp_made ?? 0}-${kick.xp_attempts}` : null,
+        punts: n?.punts || null, avg: n?.punts ? n.punt_avg : null, in20: n?.punts ? n.punt_inside_20 : null,
+    };
+}
+/** How a column prints. */
+export const statText = (c: Pick<StatColumn, 'format'>, v: number | string | null): string => (v === null || typeof v === 'string' ? v ?? '—'
+    : c.format === 'percent' ? `${roundNumber(v * 100, 1, 1)}%` : c.format === 'epa' ? roundNumber(v, 2, 2) : c.format === 'rate' ? roundNumber(v, 1, 1) : roundNumber(v, 0, 0));
+
 export function depthChart(rows: DepthRows): { groups: DepthGroup[]; listedGames: number; players: number } {
     const by = <T extends { player_id: number | string }>(list: T[]) => new Map(list.map((r) => [String(r.player_id), r]));
     const usage = by(rows.usage), passing = by(rows.passing), tackles = by(rows.tackles), kicking = by(rows.kicking), punting = by(rows.punting);
@@ -94,17 +112,8 @@ export function depthChart(rows: DepthRows): { groups: DepthGroup[]; listedGames
         const slot = groups.find(({ g }) => g.positions.includes(pos)) ?? other;
         const u = usage.get(id), q = passing.get(id), t = tackles.get(id), k = kicking.get(id), n = punting.get(id);
         const started = starts.get(id)?.size ?? 0;
-        const total = sum(t?.tackles, t?.assists);
-        const kick = k && (k.fg_attempts || k.xp_attempts || k.kickoffs) ? k : undefined;
-        const all: Record<string, number | string | null> = {
-            starts: started, touches: u?.touches ?? null, targets: u?.targets ?? null, tackles: total, share: t?.tackle_share ?? null,
-            ...(slot.g.key === 'QB' ? { dropbacks: q?.dropbacks ?? null, epa: q?.EPAplay ?? null, yards: q?.yards ?? null, td: q?.passing_td ?? null, int: q?.pass_int ?? null }
-                : { yards: u ? sum(u.rush_yards, u.receiving_yards) : null, td: u?.touchdowns ?? null, epa: u?.epa_per_opportunity ?? null }),
-            kicks: sum(kick?.fg_attempts, kick?.xp_attempts, kick?.kickoffs), fg: kick?.fg_attempts ? `${kick.fg_made ?? 0}-${kick.fg_attempts}` : null,
-            long: kick?.fg_made ? kick.fg_long : null, xp: kick?.xp_attempts ? `${kick.xp_made ?? 0}-${kick.xp_attempts}` : null,
-            punts: n?.punts || null, avg: n?.punts ? n.punt_avg : null, in20: n?.punts ? n.punt_inside_20 : null,
-        };
-        const used = [u?.opportunities, q?.dropbacks, total, all.kicks as number | null, n?.punts].some((v) => (v ?? 0) > 0);
+        const all: Record<string, number | string | null> = { starts: started, ...statCells(slot.g.key, { usage: u, passing: q, tackles: t, kicking: k, punting: n }) };
+        const used = [u?.opportunities, q?.dropbacks, all.tackles as number | null, all.kicks as number | null, n?.punts].some((v) => (v ?? 0) > 0);
         const home = [r.birth_place_city, r.birth_place_state ?? r.birth_place_country].filter(Boolean).join(', ');
         const size = [inches(r.height), r.weight ? `${Math.round(r.weight)}` : null].filter(Boolean).join(', ');
         slot.players.push({

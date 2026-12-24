@@ -1,0 +1,57 @@
+---
+/** 'cfb-player-scores': one season's production on a 0 to 100 scale (utils/playerScores.ts). The score and its range are free; what it is made of is a Plus section once Plus launched. */
+import Panel from '../../layouts/panel/GenericPanel.astro';
+import { carryAdminParams } from '../../utils/adminView';
+import { formatNumber, roundNumber } from '../../utils/misc';
+import { SCORE_SPECS, scoreWord, type PlayerScoreRead } from '../../utils/playerScores';
+import { playerSectionLocked } from '../../utils/plus';
+import { keepPreviewSurface } from '../../utils/preview';
+import { isFeatureEnabled } from '../../utils/features';
+import { groupCount } from '../../utils/statDisplay';
+import PlusTeaser from '../plus/PlusTeaser.astro';
+
+interface Props { season: number; name: string; score: PlayerScoreRead | null; unavailable: string }
+const { season, name, score, unavailable } = Astro.props;
+const locked = playerSectionLocked(Astro.locals);
+const spec = score && SCORE_SPECS[score.position];
+const signed = (v: number, digits = 2) => `${v > 0 ? '+' : ''}${formatNumber(v, digits)}`;
+const at = (v: number) => Math.min(100, Math.max(0, v));
+const whole = (v: number) => roundNumber(v, 0, 0);
+const list = score && isFeatureEnabled('cfb-player-lists', Astro.locals)
+    ? keepPreviewSurface(carryAdminParams(`/players/positions/${score.position.toLowerCase()}?season=${season}`, Astro.url.search), Astro.originPathname ?? Astro.url.pathname) : null;
+---
+<div data-flag="cfb-player-scores">
+    <Panel id="player-score" title="Player Score" show={true} class="mb-md-3">
+        <p slot="panel-subtitle" class="m-0 text-muted text-small">His {season} EPA above the position's average per game. 50 is the typical power conference starter.</p>
+        <Fragment slot="panel-body">
+            {score === null || !spec ? <p class="text-muted mb-0" id="player-score-unavailable">{unavailable}</p> : (
+                <Fragment>
+                    <p class="mb-1"><span class="fs-2 numeral" id="player-score-value">{whole(score.player.score)}</span> <span class="text-muted numeral">±{whole(score.player.band)}</span></p>
+                    <p class="mb-2" id="player-score-summary">{scoreWord(score.player.score)}: {score.rank} of {groupCount(score.count, true)} {list ? <a href={list}>{spec.title.toLowerCase()}</a> : spec.title.toLowerCase()} with at least {spec.min} {spec.plays}.</p>
+                    <div class="row"><div class="col-md-8 col-lg-6">
+                        <svg viewBox="0 0 400 44" role="img" aria-labelledby="player-score-title" class="w-100 h-auto d-block mb-2">
+                            <title id="player-score-title">{`${name}, ${season}: ${whole(score.player.score)} out of 100, likely ${whole(at(score.player.score - score.player.band))} to ${whole(at(score.player.score + score.player.band))}. A typical starter is 50.`}</title>
+                            <line x1="10" x2="390" y1="14" y2="14" stroke="currentColor" stroke-width="2" opacity="0.2" />
+                            <line x1="200" x2="200" y1="4" y2="24" stroke="currentColor" stroke-width="2" />
+                            <line x1={10 + 3.8 * at(score.player.score - score.player.band)} x2={10 + 3.8 * at(score.player.score + score.player.band)} y1="14" y2="14" stroke="currentColor" stroke-width="6" opacity="0.35" />
+                            <circle cx={10 + 3.8 * score.player.score} cy="14" r="6" fill="currentColor" />
+                            <text x="10" y="40" font-size="13" fill="currentColor">0</text>
+                            <text x="200" y="40" font-size="13" text-anchor="middle" fill="currentColor">Typical starter</text>
+                            <text x="390" y="40" font-size="13" text-anchor="end" fill="currentColor">100</text>
+                        </svg>
+                    </div></div>
+                    {locked ? <PlusTeaser inPanel id="player-score-plus" rest={`what his ${season} score is made of`} /> : (
+                        <div class="table-responsive"><table class="table table-sm mb-0 w-auto" id="player-score-parts"><tbody>
+                            <tr><th scope="row" class="fw-normal">{spec.plays[0].toUpperCase() + spec.plays.slice(1)}</th><td class="numeral text-end">{groupCount(score.player.plays, true)}</td></tr>
+                            <tr><th scope="row" class="fw-normal">EPA on them</th><td class="numeral text-end">{signed(score.player.epa, 1)}</td></tr>
+                            <tr><th scope="row" class="fw-normal">EPA a play</th><td class="numeral text-end">{signed(score.player.epa / score.player.plays)}</td></tr>
+                            <tr><th scope="row" class="fw-normal">The position's average EPA a play</th><td class="numeral text-end">{signed(score.average)}</td></tr>
+                            <tr><th scope="row" class="fw-normal">EPA above average a game</th><td class="numeral text-end">{signed(score.player.value)}</td></tr>
+                            <tr><th scope="row" class="fw-normal">The typical starter's</th><td class="numeral text-end">{signed(score.line)}</td></tr>
+                        </tbody></table></div>
+                    )}
+                </Fragment>
+            )}
+        </Fragment>
+    </Panel>
+</div>

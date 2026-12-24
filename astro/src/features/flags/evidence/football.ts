@@ -346,4 +346,14 @@ export const football = {
     'cfb-player-careers': { leagues: ['cfb'], routes: ['/players/4426338'], reads: ['cfb/usage_players', 'nfl/players'], gates: ['owner-decision'], prs: [] },
     'cfb-similar-seasons': { leagues: ['cfb'], routes: ['/players/4426338?season=2023'], reads: ['cfb/usage_players', 'cfb/passing'], gates: ['owner-decision'], prs: [], viewer: 'plus' },
     'cfb-running-value': { leagues: ['cfb'], routes: ['/players/4426338?season=2023'], reads: [], gates: ['owner-decision'], prs: [], viewer: 'plus' },
+    'cfb-player-scores': { leagues: ['cfb'], routes: ['/players/4426338?season=2023'], reads: ['cfb/passing', 'cfb/usage_players'], gates: ['owner-decision'], prs: [], viewer: 'plus' },
+    'cfb-player-lists': {
+        leagues: ['cfb'], routes: ['/players/positions/qb', '/players/positions/lb?season=2025&conference=SEC', '/players/positions/wr?season=2023', '/players/positions/k'],
+        reads: ['cfb/passing', 'cfb/usage_players', 'cfb/usage_tackles', 'cfb/usage_st_kickers', 'cfb/usage_st_punters', 'cfb/rosters'], gates: ['owner-decision'], prs: [],
+    },
+    'cfb-position-rooms': {
+        leagues: ['cfb'], routes: ['/rooms', '/rooms?season=2025&room=qb', '/rooms?season=2025&view=starters'],
+        reads: ['cfb/team_summaries', 'cfb/passing', 'cfb/usage_players', 'cfb/usage_st_kickers', 'cfb/usage_st_punters'], gates: ['owner-decision'], prs: [], viewer: 'plus',
+    },
+    'cfb-movers': { leagues: ['cfb'], routes: ['/movers'], reads: ['cfb/ratings_weekly', 'cfb/rolling_windows', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [], viewer: 'plus' },
 } satisfies Partial<Record<FlagName, FlagEvidence>>;

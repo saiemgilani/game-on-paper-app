@@ -123,6 +123,9 @@ const bball = football ? null : (() => {
                             {league === 'cfb' && isFeaturePublic("cfb-portal-totals", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams("/portal", Astro.url.search)} id="nav-portal">Transfer Portal</a></li>)}
                             {/* 'cfb-roster-board' (ACC-2026-0545): college only, listed only once the flag is public */}
                             {league === 'cfb' && isFeaturePublic("cfb-roster-board", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams("/rosters", Astro.url.search)} id="nav-rosters">Roster Make-up</a></li>)}
+                            {/* 'cfb-position-rooms', 'cfb-movers' (ACC-2026-0554, 0562): college only, listed only once their flags are public */}
+                            {league === 'cfb' && isFeaturePublic("cfb-position-rooms", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams("/rooms", Astro.url.search)} id="nav-rooms">Position Rooms</a></li>)}
+                            {league === 'cfb' && isFeaturePublic("cfb-movers", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams("/movers", Astro.url.search)} id="nav-movers">Movers</a></li>)}
                         </ul>
                     </li>
                     <li class="nav-item dropdown">

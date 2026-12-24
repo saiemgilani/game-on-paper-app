@@ -175,8 +175,10 @@ export function isBasketballPath(path: string): boolean {
     return /^\/(nba|wnba|mbb|wbb)(\/|$)/.test(path);
 }
 
-/** The college player page's Plus sections: Value, Running Value, and Similar Seasons past the first few. */
-export const CFB_PLAYER_PLUS_FLAGS = ['cfb-player-war', 'cfb-running-value', 'cfb-similar-seasons'];
+/** The college player page's Plus sections: Value, Running Value, Similar Seasons past the first few, and what a Player Score is made of. */
+export const CFB_PLAYER_PLUS_FLAGS = ['cfb-player-war', 'cfb-running-value', 'cfb-similar-seasons', 'cfb-player-scores'];
+/** College boards whose depth is Plus and whose ranks are free: a room's inputs and players, and the players on Movers. */
+export const CFB_BOARD_PLUS_FLAGS: Record<string, string> = { '/rooms': 'cfb-position-rooms', '/movers': 'cfb-movers' };
 
 /**
  * A football player page (/players/<id>, /nfl/players/<id>) with a Plus section live: the Passing Direction panel in both
@@ -184,9 +186,11 @@ export const CFB_PLAYER_PLUS_FLAGS = ['cfb-player-war', 'cfb-running-value', 'cf
  * ('cfb-player-war', owner 2026-12-22 21:48 ET, "Make it a Plus feature"; the NFL's is not Plus). Once Plus launched, a reader
  * without Plus gets the section's header and the Plus card, a Plus reader its numbers (playerSectionLocked). The middleware
  * reads the entitlement here while a flag is live for the viewer; cacheKey.ts rendersForPlus keeps a Plus reader off the
- * shared copy once one is 'on'.
+ * shared copy once one is 'on'. The college boards of CFB_BOARD_PLUS_FLAGS are read the same way.
  */
 export function isPlusPlayerPath(path: string, live: (flag: string) => boolean): boolean {
+    const board = CFB_BOARD_PLUS_FLAGS[path.replace(/\/$/, '')];
+    if (board) return live(board);
     const m = /^(\/nfl)?\/players\/\d+\/?$/.exec(path);
     return !!m && (live('player-pass-direction') || (!m[1] && CFB_PLAYER_PLUS_FLAGS.some(live)));
 }
@@ -344,6 +348,9 @@ export function plusGatedPageNames(enabled: (flag: string) => boolean): string[]
         ...(enabled('usage-leaderboard') ? ['the player Usage boards'] : []),
         ...(enabled(FORM_FLAG) ? ['the Form page'] : []),
         ...(enabled('cfb-running-value') ? ['running value by game on college football player pages'] : []),
+        ...(enabled('cfb-player-scores') ? ['what each college football player score is made of'] : []),
+        ...(enabled('cfb-position-rooms') ? ['the numbers and players behind each college football position room'] : []),
+        ...(enabled('cfb-movers') ? ['the college football players changing most on Movers'] : []),
         ...(enabled('cfb-similar-seasons') ? ['the full list of similar seasons on college football player pages'] : []),
         ...(enabled('cfb-player-war') ? ['wins above replacement on college football player pages'] : []),
         ...(enabled(RANKINGS_FLAG) ? ['the college poll Movement, Volatility and GoP vs Polls views'] : []),

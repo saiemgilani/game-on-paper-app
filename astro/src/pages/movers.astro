@@ -1,0 +1,12 @@
+---
+/** /movers: the teams and players that changed most since the week before ('cfb-movers'). A college page. */
+import Movers from '../components/teamtools/Movers.astro';
+import { isFeatureEnabled } from '../utils/features';
+import { prepareMovers } from '../routes/playerTools';
+
+if (!isFeatureEnabled('cfb-movers', Astro.locals)) {
+    return Astro.rewrite('/404');
+}
+const props = await prepareMovers(Astro);
+---
+<Movers {...props} />

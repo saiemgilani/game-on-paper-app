@@ -11,6 +11,7 @@ import { COACH_BOARD_SLUGS } from '../utils/coaches';
 import { seasonLastmod, urlsetXml, type SitemapEntry } from '../utils/sitemap';
 import { CONFERENCE_LINES } from '../utils/conferenceLadder';
 import { hubPath } from '../utils/conferenceHub';
+import { PLAYER_LISTS } from '../utils/playerLists';
 import { PLUS_TEAM_BOARDS } from '../utils/plus';
 import { BBALL_ALL_TIME_CATEGORIES, BBALL_ALL_TIME_FLAG } from '../utils/bballAllTime';
 
@@ -172,6 +173,9 @@ function buildEntries(): SitemapEntry[] {
         if (league === 'cfb' && FLAGS['cfb-portal-totals'] === 'on') out.push({ loc: '/portal', lastmod: today, changefreq: 'daily', priority: '0.6' });
         // the team tools (ACC-2026-0545 to 0547) once their flags are public; the roster board is college only
         if (league === 'cfb' && FLAGS['cfb-roster-board'] === 'on') out.push({ loc: '/rosters', lastmod: today, changefreq: 'weekly', priority: '0.6' });
+        if (league === 'cfb' && FLAGS['cfb-position-rooms'] === 'on') out.push({ loc: '/rooms', lastmod: today, changefreq: 'weekly', priority: '0.6' });
+        if (league === 'cfb' && FLAGS['cfb-movers'] === 'on') out.push({ loc: '/movers', lastmod: today, changefreq: 'weekly', priority: '0.6' });
+        if (league === 'cfb' && FLAGS['cfb-player-lists'] === 'on') out.push(...PLAYER_LISTS.map((l) => ({ loc: `/players/positions/${l.key}`, lastmod: today, changefreq: 'weekly', priority: '0.5' })));
         if (FLAGS['team-compare'] === 'on') out.push({ loc: lp('/teams/compare'), lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (FLAGS['team-series'] === 'on') out.push({ loc: lp('/series'), lastmod: today, changefreq: 'weekly', priority: '0.5' });
         // the league small multiples (S11) once their flag is public

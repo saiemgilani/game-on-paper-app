@@ -1,0 +1,114 @@
+---
+/**
+ * Movers (/movers, 'cfb-movers'): the teams whose adjusted net rating changed most since the week before, and the players whose latest
+ * full window of plays differs most from the one before it. The players are a Plus section once Plus launched, as the Form page they come
+ * from is. utils/movers.ts picks; routes/playerTools.ts reads.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import FreshnessStamp from '../FreshnessStamp.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
+import TeamLink from './TeamLink.astro';
+import type { MoversProps } from '../../routes/playerTools';
+import { sdvIngestStamp } from '../../resources/sdv';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { freshnessStamp } from '../../utils/freshness';
+import { cleanTextForTeam, formatNumber } from '../../utils/misc';
+import type { TeamMove } from '../../utils/movers';
+import { playerPath } from '../../utils/players';
+import { keepPreviewSurface } from '../../utils/preview';
+import { teamAbbr } from '../../utils/teams';
+
+type Props = MoversProps;
+const { season, week, weeks, moves, players, playersLocked } = Astro.props;
+const stamp = moves?.up.length ? freshnessStamp(await sdvIngestStamp('cfb', 'ratings_weekly')) : null;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+const signed = (v: number | null, digits = 2) => (v === null ? '—' : `${v > 0 ? '+' : ''}${formatNumber(v, digits)}`);
+const boards: { id: string; title: string; rows: TeamMove[] }[] = moves ? [{ id: 'risers', title: 'Teams Rising', rows: moves.up }, { id: 'fallers', title: 'Teams Falling', rows: moves.down }] : [];
+const idle = boards.some((b) => b.rows.some((m) => !m.played));
+const title = `${season} College Football Movers`;
+const description = 'The college football teams and players whose numbers changed most since the week before.';
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Movers', url: '/movers', active: true }];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/movers" breadcrumbs={breadcrumbs} canonicalPath="/movers">
+    <div class="container" data-flag="cfb-movers">
+        <div class="row mb-3">
+            <div class="col-12">
+                <h1 class="fs-3 m-0">{title}</h1>
+                <p class="m-0 mb-2 text-muted text-small">Teams by the change in opponent-adjusted net EPA a play since the week before. A team that did not play still moves as its opponents do.</p>
+                <FreshnessStamp stamp={stamp} />
+                {weeks.length > 0 && <select id="movers-week" class="form-select form-select-md w-auto" aria-label="Week" onchange={SELECT_NAV}>
+                    {weeks.map((w, i) => <option value={i === 0 ? '/movers' : `/movers?week=${w}`} selected={w === week}>After Week {w}</option>)}
+                </select>}
+            </div>
+        </div>
+        {moves === null && <p class="text-muted" id="movers-unavailable">The ratings are temporarily unavailable. Please try again shortly.</p>}
+        {moves && week === null && <p class="text-muted" id="movers-empty">Movers start after the second week of the season.</p>}
+        {week !== null && moves && (
+            <div class="row">
+                {boards.map((b) => (
+                    <div class="col-lg-6 mb-3">
+                        <h2 class="fs-5">{b.title}</h2>
+                        {b.rows.length === 0 ? <p class="text-muted">None this week.</p> : (
+                            <div class="table-responsive" tabindex="0" role="region" aria-label={`${b.title} table`}>
+                                <table class="table table-sm mb-0" id={b.id}>
+                                    <thead><tr>
+                                        <th class="text-left">Team</th>
+                                        <th class="text-center"><abbr title="Net rating rank now, and the week before">Rank</abbr></th>
+                                        <th class="text-center"><abbr title="Change in adjusted net EPA a play">Net</abbr></th>
+                                        <th class="text-center"><abbr title="Change from its offense">Off.</abbr></th>
+                                        <th class="text-center"><abbr title="Change from its defense: allowing less counts up">Def.</abbr></th>
+                                    </tr></thead>
+                                    <tbody>
+                                        {b.rows.map((m) => (
+                                            <tr data-team={m.teamId}>
+                                                <td class="text-left text-nowrap"><TeamLink league="cfb" id={m.teamId} name={m.name} abbr={teamAbbr('cfb', m.teamId, m.name)} href={keep(`/year/${season}/team/${m.teamId}`)} />{!m.played && '*'}</td>
+                                                <td class="text-center numeral text-nowrap">#{m.rank} <small style="opacity: 50%">from #{m.before}</small></td>
+                                                <td class="text-center numeral">{signed(m.change, 3)}</td>
+                                                <td class="text-center numeral">{signed(m.offense, 3)}</td>
+                                                <td class="text-center numeral">{signed(m.defense, 3)}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
+                    </div>
+                ))}
+                {idle && <p class="text-muted text-small" id="movers-idle">* Did not play that week.</p>}
+            </div>
+        )}
+        {week !== null && moves && week === weeks[0] && (
+            <section class="mb-3" id="player-movers">
+                <h2 class="fs-5">Players Changing Most</h2>
+                <p class="text-muted text-small">EPA a play over a player's latest full set of plays against the set before it, for changes too large for luck alone to explain easily (over two standard errors).</p>
+                {playersLocked && <PlusTeaser inPanel id="movers-plus" rest="the players changing most" />}
+                {!playersLocked && !players && <p class="text-muted" id="player-movers-unavailable">The player numbers are temporarily unavailable. Please try again shortly.</p>}
+                {!playersLocked && players && (
+                    <div class="row">
+                        {players.map((u) => (
+                            <div class="col-lg-4 mb-3">
+                                <h3 class="fs-6">Last {u.windowN} {u.label}</h3>
+                                {u.up.length + u.down.length === 0 ? <p class="text-muted">None right now.</p> : (
+                                    <div class="table-responsive"><table class="table table-sm mb-0" id={`movers-${u.unit}`}>
+                                        <thead><tr><th class="text-left">Player</th><th class="text-center">Now</th><th class="text-center">Before</th><th class="text-center">Change</th></tr></thead>
+                                        <tbody>
+                                            {[...u.up, ...u.down].map((r) => (
+                                                <tr data-player={r.entity_id}>
+                                                    <td class="text-left"><a href={keep(playerPath('cfb', r.entity_id, season))}>{r.entity_name}</a> <small style="opacity: 50%">{cleanTextForTeam(teamAbbr('cfb', r.team_id, r.team), r.team_id)}</small></td>
+                                                    <td class="text-center numeral">{signed(r.cur)}</td>
+                                                    <td class="text-center numeral">{signed(r.prev)}</td>
+                                                    <td class="text-center numeral">{signed(r.delta_prev)}</td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table></div>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </section>
+        )}
+    </div>
+</GenericPage>

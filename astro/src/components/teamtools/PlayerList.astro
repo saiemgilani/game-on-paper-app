@@ -1,0 +1,137 @@
+---
+/**
+ * Every FBS player at a position (/players/positions/<key>, 'cfb-player-lists'), built beside Roster Make-up: URL-valued selects, sort
+ * links in the headers, a sticky name column. Positions with a score lead with it, and the row of the typical starter marks 50.
+ * utils/playerLists.ts lists; routes/playerTools.ts reads.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import FreshnessStamp from '../FreshnessStamp.astro';
+import TeamLogoPicture from '../TeamLogoPicture.astro';
+import type { PlayerListProps } from '../../routes/playerTools';
+import { sdvIngestStamp } from '../../resources/sdv';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { statText } from '../../utils/depthChart';
+import { freshnessStamp } from '../../utils/freshness';
+import { cleanTextForTeam, roundNumber } from '../../utils/misc';
+import { CLASSES, PAGE_SIZE, PLAYER_LISTS, type ListView } from '../../utils/playerLists';
+import { SCORE_SPECS } from '../../utils/playerScores';
+import { playerPath } from '../../utils/players';
+import { keepPreviewSurface } from '../../utils/preview';
+import { groupCount } from '../../utils/statDisplay';
+import { teamAbbr } from '../../utils/teams';
+import '../../styles/bootstrap-icons-subset.css';
+
+type Props = PlayerListProps;
+const { list, season, seasons, columns, view, hasClass, scores, teams, conferences, rows, matched, total, pages } = Astro.props;
+const table = { DL: 'usage_tackles', LB: 'usage_tackles', DB: 'usage_tackles', K: 'usage_st_kickers', P: 'usage_st_punters', QB: 'passing' }[list.group] ?? 'usage_players';
+const stamp = rows?.length ? freshnessStamp(await sdvIngestStamp('cfb', table)) : null;
+const first = scores ? 'score' : list.first;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+const href = (patch: Partial<ListView> & { season?: number; key?: string }) => {
+    // a new filter or order starts at the first page
+    const v = { ...view, season, key: list.key, page: 1, ...patch };
+    const q = new URLSearchParams({ season: String(v.season) });
+    if (v.team !== null) q.set('team', String(v.team));
+    if (v.conference !== null) q.set('conference', v.conference);
+    if (v.year !== null) q.set('class', v.year);
+    if (v.sort !== first) q.set('sort', v.sort);
+    if (v.ascending) q.set('dir', 'asc');
+    if (v.page > 1) q.set('page', String(v.page));
+    return `/players/positions/${v.key}?${q}`;
+};
+const headers = [
+    ...(scores ? [{ key: 'score', label: 'Score', hover: '0 to 100: 50 is the typical power conference starter' }] : []),
+    ...columns.map((c) => ({ key: c.key, label: c.label, hover: c.hover })),
+];
+// the typical starter's line sits between the last score above 50 and the first below it
+const line = scores && view.sort === 'score' && rows ? rows.findIndex((r, i) => i > 0 && (view.ascending
+    ? (rows[i - 1].score?.score ?? 50) < 50 && (r.score?.score ?? 0) >= 50
+    : (rows[i - 1].score?.score ?? 0) >= 50 && (r.score?.score ?? 0) < 50)) : -1;
+const tackles = list.group === 'DL' || list.group === 'LB' || list.group === 'DB';
+const title = `${season} College Football ${list.title}`;
+const description = `Every FBS ${list.noun} of ${season} with his numbers, by school, conference${hasClass ? ' and class' : ''}.`;
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Players', url: '/players', active: false }, { title: list.title, url: `/players/positions/${list.key}`, active: true }];
+const select = 'form-select form-select-md w-auto mw-100';
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug={`/players/positions/${list.key}`} breadcrumbs={breadcrumbs}
+    canonicalPath={season === seasons[0] ? `/players/positions/${list.key}` : `/players/positions/${list.key}?season=${season}`}>
+    <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+    <div class="container" data-flag="cfb-player-lists">
+        <div class="row mb-3">
+            <div class="col-12">
+                <h1 class="fs-3 m-0">{title}</h1>
+                <p class="m-0 mb-2 text-muted text-small">
+                    {scores && <Fragment>A score is EPA above the position's average per game, with 50 the typical power conference starter. The range is one standard error. A {list.noun} needs {SCORE_SPECS[list.score!].min} {SCORE_SPECS[list.score!].plays} for one. </Fragment>}
+                    {list.group === 'WR' && !scores && rows !== null && <Fragment>No scores or EPA for {season}: too few incompletions name their target. </Fragment>}
+                    {list.group === 'TE' && <Fragment>Tight ends have no score: one season's EPA says too little about the next. </Fragment>}
+                    {tackles && season < 2023 && <Fragment>Before 2023 some games name no tacklers, so a player's total can be short. </Fragment>}
+                </p>
+                <FreshnessStamp stamp={stamp} />
+                <div class="d-flex flex-wrap gap-2">
+                    <select id="list-position" class={select} aria-label="Position" onchange={SELECT_NAV}>
+                        {PLAYER_LISTS.map((l) => <option value={href({ key: l.key, sort: first, ascending: false })} selected={l.key === list.key}>{l.title}</option>)}
+                    </select>
+                    <select id="list-season" class={select} aria-label="Season" onchange={SELECT_NAV}>
+                        {seasons.map((y) => <option value={href({ season: y })} selected={y === season}>{y}</option>)}
+                    </select>
+                    {conferences.length > 0 && <select id="list-conference" class={select} aria-label="Conference" onchange={SELECT_NAV}>
+                        <option value={href({ conference: null })}>All Conferences</option>
+                        {conferences.map((c) => <option value={href({ conference: c, team: null })} selected={c === view.conference}>{c}</option>)}
+                    </select>}
+                    {teams.length > 0 && <select id="list-team" class={select} aria-label="Team" onchange={SELECT_NAV}>
+                        <option value={href({ team: null })}>All Teams</option>
+                        {teams.map((t) => <option value={href({ team: t.id, conference: null })} selected={t.id === view.team}>{cleanTextForTeam(t.name, t.id)}</option>)}
+                    </select>}
+                    {hasClass && <select id="list-class" class={select} aria-label="Class" onchange={SELECT_NAV}>
+                        <option value={href({ year: null })}>All Classes</option>
+                        {Object.entries(CLASSES).map(([k, label]) => <option value={href({ year: k as ListView['year'] })} selected={k === view.year}>{label}</option>)}
+                    </select>}
+                </div>
+            </div>
+        </div>
+        {rows === null && <p class="text-muted" id="list-unavailable">The player numbers are temporarily unavailable. Please try again shortly.</p>}
+        {rows?.length === 0 && <p class="text-muted" id="list-empty">{total ? 'No players match.' : `No player numbers for ${season} yet.`}</p>}
+        {rows && rows.length > 0 && (
+            <Fragment>
+                <div class="table-responsive mb-3" tabindex="0" role="region" aria-label={`${list.title} table`}>
+                    <table class="table table-sm table-fix-first-col mb-0" id="player-list">
+                        <thead><tr>
+                            <th class="text-left">Player</th>
+                            <th class="text-left">Team</th>
+                            {hasClass && <th class="text-center">Class</th>}
+                            <th class="text-center"><abbr title="Games with a play">G</abbr></th>
+                            {headers.map((c) => (
+                                <th class="text-center text-nowrap" aria-sort={c.key === view.sort ? (view.ascending ? 'ascending' : 'descending') : undefined}>
+                                    <a class="text-reset text-decoration-none" href={keep(href({ sort: c.key, ascending: c.key === view.sort && !view.ascending }))}>{c.hover ? <abbr title={c.hover}>{c.label}</abbr> : c.label}</a>
+                                    <i class={`bi bi-arrow-${view.ascending ? 'up' : 'down'}`} aria-hidden="true" hidden={c.key !== view.sort}></i>
+                                </th>
+                            ))}
+                        </tr></thead>
+                        <tbody>
+                            {rows.map((p, i) => (
+                                <Fragment>
+                                    {i === line && <tr id="starter-line" class="table-secondary"><td class="text-left text-nowrap text-small">Typical power conference starter</td><td colspan={(hasClass ? 3 : 2) + headers.length} class="text-small text-left">Score 50</td></tr>}
+                                    <tr data-player={p.id}>
+                                        <td class="text-left text-nowrap"><a href={keep(playerPath('cfb', p.id, season))}>{p.name}</a></td>
+                                        <td class="text-left text-nowrap"><a href={keep(`/year/${season}/team/${p.teamId}`)}><TeamLogoPicture league="cfb" id={p.teamId} size={20} small class="me-2" lazy={i >= 10} />{cleanTextForTeam(teamAbbr('cfb', p.teamId, p.team), p.teamId)}</a></td>
+                                        {hasClass && <td class="text-center">{p.year ?? '—'}</td>}
+                                        <td class="text-center numeral">{p.games ?? '—'}</td>
+                                        {scores && <td class="text-center text-nowrap numeral">{p.score ? <Fragment>{roundNumber(p.score.score, 0, 0)} <small style="opacity: 50%">±{roundNumber(p.score.band, 0, 0)}</small></Fragment> : '—'}</td>}
+                                        {columns.map((c) => <td class="text-center text-nowrap numeral">{statText(c, p.stats[c.key])}</td>)}
+                                    </tr>
+                                </Fragment>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                <nav class="d-flex justify-content-between align-items-center mb-3" aria-label="Pages of players">
+                    <span>{view.page > 1 && <a id="list-previous" href={keep(href({ page: view.page - 1 }))}>Previous</a>}</span>
+                    <span class="text-muted text-small">{(view.page - 1) * PAGE_SIZE + 1} to {(view.page - 1) * PAGE_SIZE + rows.length} of {groupCount(matched, true)}</span>
+                    <span>{view.page < pages && <a id="list-next" href={keep(href({ page: view.page + 1 }))}>Next</a>}</span>
+                </nav>
+            </Fragment>
+        )}
+    </div>
+</GenericPage>

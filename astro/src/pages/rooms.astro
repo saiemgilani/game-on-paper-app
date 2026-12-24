@@ -1,0 +1,12 @@
+---
+/** /rooms: every FBS team's position rooms, one room in detail (?room=), and its starters above the typical one (?view=starters) ('cfb-position-rooms'). A college page. */
+import PositionRooms from '../components/teamtools/PositionRooms.astro';
+import { isFeatureEnabled } from '../utils/features';
+import { preparePositionRooms } from '../routes/playerTools';
+
+if (!isFeatureEnabled('cfb-position-rooms', Astro.locals)) {
+    return Astro.rewrite('/404');
+}
+const props = await preparePositionRooms(Astro);
+---
+<PositionRooms {...props} />

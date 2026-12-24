@@ -8,9 +8,9 @@ import TeamLogoPicture from '../TeamLogoPicture.astro';
 import type { TeamDepthProps } from '../../routes/teamTools';
 import { sdvIngestStamp } from '../../resources/sdv';
 import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
-import { ROSTER_DETAIL_FIRST_SEASON, type StatColumn } from '../../utils/depthChart';
+import { ROSTER_DETAIL_FIRST_SEASON, statText, type StatColumn } from '../../utils/depthChart';
 import { freshnessStamp } from '../../utils/freshness';
-import { cleanTextForTeam, roundNumber } from '../../utils/misc';
+import { cleanTextForTeam } from '../../utils/misc';
 import { playerPath } from '../../utils/players';
 import { LOW_ATTRIBUTION_SEASONS } from '../../utils/targetEpaShade';
 
@@ -23,8 +23,6 @@ const latest = Math.max(...team.seasons);
 const path = `/team/${id}/roster`;
 const href = (s: number) => (s === latest ? path : `${path}?season=${s}`);
 const link = (to: string) => carryAdminParams(to, Astro.url.search);
-const cell = (c: StatColumn, v: number | string | null) => (v === null || typeof v === 'string' ? v ?? '—'
-    : c.format === 'percent' ? `${roundNumber(v * 100, 1, 1)}%` : c.format === 'epa' ? roundNumber(v, 2, 2) : c.format === 'rate' ? roundNumber(v, 1, 1) : roundNumber(v, 0, 0));
 /** class, size and number as they were that season; older rows carry his last-known ones, so they are left off */
 const dated = season >= ROSTER_DETAIL_FIRST_SEASON;
 /** a season that names receivers mostly on catches overstates EPA per target */
@@ -63,7 +61,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                                     <td class="text-left text-nowrap">{p.linked ? <a href={link(playerPath('cfb', p.id, season))}>{cleanTextForTeam(p.name, id)}</a> : cleanTextForTeam(p.name, id)}</td>
                                     <td class="text-left text-nowrap">{p.role === 'Starter' ? <strong>{p.role}</strong> : p.role}</td>
                                     <td class="text-center numeral">{listed > 0 ? p.starts : '—'}</td>
-                                    {columnsOf(g).map((c) => <td class="text-center numeral">{cell(c, p.stats[c.key])}</td>)}
+                                    {columnsOf(g).map((c) => <td class="text-center numeral">{statText(c, p.stats[c.key])}</td>)}
                                     {dated && <><td class="text-center">{p.year ?? ''}</td><td class="text-center text-nowrap numeral">{p.size ?? ''}</td></>}<td class="text-left text-nowrap">{p.hometown ?? ''}</td>
                                 </tr>
                             ))}
