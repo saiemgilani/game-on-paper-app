@@ -1,0 +1,52 @@
+---
+// src/components/nba/TeamWinProfile.astro
+// ACC-2026-0516, behind 'bball-win-profile': the team page's win profile (utils/winProfile.ts): the five four-factor numbers that
+// differ most between its wins and losses, a target for each with its record on both sides, and its record by targets met.
+// `data` null: a failed read; 'none': too few wins or losses to compare.
+import { basketball, seasonLabelFor } from '../../basketball/config';
+import { fmtDec, fmtPct } from '../../nba/format';
+import { record } from '../../utils/bracketology';
+import { MIN_EACH, type FactorKey, type WinProfile } from '../../utils/winProfile';
+
+interface Props { data: WinProfile | 'none' | null; season: number; teamName: string }
+const { data, season, teamName } = Astro.props;
+const label = seasonLabelFor(basketball(Astro.locals.league).league, season);
+const value = (key: FactorKey, v: number) => (key === 'ft_rate' ? fmtDec(v, 3) : fmtPct(v));
+---
+<section id="win-profile" aria-label={`${label} win profile`} class="mb-4" data-flag="bball-win-profile">
+  <h2 class="h5">What decides their games</h2>
+  {data === null ? (<p class="text-muted">The {label} win profile is temporarily unavailable.</p>) : data === 'none' ? (<p class="text-muted">{teamName} need {MIN_EACH} wins and {MIN_EACH} losses in {label} first.</p>) : (<Fragment>
+  <div class="row g-3">
+    <div class="col-12 col-lg-8">
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0" id="win-profile-targets">
+          <caption class="visually-hidden">{teamName}, {label}: the numbers that differ most between wins and losses</caption>
+          <thead><tr>
+            <th scope="col">Stat</th><th scope="col" class="text-end">In wins</th><th scope="col" class="text-end">In losses</th>
+            <th scope="col" class="text-end"><abbr title="Halfway between the two averages">Target</abbr></th><th scope="col" class="text-end">Met</th><th scope="col" class="text-end">Missed</th>
+          </tr></thead>
+          <tbody>
+            {data.targets.map((t) => (
+              <tr>
+                <th scope="row" class="fw-normal">{t.label}</th>
+                <td class="numeral text-end">{value(t.key, t.inWins)}</td><td class="numeral text-end">{value(t.key, t.inLosses)}</td>
+                <td class="numeral text-end text-nowrap">{t.atLeast ? '≥' : '≤'} {value(t.key, t.target)}</td>
+                <td class="numeral text-end text-nowrap">{record(t.met.wins, t.met.losses)}</td><td class="numeral text-end text-nowrap">{record(t.missed.wins, t.missed.losses)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="col-12 col-lg-4">
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0" id="win-profile-met">
+          <thead><tr><th scope="col">Targets met</th><th scope="col" class="text-end">Record</th></tr></thead>
+          <tbody>{data.byMet.map((r) => (<tr><th scope="row" class="fw-normal numeral">{r.met} of {data.targets.length}</th><td class="numeral text-end">{record(r.wins, r.losses)}</td></tr>))}</tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <p class="small text-muted mt-2 mb-0">Over {data.games} games. The targets come from these same games, so they describe the season and do not predict the next one.</p>
+  </Fragment>)}
+</section>

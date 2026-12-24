@@ -20,7 +20,12 @@ import { retrieveLeagueContextRows, retrievePlayerGameRows, retrievePlayerSeason
 import { retrievePlayerImpactCareer, retrievePlayerWarCareer } from '../../resources/playerCareer';
 import { retrievePlayerImpact, type PlayerImpactRow } from '../../resources/playerImpact';
 import { retrievePlayerOnOff } from '../../resources/playerOnOff';
-import { PLAYER_PLAY_STYLE_LEAGUES, retrievePlayerPlayStyle } from '../../resources/playStyles';
+import { MATCHUPS_FROM, PLAYER_PLAY_STYLE_LEAGUES, retrieveGuarded, retrievePlayerPlayStyle, retrievePlayStyleHistory, retrieveSimilarPool } from '../../resources/playStyles';
+import { retrieveImpactFactors } from '../../resources/impactFactors';
+import type { FactorLine } from '../../utils/impactFactors';
+import { guardedTable, roleHistory, type GuardedTable, type RoleSeason } from '../../utils/playerRoles';
+import { PRO_LEAGUES } from '../../utils/league';
+import { similarPlayers, type SimilarPlayers } from '../../utils/similarPlayers';
 import { hasMatchups, hasPlayTypes, retrievePlayerHustle, retrievePlayerMatchupRollup, retrievePlayerSynergy, retrievePlayerTopMatchups, type HustleRow, type MatchupRollupRow, type MatchupRow, type SynergyRow } from '../../resources/playerPlayTypes';
 import { currentImpactFlag, hasCurrentImpact, retrieveCurrentImpact, type CurrentImpactRow } from '../../resources/currentImpact';
 import { hasEpv, retrievePlayerEpv, retrievePlayerWar, type EpvPlayerSeasonRow, type PlayerWarRow } from '../../resources/playerWar';
@@ -29,7 +34,7 @@ import { playerTables, retrievePlayerItg, type PlayerItg } from '../../resources
 import { retrieveNcaaPlayerId, retrievePlayerShotZones, retrieveSeasonFt, retrieveTeamPlayerShotZones, type SeasonFt, type ShotZoneRow } from '../../resources/shotZones';
 import { retrievePlayerGameLog, type PlayerLogReads } from '../../resources/bballGameLogs';
 import { bbGameSetOf, type BbGameSet } from '../../utils/bballGameSet';
-import { isFeatureEnabled, isFlagLive } from '../../utils/features';
+import { hasPlusView, isFeatureEnabled, isFlagLive, isPlusLaunched } from '../../utils/features';
 import { isThinPlayerSeason, seasonFga, setNoindex } from '../../utils/seo';
 import { impactShown } from '../../utils/playerImpact';
 import { collegePlayerRows } from '../../utils/shotProfile';
@@ -74,6 +79,14 @@ export interface BasketballPlayerParams {
     onOff?: PlayerOnOff;
     /** BB-G17, only with 'bball-play-styles' on (the WNBA's also with 'wnba-play-styles'): the play-style chips; null when the read failed */
     playStyles?: PlayStyleChip[] | null;
+    /** ACC-2026-0470, the pros, only with 'bball-impact-factors' and the Impact panel's own flag on: where his RAPM comes from; 'none' with no rating, null when the read failed */
+    factors?: FactorLine[] | 'none' | null;
+    /** ACC-2026-0502, only with 'bball-player-roles' on: his archetypes by season; null when the read failed */
+    roles?: RoleSeason[] | null;
+    /** ACC-2026-0503, the same flag, NBA from 2017-18, Plus once it launches: who he guarded; 'none' with no matchup, null when a read failed */
+    guarded?: GuardedTable | 'none' | null;
+    /** ACC-2026-0464, only with 'bball-similar-players' on (the pros); 'none' when he plays too little to match; `all` false: the first three */
+    similar?: { lists: SimilarPlayers | 'none' | null; all: boolean };
     /** BB-G27, only with 'bball-war' on: his player_war rows; null when the read failed */
     war?: PlayerWarRow[] | null;
     /** BB-G27, only with 'bball-war' on and a season from 2021-22: his epv_player_seasons row; null when the read failed */
@@ -191,6 +204,21 @@ export async function prepareBasketballPlayer(Astro: AstroGlobal, league: Basket
     const stylesOn = isFeatureEnabled('bball-play-styles', Astro.locals) && PLAYER_PLAY_STYLE_LEAGUES.includes(league)
         && (league !== 'wnba' || isFeatureEnabled('wnba-play-styles', Astro.locals));
     const stylesP = stylesOn ? readPlayerPlayStyles(league, season, personId) : undefined;
+    // ACC-2026-0502, 0503, 0464: the same rule; the matchup table and the full lists are Plus's once it launches
+    const plusOpen = !isPlusLaunched(Astro.locals) || hasPlusView(Astro.locals);
+    // RAPM is Plus's wherever it shows, so its parts follow 'bball-impact'
+    const factorsP = isFeatureEnabled('bball-impact-factors', Astro.locals) && isFeatureEnabled('bball-impact', Astro.locals) && PRO_LEAGUES.includes(league)
+        ? readDecorative('RAPM parts', league, season, personId, retrieveImpactFactors) : undefined;
+    const rolesOn = isFeatureEnabled('bball-player-roles', Astro.locals) && isFeatureEnabled('bball-play-styles', Astro.locals) && PLAYER_PLAY_STYLE_LEAGUES.includes(league) && (league !== 'wnba' || isFeatureEnabled('wnba-play-styles', Astro.locals));
+    const rolesP = rolesOn ? readDecorative('role history', league, season, personId, async (lg, _s, id) => roleHistory(await retrievePlayStyleHistory(lg, id), lg !== 'nba')) : undefined;
+    const guardedP = rolesOn && league === 'nba' && season >= MATCHUPS_FROM && plusOpen ? readDecorative('matchups', league, season, personId, async (_lg, s, id) => {
+        const r = await retrieveGuarded(s, id);
+        return guardedTable(r.matchups, r.styles, r.advanced) ?? ('none' as const);
+    }) : undefined;
+    const similarP = isFeatureEnabled('bball-similar-players', Astro.locals) && PRO_LEAGUES.includes(league) ? readDecorative('similar players', league, season, personId, async (lg, s, id) => {
+        const r = await retrieveSimilarPool(lg, s);
+        return similarPlayers(id, r.advanced, r.zones) ?? ('none' as const);
+    }) : undefined;
     // BB-G27: the same rule again, its reads started with BB-G6's
     const withWar = isFeatureEnabled('bball-war', Astro.locals);
     const warP = withWar ? readDecorative('WAR', league, season, personId, retrievePlayerWar) : undefined;
@@ -223,6 +251,8 @@ export async function prepareBasketballPlayer(Astro: AstroGlobal, league: Basket
     if (onOff.onOff?.teams === null) degraded = true;
     const playStyles = stylesP ? { playStyles: await stylesP } : {};
     if (playStyles.playStyles === null) degraded = true;
+    const roles = { ...(factorsP ? { factors: await factorsP } : {}), ...(rolesP ? { roles: await rolesP } : {}), ...(guardedP ? { guarded: await guardedP } : {}), ...(similarP ? { similar: { lists: await similarP, all: plusOpen } } : {}) };
+    if (roles.factors === null || roles.roles === null || roles.guarded === null || roles.similar?.lists === null) degraded = true;
     const war = warP ? { war: await warP } : {};
     const epv = epvP ? { epv: await epvP } : {};
     if (war.war === null || epv.epv === null) degraded = true;
@@ -279,6 +309,7 @@ export async function prepareBasketballPlayer(Astro: AstroGlobal, league: Basket
         ...(impactP && impactBpmOnly ? { impactBpmOnly: true as const } : {}),
         ...onOff,
         ...playStyles,
+        ...roles,
         ...war,
         ...epv,
         ...playTypes,
@@ -361,7 +392,7 @@ async function readPlayerOnOff(league: BasketballLeague, season: number, personI
 
 /** BB-G27's reads (the season tables' person id, as readPlayerPoe's); null when the read failed. */
 export async function readDecorative<T>(what: string, league: BasketballLeague, season: number, personId: number,
-    read: (league: BasketballLeague, season: number, personId: number) => Promise<T[]>): Promise<T[] | null> {
+    read: (league: BasketballLeague, season: number, personId: number) => Promise<T>): Promise<T | null> {
     try {
         return await read(league, season, personId);
     } catch (e: any) {

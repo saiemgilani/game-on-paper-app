@@ -154,6 +154,15 @@ export const basketball = {
     // record and average miss beside the market line's (game_lines) on the same games. Off: no read and the page is today's,
     // byte for byte.
     'bball-prediction-log': 'preview',
+    // The conference board (ACC-2026-0506), /<mbb|wbb>/conferences?season=&conference=, inside each college league's flag: every
+    // conference's average, best and worst quarter by adjusted net rating with a dot for each team, and one conference's
+    // standings with its conference-only record and margin. From team_strength, the conference reference and the season
+    // schedule. The Season menu links it. Off: the route is the site's 404 and the menu has no link.
+    'bball-conferences': 'preview',
+    // What decides a team's games (ACC-2026-0516) on the team page, inside 'bball-team-season': the five four-factor numbers
+    // (its own and its opponents') that differ most between its wins and losses, a target for each and its record by targets
+    // met, from game_team_rates. Off: no read and the page is today's, byte for byte.
+    'bball-win-profile': 'preview',
     // Resume (ACC-2026-0507) inside each college league's flag: a section on /<mbb|wbb>/team/[id] with the team's latest team
     // sheet, the bracketology page's columns (Est. NET, RPI, SOS, WAB, record by quadrant), from sdv-db's team_resume. Off: no
     // read and the page is today's, byte for byte.
@@ -182,6 +191,17 @@ export const basketball = {
     // runner-up on /nba/team/[id]. The WNBA's player chips need 'wnba-play-styles' too; no team offense archetype. Off: no
     // read and both pages are today's, byte for byte.
     'bball-play-styles': 'preview',
+    // Where a player's RAPM comes from (ACC-2026-0470) on the NBA and WNBA player pages, wherever 'bball-impact' is on for the
+    // viewer: the four factors on each end with their standard errors, from player_factor_rapm. Off: likewise.
+    'bball-impact-factors': 'preview',
+    // Roles on the player page (ACC-2026-0502, 0503) inside each league's flag: his play-style archetypes by season with the
+    // runner-up, and in the NBA from 2017-18 who he guarded: his matchup possessions by the other player's role, against the 30
+    // highest usage rates, and his ten longest matchups (player_play_styles, matchups, player_stats_advanced). The WNBA's needs
+    // 'wnba-play-styles' too. The matchups are Plus's once it launches. Off: no read and the page is today's, byte for byte.
+    'bball-player-roles': 'preview',
+    // Similar players on the NBA and WNBA player pages (ACC-2026-0464): the season's nearest regulars by playing style and by shot
+    // locations (player_stats_advanced, player_shot_zones); ten each, three without Plus once it launches. Off: likewise.
+    'bball-similar-players': 'preview',
     // The WNBA's play-style chip (NM-0406) inside 'bball-play-styles': one box-based style on /wnba/players/[id], from
     // sdv-db's wnba.player_play_styles (2006 on) read by the page's stats.wnba.com id (its wnba_player_id). Plus like the rest
     // (BBALL_PLUS_FLAGS). Off: no read and the WNBA player page is today's, byte for byte.
@@ -244,6 +264,10 @@ export const basketball = {
     // page's layout): each team's team_season_rates all split and team_strength rows, the team page's reads, with the
     // producer's ranks and percentiles. Off: the route is the site's 404.
     'bball-team-compare': 'preview',
+    // The projection of any two teams at either home or a neutral site (ACC-2026-0504) on the team compare page (inside
+    // 'bball-team-compare'), when it holds exactly two: the pregame card's arithmetic over each team's newest `rated_priors`
+    // rows, with the ratings and home court shown as steps. Off: no read and the page is byte for byte what it was.
+    'bball-matchup-projection': 'preview',
     // BB-G59: /<league>/series (a season's playoff series by round) and /<league>/series/<id> (one series: the game strip
     // with the series score after each game, both teams' totals, each player's per-game line and his shift from the regular
     // season), NBA and WNBA, read from sdv-db's playoff_series_games / _teams / _players (sdv-py BB-D43). Off: both routes

@@ -1,0 +1,129 @@
+---
+// src/components/routes/ConferencesRoute.astro
+// /<mbb|wbb>/conferences (ACC-2026-0506, behind 'bball-conferences'): every conference by its teams' average adjusted net rating,
+// with its best and worst quarter and a dot for each team on one scale; with ?conference=, that conference's standings and
+// conference-only record and margin above the board. The numbers are utils/conferenceStrength.ts.
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import TeamLogoPicture from '../TeamLogoPicture.astro';
+import type { ConferencesParams } from '../../routes/basketball/conferences';
+import { basketball, seasonLabelFor } from '../../basketball/config';
+import { teamHrefFromEspn, withParams } from '../../nba/links';
+import { SELECT_NAV } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { record } from '../../utils/bracketology';
+import { standings } from '../../utils/conferenceStrength';
+import { LEAGUES, leaguePath } from '../../utils/league';
+import { cleanName, generateColorRampValue, generateMarginalString } from '../../utils/misc';
+import { rankPercentile } from '../../utils/reportCard';
+
+interface Props { data: ConferencesParams }
+const { season, seasons, current, board, selected } = Astro.props.data;
+const cfg = basketball(Astro.locals.league);
+const league = cfg.league;
+const label = seasonLabelFor(league, season);
+const name = LEAGUES[league].name;
+const path = leaguePath(league, '/conferences');
+const url = (p: { season?: string; conference?: string }) => withParams(path, { season: String(season), conference: selected?.id ?? '', ...p }, { season: String(current), conference: '' });
+const title = selected ? `${selected.name}, ${label}` : `Conferences, ${label}`;
+const description = selected ? `${selected.name} standings, conference-only record and margin, and every team's rating, ${label}.` : `Every ${name} conference by its teams' ratings, from the best quarter to the worst, ${label}.`;
+const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES[league].shortName, url: leaguePath(league, '/'), active: false },
+    ...(selected ? [{ title: 'Conferences', url: url({ conference: '' }), active: false }, { title: selected.name, active: true }] : [{ title: 'Conferences', active: true }])];
+const dash = '—';
+const net = (v: number | null) => (v === null ? dash : generateMarginalString(v, 1, 1));
+const teamOf = (id: number) => { const t = cfg.teams.inSeason(id, season) ?? cfg.teams.byEspnId(id); return { name: t ? cleanName(t) : `Team ${id}`, tricode: t?.tricode ?? String(id) }; };
+const shade = (rank: number | null, of: number) => (rank === null ? null : generateColorRampValue(rankPercentile(rank, of), 100));
+const place = (key: 'top' | 'bottom', v: number) => 1 + board.filter((c) => c[key] > v).length;
+// one scale for every strip: the league's worst team to its best
+const nets = board.flatMap((c) => c.teams.map((t) => t.net));
+const min = Math.min(...nets), max = Math.max(...nets);
+const x = (v: number) => Math.round(((v - min) / (max - min)) * 1000) / 10;
+const rated = nets.length;
+const table = selected ? standings(selected) : [];
+---
+<GenericPage title={`${title} | ${name} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={url({})}>
+  <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+  <div class="container my-4" data-flag="bball-conferences">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+      <h1 class="fs-3 m-0">{title}</h1>
+      <div class="d-flex flex-wrap gap-2">
+        <label class="visually-hidden" for="conferences-conference">Conference</label>
+        <select id="conferences-conference" class="form-select w-auto" onchange={SELECT_NAV}>
+          <option value={url({ conference: '' })} selected={!selected}>All conferences</option>
+          {[...board].sort((a, b) => a.name.localeCompare(b.name)).map((c) => (<option value={url({ conference: c.id })} selected={c.id === selected?.id}>{c.name}</option>))}
+        </select>
+        <label class="visually-hidden" for="conferences-season">Season</label>
+        <select id="conferences-season" class="form-select w-auto" onchange={SELECT_NAV}>
+          {[...seasons].reverse().map((s) => (<option value={url({ season: String(s) })} selected={s === season}>{seasonLabelFor(league, s)}</option>))}
+        </select>
+      </div>
+    </div>
+    {board.length === 0 && (<p class="text-muted" id="conferences-empty">No {label} ratings by conference yet.</p>)}
+    {selected && (
+      <section id="conference-standings" class="mb-4">
+        <h2 class="fs-5">Standings</h2>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle table-fix-first-col">
+            <thead><tr>
+              <th scope="col">Team</th>
+              <th scope="col" class="text-center">Conf.</th>
+              <th scope="col" class="text-center"><abbr title="Average margin in conference games">Conf. margin</abbr></th>
+              <th scope="col" class="text-center">Overall</th>
+              <th scope="col" class="text-center"><abbr title="Adjusted net rating, points per 100 possessions">Adj. net</abbr></th>
+              <th scope="col" class="text-center"><abbr title={`Rank among ${rated} Division I teams`}>Rank</abbr></th>
+            </tr></thead>
+            <tbody>
+              {table.map((t) => { const who = teamOf(t.id); const href = teamHrefFromEspn({ id: t.id }, league, season); return (
+                <tr data-team={t.id}>
+                  <th scope="row" class="fw-normal text-nowrap">{href ? (<a href={href}><TeamLogoPicture league={league} id={t.id} class="me-1" size={18} lazy small /><span class="d-md-none">{who.tricode}</span><span class="d-none d-md-inline">{who.name}</span></a>) : who.name}</th>
+                  <td class="text-center text-nowrap numeral">{record(t.confWins, t.confLosses)}</td>
+                  <td class="text-center numeral">{net(t.confMargin)}</td>
+                  <td class="text-center text-nowrap numeral">{record(t.wins, t.losses)}</td>
+                  <td class="text-center numeral">{net(t.net)}</td>
+                  <td class:list={['text-center', 'numeral', shade(t.rank, rated)]}>{t.rank ?? dash}</td>
+                </tr>); })}
+            </tbody>
+          </table>
+        </div>
+        <p class="small text-muted">Conference games leave out the conference tournament. Ties are ordered by conference margin, not by the conference's own tiebreakers.</p>
+      </section>
+    )}
+    {board.length > 0 && (
+      <section id="conference-board">
+        {selected && (<h2 class="fs-5">Every conference</h2>)}
+        <div class="table-responsive">
+          <table class="table table-sm align-middle table-fix-first-col">
+            <thead><tr>
+              <th scope="col">Conference</th>
+              <th scope="col" class="text-center">Rank</th>
+              <th scope="col" class="text-center"><abbr title="Average adjusted net rating of its teams">Average</abbr></th>
+              <th scope="col" class="text-center"><abbr title="Average of the best quarter of its teams">Top quarter</abbr></th>
+              <th scope="col" class="text-center"><abbr title="Average of the worst quarter of its teams">Bottom quarter</abbr></th>
+              <th scope="col" class="text-center"><abbr title="Teams in the national top 50">Top 50</abbr></th>
+              <th scope="col" class="text-center">Teams</th>
+              <th scope="col" class="w-50 d-none d-md-table-cell">Each team's rating</th>
+            </tr></thead>
+            <tbody>
+              {board.map((c) => (
+                <tr data-conference={c.id} class:list={[c.id === selected?.id && 'table-active']}>
+                  <th scope="row" class="fw-normal text-nowrap"><a href={url({ conference: c.id })}>{c.name}</a></th>
+                  <td class="text-center numeral">{c.rank}</td>
+                  <td class:list={['text-center', 'numeral', shade(c.rank, board.length)]}>{net(c.average)}</td>
+                  <td class:list={['text-center', 'numeral', shade(place('top', c.top), board.length)]}>{net(c.top)}</td>
+                  <td class:list={['text-center', 'numeral', shade(place('bottom', c.bottom), board.length)]}>{net(c.bottom)}</td>
+                  <td class="text-center numeral">{c.top50}</td>
+                  <td class="text-center numeral">{c.teams.length}</td>
+                  <td class="d-none d-md-table-cell">
+                    <div class="position-relative mx-1 border-bottom" style="height: 1rem" role="img" aria-label={`${c.name}: ${c.teams.length} teams from ${net(c.teams[c.teams.length - 1].net)} to ${net(c.teams[0].net)}`}>
+                      {c.teams.map((t) => (<span class="position-absolute top-50 translate-middle rounded-circle p-1 bg-secondary" style={`left: ${x(t.net)}%`} title={`${teamOf(t.id).name}: ${net(t.net)}`}></span>))}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="small text-muted">Ratings are adjusted net rating: points per 100 possessions against an average Division I team, every game counted. All the strips share one scale, {net(min)} to {net(max)}.</p>
+      </section>
+    )}
+  </div>
+</GenericPage>

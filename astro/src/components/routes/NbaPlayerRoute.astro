@@ -24,6 +24,9 @@ import { playerView } from '../../utils/shotProfile';
 import BbPlayerGameLog from '../nba/BbPlayerGameLog.astro';
 import PlayerGameSet from '../nba/PlayerGameSet.astro';
 import { fmtDec, fmtInt, fmtPct } from '../../nba/format';
+import ImpactFactors from '../nba/ImpactFactors.astro';
+import PlayerRoles from '../nba/PlayerRoles.astro';
+import SimilarPlayers from '../nba/SimilarPlayers.astro';
 import StarButton from '../nba/StarButton.astro';
 import StarredPlayers from '../nba/StarredPlayers.astro';
 import { playerHref, teamHref, teamHrefFromEspn } from '../../nba/links';
@@ -42,7 +45,7 @@ import ShareGraphicBuilder from '../nba/ShareGraphicBuilder.svelte';
 import { shootingCardBody, type GraphicTemplate } from '../../basketball/shareGraphic';
 
 interface Props { data: NbaPlayerParams }
-const { season, seasons, current, q, player, line, teams, headshot, prev, next, explorer, ranks, hisSeasons, min, unlocated, coverage, situations, poe, impact, impactBpmOnly, onOff, playStyles, war, epv, playTypes, career, zones, zonesFt, currentImpact, gameSet, gameLog, itg } = Astro.props.data;
+const { season, seasons, current, q, player, line, teams, headshot, prev, next, explorer, ranks, hisSeasons, min, unlocated, coverage, situations, poe, impact, impactBpmOnly, onOff, playStyles, factors, roles, guarded, similar, war, epv, playTypes, career, zones, zonesFt, currentImpact, gameSet, gameLog, itg } = Astro.props.data;
 const cfg = basketball(Astro.locals.league);
 const league = cfg.league;
 const name = LEAGUES[league].shortName;
@@ -84,7 +87,7 @@ const card = isFeatureEnabled('bball-report-card', Astro.locals)
       impact: impact ? impactPanel(impact, isNcaaDashboards(league), false, impactBpmOnly === true) : null,
     })
   : null;
-const sections = [...(card ? [['#report-card', 'Report card']] : []), ...(impact !== undefined || currentImpact !== undefined ? [['#impact', 'Impact']] : []), ...(war !== undefined && impact === undefined ? [['#value', 'Value']] : []), ...(zones !== undefined ? [['#shot-profile', 'Shot profile']] : []), ...(career !== undefined ? [['#career', 'Career']] : []), ...(playTypes !== undefined ? [['#play-types', 'Play types'], ['#defense', 'Defense']] : []), ...(itg !== undefined ? [['#inside-the-game', 'Inside the Game']] : []), ...(onOff !== undefined ? [['#on-off', 'On/Off']] : []), ['#ranks', 'League ranks'], ...(situations ? [['#situations', 'Situations']] : []), ...(explorer.games ? [['#nba-games-panel', 'Games']] : []), ['#charts', 'Shot charts'], ...(explorer.games ? [['#nba-rolling-panel', 'Rolling shooting'], ['#nba-versus-panel', 'Versus each opponent']] : [])];
+const sections = [...(card ? [['#report-card', 'Report card']] : []), ...(impact !== undefined || currentImpact !== undefined ? [['#impact', 'Impact']] : []), ...(factors !== undefined ? [['#impact-factors', 'RAPM parts']] : []), ...(war !== undefined && impact === undefined ? [['#value', 'Value']] : []), ...(zones !== undefined ? [['#shot-profile', 'Shot profile']] : []), ...(career !== undefined ? [['#career', 'Career']] : []), ...(playTypes !== undefined ? [['#play-types', 'Play types'], ['#defense', 'Defense']] : []), ...(roles !== undefined ? [['#roles', 'Role']] : []), ...(similar !== undefined ? [['#similar', 'Similar players']] : []), ...(itg !== undefined ? [['#inside-the-game', 'Inside the Game']] : []), ...(onOff !== undefined ? [['#on-off', 'On/Off']] : []), ['#ranks', 'League ranks'], ...(situations ? [['#situations', 'Situations']] : []), ...(explorer.games ? [['#nba-games-panel', 'Games']] : []), ['#charts', 'Shot charts'], ...(explorer.games ? [['#nba-rolling-panel', 'Rolling shooting'], ['#nba-versus-panel', 'Versus each opponent']] : [])];
 ---
 <GenericPage title={title} subtitle={description} slug={lp(`/players/${player.person_id}`)} breadcrumbs={breadcrumbs} description={description} canonicalPath={canonical} image={shareImage} jsonLd={[jsonLd]}>
   <div class="container">
@@ -107,11 +110,11 @@ const sections = [...(card ? [['#report-card', 'Report card']] : []), ...(impact
     </nav>
     {gameSet && explorer.games && (<PlayerGameSet games={explorer.games} set={gameSet} />)}
     {gameLog !== undefined && explorer.games && (<BbPlayerGameLog games={explorer.games} reads={gameLog} {...(gameSet ? { set: gameSet } : {})} />)}
-    {card && <PlayerReportCard card={card} season={season} name={player.player_name} />}{(impact !== undefined || currentImpact !== undefined) && (<PlayerImpact {...(impact !== undefined ? { rows: impact, bpmOnly: impactBpmOnly === true } : {})} {...(currentImpact !== undefined ? { current: currentImpact, wnba: league === 'wnba' } : {})} season={season} name={player.player_name} {...(impact !== undefined && war !== undefined ? { relabelWar: true } : {})}>{impact !== undefined && war !== undefined && <PlayerValue war={war} {...(epv !== undefined ? { epv } : {})} season={season} name={player.player_name} nested />}</PlayerImpact>)}
+    {card && <PlayerReportCard card={card} season={season} name={player.player_name} />}{(impact !== undefined || currentImpact !== undefined) && (<PlayerImpact {...(impact !== undefined ? { rows: impact, bpmOnly: impactBpmOnly === true } : {})} {...(currentImpact !== undefined ? { current: currentImpact, wnba: league === 'wnba' } : {})} season={season} name={player.player_name} {...(impact !== undefined && war !== undefined ? { relabelWar: true } : {})}>{impact !== undefined && war !== undefined && <PlayerValue war={war} {...(epv !== undefined ? { epv } : {})} season={season} name={player.player_name} nested />}</PlayerImpact>)}{factors !== undefined && <ImpactFactors lines={factors} season={season} name={player.player_name} />}
     {impact === undefined && war !== undefined && <PlayerValue war={war} {...(epv !== undefined ? { epv } : {})} season={season} name={player.player_name} />}
     {zones !== undefined && <ShotProfile views={zonesView} season={season} name={player.player_name} />}
     {career !== undefined && <PlayerCareer war={career.war} {...('impact' in career ? { impact: career.impact } : {})} season={season} current={current} hisSeasons={hisSeasons} personId={player.person_id} name={player.player_name} />}
-    {playTypes !== undefined && <PlayerPlayTypes data={playTypes} season={season} name={player.player_name} q={q} />}
+    {playTypes !== undefined && <PlayerPlayTypes data={playTypes} season={season} name={player.player_name} q={q} />}{roles !== undefined && <PlayerRoles roles={roles} {...(guarded !== undefined ? { guarded } : {})} season={season} q={q} name={player.player_name} />}{similar !== undefined && <SimilarPlayers data={similar.lists} all={similar.all} season={season} q={q} name={player.player_name} />}
     {itg !== undefined && <PlayerInsideTheGame data={itg} season={season} name={player.player_name} />}
     {onOff !== undefined && <PlayerOnOff data={onOff} season={season} q={q} name={player.player_name} />}
     <NbaRankLists ranks={ranks} personId={player.person_id} seasonQuery={q} min={min} {...(scope.noun === 'regular season' ? {} : { scope: scope.noun })} />{situations && (<PlayerSituations data={situations} season={season} current={current} basePath={lp(`/players/${player.person_id}`)} playerName={player.player_name} teamTricode={player.team_tricode} />)}

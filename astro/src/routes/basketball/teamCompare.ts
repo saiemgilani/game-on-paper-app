@@ -12,7 +12,9 @@ import { retrieveRows } from '../../resources/sdv';
 import { retrieveTeamStrength, type TeamSeasonRateRow, type TeamStrengthRow } from '../../resources/teamSeason';
 import { MAX_COMPARE } from '../../utils/compare';
 import { isFeatureEnabled } from '../../utils/features';
-import { leaguePath, type BasketballLeague } from '../../utils/league';
+import { leaguePath, PRO_LEAGUES, type BasketballLeague } from '../../utils/league';
+import { retrieveMatchupPriors } from '../../resources/pregameProjection';
+import { matchupModel, parseVenue, projectMatchup, sideRating, type MatchupProjection, type SideRating } from '../../utils/matchupProjection';
 import { playerCache, setCache, uncacheable } from './cache';
 import { resolveBasketballSeason } from './season';
 
@@ -31,6 +33,8 @@ export interface TeamCompareParams {
     entries: TeamCompareEntry[];
     /** the add control: the season's teams not already compared, by name */
     teams: Team[];
+    /** ACC-2026-0504, only with 'bball-matchup-projection' on and exactly two teams: null when the read failed, 'none' without ratings for both */
+    projection?: { game: MatchupProjection; first: SideRating; second: SideRating } | 'none' | null;
 }
 
 export type TeamComparePrep = { notFound: true } | { unavailable: true } | TeamCompareParams;
@@ -48,6 +52,20 @@ export function teamCompareHref(league: BasketballLeague, ids: number[], season:
     if (season !== current) q.set('season', String(season));
     const qs = q.toString().replaceAll('%2C', ',');
     return leaguePath(league, '/teams/compare') + (qs ? `?${qs}` : '');
+}
+
+/** The two teams' projection at ?venue= (the first team's home unless it says otherwise). */
+async function readProjection(Astro: AstroGlobal, league: BasketballLeague, season: number, pair: readonly [Team, Team]): Promise<TeamCompareParams['projection']> {
+    const pro = PRO_LEAGUES.includes(league);
+    try {
+        const rows = await retrieveMatchupPriors(league, season, pair.map((t) => t.espn_id));
+        const [first, second] = pair.map((t) => sideRating(rows.teams, t.espn_id, pro));
+        const model = matchupModel(rows.league, pro);
+        return first && second && model ? { game: projectMatchup(first, second, model, parseVenue(Astro.url.searchParams.get('venue'))), first, second } : 'none';
+    } catch (e) {
+        console.error(`ERROR while loading the ${league} ${season} matchup projection for ${pair.map((t) => t.team_id).join(',')}: ${e}`);
+        return null;
+    }
 }
 
 export async function prepareTeamCompare(Astro: AstroGlobal, league: BasketballLeague): Promise<TeamComparePrep> {
@@ -91,7 +109,10 @@ export async function prepareTeamCompare(Astro: AstroGlobal, league: BasketballL
         .filter((t): t is Team => t !== undefined && !ids.includes(t.team_id))
         .sort((a, b) => a.name.localeCompare(b.name));
     // a stale id or a team not yet rated: never hold the "no line" card for the cache window
-    if (entries.some((e) => 'missing' in e)) uncacheable(Astro);
+    const pair = entries.flatMap((e) => ('missing' in e ? [] : [e.team]));
+    const projection = entries.length === 2 && pair.length === 2 && isFeatureEnabled('bball-matchup-projection', Astro.locals)
+        ? await readProjection(Astro, league, season, [pair[0], pair[1]]) : undefined;
+    if (entries.some((e) => 'missing' in e) || projection === null) uncacheable(Astro);
     else setCache(Astro, playerCache(league));
-    return { season, seasons, current, entries, teams };
+    return { season, seasons, current, entries, teams, ...(projection !== undefined ? { projection } : {}) };
 }

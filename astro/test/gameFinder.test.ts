@@ -70,13 +70,26 @@ const headers = (html: string) => [...section(html, 'game-finder-games').matchAl
 describe('the URL', () => {
     test('thresholds are whole numbers on the unit, seasons are listed ones, a reversed range is put in order', () => {
         const f = parseFinder(new URLSearchParams('pts=30&reb=x&ast=1.5&min=40&fg3m=05&from=2026&to=2023&type=3&ha=away&res=W&bogus=1'), SEASONS, 2026, 'wnba');
-        expect(f).toEqual({ unit: 'player', stats: { pts: 30, fg3m: 5, min: 40 }, from: 2023, to: 2026, type: 3, homeAway: 'away', result: 'W', team: null, opp: null });
+        expect(f).toEqual({ unit: 'player', stats: { pts: 30, fg3m: 5, min: 40 }, from: 2023, to: 2026, type: 3, homeAway: 'away', result: 'W', team: null, opp: null, sort: null });
         // minutes are not on the team box, and an unknown season is the current one
         expect(parseFinder(new URLSearchParams('unit=team&min=40&pts=100&from=1990'), SEASONS, 2026, 'wnba')).toMatchObject({ unit: 'team', stats: { pts: 100 }, from: 2026, to: 2026 });
     });
     test("the API query: one __gte per threshold, ordered by the first, the route's caps", () => {
         const f = parseFinder(new URLSearchParams('reb=10&pts=20&from=2025&to=2025&type=3'), SEASONS, 2026, 'wnba');
         expect(finderQuery(f)).toEqual({ unit: 'player', season_from: '2025', season_to: '2025', pts__gte: '20', reb__gte: '10', season_type: '3', order: '-pts', limit: '100', counts_limit: '25' });
+    });
+    test('?sort= (ACC-2026-0508): a stat of the unit, highest or lowest first, alone or over thresholds; anything else is no sort', () => {
+        const parse = (q: string, league: League = 'wnba') => parseFinder(new URLSearchParams(q), SEASONS, 2026, league);
+        expect(finderQuery(parse('sort=fga'))).toMatchObject({ order: '-fga' });
+        expect(finderQuery(parse('min=30&sort=pts-low'))).toMatchObject({ min__gte: '30', order: 'pts' });
+        for (const q of ['sort=bogus', 'sort=-pts', 'sort=pts-high', 'sort=', 'unit=team&sort=min']) expect(parse(q).sort, q).toBeNull();
+        expect(parse('sort=targets', 'nfl').sort).toEqual({ key: 'targets', low: false });
+        expect(parse('sort=targets', 'cfb').sort).toBeNull();
+        expect(finderHref('/x', parse('pts=30&sort=fga-low'), 2026)).toBe('/x?pts=30&sort=fga-low');
+        expect(new URL(keyedRequest(new Request('https://gameonpaper.com/wnba/games/find?opp_pts=1&sort=fga-low&utm_source=x')).url).search).toBe('?opp_pts=1&sort=fga-low');
+        // every basketball key is one the route serves (sdv-db docs/api.md, the game finder's stat keys)
+        expect(finderStats('nba', 'player').map(([k]) => k).sort()).toEqual(['pts', 'reb', 'oreb', 'dreb', 'ast', 'stl', 'blk', 'tov', 'pf', 'fgm', 'fga', 'fg3m', 'fg3a', 'ftm', 'fta', 'min', 'opp_pts'].sort());
+        expect(finderStats('nba', 'team').map(([k]) => k)).not.toContain('min');
     });
     test('every finder parameter is kept in the cache key, so a search never renders the default page', () => {
         const all = 'ast=1&blk=1&fg3m=1&from=2025&ftm=1&ha=home&min=1&pts=1&reb=1&res=W&stl=1&to=2025&tov=1&type=3&unit=team';
@@ -210,6 +223,25 @@ describe('the page', () => {
         // each row links its game page, and the threshold column is the bold one
         expect(games).toContain(`href="/wnba/game/${body.data[0].game_id}"`);
         expect(games).toMatch(new RegExp(`<td class="text-center numeral fw-bold">${body.data[0].pts}</td>`));
+    });
+    test('a sort alone is a search: the order reaches the read, its column shows in bold, and there is no "most games" table', async () => {
+        const at = calls.length;
+        const html = await render('?pts=30&from=2025&to=2025&sort=fga-low');
+        expect(calls[at][2].order).toBe('fga');
+        expect(headers(html)).toContain('Field goal attempts');
+        expect(headers(html)).not.toContain('Free throw attempts');
+        expect(html).toContain('<option value="fga-low" selected>');
+        // no capture holds a search with no threshold: the 30-point answer stands in for one, for the page's own words
+        const f = FIX.player_pts30;
+        const alone = { league: 'wnba', query: { season_from: '2025', season_to: '2025' }, body: f.body };
+        ALL.push(alone);
+        try {
+            const only = await render('?from=2025&to=2025&sort=pts');
+            expect(calls.at(-1)![2]).toMatchObject({ order: '-pts' });
+            expect(only).not.toContain('id="game-finder-counts"');
+            expect(only).toMatch(/player games, 2025, by/);
+            expect(only).toContain('the highest points first, newer games first on a tie');
+        } finally { ALL.splice(ALL.indexOf(alone), 1); }
     });
     test("WNBA player names link the player page by the crosswalk's stats id; an unpaired player keeps a plain name", async () => {
         const body = FIX.player_pts30.body;
