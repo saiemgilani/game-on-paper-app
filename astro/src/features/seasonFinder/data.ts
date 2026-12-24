@@ -117,6 +117,8 @@ export async function* seasonPages(f: SeasonFinderFilter, { kind, league, curren
         const { data: page, stale }: GraphQLResult<Page> = await requestSDVGraphQL(kind === 'team' ? TEAMS : PLAYERS, {
             league: league.toUpperCase(), filter, orderBy, first, after, count: count && after === null,
         }, { cacheTTL: f.to >= current ? 6 * HOUR : 7 * 24 * HOUR, timeoutMs: FINDER_TIMEOUT_MS, tables, decode: decodePage(connection, count && after === null) });
+        // a cursor that does not move would send the same page for ever
+        if (after !== null && page.endCursor === after) throw new InvalidPayload('/v1/graphql', `the ${connection} answer does not move past ${after}`);
         yield { rows: page.nodes.map((n) => toRow(n, kind, league, stats)), total: page.total ?? 0, stale };
         after = page.endCursor;
     } while (after !== null);
