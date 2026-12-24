@@ -204,7 +204,7 @@ describe('the reads', () => {
         const r = await readShotViews(fake('?shot_view=density&shot_garbage=out&shot_opp=net-1-10'), 'nba', 2026, rows, shots, [NETS], Promise.resolve(opponents));
         expect(r.failed).toBe(false);
         expect(r.setup.garbage).toBe(true);
-        expect(r.setup.initial).toEqual(state({ view: 'density', garbage: 'out', opp: 'net-1-10' }));
+        expect(r.setup.start).toEqual(state({ view: 'density', garbage: 'out', opp: 'net-1-10' }));
         expect(r.shots.filter((s) => s.garbage)).toHaveLength(345);
         expect(filterViewShots(r.shots, state({ garbage: 'out' }), r.setup.opponents)).toHaveLength(6933 - 345);
         expect(filterViewShots(r.shots, state({ garbage: 'only' }), r.setup.opponents)).toHaveLength(345);
@@ -214,7 +214,7 @@ describe('the reads', () => {
         try {
             table({ possessions: () => { throw new Error('down'); } });
             const a = await readShotViews(fake('?shot_garbage=out'), 'nba', 2026, rows, shots, [NETS], Promise.resolve(opponents));
-            expect([a.failed, a.setup.garbage, a.setup.initial.garbage, a.setup.opponents !== null]).toEqual([true, false, '', true]);
+            expect([a.failed, a.setup.garbage, a.setup.start.garbage, a.setup.opponents !== null]).toEqual([true, false, '', true]);
             table();
             const b = await readShotViews(fake(), 'nba', 2026, rows, shots, [NETS], Promise.reject(new Error('down')));
             expect([b.failed, b.setup.garbage, b.setup.opponents]).toEqual([true, true, null]);

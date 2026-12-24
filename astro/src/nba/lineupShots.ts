@@ -109,7 +109,7 @@ export interface LineupViews { setup: ShotViewSetup; ranks: Pick<OpponentRanks, 
 
 /** The opponent-rank and garbage-time filters on a row; the other team is the defending one on offense, the shooting one on defense. */
 function lineupViewFilter(side: LineupSide, { setup, ranks, garbage }: LineupViews): (r: LineupShotRow) => boolean {
-    const keep = shotFilter(setup.initial, ranks);
+    const keep = shotFilter(setup.start, ranks);
     const inGarbage = garbageMatcher(garbage);
     return (r) => {
         const other = side === 'offense' ? r.opp_team_id : r.team_id;
@@ -134,7 +134,7 @@ export function lineupShots(
         if ((filters.length && five.includes(null)) || oppFive.includes(null)) unknown += 1;
         else if (matches(five, filters) && matches(oppFive, opp.filters) && (!passes || passes(r))) shots.push(toShotLite(r));
     }
-    const state = views?.setup.initial;
+    const state = views?.setup.start;
     const all = state?.vs === 'season' ? rows.map(toShotLite) : undefined;
     const d = !shots.length ? null
         : state ? buildShotView(shots, state, all ? seasonContext(all, court, placeholder) : league, court, placeholder, all)

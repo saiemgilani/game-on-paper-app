@@ -52,7 +52,7 @@ export async function readLineupShots(
             if (rankRows === null || garbage === null) uncacheable(Astro);
             const opponents = opponentRanks(rankRows ?? [], rows.map((r) => ({ game_id: r.game_id, opponent_id: (side === 'offense' ? r.opp_team_id : r.team_id) ?? null })));
             const offered = { opponents, garbage: (garbage ?? []).length > 0 };
-            views = { setup: { ...offered, initial: parseShotView(q, offered) }, ranks: opponents, garbage: garbage ?? [] };
+            views = { setup: { ...offered, start: parseShotView(q, offered) }, ranks: opponents, garbage: garbage ?? [] };
         }
         return {
             status: 'ok',

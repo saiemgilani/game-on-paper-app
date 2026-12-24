@@ -34,12 +34,12 @@
         league?: Pick<LeagueContext, 'byFoot' | 'byBin'> | null; placeholder?: PlaceholderLocation | null; gameId: string; caption?: string
         initial?: ShotFilters; court?: Court
         /** ACC-2026-0531 ('bball-shot-views'): the views this game offers, its garbage-time menu and the league's zone rates */
-        views?: { list: ShotView[]; garbage: boolean; zones: Record<Zone, Split> | null; initial: ShotViewState }
+        views?: { list: ShotView[]; garbage: boolean; zones: Record<Zone, Split> | null; start: ShotViewState }
     } = $props();
 
     // The current URL seeds the editable controls once. Later selections belong to the user.
     const f: ShotFilters = $state(untrack(() => ({ ...initial })));
-    const v: ShotViewState = $state(untrack(() => ({ ...(views?.initial ?? GAME_VIEW) })));
+    const v: ShotViewState = $state(untrack(() => ({ ...(views?.start ?? GAME_VIEW) })));
     const kept = (x: FilterShot) => !v.garbage || (x.garbage === true) === (v.garbage === 'only');
     const allPlayers = $derived(sides.flatMap((s) => s.players));
     const nameOf = (id: string) => allPlayers.find((p) => p.id === id)?.name ?? '';

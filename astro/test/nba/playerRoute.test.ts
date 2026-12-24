@@ -146,6 +146,6 @@ describe("'bball-shot-views'", () => {
         expect(on.cache).toEqual([PLAYER_CACHE]);
         shotViewReads.garbage.mockRejectedValueOnce(new Error('down'));
         const bad = await at(true);
-        expect([bad.explorer.views!.garbage, bad.explorer.views!.initial.garbage, bad.cache.at(-1)]).toEqual([false, '', false]);
+        expect([bad.explorer.views!.garbage, bad.explorer.views!.start.garbage, bad.cache.at(-1)]).toEqual([false, '', false]);
     });
 });

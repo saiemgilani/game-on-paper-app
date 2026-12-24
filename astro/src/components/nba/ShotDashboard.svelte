@@ -29,7 +29,7 @@
     } = $props();
 
     // The current URL seeds the controls once. Later selections belong to the reader.
-    const s: ShotViewState = $state(untrack(() => ({ ...setup.initial })));
+    const s: ShotViewState = $state(untrack(() => ({ ...setup.start })));
     const given = $derived(Array.isArray(shots) ? shots : unpackShots(shots));
     const season = $derived(all ?? given);
     const everyone = $derived(isPackedLeague(league) ? unpackLeague(league) : league);

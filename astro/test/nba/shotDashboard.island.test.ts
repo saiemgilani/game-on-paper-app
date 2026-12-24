@@ -44,8 +44,8 @@ const choose = (label: string, value: string) => {
 const chart = () => target.querySelector('#nba-hex svg, svg.nba-chart')!;
 
 describe('ShotDashboard', () => {
-    const start = (initial: ShotViewState = DEFAULT_VIEW, packed = true) => {
-        app = mount(ShotDashboard, { target, props: { shots: packed ? packShots(shots) : shots, league: packed ? packLeague(league) : league, setup: { opponents, garbage: true, initial }, subject: 'Brooklyn Nets 2025-26', subjectLabel: 'Team' } });
+    const start = (start: ShotViewState = DEFAULT_VIEW, packed = true) => {
+        app = mount(ShotDashboard, { target, props: { shots: packed ? packShots(shots) : shots, league: packed ? packLeague(league) : league, setup: { opponents, garbage: true, start }, subject: 'Brooklyn Nets 2025-26', subjectLabel: 'Team' } });
         flushSync();
     };
     test('each view draws its own marks, and only the views with bins offer a size', () => {
@@ -76,7 +76,7 @@ describe('ShotDashboard', () => {
         history.replaceState(null, '', '/nba/team/1610612751');
         const form = document.body.appendChild(document.createElement('form'));
         form.innerHTML = '<select name="shot_garbage"><option value="">a</option><option value="out" selected>b</option></select><select name="shot_vs"><option value="league">a</option><option value="season">b</option></select>';
-        app = mount(ShotDashboard, { target, props: { shots, league, setup: { opponents: null, garbage: false, initial: { ...DEFAULT_VIEW, vs: 'season' } }, subject: 'Brooklyn Nets 2025-26' } });
+        app = mount(ShotDashboard, { target, props: { shots, league, setup: { opponents: null, garbage: false, start: { ...DEFAULT_VIEW, vs: 'season' } }, subject: 'Brooklyn Nets 2025-26' } });
         flushSync();
         expect([...form.querySelectorAll('select')].map((x) => x.value)).toEqual(['out', 'season']);
         form.remove();
@@ -110,7 +110,7 @@ describe('ShotDashboard', () => {
     });
     test('no shots at all says so and draws nothing', () => {
         history.replaceState(null, '', '/nba/players/1');
-        app = mount(ShotDashboard, { target, props: { shots: [], league, setup: { opponents: null, garbage: false, initial: DEFAULT_VIEW }, subject: 'x', none: 'No games selected.' } });
+        app = mount(ShotDashboard, { target, props: { shots: [], league, setup: { opponents: null, garbage: false, start: DEFAULT_VIEW }, subject: 'x', none: 'No games selected.' } });
         flushSync();
         expect(line()).toBe('No games selected.');
         expect(target.querySelectorAll('svg')).toHaveLength(0);
@@ -144,7 +144,7 @@ test("a game's shots: the garbage-time menu, the density and the zones on the fi
     expect(late.length).toBeGreaterThan(0);
     app = mount(GameShotFilters, { target, props: {
         sides: [{ key: 'home', abbr: 'BKN', name: 'Brooklyn Nets', shots: mine, players: [] }], periods: [], zones: [], kinds: [], gameId: game, initial: NO_FILTERS,
-        views: { list: ['shots', 'density', 'zones'], garbage: true, zones: league.hexIndex.zones, initial: GAME_VIEW },
+        views: { list: ['shots', 'density', 'zones'], garbage: true, zones: league.hexIndex.zones, start: GAME_VIEW },
     } });
     flushSync();
     const said = () => target.querySelector('p[aria-live]')!.textContent;

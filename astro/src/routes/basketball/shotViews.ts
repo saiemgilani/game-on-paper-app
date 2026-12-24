@@ -45,5 +45,5 @@ export async function readShotViews(
         return { ...s, garbage: true as const };
     });
     const offered = { opponents: ranks && games ? opponentRanks(ranks, games) : null, garbage: flagged > 0 };
-    return { setup: { ...offered, initial: parseShotView(Astro.url.searchParams, offered) }, shots: out, failed: ranks === null || games === null || windows.includes(null) };
+    return { setup: { ...offered, start: parseShotView(Astro.url.searchParams, offered) }, shots: out, failed: ranks === null || games === null || windows.includes(null) };
 }

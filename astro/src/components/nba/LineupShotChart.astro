@@ -17,7 +17,7 @@ const side = data ? data.side : (view as { side: 'offense' | 'defense' }).side;
 // ACC-2026-0531 ('bball-shot-views'): the page's shot controls, as the form's own fields under the same URL names
 const views = data?.views;
 const keep = [...params].filter(([k]) => !['side', 'p', 's', 'op', 'os', ...(views ? SHOT_VIEW_PARAMS : [])].includes(k));
-const show = views?.setup.initial;
+const show = views?.setup.start;
 const ranks = views?.setup.opponents ? rankOptions(views.setup.opponents.teams) : [];
 const labels = (o: Record<string, string | { label: string }>) => Object.entries(o).map(([value, l]) => ({ value, label: typeof l === 'string' ? l : l.label }));
 const menus = views && show ? [

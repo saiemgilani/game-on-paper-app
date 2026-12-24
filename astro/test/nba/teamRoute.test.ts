@@ -107,7 +107,7 @@ describe("'bball-shot-views'", () => {
         on.astro.locals = { preview: true, flagOverrides: bballOnly('bball-shot-views') };
         const r = ok(await prepareNbaTeam(on.astro));
         expect(unpackShots(r.shotViews!.shots)).toHaveLength(r.line.attempts);
-        expect(r.shotViews!.setup).toMatchObject({ garbage: true, initial: { view: 'hexes' }, opponents: { teams: 30 } });
+        expect(r.shotViews!.setup).toMatchObject({ garbage: true, start: { view: 'hexes' }, opponents: { teams: 30 } });
         expect(on.cache).toEqual([PLAYER_CACHE]);
         const windows = garbageMatcher(season.garbage);
         const late = shots.filter((s) => s.team_id === NETS_TEAM_ID && windows(s.game_id, s.period, isoClockSeconds(s.clock))).length;

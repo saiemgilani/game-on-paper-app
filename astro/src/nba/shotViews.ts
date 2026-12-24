@@ -78,7 +78,7 @@ export function garbageMatcher(windows: GarbageWindow[]): (gameId: string, perio
 export const GAME_VIEW: ShotViewState = { ...DEFAULT_VIEW, view: 'shots', size: 'medium' };
 
 /** What the page can filter on. No ranks (`null`) or no garbage flag, and that menu is not drawn. */
-export interface ShotViewSetup { opponents: OpponentRanks | null; garbage: boolean; initial: ShotViewState }
+export interface ShotViewSetup { opponents: OpponentRanks | null; garbage: boolean; start: ShotViewState }
 
 /** The bands a league's size gives: thirds of the NBA's 30, fives of the WNBA's 15, the usual cuts of Division I. */
 export function rankBands(teams: number): [from: number, to: number][] {
