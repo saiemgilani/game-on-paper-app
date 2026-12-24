@@ -111,7 +111,10 @@ description (up to 4; a query string of letters, digits and `_.=&-` is kept, e.g
 `/players/4837248?season=2025`, and so is a `#fragment` of letters, digits and `_-` that
 the browser steps navigate to, e.g. `#lineups`; any other token, or a fifth route, fails
 the job instead of being dropped); the default is a final game with full play-by-play (`/game/401856682`),
-the heaviest page. Fork PRs get no secrets, so their evidence (screenshots and the
+the heaviest page. Plain lists split on spaces and commas. Use a JSON array on
+that same line to preserve commas inside a query, for example
+`Evidence routes: ["/nba/players/compare?ids=1629008,1641730&season=2026","/nba/standings"]`.
+The four-route limit and path validation apply to both formats. Fork PRs get no secrets, so their evidence (screenshots and the
 walkthrough) is produced locally and pasted into the template. When the workflow fails, fix the cause or explain
 in the PR; never paste numbers the workflow didn't measure.
 

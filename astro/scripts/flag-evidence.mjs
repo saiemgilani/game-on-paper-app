@@ -38,6 +38,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { evidenceRegistry, manifestDigest } from './lib/evidence-registry.mjs';
 import { launchOptions, loadChromium, slugger } from './lib/browser.mjs';
+import { insightsSummary, watchInsights } from './lib/insights-diagnostics.mjs';
 import { checkSample } from './lib/evidence-samples.mjs';
 import { FIXTURE_EMAIL, SEEDED_SOURCES, mintProCookie } from './lib/local-store-fixtures.mjs';
 import { journeySignIn, mintPreviewCookie, plusViewerRoutes, privateShotRoutes, sessionHolds, sessionPaths } from './lib/journey.mjs';
@@ -319,6 +320,7 @@ async function loadPage(browser, route, device, surface, panelPath = null) {
     const jar = [...bypassCookies(), ...(panelPath ? [] : sessionCookies(route)), ...(surface === 'preview' ? [previewCookie()] : [])];
     if (jar.length) await ctx.addCookies(jar);
     const page = await ctx.newPage();
+    const insights = watchInsights(page, BASE);
     if (surface === 'preview' && deployment) page.on('response', res => {
         if (res.request().isNavigationRequest() && res.frame() === page.mainFrame()) deployment.observe(route, res);
     });
@@ -419,6 +421,8 @@ async function loadPage(browser, route, device, surface, panelPath = null) {
         const read = page.evaluate(async () => { await Promise.allSettled(window.__clientLogPending ?? []); return window.__clientLog ?? []; })
             .catch(() => []);
         const kept = await Promise.race([read, new Promise((r) => setTimeout(() => r([]), 5_000))]);
+        const diagnostic = insights(errors);
+        if (diagnostic) result.insights = diagnostic;
         const beacon = beaconErrors(kept, errors);
         const pricing = pricingDiagnostics(result, errors, widgetMounted);
         const notices = [...beacon.notices, ...pricing.notices];
@@ -565,7 +569,13 @@ async function runBrowser() {
     if (deployment?.conflicted) return;
     // the page phase got through but a path's every Lighthouse run stayed challenged: the same fallback, one method per run
     if (!LOCAL && (fallbackReason = whyFallBack({ paths: measured, bypass: !!BYPASS }))) return;
-    for (const r of routes) vitals[r] = measured[r.split('#')[0]];
+    for (const r of routes) {
+        const path = r.split('#')[0];
+        const v = measured[path];
+        // Lighthouse errors can include the final URL or text from the page.
+        vitals[r] = privateShots.has(path) && v?.error && !v.entitlement
+            ? { ...v, error: 'Lighthouse could not measure the private page' } : v;
+    }
     lighthouseDone = true;
 }
 
@@ -598,6 +608,7 @@ function e2(flag) {
     const loads = entries[flag].routes.flatMap((r) => DEVICES.map((d) =>
         previewLoad(flag, r, d.name, pages[r]?.preview?.[d.name], {
             selector: selectorOf(flag, r), board: plusBoard(flag, r), entitled: holds(r),
+            privateRoute: privateShots.has(r.split('#')[0]),
             seeded: SEEDED, paid: panels.get(r + ':' + d.name),
         })));
     if (flag === 'bball-latest-strip' && !liveRoute && !loads.some(l => l.ok === false)) {
@@ -743,7 +754,9 @@ if (fallbackReason) {
     process.exit(FALLBACK_EXIT);
 }
 const queue = writeCards();
-if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, reviewSummary(index, queue));
+if (process.env.GITHUB_STEP_SUMMARY) {
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, insightsSummary(cards.values()) + reviewSummary(index, queue));
+}
 const counts = Object.values(index.flags).reduce((c, f) => ({ ...c, [f.automated_state]: (c[f.automated_state] ?? 0) + 1 }), {});
 say(`wrote ${flags.length} cards to ${relative(process.cwd(), OUT) || '.'}: ${JSON.stringify(counts)}`);
 if (process.env.GITHUB_STEP_SUMMARY) {

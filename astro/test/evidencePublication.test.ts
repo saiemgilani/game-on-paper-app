@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { describe, expect, test, vi } from 'vitest';
 import { deploymentTracker, publicationProblems } from '../scripts/lib/evidence-deployment.mjs';
+import { githubRead } from '../scripts/lib/live-publication.mjs';
 import { manifestDigest } from '../scripts/lib/evidence-registry.mjs';
 import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
 
@@ -16,6 +17,34 @@ const method = 'production-preview';
 const servedVersions = Object.fromEntries(routes.map(route => [route, [build]]));
 const card = { ...expected[name], commit, method, servedVersions };
 const index = { commit, method, flags: { [name]: card } };
+
+describe('GitHub deployment reads', () => {
+    const args = ['repos/saiemgilani/game-on-paper-app/actions/workflows/deploy.yml/runs?per_page=100', '--paginate'];
+    const error = (http: number) => Object.assign(new Error('gh api failed'), {
+        status: 1, stdout: 'partial history', stderr: `gh: We could not respond in time. (HTTP ${http})\n`,
+    });
+
+    test('discards an interrupted history and restarts at page one with bounded backoff', () => {
+        const read = vi.fn().mockImplementationOnce(() => { throw error(504); })
+            .mockImplementationOnce(() => { throw error(503); }).mockReturnValue('complete history');
+        const wait = vi.fn();
+        expect(githubRead(args, read, wait)).toBe('complete history');
+        expect(read.mock.calls).toEqual(Array(3).fill(['gh', 'api', ...args]));
+        expect(wait.mock.calls).toEqual([[1000], [2000]]);
+    });
+    test('exhausted retries fail closed', () => {
+        const failure = error(502);
+        const read = vi.fn(() => { throw failure; });
+        expect(() => githubRead(args, read, vi.fn())).toThrow(failure);
+        expect(read).toHaveBeenCalledTimes(3);
+    });
+    test.each([error(401), error(403), error(404), error(429), Object.assign(error(504), { status: null }),
+        Object.assign(error(403), { stdout: '(HTTP 504)' })])('never retries other failures', failure => {
+        const read = vi.fn(() => { throw failure; });
+        expect(() => githubRead(args, read, vi.fn())).toThrow(failure);
+        expect(read).toHaveBeenCalledTimes(1);
+    });
+});
 
 describe('published production evidence', () => {
     test('matches every route, including an extra live route when verified', () => {

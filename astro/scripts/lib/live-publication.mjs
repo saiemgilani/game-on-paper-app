@@ -2,7 +2,28 @@ import { execFileSync } from 'node:child_process';
 
 const repo = 'repos/saiemgilani/game-on-paper-app';
 const run = (cmd, ...args) => execFileSync(cmd, args, { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, timeout: 120_000, windowsHide: true }).trim();
-const api = (path, ...args) => run('gh', 'api', repo + path, ...args);
+// All API calls here are reads. A failed --paginate may have emitted many valid
+// pages before a gateway error. Start from page one and use only a complete read.
+// Retry the GitHub CLI's HTTP status, never a substring of JSON or a git failure.
+// Preserve the synchronous CLI contract while backing off between reads.
+function pause(ms) {
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
+export function githubRead(args, exec = run, wait = pause) {
+    for (let attempt = 0; ; attempt++) {
+        try {
+            return exec('gh', 'api', ...args);
+        } catch (error) {
+            if (attempt >= 2 || error?.status !== 1 || !/^gh: .+\(HTTP 50[234]\)\s*$/m.test(String(error.stderr))) throw error;
+            const delay = 1_000 * (2 ** attempt);
+            console.warn(`GitHub read failed at the gateway. Restarting the request in ${delay}ms.`);
+            wait(delay);
+        }
+    }
+}
+
+const api = (path, ...args) => githubRead([repo + path, ...args]);
 const blob = () => api('/contents/flag-evidence/index.json?ref=pr-previews', '--jq', '.sha');
 
 // Deploys are serialized, but GitHub can update the metadata of any old run.

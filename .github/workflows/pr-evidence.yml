@@ -12,6 +12,7 @@ name: pr-evidence
 #
 # Pages come from an `Evidence routes: /a /b` line in the PR description (read at
 # run time, so "Re-run jobs" picks up an edit); DEFAULT_ROUTES otherwise.
+# A JSON array (`Evidence routes: ["/a?ids=1,2","/b"]`) keeps commas in a query.
 
 on:
   pull_request:
@@ -102,13 +103,31 @@ jobs:
           body="$(gh api "repos/${{ github.repository }}/pulls/$PR" --jq '.body // ""')"
           line="$(printf '%s\n' "$body" | sed -n 's/^[[:space:]]*Evidence routes:[[:space:]]*//Ip' | head -1 | tr -d '\r')"
           # only path-shaped tokens reach a command line. A query string is allowed (a player's
-          # game log lives under ?season=) but only of [A-Za-z0-9_.=&-]; a #fragment (a tab or
+          # game log lives under ?season=) but only of [A-Za-z0-9_.=,&-]; a #fragment (a tab or
           # section, e.g. #lineups) only of [A-Za-z0-9_-]: no space, quote, $, backtick, ; or glob
           # character. The browser steps navigate to the fragment; the server never sees it.
-          route_re='^/[A-Za-z0-9/_.-]*(\?[A-Za-z0-9_.=&-]*)?(#[A-Za-z0-9_-]*)?$'
+          route_re='^/[A-Za-z0-9/_.-]*(\?[A-Za-z0-9_.=,&-]*)?(#[A-Za-z0-9_-]*)?$'
           # Keep the parser in this trusted step. Running a filter pipeline per case
           # also makes the actual workflow shell prohibitively slow under Git Bash.
-          IFS=' ,' read -r -a tokens <<< "${line:-$DEFAULT_ROUTES}"
+          # Legacy lists use commas as separators. A JSON array preserves commas
+          # inside a query (e.g. two player IDs). Pass data over stdin, never as code.
+          if [[ "$line" =~ ^[[:space:]]*\[ ]]; then
+            if ! paths="$(node -e '
+              try {
+                const xs = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+                if (!Array.isArray(xs) || !xs.length || !xs.every(x => typeof x === "string" && x.startsWith("/") && !/[\s\x00\x60]/.test(x))) process.exit(1);
+                process.stdout.write(xs.join(" "));
+              } catch { process.exit(1); }
+            ' <<< "$line")"; then
+              reason='Evidence routes: expected a JSON array of path strings, for example ["/a?ids=1,2","/b"].'
+              printf '%s\n' "$reason" > "$RUNNER_TEMP/route-check.txt"
+              printf '::error title=Evidence routes::%s\n' "$reason"
+              exit 1
+            fi
+            read -r -a tokens <<< "$paths"
+          else
+            IFS=' ,' read -r -a tokens <<< "${line:-$DEFAULT_ROUTES}"
+          fi
           routes=""
           bad=""
           count=0
@@ -137,7 +156,7 @@ jobs:
           if [ -n "$line" ] && [ -z "$routes$bad" ]; then
             reason="Evidence routes: the line lists no route (an empty line uses the default)."
           elif [ -n "${bad// /}" ]; then
-            reason="Evidence routes: not a route (paths start with /; a query may use letters, digits and _.=&-, a #fragment letters, digits and _-): \`${bad% }\`."
+            reason="Evidence routes: not a route (paths start with /; a query may use letters, digits and _.=,&-, a #fragment letters, digits and _-): \`${bad% }\`."
           elif [ "$count" -gt 4 ]; then
             reason="Evidence routes: $count routes listed; the job shoots at most 4."
           fi
