@@ -310,6 +310,16 @@ export const basketball = {
     // Team history (ACC-2026-0528), /<league>/teams/history?team=: up to three of a team's season numbers over every season we have, a chart
     // each, as values or ranks (team_season_rates split `all`, team_strength). The team page links it. Off: the site's 404 and no link.
     'bball-team-history': 'preview',
+    // Best and worst games (ACC-2026-0539), /<league>/teams/range: every team's worst, typical and best game of a season by margin, points
+    // scored or points allowed, with or without its one best and one worst (the season's schedule). The team page links it. Off: the site's 404
+    // and no link.
+    'bball-team-range': 'preview',
+    // Records against the spread (ACC-2026-0523), /<league>/teams/betting: every team against the closing spread, in all, as favorite, underdog,
+    // at home and away, and its games over the total (schedule, game_lines). The team page links it. Off: the site's 404 and no link.
+    'bball-betting-record': 'preview',
+    // Coaching staffs (ACC-2026-0540), /{nba,wnba}/coaches/staff: every team's head coach and assistants by season, and ?coach= one coach's jobs
+    // over the years (`coaches`, the leagues' own staff lists). The team page links it. Off: the site's 404 and no link.
+    'bball-coach-staff': 'preview',
     // All meetings of two teams (ACC-2026-0524) on the team compare page (inside 'bball-team-compare'), when it holds exactly two: the
     // record, home and away splits, streak, biggest win and every game since 2001-02 (the league's `schedule`). Off: no read.
     'bball-series-history': 'preview',

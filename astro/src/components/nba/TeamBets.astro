@@ -1,0 +1,64 @@
+---
+// src/components/nba/TeamBets.astro
+// /<league>/teams/betting (ACC-2026-0523, behind 'bball-betting-record'): every team's record against the closing spread, in all and as favorite,
+// underdog, home and away, and how often its games went over the total. The numbers are utils/bballTeamGames.ts.
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import TeamLogoPicture from '../TeamLogoPicture.astro';
+import type { BetSort, TeamBetsParams } from '../../routes/basketball/teamGames';
+import { seasonLabelFor } from '../../basketball/config';
+import { fmtPct } from '../../nba/format';
+import { teamHref, withParams } from '../../nba/links';
+import { carryAdminParams, SELECT_NAV } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { LEAGUES, leaguePath } from '../../utils/league';
+import { cleanName, generateMarginalString } from '../../utils/misc';
+import { tallyPct, tallyText, type BetColumn } from '../../utils/bballTeamGames';
+
+interface Props { data: TeamBetsParams }
+const { league, seasons, season, sort, rows } = Astro.props.data;
+const path = leaguePath(league, '/teams/betting'), current = seasons.at(-1)!, pro = league === 'nba' || league === 'wnba';
+const state = { season: String(season), sort };
+const url = (over: Partial<Record<keyof typeof state, string>>) => carryAdminParams(withParams(path, { ...state, ...over }, { season: String(current), sort: 'all' }), Astro.url.search);
+const label = seasonLabelFor(league, season), title = 'Records Against the Spread';
+const description = `Every ${LEAGUES[league].name} team against the closing spread and total in ${label}: as favorite, as underdog, at home and away.`;
+const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES[league].shortName, url: leaguePath(league, '/'), active: false }, { title: 'Teams', url: leaguePath(league, '/teams'), active: false }, { title: 'Against the spread', active: true }];
+const COLS: { key: BetColumn; label: string; hover: string }[] = [
+    { key: 'favorite', label: 'Favorite', hover: 'Against the spread when favored' }, { key: 'underdog', label: 'Underdog', hover: 'Against the spread as the underdog' },
+    { key: 'home', label: 'Home', hover: 'Against the spread as the home team' }, { key: 'away', label: 'Away', hover: 'Against the spread as the road team' },
+];
+const pct = (v: number | null) => (v === null ? '—' : fmtPct(v));
+const head = (key: BetSort, text: string, hover: string) => ({ key, text, hover });
+---
+<GenericPage title={`${title} | ${LEAGUES[league].name} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={path}>
+  <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+  <div class="container my-4" id="team-bets" data-flag="bball-betting-record">
+    <h1 class="fs-3">{title}</h1>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <label class="visually-hidden" for="team-bets-season">Season</label>
+      <select id="team-bets-season" class="form-select w-auto" onchange={SELECT_NAV}>{[...seasons].reverse().map((s) => (<option value={url({ season: String(s) })} selected={s === season}>{seasonLabelFor(league, s)}</option>))}</select>
+    </div>
+    {rows.length === 0 ? (<p class="text-muted" id="team-bets-empty">We have no closing lines for {LEAGUES[league].name} games in {label}.</p>) : (<Fragment>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle table-fix-first-col" id="team-bets-board">
+          <thead><tr>
+            <th scope="col">Team</th><th scope="col" class="text-end">Record</th>
+            {[head('all', 'Covered', 'Share of its games it did better than the spread, pushes left out'), head('edge', 'Margin', 'Points per game better or worse than the spread'), ...COLS.map((c) => head(c.key, c.label, c.hover))].map((c) => (<th scope="col" class="text-end text-nowrap" aria-sort={c.key === sort ? 'descending' : undefined}><a href={url({ sort: c.key })} title={c.hover} class:list={{ 'fw-bold': c.key === sort, 'fw-normal': c.key !== sort }}>{c.text}</a></th>))}
+            <th scope="col" class="text-end"><abbr title="Games over the closing total, then under">Over-under</abbr></th>
+          </tr></thead>
+          <tbody>
+            {rows.map(({ team, line }) => (
+              <tr id={`team-${team.team_id}`} data-team={team.team_id}>
+                <th scope="row" class="fw-normal text-nowrap"><a href={carryAdminParams(teamHref(team.team_id, season === current ? '' : `?season=${season}`, league), Astro.url.search)}><TeamLogoPicture league={league} id={team.espn_id || team.team_id} class="me-1" size={18} lazy small /><span class="d-md-none">{team.tricode}</span><span class="d-none d-md-inline">{cleanName(team)}</span></a></th>
+                <td class="text-end numeral text-nowrap">{tallyText(line.ats.all)}</td>
+                <td class="text-end numeral">{pct(tallyPct(line.ats.all))}</td>
+                <td class="text-end numeral">{generateMarginalString(line.edge, 1, 1)}</td>
+                {COLS.map((c) => (<td class="text-end numeral text-nowrap">{tallyText(line.ats[c.key])}</td>))}
+                <td class="text-end numeral text-nowrap">{tallyText(line.totals)}</td>
+              </tr>))}
+          </tbody>
+        </table>
+      </div>
+      <p class="small text-muted mb-0">{pro ? 'Regular season games' : 'Games'} with a closing line. Records are wins, losses and pushes against the spread.</p>
+    </Fragment>)}
+  </div>
+</GenericPage>

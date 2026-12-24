@@ -3011,3 +3011,8 @@ Boston's row in every `nba_stats_team_strength` release file, 1996-97 to 2026-27
 Boston's row of `nba_season_sim(2026, as_of_date=...)` on 14 days of 2025-26 (sportsdataverse-py main 791c982a, 2,000 simulations each, 2026-12-24), in the
 columns `season_sims` carries and the team page's outlook selects.
 
+
+## `coach-staff-nba.json.gz`
+The NBA's staff lists behind ACC-2026-0540, from the public `nba_stats_coaches` release files (`coaches_1997` to `coaches_2027`, downloaded
+2026-12-24), the six columns the page reads: `staff2026`, all 267 rows of 2025-26 (28 of the 30 teams; the league's list misses two), and
+`coach2166`, one assistant's 24 seasons.

@@ -1,0 +1,16 @@
+---
+// src/pages/wnba/coaches/staff.astro: every team's coaches by season, and one coach's jobs (ACC-2026-0540), behind 'bball-coach-staff'
+import CoachStaff from '../../../components/nba/CoachStaff.astro';
+import { prepareCoachStaff } from '../../../routes/basketball/coachStaff';
+import { unavailable } from '../../../routes/basketball/cache';
+
+const r = await prepareCoachStaff(Astro, 'wnba');
+if ('unavailable' in r) {
+    return unavailable('wnba', 'The coaching staffs are temporarily unavailable. Please try again shortly.');
+}
+if ('notFound' in r) {
+    return Astro.rewrite('/404');
+}
+---
+
+<CoachStaff data={r} />

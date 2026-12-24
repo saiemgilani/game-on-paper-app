@@ -1,0 +1,62 @@
+---
+// src/components/nba/CoachStaff.astro
+// /<league>/coaches/staff (ACC-2026-0540, behind 'bball-coach-staff'): every team's head coach and assistants in a season; a name opens that coach's
+// jobs, season by season. The rows are utils/coachStaff.ts.
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import TeamLogoPicture from '../TeamLogoPicture.astro';
+import type { CoachStaffParams } from '../../routes/basketball/coachStaff';
+import { seasonLabelFor } from '../../basketball/config';
+import { teamHref, withParams } from '../../nba/links';
+import { carryAdminParams, SELECT_NAV } from '../../utils/adminView';
+import { extraTitle, type Coach } from '../../utils/coachStaff';
+import { LEAGUES, leaguePath } from '../../utils/league';
+import { cleanName } from '../../utils/misc';
+import type { Team } from '../../nba/data/teams';
+
+interface Props { data: CoachStaffParams }
+const { league, seasons, season, teams, coach } = Astro.props.data;
+const path = leaguePath(league, '/coaches/staff'), current = seasons.at(-1)!;
+const admin = (href: string) => carryAdminParams(href, Astro.url.search);
+const url = (s: number) => admin(withParams(path, { season: String(s) }, { season: String(current) }));
+const teamUrl = (t: Team, s: number) => admin(teamHref(t.team_id, s === current ? '' : `?season=${s}`, league));
+const label = seasonLabelFor(league, season), name = LEAGUES[league].name;
+const title = coach ? `${coach.name}, coaching jobs` : 'Coaching Staffs';
+const description = coach ? `Every ${name} season ${coach.name} has coached: the team and the job.` : `Every ${name} team's head coach and assistant coaches in ${label}.`;
+const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES[league].shortName, url: leaguePath(league, '/'), active: false }, coach ? { title: 'Coaching staffs', url: admin(path), active: false } : { title: 'Coaching staffs', active: true }, ...(coach ? [{ title: coach.name, active: true }] : [])];
+const people = (l: Coach[]) => l.map((c) => ({ ...c, href: admin(`${path}?coach=${c.id}`), extra: extraTitle(c) }));
+---
+<GenericPage title={`${title} | ${name} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={path}>
+  <div class="container my-4" id="coach-staff" data-flag="bball-coach-staff">
+    <h1 class="fs-3">{title}</h1>
+    {coach ? (<Fragment>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle w-auto" id="coach-staff-jobs">
+          <thead><tr><th scope="col">Season</th><th scope="col">Team</th><th scope="col">Job</th></tr></thead>
+          <tbody>{coach.jobs.map((j) => (<tr data-season={j.season}>
+            <th scope="row" class="fw-normal text-nowrap"><a href={url(j.season)}>{seasonLabelFor(league, j.season)}</a></th>
+            <td class="text-nowrap">{j.team ? (<a href={teamUrl(j.team, j.season)}><TeamLogoPicture league={league} id={j.team.espn_id || j.team.team_id} class="me-1" size={18} lazy small />{cleanName(j.team)}</a>) : '—'}</td>
+            <td>{j.role}</td>
+          </tr>))}</tbody>
+        </table>
+      </div>
+      <p class="small text-muted mb-0">{name} jobs only.{league === 'wnba' && ' Assistants are listed from 2025 on.'}</p>
+    </Fragment>) : (<Fragment>
+      <div class="mb-3">
+        <label class="visually-hidden" for="coach-staff-season">Season</label>
+        <select id="coach-staff-season" class="form-select w-auto" onchange={SELECT_NAV}>{[...seasons].reverse().map((s) => (<option value={url(s)} selected={s === season}>{seasonLabelFor(league, s)}</option>))}</select>
+      </div>
+      {teams.length === 0 ? (<p class="text-muted" id="coach-staff-empty">No staff list for {label}.</p>) : (<Fragment>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle" id="coach-staff-teams">
+            <thead><tr><th scope="col">Team</th><th scope="col">Head coach</th><th scope="col" style="min-width: 14rem">Assistants</th></tr></thead>
+            <tbody>{teams.map(({ team, staff }) => (<tr data-team={team.team_id}>
+              <th scope="row" class="fw-normal text-nowrap"><a href={teamUrl(team, season)}><TeamLogoPicture league={league} id={team.espn_id || team.team_id} class="me-1" size={18} lazy small /><span class="d-md-none">{team.tricode}</span><span class="d-none d-md-inline">{cleanName(team)}</span></a></th>
+              {[staff.head, staff.assistants].map((l) => (<td>{l.length === 0 ? <span class="text-muted">Not listed</span> : people(l).map((c, i) => (<Fragment>{i > 0 && ', '}<a href={c.href}>{c.name}</a>{c.extra && (<span class="text-muted small"> ({c.extra})</span>)}</Fragment>))}</td>))}
+            </tr>))}</tbody>
+          </table>
+        </div>
+        <p class="small text-muted mb-0">From the league's own staff lists, which miss a few teams.{league === 'wnba' && ' Assistants are listed from 2025 on.'}</p>
+      </Fragment>)}
+    </Fragment>)}
+  </div>
+</GenericPage>
