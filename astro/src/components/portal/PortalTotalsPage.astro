@@ -12,6 +12,7 @@ import PortalDayChart from "../charts/PortalDayChart.svelte";
 import PortalBoardTeaser from "./PortalBoardTeaser.astro";
 import type { PortalParams } from "../../routes/portalTotals";
 import { sdvIngestStamp } from "../../resources/sdv";
+import { withParams } from "../../nba/links";
 import { SELECT_NAV, carryAdminParams } from "../../utils/adminView";
 import { assetUrl } from "../../utils/assetUrl";
 import { freshnessStamp } from "../../utils/freshness";
@@ -20,7 +21,6 @@ import {
     PORTAL_POSITIONS, PORTAL_SOURCE, portalChartDays, portalDate, portalRunning, portalTeamSeason, portalWindowText, sortPortalTeams,
     type PortalCount, type PortalSort,
 } from "../../utils/portalTotals";
-import { datasetJsonLd } from "../../utils/seo";
 import { teamAbbr } from "../../utils/teams";
 import "../../styles/bootstrap-icons-subset.css";
 
@@ -78,11 +78,12 @@ const h1 = `${season} Transfer Portal`;
 const title = `${season} College Football Transfer Portal by Team`;
 const description = `How many players each FBS team has lost and gained in the ${season} college football transfer portal, with totals by position and by day.`;
 const breadcrumbs: PageBreadcrumb[] = [{ title: "Transfer Portal", url: "/portal", active: true }];
-const dataset = datasetJsonLd({ name: title, description, url: '/portal', season, league: 'cfb', variables: COLUMNS.map((c) => c.label) });
+// a past season is its own page to a search engine; a position or a sort is not
+const canonical = withParams("/portal", { season: String(season) }, { season: String(seasons[0]) });
 const teamHref = (id: number) => carryAdminParams(`/year/${portalTeamSeason(season)}/team/${id}`, Astro.url.search);
 ---
 
-<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/portal" breadcrumbs={breadcrumbs} jsonLd={[dataset]} canonicalPath="/portal">
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/portal" breadcrumbs={breadcrumbs} canonicalPath={canonical}>
     <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
     <div class="container" data-flag="cfb-portal-totals">
         <div class="row mb-3">

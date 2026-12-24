@@ -320,9 +320,4 @@ export const football = {
         reads: ['cfb/coach_tendencies', 'nfl/coach_tendencies', 'cfb/coach_careers', 'nfl/coach_careers'], gates: ['owner-decision'], prs: [960],
         todo: 'the renamed-school fix is live (85 of 87 college team-seasons); seven others are not in the source (Idaho 2007-2012, Florida A&M 2004). A season no coach led for 80% of its games has none by design, UConn 2013 and Florida International 2016 (4 of 12 games) among them',
     },
-    'cfb-portal-totals': {
-        leagues: ['cfb'], routes: ['/portal', '/portal?season=2026', '/portal?season=2026&pos=QB', '/portal?season=2026&sort=net'],
-        reads: ['cfb/portal_entries?select=season&order=-season'], privateShots: true, gates: ['owner-decision'], prs: [1016],
-        todo: 'the owner decides on the data source and on making the page public, from private screenshots: this card withholds them, so it never reads passing',
-    },
 } satisfies Partial<Record<FlagName, FlagEvidence>>;

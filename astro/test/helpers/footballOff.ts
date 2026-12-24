@@ -1,5 +1,5 @@
 /**
- * flagOverrides that turn off the football features made public on 2026-12-22 and 2026-12-23. Spread it into the overrides of a
+ * flagOverrides that turn off the football features made public from 2026-12-22 to 2026-12-24. Spread it into the overrides of a
  * capture written before they were public, so the capture still compares against the page it was taken from. The season finders
  * are here too: their entries in the Header's Tools menu are in every preview render. So is 'hide-columns' (preview), which every
  * leaderboard's preview render has above its table.
@@ -25,6 +25,7 @@ export const FOOTBALL_DEC22_OFF: Record<string, boolean> = {
     'season-finder-answers': false,
     'season-finder-ai-read': false,
     'hide-columns': false,
+    'cfb-portal-totals': false,
 };
 
 /** Runs `fn` with them back at 'preview' in FLAGS, for what reads FLAGS directly (the sitemap, the glossary). */
