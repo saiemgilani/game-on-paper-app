@@ -345,7 +345,7 @@ export const football = {
     },
     'cfb-player-careers': { leagues: ['cfb'], routes: ['/players/4426338'], reads: ['cfb/usage_players', 'nfl/players'], gates: ['owner-decision'], prs: [1032] },
     'cfb-similar-seasons': { leagues: ['cfb'], routes: ['/players/4426338?season=2023'], reads: ['cfb/usage_players', 'cfb/passing'], gates: ['owner-decision'], prs: [1032] },
-    'cfb-running-value': { leagues: ['cfb'], routes: ['/players/4426338?season=2023'], reads: [], gates: ['owner-decision'], prs: [1032] },
+    'cfb-running-value': { leagues: ['cfb'], routes: ['/players/4426338?season=2023'], reads: [], sources: ['static: the player page’s own game log'], gates: ['owner-decision'], prs: [1032] },
     'cfb-player-scores': { leagues: ['cfb'], routes: ['/players/4426338?season=2023'], reads: ['cfb/passing', 'cfb/usage_players'], gates: ['owner-decision'], prs: [1032] },
     'cfb-player-lists': {
         leagues: ['cfb'], routes: ['/players/positions/qb', '/players/positions/lb?season=2025&conference=SEC', '/players/positions/wr?season=2023', '/players/positions/k'],
