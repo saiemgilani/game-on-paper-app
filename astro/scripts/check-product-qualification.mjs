@@ -6,7 +6,7 @@ import { parseArgs, promisify } from 'node:util';
 import { PREDICTION_LEAGUES, predictionPrefix } from '../src/utils/predictionScores.ts';
 import { collegeRegularReport } from './lib/basketball-season-report.mjs';
 import { expectedSeason } from './lib/flag-evidence-checks.mjs';
-import { assetState, coachReport, predictionReport, trackedSeason } from './lib/product-qualification.mjs';
+import { assetState, coachReport, finalSchedulePath, predictionReport, trackedSeason } from './lib/product-qualification.mjs';
 
 const run = promisify(execFile);
 const cwd = fileURLToPath(new URL('../', import.meta.url));
@@ -39,7 +39,10 @@ async function predictions() {
                 '--remote', '--binding', 'SESSION', '--prefix', predictionPrefix(league, season)],
             { cwd, env, timeout: 90_000, maxBuffer: 32 * 1024 * 1024 });
             stage = 'metadata';
-            const scores = predictionReport(JSON.parse(stdout), league, season);
+            const keys = JSON.parse(stdout);
+            const schedule = await get(finalSchedulePath(league, season));
+            const scores = predictionReport(keys, league, season, schedule);
+            record(scores.inventory.state);
             out.predictions.push(scores);
             record(scores.state);
         } catch {

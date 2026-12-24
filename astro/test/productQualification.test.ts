@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { collegeRegularReport, seasonContext } from '../scripts/lib/basketball-season-report.mjs';
-import { assetState, coachReport, predictionReport, predictionReview, trackedSeason } from '../scripts/lib/product-qualification.mjs';
+import { assetState, coachReport, finalSchedulePath, predictionReport, predictionReview, trackedSeason } from '../scripts/lib/product-qualification.mjs';
 import { predictionKey } from '../src/utils/predictionScores';
 
 // Inputs from fixtures/pregame-projection.json.gz, mbb.2027.401909524.
@@ -134,4 +134,42 @@ test('advisory phase sizes keep regular games, postseason games and clock issues
     expect(predictionReview('nfl', regular, postseason, 0).regular.state).toBe('review');
     expect(predictionReview('cfb', regular, postseason, 0).postseason.shortfall).toBe(1);
     expect(predictionReview('nfl', regular, postseason, 1).regular.state).toBe('investigate');
+});
+
+describe('independent final inventory', () => {
+    // SDV mbb.schedule, Dec 24. Only the settlement timestamp is a test control.
+    const game = { season: 2027, id: 401909524, season_type: 2, status_type_completed: true, home_score: 84, away_score: 70 };
+    const settled = { ...key, metadata: { ...row, final: { home: 84, away: 70, at: Date.parse(row.kickoff) + 7200000 } } };
+    const schedule = (data: unknown[]) => ({ status: 200, body: { count: data.length, data } });
+    const check = (response: unknown) => predictionReport([settled], 'mbb', 2027, response as any);
+    test('matches both scores and separates pending and untracked games', () => {
+        const res = schedule([game]);
+        const result = check(res);
+        expect(result.inventory?.regular).toMatchObject({ finals: 1, matched: 1, state: 'checked' });
+        expect(JSON.stringify(result.inventory)).not.toContain(row.gameId);
+        expect(predictionReport([key], 'mbb', 2027, res).inventory?.regular?.pending).toBe(1);
+        expect(predictionReport([], 'mbb', 2027, res).inventory?.regular?.untracked).toBe(1);
+        expect(finalSchedulePath('nfl', 2026)).toContain('nfl/espn_schedule?season=2026');
+        const cfb = { season: 2026, game_id: 401856634, season_type_id: 2, completed: true, home_points: 48, away_points: 10 };
+        expect(predictionReport([], 'cfb', 2026, schedule([cfb])).inventory?.regular?.finals).toBe(1);
+    });
+    test('conflicts affect the relevant phases without changing the tracker', () => {
+        for (const rows of [[], [{ ...game, home_score: null }], [{ ...game, away_score: 71 }], [{ ...game, season_type: 3 }]]) {
+            const result = check(schedule(rows));
+            expect(result.inventory?.state).toBe('mismatch');
+            expect(result.calibrationReview.regular.state).toBe('investigate');
+            expect(result.tracker.scored).toBe(1);
+        }
+        expect(check(schedule([{ ...game, season_type: 3 }])).calibrationReview.postseason.state).toBe('investigate');
+        expect(check(schedule([])).inventory.regular?.earliestAbsentStart).toBe('2026-11-12');
+        expect(check(schedule([])).calibrationReview.postseason.state).toBe('collect');
+    });
+    test('rejects partial, malformed or duplicate inventories', () => {
+        for (const response of [schedule([game, game]), schedule([{ ...game, season: 2026 }]), schedule([null]),
+            schedule(Array(10000).fill(game)), { status: 403 }, { status: 200, body: { data: [], count: 1 } },
+            { status: 200, body: { data: [], count: 0, next: 'cursor' } }]) {
+            expect(check(response).inventory?.state).toBe('unavailable');
+            expect(check(response).calibrationReview.regular.state).toBe('investigate');
+        }
+    });
 });
