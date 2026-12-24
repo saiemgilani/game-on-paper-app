@@ -1,0 +1,97 @@
+---
+/**
+ * Role changes (/roles, 'cfb-role-changes'): the players whose share of their team's carries or targets moved most over its last three
+ * games. utils/roleChanges.ts picks; routes/programBoards.ts reads.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import FreshnessStamp from '../FreshnessStamp.astro';
+import TeamLink from './TeamLink.astro';
+import type { RoleProps } from '../../routes/programBoards';
+import { sdvIngestStamp } from '../../resources/sdv';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { freshnessStamp } from '../../utils/freshness';
+import { formatNumber } from '../../utils/misc';
+import { playerPath } from '../../utils/players';
+import { targetsUsable } from '../../utils/playerScores';
+import { keepPreviewSurface } from '../../utils/preview';
+import type { RoleKind } from '../../utils/roleChanges';
+import { teamAbbr } from '../../utils/teams';
+
+type Props = RoleProps;
+const { season, seasons, kind, boards, names } = Astro.props;
+const stamp = boards ? freshnessStamp(await sdvIngestStamp('cfb', 'adv_player_usage')) : null;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+const url = (s: number, k: RoleKind) => {
+    const q = new URLSearchParams();
+    if (s !== seasons[0]) q.set('season', String(s));
+    if (k === 'targets' && targetsUsable(s)) q.set('view', 'targets');
+    return `/roles${q.size ? `?${q}` : ''}`;
+};
+const pct = (v: number) => `${formatNumber(v * 100, 0, 0)}%`;
+const points = (v: number) => `${v > 0 ? '+' : ''}${formatNumber(v * 100, 0, 0)}`;
+const unit = kind === 'targets' ? 'Targets' : 'Carries';
+const lists = boards ? [{ id: 'roles-up', title: 'Bigger Role', rows: boards.up }, { id: 'roles-down', title: 'Smaller Role', rows: boards.down }] : [];
+const title = `${season} College Football Role Changes`;
+const description = 'The college football players whose share of their team\'s carries or targets changed most over its last three games.';
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Role Changes', url: '/roles', active: true }];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/roles" breadcrumbs={breadcrumbs} canonicalPath="/roles">
+    <div class="container" data-flag="cfb-role-changes">
+        <div class="row mb-3">
+            <div class="col-12">
+                <h1 class="fs-3 m-0">{title}</h1>
+                <p class="m-0 mb-2 text-muted text-small">A player's share of his team's {unit.toLowerCase()} over its last three games, beside his share before them.</p>
+                <FreshnessStamp stamp={stamp} />
+                <div class="d-flex flex-wrap gap-2">
+                    <select id="roles-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>
+                        {seasons.map((s) => <option value={url(s, kind)} selected={s === season}>{s}</option>)}
+                    </select>
+                    {targetsUsable(season) && <select id="roles-view" class="form-select form-select-md w-auto" aria-label="Carries or targets" onchange={SELECT_NAV}>
+                        <option value={url(season, 'carries')} selected={kind === 'carries'}>Carries</option>
+                        <option value={url(season, 'targets')} selected={kind === 'targets'}>Targets</option>
+                    </select>}
+                </div>
+            </div>
+        </div>
+        {boards === null && <p class="text-muted" id="roles-unavailable">The usage numbers are temporarily unavailable. Please try again shortly.</p>}
+        {boards === undefined && <p class="text-muted" id="roles-empty">Role changes start once teams have played six games.</p>}
+        {boards && (
+            <div class="row">
+                {lists.map((b) => (
+                    <div class="col-lg-6 mb-3">
+                        <h2 class="fs-5">{b.title}</h2>
+                        {b.rows.length === 0 ? <p class="text-muted">None this season.</p> : (
+                            <div class="table-responsive" tabindex="0" role="region" aria-label={`${b.title} table`}>
+                                <table class="table table-sm mb-0" id={b.id}>
+                                    <thead><tr>
+                                        <th class="text-left">Player</th>
+                                        <th class="text-left">Team</th>
+                                        <th class="text-center"><abbr title={`Share of the team's ${unit.toLowerCase()} over its last three games`}>Now</abbr></th>
+                                        <th class="text-center"><abbr title="Share in the games before them">Before</abbr></th>
+                                        <th class="text-center"><abbr title="Change, in percentage points">Change</abbr></th>
+                                    </tr></thead>
+                                    <tbody>
+                                        {b.rows.map((r, i) => {
+                                            const name = names.get(r.teamId) ?? '';
+                                            return (
+                                                <tr data-player={r.playerId}>
+                                                    <td class="text-left"><a href={keep(playerPath('cfb', r.playerId))}>{r.name}</a> <small class="text-muted">{r.position}</small></td>
+                                                    <td class="text-left text-nowrap"><TeamLink league="cfb" id={r.teamId} name={teamAbbr('cfb', r.teamId, name)} abbr={teamAbbr('cfb', r.teamId, name)} href={keep(`/year/${season}/team/${r.teamId}`)} lazy={i > 15} /></td>
+                                                    <td class="text-center numeral">{pct(r.recent)}</td>
+                                                    <td class="text-center numeral">{pct(r.before)}</td>
+                                                    <td class="text-center numeral">{points(r.change)}</td>
+                                                </tr>
+                                            );
+                                        })}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
+                    </div>
+                ))}
+                <p class="text-muted text-small" id="roles-note">Only games with a carry or a target count, so a missed game is not a smaller role. A player needs two of the last three games and three before them. Quarterback runs count as carries.</p>
+            </div>
+        )}
+    </div>
+</GenericPage>

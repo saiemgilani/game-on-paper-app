@@ -1,0 +1,13 @@
+---
+/**
+ * Talent against results in college football (/talent), behind 'cfb-talent-results': 404 with the flag off. components/teamtools/TalentResults.astro renders;
+ * routes/programBoards.ts reads.
+ */
+import TalentResults from '../components/teamtools/TalentResults.astro';
+import { prepareTalent } from '../routes/programBoards';
+import { isFeatureEnabled } from '../utils/features';
+
+if (!isFeatureEnabled('cfb-talent-results', Astro.locals)) return Astro.rewrite('/404');
+const props = await prepareTalent(Astro);
+---
+<TalentResults {...props} />

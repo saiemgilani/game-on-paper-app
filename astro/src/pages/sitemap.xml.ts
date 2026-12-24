@@ -175,6 +175,9 @@ function buildEntries(): SitemapEntry[] {
         if (league === 'cfb' && FLAGS['cfb-roster-board'] === 'on') out.push({ loc: '/rosters', lastmod: today, changefreq: 'weekly', priority: '0.6' });
         if (league === 'cfb' && FLAGS['cfb-position-rooms'] === 'on') out.push({ loc: '/rooms', lastmod: today, changefreq: 'weekly', priority: '0.6' });
         if (league === 'cfb' && FLAGS['cfb-movers'] === 'on') out.push({ loc: '/movers', lastmod: today, changefreq: 'weekly', priority: '0.6' });
+        if (league === 'cfb' && FLAGS['cfb-talent-results'] === 'on') out.push({ loc: '/talent', lastmod: today, changefreq: 'weekly', priority: '0.6' });
+        if (league === 'cfb' && FLAGS['cfb-hometowns'] === 'on') out.push({ loc: '/hometowns', lastmod: today, changefreq: 'weekly', priority: '0.6' });
+        if (league === 'cfb' && FLAGS['cfb-role-changes'] === 'on') out.push({ loc: '/roles', lastmod: today, changefreq: 'weekly', priority: '0.6' });
         if (league === 'cfb' && FLAGS['cfb-player-lists'] === 'on') out.push(...PLAYER_LISTS.map((l) => ({ loc: `/players/positions/${l.key}`, lastmod: today, changefreq: 'weekly', priority: '0.5' })));
         if (FLAGS['team-compare'] === 'on') out.push({ loc: lp('/teams/compare'), lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (FLAGS['team-series'] === 'on') out.push({ loc: lp('/series'), lastmod: today, changefreq: 'weekly', priority: '0.5' });

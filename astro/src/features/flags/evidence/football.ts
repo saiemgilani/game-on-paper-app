@@ -356,4 +356,7 @@ export const football = {
         reads: ['cfb/team_summaries', 'cfb/passing', 'cfb/usage_players', 'cfb/usage_st_kickers', 'cfb/usage_st_punters'], gates: ['owner-decision'], prs: [1032],
     },
     'cfb-movers': { leagues: ['cfb'], routes: ['/movers'], reads: ['cfb/ratings_weekly', 'cfb/rolling_windows', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1032] },
+    'cfb-talent-results': { leagues: ['cfb'], routes: ['/talent'], reads: ['cfb/team_talent', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1032] },
+    'cfb-hometowns': { leagues: ['cfb'], routes: ['/hometowns', '/hometowns?state=TX'], reads: ['cfb/rosters', 'cfb/team_info', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1032] },
+    'cfb-role-changes': { leagues: ['cfb'], routes: ['/roles', '/roles?view=targets'], reads: ['cfb/adv_player_usage', 'cfb/schedule', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1032] },
 } satisfies Partial<Record<FlagName, FlagEvidence>>;

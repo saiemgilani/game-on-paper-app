@@ -847,4 +847,13 @@ export const football = {
     // Movers (/movers): the teams and players that changed most since the week before (utils/movers.ts). The players are a Plus
     // section once Plus launched. Off: a 404.
     'cfb-movers': 'preview',
+    // Talent against results (/talent): each FBS team's recruiting talent beside its adjusted net EPA a play, the season's line through
+    // them and every team's distance from it (utils/talentResults.ts). Off: a 404.
+    'cfb-talent-results': 'preview',
+    // Hometowns (/hometowns): the states FBS players grew up in as a tile map, the teams that recruit a picked state, and how close to
+    // home each team recruits (utils/hometowns.ts). Off: a 404.
+    'cfb-hometowns': 'preview',
+    // Role changes (/roles): the players whose share of their team's carries or targets moved most over its last three games
+    // (utils/roleChanges.ts). Off: a 404.
+    'cfb-role-changes': 'preview',
 } as const satisfies Record<string, FeatureState>;
