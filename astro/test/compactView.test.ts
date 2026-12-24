@@ -52,5 +52,5 @@ test('nothing a reader must see is marked as a note', () => {
     const files = globSync('src/**/*.{astro,svelte}').filter((f) => !f.includes('CompactView'));
     const notes = files.flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/<(p|span) data-intro(?:=\{[^}]*\})?[^>]*>([\s\S]*?)<\/\1>/g)].map((m) => m[2]));
     expect(notes.length).toBeGreaterThan(35);
-    for (const n of notes) expect(n).not.toMatch(/unavailable|could not|try again|No (players|teams) on|creativecommons/i);
+    for (const n of notes) expect(n).not.toMatch(/unavailable|could not|try again|No (players|teams) on|creativecommons|left off|Before 20|not considered|does not name/i);
 });

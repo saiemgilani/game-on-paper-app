@@ -24,7 +24,7 @@ export interface Rivalry {
 }
 
 const DAY = 86_400_000;
-export function rivalries(list: readonly RivalryEntry[], later: readonly { season: number; rows: readonly RivalryScheduleRow[] }[]): Rivalry[] {
+export function rivalries(list: readonly RivalryEntry[], later: readonly { season: number; rows: readonly RivalryScheduleRow[] }[], now: number): Rivalry[] {
     const added = new Map<string, { games: Meeting[]; next: Rivalry['next']; at: number }>();
     const key = (x: string, y: string) => [x, y].sort().join('-');
     const wanted = new Set(list.map((r) => key(String(r.a), String(r.b))));
@@ -34,7 +34,11 @@ export function rivalries(list: readonly RivalryEntry[], later: readonly { seaso
             if (!wanted.has(k)) continue;
             const held = added.get(k) ?? { games: [], next: null, at: -Infinity }, at = Date.parse(String(r.start_date));
             added.set(k, held);
-            if (!r.completed) { held.next = { id: String(r.game_id), date: String(r.start_date) }; continue; }
+            if (!r.completed) {
+                // the earliest one: a pair can meet again for a title. A canceled game stays unplayed in the table after its day
+                if (at >= now - DAY) held.next ??= { id: String(r.game_id), date: String(r.start_date) };
+                continue;
+            }
             const h = Number(r.home_points), w = Number(r.away_points);
             // a canceled game is 0-0, and a few games are in the table twice, a day apart at most
             if (h + w === 0 || at - held.at <= DAY) continue;

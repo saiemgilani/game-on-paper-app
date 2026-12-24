@@ -288,10 +288,10 @@ export async function prepareRivalries(Astro: AstroGlobal): Promise<RivalryProps
     try {
         const later = await Promise.all(seasons.map(async (season) => ({ season, rows: await retrieveSeasonSchedule(season) })));
         setCache(Astro, HOLD);
-        return { sort, list: rivalries(kept.rivalries, later), stale: false, through: METRIC_YEAR };
+        return { sort, list: rivalries(kept.rivalries, later, Date.now()), stale: false, through: METRIC_YEAR };
     } catch (e) {
         failed(Astro, 'the rivalries', e);
-        return { sort, list: rivalries(kept.rivalries, []), stale: true, through: kept.through };
+        return { sort, list: rivalries(kept.rivalries, [], Date.now()), stale: true, through: kept.through };
     }
 }
 
@@ -305,6 +305,8 @@ export async function prepareMilestones(Astro: AstroGlobal): Promise<MilestonePr
     const stats = Object.keys(MILESTONES) as MilestoneStat[];
     try {
         const [teams, games, ...lines] = await Promise.all([retrieveListTeams(view.season), retrieveSeasonSchedule(view.season), ...stats.map((s) => retrieveYardLines(view.season, s))]);
+        // one table loaded before the others would empty the boards, or call every season over
+        if (lines.some((l) => l.length) && !(teams.length && games.length)) throw new Error('box scores without their teams or schedule');
         const names = new Map(teams.map((t) => [String(t.team_id), t.pos_team ?? '']));
         setCache(Astro, HOLD);
         return { ...view, boards: stats.map((s, i) => milestones(s, lines[i], names, games, Date.now())) };

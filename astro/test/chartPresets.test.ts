@@ -20,17 +20,15 @@ describe('chart presets', () => {
     test('links keep the league and season', () => {
         expect(presetUrl('nfl', 2025, CHART_PRESETS[0])).toBe('/nfl/charts/builder?season=2025&x=adj_off_epa&y=adj_def_epa');
     });
-    test('the sentence counts only the teams that plot', () => {
+    test('the sentence names no count, which the builder\'s filters would change', () => {
         const points = plot(cfb, 'red_zone_success_off_pass', 'success_off');
-        const both = cfb.filter((r) => r.red_zone_success_off_pass !== null && r.success_off !== null).length;
-        expect(both).toBe(cfb.length - 1);
         expect(chartSentence('cfb', 2026, 'red_zone_success_off_pass', 'success_off', points, true))
-            .toBe(`Each logo is one of ${both} FBS teams in 2026. Off Pass Red Zone SR% gets better to the right, and Off Success % gets better toward the top.`);
+            .toBe('Each logo is an FBS team in 2026. Off Pass Red Zone SR% gets better to the right, and Off Success % gets better toward the top.');
         expect(chartSentence('cfb', 2026, 'x', 'y', [{ x: null, y: 1 }])).toBeNull();
     });
     test('a low-is-better stat is flipped by the builder, so it reads better too, and a style stat only goes up', () => {
         expect(lowerIsBetter('adj_def_epa', true, true)).toBe(true);
         const s = chartSentence('nfl', 2025, 'passrate_off', 'adj_def_epa', [{ x: 1, y: 1 }], true);
-        expect(s).toBe('Each logo is one of 1 NFL teams in 2025. Off Pass % goes up to the right, and Def Adj EPA/Play gets better toward the top.');
+        expect(s).toBe('Each logo is an NFL team in 2025. Off Pass % goes up to the right, and Def Adj EPA/Play gets better toward the top.');
     });
 });

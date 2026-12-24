@@ -97,6 +97,7 @@ let rows: SDVPlayerSummary[] | undefined;
 /** a class board's read before the class filter, every qualifier: what its rank ties are read from (PlayerLeaderboardTable) */
 let tiePool: SDVPlayerSummary[] | undefined;
 let weekRows: WeekRow[] = [];
+// a note that says something could not be read stays in compact view
 let sacksUnavailable = false;
 if (week !== undefined) {
     // a failed read renders the board's "No qualifying players" line, never an error page (and is never cached)
@@ -213,7 +214,7 @@ const statMinimum = (week !== undefined ? weeklyMinimumLabel(weekCategory, leagu
                 {usageOn && week === undefined && season >= USAGE_FIRST_SEASON && <p class="m-0 text-muted text-small" data-flag="usage-leaderboard"><a href={carryAdminParams(leaguePath(league, `/year/${season}/players/usage`), Astro.url.search)}>Usage board{plusMark(leaguePath(league, `/year/${season}/players/usage`), Astro.locals)}</a>: each player's share of his team's touches, targets and first downs in {season}{league === 'nfl' && ", playoffs included"}.</p>}
                 {ngsHref && <p class="m-0 text-muted text-small" data-flag="nfl-ngs"><a href={ngsHref}>Next Gen Stats {category} board</a>: the NFL's tracking metrics for {season}.</p>}
                 <PhoneFold>
-                <p data-intro={compactNote(Astro.locals)} class="m-0 mb-2 text-muted text-small">Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>, may differ from ESPN due to data availability/quality. Note: other than for Adj EPA/Play, metrics are <strong>not</strong> adjusted for quality of opponent or garbage time. To qualify, <Fragment set:html={statMinimum} /></p>
+                <p data-intro={sacksUnavailable ? undefined : compactNote(Astro.locals)} class="m-0 mb-2 text-muted text-small">Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>, may differ from ESPN due to data availability/quality. Note: other than for Adj EPA/Play, metrics are <strong>not</strong> adjusted for quality of opponent or garbage time. To qualify, <Fragment set:html={statMinimum} /></p>
                 {
                     (category == "receiving" && league == "cfb") && (<p data-intro={compactNote(Astro.locals)} class="m-0 mb-2 text-muted text-small"><strong>Note: </strong> ESPN does not consistently mark targeted receivers for incomplete passes, which affects Catch %, EPA/target and Yards/Target averages.</p>)
                 }

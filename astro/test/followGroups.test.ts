@@ -131,7 +131,7 @@ describe('the scoreboard', () => {
 
 test('/rivalries: a box a row, followed ones first on the next visit; none with the flag off', async () => {
     const { default: Rivalries } = await import('../src/components/teamtools/Rivalries.astro');
-    const list = rivalries(rivalryData.rivalries as unknown as RivalryEntry[], []);
+    const list = rivalries(rivalryData.rivalries as unknown as RivalryEntry[], [], 0);
     const render = (flag: boolean) => container.renderToString(Rivalries, {
         props: { sort: 'name', list, stale: false, through: 2025 }, request: new Request('https://gameonpaper.com/rivalries'),
         locals: { league: 'cfb', preview: true, flagOverrides: { 'cfb-follow-conferences': flag } } as any,

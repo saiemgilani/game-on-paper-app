@@ -20,10 +20,10 @@ export const CHART_PRESETS: readonly ChartPreset[] = [
 
 export const presetUrl = (league: League, season: string | number, p: ChartPreset): string => builderUrl(league, { season, x: p.x, y: p.y });
 
-/** What the loaded team chart plots. The builder flips an axis whose better side is low, so better is always right and up. */
+/** What the loaded team chart plots. The builder flips an axis whose better side is low, so better is always right and up.
+ *  No count of teams: the builder's own filters change it without the server. */
 export function chartSentence(league: League, season: string | number, x: string, y: string, points: readonly { x: unknown; y: unknown }[], registry = false): string | null {
-    const teams = points.filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y)).length;
-    if (!teams) return null;
+    if (!points.some((p) => Number.isFinite(p.x) && Number.isFinite(p.y))) return null;
     const reads = (m: string, to: string) => `${metricTitle(m, registry)} ${metricHasBetterSide(m) ? 'gets better' : 'goes up'} ${to}`;
-    return `Each logo is one of ${teams} ${league === 'nfl' ? 'NFL' : 'FBS'} teams in ${season}. ${reads(x, 'to the right')}, and ${reads(y, 'toward the top')}.`;
+    return `Each logo is an ${league === 'nfl' ? 'NFL' : 'FBS'} team in ${season}. ${reads(x, 'to the right')}, and ${reads(y, 'toward the top')}.`;
 }

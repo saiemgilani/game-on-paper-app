@@ -75,10 +75,10 @@ export function filterBestGames(games: BestGame[], f: BestGamesFilter, conferenc
 export const BOARD_SORTS = { gei: 'Best games', swing: 'Biggest swings', leads: 'Most lead changes' } as const;
 export type BoardSort = keyof typeof BOARD_SORTS;
 /**
- * A single play that moves the win probability more than 50 points passes even odds, so the lead changes with it. A game with such a swing
- * and no lead change has a bad final play in its plays (UConn and Temple, 2004).
+ * One play from near-certain loss to near-certain win, in a game whose leader on the scoreboard never changed, is a bad final play in the
+ * plays (UConn and Temple, 2004: 99.8). A big swing alone is not: a team that keeps a one-point lead through a missed kick has one.
  */
-const falseSwing = (g: BestGame) => (g.maxSwingPts ?? 0) > 50 && g.leadChanges === 0;
+const falseSwing = (g: BestGame) => (g.maxSwingPts ?? 0) > 95 && g.leadChanges === 0;
 /** The games in another order, the better game first on a tie. One without the number, or with a false swing, is left out. */
 export function sortBestGames(games: BestGame[], by: BoardSort): BestGame[] {
     if (by === 'gei') return games;

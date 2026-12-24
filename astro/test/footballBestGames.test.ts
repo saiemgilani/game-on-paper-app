@@ -89,7 +89,12 @@ describe('the other orders', () => {
         expect(games[0].maxSwingPts).toBeCloseTo(89.32, 1);
         for (let i = 1; i < games.length; i++) expect(games[i].maxSwingPts!).toBeLessThanOrEqual(games[i - 1].maxSwingPts!);
     });
-    test('a swing over 50 points with no lead change is a bad play, and left out of that order only', () => {
+    test('a big swing in a game whose scoring lead never changed is real and stays', () => {
+        const games = sortBestGames(board('cfb'), 'swing');
+        expect(games.find((g) => g.gameId === '401760373')).toMatchObject({ leadChanges: 0 });
+        expect(games).toHaveLength(board('cfb').filter((g) => g.maxSwingPts !== null).length);
+    });
+    test('a swing from certain loss to certain win with no lead change is a bad play, and left out of that order only', () => {
         const [g] = board('cfb');
         const bad = { ...g, gameId: 'x', maxSwingPts: 99.8, leadChanges: 0 }, fine = { ...g, gameId: 'y', maxSwingPts: 47.7, leadChanges: 0 };
         expect(sortBestGames([bad, fine], 'swing').map((x) => x.gameId)).toEqual(['y']);

@@ -9,7 +9,7 @@ const data = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/cfb-rivalrie
     season2026: RivalryScheduleRow[]; python: Record<string, [number, number, number | null, number, number | null]>;
 };
 const entries = kept.rivalries as unknown as RivalryEntry[];
-const list = rivalries(entries, [{ season: 2026, rows: data.season2026 }]);
+const list = rivalries(entries, [{ season: 2026, rows: data.season2026 }], Date.parse('2026-12-24'));
 const title = (r: { name: string | null; trophy: string | null }) => r.name ?? r.trophy ?? '';
 const named = (name: string) => list.find((r) => r.name === name)!;
 
@@ -31,10 +31,16 @@ describe('rivalries', () => {
     test('a later season adds its games once, and an unplayed one is next', () => {
         const pair: RivalryEntry = { name: 'x', trophy: null, a: 9, b: 10, first: 1900, games: [[2025, 7, 3, 1]] };
         const row = { game_id: 2, start_date: '2026-11-28T17:00:00.000Z', completed: true, home_id: 10, away_id: 9, home_points: 3, away_points: 20 };
-        const played = rivalries([pair], [{ season: 2026, rows: [row, { ...row, game_id: 3, start_date: '2026-11-29T01:00:00.000Z' }] }])[0];
+        const now = Date.parse('2026-11-01');
+        const played = rivalries([pair], [{ season: 2026, rows: [row, { ...row, game_id: 3, start_date: '2026-11-29T01:00:00.000Z' }] }], now)[0];
         expect(played).toMatchObject({ wins: 2, losses: 0, holder: { id: '9', run: 2 }, last: { season: 2026, score: [20, 3] }, next: null });
-        const coming = rivalries([pair], [{ season: 2026, rows: [{ ...row, completed: false, home_points: null, away_points: null }] }])[0];
-        expect(coming).toMatchObject({ wins: 1, next: { id: '2' } });
+        const unplayed = { ...row, completed: false, home_points: null, away_points: null };
+        const again = { ...unplayed, game_id: 4, start_date: '2026-12-05T17:00:00.000Z' };
+        const coming = (at: number) => rivalries([pair], [{ season: 2026, rows: [again, unplayed] }], at)[0];
+        expect(coming(now)).toMatchObject({ wins: 1, next: { id: '2' } });
+        // called off, and then both days are over
+        expect(coming(Date.parse('2026-12-01')).next).toMatchObject({ id: '4' });
+        expect(coming(Date.parse('2027-01-01')).next).toBeNull();
     });
     test('orders', () => {
         expect(sortRivalries(list, 'old', title)[0].first).toBe(Math.min(...list.map((r) => r.first ?? Infinity)));
