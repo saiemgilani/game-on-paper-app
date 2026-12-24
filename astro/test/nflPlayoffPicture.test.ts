@@ -2,6 +2,7 @@
 // the page's read and template, on real sdv-db producer output (fixtures/README.md, nfl-playoff-picture-2025.json.gz):
 // sdv_db.nfl_season's season_sims and season_standings for 2025 as of Thursday 2025-12-11, as the Data API serves them.
 import { readFileSync } from 'node:fs';
+import { expectCompactTeamLogos } from './helpers/teamLogos';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -215,7 +216,7 @@ describe('the page', () => {
         if (view === 'bracket') {
             expect(html).toContain('img.team-logo-7');
         } else {
-            expect(html.match(/<picture class="team-logo-/g)).toHaveLength(32);
+            expectCompactTeamLogos(html, 'nfl', 32);
             expect(html).toContain('nfl/500/den.png&amp;w=120&amp;h=120');
             expect(html).toContain('nfl/500-dark/den.png&amp;h=120&amp;w=120');
         }

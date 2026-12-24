@@ -1,5 +1,6 @@
 import { renderLocals } from './helpers/renderLocals';
 import { readFileSync } from 'node:fs';
+import { expectCompactTeamLogos } from './helpers/teamLogos';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
@@ -123,7 +124,7 @@ describe('team index + categories per league', () => {
             .map(year => leaguePath(league, `/year/${year}/team/${team.team_id}`)));
         expect([...table.matchAll(/href="([^"]*\/year\/[^"]*)"/g)].map(m => m[1])).toEqual(links);
         expect(table.match(/<td\b/g)).toHaveLength(teams.length * (1 + LEAGUES[league].seasons.length));
-        expect(table.match(/<picture class="team-logo-/g)).toHaveLength(teams.length);
+        expectCompactTeamLogos(table, league, teams.length);
         expect(table).toContain('&amp;w=120&amp;h=120');
         expect(table).not.toContain('src="https://a.espncdn.com/i/teamlogos/');
     });

@@ -4,6 +4,7 @@
 // nba_cup_standings run offline on the same 2026-27 Cup schedule to the same day (sdv-db's own test setup; it equals
 // the live call). The Data API routes serve these frames as is (sdv-db season_products.write_snapshot).
 import { readFileSync } from 'node:fs';
+import { expectCompactTeamLogos } from './helpers/teamLogos';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -194,7 +195,7 @@ describe('NbaCupRoute', () => {
         // a past Cup links that season's team page
         expect(await render(params({ pick: { ...params().pick, season: 2026 } }))).toContain('href="/nba/team/1610612765?season=2026"');
         expect(html).toContain('nba/500-dark/det.png&amp;h=120&amp;w=120');
-        expect(html.match(/<picture class="team-logo-/g)).toHaveLength(30);
+        expectCompactTeamLogos(html, 'nba', 30);
         expect(html).not.toContain('img.team-logo-8 {');
         expect(html).not.toMatch(/nba\/500-dark\/\d+\.png/);
         expect(html).not.toMatch(/hulk-bg-level-[0-5]\b/); // probabilities are green only
@@ -208,6 +209,7 @@ describe('NbaCupRoute', () => {
     });
     test('the wild-card race: runners-up first, the holder marked in each conference', async () => {
         const html = await render(params({ view: 'wildcard' }));
+        expectCompactTeamLogos(html, 'nba', wildCardRace(teams()).flatMap(c => c.rows).length);
         // bg-secondary, not text-bg-secondary: the vendored Bootstrap has no text-bg-* (white on the white sticky column)
         expect(html.match(/<span class="badge bg-secondary ms-1"[^>]*>WC<\/span>/g)).toHaveLength(2);
         expect(html.match(/Group runners-up/g)).toHaveLength(2);
@@ -251,6 +253,7 @@ describe('NbaCupRoute', () => {
     });
     test('the odds view: 30 rows by title chance, one number per cell', async () => {
         const html = await render(params({ view: 'odds' }));
+        expectCompactTeamLogos(html, 'nba', 30);
         const body = html.split('<tbody>')[1].split('</tbody>')[0];
         const trs = body.split('</tr>').filter((r) => r.includes('<td'));
         expect(trs).toHaveLength(30);
