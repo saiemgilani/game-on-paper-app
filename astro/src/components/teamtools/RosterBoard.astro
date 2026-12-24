@@ -44,7 +44,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Roster Make-up', url: '/rosters
         <div class="row mb-3">
             <div class="col-12">
                 <h1 class="fs-3 m-0">{season} Roster Make-up</h1>
-                <p class="m-0 mb-2 text-muted text-small">Every FBS team's recruiting talent and how much of last season's production came back.{season >= ROSTER_PORTAL_FIRST_SEASON && ' Transfers are players on another Division I roster the season before, so junior college and lower-division players are not counted.'} {returningNote(season)} Shading is by national rank.</p>
+                <p data-intro class="m-0 mb-2 text-muted text-small">Every FBS team's recruiting talent and how much of last season's production came back.{season >= ROSTER_PORTAL_FIRST_SEASON && ' Transfers are players on another Division I roster the season before, so junior college and lower-division players are not counted.'} {returningNote(season)} Shading is by national rank.</p>
                 <FreshnessStamp stamp={stamp} />
                 <select id="roster-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>
                     {seasons.map((y) => <option value={href({ season: y })} selected={y === season}>{y}</option>)}

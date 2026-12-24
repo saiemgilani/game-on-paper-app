@@ -26,6 +26,8 @@ export const FOOTBALL_DEC22_OFF: Record<string, boolean> = {
     'season-finder-ai-read': false,
     'hide-columns': false,
     'cfb-portal-totals': false,
+    'compact-view': false, // a button at the foot of every football page
+    'cfb-follow-conferences': false, // a panel over the college scoreboard and standings
 };
 
 /** Runs `fn` with them back at 'preview' in FLAGS, for what reads FLAGS directly (the sitemap, the glossary). */

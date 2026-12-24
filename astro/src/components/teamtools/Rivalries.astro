@@ -4,10 +4,12 @@
  * the series page. utils/rivalries.ts computes; routes/whatIf.ts reads.
  */
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import FollowRivalry from './FollowRivalry.astro';
 import TeamLink from './TeamLink.astro';
 import type { RivalryProps } from '../../routes/whatIf';
 import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
 import { isFeatureEnabled } from '../../utils/features';
+import { rivalryKey } from '../../utils/followGroups';
 import { cleanTextForTeam } from '../../utils/misc';
 import { keepPreviewSurface } from '../../utils/preview';
 import { RIVALRY_SORTS, sortRivalries, type Rivalry, type RivalrySort } from '../../utils/rivalries';
@@ -23,6 +25,7 @@ const nameOf = (id: string) => names.get(id) ?? '';
 const clean = (id: string) => cleanTextForTeam(nameOf(id), id);
 const titleOf = (r: Rivalry) => r.name ?? r.trophy ?? '';
 const series = isFeatureEnabled('team-series', Astro.locals);
+const follow = isFeatureEnabled('cfb-follow-conferences', Astro.locals);
 const upcoming = list.some((r) => r.next);
 /** the leader first: "Ohio State 21-4" */
 const record = (r: Rivalry) => (r.wins === r.losses ? `Tied ${r.wins}-${r.losses}` : `${clean(r.wins > r.losses ? r.a : r.b)} ${Math.max(r.wins, r.losses)}-${Math.min(r.wins, r.losses)}`);
@@ -34,7 +37,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Rivalries', url: '/rivalries', 
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/rivalries" breadcrumbs={breadcrumbs} canonicalPath="/rivalries">
     <div class="container" data-flag="cfb-rivalries">
         <h1 class="fs-3 m-0">{title}</h1>
-        <p class="m-0 mb-2 text-muted text-small" id="rivalries-lead">{rows.length} rivalries between FBS teams with a name or a trophy. Records count games since 2001.</p>
+        <p data-intro class="m-0 mb-2 text-muted text-small" id="rivalries-lead">{rows.length} rivalries between FBS teams with a name or a trophy. Records count games since 2001.</p>
         <select id="rivalries-sort" class="form-select form-select-sm w-auto mb-3" aria-label="Order" onchange={SELECT_NAV}>
             {(Object.keys(RIVALRY_SORTS) as RivalrySort[]).map((k) => <option value={url(k)} selected={k === sort}>{RIVALRY_SORTS[k]}</option>)}
         </select>
@@ -43,6 +46,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Rivalries', url: '/rivalries', 
             <table class="table table-sm align-middle" id="rivalries-table">
                 <thead>
                     <tr>
+                        {follow && <th scope="col" class="text-center">Follow</th>}
                         <th scope="col" class="text-left">Rivalry</th>
                         <th scope="col" class="text-left">Won last</th>
                         <th scope="col" class="text-center" title="Wins in a row by the team that won last">Run</th>
@@ -54,7 +58,8 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Rivalries', url: '/rivalries', 
                 </thead>
                 <tbody>
                     {rows.map((r) => (
-                        <tr>
+                        <tr data-follow-rivalry={follow ? rivalryKey(r.a, r.b) : undefined}>
+                            {follow && <td class="text-center"><FollowRivalry rivalry={rivalryKey(r.a, r.b)} name={`${titleOf(r)}, ${clean(r.a)} vs. ${clean(r.b)}`} /></td>}
                             <td class="text-left">
                                 {series ? <a href={keep(`/series?team=${r.a}&vs=${r.b}`)}>{titleOf(r)}</a> : titleOf(r)}
                                 <div class="text-muted text-small">{clean(r.a)} vs. {clean(r.b)}{r.name && r.trophy && r.trophy !== `${r.name} Trophy` && `, ${r.trophy}`}</div>

@@ -43,6 +43,13 @@ describe('territory', () => {
         expect(territory([], data.places, null)).toBeNull();
         expect(() => territory(data.games['2025'], data.places.slice(1), null)).toThrow('no stadium');
     });
+    test('bowls still to play are said so; one canceled years ago is not', () => {
+        expect(territory(data.games['2025'], data.places, null)!.bowlsLeft).toBe(false);
+        const games = data.games['2025'], final = games.filter((g) => g.season_type_id === 3).toSorted((a, b) => Date.parse(a.start_date!) - Date.parse(b.start_date!)).at(-1)!;
+        expect(territory(games.map((g) => (g === final ? { ...g, completed: false } : g)), data.places, null)!.bowlsLeft).toBe(true);
+        const early = games.find((g) => g.season_type_id === 3 && g !== final)!;
+        expect(territory(games.map((g) => (g === early ? { ...g, completed: false } : g)), data.places, null)!.bowlsLeft).toBe(false);
+    });
     test('places go to the nearest stadium by great circle', () => {
         const ids = new Set(data.games['2026'].flatMap((g) => [String(g.home_id), String(g.away_id)]));
         const areas = homeAreas(data.places.filter((p) => ids.has(String(p.team_id))).map((p) => ({ id: String(p.team_id), lat: Number(p.latitude), lon: Number(p.longitude) })));

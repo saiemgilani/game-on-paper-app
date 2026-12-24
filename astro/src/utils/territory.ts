@@ -30,7 +30,7 @@ export interface Holder {
     change: number;
     hexes: Hex[];
 }
-export interface TerritoryBoard { step: TerritoryStep; steps: TerritoryStep[]; teams: number; holders: Holder[]; /** this step's, in the order they were played */ captures: Capture[] }
+export interface TerritoryBoard { /** a bowl or playoff game is still to come */ bowlsLeft: boolean; step: TerritoryStep; steps: TerritoryStep[]; teams: number; holders: Holder[]; /** this step's, in the order they were played */ captures: Capture[] }
 
 const REGULAR = 2, POST = 3;
 /** The insets are moved and Alaska is shrunk, so their nearest stadium is measured from the state's middle instead. */
@@ -82,6 +82,10 @@ export function territory(rows: readonly TerritoryGameRow[], places: readonly Te
     const steps: TerritoryStep[] = [0, ...[...played].filter((s) => s !== BOWLS).sort((a, b) => Number(a) - Number(b)), ...(played.has(BOWLS) ? [BOWLS] as const : [])];
     const step = steps.find((s) => String(s) === asked) ?? steps.at(-1)!;
 
+    // a canceled bowl never completes, but games were played after it
+    const last = Date.parse(games.at(-1)?.start_date ?? '');
+    const bowlsLeft = rows.some((g) => g.season_type_id === POST && !g.completed && Date.parse(String(g.start_date)) > last);
+
     const share = (held: readonly string[]) => held.reduce((n, id) => n + areas.get(id)!.length, 0) / HEXES.length;
     const team = (id: string): TerritoryTeam => ({ id, name: names.get(id)! });
     const held = new Map([...names.keys()].map((id) => [id, [id]]));
@@ -110,7 +114,7 @@ export function territory(rows: readonly TerritoryGameRow[], places: readonly Te
         share: share(list), change: share(list) - before.get(id)!,
         hexes: list.flatMap((a) => areas.get(a)!),
     })).sort((a, b) => b.share - a.share || a.name.localeCompare(b.name));
-    return { step, steps, teams: names.size, holders, captures };
+    return { bowlsLeft, step, steps, teams: names.size, holders, captures };
 }
 
 const SIDE = HEX_WIDTH / Math.sqrt(3);

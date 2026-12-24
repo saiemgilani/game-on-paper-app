@@ -50,7 +50,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Transfer Classes', url: '/trans
         <div class="row mb-3">
             <div class="col-12">
                 <h1 class="fs-3 m-0">{title}</h1>
-                <p class="m-0 mb-2 text-muted text-small">Players on an FBS roster in {season} who were with another Division I team in {season - 1}, walk-ons included.</p>
+                <p data-intro class="m-0 mb-2 text-muted text-small">Players on an FBS roster in {season} who were with another Division I team in {season - 1}, walk-ons included.</p>
                 <FreshnessStamp stamp={stamp} />
                 <select id="transfers-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>
                     {seasons.map((s) => <option value={url({ season: s, sort: 'players' })} selected={s === season}>{s}</option>)}

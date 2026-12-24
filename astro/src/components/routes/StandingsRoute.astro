@@ -2,6 +2,7 @@
 import GenericPage from '../../layouts/GenericPage.astro';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import StandingsTable from '../StandingsTable.astro';
+import FollowGroups from '../schedule/FollowGroups.astro';
 import type { StandingsGroup } from '../../utils/standings';
 import { LEAGUES, leaguePath, type League } from '../../utils/league';
 import { isFeatureEnabled } from '../../utils/features';
@@ -24,6 +25,9 @@ const conferences = requested
     ? allConferences.filter((c) => c.groupId === requested)
     : allConferences;
 
+
+// ACC-2026-0509 ('cfb-follow-conferences'): the conferences a reader follows come first, in the browser
+const follow = league === 'cfb' && conferences.length > 1 && isFeatureEnabled('cfb-follow-conferences', Astro.locals);
 
 // The NFL groups by division inside two conferences; CFB by conference.
 const unit = league === 'nfl' ? "division" : "conference";
@@ -62,7 +66,7 @@ const teamIds = conferences.flatMap((c) => c.rows.map((r) => r.teamId));
         {conferences.length === 0 && (
             <p class="text-muted">Standings are unavailable right now. Try again in a few minutes.</p>
         )}
-        <div class="row">
+        {follow && <FollowGroups conferences={conferences.map((c) => ({ id: String(c.groupId), name: c.shortName }))} />}<div class="row">
             {conferences.map((conf) => requested && conf.divisions ? (
                 // a conference with divisions on its own: one table per division
                 // on desktop, one table with division headings on mobile (#336)
@@ -78,7 +82,7 @@ const teamIds = conferences.flatMap((c) => c.rows.map((r) => r.teamId));
                     </div>
                 </Fragment>
             ) : (
-                <div class={conferences.length > 1 ? "col-lg-6 col-12 mb-4" : "col-lg-8 col-12 mb-4"}>
+                <div class={conferences.length > 1 ? "col-lg-6 col-12 mb-4" : "col-lg-8 col-12 mb-4"} data-follow-conference={follow ? conf.groupId : undefined}>
                     {conferences.length > 1 && (<h2 class="fs-5 mb-2">{conf.name}</h2>)}
                     <StandingsTable league={league} sections={conf.divisions ?? [{ rows: conf.rows }]} />
                 </div>

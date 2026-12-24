@@ -27,8 +27,8 @@ const url = (over: { season?: number; step?: TerritoryStep }) => {
     const q = [to.season !== seasons[0] && `season=${to.season}`, to.step !== latest && `week=${to.step}`].filter(Boolean).join('&');
     return `/territory${q ? `?${q}` : ''}`;
 };
-const after = (s: TerritoryStep) => (s === 0 ? 'Before the season' : s === BOWLS ? 'After the bowls' : `After Week ${s}`);
-const during = (s: TerritoryStep) => (s === BOWLS ? 'the bowls' : `Week ${s}`);
+const after = (s: TerritoryStep) => (s === 0 ? 'Before the season' : s === BOWLS ? (board?.bowlsLeft ? 'Bowls so far' : 'After the bowls') : `After Week ${s}`);
+const during = (s: TerritoryStep) => (s === BOWLS ? `the bowls${board?.bowlsLeft ? ' so far' : ''}` : `Week ${s}`);
 const link = (t: TerritoryTeam) => ({ league: 'cfb' as const, id: t.id, name: t.name, abbr: teamAbbr('cfb', t.id, t.name), href: keep(footballTeamHref('cfb', t.id, season)) });
 const clean = (t: TerritoryTeam) => cleanTextForTeam(t.name, t.id);
 const at = board ? board.steps.indexOf(board.step) : 0;
@@ -45,7 +45,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Territory Map', url: '/territor
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/territory" breadcrumbs={breadcrumbs} canonicalPath={url({ season })}>
     <div class="container" data-flag="cfb-territory">
         <h1 class="fs-3 m-0">{title}</h1>
-        <p class="m-0 mb-2 text-muted text-small" id="territory-lead">Every place starts with the nearest FBS stadium's team. Beat another FBS team and you take all the land it holds.</p>
+        <p data-intro class="m-0 mb-2 text-muted text-small" id="territory-lead">Every place starts with the nearest FBS stadium's team. Beat another FBS team and you take all the land it holds.</p>
         <div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
             <select id="territory-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>
                 {seasons.map((s) => <option value={s === seasons[0] ? '/territory' : `/territory?season=${s}`} selected={s === season}>{s}</option>)}

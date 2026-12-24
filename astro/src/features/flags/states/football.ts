@@ -386,6 +386,9 @@ export const football = {
     // the builder, its props and its one team_summaries read are today's.
     // Back to preview (owner 2026-12-13, after Jack asked whether it should be live): player mode waits for Plus.
     'chart-builder-players': 'preview',
+    // ACC-2026-0609: on /charts/builder and the /nfl twin, ten ready-made charts as links above the builder, and a sentence that
+    // says which teams are plotted, what each axis is and which way is better. Rendered on the server; the island is unchanged.
+    'chart-presets': 'preview',
     // The Record panel on the season team page (/year/N/team/<id> and the /nfl
     // twin): the team's record split by home/away/neutral, conference (division
     // in the NFL), one-score games, vs FBS and vs ranked. It pivots the schedule
@@ -935,4 +938,10 @@ export const football = {
     // ACC-2026-0571: a strip under the heading of a college team page: the next game, the team's transfer portal losses and gains, and how
     // far its rating moved with its latest counted game. Free. Off: the page without the strip and without its reads. Preview: Saiem's decision.
     'cfb-team-pulse': 'preview',
+    // ACC-2026-0617: a switch at the foot of the football data pages that hides the notes at their top, kept in the browser
+    // (components/CompactView.astro). Off: no switch, no script and no style.
+    'compact-view': 'preview',
+    // ACC-2026-0509: follow college conferences and rivalries, free and kept in the browser. Their games come first on the scoreboard and week
+    // pages, followed conferences first on /standings, followed rivalries first on /rivalries (utils/followGroups.client.ts). Off: none of it.
+    'cfb-follow-conferences': 'preview',
 } as const satisfies Record<string, FeatureState>;

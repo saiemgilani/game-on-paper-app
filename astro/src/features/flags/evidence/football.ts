@@ -283,6 +283,7 @@ export const football = {
         reads: [], sources: ["the board's own cfb/team_summaries rows (no new read)"],
         prs: [GOP_INBOX_PR],
     },
+    'chart-presets': { leagues: ['cfb', 'nfl'], routes: ['/charts/builder', '/nfl/charts/builder'], reads: ['cfb/team_summaries', 'nfl/team_summaries'], gates: ['owner-decision'], prs: [1038] },
     'chart-builder-players': {
         // back to preview 2026-12-13 until Plus launches; promoting it with 'gop-plus' on puts player charts behind the Plus card
         leagues: ['cfb', 'nfl'], routes: ['/charts/builder?entity=player&category=passing&season=2026', '/nfl/charts/builder?entity=player&category=passing'],
@@ -395,4 +396,6 @@ export const football = {
         reads: ['cfb/portal_entries?source=247&in_latest=true&select=season&order=-season'], gates: ['owner-decision'], prs: [1036],
     },
     'cfb-team-pulse': { leagues: ['cfb'], routes: ['/team/61'], reads: ['cfb/schedule', 'cfb/ratings_weekly', 'cfb/portal_entries'], gates: ['owner-decision'], prs: [1036] },
+    'compact-view': { leagues: ['cfb', 'nfl'], routes: ['/kneel', '/charts/trends', '/nfl/charts/trends'], reads: [], sources: ['static (the choice is localStorage in the browser)'], gates: ['owner-decision'], prs: [1038] },
+    'cfb-follow-conferences': { leagues: ['cfb'], routes: ['/', '/standings', '/rivalries'], reads: [], sources: ["the page's own ESPN scoreboard and standings, and static/cfb-rivalries.json"], gates: ['owner-decision'], prs: [1038] },
 } satisfies Partial<Record<FlagName, FlagEvidence>>;

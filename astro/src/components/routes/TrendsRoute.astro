@@ -10,6 +10,7 @@ import { isFeatureEnabled } from '../../utils/features';
 import { freshnessStamp } from '../../utils/freshness';
 import { LEAGUES, leaguePath, type League } from '../../utils/league';
 import { nationalSeasonBandMetric, nationalTrendsTitle, teamSeasonBandsFor, yearRange } from '../../utils/misc';
+import { compactNote } from "../../utils/compactNote";
 
 // Route component: the page (per league) sets the league; this reads and renders.
 interface Props { league: League }
@@ -75,8 +76,8 @@ const title = `${LEAGUES[league].name} Stat Trends${selectedPercentiles.length ?
             <div class="col-lg-6 col-xs-12 mb-xs-3">
                 <h1>National Trends</h1>
                 <p class="m-0 text-muted"><strong>Available Seasons:</strong> {range}{league === 'cfb' && " - Data shown is from FBS vs FBS games only."}{league === 'nfl' && " - Regular season games only."}</p>
-                <p class="m-0 mb-2 text-muted text-small">Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>, may differ from ESPN due to data availability/quality. Note: other than for Adj EPA/Play, metrics are <strong>not</strong> adjusted for quality of opponent or garbage time.</p>
-                <p class="m-0 mb-2 text-muted text-small">Adj EPA/Play accounts for home-field advantage, quality of opponent, and garbage time.{league === 'cfb' && " Only considers FBS vs FBS games -- as a result, adj EPA/Play and normal EPA/Play numbers may differ significantly until all teams have played multiple FBS vs FBS games."}</p>
+                <p data-intro={compactNote(Astro.locals)} class="m-0 mb-2 text-muted text-small">Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>, may differ from ESPN due to data availability/quality. Note: other than for Adj EPA/Play, metrics are <strong>not</strong> adjusted for quality of opponent or garbage time.</p>
+                <p data-intro={compactNote(Astro.locals)} class="m-0 mb-2 text-muted text-small">Adj EPA/Play accounts for home-field advantage, quality of opponent, and garbage time.{league === 'cfb' && " Only considers FBS vs FBS games -- as a result, adj EPA/Play and normal EPA/Play numbers may differ significantly until all teams have played multiple FBS vs FBS games."}</p>
                 <FreshnessStamp stamp={stamp} />
             </div>
             <div class="ms-auto col-lg-6 col-xs-12">

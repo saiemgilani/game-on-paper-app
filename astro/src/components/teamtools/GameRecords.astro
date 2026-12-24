@@ -33,7 +33,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Records', url: '/records', acti
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/records" breadcrumbs={breadcrumbs} canonicalPath={url(bowls)}>
     <div class="container" data-flag="cfb-game-records">
         <h1 class="fs-3 m-0">{title}</h1>
-        <p class="m-0 mb-2 text-muted text-small" id="records-lead">Games between two FBS teams since {RECORDS_FIRST_SEASON}, the first season we hold. Older games can beat these.</p>
+        <p data-intro class="m-0 mb-2 text-muted text-small" id="records-lead">Games between two FBS teams since {RECORDS_FIRST_SEASON}, the first season we hold. Older games can beat these.</p>
         <select id="records-type" class="form-select form-select-sm w-auto mb-3" aria-label="Games" onchange={SELECT_NAV}>
             <option value={url(false)} selected={!bowls}>Regular season and conference title games</option>
             <option value={url(true)} selected={bowls}>Bowls and playoff</option>

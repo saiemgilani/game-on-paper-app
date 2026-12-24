@@ -26,7 +26,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Conferences', url: '/conference
     <div class="container" data-flag="cfb-title-paths">
         <h1 class="fs-3 m-0">{title}</h1>
         <p class="m-0 mb-2 text-muted text-small" id="paths-lead">
-            {board ? `The league after Week ${board.week}. ` : ''}Choose a winner in any game left, and the standings and chances follow. Your picks are saved in the link.
+            {board ? `The league after Week ${board.week}. ` : ''}<span data-intro>Choose a winner in any game left, and the standings and chances follow. Your picks are saved in the link.</span>
         </p>
         <div class="d-flex flex-wrap gap-2 mb-3">
             <select id="paths-conference" class="form-select form-select-sm w-auto" aria-label="Conference" onchange={SELECT_NAV}>

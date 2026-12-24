@@ -27,7 +27,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Milestones', url: '/milestones'
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/milestones" breadcrumbs={breadcrumbs} canonicalPath={url(season)}>
     <div class="container" data-flag="cfb-milestones">
         <h1 class="fs-3 m-0">{title}</h1>
-        <p class="m-0 mb-2 text-muted text-small" id="milestones-lead">Players on FBS teams who are one average game or less from the next mark. Every game counts, bowls and FCS opponents included.</p>
+        <p data-intro class="m-0 mb-2 text-muted text-small" id="milestones-lead">Players on FBS teams who are one average game or less from the next mark. Every game counts, bowls and FCS opponents included.</p>
         <select id="milestones-season" class="form-select form-select-sm w-auto mb-3" aria-label="Season" onchange={SELECT_NAV}>
             {seasons.map((s) => <option value={url(s)} selected={s === season}>{s}</option>)}
         </select>

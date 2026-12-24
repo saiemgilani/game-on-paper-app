@@ -41,7 +41,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Role Changes', url: '/roles', a
         <div class="row mb-3">
             <div class="col-12">
                 <h1 class="fs-3 m-0">{title}</h1>
-                <p class="m-0 mb-2 text-muted text-small">A player's share of his team's {unit.toLowerCase()} over its last three games, beside his share before them.</p>
+                <p data-intro class="m-0 mb-2 text-muted text-small">A player's share of his team's {unit.toLowerCase()} over its last three games, beside his share before them.</p>
                 <FreshnessStamp stamp={stamp} />
                 <div class="d-flex flex-wrap gap-2">
                     <select id="roles-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>

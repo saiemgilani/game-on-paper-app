@@ -1,0 +1,16 @@
+---
+/**
+ * 'compact-view' (ACC-2026-0617): one switch that hides the notes at the top of the football data pages for a reader who knows them. The
+ * choice is localStorage only, so a page's HTML is the same for every viewer and stays cacheable. A note is any element with `data-intro`;
+ * warnings, empty states, sources and licenses never carry it. The rule and the early script are in the <head> (CompactViewHead.astro), so
+ * a hidden note is never painted. The switch shows only on a page that has a note, and only with JavaScript.
+ */
+---
+<div class="container mb-3" id="compact-view" data-flag="compact-view" hidden>
+    <button type="button" class="btn btn-sm btn-outline-secondary" aria-pressed="false">Compact view</button>
+    <span class="text-small text-muted ms-1">Hides the notes at the top of pages.</span>
+</div>
+<script>
+    import { initCompactView } from '../utils/compactView';
+    initCompactView(document, () => window.localStorage);
+</script>

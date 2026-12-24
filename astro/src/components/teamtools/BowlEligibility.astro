@@ -38,7 +38,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Bowl Eligibility', url: '/bowl-
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/bowl-eligibility" breadcrumbs={breadcrumbs} canonicalPath={url({ season })}>
     <div class="container" data-flag="cfb-bowl-eligibility">
         <h1 class="fs-3 m-0">{title}</h1>
-        <p class="m-0 mb-2 text-muted text-small" id="bowls-lead">
+        <p data-intro class="m-0 mb-2 text-muted text-small" id="bowls-lead">
             A team needs {WINS_NEEDED} wins, and only one over an FCS team counts. Teams new to the FBS, academic waivers and 5-7 teams filling an open spot are not considered here.
         </p>
         <div class="d-flex flex-wrap gap-2 mb-3">

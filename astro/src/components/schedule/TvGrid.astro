@@ -25,7 +25,7 @@ const top = (g: TvGame) => Boolean(g.away.rank || g.home.rank);
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug={path} breadcrumbs={breadcrumbs} canonicalPath={path}>
     <div class="container" data-flag="football-tv-grid">
         <h1 class="fs-3 m-0">{title}</h1>
-        <p class="m-0 mb-3 text-muted text-small" id="tv-lead">Times are Eastern. Each game is listed under its first network, with any others beside it.{league === 'cfb' && ' Games with a ranked team are in bold.'}</p>
+        <p data-intro class="m-0 mb-3 text-muted text-small" id="tv-lead">Times are Eastern. Each game is listed under its first network, with any others beside it.{league === 'cfb' && ' Games with a ranked team are in bold.'}</p>
         {days === null && <p class="text-muted" id="tv-unavailable">The schedule is unavailable right now. Try again in a minute.</p>}
         {days?.length === 0 && <p class="text-muted" id="tv-empty">No games are listed this week.</p>}
         {days?.map((d) => {
