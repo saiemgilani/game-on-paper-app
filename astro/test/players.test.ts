@@ -103,8 +103,9 @@ describe('career roll-up', () => {
         expect(career.EPAplay as number).not.toBeCloseTo(Number(career.TEPA) / Number(career.plays), 4);
         // Cmp% counts interceptions as attempts, as every season row does: 534 + 326 + 20 + 37, not `att`'s 900
         expect(career.comppct as number).toBeCloseTo(613 / 917, 10);
-        const withColumn = passing.map((r) => ({ ...r, comppct_n: Math.round(Number(r.comp) / Number(r.comppct)) }));
-        expect(rollUpSeasons(withColumn)!.comppct as number).toBeCloseTo(613 / 917, 10);
+        // the published attempts win over the ones read back from the rate
+        const withColumn = passing.map((r) => ({ ...r, comppct_n: 1000 }));
+        expect(rollUpSeasons(withColumn)!.comppct as number).toBeCloseTo(613 / 4000, 10);
         expect(career.yardsdropback as number).toBeCloseTo(Number(career.sack_adj_yards) / Number(career.dropbacks), 10);
     });
 
