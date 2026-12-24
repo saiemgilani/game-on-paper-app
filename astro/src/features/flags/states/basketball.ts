@@ -307,6 +307,9 @@ export const basketball = {
     // Lineup bubbles (ACC-2026-0520) above the team page's Lineups table (inside 'bball-lineups', so Plus's with it): the table's units by
     // possessions and net rating, minutes as the size, one player's picked out (?lplayer=). No read of its own. Off: not a byte.
     'bball-lineup-bubbles': 'preview',
+    // Among the league leaders (ACC-2026-0530) on the NBA and WNBA player page: every season's place in the top 20 (WNBA 10) of a counting stat, from
+    // the ranks in the league's season totals (player_stats_base). Off: no read and not a byte.
+    'bball-player-ranks': 'preview',
     // The sum of a five's daily ratings beside its own net (ACC-2026-0462), a Players column on the NBA lineup finder's fives and the team page's
     // Lineups table (fives per 100 possessions): `current_impact` on its latest day, zero at the league average. The ratings are
     // 'bball-current-impact' numbers, so a viewer that flag is locked for gets no column. Off: no read and not a byte.

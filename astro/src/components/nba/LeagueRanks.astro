@@ -1,0 +1,35 @@
+---
+// src/components/nba/LeagueRanks.astro
+// ACC-2026-0530, behind 'bball-player-ranks': the NBA and WNBA player page's league places, a row a season with one and a column a counting stat. `data`
+// 'none': never on a board; null: the read failed. The numbers are utils/leagueRanks.ts.
+import type { LeagueRanks } from '../../utils/leagueRanks';
+import { basketball, seasonLabelFor } from '../../basketball/config';
+import { fmtInt } from '../../nba/format';
+import { playerHref, seasonQuery } from '../../nba/links';
+import { generateColorRampValue, ordinal } from '../../utils/misc';
+
+interface Props { data: LeagueRanks | 'none' | null; depth: number; season: number; current: number; hisSeasons: number[]; personId: number; name: string }
+const { data, depth, season, current, hisSeasons, personId, name } = Astro.props;
+const league = basketball(Astro.locals.league).league;
+// first place is the ramp's top and the last place on the board its middle
+const shade = (rank: number) => generateColorRampValue(100 - (50 * (rank - 1)) / (depth - 1), 100);
+---
+<section id="league-ranks" aria-label="League leaders" class="mb-4" data-flag="bball-player-ranks">
+  <h2 class="h5">Among the League Leaders</h2>
+  {data === null ? (<p class="text-muted" id="league-ranks-unavailable">The league places are temporarily unavailable.</p>) : data === 'none' ? (<p class="text-muted" id="league-ranks-none">{name} has not finished a season in the top {depth} of a counting stat.</p>) : (<Fragment>
+    <p class="small text-muted mb-2" id="league-ranks-line">Top {depth} in the league {fmtInt(data.places)} {data.places === 1 ? 'time' : 'times'}{data.firsts > 0 && `, first ${fmtInt(data.firsts)} ${data.firsts === 1 ? 'time' : 'times'}`}.</p>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle mb-0">
+        <caption class="small text-muted">Place by regular-season total. A blank is outside the top {depth}. Point at a place for the total.</caption>
+        <thead><tr><th scope="col">Season</th>{data.stats.map((s) => (<th scope="col" class="text-center"><abbr title={`Total ${s.name}`}>{s.label}</abbr></th>))}</tr></thead>
+        <tbody>
+          {data.seasons.map((r) => (
+            <tr data-season={r.season} class:list={[r.season === season && 'table-active']}>
+              <th scope="row" class="fw-normal text-nowrap">{r.season !== season && hisSeasons.includes(r.season) ? (<a href={playerHref(personId, seasonQuery(r.season, current), league)}>{seasonLabelFor(league, r.season)}</a>) : seasonLabelFor(league, r.season)}</th>
+              {r.cells.map((c, i) => (<td class:list={['text-center', 'numeral', c && shade(c.rank)]} title={c ? `${fmtInt(c.value)} ${data.stats[i].name}` : undefined}>{c ? ordinal(c.rank) : ''}</td>))}
+            </tr>))}
+        </tbody>
+      </table>
+    </div>
+  </Fragment>)}
+</section>

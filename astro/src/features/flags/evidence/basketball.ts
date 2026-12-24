@@ -209,6 +209,9 @@ export const basketball = {
         leagues: BB, routes: ['/nba/team/1610612738?season=2026', '/mbb/team/150?season=2026'],
         reads: stats(['lineup_seasons']), requires: ['bball-lineups'], prs: [1031],
     },
+    'bball-player-ranks': {
+        leagues: PRO, routes: ['/nba/players/203999?season=2026', '/wnba/players/1628932?season=2026'], reads: stats(['player_stats_base'], PRO), prs: [1034],
+    },
     'bball-lineup-sum': {
         leagues: ['nba'], routes: ['/nba/lineups/find?team=1610612738&season=2026', '/nba/team/1610612738?season=2026'],
         reads: [...stats(['lineup_seasons', 'game_lineups_used'], ['nba']), ...games(['current_impact'], ['nba'])], requires: ['bball-current-impact', 'bball-lineups', 'bball-lineup-finder'], prs: [1034],

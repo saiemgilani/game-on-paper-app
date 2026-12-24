@@ -3027,3 +3027,7 @@ games, 4 preseason, 7 playoff), and `mbb`, all 1,413 of Duke's in 38 games. The 
 The nine 2025-26 regular-season tables behind ACC-2026-0511, every player, only the columns the page reads, from the public `nba_stats_leaguedash`
 (`player_stats_base`, `player_tracking_*`) and `nba_stats_hustle` (totals) release files, downloaded 2026-12-24. `expected` is each regular's ten scores
 computed apart from the site, in Python with numpy, from the same rows. A blank count is none, not unknown.
+
+## `league-ranks.json.gz`
+The rows behind ACC-2026-0530, from the public `nba_stats_leaguedash` and `wnba_stats_leaguedash` release files (`player_stats_base`, regular season,
+totals), downloaded 2026-12-24, no edits: Nikola Jokić's and LeBron James's seasons from 2013-14 on, Sam Hauser's five, and Kelsey Mitchell's 2026 (`wnba`).
