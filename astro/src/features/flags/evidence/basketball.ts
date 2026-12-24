@@ -185,7 +185,7 @@ export const basketball = {
         leagues: BB, routes: ['/nba/teams/range?season=2026', '/mbb/teams/range?season=2026&stat=allowed'], reads: games(['schedule']), prs: [1033],
     },
     'bball-betting-record': {
-        leagues: BB, routes: ['/nba/teams/betting?season=2026', '/mbb/teams/betting?season=2026'], reads: games(['schedule', 'game_lines']), prs: [1033],
+        leagues: BB, routes: ['/nba/teams/betting?season=2026', '/mbb/teams/betting?season=2026'], reads: [...games(['schedule', 'game_lines']), ...stats(['coach_seasons'])], prs: [1033, 1034],
     },
     'bball-coach-staff': {
         leagues: PRO, routes: ['/nba/coaches/staff', '/nba/coaches/staff?coach=2166'], reads: stats(['coaches'], PRO), prs: [1033],

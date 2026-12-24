@@ -86,3 +86,22 @@ export function teamBets(games: readonly TeamGame[], lines: ReadonlyMap<string, 
 /** Wins over wins and losses, a push being neither; null without a decision. */
 export const tallyPct = (t: Tally): number | null => (t.w + t.l ? t.w / (t.w + t.l) : null);
 export const tallyText = (t: Tally): string => `${t.w}-${t.l}${t.p ? `-${t.p}` : ''}`;
+
+/** One head coach of a team's season (`coach_seasons`). */
+export interface CoachSeasonRow { team_id: number | string; coach_id: number | string; coach: string | null; games: number; team_games: number; wins: number }
+/**
+ * Each coach's own games of a team's season. The table counts a coach's games and wins without naming the games, but a job is a run of games from the
+ * season's start or to its end: a coach of every game has them all, and any other the one run of that many games with that many wins. A coach whose
+ * run fits at both ends, at neither, or over another's is left out, not guessed.
+ */
+export function coachRuns(games: readonly TeamGame[], coaches: readonly CoachSeasonRow[]): { coach: CoachSeasonRow; games: TeamGame[] }[] {
+    const all = [...games].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id)), n = all.length;
+    const wins = (run: readonly TeamGame[]) => run.filter((g) => g.scored > g.allowed).length;
+    if (coaches.length === 1 && coaches[0].games === coaches[0].team_games) return [{ coach: coaches[0], games: all }];
+    const runs = coaches.flatMap((coach) => {
+        if (!(coach.games > 0 && coach.games < n) || coach.team_games !== n) return [];
+        const fit = [{ from: 0, to: coach.games }, { from: n - coach.games, to: n }].filter((r) => wins(all.slice(r.from, r.to)) === coach.wins);
+        return fit.length === 1 ? [{ coach, ...fit[0] }] : [];
+    });
+    return runs.filter((r) => runs.every((o) => o === r || o.to <= r.from || o.from >= r.to)).map((r) => ({ coach: r.coach, games: all.slice(r.from, r.to) }));
+}
