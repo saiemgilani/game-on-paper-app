@@ -3046,6 +3046,13 @@ Boston's row in every `nba_stats_team_strength` release file, 1996-97 to 2026-27
 Boston's row of `nba_season_sim(2026, as_of_date=...)` on 14 days of 2025-26 (sportsdataverse-py main 791c982a, 2,000 simulations each, 2026-12-24), in the
 columns `season_sims` carries and the team page's outlook selects.
 
+### `cfp-schedule-2026.json`
+
+All 52 postseason rows of 2026 (`season_type_id` 3: every bowl, the first round and the quarterfinals of the playoff, and the other
+divisions' playoffs) with the columns /playoff/history reads, captured 2026-12-24 from the public `espn_cfb_schedules` release that feeds
+`cfb.schedule`. The four quarterfinals and most bowls were still to come. The finished playoffs the page also shows are
+`src/static/cfp-brackets.json`, built by `python/tools/build_cfp_history.py`.
+
 ### `cfb-unit-battles.json.gz`
 
 Every game of 2024 and 2026 between two FBS teams, 1,547 in all, captured 2026-12-24 from the public `sportsdataverse-data` releases that

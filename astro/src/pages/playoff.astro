@@ -8,6 +8,8 @@ import { BOARD_SIZE, type Board } from '../utils/bestDeserving';
 import { retrievePlayoffProjection } from '../resources/playoff';
 import { buildBracket, oddsShade, pct } from '../utils/playoff';
 import { isFeatureEnabled } from '../utils/features';
+import { carryAdminParams } from '../utils/adminView';
+import { keepPreviewSurface } from '../utils/preview';
 import { footballTeamHref, teamLogoUrl } from '../utils/league';
 import { CURRENT_YEAR } from '../utils/constants';
 import { cleanTextForTeam, roundNumber } from '../utils/misc';
@@ -95,6 +97,9 @@ const subtitle = projection?.official
 >
     <div class="container my-4">
         <h1 class="fs-3">{title}</h1>
+        {isFeatureEnabled('cfb-playoff-history', Astro.locals) && (
+            <p class="small" data-flag="cfb-playoff-history"><a href={keepPreviewSurface(carryAdminParams('/playoff/history', Astro.url.search), Astro.originPathname ?? Astro.url.pathname)}>Every playoff bracket since 2014</a></p>
+        )}
         {!projection && (
             <p class="text-muted">The projection is unavailable right now. Try again in a few minutes.</p>
         )}
