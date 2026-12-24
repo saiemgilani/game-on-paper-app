@@ -15,6 +15,7 @@ import DarkModeLogos from "../../components/DarkModeLogos.astro";
 import FallbackSpinner from '../../components/FallbackSpinner.astro';
 import { leaguePath, teamCountOf } from "../../utils/league";
 import type { TeamProfileData } from "../../routes/teamProfile";
+import TeamPulse from "../team/TeamPulse.astro";
 import TeamPlayerTable from "../../components/team/tables/TeamPlayerTable.astro";
 import { isFeatureEnabled } from "../../utils/features";
 import { bestSeasons, coachEras, conferenceSpans, seasonsWithoutCoach } from "../../utils/teamHub";
@@ -23,7 +24,7 @@ import { formatSeasonSpan } from "../../utils/coaches";
 // Route component: routes/teamProfile.ts (per-league page) read ESPN + the
 // season tables and made the not-found decision; this renders.
 type Props = TeamProfileData;
-const { league, team, percentiles: allPctls, teamSummaries, seasonBands, coachSeasons } = Astro.props;
+const { league, team, percentiles: allPctls, teamSummaries, seasonBands, coachSeasons, pulse } = Astro.props;
 // the flag's prop reaches the island only for a viewer the flag admits, so the public island is unchanged
 const bandProps = seasonBands ? { seasonBands } : {};
 const timeline = keepPreviewSurface(leaguePath(league, `/charts/team-epa?team=${team.id}`), Astro.originPathname ?? Astro.url.pathname);
@@ -120,6 +121,7 @@ const spans = hub && league === 'cfb' ? conferenceSpans(teamData) : [];
             </div>
         </div>
     </div>
+    {pulse && <TeamPulse pulse={pulse} teamId={team.id} />}
     {/* the client:only charts render nothing on the server: each slot holds its island's final height (<style> below) */}
     {/* A metric switch can require LOESS even when the initial selection has percentile bands.
         Load before the client-only team chart hydrates. National Trends has no team series. */}

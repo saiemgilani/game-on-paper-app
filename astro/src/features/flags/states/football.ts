@@ -858,4 +858,7 @@ export const football = {
     // Role changes (/roles): the players whose share of their team's carries or targets moved most over its last three games
     // (utils/roleChanges.ts). Off: a 404.
     'cfb-role-changes': 'preview',
+    // ACC-2026-0571: a strip under the heading of a college team page: the next game, the team's transfer portal losses and gains, and how
+    // far its rating moved with its latest counted game. Free. Off: the page without the strip and without its reads. Preview: Saiem's decision.
+    'cfb-team-pulse': 'preview',
 } as const satisfies Record<string, FeatureState>;

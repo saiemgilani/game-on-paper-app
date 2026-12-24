@@ -51,7 +51,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Hometowns', url: '/hometowns', 
         <div class="row mb-3">
             <div class="col-12">
                 <h1 class="fs-3 m-0">{title}</h1>
-                <p class="m-0 mb-2 text-muted text-small">Every player listed on an FBS roster, by the state he grew up in.</p>
+                <p class="m-0 mb-2 text-muted text-small">Every player listed on an FBS roster, by the state of his listed hometown.</p>
                 <FreshnessStamp stamp={stamp} />
                 <div class="d-flex flex-wrap gap-2">
                     <select id="hometown-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>
@@ -124,7 +124,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Hometowns', url: '/hometowns', 
                         <thead><tr>
                             <th class="text-left">Team</th>
                             <th class="text-center"><abbr title="Players from the school's own state">In state</abbr></th>
-                            {miles && <th class="text-center"><abbr title={`Players from within ${NEAR_MILES} miles of campus, of those whose hometown is placed`}>{NEAR_MILES} mi.</abbr></th>}
+                            {miles && <th class="text-center"><abbr title={`Players from within ${NEAR_MILES} miles of the stadium, of those whose hometown is placed`}>{NEAR_MILES} mi.</abbr></th>}
                             <th class="text-center">States</th>
                             <th class="text-center"><abbr title="Players from outside the 50 states and D.C.">Outside</abbr></th>
                             <th class="text-left"><abbr title="The other state with the most players">Top other state</abbr></th>

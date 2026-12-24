@@ -2949,6 +2949,15 @@ The league hub's last seven days (ACC-2026-0510), built 2026-12-24 with sportsda
 
 **To regenerate:** rerun the two functions and the release read for those days.
 
+### `cfb-program-boards.json.gz`
+
+Real 2026 rows for `test/cfbProgramBoards.test.ts`, stored as `{columns, rows}` a table. Read on 2026-12-24 from the `sportsdataverse-data`
+releases behind the Data API tables: `cfb_team_summaries` and `cfb_team_talent` (every team), `cfb_rosters`, `cfb_team_info` and
+`adv_player_usage` (12 teams: 8, 9, 30, 61, 62, 66, 130, 194, 251, 333, 2005, 2309), `cfb_schedules` (those teams' game dates; whole rows for 61
+and 9) and `cfb_ratings_weekly` (61 and 9). The roster file has no `home_latitude` or `home_longitude`, so both are null here.
+`oracle` holds each board worked out a second time, in Python over the same rows, from the rules in the headers of `src/utils/talentResults.ts`,
+`hometowns.ts` and `roleChanges.ts`: the line and every team's distance from it, in-state and within-350-mile counts, and both role lists.
+
 ### `cfb-player-tools.json.gz`
 
 Real rows for `test/cfbPlayerTools.test.ts`, stored as `{columns, rows}` a table and rounded to five decimals. Read on 2026-12-24 from the

@@ -56,7 +56,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Talent and Results', url: '/tal
         {board && (
             <Fragment>
                 <p class="mb-2" id="talent-summary">
-                    Talent explains {formatNumber(board.share * 100, 0, 0)}% of the difference between teams in {season}. Furthest above the line: {clean(board.teams[0])}. Furthest below: {clean(board.teams[board.teams.length - 1])}.
+                    Talent accounts for {formatNumber(board.share * 100, 0, 0)}% of the difference between teams in {season}. Furthest above the line: {clean(board.teams[0])}. Furthest below: {clean(board.teams[board.teams.length - 1])}.
                 </p>
                 <div class="row mb-3"><div class="col-lg-8">
                     <svg viewBox={`0 0 ${TALENT_W} ${TALENT_H}`} role="img" aria-labelledby="talent-chart-title" aria-describedby="talent-summary" class="w-100 h-auto d-block" id="talent-chart">
