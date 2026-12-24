@@ -19,7 +19,14 @@ STANFORD_SHA256 = "7dcab6ecb58c4f5baec59719342e261f566d063d1e97c2e24fd28f3906bd6
 
 def play_control(game: int, plays: pl.DataFrame) -> Row:
     if game in CONTROLS:
-        return shootout(game, plays)
+        report = shootout(game, plays)
+        # Older processors passed every overtime check but charged the first
+        # quarter's completed pass as a penalty. Michigan's offside was declined.
+        if report["passed"] and game == 401858528:
+            credit = plays.filter(pl.col("id") == 40185852876).select("start.pos_team.id", "type.text")
+            if credit.rows() != [(26, "Pass Reception")]:
+                return {**report, "passed": False, "failure": "declined offside erased UCLA reception at 40185852876"}
+        return report
     if game != STANFORD:
         raise ValueError("unknown play control")
     report: Row = {"game": game, "plays": plays.height, "passed": False}

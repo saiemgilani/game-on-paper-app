@@ -15,6 +15,7 @@ from tools.nfl_usage import ContractError
 
 FIXTURE = Path(__file__).parent / "fixtures" / "cfb_rebuild.json.gz"
 REPLAY = FIXTURE.with_name("cfb_2026_stanford_replay.parquet")
+UCLA = FIXTURE.with_name("cfb_2026_ucla_replay.parquet")
 
 
 def capture():
@@ -144,12 +145,24 @@ def test_stanford_checks_the_whole_score_path_even_when_the_final_matches():
     assert live_control(STANFORD, lambda _: served.to_dicts())["passed"]
 
 
+def test_correct_shootout_cannot_hide_a_declined_penalty_credit():
+    earlier = pl.DataFrame(capture()["401858528"]).sort("game_play_number")
+    replay = pl.read_parquet(UCLA).sort("game_play_number")
+    assert shootout(401858528, earlier)["passed"]
+    assert "declined offside" in play_control(401858528, earlier)["failure"]
+    assert play_control(401858528, replay)["passed"]
+    assert earlier.filter(pl.col("id") != 40185852876).equals(replay.filter(pl.col("id") != 40185852876))
+    changed = replay.filter(pl.col("id") == 40185852876)
+    assert changed.select("type.text", "EPA").rows() == [("Pass Reception", 1.3149855136871338)]
+
+
 def test_offline_gate_checks_all_three_games_and_the_historical_stories(tmp_path):
     rows = capture()
-    for name, output in (("401858528", "401858528"), ("401866418", "401866418"),
+    for name, output in (("401866418", "401866418"),
                          ("periods", "story-periods"), ("summary", "story-summary"), ("schedule", "schedule")):
         pl.DataFrame(rows[name]).write_parquet(tmp_path / f"{output}.parquet")
     pl.read_parquet(REPLAY).write_parquet(tmp_path / f"{STANFORD}.parquet")
+    pl.read_parquet(UCLA).write_parquet(tmp_path / "401858528.parquet")
     assert all(report["passed"] for report in candidate(tmp_path))
     rows["401866418"][-1]["wpa"] = None
     pl.DataFrame(rows["401866418"]).write_parquet(tmp_path / "401866418.parquet")
@@ -172,7 +185,8 @@ def test_scenario_requires_the_original_retained_plays():
     rows = capture()
     shootouts = [pl.DataFrame(rows[str(game)]).select(COLUMNS) for game in CONTROLS]
     baseline = pl.concat([original, target, *shootouts], how="vertical_relaxed")
-    changes = pl.concat([corrected, *shootouts], how="vertical_relaxed")
+    changes = pl.concat([corrected, pl.read_parquet(UCLA), pl.DataFrame(rows["401866418"]).select(COLUMNS)],
+                        how="vertical_relaxed")
     rankings = scenario(baseline, changes)
     assert rankings["EPA"]["target"] == target["EPA"][0]
     assert rankings["wpa"]["baseline_missing"] == 0
