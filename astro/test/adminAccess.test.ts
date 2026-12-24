@@ -7,6 +7,7 @@ import { expect, test, vi } from 'vitest';
 import { inspect, samples, selection, audiences, type Selection } from '../src/admin/accessPolicy';
 import { isPerViewerRender } from '../src/utils/responsePolicy';
 import * as handoff from '../src/admin/accessHandoff';
+import AccessPage from '../src/pages/admin/access.astro';
 import { renderSample } from '../src/admin/accessFrame';
 import { renderLocals } from './helpers/renderLocals';
 import { FLAGS, isFlagName } from '../src/utils/features';
@@ -146,11 +147,23 @@ test('preview distinguishes paid NFL decisions from guest EPA timelines', () => 
     }
 });
 
+test('conference previews follow the college league and conference gates for every tier', () => {
+    for (const league of ['mbb', 'wbb']) {
+        const board = sample('/' + league + '/conferences');
+        expect(board.flags).toEqual([league, 'bball-conferences']);
+        expect(board.matrixOnly).toBeFalsy();
+        for (const tier of audiences) {
+            expect(inspect(board, { ...guest, tier, surface: 'public' }).access).toBe('Off');
+            expect(inspect(board, { ...guest, tier }).access).toBe('Open');
+            expect(inspect(board, { ...guest, tier, surface: 'launch' }).access).toBe('Open');
+        }
+    }
+});
+
 test('admin-access is owner only even with the flag on', async () => {
-    const { default: Page } = await import('../src/pages/admin/access.astro');
     const container = await AstroContainer.create({ renderers: await loadRenderers([getContainerRenderer()]) });
     const inspectAuth = vi.spyOn(handoff, 'accessHandoff').mockReturnValue({ basic: 'configured', sameSigningKey: true });
-    const render = (locals: Partial<App.Locals>, query = '') => container.renderToResponse(Page, {
+    const render = (locals: Partial<App.Locals>, query = '') => container.renderToResponse(AccessPage, {
         request: new Request('https://gameonpaper.com/admin/access?tier=agency&addon=portal&addon=dossier&page=%2Fpro%2Fmarket' + query), locals: renderLocals(locals),
     });
     const allowed = { adminAuthed: true, adminUser: owner, flagOverrides: { 'admin-access': true } };
