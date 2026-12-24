@@ -23,7 +23,9 @@ Check regulation too. On play 40185852876, UCLA completed an eight-yard pass for
 
 The story check requires 42 partials, seven early finals and one full-length game. Compare the scheduled teams, scores, winner, loser and margin even for partials. For example, 302450005 shows 28–26 after three periods and finishes 31–32. Replacing the third period with the final would misstate both the score progression and the leader. The historical seasons are 2007 through 2013 and 2024. Preserve the rest of the rebuilt seasons and their story tables.
 
-For a ranking sensitivity check, add `--season-file play_by_play_2026.parquet`. Supply the baseline for that same cut. The command compares retained IDs, order, periods and offensive teams for the three games before substituting 546 plays in memory. It reports the season file digest, loss leaders and ranks of 401874295199. The `scenario_only` result cannot certify a rebuilt season. On the December 23 cut of 162,859 plays across 937 games, Indiana's interception moved from 46th among scored WPA losses to 45th in the scenario. It remained eighth by EPA loss.
+For a ranking sensitivity check, add `--season-file play_by_play_2026.parquet`. Supply the unmodified December 23, 2026 [season asset](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/espn_cfb_pbp) with 162,859 plays across 937 games. The command checks the complete file against `SEASON_SHA256` in `tools.cfb_rebuild`. Before changing that pin for a new cut, independently verify the release digest and the full retained play inventory. A projection or re-encoded file will fail.
+
+The command compares retained IDs, order, periods and offensive teams for the three games before substituting 546 plays in memory. It reports the season file digest, loss leaders and ranks of 401874295199. The `scenario_only` result cannot certify a rebuilt season. Indiana's interception moved from 46th among scored WPA losses to 45th in this scenario. It remained eighth by EPA loss.
 
 ## Reproduce the regression fixture
 
@@ -57,3 +59,5 @@ Recompute the independent snapshot with this checker. It includes play data for 
 | 401677085, 401677093 | ESPN headers, play identities and stories agree on Coastal Carolina and Texas A&M as home teams. The schedule has the opposite assignments. | Reconcile the schedule with the headers. Preserve each team's points and verify the game pages. |
 
 The API can cache freshness metadata. An unchanged timestamp alone cannot certify a release. Run the same coverage reads against an independently frozen, verified serving snapshot of the release and retain its `cut_sha256`. The digest covers every queried path and every response row, preserving duplicates and ignoring response order. Supply this expected value through `CFB_COVERAGE_SHA256` on the post-ingestion check. A mismatch discards the entire report. Without the expected digest the command emits diagnostics with `snapshot_matched: false` and exits nonzero, even if individual controls pass. Never take the digest from the live run under review as its own reference.
+
+If a supplemental play sample times out or disconnects, the report marks that game as `source unavailable` and retains the conflicts. The incomplete run has no cut digest, sets `snapshot_matched` to false and exits nonzero. Retry before comparing snapshots.

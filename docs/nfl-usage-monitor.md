@@ -88,7 +88,9 @@ qualified team-player stints (30+ opportunities, equal values tie). These
 are sensitivity checks, including displaced players. They don't represent
 the app's displayed sort order for every column.
 
-Use `qualified_rank_rows` for each affected team and player, including players displaced by another player's correction. Each metric lists the old and new rank and value. For every nonzero `epa_max_abs`, inspect `epa_peak_rows` in the same table for the identity and values behind the maximum. Its identity is the table key from `tools.nfl_usage.BOARDS` in order, prefixed by game ID for game rows. Equal maxima use the first sorted key. Any EPA change still requires review.
+Use `qualified_rank_rows` for each affected team and player, including corrections at the same rank and players displaced by another player's correction. Each metric lists the old and new rank and value. The counts in `qualified_rank_changes` and `qualified_value_changes` overlap when both changed.
+
+For every nonzero `epa_max_abs`, inspect `epa_peak_rows` in the same table for the identity and values behind the maximum. Its identity is the table key from `tools.nfl_usage.BOARDS` in order, prefixed by game ID for game rows. Equal maxima use the first sorted key. Any EPA change still requires review.
 
 - Exit 0 means the yardage checks passed and no other values changed.
 - Exit 1 means an invalid comparison or a failed check.

@@ -14,6 +14,7 @@ from collections.abc import Callable
 from typing import Any
 
 import polars as pl
+import requests
 
 from tools.cfb_play_controls import GAMES, play_control
 from tools.cfb_shootouts import COLUMNS
@@ -158,12 +159,14 @@ def stories(season: int, read: Callable = rows) -> Row:
     gaps = len(finals.keys() - data.keys())
     controls_ok = projected and not team_conflicts and not conflicts and not failures
     # Bound the extra requests even if a whole season has been re-keyed.
-    samples = [
-        story_source(game, finals[game], data[game], read(
-            f"pbp?season={season}&game_id={game}&select=game_id,id,homeTeamId,awayTeamId,EPA,wpa"
-        ))
-        for game in sorted(finals.keys() & set(team_conflicts))[:5]
-    ]
+    samples = []
+    for game in sorted(finals.keys() & set(team_conflicts))[:5]:
+        try:
+            plays = read(f"pbp?season={season}&game_id={game}&select=game_id,id,homeTeamId,awayTeamId,EPA,wpa")
+        except (requests.ConnectionError, requests.Timeout, requests.exceptions.ChunkedEncodingError) as error:
+            samples.append({"game": game, "finding": "source unavailable", "error": type(error).__name__})
+            continue
+        samples.append(story_source(game, finals[game], data[game], plays))
     return {"season": season, "finals": len(finals), "without_story": gaps,
             "partial": len(partial) if projected else None, "team_conflicts": team_conflicts, "source_samples": samples,
             "score_conflicts": conflicts, "failed_controls": failures,
@@ -210,6 +213,10 @@ def probe(expected: str | None = None) -> list[Row]:
     result.extend(live_control(game, read) for game in GAMES)
     if revisions() != before:
         raise ContractError("feed changed during coverage check")
+    # A failed supplemental request leaves the conflict intact. Keep its
+    # diagnostics, but never certify or offer a digest of an incomplete cut.
+    if any("error" in sample for row in result for sample in row.get("source_samples", [])):
+        return [dict(row, revisions=before, cut_sha256=None, snapshot_matched=False) for row in result]
     digest = hashlib.sha256(json.dumps(pages, sort_keys=True).encode()).hexdigest()
     if expected is not None and digest != expected:
         raise ContractError("content differs from frozen coverage cut")

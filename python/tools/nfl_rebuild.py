@@ -190,7 +190,7 @@ def rank_changes(prior: Rows, candidate: Rows) -> dict[str, list[Row]]:
         result[field] = [
             {"identity": k, "before_rank": old[k], "after_rank": new[k],
              "before": prior[k][field], "after": candidate[k][field]}
-            for k in sorted(old) if old[k] != new[k]
+            for k in sorted(old) if old[k] != new[k] or prior[k][field] != candidate[k][field]
         ]
     return result
 
@@ -274,7 +274,12 @@ def audit(year: int, before: Path, after: Path, summaries: Path) -> Row:
     return {
         "season": year, "games": len(files), "changed_games": changed_games, "verified_credits": credits,
         "qualified": sum(r["opportunities"] >= MIN_OPPORTUNITIES for r in boards["usage_players"][1].values()),
-        "qualified_rank_changes": {field: len(rows) for field, rows in moved.items()},
+        "qualified_rank_changes": {
+            field: sum(row["before_rank"] != row["after_rank"] for row in rows) for field, rows in moved.items()
+        },
+        "qualified_value_changes": {
+            field: sum(row["before"] != row["after"] for row in rows) for field, rows in moved.items()
+        },
         "qualified_rank_rows": moved,
         "epa_review_required": any(t["epa_max_abs"] for t in tables.values()), "tables": tables,
         "sha256": digests, "summaries_sha256": digest,

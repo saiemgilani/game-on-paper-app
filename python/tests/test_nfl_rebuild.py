@@ -119,3 +119,21 @@ def test_frozen_allen_correction_also_moves_marks_on_a_two_player_board():
         {"identity": marks, "before_rank": 1, "after_rank": 2, "before": 496, "after": 496},
     ]
     assert not moved["epa_per_opportunity"]
+
+
+def test_frozen_london_correction_keeps_receiving_rank_and_small_epa_drift_visible():
+    # Drake London stayed eighth in receiving and 72nd by EPA per opportunity
+    # on the full frozen board. His row alone reproduces both stable ranks.
+    london = ("1", "4426502")
+    before = dict(opportunities=115, rush_yards=4, receiving_yards=1137, touch_share=0.11690363349131122,
+                  epa_per_opportunity=0.28939548106560403)
+    after = dict(before, receiving_yards=1123, epa_per_opportunity=0.2893954810658571)
+    moved = nfl_rebuild.rank_changes({london: before}, {london: after})
+    assert moved["receiving_yards"] == [
+        {"identity": london, "before_rank": 1, "after_rank": 1, "before": 1137, "after": 1123},
+    ]
+    assert moved["epa_per_opportunity"] == [
+        {"identity": london, "before_rank": 1, "after_rank": 1,
+         "before": before["epa_per_opportunity"], "after": after["epa_per_opportunity"]},
+    ]
+    assert not moved["rush_yards"] and not moved["touch_share"]
