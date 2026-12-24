@@ -38,3 +38,4 @@ img/lighthouse/
 
 # admin-changelog.mjs output (generated at deploy, never committed)
 src/data/admin-changelog.json
+eval/out/

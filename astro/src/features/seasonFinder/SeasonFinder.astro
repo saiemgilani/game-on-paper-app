@@ -5,14 +5,18 @@
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import DarkModeLogos from '../../components/DarkModeLogos.astro';
 import PlayerLink from '../../components/player/PlayerLink.astro';
-import { ALL_PARAM, FINDER_PATH, type SeasonFinderPrep } from './route';
+import { ALL_PARAM, ANSWER_FLAG, FINDER_PATH, type SeasonFinderPrep } from './route';
 import { ASK_MAX, ASK_PARAM } from './ask';
+import { statText, writeAnswer } from './answer';
+import SeasonRead from './SeasonRead.astro';
 import { FINDER_PAGE_ROWS, FINDER_READ_ROWS } from './data';
 import { conditionText, defaultSort, FINDER_CONDITIONS, finderColumns, finderConferences, finderStats, isSearch, POSITIONS, seasonFinderSearch, sortedBy, type FinderCondition } from './filters';
 import { LEAGUES, leaguePath, teamLogoUrl } from '../../utils/league';
-import { cleanTextForTeam, groupCount, roundNumber } from '../../utils/misc';
+import { cleanTextForTeam } from '../../utils/misc';
 import { adminParams, carryAdminParams } from '../../utils/adminView';
 import { keepPreviewSurface } from '../../utils/preview';
+import { isFeatureEnabled } from '../../utils/features';
+import { playerHref } from '../../utils/players';
 import { assetUrl } from '../../utils/assetUrl';
 import '../../styles/bootstrap-icons-subset.css';
 
@@ -44,12 +48,7 @@ const order = filter.sort === 'season' ? (filter.dir === 'desc' ? 'latest season
 
 const columns = finderColumns(filter, kind);
 const asked = new Set(filter.conditions.map((c) => c.stat));
-const cell = (key: string, v: number | null) => {
-    if (v === null) return '—';
-    const s = stats[key];
-    if (s.pct) return `${roundNumber(v * 100, s.digits, s.digits)}%`;
-    return s.int ? groupCount(roundNumber(v, 0, 0), true) : roundNumber(v, s.digits, s.digits);
-};
+const cell = (key: string, v: number | null) => statText(stats[key], v);
 const sortable = [{ key: 'season', label: 'Season', title: 'Season' }, { key: 'games', label: 'Games', title: 'Games played' }, ...columns.map((key) => ({ key, label: stats[key].label, title: stats[key].title }))]
     .map((c) => {
         const sorted = sortedBy(filter, c.key, options);
@@ -96,6 +95,10 @@ const questions = {
     'team/cfb': 'best defenses in the Big Ten since 2015', 'team/nfl': 'teams with a 48% success rate since 2020',
 };
 const question = questions[`${kind}/${league}`];
+// a question gets a sentence; a search typed into the form is its own
+const answer = ask?.read?.understood && result && isFeatureEnabled(ANSWER_FLAG, Astro.locals)
+    ? writeAnswer({ kind, league, filter, result }, (r) => (player ? playerHref(r.playerId, { ...Astro.locals, league }, r.season) : r.teamId === null ? null : leaguePath(league, `/year/${r.season}/team/${r.teamId}`)))
+    : null;
 const early = !nfl && player && filter.position !== null && filter.from < 2014;
 const wide = { player: 'max-width: 11rem', team: 'max-width: 14rem' }[kind];
 ---
@@ -118,6 +121,8 @@ const wide = { player: 'max-width: 11rem', team: 'max-width: 14rem' }[kind];
         {ask.read?.understood && ask.read.ignored.length > 0 && (
           <p class="small text-muted mt-1 mb-0" id="season-finder-ask-ignored" role="status">Not used in this search: {ask.read.ignored.map((w, i) => (<Fragment>{i > 0 && ', '}<span class="fw-bold">{w}</span></Fragment>))}.</p>
         )}
+        {ask.ai && (<p class="small text-muted mt-1 mb-0" id="season-finder-ask-ai">AI filled in the form below from this question. Check that it says what you meant.</p>)}
+        {ask.canTryAi && (<SeasonRead kind={kind} league={league} question={ask.text} />)}
       </form>
     )}
     {/* empty fields and selects left on their default (data-default) stay out of the URL, so a search is its shortest link */}
@@ -214,6 +219,9 @@ const wide = { player: 'max-width: 11rem', team: 'max-width: 14rem' }[kind];
       <p class="text-muted" id="season-finder-problem" role="status">{problem === 'limited' ? 'Too many searches. Wait a minute and try again.' : 'Search is busy right now. Try again in a minute.'}</p>
     )}
 
+    {answer && (
+      <p class="mb-1" id="season-finder-answer" data-flag="season-finder-answers">{answer.map((p) => (p.href ? <a href={p.href}>{p.text}</a> : p.text))}</p>
+    )}
     {result && (
       <div id="season-finder-summary">
         <p class="mb-1">

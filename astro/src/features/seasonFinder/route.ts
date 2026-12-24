@@ -22,6 +22,12 @@ import { isSearch, parseSeasonFinder, seasonFinderSearch, type FinderKind, type 
 export const FINDER_FLAG = { player: 'season-finder-v2', team: 'team-season-finder' } as const;
 /** The question box above both forms (ask.ts). */
 export const ASK_FLAG = 'season-finder-ask';
+/** The sentence above the table that answers it (answer.ts). */
+export const ANSWER_FLAG = 'season-finder-answers';
+/** Reading a question with a Claude model when the rules fall short, for admins while it is tested (read.ts, pages/api/season-read.ts). */
+export const AI_READ_FLAG = 'season-finder-ai-read';
+/** `by=ai`: the link's own search is what a model read in `ask`; `unused` is the question's words it said the form can't express. */
+export const BY_PARAM = 'by', UNUSED_PARAM = 'unused';
 /** `all=1`: a search over every season, which the form alone never runs. A table's own links carry it when the question had no value or season. */
 export const ALL_PARAM = 'all';
 export const FINDER_PATH = { player: '/search/seasons', team: '/search/team-seasons' } as const;
@@ -69,7 +75,7 @@ export interface SeasonFinderPrep extends FinderSetup {
     /** why a search has no answer: over the rate limit, or the API did not answer */
     problem: 'limited' | 'unavailable' | null;
     /** null without the question box; `text` is '' until something is asked */
-    ask: { text: string; read: Pick<SeasonAsk, 'understood' | 'ignored'> | null } | null;
+    ask: { text: string; read: Pick<SeasonAsk, 'understood' | 'ignored'> | null; ai: boolean; canTryAi: boolean } | null;
 }
 
 export async function prepareSeasonFinder(Astro: AstroGlobal, kind: FinderKind, league: FinderLeague): Promise<{ notFound: true } | { redirect: string } | SeasonFinderPrep> {
@@ -82,7 +88,10 @@ export async function prepareSeasonFinder(Astro: AstroGlobal, kind: FinderKind, 
     const params = Astro.url.searchParams;
     const asking = isFeatureEnabled(ASK_FLAG, Astro.locals);
     const text = asking ? (params.get(ASK_PARAM) ?? '').trim().slice(0, ASK_MAX) : '';
-    const read = text ? askSeasonFinder(text, { kind, league }, finderSetup) : null;
+    // a model's reading is the link's own search (pages/api/season-read.ts); the question is only shown with it
+    const ai = text !== '' && params.get(BY_PARAM) === 'ai';
+    const read = !text ? null : ai ? { kind, league, filter: parseSeasonFinder(params, setup.options), understood: true, ignored: [params.get(UNUSED_PARAM)?.trim().slice(0, 200) ?? ''].filter(Boolean) }
+        : askSeasonFinder(text, { kind, league }, finderSetup);
     // "NFL teams with ..." asked on the college player page: the page that answers it, which reads the question again
     if (read?.understood && (read.kind !== kind || read.league !== league)) {
         const open = isFeatureEnabled(FINDER_FLAG[read.kind], Astro.locals) && (read.kind === 'team' || isFeatureEnabled('stat-search', Astro.locals)) && (read.league === 'cfb' || isFeatureEnabled(read.league, Astro.locals));
@@ -98,7 +107,7 @@ export async function prepareSeasonFinder(Astro: AstroGlobal, kind: FinderKind, 
     const everySeason = asking && params.get(ALL_PARAM) === '1';
     // the bare form is a page; the searches are endless near-duplicates of each other
     if (search || text || everySeason) setNoindex(Astro);
-    const page = { ...setup, filter, search, result: null, problem: null, ask: asking ? { text, read } : null };
+    const page = { ...setup, filter, search, result: null, problem: null, ask: asking ? { text, read, ai, canTryAi: !ai && !!read && (!read.understood || read.ignored.length > 0) && Astro.locals.adminAuthed === true && isFeatureEnabled(AI_READ_FLAG, Astro.locals) } : null };
     if (!isSearch(filter, setup.options.seasons) && !read?.understood && !everySeason) {
         setCache(Astro, playerCache(league));
         return page;

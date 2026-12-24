@@ -21,6 +21,8 @@ export const FOOTBALL_DEC22_OFF: Record<string, boolean> = {
     'season-finder-v2': false,
     'team-season-finder': false,
     'season-finder-ask': false,
+    'season-finder-answers': false,
+    'season-finder-ai-read': false,
     'hide-columns': false,
 };
 

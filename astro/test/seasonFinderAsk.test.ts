@@ -185,9 +185,35 @@ describe('the pages', () => {
         expect(h.asked).toHaveLength(1);
     }, 60_000);
 
+    test('a question gets a sentence over its table; a typed search does not', async () => {
+        const { html } = await page('player/cfb', q('5,400 passing yards'));
+        expect(html).toMatch(/<p class="mb-1" id="season-finder-answer"[^>]*><a href="\/[^"]*players\/\d+[^"]*">Bailey Zappe<\/a> had the most: 5,967 passing yards for WKU in 2021\./);
+        expect((await page('player/cfb', ZAPPE)).html).not.toContain('season-finder-answer');
+        expect((await page('player/cfb', q('5,400 passing yards'), { flagOverrides: { 'season-finder-answers': false } })).html).not.toContain('season-finder-answer');
+    }, 60_000);
+
+    test('the AI button is an admin\'s, and only where the rules fell short', async () => {
+        const offered = async (text: string, locals: object = { adminAuthed: true }) => (await page('player/cfb', q(text), locals)).html.includes('id="season-finder-ai"');
+        expect(await offered('lefty QBs with 5,400 passing yards')).toBe(true);
+        expect(await offered('who won the Heisman')).toBe(true);
+        expect(await offered('5,400 passing yards')).toBe(false);
+        expect(await offered('who won the Heisman', {})).toBe(false);
+        expect(await offered('who won the Heisman', { plus: { email: 'a@example.com' } })).toBe(false);
+        expect(await offered('who won the Heisman', { adminAuthed: true, flagOverrides: { 'season-finder-ai-read': false } })).toBe(false);
+    }, 60_000);
+
+    test('a link by=ai is its own search, with the question and what was left out beside it', async () => {
+        const { html } = await page('player/cfb', `${ZAPPE}&${q('lefty guys near 5,400 through the air')}&by=ai&unused=${encodeURIComponent('<i>lefty</i>')}`, { adminAuthed: true });
+        expect(html).toContain('Bailey Zappe');
+        expect(html).toContain('id="season-finder-ask-ai"');
+        expect(html).toMatch(/Not used in this search: <span[^>]*>&lt;i&gt;lefty/);
+        expect(html).not.toContain('id="season-finder-ai"');
+        expect(html).toMatch(/name="ask"[^>]*value="lefty guys near 5,400 through the air"/);
+    }, 60_000);
+
     test('flag off: no box; the parameters are in the cache key', async () => {
         expect((await page('team/cfb', '', { flagOverrides: { 'season-finder-ask': false } })).html).not.toContain('season-finder-ask');
         expect((await page('team/cfb', '')).html).toContain('data-flag="season-finder-ask"');
-        for (const [path] of Object.values(FILES)) for (const p of ['ask', 'all']) expect(new URL(keyedRequest(new Request(`https://gameonpaper.com${path}?${p}=1`)).url).search).toBe(`?${p}=1`);
+        for (const [path] of Object.values(FILES)) for (const p of ['ask', 'all', 'by', 'unused']) expect(new URL(keyedRequest(new Request(`https://gameonpaper.com${path}?${p}=1`)).url).search).toBe(`?${p}=1`);
     }, 60_000);
 });
