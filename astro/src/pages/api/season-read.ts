@@ -65,17 +65,18 @@ export const POST: APIRoute = async ({ request, locals: viewer, url }) => {
     let json = kept?.json, usd = 0;
     if (!kept) {
         // Include a minute for the provider (25s timeout, no retries) and KV.
+        const startBy = Date.now() + 30_000;
         const release = await reserveRead((env as { PRO_BUCKET?: R2Bucket }).PRO_BUCKET, id, FAILED_S + 60);
         if (!release) return none('unavailable', 503);
         let possiblyBilled = true;
         try {
-            const said = await askClaude({ model, system: READ_SYSTEM, user, schema: READ_SCHEMA });
+            const said = await askClaude({ model, system: READ_SYSTEM, user, schema: READ_SCHEMA, startBy });
             if (!said.ok) {
-                possiblyBilled = said.reason === 'failed';
+                possiblyBilled = said.reason === 'failed' && !said.unbilled;
                 if (said.reason !== 'unset') console.error(`season read ${model}: ${said.reason}${said.detail ? `, ${said.detail}` : ''}`);
                 // a call that failed may have been billed: pressing again right away would only buy it again
                 if (said.reason === 'failed') await safeCachePut(env.SDV_API_CACHE, key, JSON.stringify({ failed: 'failed' }), FAILED_S);
-                return none(said.reason);
+                return none(said.reason, said.reason === 'unavailable' ? 503 : 200);
             }
             json = said.json;
             usd = said.usd;

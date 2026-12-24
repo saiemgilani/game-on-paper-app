@@ -11,7 +11,7 @@ type Claims = Record<string, number>;
 function throttled(error: unknown): boolean {
     if (!error || typeof error !== 'object') return false;
     return ('status' in error && error.status === 429) || ('code' in error && error.code === 429) ||
-        (error instanceof Error && /\b429\b|too many requests|rate.?limit/i.test(error.message));
+        (error instanceof Error && /\(10058\)\s*$|\b429\b|too many requests|rate.?limit/i.test(error.message));
 }
 
 function valid(row: unknown): row is Claims {

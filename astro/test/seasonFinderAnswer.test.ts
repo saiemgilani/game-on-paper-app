@@ -291,7 +291,7 @@ describe('POST /api/season-read', () => {
             const put = vi.fn(PRO_BUCKET.put)
                 .mockRejectedValueOnce(Object.assign(new Error(), { status: 429 }))
                 .mockImplementationOnce(PRO_BUCKET.put)
-                .mockRejectedValueOnce(new Error('Too Many Requests'));
+                .mockRejectedValueOnce(new Error('put: throttled (10058)'));
             const get = vi.fn(PRO_BUCKET.get.bind(PRO_BUCKET));
             const pending = reserveRead({ get, put } as unknown as R2Bucket, id, 660);
             await vi.advanceTimersByTimeAsync(995);
@@ -306,6 +306,32 @@ describe('POST /api/season-read', () => {
             expect(put).toHaveBeenCalledTimes(4);
             expect(PRO_BUCKET.m.get('quota/season-read/13.json')!.v).toBe('{}');
         } finally { vi.useRealTimers(); }
+    });
+
+    test.each(['get', 'put'] as const)('a delayed spend %s cannot start a late provider call', async (op) => {
+        const clock = vi.spyOn(Date, 'now').mockReturnValue(1000);
+        const real = kv();
+        h.env.GOP_ADMIN = {
+            ...real,
+            [op]: async (key: string, value: string) => {
+                if (key.startsWith('claude:spend:')) clock.mockReturnValue(31_001);
+                return op === 'put' ? real.put(key, value) : real.get(key, value);
+            },
+        };
+        try {
+            expect((await post(QUESTION)).status).toBe(503);
+            expect(h.sent).toHaveLength(0);
+            expect([...PRO_BUCKET.m.values()].map(entry => entry.v)).toEqual(['{}']);
+        } finally { clock.mockRestore(); }
+    });
+
+    test('an unbilled provider status releases R2 even if the failure marker is lost', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        h.env.SDV_API_CACHE = { ...kv(), put: async () => { throw new Error('unavailable'); } };
+        h.said = [Object.assign(new h.APIError(), { status: 400 }), message(READ)];
+        expect((await post(QUESTION)).body.reason).toBe('failed');
+        expect((await post(QUESTION)).body.href).not.toBeNull();
+        expect(h.sent).toHaveLength(2);
     });
 
     test('storage failures report only the action, while duplicates stay quiet', async () => {
