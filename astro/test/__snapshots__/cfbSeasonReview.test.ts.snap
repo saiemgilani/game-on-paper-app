@@ -2,7 +2,7 @@
 
 exports[`the text > says the season in fixed sentences 1`] = `
 {
-  "luck": "In its games against FBS teams, its play was worth 10.6 wins and it won 12: 1.4 more than it deserved, the 12th most of 136 FBS teams.",
+  "luck": "Its play was worth 10.6 wins and it won 12: 1.4 more than it deserved, the 12th most of 136 FBS teams.",
   "played": [
     "Its best performance was the 28-7 win over Alabama, 0.36 EPA per play better than its opponent.",
     "Its worst was the 16-9 win over Georgia Tech, 0.06 EPA per play worse than its opponent.",

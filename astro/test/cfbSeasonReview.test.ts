@@ -58,6 +58,7 @@ describe('every 2025 FBS team', () => {
     };
     test('agrees with the second calculation', () => {
         expect(Object.keys(oracle)).toHaveLength(136);
+        const short: [string, number][] = [];
         for (const [id, o] of Object.entries(oracle)) {
             const r = review(id), at = `team ${id}`, text = r.story.join(' '), games = o.record[0] + o.record[1];
             expect(r.record, at).toBe(wl(o.record));
@@ -79,7 +80,11 @@ describe('every 2025 FBS team', () => {
             expect(r.unitText!.match(/\d+(?=st|nd|rd|th)/g)!.map(Number), at).toEqual([o.top, o.low]);
             if (o.ret_rank === null) expect(r.returning, at).toBeNull();
             else expect(r.returning, at).toMatch(new RegExp(`That was ${o.ret_rank}(st|nd|rd|th) of ${o.ret_of} FBS teams\\.$`));
+            // the luck wins are the wins over everyone, FCS opponents included; two teams have one win without play-by-play
+            const luckWins = Number(/ it won (\d+)/.exec(r.luck!)![1]);
+            if (luckWins !== o.record[0]) short.push([id, o.record[0] - luckWins]);
         }
+        expect(short.map(([, by]) => by)).toEqual([1, 1]);
     });
 });
 

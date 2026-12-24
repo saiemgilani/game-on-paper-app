@@ -143,7 +143,8 @@ function unitsOf(row: ReviewSummaryRow | undefined, n: number): Pick<SeasonRevie
 export function luckText(row: ReviewSummaryRow | undefined, n: number, done: boolean): string | null {
     const deserved = numberOrNull(row?.deserved_wins), luck = numberOrNull(row?.luck_wins), rank = numberOrNull(row?.luck_wins_rank), wins = numberOrNull(row?.paper_index_wins);
     if (deserved === null || luck === null || wins === null) return null;
-    const lead = `In its games against FBS teams, its play was worth ${formatNumber(deserved, 1, 1)} wins and it ${done ? 'won' : 'has won'} ${wins}`;
+    // the Paper Index counts every game with play-by-play, FCS opponents included
+    const lead = `Its play was worth ${formatNumber(deserved, 1, 1)} wins and it ${done ? 'won' : 'has won'} ${wins}`;
     if (Math.abs(luck) < EVEN_LUCK) return `${lead}: about what it deserved.`;
     const place = rank === null ? '' : luck > 0 ? `, the ${ordinal(rank)} most of ${n} FBS teams` : `, the ${ordinal(n - rank + 1)} fewest of ${n} FBS teams`;
     return `${lead}: ${formatNumber(Math.abs(luck), 1, 1)} ${luck > 0 ? 'more' : 'fewer'} than it deserved${place}.`;
