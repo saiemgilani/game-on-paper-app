@@ -121,7 +121,13 @@ export function readFilter(json: unknown, question: string, setup: (kind: Finder
     if (a > b || b < first || a > last) return null;
     // a season it starts or ends at has to be one the question names ("after 2015" is 2016, "before 2015" 2014), unless the question counts
     // back from now ("the last five years"); and a year the question names can't be left out in silence
-    const years = [...asked.matchAll(/\b(19[2-9]\d|20\d\d)(s?)\b/g)].filter((m) => !conditions.some((c) => typeof c.value === 'number' && Math.abs(c.value - Number(m[1])) <= 1)).map((m) => {
+    // a number a condition took is spent once: "2015 yards since 2015" still names a year
+    const taken = conditions.flatMap((c) => (typeof c.value === 'number' ? [c.value] : []));
+    const years = [...asked.matchAll(/\b(19[2-9]\d|20\d\d)(s?)\b/g)].filter((m) => {
+        const i = taken.findIndex((v) => Math.abs(v - Number(m[1])) <= 1);
+        if (i >= 0) taken.splice(i, 1);
+        return i < 0;
+    }).map((m) => {
         const lead = asked.slice(0, m.index), from = Number(m[1]);
         return { from, to: from + (m[2] ? 9 : 0), after: /\b(after|later than|following|end of) (the )?$/.test(lead), before: /\b(before|prior to|earlier than|until|till|pre|start of) (the )?$/.test(lead) };
     });

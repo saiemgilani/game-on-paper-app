@@ -162,6 +162,7 @@ describe('what a model\'s reading can become', () => {
         // the 2015 of "since 2015" was spent on the seasons
         expect(read({ ...stat('pass_yards', 'least', 2015) }, 'passers since 2015')).toBeNull();
         expect(read({ ...stat('pass_yards', 'least', 2015) }, 'passers with 2015 yards since 2015')?.link).toContain('val1=2015');
+        expect(read({ ...stat('pass_yards', 'least', 2015), first_season: 2018 }, 'passers with 2015 yards since 2015')).toBeNull();
         // "at least 0" is only for a question that says so; "at most 0" is "no interceptions"
         expect(read(stat('pass_yards', 'least', 0), 'passers since 2015')).toBeNull();
         expect(read(stat('pass_int', 'most', 0), 'passers without a pick since 2015')?.link).toContain('stat1=pass_int&op1=max&val1=0');
