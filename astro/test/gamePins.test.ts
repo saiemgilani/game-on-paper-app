@@ -41,8 +41,7 @@ test('restores pins, keeps concurrent weeks and leaves other leagues and seasons
     local().setItem(key, '["401858528","401677093"]');
     document.querySelector('button')!.click();
     expect(links()).toHaveLength(0);
-    expect(local().getItem(key + ':401858528')).toBe('0');
-    expect(local().getItem(key + ':401677093')).toBeNull();
+    expect(JSON.parse(local().getItem(key)!)).toEqual(['401677093']);
     expect(local().getItem(key)).toContain('401677093');
     expect(local().getItem('gop:pins:nfl:2026')).toBe('["401873094"]');
     expect(local().getItem('gop:pins:cfb:2025')).toBe('["401677085"]');
@@ -83,19 +82,50 @@ test('a collapsed slate restores links without mounting checkboxes or duplicatin
     expect(first().checked).toBe(true);
 });
 
-test('different games do not compete for one key and another tab updates this view', () => {
-    initGamePins(document, local);
-    const other = key + ':401866418';
-    local().setItem(other, '1');
-    first().click(); // before the other tab's storage event is delivered
-    expect(local().getItem(key + ':401858528')).toBe('1');
-    expect(local().getItem(other)).toBe('1');
-    window.dispatchEvent(new StorageEvent('storage', { key: other }));
-    expect(links()).toHaveLength(2);
-    local().setItem(other, '0');
-    window.dispatchEvent(new StorageEvent('storage', { key: other }));
-    expect(links()).toHaveLength(1);
-    local().clear();
-    window.dispatchEvent(new StorageEvent('storage'));
+test('reads the latest season inside the lock and follows changes from older tabs', async () => {
+    const requests: string[] = [];
+    const locks = { request: async (name: string, write: () => void) => {
+        requests.push(name);
+        await Promise.resolve();
+        write();
+    } };
+    Object.defineProperty(navigator, 'locks', { value: locks, configurable: true });
+    try {
+        initGamePins(document, local);
+        first().click();
+        local().setItem(key, '["401866418"]'); // other owner of the lock writes first
+        await Promise.resolve();
+        expect(JSON.parse(local().getItem(key)!)).toEqual(['401866418', '401858528']);
+        expect(links()).toHaveLength(2);
+        local().setItem(key, '["401858528"]');
+        window.dispatchEvent(new StorageEvent('storage', { key }));
+        expect(links()).toHaveLength(1);
+        document.querySelector('button')!.click();
+        local().setItem(key, '["401858528","401866418","401677093"]');
+        await Promise.resolve();
+        expect(requests).toEqual([key, key]);
+        expect(JSON.parse(local().getItem(key)!)).toEqual(['401677093']);
+        expect(links()).toHaveLength(0);
+        local().setItem(key, '["401866418"]');
+        window.dispatchEvent(new StorageEvent('storage', { key }));
+        expect(links()).toHaveLength(1);
+        local().clear();
+        window.dispatchEvent(new StorageEvent('storage'));
+        expect(links()).toHaveLength(0);
+    } finally { Reflect.deleteProperty(navigator, 'locks'); }
+});
+
+test('a failed clear does not persist a partial update', () => {
+    const both = '["401858528","401866418"]';
+    local().setItem(key, both);
+    let attempts = 0;
+    initGamePins(document, () => ({
+        getItem: k => local().getItem(k),
+        setItem: () => { attempts++; throw new Error('quota'); },
+    }));
+    document.querySelector('button')!.click();
+    expect(attempts).toBe(1);
+    expect(local().getItem(key)).toBe(both);
     expect(links()).toHaveLength(0);
+    expect(document.querySelector('[data-notice]')!.textContent).toContain('until reload');
 });

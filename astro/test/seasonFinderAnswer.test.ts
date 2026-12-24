@@ -258,6 +258,15 @@ describe('POST /api/season-read', () => {
         expect(spend().calls).toBe(1);
     });
 
+    test('completed reads do not exhaust the concurrent reservation limit', async () => {
+        h.said = Array.from({ length: 257 }, () => message(READ));
+        for (let i = 0; i < 257; i++) {
+            const answer = await post({ ...QUESTION, ask: 'question ' + i });
+            expect(answer.status).toBe(200);
+        }
+        expect(h.sent).toHaveLength(257);
+    });
+
     test('a question is read once, then kept', async () => {
         h.said = [message(READ)];
         const r = await post(QUESTION);

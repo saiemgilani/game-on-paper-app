@@ -12,7 +12,7 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
     const clear = root.querySelector('button')!;
     const notice = root.querySelector<HTMLElement>('[data-notice]')!;
     let memoryOnly = false;
-    const legacy = () => {
+    const load = () => {
         const ids = new Set<string>();
         try {
             const raw: unknown = JSON.parse(storage().getItem(key) ?? '[]');
@@ -22,8 +22,7 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
         } catch { memoryOnly = true; }
         return ids;
     };
-    const original = legacy();
-    const ids = new Set(original);
+    let ids = load();
     const choices = new Map<string, { checkbox?: HTMLInputElement; label: string; href: string }>();
     for (const a of doc.querySelectorAll<HTMLAnchorElement>('.game-compact-list a.game-banner')) {
         const href = a.getAttribute('href') ?? '';
@@ -82,41 +81,41 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
         notice.textContent = (count ? count + ' pinned here. ' : '') +
             (memoryOnly ? 'Storage unavailable. Pins last until reload.' : '');
     }
-    // One key per game. Concurrent edits to different games cannot overwrite
-    // each other. A zero overrides a pin from the original per-season array.
-    const gameKey = (id: string) => key + ':' + id;
-    function refresh(id: string) {
-        if (memoryOnly) return;
-        try {
-            const value = storage().getItem(gameKey(id));
-            if (value === '1' || (value === null && original.has(id))) ids.add(id);
-            else ids.delete(id);
-        } catch { memoryOnly = true; }
-    }
+    // One atomic write keeps clear all-or-nothing and remains compatible
+    // with older tabs. Re-read inside the lock, even before a storage event.
     function save(id?: string, checked = false) {
-        for (const game of id ? [id] : choices.keys()) {
-            if (!id && !ids.has(game)) continue;
-            if (checked) ids.add(game);
-            else ids.delete(game);
-            if (memoryOnly) continue;
-            try { storage().setItem(gameKey(game), checked ? '1' : '0'); }
-            catch { memoryOnly = true; }
+        const update = () => {
+            if (!memoryOnly) {
+                const fresh = load();
+                if (!memoryOnly) ids = fresh;
+            }
+            if (!id) choices.forEach((_, game) => ids.delete(game));
+            else if (checked) ids.add(id);
+            else ids.delete(id);
+            if (!memoryOnly) {
+                try { storage().setItem(key, JSON.stringify([...ids])); }
+                catch { memoryOnly = true; }
+            }
+            render();
+        };
+        // A browser without Web Locks can still use this page's pins.
+        if (memoryOnly) return update();
+        try {
+            const locks = doc.defaultView?.navigator.locks;
+            if (!locks) return update();
+            void locks.request(key, update).catch(() => {
+                memoryOnly = true;
+                update();
+            });
+        } catch {
+            memoryOnly = true;
+            update();
         }
-        render();
     }
-    for (const game of choices.keys()) refresh(game);
     doc.defaultView?.addEventListener('storage', event => {
-        if (memoryOnly) return;
-        if (event.key === null || event.key === key) {
-            original.clear();
-            for (const game of legacy()) original.add(game);
-            for (const game of choices.keys()) refresh(game);
-        } else {
-            if (!event.key.startsWith(key + ':')) return;
-            const game = event.key.slice(key.length + 1);
-            if (!choices.has(game)) return;
-            refresh(game);
-        }
+        if (memoryOnly || (event.key !== null && event.key !== key)) return;
+        const fresh = load();
+        if (!memoryOnly) ids = fresh;
         render();
     });
     clear.addEventListener('click', () => save());

@@ -18,7 +18,7 @@ import requests
 
 from tools.cfb_play_controls import GAMES, play_control
 from tools.cfb_shootouts import COLUMNS
-from tools.nfl_usage import ContractError, Row, api, timestamp
+from tools.nfl_usage import ContractError, Row, ServingHTTPError, api, timestamp
 
 LIMIT = 10_000
 SEASONS = (*range(2007, 2014), 2024)
@@ -163,7 +163,7 @@ def stories(season: int, read: Callable = rows) -> Row:
     for game in sorted(finals.keys() & set(team_conflicts))[:5]:
         try:
             plays = read(f"pbp?season={season}&game_id={game}&select=game_id,id,homeTeamId,awayTeamId,EPA,wpa")
-        except (requests.ConnectionError, requests.Timeout, requests.exceptions.ChunkedEncodingError) as error:
+        except (ServingHTTPError, requests.ConnectionError, requests.Timeout, requests.exceptions.ChunkedEncodingError) as error:
             samples.append({"game": game, "finding": "source unavailable", "error": type(error).__name__})
             continue
         samples.append(story_source(game, finals[game], data[game], plays))

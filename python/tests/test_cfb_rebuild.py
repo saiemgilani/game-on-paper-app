@@ -14,7 +14,7 @@ from tools.cfb_coverage import live_control, stories, story_source
 from tools.cfb_play_controls import STANFORD, play_control
 from tools.cfb_rebuild import _rankings, candidate, scenario, story_controls
 from tools.cfb_shootouts import COLUMNS, CONTROLS, check_sequence, shootout
-from tools.nfl_usage import ContractError
+from tools.nfl_usage import ContractError, ServingHTTPError
 
 FIXTURE = Path(__file__).parent / "fixtures" / "cfb_rebuild.json.gz"
 REPLAY = FIXTURE.with_name("cfb_2026_stanford_replay.parquet")
@@ -122,7 +122,18 @@ def test_reversed_2024_bowl_teams_are_distinct_from_score_errors():
     assert not report["passed"] and report["score_conflicts"] == report["team_conflicts"] == [game]
 
 
-@pytest.mark.parametrize("outage", [requests.Timeout, requests.ConnectionError, requests.exceptions.ChunkedEncodingError])
+def test_serving_http_error_is_distinct_from_an_incomplete_page(monkeypatch):
+    response = requests.Response()
+    response.status_code = 503
+    monkeypatch.setenv("SDV_AUTH_TOKEN", "unused")
+    monkeypatch.setattr(requests, "get", lambda *_args, **_kwargs: response)
+    with pytest.raises(ServingHTTPError, match="HTTP 503"):
+        cfb_coverage.rows("pbp?season=2024&game_id=401677085")
+
+
+@pytest.mark.parametrize("outage", [
+    requests.Timeout, requests.ConnectionError, requests.exceptions.ChunkedEncodingError, ServingHTTPError,
+])
 def test_outage_keeps_both_bowl_conflicts_and_next_sample_without_certifying_cut(monkeypatch, outage):
     # Schedule, stories and first play from the 2024 Myrtle Beach and Las Vegas bowls.
     def read(path):

@@ -17,15 +17,23 @@ const KEPT_S = 7 * 24 * 60 * 60, FAILED_S = 10 * 60;
 // A digest-only guard for concurrent misses and negative KV caching on one
 // isolate. No request promises, questions or provider responses cross requests.
 // KV is eventually consistent. Global idempotency still needs a coordinator.
-const recent = new WeakMap<KVNamespace, Map<string, number>>();
+const guards = new WeakMap<KVNamespace, { active: Set<string>; recent: Map<string, number> }>();
 function reserve(cache: KVNamespace, key: string) {
-    const slots = recent.get(cache) ?? new Map<string, number>();
+    const state = guards.get(cache) ?? { active: new Set<string>(), recent: new Map<string, number>() };
+    const { active, recent } = state;
     const now = Date.now();
-    for (const [id, expiry] of slots) if (expiry <= now) slots.delete(id);
-    if (slots.has(key) || slots.size >= 256) return null;
-    recent.set(cache, slots);
-    slots.set(key, now + FAILED_S * 1000);
-    return () => slots.delete(key);
+    for (const [id, expiry] of recent) if (expiry <= now) recent.delete(id);
+    if (active.has(key) || recent.has(key) || active.size >= 256) return null;
+    guards.set(cache, state);
+    active.add(key);
+    return (possiblyBilled: boolean) => {
+        active.delete(key);
+        if (!possiblyBilled) return;
+        // A stale miss or failed KV write can outlive the request. Retain a
+        // bounded retry window without consuming any in-flight capacity.
+        recent.set(key, Date.now() + FAILED_S * 1000);
+        if (recent.size > 256) recent.delete(recent.keys().next().value!);
+    };
 }
 
 async function cachedRead(cache: KVNamespace, key: string) {
@@ -78,17 +86,22 @@ export const POST: APIRoute = async ({ request, locals: viewer, url }) => {
     if (!kept) {
         const release = reserve(env.SDV_API_CACHE, key);
         if (!release) return none('unavailable', 503);
-        const said = await askClaude({ model, system: READ_SYSTEM, user, schema: READ_SCHEMA });
-        if (!said.ok) {
-            if (said.reason === 'unset' || said.reason === 'ceiling') release();
-            if (said.reason !== 'unset') console.error(`season read ${model}: ${said.reason}${said.detail ? `, ${said.detail}` : ''}`);
-            // a call that failed may have been billed: pressing again right away would only buy it again
-            if (said.reason === 'failed') await safeCachePut(env.SDV_API_CACHE, key, JSON.stringify({ failed: 'failed' }), FAILED_S);
-            return none(said.reason);
+        let possiblyBilled = true;
+        try {
+            const said = await askClaude({ model, system: READ_SYSTEM, user, schema: READ_SCHEMA });
+            if (!said.ok) {
+                possiblyBilled = said.reason === 'failed';
+                if (said.reason !== 'unset') console.error(`season read ${model}: ${said.reason}${said.detail ? `, ${said.detail}` : ''}`);
+                // a call that failed may have been billed: pressing again right away would only buy it again
+                if (said.reason === 'failed') await safeCachePut(env.SDV_API_CACHE, key, JSON.stringify({ failed: 'failed' }), FAILED_S);
+                return none(said.reason);
+            }
+            json = said.json;
+            usd = said.usd;
+            await safeCachePut(env.SDV_API_CACHE, key, JSON.stringify({ json }), KEPT_S);
+        } finally {
+            release(possiblyBilled);
         }
-        json = said.json;
-        usd = said.usd;
-        await safeCachePut(env.SDV_API_CACHE, key, JSON.stringify({ json }), KEPT_S);
     }
     const read = readFilter(json, question, finderSetup);
     if (!read) return jsonResponse({ href: null, reason: 'nothing to search for', model, usd }, NO_STORE);
