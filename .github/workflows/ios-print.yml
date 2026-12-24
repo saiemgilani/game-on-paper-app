@@ -30,7 +30,7 @@ jobs:
           id="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print([x["udid"] for k in sorted(d) if "iOS" in k for x in d[k] if x["name"]=="iPhone 17"][-1])')"
           echo "SIM=$id" >> "$GITHUB_ENV"
           xcrun simctl boot "$id" &
-          (cd scripts/ios-print && brew install -q xcodegen >/dev/null 2>&1 && xcodegen -q && xcodebuild build-for-testing -project PrintCheck.xcodeproj -scheme PrintCheck -destination "id=$id" -derivedDataPath /tmp/dd > /tmp/ios-print/xcodebuild.log 2>&1) & app=$!
+          (cd scripts/ios-print && HOMEBREW_NO_AUTO_UPDATE=1 brew install -q xcodegen >/dev/null 2>&1 && xcodegen -q && xcodebuild build-for-testing -project PrintCheck.xcodeproj -scheme PrintCheck -destination "id=$id" -derivedDataPath /tmp/dd > /tmp/ios-print/xcodebuild.log 2>&1) & app=$!
           cd astro
           npm ci --no-audit --no-fund >/dev/null
           node ../scripts/ios-print/patch.mjs

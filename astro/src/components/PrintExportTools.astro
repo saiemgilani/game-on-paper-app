@@ -73,7 +73,22 @@ const { game = false } = Astro.props;
     .d-none.d-md-block, .gp-phone [data-ptab]:not(.d-md-none, details:not([open])), .gp-phone #player-stats > div:not(.gp-teams) { display: block !important; }
     .d-xl-table-cell { display: table-cell !important; }
     #team-stats .col-md-4 { flex: 0 0 auto; width: 33.3333%; }
-    .col-lg-6:has(.nba-chart) { flex: 0 0 auto; width: 50%; break-inside: avoid; }
+    /* a team's shot chart, signature and distance bars can be taller than what is left of a page: they split between
+       charts, each heading keeping room for its own, or the panel's heading would stay behind alone */
+    .col-lg-6:has(.nba-chart) { flex: 0 0 auto; width: 50%; }
+    .nba-chart, .col-lg-6:has(.nba-chart) h4 { break-inside: avoid; }
+    .col-lg-6:has(.nba-chart) div:has(> h4) { display: block !important; }
+    .col-lg-6:has(.nba-chart) h4::after { content: ""; display: block; height: 3in; margin-bottom: -3in; }
+    /* an iPhone prints with its screen's width in the media queries, so a play would print as the phone's stacked row
+       (PbpTextRowStyle.astro), whose flex table also leaves half-page gaps. No !important on a row's display: the
+       filters hide rows with an inline one */
+    table.pbp-tr.pbp-tr { display: table; overflow: visible; }
+    table.pbp-tr.pbp-tr > thead { display: table-header-group; }
+    table.pbp-tr.pbp-tr > tbody { display: table-row-group; }
+    table.pbp-tr.pbp-tr > * > tr:not(.accordion-body), table.pbp-tr.pbp-tr > tbody > tr.accordion-body.show { display: table-row; }
+    table.pbp-tr.pbp-tr > tbody > tr.accordion-body > td { display: table-cell; }
+    table.pbp-tr.pbp-tr > tbody > tr:not(.accordion-body) > td:not(.pbp-text) { border-bottom-width: 1px; }
+    table.pbp-tr.pbp-tr > thead .pbp-text { width: auto; height: auto; padding: .25rem; margin: 0; overflow: visible; clip: auto; }
     /* two charts and their headings to a page */
     canvas, .nba-chart { max-height: 3in !important; }
     /* browsers leave row shading off paper by default, so the drives' key explains nothing; their Result column says the same */
