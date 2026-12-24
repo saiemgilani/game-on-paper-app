@@ -58,7 +58,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Hometowns', url: '/hometowns', 
                         {seasons.map((s) => <option value={url({ season: s, ...(sort === 'near' && s < MILES_FIRST_SEASON ? { sort: 'home' } : {}) })} selected={s === season}>{s}</option>)}
                     </select>
                     {towns && <select id="hometown-team" class="form-select form-select-md w-auto" aria-label="Team" onchange={SELECT_NAV}>
-                        <option value={url({ team: null })} selected={!team}>Every team</option>
+                        <option value={url({ team: null })} selected={!team}>All Teams</option>
                         {towns.teams.toSorted((a, b) => a.name.localeCompare(b.name)).map((t) => <option value={url({ team: t.id, state: null })} selected={t.id === team?.id}>{cleanTextForTeam(t.name, t.id)}</option>)}
                     </select>}
                 </div>
