@@ -100,14 +100,20 @@ describe('read-only qualification', () => {
 // The earlier season must stay healthy even before the first current final.
 test('NBA and college cadence needs a complete prior season and valid sources', () => {
     const prior = { league: 'nba', season: 2026, control: true, incomplete: false, postseason: { state: 'present', completed: 85 } };
-    const current = { league: 'nba', season: 2027, control: false, incomplete: false, postseason: { state: 'waiting', completed: 0 } };
-    expect(seasonContext(current, prior)).toEqual({ postseason: 'await-first-final', controlSeason: 2026 });
+    const current = { league: 'nba', season: 2027, control: false, incomplete: false, postseason: { state: 'waiting', completed: 0, scheduled: 0 } };
+    expect(seasonContext(current, prior)).toEqual({ postseason: 'verify-schedule', controlSeason: 2026 });
     expect(seasonContext(current, { ...prior, incomplete: true }).postseason).toBe('verify-sources');
     expect(seasonContext(current, { ...prior, season: 2025 }).postseason).toBe('verify-sources');
     expect(seasonContext({ ...current, postseason: { state: 'missing', completed: 1 } }, prior).postseason).toBe('investigate');
-    const college = { ...current, league: 'wbb', regular: { coach_seasons: 'missing' } };
+    const college = { ...current, league: 'wbb', regular: { coach_seasons: 'missing', firstCompleted: '2026-11-01' },
+        postseason: { ...current.postseason, scheduled: 75 } };
     const control = { ...prior, league: 'wbb', regular: { coach_seasons: 'present' }, postseason: { state: 'present', completed: 67 } };
-    expect(seasonContext(college, control)).toMatchObject({ coaches: 'await-postseason-build' });
+    expect(seasonContext(college, control)).toMatchObject({ postseason: 'await-first-final',
+        coaches: 'verify-season-build', lastCoachSeason: 2026, producerCoverage: 'unverified' });
+    expect(seasonContext({ ...college, regular: { coach_seasons: 'waiting', firstCompleted: null } }, control))
+        .toMatchObject({ coaches: 'await-regular-season' });
+    expect(seasonContext(college, { ...control, sources: { coach_seasons: { rows: 1 } } }))
+        .toMatchObject({ coaches: 'verify-season-build', producerCoverage: 'unverified' });
     expect(seasonContext(college, { ...control, league: 'mbb' })).toMatchObject({ coaches: 'verify-sources' });
     expect(seasonContext({ ...college, postseason: control.postseason }, control)).toMatchObject({ coaches: 'verify-season-build' });
 });
@@ -119,6 +125,10 @@ test('advisory phase sizes keep regular games, postseason games and clock issues
     expect(review.regular.bins[0].interval[0]).toBeCloseTo(0.20655, 4);
     expect(review.regular.bins[0].interval[1]).toBeCloseTo(1);
     expect(review.postseason).toMatchObject({ shortfall: 20, weightedAbsoluteGap: null });
+    const reversed = report([{ ...key, metadata: { ...row, margin: 4, pHome: 0.4,
+        final: { home: 75, away: 67, at: Date.parse(row.kickoff) + 7200000 } } }]);
+    expect(reversed.calibrationReview.regular).toMatchObject({ decisions: 1, binned: 0,
+        noDecision: 0, unbinned: 1, weightedAbsoluteGap: null, state: 'investigate' });
     const regular = { ...score, scored: 100 };
     const postseason = { ...score, scored: 19 };
     expect(predictionReview('nfl', regular, postseason, 0).regular.state).toBe('review');
