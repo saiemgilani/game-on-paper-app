@@ -6,6 +6,7 @@ import { JSDOM } from 'jsdom';
 import { expect, test, vi } from 'vitest';
 import { inspect, samples, selection, audiences, type Selection } from '../src/admin/accessPolicy';
 import { isPerViewerRender } from '../src/utils/responsePolicy';
+import * as handoff from '../src/admin/accessHandoff';
 import { renderSample } from '../src/admin/accessFrame';
 import { renderLocals } from './helpers/renderLocals';
 import { FLAGS, isFlagName } from '../src/utils/features';
@@ -148,18 +149,35 @@ test('preview distinguishes paid NFL decisions from guest EPA timelines', () => 
 test('admin-access is owner only even with the flag on', async () => {
     const { default: Page } = await import('../src/pages/admin/access.astro');
     const container = await AstroContainer.create({ renderers: await loadRenderers([getContainerRenderer()]) });
-    const render = (locals: Partial<App.Locals>) => container.renderToResponse(Page, {
-        request: new Request('https://gameonpaper.com/admin/access?tier=agency&page=%2Fpro%2Fmarket'), locals: renderLocals(locals),
+    const inspectAuth = vi.spyOn(handoff, 'accessHandoff').mockReturnValue({ basic: 'configured', sameSigningKey: true });
+    const render = (locals: Partial<App.Locals>, query = '') => container.renderToResponse(Page, {
+        request: new Request('https://gameonpaper.com/admin/access?tier=agency&addon=portal&addon=dossier&page=%2Fpro%2Fmarket' + query), locals: renderLocals(locals),
     });
     const allowed = { adminAuthed: true, adminUser: owner, flagOverrides: { 'admin-access': true } };
     for (const locals of [{}, { ...allowed, adminAuthed: false }, { ...allowed, adminUser: undefined },
         { ...allowed, flagOverrides: { 'admin-access': false } },
         { ...allowed, adminUser: { ...owner, role: 'reviewer' as const } }]) {
-        expect((await render(locals)).status).toBe(404);
+        expect((await render(locals, '&handoff=check')).status).toBe(404);
     }
     const response = await render(allowed);
     expect(response.headers.get('Cache-Control')).toContain('no-store');
     const doc = new JSDOM(await response.text()).window.document;
+    expect(inspectAuth).not.toHaveBeenCalled();
+    expect(doc.querySelector('#handoff-result')).toBeNull();
+    const link = new URL(doc.querySelector<HTMLAnchorElement>('#handoff a')!.href, 'https://gameonpaper.com');
+    expect(link.searchParams.get('handoff')).toBe('check');
+    expect(link.searchParams.has('sources')).toBe(false);
+    expect(link.searchParams.get('page')).toBe('/pro/market');
+    expect(link.searchParams.get('tier')).toBe('agency');
+    expect(link.searchParams.getAll('addon').sort()).toEqual(['dossier', 'portal']);
+    const checked = await render(allowed, '&handoff=check');
+    expect(checked.headers.get('Cache-Control')).toContain('no-store');
+    const status = new JSDOM(await checked.text()).window.document;
+    expect(inspectAuth).toHaveBeenCalledTimes(1);
+    expect(status.querySelector('#handoff-result')?.textContent).toContain('Service credentials are set');
+    expect(status.querySelector('#handoff-result [role="alert"]')?.textContent).toContain('session signing key');
+    expect(status.querySelector('#sources dl')).toBeNull();
+    inspectAuth.mockRestore();
     const check = new URL(doc.querySelector<HTMLAnchorElement>('#sources a')!.href, 'https://gameonpaper.com');
     expect(check.searchParams.get('sources')).toBe('check');
     expect(check.searchParams.get('page')).toBe('/pro/market');

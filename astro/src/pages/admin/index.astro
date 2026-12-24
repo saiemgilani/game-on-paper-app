@@ -20,6 +20,7 @@ const entitlementAction = flagsParam ? `/admin/api/pro-entitlement?flags=${encod
 // named accounts set up but unreadable: say why here, to a signed-in admin, never on the public login page
 const authCfg = adminAuthConfig();
 const accountsError = authCfg.mode === "shared" ? authCfg.configError : undefined;
+const sharedNotice = authCfg.mode === "shared" && !accountsError && isFeatureEnabled("admin-access", Astro.locals);
 // 'admin-accounts' (ACC-2026-0141): the owner's Accounts tab, and a password link for a UI account
 const me = Astro.locals.adminUser;
 const showAccounts = isFeatureEnabled("admin-accounts", Astro.locals) && authCfg.mode === "accounts" && me?.role === "owner";
@@ -47,6 +48,7 @@ const subtitle = "Operational dashboards for Game on Paper";
     <span class="ms-auto small admin-muted" id="asof"></span>
   </div>
   {accountsError && <div class="alert alert-warning py-2 small" role="status">Named accounts are not active, so the shared login is still in use: {accountsError}.</div>}
+  {sharedNotice && <div class="alert alert-warning py-2 small" role="status">Named accounts are not configured. The shared sign-in form is active. Confirm the handoff with the owner before retiring shared access.</div>}
   <ul class="nav nav-tabs admin-tabs mb-3" id="tabs">
     <li class="nav-item"><button class="nav-link active" data-t="overview">Overview</button></li>
     <li class="nav-item"><button class="nav-link" data-t="games">Live games</button></li>
