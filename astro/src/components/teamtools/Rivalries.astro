@@ -1,0 +1,78 @@
+---
+/**
+ * College rivalries (/rivalries, 'cfb-rivalries'): the named and trophy games, who won last, the run and the record since 2001, each opening
+ * the series page. utils/rivalries.ts computes; routes/whatIf.ts reads.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import TeamLink from './TeamLink.astro';
+import type { RivalryProps } from '../../routes/whatIf';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { isFeatureEnabled } from '../../utils/features';
+import { cleanTextForTeam } from '../../utils/misc';
+import { keepPreviewSurface } from '../../utils/preview';
+import { RIVALRY_SORTS, sortRivalries, type Rivalry, type RivalrySort } from '../../utils/rivalries';
+import { retrieveAllTeams, teamAbbr } from '../../utils/teams';
+
+type Props = RivalryProps;
+const { sort, list, stale, through } = Astro.props;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+const url = (to: RivalrySort) => (to === 'name' ? '/rivalries' : `/rivalries?sort=${to}`);
+const names = new Map(retrieveAllTeams('cfb').map((t) => [String(t.team_id), t.name]));
+const nameOf = (id: string) => names.get(id) ?? '';
+const clean = (id: string) => cleanTextForTeam(nameOf(id), id);
+const titleOf = (r: Rivalry) => r.name ?? r.trophy ?? '';
+const series = isFeatureEnabled('team-series', Astro.locals);
+const upcoming = list.some((r) => r.next);
+/** the leader first: "Ohio State 21-4" */
+const record = (r: Rivalry) => (r.wins === r.losses ? `Tied ${r.wins}-${r.losses}` : `${clean(r.wins > r.losses ? r.a : r.b)} ${Math.max(r.wins, r.losses)}-${Math.min(r.wins, r.losses)}`);
+const rows = sortRivalries(list, sort, titleOf);
+const title = 'College Football Rivalries';
+const description = 'The named rivalries and trophy games of college football: who won last, the current run and the record since 2001.';
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Rivalries', url: '/rivalries', active: true }];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/rivalries" breadcrumbs={breadcrumbs} canonicalPath="/rivalries">
+    <div class="container" data-flag="cfb-rivalries">
+        <h1 class="fs-3 m-0">{title}</h1>
+        <p class="m-0 mb-2 text-muted text-small" id="rivalries-lead">{rows.length} rivalries between FBS teams with a name or a trophy. Records count games since 2001.</p>
+        <select id="rivalries-sort" class="form-select form-select-sm w-auto mb-3" aria-label="Order" onchange={SELECT_NAV}>
+            {(Object.keys(RIVALRY_SORTS) as RivalrySort[]).map((k) => <option value={url(k)} selected={k === sort}>{RIVALRY_SORTS[k]}</option>)}
+        </select>
+        {stale && <p class="text-muted" id="rivalries-stale">This season's results are unavailable right now, so these stop at {through}.</p>}
+        <div class="table-responsive">
+            <table class="table table-sm align-middle" id="rivalries-table">
+                <thead>
+                    <tr>
+                        <th scope="col" class="text-left">Rivalry</th>
+                        <th scope="col" class="text-left">Won last</th>
+                        <th scope="col" class="text-center" title="Wins in a row by the team that won last">Run</th>
+                        <th scope="col" class="text-center">Last game</th>
+                        <th scope="col" class="text-left">Since 2001</th>
+                        <th scope="col" class="text-center" title="First meeting">First</th>
+                        {upcoming && <th scope="col" class="text-center">Next</th>}
+                    </tr>
+                </thead>
+                <tbody>
+                    {rows.map((r) => (
+                        <tr>
+                            <td class="text-left">
+                                {series ? <a href={keep(`/series?team=${r.a}&vs=${r.b}`)}>{titleOf(r)}</a> : titleOf(r)}
+                                <div class="text-muted text-small">{clean(r.a)} vs. {clean(r.b)}{r.name && r.trophy && r.trophy !== `${r.name} Trophy` && `, ${r.trophy}`}</div>
+                            </td>
+                            <td class="text-left text-nowrap">{r.holder && <TeamLink league="cfb" id={r.holder.id} name={nameOf(r.holder.id)} abbr={teamAbbr('cfb', r.holder.id, nameOf(r.holder.id))} href={keep(`/team/${r.holder.id}`)} />}</td>
+                            <td class="text-center numeral">{r.holder?.run ?? '-'}</td>
+                            <td class="text-center numeral text-nowrap">{r.last ? `${Math.max(...r.last.score)}-${Math.min(...r.last.score)}, ${r.last.season}` : '-'}</td>
+                            <td class="text-left text-nowrap">{record(r)}</td>
+                            <td class="text-center numeral">{r.first ?? '-'}</td>
+                            {upcoming && <td class="text-center numeral text-nowrap">{r.next ? new Date(r.next.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/New_York' }) : '-'}</td>}
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
+        <p class="text-muted text-small" id="rivalries-note">
+            Results are the ones on the field, so a win a school later vacated still counts. Names, trophies and first meetings are from Wikipedia's
+            {' '}<a href="https://en.wikipedia.org/wiki/List_of_NCAA_college_football_rivalry_games">list of rivalry games</a>, under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.
+        </p>
+    </div>
+</GenericPage>

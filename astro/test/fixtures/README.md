@@ -3139,3 +3139,7 @@ state, and Northwestern's old field sits on the lake shore.
 Behind `/records`, from every public `cfb_schedules` file (2001 to 2026, downloaded 2026-12-24, 13 columns, no edits): `rows` is what the page reads for the
 regular season (either side at 60 points or a crowd of 108,000) and for the bowls (all of them). `python` ranks the same four lists in polars over every
 game between two FBS teams, floors aside.
+
+## `cfb-rivalries.json.gz`
+Behind `/rivalries`: `season2026` is each listed pair's 2026 rows of the public `cfb_schedules` file (10 columns, downloaded 2026-12-24, no edits), and `python`
+each pair's record, last winner, run and last season, counted in polars over all 26 schedule files (2001 to 2026).

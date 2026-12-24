@@ -879,6 +879,9 @@ export const football = {
     // ACC-2026-0592: every College Football Playoff bracket since 2014 with its scores, records by seed, school and conference, and the
     // upsets (/playoff/history, utils/cfpHistory.ts), linked from /playoff. Off: a 404 and no link.
     'cfb-playoff-history': 'preview',
+    // ACC-2026-0616: College rivalries (/rivalries): the named and trophy games, who won last, the current run and the record since 2001, each
+    // opening the series page.
+    'cfb-rivalries': 'preview',
     // ACC-2026-0396: College game records (/records): the most points, biggest margins, highest totals and biggest crowds since 2001, regular
     // season or bowls.
     'cfb-game-records': 'preview',

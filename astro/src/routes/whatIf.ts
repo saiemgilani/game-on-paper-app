@@ -1,11 +1,14 @@
 /**
  * Page-side step of the college what-if pages: the bracket picker (/playoff/pick, 'cfb-bracket-picker'), playoff formats (/playoff/formats,
  * 'cfb-playoff-formats'), the schedule swap (/schedule-swap, 'cfb-schedule-swap'), bowl eligibility (/bowl-eligibility,
- * 'cfb-bowl-eligibility'), the rank builder (/rankings/build, 'cfb-rank-builder'), title paths (/conferences/paths, 'cfb-title-paths') and realignment (/realignment, 'cfb-realignment'). The view from the URL, the reads and the cache policy
- * run in the page frontmatter while the response headers are open. A read that failed is `null` in the props: the page keeps its controls,
+ * 'cfb-bowl-eligibility'), the rank builder (/rankings/build, 'cfb-rank-builder'), title paths (/conferences/paths, 'cfb-title-paths'),
+ * realignment (/realignment, 'cfb-realignment'), stadiums (/stadiums, 'cfb-stadiums'), game records (/records, 'cfb-game-records') and
+ * rivalries (/rivalries, 'cfb-rivalries'). Each runs in the page frontmatter while the response headers are open. A read that failed is
+ * `null` in the props (the rivalries stop at their last kept season instead): the page keeps its controls,
  * answers 503 and is never cached.
  */
 import type { AstroGlobal } from 'astro';
+import rivalryList from '../static/cfb-rivalries.json';
 import { retrieveLaterPlayoffs } from '../resources/cfpHistory';
 import { retrieveApRankings, retrieveCommitteeRankings, retrieveFbsStadiums, retrieveHomeCrowds, retrieveRecordGames, retrieveSeasonRatings, retrieveSeasonSchedule, retrieveStadiums, retrieveWeeklyRatings } from '../resources/whatIf';
 import { BOWL_FIRST_SEASON, NO_BOWL_RULE, bowlBoard, type BowlBoard } from '../utils/bowlEligibility';
@@ -17,6 +20,7 @@ import { cleanTextForTeam } from '../utils/misc';
 import { FORMATS, FORMATS_FIRST_SEASON, newestRanking, playoffFormats, type Format, type PlayoffFormats } from '../utils/playoffFormats';
 import { RANK_FIRST_SEASON, rankBoard, type RankBoard } from '../utils/rankBuilder';
 import type { RealignTeam } from '../utils/realignment';
+import { RIVALRY_SORTS, rivalries, type Rivalry, type RivalryEntry, type RivalrySort } from '../utils/rivalries';
 import { SWAP_FIRST_SEASON, scheduleSwap, type ScheduleSwap } from '../utils/scheduleSwap';
 import { STADIUM_SORTS, sortStadiums, stadiums, type Stadium, type StadiumSort } from '../utils/stadiums';
 import { teamAbbr } from '../utils/teams';
@@ -247,5 +251,26 @@ export async function prepareRecords(Astro: AstroGlobal): Promise<RecordProps> {
         return { bowls, lists: gameRecords(rows) };
     } catch (e) {
         return { bowls, lists: failed(Astro, 'the game records', e) };
+    }
+}
+
+export interface RivalryProps {
+    sort: RivalrySort; list: Rivalry[];
+    /** this season's results could not be read, so the page stops at the last kept season */
+    stale: boolean; through: number;
+}
+export async function prepareRivalries(Astro: AstroGlobal): Promise<RivalryProps> {
+    Astro.locals.league = 'cfb';
+    const asked = Astro.url.searchParams.get('sort') ?? '';
+    const sort = (Object.hasOwn(RIVALRY_SORTS, asked) ? asked : 'name') as RivalrySort;
+    const kept = rivalryList as unknown as { through: number; rivalries: RivalryEntry[] };
+    const seasons = Array.from({ length: Math.max(0, METRIC_YEAR - kept.through) }, (_, i) => kept.through + 1 + i);
+    try {
+        const later = await Promise.all(seasons.map(async (season) => ({ season, rows: await retrieveSeasonSchedule(season) })));
+        setCache(Astro, HOLD);
+        return { sort, list: rivalries(kept.rivalries, later), stale: false, through: METRIC_YEAR };
+    } catch (e) {
+        failed(Astro, 'the rivalries', e);
+        return { sort, list: rivalries(kept.rivalries, []), stale: true, through: kept.through };
     }
 }
