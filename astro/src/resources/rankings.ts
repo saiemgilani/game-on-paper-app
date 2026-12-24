@@ -6,6 +6,7 @@
  */
 import { leagueSource } from '../utils/league';
 import { withoutRepeatedSelection, withoutRepeatedSummary, type CfbRating, type NflRating, type PollRow, type PollSummary } from '../utils/rankings';
+import type { FpiRank } from '../utils/pollRatings';
 import { nflTeamIdByAbbr } from '../utils/teams';
 import { withDeadline } from './footballBestGames';
 import { ttlOf } from './form';
@@ -18,8 +19,9 @@ const DEADLINE_MS = 10_000;
 const POLL_COLUMNS = 'season_type,week,poll,team_id,rank,prev_rank,entered,exited,points,first_place_votes';
 const SUMMARY_COLUMNS = 'season_type,week,poll,volatility,chaos,entries,exits';
 const CFB_RATING_COLUMNS = 'team_id,through_week,net_rank,games';
+const FPI_COLUMNS = 'team_id,season_type,week,rank,last_updated,snapshot_out_of_sequence';
 const NFL_RATING_COLUMNS = 'team_id,as_of_week,net_rank,off_rank,def_rank,adj_net';
-/** Past the largest season of any of them (2,132 rows, college ratings 2025). */
+/** Past the largest season of any of them (2,312 rows, FPI 2025). */
 export const RANKINGS_LIMIT = 5000;
 
 async function season<T>(league: 'cfb' | 'nfl', table: string, year: number, select: string): Promise<T[]> {
@@ -37,6 +39,9 @@ export const retrievePollSummaries = async (year: number): Promise<PollSummary[]
     withoutRepeatedSummary(await season<PollSummary>('cfb', 'poll_week_summary', year, SUMMARY_COLUMNS));
 export const retrieveCfbRatingsByWeek = async (year: number): Promise<CfbRating[]> =>
     (await season<Raw<CfbRating>>('cfb', 'ratings_weekly', year, CFB_RATING_COLUMNS)).map((r) => ({ ...r, team_id: String(r.team_id) }));
+/** Every weekly FPI snapshot of a season ('cfb-poll-ratings'). */
+export const retrieveFpiByWeek = async (year: number): Promise<FpiRank[]> =>
+    (await season<Raw<FpiRank>>('cfb', 'fpi_weekly', year, FPI_COLUMNS)).map((r) => ({ ...r, team_id: String(r.team_id) }));
 /** The NFL table names a team by nflverse abbreviation ("LA", "WAS"); the site's links and logos are keyed by ESPN id. */
 export const retrieveNflRatingsByWeek = async (year: number): Promise<NflRating[]> =>
     (await season<NflRating>('nfl', 'ratings_weekly', year, NFL_RATING_COLUMNS)).map((r) => {

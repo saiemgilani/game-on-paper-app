@@ -3049,3 +3049,12 @@ columns `season_sims` carries and the team page's outlook selects.
 ### `cfb-team-styles.json.gz`
 
 2025 rows of the `espn_cfb_team_tendencies`, `cfb_team_summaries` and `espn_cfb_schedules` releases (sportsdataverse-data): all 136 FBS teams and two others, the columns the page reads, with an `oracle` from a second calculation in Python (the pace model as one linear system, ranks, shares, closest teams).
+
+### `cfb-poll-ratings.json.gz`
+
+For `test/cfbPollRatings.test.ts`, beside `rankings-analytics.json.gz` (whose polls and GoP ratings it reuses). `fpi_weekly`: every row of the
+`cfb_fpi_weekly` release (sportsdataverse-data) for the 2014, 2020 and 2025 seasons, the columns the page reads. `snapshots`: for each FPI
+snapshot of 2005 to 2026, the weeks through which at least 97% of its teams' own win and loss totals agree with the `espn_cfb_schedules` release,
+the independent check on which week a snapshot belongs to. `oracle`: for every AP, Coaches and CFP poll week of 2004, 2014, 2020 and 2025, the FPI
+place, preseason place and move of each team shown and the teams both ratings have above or below the poll, computed in Python from the same rows
+without the site's code. Built 2026-12-24.

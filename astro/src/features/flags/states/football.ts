@@ -865,6 +865,10 @@ export const football = {
     // Offense styles (/styles): each offense on its opening drives of a half against the rest of them, its pace in close games with the
     // defenses it faced taken out, and its style in five numbers with the closest teams (utils/teamStyles.ts). Off: a 404.
     'cfb-team-styles': 'preview',
+    // ACC-2026-0580: the GoP vs Polls view of /rankings also shows each team's move since the poll before, ESPN's FPI rank from the same
+    // week, its preseason place, and the teams both ratings have above or below the poll (utils/pollRatings.ts). Part of a Plus view, and
+    // it needs 'rankings-analytics'. Off: that view as it was, without the FPI read.
+    'cfb-poll-ratings': 'preview',
     // ACC-2026-0483: pick a team on /portal for its own losses and gains by position, linked from the team page's strip. Counts only and
     // free: the players stay on the Pro board. Off: the page without the team picker, and ?team= ignored. Preview: Saiem's decision.
     'cfb-portal-team': 'preview',
