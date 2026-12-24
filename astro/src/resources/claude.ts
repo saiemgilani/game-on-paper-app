@@ -2,6 +2,7 @@
  * The Worker's Claude API calls (ANTHROPIC_API_KEY, docs/secrets.md), with a monthly ceiling. One caller: the season finders'
  * question reader (features/seasonFinder/read.ts). Without the key nothing is called.
  */
+import { readerKV } from './seasonReaderKV';
 import Anthropic from '@anthropic-ai/sdk';
 import { getSecret } from 'astro:env/server';
 import { env } from 'cloudflare:workers';
@@ -24,10 +25,12 @@ export interface ClaudeSpend { usd: number; calls: number }
 /** This month's spend. null when KV can't say: then nothing is asked, since the ceiling could not hold. */
 export async function claudeSpend(now = new Date()): Promise<ClaudeSpend | null> {
     try {
-        const v = await env.GOP_ADMIN.get(spendKey(now), 'json') as Partial<ClaudeSpend> | null;
-        if (v === null) return { usd: 0, calls: 0 };
+        const text = await readerKV(env.GOP_ADMIN.get(spendKey(now), 'text'));
+        if (text === null) return { usd: 0, calls: 0 };
+        const v = JSON.parse(text) as Partial<ClaudeSpend> | null;
+        if (!v) return null;
         if (typeof v.usd !== 'number' || !Number.isFinite(v.usd) || v.usd < 0
-            || typeof v.calls !== 'number' || !Number.isSafeInteger(v.calls) || v.calls < 0 || v.calls >= Number.MAX_SAFE_INTEGER) return null;
+            || typeof v.calls !== 'number' || !Number.isSafeInteger(v.calls) || v.calls < 0) return null;
         return { usd: v.usd, calls: v.calls };
     } catch { return null; }
 }
@@ -47,7 +50,8 @@ type ClaudeRequest = { startBy?: number; model: ClaudeModel; system: string; use
 // still race, so retain the provider limit and admin-only access.
 let spending = false;
 export async function askClaude(request: ClaudeRequest): Promise<ClaudeAnswer> {
-    // The standalone evaluator runs without a Worker reservation deadline.
+    // The standalone evaluator has an isolated mock KV and its own held +
+    // spent budget across concurrent calls. It never uses the Worker's KV.
     if (request.startBy === undefined) return requestClaude(request);
     if (spending) return { ok: false, reason: 'unavailable', detail: 'spend in progress', usd: 0 };
     spending = true;
@@ -68,13 +72,13 @@ async function requestClaude({ model, system, user, schema, startBy }: ClaudeReq
     const stale = { ok: false, reason: 'unavailable', detail: 'reservation deadline', usd: 0 } as const;
     const spent = await claudeSpend(now);
     if (expired()) return stale;
-    if (!spent || spent.usd >= CLAUDE_MONTHLY_USD) return { ok: false, reason: 'ceiling', detail: spent ? undefined : 'the spend could not be read', usd: 0 };
+    if (!spent || spent.calls === Number.MAX_SAFE_INTEGER || spent.usd >= CLAUDE_MONTHLY_USD) return { ok: false, reason: 'ceiling', detail: spent ? undefined : 'the spend could not be read', usd: 0 };
     const price = CLAUDE_MODELS[model];
     // Refuse a call that cannot fit, even if the previous spend is below
     // the ceiling. This estimate also stays charged on ambiguous timeouts.
     const most = claudeMost(model, system, user, schema);
     if (spent.usd + most > CLAUDE_MONTHLY_USD) return { ok: false, reason: 'ceiling', usd: 0 };
-    const write = (usd: number) => env.GOP_ADMIN.put(spendKey(now), JSON.stringify({ usd: spent.usd + usd, calls: spent.calls + 1 }), { expirationTtl: 400 * 86_400 });
+    const write = (usd: number) => readerKV(env.GOP_ADMIN.put(spendKey(now), JSON.stringify({ usd: spent.usd + usd, calls: spent.calls + 1 }), { expirationTtl: 400 * 86_400 }));
     try { await write(most); } catch { return { ok: false, reason: 'ceiling', detail: 'the spend could not be written', usd: 0 }; }
     // If the provisional spend write took too long, keep the conservative
     // debit. A stale refund could overwrite a newer spend total.

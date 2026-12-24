@@ -7,7 +7,8 @@ import { READ_SCHEMA, READ_SYSTEM, readFilter, readInput } from '../../features/
 import { AI_READ_FLAG, ASK_FLAG, BY_PARAM, FINDER_FLAG, FINDER_PATH, finderLimited, finderSetup, UNUSED_PARAM } from '../../features/seasonFinder/route';
 import { isFeatureEnabled } from '../../utils/features';
 import { leaguePath } from '../../utils/league';
-import { jsonResponse, safeCachePut } from '../../utils/misc';
+import { readerKV } from '../../resources/seasonReaderKV';
+import { jsonResponse } from '../../utils/misc';
 
 export const prerender = false;
 const NO_STORE = { 'Cache-Control': 'no-store' };
@@ -15,17 +16,12 @@ const NO_STORE = { 'Cache-Control': 'no-store' };
 const DEFAULT_MODEL: ClaudeModel = 'claude-sonnet-5-6';
 const KEPT_S = 7 * 24 * 60 * 60, FAILED_S = 10 * 60;
 
-async function cachedRead(cache: KVNamespace, key: string) {
-    let timer: ReturnType<typeof setTimeout> | undefined;
+async function cacheAnswer(key: string, value: object, seconds: number) {
     try {
-        return await Promise.race([
-            cache.get<{ failed?: string; json?: unknown }>(key, 'json'),
-            new Promise<never>((_, reject) => {
-                timer = setTimeout(() => reject(new Error('season read cache deadline')), 2000);
-            }),
-        ]);
-    } finally {
-        clearTimeout(timer);
+        await readerKV(env.SDV_API_CACHE.put(key, JSON.stringify(value), { expirationTtl: seconds }));
+    } catch {
+        // The key contains the prompt digest. Never log it or the provider error.
+        console.error('season read: cache write failed');
     }
 }
 
@@ -58,7 +54,7 @@ export const POST: APIRoute = async ({ request, locals: viewer, url }) => {
     // A failed cache read is not a miss. The previous request may already have been billed.
     let kept: { failed?: string; json?: unknown } | null;
     try {
-        kept = await cachedRead(env.SDV_API_CACHE, key);
+        kept = await readerKV(env.SDV_API_CACHE.get<{ failed?: string; json?: unknown }>(key, 'json'));
     } catch {
         return none('unavailable', 503);
     }
@@ -79,12 +75,12 @@ export const POST: APIRoute = async ({ request, locals: viewer, url }) => {
                 possiblyBilled = said.reason === 'failed' && !said.unbilled;
                 if (said.reason !== 'unset') console.error(`season read ${model}: ${said.reason}${said.detail ? `, ${said.detail}` : ''}`);
                 // a call that failed may have been billed: pressing again right away would only buy it again
-                if (said.reason === 'failed') await safeCachePut(env.SDV_API_CACHE, key, JSON.stringify({ failed: 'failed' }), FAILED_S);
+                if (said.reason === 'failed') await cacheAnswer(key, { failed: 'failed' }, FAILED_S);
                 return none(said.reason, said.reason === 'unavailable' ? 503 : 200);
             }
             json = said.json;
             usd = said.usd;
-            await safeCachePut(env.SDV_API_CACHE, key, JSON.stringify({ json }), KEPT_S);
+            await cacheAnswer(key, { json }, KEPT_S);
         } finally {
             if (!possiblyBilled) await release();
         }

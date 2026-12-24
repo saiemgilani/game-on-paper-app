@@ -423,6 +423,48 @@ describe('POST /api/season-read', () => {
         expect(h.sent).toHaveLength(0);
     });
 
+    test.each(['get', 'put'] as const)('a stalled spend %s releases local contention without sending a request', async op => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const started = Promise.withResolvers<void>();
+        h.env.GOP_ADMIN = { ...kv(), [op]: () => {
+            started.resolve();
+            return new Promise(() => {});
+        } };
+        const { askClaude } = await import('../src/resources/claude');
+        const request = () => askClaude({ model: 'claude-sonnet-5-6', system: 'Read a question',
+            user: QUESTION.ask, schema: READ_SCHEMA, startBy: Date.now() + 30_000 });
+        vi.useFakeTimers();
+        try {
+            const first = request();
+            await started.promise;
+            await vi.advanceTimersByTimeAsync(2000);
+            expect(await first).toMatchObject({ ok: false, reason: 'ceiling' });
+            expect(h.sent).toHaveLength(0);
+            expect(vi.getTimerCount()).toBe(0);
+        } finally { vi.useRealTimers(); }
+        h.env.GOP_ADMIN = kv();
+        h.said = [message(READ)];
+        expect((await request()).ok).toBe(true);
+    });
+    test('answer and failure cache errors omit storage details and prompt digests', async () => {
+        const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+        h.env.SDV_API_CACHE = { ...kv(), put: (key: string) => { throw new Error('sensitive ' + key); } };
+        h.said = [message(READ), new Error('timeout')];
+        expect((await post(QUESTION)).body.href).toBeTruthy();
+        expect((await post({ ...QUESTION, ask: 'A different question' })).body.reason).toBe('failed');
+        expect(errors.mock.calls.filter(([line]) => line === 'season read: cache write failed')).toHaveLength(2);
+        expect(JSON.stringify(errors.mock.calls)).not.toMatch(/sensitive|season-read:|[a-f0-9]{64}/);
+    });
+    test('a saturated counter remains readable but cannot overflow', async () => {
+        const { claudeSpend } = await import('../src/resources/claude');
+        const month = 'claude:spend:' + new Date().toISOString().slice(0, 7);
+        h.kv.set(month, JSON.stringify({ usd: 0, calls: Number.MAX_SAFE_INTEGER - 1 }));
+        h.said = [message(READ)];
+        expect((await post(QUESTION)).body.href).toBeTruthy();
+        expect((await claudeSpend())?.calls).toBe(Number.MAX_SAFE_INTEGER);
+        expect((await post({ ...QUESTION, ask: 'New request' })).body.reason).toBe('ceiling');
+        expect(h.sent).toHaveLength(1);
+    });
     test('another digest cannot debit a stale total while the first answer is pending in this isolate', async () => {
         const log = vi.spyOn(console, 'error').mockImplementation(() => {});
         const provider = Promise.withResolvers<ReturnType<typeof message>>();
@@ -431,7 +473,9 @@ describe('POST /api/season-read', () => {
         const second = { ...QUESTION, ask: 'Which other players met the criteria?' };
         try {
             await vi.waitFor(() => expect(h.sent).toHaveLength(1));
-            expect((await post(second)).body).toEqual({ href: null, reason: 'unavailable' });
+            const blocked = await post(second);
+            expect(blocked.status).toBe(503);
+            expect(blocked.body).toEqual({ href: null, reason: 'unavailable' });
             expect(h.sent).toHaveLength(1);
             expect(JSON.stringify(log.mock.calls)).not.toContain(second.ask);
         } finally {
@@ -457,7 +501,7 @@ describe('POST /api/season-read', () => {
     test('at the month\'s ceiling, or when the spend can\'t be read, nothing is called', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         const month = `claude:spend:${new Date().toISOString().slice(0, 7)}`;
-        for (const v of ['{"usd":50,"calls":9}', '{"usd":"x"}', 'not json']) {
+        for (const v of ['{"usd":50,"calls":9}', '{"usd":"x"}', 'not json', 'null']) {
             h.kv.set(month, v);
             expect((await post(QUESTION)).body, v).toEqual({ href: null, reason: 'ceiling' });
         }
