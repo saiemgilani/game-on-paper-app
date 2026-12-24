@@ -15,6 +15,7 @@ describeBballNav('nba', {
         '  Impact (RAPM, SPM, BPM) /nba/leaderboards?board=impact',
         '  Wins Above Replacement /nba/leaderboards?board=value',
         '  Shot Making /nba/leaderboards?board=poe',
+        '  Skill Scores /nba/players/skills',
         '  Recent Form /nba/leaders',
         '  Career Leaders /nba/all-time/players/pts',
         '  # Teams',
@@ -110,6 +111,7 @@ describeBballNav('nba', {
         'bball-conferences': [],
         'bball-team-tonight': ['  Teams Tonight /nba/teams/tonight'],
         'bball-player-table': ['  Player Table /nba/players/table'],
+        'bball-skills': ['  Skill Scores /nba/players/skills'],
         'bball-lineup-finder': ['  Lineup Finder /nba/lineups/find'],
         'bball-lineup-builder': ['  Lineup Builder /nba/lineups/build'],
         'game-finder': [

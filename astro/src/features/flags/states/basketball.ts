@@ -307,9 +307,37 @@ export const basketball = {
     // Lineup bubbles (ACC-2026-0520) above the team page's Lineups table (inside 'bball-lineups', so Plus's with it): the table's units by
     // possessions and net rating, minutes as the size, one player's picked out (?lplayer=). No read of its own. Off: not a byte.
     'bball-lineup-bubbles': 'preview',
+    // Among the league leaders (ACC-2026-0530) on the NBA and WNBA player page: every season's place in the top 20 (WNBA 10) of a counting stat, from
+    // the ranks in the league's season totals (player_stats_base). Off: no read and not a byte.
+    'bball-player-ranks': 'preview',
+    // The sum of a five's daily ratings beside its own net (ACC-2026-0462), a Players column on the NBA lineup finder's fives and the team page's
+    // Lineups table (fives per 100 possessions): `current_impact` on its latest day, zero at the league average. The ratings are
+    // 'bball-current-impact' numbers, so a viewer that flag is locked for gets no column. Off: no read and not a byte.
+    'bball-lineup-sum': 'preview',
     // Team history (ACC-2026-0528), /<league>/teams/history?team=: up to three of a team's season numbers over every season we have, a chart
     // each, as values or ranks (team_season_rates split `all`, team_strength). The team page links it. Off: the site's 404 and no link.
     'bball-team-history': 'preview',
+    // Best and worst games (ACC-2026-0539), /<league>/teams/range: every team's worst, typical and best game of a season by margin, points
+    // scored or points allowed, with or without its one best and one worst (the season's schedule). The team page links it. Off: the site's 404
+    // and no link.
+    'bball-team-range': 'preview',
+    // Records against the spread (ACC-2026-0523), /<league>/teams/betting: every team against the closing spread, in all, as favorite, underdog,
+    // at home and away, and its games over the total (schedule, game_lines). The team page links it. Off: the site's 404 and no link.
+    'bball-betting-record': 'preview',
+    // Coaching staffs (ACC-2026-0540), /{nba,wnba}/coaches/staff: every team's head coach and assistants by season, and ?coach= one coach's jobs
+    // over the years (`coaches`, the leagues' own staff lists). The team page links it. Off: the site's 404 and no link.
+    'bball-coach-staff': 'preview',
+    // Who plays when (ACC-2026-0521), /<league>/teams/rotation?team=: for each minute of the game, the share of a player's games spent on the
+    // floor then, over a season or the last 5, 10 or 20 games (game_stints), and ?player= one player's shifts, a row a game. The team page links it. Off: the site's 404 and no link.
+    'bball-rotation-minutes': 'preview',
+    // Skill scores (ACC-2026-0511, badges 0533, team grades 0535), /nba/players/skills: ten skills a player from the tracking and hustle tables, small
+    // samples pulled toward average (utils/skills.ts), as percentiles, badges and team ranks. A Leaderboards menu entry for the NBA. Off: the site's 404
+    // and no entry.
+    'bball-skills': 'preview',
+    // Skills and impact (ACC-2026-0532), a view of the skills page (inside 'bball-skills' and 'bball-impact'): what each regular's ten skills have usually
+    // been worth in RAPM, beside the season's own (player_impact). RAPM is Plus's once Plus launches: a viewer without it gets the card and no read.
+    // Off: no tab, no read.
+    'bball-skill-impact': 'preview',
     // All meetings of two teams (ACC-2026-0524) on the team compare page (inside 'bball-team-compare'), when it holds exactly two: the
     // record, home and away splits, streak, biggest win and every game since 2001-02 (the league's `schedule`). Off: no read.
     'bball-series-history': 'preview',

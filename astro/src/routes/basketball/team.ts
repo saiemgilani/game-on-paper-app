@@ -15,6 +15,7 @@ import type { Team } from '../../nba/data/teams';
 import type { SortDir } from '../../nba/table';
 import { ROSTER_COLUMNS, parseDir, parseMode, parseSort, rosterRows, sortRosterRows, teamsFromSeasonRows, type Mode, type RosterRow, type RosterSortKey } from '../../nba/tables';
 import type { LineupShotsView } from '../../nba/lineupShots';
+import { readLineupSum } from './lineupSum';
 import { hasFactorPoints, retrieveLineups } from '../../resources/lineups';
 import { retrieveConferenceRows, retrieveLeagueContextRows, retrieveScheduleTeamRows, retrieveSeasonPlayerRows, retrieveTeamShots, type SeasonPlayerRow } from '../../resources/nbaShots';
 import { retrieveBioNames, retrieveOnOff } from '../../resources/onOff';
@@ -230,7 +231,7 @@ export async function prepareBasketballTeam(Astro: AstroGlobal, league: Basketba
         outlookOn ? readOutlook(league, season, teamId, oddsOn) : undefined,
     ]);
     // the block and the tabs are decorative: a failed read renders the rest of the page, never cached
-    if (seasonBlock === null || lineups?.units === null || onOff?.players === null || situations?.reads === null || breakdown === null || resume === null || outlook === null || poe === null || shotZones === null || playStyles === null || depthLadder === null || depthLadder === 'pending' || trend === null || twoForOne === null || scheduleEffect === null || scheduleEffect === 'pending') uncacheable(Astro);
+    if (seasonBlock === null || lineups?.units === null || lineups?.sumFailed || onOff?.players === null || situations?.reads === null || breakdown === null || resume === null || outlook === null || poe === null || shotZones === null || playStyles === null || depthLadder === null || depthLadder === 'pending' || trend === null || twoForOne === null || scheduleEffect === null || scheduleEffect === 'pending') uncacheable(Astro);
     const neighbors = await neighborsP;
     if (neighbors === null) uncacheable(Astro);
     const itg = await itgP;
@@ -354,12 +355,12 @@ async function readLineups(Astro: AstroGlobal, league: BasketballLeague, season:
     const basis = parseBasis(q.get('basis'), league, points);
     const controls = { unit, basis, gate: parseGate(q.get('min'), league), sort: parseLineupSort(q.get('lsort'), basis), dir: parseDir(q.get('ldir')), points };
     try {
-        const read = await retrieveLineups(league, season, teamId, unit, controls.gate, basis === 'points');
+        const [read, sum] = await Promise.all([retrieveLineups(league, season, teamId, unit, controls.gate, basis === 'points'), unit === 5 && basis === 'per100' ? readLineupSum(Astro, league, season) : undefined]);
         const college = isNcaaDashboards(league);
         const units = sortUnits(read.units, controls.sort, controls.dir);
         // the season rows are ESPN-keyed in college: they name no unit (stats.ncaa.org ids), they only say which pages exist
         const names = playerNames(college ? [] : rows, read.names);
-        return { ...controls, units, labels: unitLabels(units, names, playerPages(rows, college ? read.pairs ?? [] : undefined)) };
+        return { ...controls, units, labels: unitLabels(units, names, playerPages(rows, college ? read.pairs ?? [] : undefined)), ...(sum ? { ratings: sum } : {}), ...(sum === null ? { sumFailed: true as const } : {}) };
     } catch (e) {
         console.error(`ERROR while loading the ${league} ${season} ${unit}-man lineups for team ${teamId}: ${teamReadError(e)}`);
         return { ...controls, units: null, labels: [] };

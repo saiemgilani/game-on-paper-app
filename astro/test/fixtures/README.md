@@ -3032,6 +3032,7 @@ The reads behind `/<league>/lineups/find` (`'bball-lineup-finder'`), 2025-26, bu
   `games` and `players` = the team's rows of the `nba_stats_player_game_logs` release (date, home or away, names), in the columns the Data API's
   `shot_player_games` and `shot_season_players` carry; `units` = the team's 12 most used pairs and 6 most used fives in `nba_lineup_seasons(2026)`,
   which the finder's sums are checked against.
+  The opponent and the result were added from the same release for the rotation page's shifts.
 - `mbb` (Duke, 150): `rows` = `mbb_game_lineups_used(2026)`; `box` = the team's rows of the `ncaa_mbb_player_box` release. The ratings are `conferences-mbb-2026.json.gz`'s.
 
 ## `player-table-nba.json.gz`
@@ -3103,3 +3104,27 @@ The rows behind the season review page (`test/cfbSeasonReview.test.ts`), from th
 game with a 2025 FBS team, Georgia's 2026 games, the 2025 `adv_team_gamelog`, `game_excitement` and `team_summaries` (136 teams), and the 2026
 `returning_production`. The 2026 `team_summaries` rows only say which teams are FBS, except Georgia's. `oracle` holds each team's record, margins,
 streaks, best and worst games, ranks and returning-production rank, worked out in Python from the same rows by code that shares nothing with the page.
+
+
+## `coach-staff-nba.json.gz`
+The NBA's staff lists behind ACC-2026-0540, from the public `nba_stats_coaches` release files (`coaches_1997` to `coaches_2027`, downloaded
+2026-12-24), the six columns the page reads: `staff2026`, all 267 rows of 2025-26 (28 of the 30 teams; the league's list misses two), and
+`coach2166`, one assistant's 24 seasons.
+
+## `rotation-stints-2026.json.gz`
+The stretches on the floor behind ACC-2026-0521, from sportsdataverse-py's `nba_game_stints([2026])` and `mbb_game_stints([2026])` (the functions
+that fill sdv-db's `game_stints`) on the public releases, 2026-12-24, the five columns the page reads: `nba`, all 4,181 of Boston's (82 regular-season
+games, 4 preseason, 7 playoff), and `mbb`, all 1,413 of Duke's in 38 games. The games' days and the names are `lineup-finder.json.gz`'s.
+
+## `skills-nba-2026.json.gz`
+The nine 2025-26 regular-season tables behind ACC-2026-0511, every player, only the columns the page reads, from the public `nba_stats_leaguedash`
+(`player_stats_base`, `player_tracking_*`) and `nba_stats_hustle` (totals) release files, downloaded 2026-12-24. `expected` is each regular's ten scores
+computed apart from the site, in Python with numpy, from the same rows. A blank count is none, not unknown.
+
+## `league-ranks.json.gz`
+The rows behind ACC-2026-0530, from the public `nba_stats_leaguedash` and `wnba_stats_leaguedash` release files (`player_stats_base`, regular season,
+totals), downloaded 2026-12-24, no edits: Nikola Jokić's and LeBron James's seasons from 2013-14 on, Sam Hauser's five, and Kelsey Mitchell's 2026 (`wnba`).
+
+## `skill-impact-nba-2026.json.gz`
+Behind ACC-2026-0532: `rapm` is every player's 2025-26 regular-season row of the public `nba_player_impact` release (four columns, downloaded 2026-12-24),
+`expected` each regular's expected impact computed apart from the site, in Python with numpy, from the skill scores of the same season.

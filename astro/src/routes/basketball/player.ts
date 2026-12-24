@@ -6,6 +6,8 @@
  * (games, his seasons) degrade and turn caching off.
  */
 import type { AstroGlobal } from 'astro';
+import { retrieveLeagueRanks } from '../../resources/leagueRanks';
+import { boardDepth, leagueRanks, type LeagueRanks } from '../../utils/leagueRanks';
 import { courtFor, placeholderFor, rankMins } from '../../basketball/config';
 import { isNcaaDashboards } from '../../basketball/dashboards';
 import { headshotsFromRows, leagueContextFromRows, playerGamesFromRows, playerSeasonsFromRows, shotsFromRows, teamsOfPlayer } from '../../nba/adapters';
@@ -95,6 +97,8 @@ export interface BasketballPlayerParams {
     playTypes?: PlayerPlayTypes;
     /** BB-G54, only with 'bball-career' on: every season of his player_war rows and (NBA/WNBA) player_impact rows; a failed read is null */
     career?: { war: PlayerWarRow[] | null; impact?: PlayerImpactRow[] | null };
+    /** ACC-2026-0530, only with 'bball-player-ranks' on (the pros): every season's place in the league's counting stats; 'none' with none, null when the read failed */
+    leaguePlaces?: LeagueRanks | 'none' | null;
     /** BB-G51, only with 'bball-shot-profile' on: his player_shot_zones rows (one per team; college: by his ncaa_player_crosswalk id, none without a pair); null when a read failed */
     zones?: ShotZoneRow[] | null;
     /** BB-G51, with `zones`: his season FGM and FTM from player_season_stats, the split's free throws; null when there are none or a read failed */
@@ -232,6 +236,8 @@ export async function prepareBasketballPlayer(Astro: AstroGlobal, league: Basket
     const careerWarP = withCareer ? readDecorative('career WAR', league, season, personId, (lg, _s, id) => retrievePlayerWarCareer(lg, first, last, id)) : undefined;
     const careerImpactP = withCareer && (league === 'nba' || league === 'wnba')
         ? readDecorative('career impact', league, season, personId, (_lg, _s, id) => retrievePlayerImpactCareer(league, first, last, id)) : undefined;
+    const placesP = isFeatureEnabled('bball-player-ranks', Astro.locals) && PRO_LEAGUES.includes(league)
+        ? readDecorative('league places', league, season, personId, async (lg, _s, id) => leagueRanks(await retrieveLeagueRanks(lg, id), boardDepth(lg)) ?? ('none' as const)) : undefined;
     // BB-G51: the same rule; college reads his ESPN team's rows and picks his by his crosswalk id (utils/shotProfile.ts collegePlayerRows);
     // his season FTM is read with them
     const zonesP = isFeatureEnabled('bball-shot-profile', Astro.locals) ? readShotZones(league, season, personId, player.team_id) : undefined;
@@ -260,6 +266,8 @@ export async function prepareBasketballPlayer(Astro: AstroGlobal, league: Basket
     if (playTypes.playTypes && Object.values(playTypes.playTypes).includes(null)) degraded = true;
     const career = careerWarP ? { career: { war: await careerWarP, ...(careerImpactP ? { impact: await careerImpactP } : {}) } } : {};
     if (career.career && (career.career.war === null || career.career.impact === null)) degraded = true;
+    const places = placesP ? { leaguePlaces: await placesP } : {};
+    if (places.leaguePlaces === null) degraded = true;
     const zr = zonesP ? await zonesP : undefined;
     const zones = zonesP ? { zones: zr?.rows ?? null, zonesFt: zr?.ft ?? null } : {};
     if (zones.zones === null) degraded = true;
@@ -314,6 +322,7 @@ export async function prepareBasketballPlayer(Astro: AstroGlobal, league: Basket
         ...epv,
         ...playTypes,
         ...career,
+        ...places,
         ...zones,
         ...currentImpact,
         ...itg,

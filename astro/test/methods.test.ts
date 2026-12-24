@@ -29,5 +29,7 @@ test('the page: a section a rating, no record\'s file name on it, and the 404 wi
         const main = html.slice(html.indexOf('id="methods"'), html.indexOf('id="changes"'));
         expect(main).not.toMatch(/\.json|\.py|project-files/);
         expect(html).toContain(l === 'nba' ? 'December 23, 2026: RAPM, BPM and WAR' : 'changes are listed here yet');
+        // the container can't serve the rewrite target; that the page asks for /404 is the check
+        await expect(container.renderToString(Page, { request: new Request(`https://gameonpaper.com/${l}/methods`), locals: { preview: true, flagOverrides: bballOnly() } as any })).rejects.toThrow('/404');
     }
 });

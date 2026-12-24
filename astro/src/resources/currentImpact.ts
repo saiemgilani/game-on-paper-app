@@ -60,6 +60,17 @@ export interface ImpactUpdate {
 /** Over a season's players (582 in 2025-26): a read that fills it may have dropped some. */
 const UPDATE_CAP = 2000;
 
+/** Every player's rating on the season's latest day ('bball-lineup-sum'), or null before the first. Strict. Call only when hasCurrentImpact. */
+export async function retrieveLatestImpact(league: BasketballLeague, season: number): Promise<{ asOf: string; rows: CurrentImpactRow[] } | null> {
+    const read = <T>(q: Record<string, string>, check: Parameters<typeof retrieveRowsFrom>[6]) =>
+        retrieveRowsFrom<T>(BASKETBALL[league].gamesSource, 'current_impact', { season: String(season), ...q }, TTL, true, NBA_READ_TIMEOUT_MS, check);
+    const asOf = (await read<{ as_of: string }>({ select: 'as_of', order: '-as_of', limit: '1' }, boardChecks.latest))[0]?.as_of;
+    if (!asOf) return null;
+    const rows = await read<CurrentImpactRow>({ as_of: asOf, order: '-off_poss', limit: String(UPDATE_CAP) }, boardChecks.current(asOf));
+    if (rows.length >= UPDATE_CAP) throw new Error(`${league} current_impact on ${asOf} filled its ${UPDATE_CAP}-row limit`);
+    return { asOf, rows };
+}
+
 /**
  * The season's last two rating dates, every player on each (The Daily, 'bball-daily'). Strict: any failed read throws, since
  * half an update would read as nobody having moved. Call only when hasCurrentImpact.

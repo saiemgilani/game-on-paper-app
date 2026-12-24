@@ -98,6 +98,9 @@ describe('the surfaces', () => {
         expect(today).toContain('>4191</td>');
         expect(today).toContain('>1500/2100 (71% Comp)</td>');
         expect(today).not.toContain('football-count-grouping');
+        // college: `att` leaves the 8 interceptions out, `comppct_n` counts them
+        const college = [{ ...players[0], comp: 60, att: 92, comppct_n: 100 }];
+        expect(await container.renderToString(Table, { props: { players: college }, locals: off('cfb') })).toContain('>60/100 (60% Comp)</td>');
     }, 60_000);
 });
 

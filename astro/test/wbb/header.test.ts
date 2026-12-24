@@ -104,6 +104,7 @@ describeBballNav('wbb', {
         'bball-lineup-finder': ['  Lineup Finder /wbb/lineups/find'],
         'bball-lineup-builder': [],
         'bball-team-tonight': [],
+        'bball-skills': [],
         'game-finder': [
             '  Game Finder /wbb/games/find',
         ],

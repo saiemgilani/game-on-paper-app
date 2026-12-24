@@ -82,6 +82,11 @@ export function teamName(teamId: number, season: number): string | undefined {
   return FORMER_NAMES.find((f) => f.team_id === teamId && season <= f.through)?.name ?? BY_ID.get(teamId)?.name;
 }
 
+/** The abbreviation a team went by in a season (end year) when it isn't today's: NJN through 2012; undefined otherwise. */
+export function formerTricode(teamId: number, season: number): string | undefined {
+  return FORMER_NAMES.find((f) => f.team_id === teamId && season <= f.through)?.tricode;
+}
+
 /** The team as it was in a season (end year): its current entry under that season's name; undefined for an id not listed. */
 export function teamInSeason(teamId: number, season: number): Team | undefined {
   const t = BY_ID.get(teamId);

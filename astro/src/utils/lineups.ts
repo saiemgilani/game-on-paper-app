@@ -8,6 +8,7 @@ import type { SeasonPlayerRow } from '../resources/nbaShots';
 import { dotLabels } from '../nba/scatterMetrics';
 import type { SortDir } from '../nba/table';
 import type { BasketballLeague } from './league';
+import type { FiveRatings } from './lineupSum';
 
 const BASES = ['per100', 'totals', 'zones', 'points'] as const;
 export type Basis = (typeof BASES)[number];
@@ -75,6 +76,9 @@ export interface LineupsTab {
     labels: UnitLabel[];
     /** the four-factor points basis is offered: 'bball-factor-points' is on and the season's table carries the columns */
     points?: boolean;
+    /** 'bball-lineup-sum', fives per 100 possessions only: the league's daily ratings. `sumFailed`: they could not be read, so the page is not kept */
+    ratings?: FiveRatings;
+    sumFailed?: true;
 }
 
 /** Player id -> name: the pros' from the page's season rows (stats ids), college's from ncaa_player_box (stats.ncaa.org ids). */

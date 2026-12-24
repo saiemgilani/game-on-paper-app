@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import { builderUrl, chartFilterCaption, chartLabelLayout, chartSummary, chartTitle, emptyChartMessage, keepPreviewSurface, LABEL_PX, lowerIsBetter, median, metricRail, plottedMedians, quadrantLabels, randomAxes } from '../src/utils/chartBuilder';
+import { builderTeamAxis, builderUrl, chartFilterCaption, chartLabelLayout, chartSummary, chartTitle, emptyChartMessage, keepPreviewSurface, LABEL_PX, lowerIsBetter, median, metricRail, plottedMedians, quadrantLabels, randomAxes } from '../src/utils/chartBuilder';
 import { SDV_TEAM_METRIC_CATEGORIES } from '../src/utils/constants';
 import { metricHasBetterSide, shouldInvertSortForMetric } from '../src/utils/misc';
 
@@ -44,6 +44,10 @@ describe('chart builder helpers', () => {
         expect(new Set(keys).size).toBe(keys.length);
         expect(keys.some((k) => k.endsWith('_rank'))).toBe(false);
         expect(keys).not.toContain('team_id');
+        // run-blocking stats carry no pass-play value, so the builder has nothing to plot
+        expect(keys.filter((k) => /^(play_stuffed|line_yards|opportunity_rate)_/.test(k) && k.endsWith('_pass'))).toEqual([]);
+        expect(keys).toContain('line_yards_off_rush');
+        expect(builderTeamAxis('line_yards_off_pass', 'adj_off_epa')).toBe('adj_off_epa');
         expect(rail.find((f) => f.family === 'Offensive: Other')!.metrics.find((m) => m.key === 'adj_off_epa')!.title).toBe('Off Adj EPA/Play');
     });
 
