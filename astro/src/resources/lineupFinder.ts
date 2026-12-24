@@ -34,12 +34,12 @@ const counted = <T extends { game_id: string }>(rows: T[], college: boolean) => 
 export async function retrievePeople(league: BasketballLeague, season: number, teamId: number): Promise<Pick<FinderReads, 'games' | 'names'>> {
     const t = String(teamId), college = isNcaaDashboards(league), read = reader(league, season, teamId);
     if (college) {
-        const box = await read<{ contest_id: string | number; game_date: string; home: string; team: string; player_id: string; clean_name: string | null }>('ncaa_player_box', { team_espn_team_id: t, select: 'contest_id,game_date,home,team,player_id,clean_name' });
-        return { games: [...new Map(box.map((r) => [String(r.contest_id), { id: String(r.contest_id), date: isoDay(r.game_date), home: r.home === r.team }])).values()], names: playerNames([], box) };
+        const box = await read<{ contest_id: string | number; game_date: string; home: string; away: string; team: string; player_id: string; clean_name: string | null }>('ncaa_player_box', { team_espn_team_id: t, select: 'contest_id,game_date,home,away,team,player_id,clean_name' });
+        return { games: [...new Map(box.map((r) => [String(r.contest_id), { id: String(r.contest_id), date: isoDay(r.game_date), home: r.home === r.team, opponent: r.home === r.team ? r.away : r.home, win: null }])).values()], names: playerNames([], box) };
     }
     const [shots, season_] = await Promise.all([
-        read<{ game_id: string; game_date: string; venue: string | null }>('shot_player_games', { team_id: t, select: 'game_id,game_date,venue' }), retrieveSeasonPlayerRows(season, league)]);
-    return { games: [...new Map(shots.map((r) => [r.game_id, { id: r.game_id, date: r.game_date.slice(0, 10), home: r.venue === null ? null : r.venue === 'home' }])).values()], names: playerNames(season_, []) };
+        read<{ game_id: string; game_date: string; venue: string | null; opponent: string | null; win: boolean | null }>('shot_player_games', { team_id: t, select: 'game_id,game_date,venue,opponent,win' }), retrieveSeasonPlayerRows(season, league)]);
+    return { games: [...new Map(shots.map((r) => [r.game_id, { id: r.game_id, date: r.game_date.slice(0, 10), home: r.venue === null ? null : r.venue === 'home', opponent: r.opponent, win: r.win, ...(r.venue === 'neutral' ? { neutral: true } : {}) }])).values()], names: playerNames(season_, []) };
 }
 
 /** A team-season's stretches on the floor ('bball-rotation-minutes', ACC-2026-0521). */

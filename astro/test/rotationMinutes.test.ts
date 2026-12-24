@@ -11,7 +11,7 @@ const STINTS = gz('rotation-stints-2026.json.gz'), FINDER = gz('lineup-finder.js
 const sdv = vi.hoisted(() => ({ rows: vi.fn(), players: vi.fn() }));
 vi.mock('../src/resources/sdv', async (orig) => ({ ...(await orig<typeof import('../src/resources/sdv')>()), retrieveRowsFrom: (...a: unknown[]) => sdv.rows(...a) }));
 vi.mock('../src/resources/nbaShots', async (orig) => ({ ...(await orig<typeof import('../src/resources/nbaShots')>()), retrieveSeasonPlayerRows: (...a: unknown[]) => sdv.players(...a) }));
-import { pickGames, ROTATION_ROWS, rotationMinutes, type StintRow } from '../src/utils/rotationMinutes';
+import { periodStart, pickGames, playerShifts, ROTATION_ROWS, rotationMinutes, type StintRow } from '../src/utils/rotationMinutes';
 import { teamsThen } from '../src/basketball/seasonTeams';
 import { withoutRoot } from './helpers/astroRoot';
 import { bballOnly } from './helpers/flags';
@@ -76,6 +76,32 @@ test('the pages: a row a player, a cell a minute, quarters for the NBA and halve
     expect(shares).toHaveLength(48);
     expect(shares.reduce((a, b) => a + b, 0) / 100).toBeCloseTo(34.1, 0);
     for (const h of [html, college]) expect(withoutRoot(h)).not.toMatch(/NaN|undefined/);
+});
+test('one player\'s season: every team game a row, the minutes are the league box\'s, and a bar for every stretch', async () => {
+    const BROWN = '1627759', games = pickGames(NBA, DAYS, 'all'), days = FINDER.nba.games.map((g: any) => ({ id: g.game_id, date: g.game_date, home: g.venue === 'home', opponent: g.opponent, win: g.win }));
+    const all = playerShifts(NBA, games, days, BROWN, NBA_CLOCK), played = all.filter((g) => g.bars.length);
+    expect([all.length, played.length]).toEqual([82, 71]);
+    // the league's own box for the season: 71 games, 2,442 whole minutes
+    expect(Math.abs(played.reduce((n, g) => n + g.minutes, 0) - 2442)).toBeLessThan(5);
+    expect(all.map((g) => g.date)).toEqual([...all.map((g) => g.date)].sort());
+    for (const g of played) for (const [i, b] of g.bars.entries()) if (i) expect(b.from).toBeGreaterThanOrEqual(g.bars[i - 1].to);
+    expect([1, 4, 5, 6].map((p) => periodStart(p, NBA_CLOCK))).toEqual([0, 2160, 2880, 3180]);
+    expect([1, 2, 3].map((p) => periodStart(p, { periods: 2, periodMinutes: 20 }))).toEqual([0, 1200, 2400]);
+
+    const html = await (await page('nba', `?team=1610612738&season=2026&player=${BROWN}`)).text(), board = html.split('id="rotation-shifts"')[1].split('</table>')[0];
+    expect(html).toContain('Jaylen Brown, every shift');
+    expect(board.match(/data-game="/g)).toHaveLength(82);
+    expect(board.match(/Did not play/g)).toHaveLength(11);
+    expect(board.match(/<rect /g)).toHaveLength(played.reduce((n, g) => n + g.bars.length, 0));
+    expect(board).toMatch(/>at DET<|at\s*DET/);
+    expect(html).toContain('71 of 82 games of the regular season');
+    const duke = await (await page('mbb', '?team=150&season=2026&player=9335976')).text();
+    expect(duke).toContain('Caleb Foster, every shift');
+    expect(duke).toContain('Army West Point');
+    expect(duke).not.toContain('title="Result"'); // the college box has none
+    // someone never on the team is the whole team
+    expect(await (await page('nba', '?team=1610612738&season=2026&player=2544')).text()).toContain('id="rotation-board"');
+    for (const h of [html, duke]) expect(withoutRoot(h)).not.toMatch(/NaN|undefined/);
 });
 test('a season\'s teams are that season\'s: folded franchises in their years, today\'s expansion teams not yet, old names and abbreviations', () => {
     const names = (l: 'nba' | 'wnba' | 'mbb' | 'wbb', y: number) => teamsThen(l, y).map((t) => `${t.tricode} ${t.name}`);

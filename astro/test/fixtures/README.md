@@ -2989,6 +2989,7 @@ The reads behind `/<league>/lineups/find` (`'bball-lineup-finder'`), 2025-26, bu
   `games` and `players` = the team's rows of the `nba_stats_player_game_logs` release (date, home or away, names), in the columns the Data API's
   `shot_player_games` and `shot_season_players` carry; `units` = the team's 12 most used pairs and 6 most used fives in `nba_lineup_seasons(2026)`,
   which the finder's sums are checked against.
+  The opponent and the result were added from the same release for the rotation page's shifts.
 - `mbb` (Duke, 150): `rows` = `mbb_game_lineups_used(2026)`; `box` = the team's rows of the `ncaa_mbb_player_box` release. The ratings are `conferences-mbb-2026.json.gz`'s.
 
 ## `player-table-nba.json.gz`
