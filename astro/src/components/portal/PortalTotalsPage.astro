@@ -15,6 +15,7 @@ import { sdvIngestStamp } from "../../resources/sdv";
 import { withParams } from "../../nba/links";
 import { SELECT_NAV, carryAdminParams } from "../../utils/adminView";
 import { assetUrl } from "../../utils/assetUrl";
+import { isFeatureEnabled } from "../../utils/features";
 import { freshnessStamp } from "../../utils/freshness";
 import { STANDARD_THEME_COLOR, cleanTextForTeam, generateColorRampValue, generateMarginalString, pickGameColors } from "../../utils/misc";
 import {
@@ -109,7 +110,7 @@ const teamHref = (id: number) => carryAdminParams(`/year/${portalTeamSeason(seas
             <p id="portal-summary">
                 <strong class="numeral">{count(losses)}</strong> {noun}{losses === 1 ? 'player' : 'players'} {!running ? 'left' : losses === 1 ? 'is leaving' : 'are leaving'} FBS teams{losses < 2 || open === 0 ? '.' : open === losses ? ', and none of them has a new team yet.' : <Fragment>, and <strong class="numeral">{count(open)}</strong> of them {open === 1 ? 'has' : 'have'} no new team yet.</Fragment>}
                 {' '}FBS teams have added {gains === 0 ? (running ? 'no one yet.' : 'no one.') : <Fragment><strong class="numeral">{players(gains)}</strong>{totals.fromBelow === 0 ? '.' : totals.fromBelow === gains ? ' from outside this FBS list.' : <Fragment>, <strong class="numeral">{count(totals.fromBelow)}</strong> of them from outside this FBS list.</Fragment>}</Fragment>}
-                {totals.unlisted > 0 && <Fragment>{' '}Of the departures, {count(totals.unlisted)} {totals.unlisted === 1 ? 'has' : 'have'} committed without a listed destination.</Fragment>}
+                {totals.unlisted > 0 && isFeatureEnabled('cfb-portal-unlisted', Astro.locals) && <span data-flag="cfb-portal-unlisted">{' '}Of the departures, {count(totals.unlisted)}{totals.unlisted === 1 ? ' has' : ' have'} committed without a listed destination.</span>}
                 {totals.withdrawn > 0 && <Fragment>{' '}Another <strong class="numeral">{count(totals.withdrawn)}</strong> withdrew.</Fragment>}
             </p>
             {chart && chart.days.length > 0 && busiest && (

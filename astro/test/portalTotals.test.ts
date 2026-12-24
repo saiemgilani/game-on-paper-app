@@ -11,7 +11,12 @@ import { withoutRoot } from './helpers/astroRoot';
 const reads = vi.fn();
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
-    retrieveRowsFrom: (...a: unknown[]) => reads(...a),
+    retrieveRowsFrom: async (...a: unknown[]) => {
+        const { decodeTable } = await import('../src/resources/sdv/response');
+        const rows = await reads(...a);
+        return decodeTable({ data: rows, count: rows.length, next: null }, 'portal_entries',
+            a[6] as Parameters<typeof decodeTable>[2]).data;
+    },
     sdvIngestStamp: async () => '2026-12-23T22:21:00Z',
 }));
 
@@ -88,7 +93,14 @@ describe('the counts', () => {
         expect(totals.total).toEqual({ losses: 1, gains: 0, open: 0, net: -1 });
         expect([totals.unlisted, totals.withdrawn]).toEqual([1, 1]);
         expect(portalTotals(rows, 2026, easternDay, 'WR').unlisted).toBe(0);
-        expect((await render('/portal?season=2026', rows)).html).toContain('committed without a listed destination');
+        const summary = async (preview: boolean, entries: PortalRow[]) =>
+            (await render('/portal?season=2026', entries, { preview })).html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+        expect((await render('/portal?season=2026', rows, { preview: true })).html).toContain('data-flag="cfb-portal-unlisted"');
+        expect(await summary(false, rows)).not.toContain('without a listed destination');
+        expect(await summary(true, rows)).toContain('Of the departures, 1 has committed without a listed destination.');
+        expect(await summary(true, [...rows, row('WR', 'Utah', null, 'committed')]))
+            .toContain('Of the departures, 2 have committed without a listed destination.');
+        expect(await summary(true, [row('QB', 'Utah', 'Hawaii')])).not.toContain('without a listed destination');
         expect(portalTotals([row('QB', 'Utah', 'Hawaii')], 2026, easternDay).unlisted).toBe(0);
     });
     test('a loss left an FBS team for good; a gain committed to one; FCS counts on the FBS side only', () => {
@@ -147,6 +159,10 @@ describe('the read and the route', () => {
         await retrievePortalRows(2026);
         const [src, table, q, , strict] = reads.mock.calls[0];
         expect([src.schema, table, strict]).toEqual(['cfb', 'portal_entries', true]);
+        const validate = reads.mock.calls[0][6];
+        expect(validate({ data: ROWS, count: ROWS.length + 1, next: null })).toBe(false);
+        expect(validate({ data: ROWS, count: ROWS.length, next: 'cursor' })).toBe(false);
+        expect(validate({ data: ROWS, count: ROWS.length })).toBe(false);
         expect(q).toMatchObject({ season: '2026', source: '247', in_latest: 'true', select: PORTAL_COLUMNS });
         expect(PORTAL_COLUMNS.split(',').sort()).toEqual(['entered_at', 'from_school', 'position', 'status_norm', 'to_school']);
     });
@@ -164,14 +180,14 @@ describe('the read and the route', () => {
             { ...ROWS[0], position: 'Player Name' }, { ...ROWS[0], to_school: 23 },
             ...['2026-02-30T17:00:00Z', '9999-01-01T00:00:00Z', 'yesterday'].map(entered_at => ({ ...ROWS[0], entered_at }))]) {
             reads.mockResolvedValue([ROWS[0], entry]);
-            await expect(retrievePortalRows(2026)).rejects.toThrow('Unexpected portal projection');
+            await expect(retrievePortalRows(2026)).rejects.toThrow('invalid rows');
         }
         reads.mockResolvedValue([{ ...ROWS[0], entered_at: '2025-04-21T22:33:00Z' }]);
         expect(await retrievePortalRows(2024)).toHaveLength(1);
     });
     test('a read cut at the limit is an error, not a smaller total', async () => {
         reads.mockResolvedValue(Array(20_000).fill(ROWS[0]));
-        await expect(retrievePortalRows(2026)).rejects.toThrow('truncated');
+        await expect(retrievePortalRows(2026)).rejects.toThrow('invalid rows');
     });
     test('the current season by default, a year before 2024 and other junk ignored', async () => {
         reads.mockResolvedValue(ROWS);
