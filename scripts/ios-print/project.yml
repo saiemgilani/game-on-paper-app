@@ -1,0 +1,21 @@
+name: PrintCheck
+options: { bundleIdPrefix: com.gameonpaper.printcheck, deploymentTarget: { iOS: "26.0" } }
+settings: { CODE_SIGNING_ALLOWED: "NO", SWIFT_VERSION: "5.0" }
+targets:
+  PrintCheck:
+    type: application
+    platform: iOS
+    sources: [App]
+    info:
+      path: App/Info.plist
+      properties: { UILaunchScreen: {}, NSAppTransportSecurity: { NSAllowsArbitraryLoads: true } }
+  PrintCheckUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies: [{ target: PrintCheck }]
+    info: { path: UITests/Info.plist }
+schemes:
+  PrintCheck:
+    build: { targets: { PrintCheck: all, PrintCheckUITests: [test] } }
+    test: { targets: [PrintCheckUITests] }
