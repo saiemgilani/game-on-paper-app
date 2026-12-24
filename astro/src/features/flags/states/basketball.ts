@@ -297,6 +297,13 @@ export const basketball = {
     // season of the compared players, by season, age or year in the league (?by=), drawn on the server with its numbers in a table
     // (player_stats_advanced and the stat's own table, by player). Off: no read and the page is byte for byte what it was.
     'bball-career-chart': 'preview',
+    // Season outlook (ACC-2026-0529) on the team page: the season's daily simulations as lines, the projected wins (the pros' with their middle 80%)
+    // and the odds (`season_sims`). College's odds need 'bball-bracketology-odds', as on the bracketology page. Off: no read.
+    'bball-odds-history': 'preview',
+    // Method pages (ACC-2026-0468), /<league>/methods: what each rating measures, how it is made, how it tested, where it fails, and the dated
+    // changes to published numbers (utils/methods.ts, no read). The Impact panel, Teams Tonight and the lineup builder link it.
+    // Off: the site's 404 and no link.
+    'bball-methods': 'preview',
     // Lineup bubbles (ACC-2026-0520) above the team page's Lineups table (inside 'bball-lineups', so Plus's with it): the table's units by
     // possessions and net rating, minutes as the size, one player's picked out (?lplayer=). No read of its own. Off: not a byte.
     'bball-lineup-bubbles': 'preview',

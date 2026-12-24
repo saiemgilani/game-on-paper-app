@@ -10,7 +10,7 @@ const fixture = (name: string) => JSON.parse(gunzipSync(readFileSync(new URL(`./
 const F = fixture('lineup-finder.json.gz');
 const MBB_STRENGTH = fixture('conferences-mbb-2026.json.gz').team_strength;
 const sdv = vi.hoisted(() => ({ rows: vi.fn(), season: vi.fn() }));
-vi.mock('../src/resources/sdv', async (orig) => ({ ...(await orig<typeof import('../src/resources/sdv')>()), retrieveRows: (...a: unknown[]) => sdv.rows(...a) }));
+vi.mock('../src/resources/sdv', async (orig) => ({ ...(await orig<typeof import('../src/resources/sdv')>()), retrieveRowsFrom: (...a: unknown[]) => sdv.rows(...a) }));
 vi.mock('../src/resources/nbaShots', async (orig) => ({ ...(await orig<typeof import('../src/resources/nbaShots')>()), retrieveSeasonPlayerRows: (...a: unknown[]) => sdv.season(...a) }));
 import { retrieveFinder } from '../src/resources/lineupFinder';
 import { finderBoard, gamesLeft, NO_FILTERS, parseFinderFilters, parsePicks, type FinderFilters } from '../src/utils/lineupFinder';
@@ -19,7 +19,7 @@ import { bballOnly } from './helpers/flags';
 const BOS = 1610612738;
 beforeEach(() => {
     sdv.season.mockReset().mockResolvedValue(F.nba.players);
-    sdv.rows.mockReset().mockImplementation(async (league: string, table: string) => {
+    sdv.rows.mockReset().mockImplementation(async ({ namespace: league }: { namespace: string }, table: string) => {
         if (league === 'nba') return ({ game_lineups_used: F.nba.rows, team_strength: F.nba.strength, shot_player_games: F.nba.games } as any)[table];
         return ({ game_lineups_used: F.mbb.rows, team_strength: MBB_STRENGTH, ncaa_player_box: F.mbb.box } as any)[table];
     });

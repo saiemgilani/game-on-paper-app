@@ -181,6 +181,13 @@ export const basketball = {
         leagues: BB, routes: ['/nba/teams/history?team=1610612738', '/mbb/teams/history?team=150&show=rank'],
         reads: stats(['team_season_rates', 'team_strength']), prs: [1031],
     },
+    'bball-odds-history': {
+        leagues: BB, routes: ['/nba/team/1610612738', '/mbb/team/150'],
+        reads: stats(['season_sims']), prs: [1031],
+    },
+    'bball-methods': {
+        leagues: BB, routes: ['/nba/methods', '/mbb/methods'], reads: [], sources: ['our recorded model tests, written into utils/methods.ts'], prs: [1031],
+    },
     'bball-lineup-bubbles': {
         leagues: BB, routes: ['/nba/team/1610612738?season=2026', '/mbb/team/150?season=2026'],
         reads: stats(['lineup_seasons']), requires: ['bball-lineups'], prs: [1031],

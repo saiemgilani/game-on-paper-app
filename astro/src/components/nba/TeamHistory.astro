@@ -7,7 +7,7 @@ import type { TeamHistoryParams } from '../../routes/basketball/teamHistory';
 import { seasonLabelFor } from '../../basketball/config';
 import { fmtDec, fmtPct } from '../../nba/format';
 import { teamHref, withParams } from '../../nba/links';
-import { SELECT_NAV } from '../../utils/adminView';
+import { carryAdminParams, SELECT_NAV } from '../../utils/adminView';
 import { careerPlot } from '../../utils/careerChart';
 import { LEAGUES, leaguePath } from '../../utils/league';
 import { cleanName, formatRank, generateMarginalString } from '../../utils/misc';
@@ -17,7 +17,7 @@ interface Props { data: TeamHistoryParams }
 const { league, teams, team, stats, show, lines } = Astro.props.data;
 const path = leaguePath(league, '/teams/history');
 const state = { team: team ? String(team.team_id) : '', stats: stats.map((s) => s.key).join(','), show };
-const url = (over: Partial<Record<keyof typeof state, string>>) => withParams(path, { ...state, ...over }, { team: '', stats: teamStats(league).slice(0, 3).map((s) => s.key).join(','), show: 'value' }).replaceAll('%2C', ',');
+const url = (over: Partial<Record<keyof typeof state, string>>) => carryAdminParams(withParams(path, { ...state, ...over }, { team: '', stats: teamStats(league).slice(0, 3).map((s) => s.key).join(','), show: 'value' }).replaceAll('%2C', ','), Astro.url.search);
 const title = team ? `${cleanName(team)}, season by season` : 'Team History';
 const description = team ? `${cleanName(team)}: ${stats.map((s) => s.label).join(', ')} in every season we have, by value or rank.` : `Any ${LEAGUES[league].name} team's ratings and four factors, season by season.`;
 const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES[league].shortName, url: leaguePath(league, '/'), active: false }, { title: 'Teams', url: leaguePath(league, '/teams'), active: false }, { title: 'History', active: true }];
@@ -59,7 +59,7 @@ const seasons = [...new Set(lines.flatMap((l) => l.map((p) => p.season)))].sort(
         <section class="mb-3" data-stat={s.key}>
           <h2 class="h6 mb-1"><abbr title={s.hover}>{s.label}</abbr>{show === 'rank' ? ' rank' : ''}</h2>
           {!plot ? (<p class="text-muted">Not in any season yet.</p>) : (
-          <div class="overflow-auto" style="direction: rtl"><svg viewBox={`0 0 ${plot.width} ${plot.height}`} role="img" aria-label={`${cleanName(team)}, ${s.label}${show === 'rank' ? ' rank' : ''} by season`} class="d-block w-100" style="direction: ltr; min-width: 32rem; max-width: 56rem">
+          <div class="overflow-auto" style="direction: rtl"><svg viewBox={`0 0 ${plot.width} ${plot.height}`} role="img" aria-label={`${cleanName(team)}, ${s.label}${show === 'rank' ? ' rank' : ''} by season`} class="d-block w-100 me-auto" style="direction: ltr; min-width: 32rem; max-width: 56rem">
             {rules(plot.yTicks).map((v) => (<g><line x1={plot.box.left} x2={plot.box.right} y1={plot.y(v)} y2={plot.y(v)} stroke="currentColor" stroke-opacity={v === 0 ? 0.45 : 0.12} /><text x={plot.box.left - 6} y={plot.y(v)} dy="0.32em" text-anchor="end" font-size="12" fill="currentColor" fill-opacity="0.75">{tick(s, v)}</text></g>))}
             {plot.xTicks.map((v) => (<text x={plot.x(v)} y={plot.box.bottom + 20} text-anchor="middle" font-size="12" fill="currentColor" fill-opacity="0.75">{label(v)}</text>))}
             <polyline points={pts.map((p) => `${plot.x(p.x).toFixed(1)},${plot.y(p.value).toFixed(1)}`).join(' ')} fill="none" stroke="var(--bs-blue)" stroke-width="2" stroke-linejoin="round" />
@@ -71,7 +71,7 @@ const seasons = [...new Set(lines.flatMap((l) => l.map((p) => p.season)))].sort(
         <div class="table-responsive">
           <table class="table table-sm align-middle mb-0 w-auto">
             <thead><tr><th scope="col">Season</th>{stats.map((s) => (<Fragment><th scope="col" class="text-end">{s.label}</th><th scope="col" class="text-end">Rank</th></Fragment>))}</tr></thead>
-            <tbody>{seasons.map((y) => (<tr data-season={y}><th scope="row" class="fw-normal"><a href={teamHref(team.team_id, `?season=${y}`, league)}>{label(y)}</a></th>{lines.map((l, i) => { const p = l.find((o) => o.season === y); return (<Fragment><td class="text-end numeral">{p ? fmt(stats[i], p.value) : '—'}</td><td class="text-end numeral">{p?.rank == null ? '—' : formatRank(p.rank)}</td></Fragment>); })}</tr>))}</tbody>
+            <tbody>{seasons.map((y) => (<tr data-season={y}><th scope="row" class="fw-normal"><a href={carryAdminParams(teamHref(team.team_id, `?season=${y}`, league), Astro.url.search)}>{label(y)}</a></th>{lines.map((l, i) => { const p = l.find((o) => o.season === y); return (<Fragment><td class="text-end numeral">{p ? fmt(stats[i], p.value) : '—'}</td><td class="text-end numeral">{p?.rank == null ? '—' : formatRank(p.rank)}</td></Fragment>); })}</tr>))}</tbody>
           </table>
         </div>
       </details>

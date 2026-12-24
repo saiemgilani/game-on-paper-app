@@ -7,8 +7,9 @@ import { beforeAll, beforeEach, expect, test, vi } from 'vitest';
 
 const ROWS = JSON.parse(readFileSync(new URL('./fixtures/team-history-bos.json', import.meta.url)).toString());
 const sdv = vi.hoisted(() => ({ rows: vi.fn() }));
-vi.mock('../src/resources/sdv', async (orig) => ({ ...(await orig<typeof import('../src/resources/sdv')>()), retrieveRows: (...a: unknown[]) => sdv.rows(...a) }));
+vi.mock('../src/resources/sdv', async (orig) => ({ ...(await orig<typeof import('../src/resources/sdv')>()), retrieveRowsFrom: (...a: unknown[]) => sdv.rows(...a) }));
 import { parseStats, statHistory, teamStats } from '../src/utils/teamHistory';
+import { withoutRoot } from './helpers/astroRoot';
 import { bballOnly } from './helpers/flags';
 
 let container: AstroContainer;
@@ -29,6 +30,13 @@ test('a stat\'s seasons are in order with their ranks, and a season without the 
     expect(parseStats('efg_pct,nope,efg_pct,pace,sos,net_rtg', 'nba').map((s) => s.key)).toEqual(['efg_pct', 'pace', 'sos']);
     expect(parseStats(null, 'mbb').map((s) => s.label)).toEqual(['Adj. EM', 'Adj. O', 'Adj. D']);
 });
+test('a folded franchise is on the list under its last name; an admin\'s flags ride along on the links', async () => {
+    const { default: Wnba } = await import('../src/pages/wnba/teams/history.astro');
+    const html = await container.renderToString(Wnba, { request: new Request('https://gameonpaper.com/wnba/teams/history'), locals: { preview: true, flagOverrides: bballOnly('bball-team-history') } as any });
+    expect(html).toContain('>Houston Comets<');
+    const flagged = await (await page('?team=1610612738&flags=coaches:on')).text();
+    expect(flagged).toMatch(/href="\/nba\/team\/1610612738\?season=2024&amp;flags=coaches%3Aon"/);
+});
 test('no team, no read; a team, a chart a stat and only the tables they need; ranks put first place on top', async () => {
     expect(await (await page()).text()).toContain('Pick a team to start.');
     expect(sdv.rows).not.toHaveBeenCalled();
@@ -36,7 +44,7 @@ test('no team, no read; a team, a chart a stat and only the tables they need; ra
     expect(sdv.rows.mock.calls.map((c) => c[1])).toEqual(['team_strength']);
     expect(html.match(/data-stat="/g)).toHaveLength(3);
     expect(html.match(/data-season="/g)).toHaveLength(ROWS.length);
-    expect(html).not.toMatch(/NaN|undefined/);
+    expect(withoutRoot(html)).not.toMatch(/NaN|undefined/);
     const ranks = await (await page('?team=1610612738&stats=adj_net_rtg&show=rank')).text();
     const cy = (season: string) => Number(ranks.match(new RegExp(`cy="([\\d.]+)"[^>]*><title>${season}:`))![1]);
     expect(cy('2023-24')).toBeLessThan(cy('2006-07')); // first in the league, against a 24-win season

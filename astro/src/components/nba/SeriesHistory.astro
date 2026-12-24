@@ -5,6 +5,7 @@
 import type { Team } from '../../nba/data/teams';
 import type { TeamCompareParams } from '../../routes/basketball/teamCompare';
 import { basketball, seasonLabelFor } from '../../basketball/config';
+import { carryAdminParams } from '../../utils/adminView';
 import { record } from '../../utils/bracketology';
 import { leaguePath } from '../../utils/league';
 import type { Meeting } from '../../utils/seriesHistory';
@@ -36,7 +37,7 @@ const since = h && seasonLabelFor(league, h.meetings[h.meetings.length - 1].seas
         <table class="table table-sm align-middle mb-2 w-auto">
           <thead class:list={[older && 'visually-hidden']}><tr><th scope="col">Date</th><th scope="col">Winner</th><th scope="col" class="text-center">Score</th><th scope="col">Site</th><th scope="col" aria-label="Round"></th></tr></thead>
           <tbody>
-            {games.map((m) => (<tr data-meeting={m.id}><td class="text-nowrap"><a href={leaguePath(league, `/game/${m.id}`)}>{day(m.date)}</a></td><td>{winner(m).tricode}</td><td class="text-center numeral">{score(m)}</td><td>{site(m)}</td><td class="text-muted small">{m.postseason ? 'Postseason' : ''}</td></tr>))}
+            {games.map((m) => (<tr data-meeting={m.id}><td class="text-nowrap"><a href={carryAdminParams(leaguePath(league, `/game/${m.id}`), Astro.url.search)}>{day(m.date)}</a></td><td>{winner(m).tricode}</td><td class="text-center numeral">{score(m)}</td><td>{site(m)}</td><td class="text-muted small">{m.postseason ? 'Postseason' : ''}</td></tr>))}
           </tbody>
         </table>
       </div>); return older && table ? (<details class="mb-2"><summary>All {h.meetings.length} games</summary>{table}</details>) : table; })}

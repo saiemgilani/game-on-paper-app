@@ -3007,3 +3007,7 @@ files the Data API loads, no edits: `advanced` and `base` from `nba_stats_league
 ## `team-history-bos.json`
 Boston's row in every `nba_stats_team_strength` release file, 1996-97 to 2026-27, cut 2026-12-24: the season, the id and six numbers with their ranks, no edits.
 
+## `odds-history-bos-2026.json`
+Boston's row of `nba_season_sim(2026, as_of_date=...)` on 14 days of 2025-26 (sportsdataverse-py main 791c982a, 2,000 simulations each, 2026-12-24), in the
+columns `season_sims` carries and the team page's outlook selects.
+

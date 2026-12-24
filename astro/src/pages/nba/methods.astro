@@ -1,0 +1,15 @@
+---
+// src/pages/nba/methods.astro: how each rating is made and tested (ACC-2026-0468), behind 'bball-methods'
+import MethodsRoute from '../../components/routes/MethodsRoute.astro';
+import { seasonCache, setCache, uncacheable } from '../../routes/basketball/cache';
+import { isFeatureEnabled } from '../../utils/features';
+
+Astro.locals.league = 'nba';
+if (!isFeatureEnabled('bball-methods', Astro.locals)) {
+    uncacheable(Astro);
+    return Astro.rewrite('/404');
+}
+setCache(Astro, seasonCache('nba'));
+---
+
+<MethodsRoute />

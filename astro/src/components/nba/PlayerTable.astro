@@ -9,7 +9,7 @@ import type { PlayerTableParams } from '../../routes/basketball/playerTable';
 import { seasonLabelFor } from '../../basketball/config';
 import { fmtDec, fmtInt, fmtPct } from '../../nba/format';
 import { playerHref, seasonQuery, withParams } from '../../nba/links';
-import { SELECT_NAV } from '../../utils/adminView';
+import { carryAdminParams, SELECT_NAV } from '../../utils/adminView';
 import { assetUrl } from '../../utils/assetUrl';
 import { LEAGUES, leaguePath } from '../../utils/league';
 import { generateColorRampValue, generateMarginalString } from '../../utils/misc';
@@ -25,7 +25,7 @@ const c = data?.controls;
 const current = data?.listed.at(-1);
 const state = data && c ? { seasons: data.seasons.join(','), stats: c.metrics.join(','), show: c.show, min: String(c.floor), team: c.team ?? '', role: c.role ?? '', age: c.age, height: c.height, sort: c.sort, dir: c.dir, format: '' } : null;
 // min and stats always ride along: their defaults depend on the season and may change
-const url = (over: Partial<NonNullable<typeof state>>) => withParams(path, { ...state!, ...over }, { seasons: String(current), stats: '', show: 'value', min: '', team: '', role: '', age: 'all', height: 'all', sort: '', dir: 'desc', format: '' }).replaceAll('%2C', ',');
+const url = (over: Partial<NonNullable<typeof state>>) => carryAdminParams(withParams(path, { ...state!, ...over }, { seasons: String(current), stats: '', show: 'value', min: '', team: '', role: '', age: 'all', height: 'all', sort: '', dir: 'desc', format: '' }).replaceAll('%2C', ','), Astro.url.search);
 const dash = '—';
 const show = (m: Metric, cell: Cell) => {
   if (cell.value === null) return dash;
