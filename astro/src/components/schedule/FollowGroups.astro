@@ -5,7 +5,9 @@
  * Without JavaScript the panel stays hidden. It keeps its place in the layout, so showing it moves nothing.
  */
 import type { FollowConference, FollowRivalry } from '../../utils/followGroups';
+import { carryAdminParams } from '../../utils/adminView';
 import { isFeatureEnabled } from '../../utils/features';
+import { keepPreviewSurface } from '../../utils/preview';
 
 interface Props {
     conferences: readonly Pick<FollowConference, 'id' | 'name'>[]
@@ -18,7 +20,8 @@ const groups = [
     { legend: 'Conferences', options: conferences.map((c) => ({ value: `c:${c.id}`, name: c.name })) },
     { legend: "Rivalries on this page", options: rivalries.map((r) => ({ value: `r:${r.key}`, name: r.name })) },
 ].filter((g) => g.options.length > 0);
-const more = isFeatureEnabled('cfb-rivalries', Astro.locals);
+const more = isFeatureEnabled('cfb-rivalries', Astro.locals)
+    && keepPreviewSurface(carryAdminParams('/rivalries', Astro.url.search), Astro.originPathname ?? Astro.url.pathname);
 ---
 <details id="follow-groups" class="mb-2" data-flag="cfb-follow-conferences" data-conference-teams={teams && JSON.stringify(teams)} style="visibility: hidden">
     <summary class="py-1 text-small">Follow conferences{teams && ' and rivalries'} <span data-follow-count class="numeral"></span></summary>
@@ -34,7 +37,7 @@ const more = isFeatureEnabled('cfb-rivalries', Astro.locals);
                 </div>
             </fieldset>
         ))}
-        {more && <a class="text-small" href="/rivalries">All rivalries</a>}
+        {more && <a class="text-small" href={more}>All rivalries</a>}
     </div>
 </details>
 <script>
