@@ -38,7 +38,13 @@ export const POST: APIRoute = async ({ request, locals: viewer, url }) => {
     const user = readInput(question, { kind, league }, finderSetup(kind, league).current);
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${model}\n${READ_SYSTEM}\n${user}`));
     const key = `season-read:${[...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')}`;
-    const kept = await env.SDV_API_CACHE.get(key, 'json').catch(() => null) as { failed?: string; json?: unknown } | null;
+    // A failed cache read is not a miss. The previous request may already have been billed.
+    let kept: { failed?: string; json?: unknown } | null;
+    try {
+        kept = await env.SDV_API_CACHE.get(key, 'json');
+    } catch {
+        return none('unavailable', 503);
+    }
     if (kept?.failed) return none(kept.failed);
     let json = kept?.json, usd = 0;
     if (!kept) {

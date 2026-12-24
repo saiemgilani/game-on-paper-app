@@ -15,7 +15,7 @@ export const football = {
     'scoreboard-pins': {
         leagues: ['cfb', 'nfl'], routes: ['/year/2025/type/2/week/1', '/nfl/year/2025/type/2/week/13'], reads: [], requires: ['scoreboard-compact'],
         selector: '[data-flag="scoreboard-pins"]:not([hidden]) input[type=checkbox]',
-        sources: ['Rendered scoreboard games and browser-local pins'], gates: ['owner-decision'], prs: [],
+        sources: ['Rendered scoreboard games and browser-local pins'], gates: ['owner-decision'], prs: [1011],
         todo: 'Verify pin, refresh and clear in both leagues without changing Live first order. Check disabled storage.',
     },
     'team-epa-timeline': {
@@ -58,7 +58,7 @@ export const football = {
     },
     'season-finder-answers': {
         leagues: ['cfb', 'nfl'], requires: ['stat-search', 'season-finder-v2', 'team-season-finder', 'season-finder-ask'],
-        routes: ['/search/seasons?ask=running+backs+with+2000+yards', '/nfl/search/team-seasons?ask=best+offenses+since+2015'], viewer: 'plus', selector: '#season-finder-answer',
+        routes: ['/search/seasons?ask=running+backs+with+2000+yards+since+2014', '/nfl/search/team-seasons?ask=best+offenses+since+2015'], viewer: 'plus', selector: '#season-finder-answer',
         reads: ['cfb/player_seasons_wide', 'nfl/team_summaries'], sources: ['Data API GraphQL playerSeasons and teamSeasons (POST /v1/graphql)'],
         prs: [1005], todo: 'the owner decides when it goes public, with the question box',
     },

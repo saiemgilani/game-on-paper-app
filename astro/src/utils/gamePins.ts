@@ -44,8 +44,9 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
         const checkbox = doc.createElement('input');
         checkbox.type = 'checkbox';
         checkbox.className = 'me-2';
-        row.append(checkbox, label);
-        picker.append(row);
+        row.appendChild(checkbox);
+        row.appendChild(doc.createTextNode(label));
+        picker.appendChild(row);
         choices.set(id, { checkbox, label, href });
         checkbox.addEventListener('change', () => save(id, checkbox.checked));
     }
@@ -60,8 +61,8 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
             link.className = 'btn btn-sm btn-outline-primary text-start';
             link.textContent = choice.label;
             link.href = choice.href;
-            row.append(link);
-            list.append(row);
+            row.appendChild(link);
+            list.appendChild(row);
         }
         const count = list.childElementCount;
         clear.disabled = !count;
