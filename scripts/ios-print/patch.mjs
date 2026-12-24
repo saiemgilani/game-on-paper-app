@@ -23,3 +23,6 @@ export async function printPage(): Promise<void> {
     .replace('if (!printed) window.print();', `beat('calling&printed=' + printed); if (!printed) window.print(); beat('returned');`);
 if (!t.includes("beat('calling&printed=")) throw new Error('printPage.ts changed: update this patch');
 writeFileSync(f, t);
+// the log's address, in this throwaway build's content policy only
+const csp = 'src/utils/securityHeaders.ts';
+writeFileSync(csp, readFileSync(csp, 'utf8').replace(`['img-src', ["'self'"`, `['img-src', ["'self'", 'http://127.0.0.1:5177'`));
