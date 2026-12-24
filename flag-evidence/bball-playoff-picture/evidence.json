@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/standings": [
-   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
   ],
   "/wnba/standings": [
-   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
   ]
  },
  "flag": "bball-playoff-picture",
- "generated_at": "2026-12-23T10:27:20.883Z",
+ "generated_at": "2026-12-24T03:25:36.287Z",
  "base": "https://gameonpaper.com",
- "commit": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
+ "commit": "83c4181553988bb3334162c5bc5390368d5efd06",
  "method": "production-preview",
  "summary": "Pro standings and playoff picture (BB-G23): /nba/standings and /wnba/standings and their Header entry, inside each league's flag. sdv-db's daily pro season snapshots (season_sims, season_standings, lottery_odds): the official standings with playoff / play-in / lottery odds, the seed distribution (with each team's top-6 / playoff change since the Monday snapshot), the NBA's divisions, the first round on the CFP page's bracket component and the draft lottery. Off: the pages are the site's 404 and the Header is today's.",
  "manifest": {
@@ -46,7 +46,7 @@
      "read": "nba_stats/season_sims",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T16:00:38.153328+00:00",
+     "ingested_at": "2026-12-23T16:00:37.352125+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -54,7 +54,7 @@
      "read": "nba_stats/season_standings",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T16:00:17.516242+00:00",
+     "ingested_at": "2026-12-23T16:00:17.396724+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -62,7 +62,7 @@
      "read": "nba_stats/lottery_odds",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T16:00:16.799472+00:00",
+     "ingested_at": "2026-12-23T16:00:16.723237+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -70,7 +70,7 @@
      "read": "wnba_stats/season_sims",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-22T16:02:37.889704+00:00",
+     "ingested_at": "2026-12-23T16:02:31.290596+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -78,7 +78,7 @@
      "read": "wnba_stats/season_standings",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-22T16:02:32.975853+00:00",
+     "ingested_at": "2026-12-23T16:02:26.284101+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -86,7 +86,7 @@
      "read": "wnba_stats/lottery_odds",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-22T16:02:32.933515+00:00",
+     "ingested_at": "2026-12-23T16:02:26.229774+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -132,21 +132,21 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/nba/standings: CLS 0.000, LCP 4219 ms",
+   "status": "warn",
+   "reason": "/nba/standings: CLS 0.000, LCP 2649 ms",
    "routes": [
     {
      "route": "/nba/standings",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4218.829488361689,
+     "lcp_ms": 2648.813650000001,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "fail"
+     "status": "warn"
     },
     {
      "route": "/wnba/standings",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2312.0530999999996,
+     "lcp_ms": 2466.8451000000005,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -174,8 +174,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51307167835"
+    "sha": "83c4181553988bb3334162c5bc5390368d5efd06",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51498866603"
    }
   },
   "E6": {
@@ -189,7 +189,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-23T10:27:20.883Z"
+   "generated_at": "2026-12-24T03:25:36.287Z"
   },
   "E5": {
    "status": "n/a",
@@ -246,6 +246,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "247608fd57e3364af69029f1ee5cc7176f1bdaff6b1663f887f702df91ed972b"
+ "automated_state": "passing",
+ "verdict_digest": "edbb9795e7f70a86f5868ffae92cffaa63d81fa61fbb25fe6788eb1a9a4503db"
 }

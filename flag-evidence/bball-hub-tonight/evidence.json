@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba": [
-   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
   ],
   "/mbb": [
-   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
   ]
  },
  "flag": "bball-hub-tonight",
- "generated_at": "2026-12-23T10:27:20.883Z",
+ "generated_at": "2026-12-24T03:25:36.287Z",
  "base": "https://gameonpaper.com",
- "commit": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
+ "commit": "83c4181553988bb3334162c5bc5390368d5efd06",
  "method": "production-preview",
  "summary": "BB-G48's \"Tonight\" on that hub (so it shows only where 'bball-hub' is on too): the night's five best games by game score from `{league}.player_box` (the board's day once the nightly has its finals, else the day before), linked to their game pages, and a win-probability sparkline from `{league}.play_wp` on each final's card. Off: the hub of 'bball-hub' alone, byte for byte, with no player_box or play_wp read.",
  "manifest": {
@@ -50,7 +50,7 @@
      "read": "nba/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T15:08:21.345798+00:00",
+     "ingested_at": "2026-12-23T15:08:07.819985+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -58,7 +58,7 @@
      "read": "nba/play_wp",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T23:33:24.617662+00:00",
+     "ingested_at": "2026-12-23T21:18:03.897134+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -66,7 +66,7 @@
      "read": "wnba/player_box",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-19T00:34:08.771519+00:00",
+     "ingested_at": "2026-12-23T15:23:48.185356+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -74,7 +74,7 @@
      "read": "wnba/play_wp",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-22T23:37:39.172993+00:00",
+     "ingested_at": "2026-12-23T15:50:55.599126+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -82,7 +82,7 @@
      "read": "mbb/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T15:06:38.106195+00:00",
+     "ingested_at": "2026-12-23T15:06:35.806717+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -90,7 +90,7 @@
      "read": "mbb/play_wp",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T00:27:06.128245+00:00",
+     "ingested_at": "2026-12-23T16:41:25.129538+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -98,7 +98,7 @@
      "read": "wbb/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T15:27:26.821529+00:00",
+     "ingested_at": "2026-12-23T15:22:40.770831+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -106,7 +106,7 @@
      "read": "wbb/play_wp",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T01:12:48.027089+00:00",
+     "ingested_at": "2026-12-23T17:29:51.494139+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -158,7 +158,7 @@
     {
      "route": "/nba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2310.7039999999997,
+     "lcp_ms": 2419.4898000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -166,9 +166,9 @@
     {
      "route": "/mbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2304.9864,
+     "lcp_ms": 2297.8754999999996,
      "runs": 3,
-     "cls_observed": 0.00033688523501441845,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
    ]
@@ -188,8 +188,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51307167835"
+    "sha": "83c4181553988bb3334162c5bc5390368d5efd06",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51498866603"
    }
   },
   "E6": {
@@ -201,7 +201,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-23T10:27:20.883Z"
+   "generated_at": "2026-12-24T03:25:36.287Z"
   },
   "E5": {
    "status": "n/a",

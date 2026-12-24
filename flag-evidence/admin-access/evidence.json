@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/admin/access?admin_view=preview": [
-   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
   ]
  },
  "flag": "admin-access",
- "generated_at": "2026-12-23T10:27:20.883Z",
+ "generated_at": "2026-12-24T03:25:36.287Z",
  "base": "https://gameonpaper.com",
- "commit": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
+ "commit": "83c4181553988bb3334162c5bc5390368d5efd06",
  "method": "production-preview",
  "summary": "Owner-only plan comparison and sandboxed page previews from Admin → Route access.",
  "manifest": {
@@ -90,8 +90,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51307167835"
+    "sha": "83c4181553988bb3334162c5bc5390368d5efd06",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51498866603"
    }
   },
   "E6": {
@@ -103,7 +103,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-23T10:27:20.883Z"
+   "generated_at": "2026-12-24T03:25:36.287Z"
   },
   "E5": {
    "status": "n/a",

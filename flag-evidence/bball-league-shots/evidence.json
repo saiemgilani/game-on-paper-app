@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/shots": [
-   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
   ],
   "/mbb/shots": [
-   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
   ]
  },
  "flag": "bball-league-shots",
- "generated_at": "2026-12-23T10:27:20.883Z",
+ "generated_at": "2026-12-24T03:25:36.287Z",
  "base": "https://gameonpaper.com",
- "commit": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
+ "commit": "83c4181553988bb3334162c5bc5390368d5efd06",
  "method": "production-preview",
  "summary": "League shot charts (BB-G16): /<league>/shots for the NBA, WNBA, MBB and WBB, every team's square chart as small multiples, coloured against sdv-db's exact league squares (shot_league_context kind='square', #191). College shows one conference at a time. Linked from /<league>/teams (no Header entry). Off: the page is the site's 404 and the teams index has no link.",
  "manifest": {
@@ -50,7 +50,7 @@
      "read": "nba_stats/shot_league_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T15:35:02.349008+00:00",
+     "ingested_at": "2026-12-23T15:32:32.263779+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -58,7 +58,7 @@
      "read": "nba_stats/shot_team_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T15:40:27.707912+00:00",
+     "ingested_at": "2026-12-23T15:38:28.333296+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -66,7 +66,7 @@
      "read": "wnba_stats/shot_league_context",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-22T15:56:10.033873+00:00",
+     "ingested_at": "2026-12-23T15:48:32.583812+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -74,7 +74,7 @@
      "read": "wnba_stats/shot_team_context",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-22T15:56:20.152797+00:00",
+     "ingested_at": "2026-12-23T15:48:43.796320+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -82,7 +82,7 @@
      "read": "mbb/shot_league_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T18:41:44.173404+00:00",
+     "ingested_at": "2026-12-23T17:32:12.778399+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -90,7 +90,7 @@
      "read": "mbb/shot_team_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T18:43:10.625360+00:00",
+     "ingested_at": "2026-12-23T17:33:40.533997+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -98,7 +98,7 @@
      "read": "wbb/shot_league_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T18:45:43.872400+00:00",
+     "ingested_at": "2026-12-23T17:36:10.500811+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -106,7 +106,7 @@
      "read": "wbb/shot_team_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T18:47:17.103996+00:00",
+     "ingested_at": "2026-12-23T17:37:35.275763+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -182,15 +182,15 @@
     {
      "route": "/nba/shots",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2492.8079000000007,
+     "lcp_ms": 2371.8909999999996,
      "runs": 3,
      "cls_observed": 0.038373790868786214,
      "status": "pass"
     },
     {
      "route": "/mbb/shots",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2344.4568,
+     "cls": 0.02056702249084127,
+     "lcp_ms": 2296.9350000000004,
      "runs": 3,
      "cls_observed": 0.02276318644500233,
      "status": "pass"
@@ -224,8 +224,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51307167835"
+    "sha": "83c4181553988bb3334162c5bc5390368d5efd06",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51498866603"
    }
   },
   "E6": {
@@ -239,7 +239,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-23T10:27:20.883Z"
+   "generated_at": "2026-12-24T03:25:36.287Z"
   },
   "E5": {
    "status": "n/a",

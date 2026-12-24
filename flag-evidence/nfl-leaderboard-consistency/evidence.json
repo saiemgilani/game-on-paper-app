@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nfl/year/2025/players/passing?sort=EPAplay_sd": [
-   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
   ],
   "/nfl/year/2025/players/receiving?sort=boom_rate": [
-   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
   ],
   "/nfl/year/2008/players/rushing?sort=EPAplay_p10": [
-   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
   ]
  },
  "flag": "nfl-leaderboard-consistency",
- "generated_at": "2026-12-23T10:27:20.883Z",
+ "generated_at": "2026-12-24T03:25:36.287Z",
  "base": "https://gameonpaper.com",
- "commit": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
+ "commit": "83c4181553988bb3334162c5bc5390368d5efd06",
  "method": "production-preview",
  "summary": "N9 (parity Q3): the five consistency columns ('leaderboard-consistency') on the NFL season player boards, read as the nfl-data producer publishes them on nfl.passing / rushing / receiving (same definitions as college: population σ of per-game EPA/play, linear 10th / 90th percentiles, boom / bust past one σ, null under 3 games). Off: today's boards.",
  "manifest": {
@@ -46,7 +46,7 @@
      "read": "nfl/passing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-23T01:30:47.374305+00:00",
+     "ingested_at": "2026-12-24T00:30:22.514042+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -54,7 +54,7 @@
      "read": "nfl/rushing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-23T01:30:47.853612+00:00",
+     "ingested_at": "2026-12-24T00:30:23.010722+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -62,7 +62,7 @@
      "read": "nfl/receiving",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-23T01:30:48.376518+00:00",
+     "ingested_at": "2026-12-24T00:30:23.578652+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -125,30 +125,30 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/year/2025/players/passing?sort=EPAplay_sd: CLS 0.000, LCP 3243 ms; /nfl/year/2025/players/receiving?sort=boom_rate: CLS 0.000, LCP 3564 ms; /nfl/year/2008/players/rushing?sort=EPAplay_p10: CLS 0.000, LCP 3399 ms",
+   "reason": "/nfl/year/2025/players/passing?sort=EPAplay_sd: CLS 0.000, LCP 3195 ms; /nfl/year/2025/players/receiving?sort=boom_rate: CLS 0.000, LCP 3512 ms; /nfl/year/2008/players/rushing?sort=EPAplay_p10: CLS 0.000, LCP 3333 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/players/passing?sort=EPAplay_sd",
      "cls": 0.00001181109918518179,
-     "lcp_ms": 3242.60805,
+     "lcp_ms": 3195.0190000000007,
      "runs": 3,
      "cls_observed": 0.00000842299139731812,
      "status": "warn"
     },
     {
      "route": "/nfl/year/2025/players/receiving?sort=boom_rate",
-     "cls": 0.00001181109918518179,
-     "lcp_ms": 3563.5549000000005,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3511.7045000000007,
      "runs": 3,
-     "cls_observed": 0.00037502053104153095,
+     "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/nfl/year/2008/players/rushing?sort=EPAplay_p10",
      "cls": 0.00001181109918518179,
-     "lcp_ms": 3398.787157679075,
+     "lcp_ms": 3332.5905000000002,
      "runs": 3,
-     "cls_observed": 0.00000842299139731812,
+     "cls_observed": 0.0004170769950323069,
      "status": "warn"
     }
    ]
@@ -166,8 +166,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51307167835"
+    "sha": "83c4181553988bb3334162c5bc5390368d5efd06",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51498866603"
    }
   },
   "E6": {
@@ -179,7 +179,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-23T10:27:20.883Z"
+   "generated_at": "2026-12-24T03:25:36.287Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/mbb/coaches": [
-   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
   ],
   "/mbb/coaches?season=2025": [
-   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
   ],
   "/wbb/coaches?season=2025&board=four-factors": [
-   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
   ]
  },
  "flag": "bball-college-coaches",
- "generated_at": "2026-12-23T10:27:20.883Z",
+ "generated_at": "2026-12-24T03:25:36.287Z",
  "base": "https://gameonpaper.com",
- "commit": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
+ "commit": "83c4181553988bb3334162c5bc5390368d5efd06",
  "method": "production-preview",
  "summary": "The same boards for college (NM-0408): /mbb/coaches and /wbb/coaches and their Header entry, inside each league's flag, on sdv-db's mbb / wbb coach_seasons / coach_careers (the stats.ncaa.org coach cards, 2014 on). The card names one head coach per team-season, credited with every game of it, postseason included. Off: the pages are the site's 404 and the Header is today's.",
  "manifest": {
@@ -137,26 +137,26 @@
    "routes": [
     {
      "route": "/mbb/coaches",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2010.9218999999996,
+     "cls": 0.001379568792786836,
+     "lcp_ms": 2451.6360000000004,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.002978153783953294,
      "status": "pass"
     },
     {
      "route": "/mbb/coaches?season=2025",
-     "cls": 0.00781193095702642,
-     "lcp_ms": 2148.0089000000003,
+     "cls": 0.0032197402183135482,
+     "lcp_ms": 2405.0060999999996,
      "runs": 3,
-     "cls_observed": 0.009947253176115679,
+     "cls_observed": 0.007416267490215652,
      "status": "pass"
     },
     {
      "route": "/wbb/coaches?season=2025&board=four-factors",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2453.3354067422597,
+     "cls": 0.007621337059572676,
+     "lcp_ms": 2301.589,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.01907486171850838,
      "status": "pass"
     }
    ]
@@ -184,8 +184,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51307167835"
+    "sha": "83c4181553988bb3334162c5bc5390368d5efd06",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51498866603"
    }
   },
   "E6": {
@@ -197,7 +197,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-23T10:27:20.883Z"
+   "generated_at": "2026-12-24T03:25:36.287Z"
   },
   "E5": {
    "status": "n/a",

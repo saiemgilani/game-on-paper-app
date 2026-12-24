@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/nba/players/1629029?season=2027": [
-   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
   ]
  },
  "flag": "bball-current-impact",
- "generated_at": "2026-12-23T10:27:20.883Z",
+ "generated_at": "2026-12-24T03:25:36.287Z",
  "base": "https://gameonpaper.com",
- "commit": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
+ "commit": "83c4181553988bb3334162c5bc5390368d5efd06",
  "method": "production-preview",
  "summary": "Season impact and Current impact (BB-G56) as two rows of the NBA player page's Impact table, inside 'nba': the season's prior-informed RAPM (player_impact's reml_rapm, BB-D38) beside his expected impact as of the season's latest weekly date (current_impact, BB-D39), each with its prior in the hover and Current impact's date in the table caption. NBA from 2006-07 only. Off: no read and the player page is today's, byte for byte.",
  "manifest": {
@@ -36,7 +36,7 @@
      "read": "nba/current_impact",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T15:07:58.762674+00:00",
+     "ingested_at": "2026-12-23T15:07:44.763183+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -44,7 +44,7 @@
      "read": "nba/player_impact",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-21T15:06:06.201978+00:00",
+     "ingested_at": "2026-12-23T15:08:10.051504+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -87,12 +87,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/players/1629029?season=2027: CLS 0.000, LCP 3842 ms",
+   "reason": "/nba/players/1629029?season=2027: CLS 0.000, LCP 2634 ms",
    "routes": [
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3842.0037999999995,
+     "lcp_ms": 2634.314,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -118,8 +118,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51307167835"
+    "sha": "83c4181553988bb3334162c5bc5390368d5efd06",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51498866603"
    }
   },
   "E6": {
@@ -131,7 +131,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-23T10:27:20.883Z"
+   "generated_at": "2026-12-24T03:25:36.287Z"
   },
   "E5": {
    "status": "n/a",

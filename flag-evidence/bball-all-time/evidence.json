@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/nba/all-time/players/pts": [
-   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
   ],
   "/wnba/all-time/players/reb": [
-   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
   ],
   "/mbb/all-time/players/ast_pg": [
-   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
   ],
   "/wbb/all-time/players/pts_per36": [
-   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
   ]
  },
  "flag": "bball-all-time",
- "generated_at": "2026-12-23T10:27:20.883Z",
+ "generated_at": "2026-12-24T03:25:36.287Z",
  "base": "https://gameonpaper.com",
- "commit": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
+ "commit": "83c4181553988bb3334162c5bc5390368d5efd06",
  "method": "production-preview",
  "summary": "ACC-2026-0360 (owner 2026-12-12, NM-0395): career player boards for basketball (/nba|wnba|mbb|wbb/all-time/players/<category>, inside each league's flag), football's all-time boards over the Data API's {lg}.player_career_box: the top 100 careers by points, rebounds, assists, games, minutes, or a per-game or per-36 rate (careers of 500+ minutes), with a Leaderboards entry in the Header. A Plus board once 'gop-plus' is on, teased like football's ('plus-teasers'). The pages and the menu say \"Career ... Leaders\", never \"All-Time\": the seasons start in 2001-02 at the earliest (owner 2026-12-21, ACC-2026-0411). Off: the paths are the site's 404, nothing is read and the Header is today's.",
  "manifest": {
@@ -51,7 +51,7 @@
      "read": "nba/player_career_box",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-22T16:02:24.042042+00:00",
+     "ingested_at": "2026-12-23T16:02:17.825205+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     },
@@ -59,7 +59,7 @@
      "read": "wnba/player_career_box",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-22T16:03:53.554218+00:00",
+     "ingested_at": "2026-12-23T16:03:46.822044+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     },
@@ -67,7 +67,7 @@
      "read": "mbb/player_career_box",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-22T16:09:15.129735+00:00",
+     "ingested_at": "2026-12-23T16:09:08.340191+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     },
@@ -75,7 +75,7 @@
      "read": "wbb/player_career_box",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-22T16:14:49.559331+00:00",
+     "ingested_at": "2026-12-23T16:14:09.580147+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     }
@@ -154,12 +154,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/all-time/players/pts: CLS 0.000, LCP 2725 ms; /wnba/all-time/players/reb: CLS 0.000, LCP 2649 ms; /mbb/all-time/players/ast_pg: CLS 0.000, LCP 3923 ms; /wbb/all-time/players/pts_per36: CLS 0.000, LCP 3022 ms",
+   "reason": "/nba/all-time/players/pts: CLS 0.000, LCP 3330 ms; /wnba/all-time/players/reb: CLS 0.000, LCP 2879 ms; /mbb/all-time/players/ast_pg: CLS 0.000, LCP 3930 ms; /wbb/all-time/players/pts_per36: CLS 0.000, LCP 2728 ms",
    "routes": [
     {
      "route": "/nba/all-time/players/pts",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2724.722800000001,
+     "lcp_ms": 3329.9707000000008,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -167,7 +167,7 @@
     {
      "route": "/wnba/all-time/players/reb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2649.234,
+     "lcp_ms": 2878.8493999999996,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -175,7 +175,7 @@
     {
      "route": "/mbb/all-time/players/ast_pg",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3922.5014499999997,
+     "lcp_ms": 3930.2243000000008,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -183,7 +183,7 @@
     {
      "route": "/wbb/all-time/players/pts_per36",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3021.9313,
+     "lcp_ms": 2727.9760000000006,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -221,8 +221,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51307167835"
+    "sha": "83c4181553988bb3334162c5bc5390368d5efd06",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51498866603"
    }
   },
   "E6": {
@@ -233,7 +233,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-23T10:27:20.883Z"
+   "generated_at": "2026-12-24T03:25:36.287Z"
   },
   "E5": {
    "status": "n/a",

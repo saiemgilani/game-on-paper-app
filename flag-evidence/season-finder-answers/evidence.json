@@ -1,0 +1,221 @@
+{
+ "servedVersions": {
+  "/search/seasons?ask=running+backs+with+2000+yards+since+2014": [
+   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
+  ],
+  "/nfl/search/team-seasons?ask=best+offenses+since+2015": [
+   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
+  ]
+ },
+ "flag": "season-finder-answers",
+ "generated_at": "2026-12-24T03:25:36.287Z",
+ "base": "https://gameonpaper.com",
+ "commit": "83c4181553988bb3334162c5bc5390368d5efd06",
+ "method": "production-preview",
+ "summary": "Written answer above a season finder's table (ACC-2026-0457): a sentence or two saying who tops the list a question found, by how much, and who was next, with links. The site writes it from the table by fixed patterns, no AI. Needs 'season-finder-ask'. Off: the table alone.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "requires": [
+   "stat-search",
+   "season-finder-v2",
+   "team-season-finder",
+   "season-finder-ask"
+  ],
+  "routes": [
+   "/search/seasons?ask=running+backs+with+2000+yards+since+2014",
+   "/nfl/search/team-seasons?ask=best+offenses+since+2015"
+  ],
+  "viewer": "plus",
+  "selector": "#season-finder-answer",
+  "reads": [
+   "cfb/player_seasons_wide",
+   "nfl/team_summaries"
+  ],
+  "sources": [
+   "Data API GraphQL playerSeasons and teamSeasons (POST /v1/graphql)"
+  ],
+  "prs": [
+   1005
+  ],
+  "todo": "the owner decides when it goes public, with the question box"
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "2 reads current",
+   "reads": [
+    {
+     "read": "cfb/player_seasons_wide",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T01:01:29.510753+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T00:30:21.982477+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/search/seasons?ask=running+backs+with+2000+yards+since+2014",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/search/seasons?ask=running+backs+with+2000+yards+since+2014",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/search/team-seasons?ask=best+offenses+since+2015",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/search/team-seasons?ask=best+offenses+since+2015",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/search/seasons?ask=running+backs+with+2000+yards+since+2014",
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 2315.7765,
+     "runs": 3,
+     "cls_observed": 0.000005140184493747981,
+     "status": "pass"
+    },
+    {
+     "route": "/nfl/search/team-seasons?ask=best+offenses+since+2015",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2307.21615,
+     "runs": 3,
+     "cls_observed": 0.002410476841111138,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/seasonFinderAnswer.test.ts",
+    "astro/test/seasonFinderAsk.test.ts"
+   ],
+   "naming": [
+    "astro/test/seasonFinderAnswer.test.ts",
+    "astro/test/seasonFinderAsk.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "83c4181553988bb3334162c5bc5390368d5efd06",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51498866603"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1005
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-24T03:25:36.287Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": false,
+   "shots": [
+    {
+     "route": "/search/seasons?ask=running+backs+with+2000+yards+since+2014",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: Plus content requires private visual review"
+    },
+    {
+     "route": "/search/seasons?ask=running+backs+with+2000+yards+since+2014",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: Plus content requires private visual review"
+    },
+    {
+     "route": "/search/seasons?ask=running+backs+with+2000+yards+since+2014",
+     "surface": "public",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: Plus content requires private visual review"
+    },
+    {
+     "route": "/search/seasons?ask=running+backs+with+2000+yards+since+2014",
+     "surface": "public",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: Plus content requires private visual review"
+    },
+    {
+     "route": "/nfl/search/team-seasons?ask=best+offenses+since+2015",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: Plus content requires private visual review"
+    },
+    {
+     "route": "/nfl/search/team-seasons?ask=best+offenses+since+2015",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: Plus content requires private visual review"
+    },
+    {
+     "route": "/nfl/search/team-seasons?ask=best+offenses+since+2015",
+     "surface": "public",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: Plus content requires private visual review"
+    },
+    {
+     "route": "/nfl/search/team-seasons?ask=best+offenses+since+2015",
+     "surface": "public",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: Plus content requires private visual review"
+    }
+   ]
+  }
+ },
+ "automated_state": "incomplete",
+ "verdict_digest": "62bd512fa3d7d1f5dcdf9be9ef6865eb60cf57be4b190e7516064af3d2877185"
+}

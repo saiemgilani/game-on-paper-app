@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/mbb": [
-   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
   ],
   "/mbb/teams": [
-   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
   ]
  },
  "flag": "mbb",
- "generated_at": "2026-12-23T10:27:20.883Z",
+ "generated_at": "2026-12-24T03:25:36.287Z",
  "base": "https://gameonpaper.com",
- "commit": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
+ "commit": "83c4181553988bb3334162c5bc5390368d5efd06",
  "method": "production-preview",
  "summary": "Men's college basketball (pages/mbb/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit: the sitemap then lists /mbb, the Header's pages and the 365 member team pages.",
  "manifest": {
@@ -60,7 +60,7 @@
      "read": "mbb/schedule",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T15:07:12.933985+00:00",
+     "ingested_at": "2026-12-23T15:07:09.741950+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -68,7 +68,7 @@
      "read": "mbb/pbp?season={season}",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T15:06:33.691491+00:00",
+     "ingested_at": "2026-12-23T15:06:30.439369+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -76,7 +76,7 @@
      "read": "mbb/team_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T15:07:21.344068+00:00",
+     "ingested_at": "2026-12-23T15:07:18.533127+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -84,7 +84,7 @@
      "read": "mbb/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T15:06:38.106195+00:00",
+     "ingested_at": "2026-12-23T15:06:35.806717+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -92,7 +92,7 @@
      "read": "mbb/play_wp",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T00:27:06.128245+00:00",
+     "ingested_at": "2026-12-23T16:41:25.129538+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -100,7 +100,7 @@
      "read": "mbb/game_team_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T00:26:57.380050+00:00",
+     "ingested_at": "2026-12-23T16:41:21.713944+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -108,7 +108,7 @@
      "read": "mbb/game_player_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T00:26:58.720121+00:00",
+     "ingested_at": "2026-12-23T16:41:22.542466+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -116,7 +116,7 @@
      "read": "mbb/shot_rows",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T18:41:21.079143+00:00",
+     "ingested_at": "2026-12-23T17:31:48.450696+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -124,7 +124,7 @@
      "read": "mbb/shot_player_games",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T18:42:54.432485+00:00",
+     "ingested_at": "2026-12-23T17:33:24.738145+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -132,7 +132,7 @@
      "read": "mbb/shot_season_players",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T18:42:34.509435+00:00",
+     "ingested_at": "2026-12-23T17:33:02.960044+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -140,7 +140,7 @@
      "read": "mbb/shot_team_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T18:43:10.625360+00:00",
+     "ingested_at": "2026-12-23T17:33:40.533997+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -148,7 +148,7 @@
      "read": "mbb/shot_league_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T18:41:44.173404+00:00",
+     "ingested_at": "2026-12-23T17:32:12.778399+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -156,7 +156,7 @@
      "read": "mbb/shot_coverage",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T18:41:23.313930+00:00",
+     "ingested_at": "2026-12-23T17:31:50.060114+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -224,15 +224,15 @@
     {
      "route": "/mbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2304.9864,
+     "lcp_ms": 2297.8754999999996,
      "runs": 3,
-     "cls_observed": 0.00033688523501441845,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/mbb/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2328.2790000000005,
+     "lcp_ms": 2321.8227500000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -241,7 +241,7 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "94 tests turn it on",
+   "reason": "95 tests turn it on",
    "covering": [
     "astro/test/adminNavLink.render.test.ts",
     "astro/test/basketballCompare.test.ts",
@@ -257,6 +257,7 @@
     "astro/test/bracketology.test.ts",
     "astro/test/classFilter.byteIdentity.test.ts",
     "astro/test/classFilter.test.ts",
+    "astro/test/columnPicker.render.test.ts",
     "astro/test/currentImpact.test.ts",
     "astro/test/depthLadder.test.ts",
     "astro/test/epvBox.test.ts",
@@ -354,6 +355,7 @@
     "astro/test/bracketology.test.ts",
     "astro/test/classFilter.byteIdentity.test.ts",
     "astro/test/classFilter.test.ts",
+    "astro/test/columnPicker.render.test.ts",
     "astro/test/currentImpact.test.ts",
     "astro/test/depthLadder.test.ts",
     "astro/test/epvBox.test.ts",
@@ -404,6 +406,7 @@
     "astro/test/previewRelease.test.ts",
     "astro/test/proMbb.test.ts",
     "astro/test/proOddsCopy.test.ts",
+    "astro/test/productQualification.test.ts",
     "astro/test/purgeGame.test.ts",
     "astro/test/rankTies.test.ts",
     "astro/test/search.test.ts",
@@ -479,8 +482,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51307167835"
+    "sha": "83c4181553988bb3334162c5bc5390368d5efd06",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51498866603"
    }
   },
   "E6": {
@@ -494,7 +497,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-23T10:27:20.883Z"
+   "generated_at": "2026-12-24T03:25:36.287Z"
   },
   "E5": {
    "status": "n/a",

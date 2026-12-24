@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/leaderboards?season=2027": [
-   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
   ],
   "/mbb/leaderboards?season=2027": [
-   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
   ]
  },
  "flag": "bball-leaderboards-v2",
- "generated_at": "2026-12-23T10:27:20.883Z",
+ "generated_at": "2026-12-24T03:25:36.287Z",
  "base": "https://gameonpaper.com",
- "commit": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
+ "commit": "83c4181553988bb3334162c5bc5390368d5efd06",
  "method": "production-preview",
  "summary": "The basketball leaderboards (BB-G8): /<league>/leaderboards inside each league's flag, with the Impact, Teams and Lineups boards; basis, qualified and Values/Percentiles selects; the NBA Impact board's Season vs Current view adds current_impact (BB-D39). sdv-db's player_impact / ncaa_rapm, team_season_rates, team_strength, team_season_flow and lineup_seasons: every value, rank and percentile is the producer's. Off: the page is the site's 404, and no other page links to it.",
  "manifest": {
@@ -62,7 +62,7 @@
      "read": "nba/player_impact",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-21T15:06:06.201978+00:00",
+     "ingested_at": "2026-12-23T15:08:10.051504+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -78,7 +78,7 @@
      "read": "nba/current_impact",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T15:07:58.762674+00:00",
+     "ingested_at": "2026-12-23T15:07:44.763183+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -102,7 +102,7 @@
      "read": "nba_stats/team_season_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T16:00:15.109709+00:00",
+     "ingested_at": "2026-12-23T16:00:15.253076+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -110,7 +110,7 @@
      "read": "nba_stats/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T16:00:16.029302+00:00",
+     "ingested_at": "2026-12-23T16:00:15.942592+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -118,7 +118,7 @@
      "read": "nba_stats/team_season_flow",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T16:00:52.422182+00:00",
+     "ingested_at": "2026-12-23T16:00:55.072462+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -126,7 +126,7 @@
      "read": "nba_stats/lineup_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T16:00:47.541249+00:00",
+     "ingested_at": "2026-12-23T16:00:45.748286+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -134,7 +134,7 @@
      "read": "wnba_stats/team_season_rates",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-22T16:02:31.836535+00:00",
+     "ingested_at": "2026-12-23T16:02:25.341752+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -142,7 +142,7 @@
      "read": "wnba_stats/team_strength",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-22T16:02:32.499960+00:00",
+     "ingested_at": "2026-12-23T16:02:25.777830+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -150,7 +150,7 @@
      "read": "wnba_stats/team_season_flow",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-22T16:02:48.044693+00:00",
+     "ingested_at": "2026-12-23T16:02:39.304874+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -158,7 +158,7 @@
      "read": "wnba_stats/lineup_seasons",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-22T16:02:42.802687+00:00",
+     "ingested_at": "2026-12-23T16:02:36.043955+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -166,7 +166,7 @@
      "read": "mbb/team_season_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T16:04:07.322444+00:00",
+     "ingested_at": "2026-12-23T16:04:00.079533+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -174,7 +174,7 @@
      "read": "mbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T22:30:26.204909+00:00",
+     "ingested_at": "2026-12-23T22:30:18.856209+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -182,7 +182,7 @@
      "read": "mbb/team_season_flow",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T16:05:49.428738+00:00",
+     "ingested_at": "2026-12-23T16:05:45.980236+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -190,7 +190,7 @@
      "read": "mbb/lineup_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T16:05:37.612009+00:00",
+     "ingested_at": "2026-12-23T16:05:33.618670+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -198,7 +198,7 @@
      "read": "wbb/team_season_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T16:09:35.349822+00:00",
+     "ingested_at": "2026-12-23T16:09:27.362039+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -206,7 +206,7 @@
      "read": "wbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T22:31:37.481301+00:00",
+     "ingested_at": "2026-12-23T22:31:13.237548+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -214,7 +214,7 @@
      "read": "wbb/team_season_flow",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T16:11:21.835382+00:00",
+     "ingested_at": "2026-12-23T16:11:14.172595+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -222,7 +222,7 @@
      "read": "wbb/lineup_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T16:11:10.861100+00:00",
+     "ingested_at": "2026-12-23T16:11:02.492751+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -230,7 +230,7 @@
      "read": "nba_stats/shot_season_players",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T15:36:46.326529+00:00",
+     "ingested_at": "2026-12-23T15:34:27.503526+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -238,7 +238,7 @@
      "read": "wnba_stats/shot_season_players",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-22T15:56:15.246775+00:00",
+     "ingested_at": "2026-12-23T15:48:38.548667+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -289,8 +289,8 @@
    "routes": [
     {
      "route": "/nba/leaderboards?season=2027",
-     "cls": 0.00001737263618014604,
-     "lcp_ms": 2156.7869999999994,
+     "cls": 0.00001278580154512398,
+     "lcp_ms": 2338.0868,
      "runs": 3,
      "cls_observed": 0.000009135706054014267,
      "status": "pass"
@@ -298,9 +298,9 @@
     {
      "route": "/mbb/leaderboards?season=2027",
      "cls": 0.000008198966910101925,
-     "lcp_ms": 2301.6083000000003,
+     "lcp_ms": 2319.0700000000006,
      "runs": 3,
-     "cls_observed": 0.000005852899150444129,
+     "cls_observed": 0.006142543754740632,
      "status": "pass"
     }
    ]
@@ -343,8 +343,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51307167835"
+    "sha": "83c4181553988bb3334162c5bc5390368d5efd06",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51498866603"
    }
   },
   "E6": {
@@ -357,7 +357,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-23T10:27:20.883Z"
+   "generated_at": "2026-12-24T03:25:36.287Z"
   },
   "E5": {
    "status": "n/a",

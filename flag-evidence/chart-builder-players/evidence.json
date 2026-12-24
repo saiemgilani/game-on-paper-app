@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/charts/builder?entity=player&category=passing&season=2026": [
-   "457f958bc706f7313eb472b56f20e8aee6a250e0-51431748784"
+   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
   ],
   "/nfl/charts/builder?entity=player&category=passing": [
-   "457f958bc706f7313eb472b56f20e8aee6a250e0-51431748784"
+   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
   ]
  },
  "flag": "chart-builder-players",
- "generated_at": "2026-12-23T21:44:03.679Z",
+ "generated_at": "2026-12-24T03:25:36.287Z",
  "base": "https://gameonpaper.com",
- "commit": "457f958bc706f7313eb472b56f20e8aee6a250e0",
+ "commit": "83c4181553988bb3334162c5bc5390368d5efd06",
  "method": "production-preview",
  "summary": "Player mode on the v2 builder (roadmap S4.2; /charts/builder and the /nfl twin): a Teams / Players select in the control bar; ?entity=player&category=passing|rushing|receiving plots the season's qualified players (the producer's ranked rows) on two of the category's columns, as team-colour dots or team logos (no headshots, by decision), with position and minimum-volume filters (?pos=, ?min=, ?mode=logos) kept in the URL. Off: ?entity= is never read and the builder, its props and its one team_summaries read are today's. Back to preview (owner 2026-12-13, after Jack asked whether it should be live): player mode waits for Plus.",
  "manifest": {
@@ -73,7 +73,7 @@
      "read": "nfl/passing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-23T01:30:47.374305+00:00",
+     "ingested_at": "2026-12-24T00:30:22.514042+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -81,7 +81,7 @@
      "read": "nfl/rushing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-23T01:30:47.853612+00:00",
+     "ingested_at": "2026-12-24T00:30:23.010722+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -89,7 +89,7 @@
      "read": "nfl/receiving",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-23T01:30:48.376518+00:00",
+     "ingested_at": "2026-12-24T00:30:23.578652+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -136,20 +136,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/charts/builder?entity=player&category=passing&season=2026: CLS 0.095, LCP 2156 ms; /nfl/charts/builder?entity=player&category=passing: CLS 0.095, LCP 2169 ms",
+   "reason": "/nfl/charts/builder?entity=player&category=passing: CLS 0.095, LCP 2224 ms",
    "routes": [
     {
      "route": "/charts/builder?entity=player&category=passing&season=2026",
-     "cls": 0.09503114367547102,
-     "lcp_ms": 2155.90395,
+     "cls": 0.04751967132119056,
+     "lcp_ms": 2267.4411,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "cls_observed": 0.000005852899150444129,
+     "status": "pass"
     },
     {
      "route": "/nfl/charts/builder?entity=player&category=passing",
-     "cls": 0.09503114367547102,
-     "lcp_ms": 2169.3784,
+     "cls": 0.09502294470856092,
+     "lcp_ms": 2224.4040000000005,
      "runs": 3,
      "cls_observed": 0.000005852899150444129,
      "status": "warn"
@@ -173,8 +173,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "457f958bc706f7313eb472b56f20e8aee6a250e0",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51431748639"
+    "sha": "83c4181553988bb3334162c5bc5390368d5efd06",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51498866603"
    }
   },
   "E6": {
@@ -189,63 +189,71 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-23T21:44:03.679Z"
+   "generated_at": "2026-12-24T03:25:36.287Z"
   },
   "E5": {
    "status": "n/a",
-   "complete": true,
+   "complete": false,
    "shots": [
     {
      "route": "/charts/builder?entity=player&category=passing&season=2026",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/charts-builder_entity_player_category_passing_season_2026/preview-mobile.jpg"
+     "path": null,
+     "error": "not taken: Plus content requires private visual review"
     },
     {
      "route": "/charts/builder?entity=player&category=passing&season=2026",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/charts-builder_entity_player_category_passing_season_2026/preview-desktop.jpg"
+     "path": null,
+     "error": "not taken: Plus content requires private visual review"
     },
     {
      "route": "/charts/builder?entity=player&category=passing&season=2026",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/charts-builder_entity_player_category_passing_season_2026/public-mobile.jpg"
+     "path": null,
+     "error": "not taken: Plus content requires private visual review"
     },
     {
      "route": "/charts/builder?entity=player&category=passing&season=2026",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/charts-builder_entity_player_category_passing_season_2026/public-desktop.jpg"
+     "path": null,
+     "error": "not taken: Plus content requires private visual review"
     },
     {
      "route": "/nfl/charts/builder?entity=player&category=passing",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/nfl-charts-builder_entity_player_category_passing/preview-mobile.jpg"
+     "path": null,
+     "error": "not taken: Plus content requires private visual review"
     },
     {
      "route": "/nfl/charts/builder?entity=player&category=passing",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/nfl-charts-builder_entity_player_category_passing/preview-desktop.jpg"
+     "path": null,
+     "error": "not taken: Plus content requires private visual review"
     },
     {
      "route": "/nfl/charts/builder?entity=player&category=passing",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/nfl-charts-builder_entity_player_category_passing/public-mobile.jpg"
+     "path": null,
+     "error": "not taken: Plus content requires private visual review"
     },
     {
      "route": "/nfl/charts/builder?entity=player&category=passing",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/nfl-charts-builder_entity_player_category_passing/public-desktop.jpg"
+     "path": null,
+     "error": "not taken: Plus content requires private visual review"
     }
    ]
   }
  },
- "automated_state": "passing",
+ "automated_state": "incomplete",
  "verdict_digest": "b2eb7ff27f7799896bbc97454ee9ecf08db56c6039fc90f50fb6b1f278ef513f"
 }

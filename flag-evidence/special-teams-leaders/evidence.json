@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/leaders/special-teams": [
-   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
   ],
   "/leaders/special-teams?view=punting&season=2025": [
-   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
   ],
   "/leaders/special-teams?view=kick-returns": [
-   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
   ],
   "/nfl/leaders/special-teams": [
-   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
   ]
  },
  "flag": "special-teams-leaders",
- "generated_at": "2026-12-23T10:27:20.883Z",
+ "generated_at": "2026-12-24T03:25:36.287Z",
  "base": "https://gameonpaper.com",
- "commit": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
+ "commit": "83c4181553988bb3334162c5bc5390368d5efd06",
  "method": "production-preview",
  "summary": "ACC-2026-0450: the Special Teams Leaders boards, /leaders/special-teams and the /nfl twin: kicking, punting, kick and punt returns (?view=), all-time or one season (?season=), from usage_st_* (utils/specialTeams.ts). Listed in the Leaderboards menu and the sitemap only once public. Off: both pages are the site's 404. All-time is Plus, as above.",
  "manifest": {
@@ -55,7 +55,7 @@
      "read": "cfb/usage_st_kickers",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-22T15:03:41.188207+00:00",
+     "ingested_at": "2026-12-23T15:03:22.572675+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -63,7 +63,7 @@
      "read": "cfb/usage_st_punters",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-22T15:03:41.705811+00:00",
+     "ingested_at": "2026-12-23T15:03:23.084881+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -71,7 +71,7 @@
      "read": "cfb/usage_st_returners",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-22T15:03:42.312211+00:00",
+     "ingested_at": "2026-12-23T15:03:23.520761+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -173,37 +173,37 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/leaders/special-teams: CLS 0.000, LCP 2721 ms; /leaders/special-teams?view=punting&season=2025: CLS 0.000, LCP 4221 ms; /leaders/special-teams?view=kick-returns: CLS 0.000, LCP 2503 ms; /nfl/leaders/special-teams: CLS 0.000, LCP 3624 ms",
+   "status": "warn",
+   "reason": "/leaders/special-teams: CLS 0.000, LCP 3025 ms; /nfl/leaders/special-teams: CLS 0.000, LCP 3473 ms",
    "routes": [
     {
      "route": "/leaders/special-teams",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2721.4917,
+     "lcp_ms": 3024.825851112254,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
     },
     {
      "route": "/leaders/special-teams?view=punting&season=2025",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 4220.92915,
+     "cls": 0.03082092177688183,
+     "lcp_ms": 2237.303975,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
-     "status": "fail"
+     "status": "pass"
     },
     {
      "route": "/leaders/special-teams?view=kick-returns",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2503.492,
+     "lcp_ms": 2351.2969999999996,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/nfl/leaders/special-teams",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3624.0054499999997,
+     "lcp_ms": 3472.817090393102,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -230,8 +230,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51307167835"
+    "sha": "83c4181553988bb3334162c5bc5390368d5efd06",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51498866603"
    }
   },
   "E6": {
@@ -242,7 +242,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-23T10:27:20.883Z"
+   "generated_at": "2026-12-24T03:25:36.287Z"
   },
   "E5": {
    "status": "n/a",
@@ -347,6 +347,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "063aaf787ffc6c4cfec57f58be68fec0a0745e3b694fc16e473224aa73c35832"
+ "automated_state": "passing",
+ "verdict_digest": "6e662cc58afd0f15365a699040312018150830df8d0ca6f53102bdc7f8319533"
 }

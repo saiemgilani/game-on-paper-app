@@ -1,0 +1,225 @@
+{
+ "servedVersions": {
+  "/search/team-seasons?stat1=off_epa_play&val1=0.15&stat2=def_epa_play&op2=max&val2=0": [
+   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
+  ],
+  "/nfl/search/team-seasons?stat1=off_success&val1=48": [
+   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
+  ]
+ },
+ "flag": "team-season-finder",
+ "generated_at": "2026-12-24T03:25:36.287Z",
+ "base": "https://gameonpaper.com",
+ "commit": "83c4181553988bb3334162c5bc5390368d5efd06",
+ "method": "production-preview",
+ "summary": "Team Season Finder (ACC-2026-0373): /search/team-seasons and the /nfl twin find every college or NFL team season matching up to six efficiency stats, each at least or at most a value, by season range, team and conference, sorted by any stat, with a CSV download for subscribers. A Plus page while 'gop-plus' is on (utils/plus.ts isTeamSeasonFinderPage). Off: the route is the site's 404 and the Tools menu leaves it out.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/search/team-seasons?stat1=off_epa_play&val1=0.15&stat2=def_epa_play&op2=max&val2=0",
+   "/nfl/search/team-seasons?stat1=off_success&val1=48"
+  ],
+  "reads": [
+   "cfb/team_summaries",
+   "nfl/team_summaries"
+  ],
+  "sources": [
+   "Data API GraphQL teamSeasons (POST /v1/graphql)"
+  ],
+  "viewer": "plus",
+  "selector": "#season-finder-table:has(tbody tr td)",
+  "prs": [
+   993
+  ],
+  "gates": [
+   "owner-decision"
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "2 reads current",
+   "reads": [
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-23T15:03:15.912577+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T00:30:21.982477+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/search/team-seasons?stat1=off_epa_play&val1=0.15&stat2=def_epa_play&op2=max&val2=0",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/search/team-seasons?stat1=off_epa_play&val1=0.15&stat2=def_epa_play&op2=max&val2=0",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/search/team-seasons?stat1=off_success&val1=48",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/search/team-seasons?stat1=off_success&val1=48",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/nfl/search/team-seasons?stat1=off_success&val1=48: CLS 0.000, LCP 3176 ms",
+   "routes": [
+    {
+     "route": "/search/team-seasons?stat1=off_epa_play&val1=0.15&stat2=def_epa_play&op2=max&val2=0",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2481.320849999999,
+     "runs": 3,
+     "cls_observed": 0.000005399353459819307,
+     "status": "pass"
+    },
+    {
+     "route": "/nfl/search/team-seasons?stat1=off_success&val1=48",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3176.093471753419,
+     "runs": 3,
+     "cls_observed": 0.000005140184493747981,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "6 tests turn it on",
+   "covering": [
+    "astro/test/journey.test.ts",
+    "astro/test/matchupBuilderV2.byteIdentity.test.ts",
+    "astro/test/plusCard.test.ts",
+    "astro/test/ratingsShelf.render.test.ts",
+    "astro/test/seasonFinder.test.ts",
+    "astro/test/seasonFinderAsk.test.ts"
+   ],
+   "naming": [
+    "astro/test/journey.test.ts",
+    "astro/test/matchupBuilderV2.byteIdentity.test.ts",
+    "astro/test/plusCard.test.ts",
+    "astro/test/ratingsShelf.render.test.ts",
+    "astro/test/seasonFinder.test.ts",
+    "astro/test/seasonFinderAsk.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "83c4181553988bb3334162c5bc5390368d5efd06",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51498866603"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    993
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-24T03:25:36.287Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": false,
+   "shots": [
+    {
+     "route": "/search/team-seasons?stat1=off_epa_play&val1=0.15&stat2=def_epa_play&op2=max&val2=0",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: Plus content requires private visual review"
+    },
+    {
+     "route": "/search/team-seasons?stat1=off_epa_play&val1=0.15&stat2=def_epa_play&op2=max&val2=0",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: Plus content requires private visual review"
+    },
+    {
+     "route": "/search/team-seasons?stat1=off_epa_play&val1=0.15&stat2=def_epa_play&op2=max&val2=0",
+     "surface": "public",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: Plus content requires private visual review"
+    },
+    {
+     "route": "/search/team-seasons?stat1=off_epa_play&val1=0.15&stat2=def_epa_play&op2=max&val2=0",
+     "surface": "public",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: Plus content requires private visual review"
+    },
+    {
+     "route": "/nfl/search/team-seasons?stat1=off_success&val1=48",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: Plus content requires private visual review"
+    },
+    {
+     "route": "/nfl/search/team-seasons?stat1=off_success&val1=48",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: Plus content requires private visual review"
+    },
+    {
+     "route": "/nfl/search/team-seasons?stat1=off_success&val1=48",
+     "surface": "public",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: Plus content requires private visual review"
+    },
+    {
+     "route": "/nfl/search/team-seasons?stat1=off_success&val1=48",
+     "surface": "public",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: Plus content requires private visual review"
+    }
+   ]
+  }
+ },
+ "automated_state": "incomplete",
+ "verdict_digest": "1743f548af07b31a4456f486c1b4eb0abf50560218ea8db9ed1f70a5c1d94bb3"
+}
