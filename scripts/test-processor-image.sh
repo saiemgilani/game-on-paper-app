@@ -4,9 +4,10 @@
 #   test-processor-image.sh main      the newest one, which is what a deploy installs (test.yml's processor-image job)
 #   test-processor-image.sh <sha>     that commit (deploy.yml)
 set -euo pipefail
+locked=$(cd python && python3 tools/processor_pin.py locked)
 revision=${1-}
 if [[ $# == 0 ]]; then
-    revision=$(cd python && python3 tools/processor_pin.py locked)
+    revision=$locked
 elif [[ "$revision" == main ]]; then
     revision=$(git ls-remote https://github.com/sportsdataverse/sportsdataverse-py.git refs/heads/main | cut -f1)
 fi
@@ -35,6 +36,25 @@ docker run --rm --network none -e PYTHON_HTTP_TOKEN=test \
     --entrypoint python "$image" -m pytest -q -p no:cacheprovider tests
 
 echo "Verified $image with sportsdataverse-py $installed"
+# The SDK can change transitive packages. Fingerprint the actual lock from
+# the runtime without exposing its contents, which include registry URLs.
+if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+    resolved=$(docker run --rm --network none --entrypoint cat "$image" /code/uv.lock | sha256sum | cut -d' ' -f1)
+    source_lock=$(sha256sum python/uv.lock | cut -d' ' -f1)
+    {
+        echo '### Tested processor'
+        printf '\n| Input | Revision or SHA-256 |\n|---|---|\n'
+        printf '| SDK in checkout | %s |\n' "$locked"
+        printf '| Installed and tested SDK | %s |\n' "$installed"
+        printf '| Checkout lock | %s |\n| Image lock | %s |\n' "$source_lock" "$resolved"
+        printf '| Tested image ID | %s |\n' "$image"
+        awk '/^FROM / { print "| Declared base | " $2 " |" }' python/Dockerfile
+        if [[ "$source_lock" != "$resolved" ]]; then
+            echo
+            echo 'The image resolved a different dependency lock. Compare it with the checkout before reproducing a failure.'
+        fi
+    } >> "$GITHUB_STEP_SUMMARY"
+fi
 if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
     echo "image=$image" >> "$GITHUB_OUTPUT"
     echo "revision=$installed" >> "$GITHUB_OUTPUT"
