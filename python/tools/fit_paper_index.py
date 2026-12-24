@@ -233,8 +233,13 @@ def configure(league: str, pbp_dir: str | None = None, refresh: bool = False) ->
 def _release_assets(league: str) -> dict[str, dict]:
     """name -> {size, updated_at, digest} for the league's pbp release (one API call
     per league per process, memoized)."""
-    if league in _ASSETS:
-        return _ASSETS[league]
+    if league not in _ASSETS:
+        _ASSETS[league] = fetch_release_assets(league)
+    return _ASSETS[league]
+
+
+def fetch_release_assets(league: str) -> dict[str, dict]:
+    """Read a fresh manifest so a preflight can detect in-place republishes."""
     req = urllib.request.Request(
         _RELEASE_API.format(league=league), headers={"Accept": "application/vnd.github+json"}
     )
@@ -243,10 +248,9 @@ def _release_assets(league: str) -> dict[str, dict]:
         req.add_header("Authorization", f"Bearer {token}")
     with urllib.request.urlopen(req, timeout=60) as resp:
         release = json.load(resp)
-    _ASSETS[league] = {
+    return {
         a["name"]: {"size": a["size"], "updated_at": a["updated_at"], "digest": a.get("digest")} for a in release["assets"]
     }
-    return _ASSETS[league]
 
 
 def season_input(season: int) -> dict:
