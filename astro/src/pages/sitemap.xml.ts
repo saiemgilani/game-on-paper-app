@@ -194,6 +194,7 @@ function buildEntries(): SitemapEntry[] {
             });
             // its history (ACC-2026-0550) once the flag is public
             if (FLAGS['team-history'] === 'on') out.push({ loc: lp(`/team/${team.team_id}/history`), lastmod: today, changefreq: 'weekly', priority: '0.5' });
+            if (league === 'cfb' && FLAGS['cfb-season-review'] === 'on') out.push({ loc: `/team/${team.team_id}/review`, lastmod: today, changefreq: 'weekly', priority: '0.5' });
             // one entry per season the team actually played, so we never advertise a
             // team-season page that would render empty
             for (const year of team.seasons ?? []) {

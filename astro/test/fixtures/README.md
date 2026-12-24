@@ -3066,3 +3066,10 @@ snapshot of 2005 to 2026, the weeks through which at least 97% of its teams' own
 the independent check on which week a snapshot belongs to. `oracle`: for every AP, Coaches and CFP poll week of 2004, 2014, 2020 and 2025, the FPI
 place, preseason place and move of each team shown and the teams both ratings have above or below the poll, computed in Python from the same rows
 without the site's code. Built 2026-12-24.
+
+### `cfb-season-review.json.gz`
+
+The rows behind the season review page (`test/cfbSeasonReview.test.ts`), from the public release files as published on 2026-12-23: every 2024 and 2025
+game with a 2025 FBS team, Georgia's 2026 games, the 2025 `adv_team_gamelog`, `game_excitement` and `team_summaries` (136 teams), and the 2026
+`returning_production`. The 2026 `team_summaries` rows only say which teams are FBS, except Georgia's. `oracle` holds each team's record, margins,
+streaks, best and worst games, ranks and returning-production rank, worked out in Python from the same rows by code that shares nothing with the page.

@@ -1,0 +1,127 @@
+---
+/** Season review ('cfb-season-review', /team/<id>/review): how one team's season went, in fixed-rule sentences (utils/seasonReview.ts)
+ *  over the tables they come from. */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import Panel from '../../layouts/panel/GenericPanel.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
+import TeamLogoPicture from '../TeamLogoPicture.astro';
+import TeamLink from './TeamLink.astro';
+import type { SeasonReviewProps } from '../../routes/teamTools';
+import { easternDay } from '../../resources/footballBestGames';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { METRIC_YEAR } from '../../utils/constants';
+import { isFeatureEnabled } from '../../utils/features';
+import { cleanTextForTeam, formatNumber, generateColorRampValue } from '../../utils/misc';
+import { playerSectionLocked } from '../../utils/plus';
+import { keepPreviewSurface } from '../../utils/preview';
+import type { UnitCell } from '../../utils/seasonReview';
+import { retrieveAllTeams } from '../../utils/teams';
+
+type Props = SeasonReviewProps;
+const { team, season, seasons, review } = Astro.props;
+const id = String(team.team_id), name = cleanTextForTeam(team.name, team.team_id);
+const locked = playerSectionLocked(Astro.locals);
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+const path = `/team/${id}/review`;
+const url = (s: number) => `${path}?season=${s}`;
+const index = new Map(retrieveAllTeams('cfb').map((t) => [String(t.team_id), t]));
+const day = (iso: string) => new Date(`${easternDay(iso)}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+const signed = (v: number) => `${Number(v.toFixed(2)) > 0 ? '+' : ''}${formatNumber(v, 2, 2)}`;
+const shade = { W: 'hulk-text-green', L: 'hulk-text-purple', T: 'text-muted' } as const;
+const SITE = { home: '', away: 'at ', neutral: 'vs. ' } as const;
+const anyNote = review?.games.some((g) => g.note) ?? false;
+const shaded = (c: UnitCell) => (c.rank === null || !review ? null : generateColorRampValue(c.rank, review.ranked, true));
+const title = `${season} ${name} Football Season Review`;
+const description = review ? `${review.story.slice(0, 2).join(' ')} Every game, where the team ranked${review.returning ? ' and what came back' : ''}.` : `How ${name}'s ${season} football season went, game by game.`;
+const breadcrumbs: PageBreadcrumb[] = [
+    { title: 'Teams', url: '/teams', active: false },
+    { title: name, url: `/team/${id}`, active: false },
+    { title: 'Season Review', url: path, active: true },
+];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={`${name} season review`} description={description} slug={path} canonicalPath={season === seasons[0] ? path : url(season)} breadcrumbs={breadcrumbs}>
+    <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+    <div class="container" data-flag="cfb-season-review">
+        <h1 class="d-flex align-items-center"><TeamLogoPicture league="cfb" id={id} size={50} small class="me-2" /><span>{season} {name} Season Review</span></h1>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+            <select id="review-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>
+                {!seasons.includes(season) && <option value={url(season)} selected>{season}</option>}
+                {seasons.map((s) => <option value={url(s)} selected={s === season}>{s}</option>)}
+            </select>
+            <a href={keep(`/year/${season}/team/${id}`)}>Full {season} stats</a>
+            {isFeatureEnabled('team-history', Astro.locals) && <a href={keep(`/team/${id}/history`)}>Records and history</a>}
+        </div>
+        {review === null && <p class="text-muted" id="season-review-unavailable">This season review is temporarily unavailable. Please try again shortly.</p>}
+        {review === undefined && <p class="text-muted" id="season-review-empty">{name} {season === METRIC_YEAR ? 'has played no game yet in' : 'has no games on record in'} {season}.</p>}
+        {review && (
+            <Fragment>
+                <p id="review-story">{review.story.join(' ')}</p>
+                {review.played.length > 0 && <p id="review-played">{review.played.join(' ')}</p>}
+                <div class="mb-3"><Panel id="review-games" title="Every Game" show={true}>
+                    <div slot="panel-body">
+                        <div class="table-responsive sticky-table" tabindex="0" role="region" aria-label={`${name}'s ${season} games`}>
+                            <table class="table table-sm mb-0" id="review-game-table">
+                                <thead><tr>
+                                    <th class="text-left">Opponent</th><th class="text-center">Date</th><th class="text-center">Result</th>
+                                    <th class="text-center"><abbr title="The team's EPA per play minus its opponent's">Net EPA/Play</abbr></th>
+                                    <th class="text-center"><abbr title="Game Excitement Index: how far win probability moved during the game">GEI</abbr></th>
+                                    <th class="text-center"><abbr title="Where the GEI ranks among the season's games">GEI Rank</abbr></th>
+                                    <th class="text-center">Lead Changes</th>
+                                    {anyNote && <th class="text-left">Game</th>}
+                                </tr></thead>
+                                <tbody>{review.games.map((g, i) => {
+                                    const known = index.get(g.opponent.id);
+                                    return (
+                                        <tr data-game={g.gameId}>
+                                            <td class="text-left text-nowrap"><span class="text-muted">{SITE[g.site]}</span>{g.opponent.rank !== null && <small class="text-muted">#{g.opponent.rank}{' '}</small>}<TeamLink league="cfb" id={g.opponent.id} name={known?.name ?? g.opponent.name} abbr={known?.abbr ?? g.opponent.abbr} href={known ? keep(`/team/${g.opponent.id}`) : null} lazy={i > 5} /></td>
+                                            <td class="text-center text-nowrap numeral">{day(g.date)}</td>
+                                            <td class="text-center text-nowrap numeral"><strong class={shade[g.result]}>{g.result}</strong>{' '}<a href={keep(`/game/${g.gameId}`)}>{g.pf}-{g.pa}</a></td>
+                                            <td class="text-center numeral">{g.net === null ? '—' : signed(g.net)}</td>
+                                            <td class="text-center numeral">{g.gei === null ? '—' : formatNumber(g.gei, 2, 2)}</td>
+                                            <td class="text-center numeral">{g.geiRank ?? '—'}</td>
+                                            <td class="text-center numeral">{g.leadChanges ?? '—'}</td>
+                                            {anyNote && <td class="text-left text-nowrap">{g.note}</td>}
+                                        </tr>
+                                    );
+                                })}</tbody>
+                            </table>
+                        </div>
+                    </div>
+                </Panel></div>
+                <div class="row">
+                    {review.units.length > 0 && (
+                        <div class="col-12 col-lg-6 mb-3"><Panel id="review-units" title="Where It Ranked" show={true}>
+                            <div slot="panel-body">
+                                {review.unitText && <p id="review-unit-text">{review.unitText}</p>}
+                                <div class="table-responsive"><table class="table table-sm mb-0" id="review-unit-table">
+                                    <thead><tr><th class="text-left">Stat</th><th class="text-center">Offense</th><th class="text-center">Defense</th></tr></thead>
+                                    <tbody>{review.units.map((u) => (
+                                        <tr>
+                                            <th scope="row" class="text-left fw-normal">{u.label}</th>
+                                            {[u.off, u.def].map((c) => <td class:list={['text-center numeral text-nowrap', shaded(c)]}>{c.value}{c.rank !== null && <Fragment>{' '}<small style="opacity: 50%">#{c.rank}</small></Fragment>}</td>)}
+                                        </tr>
+                                    ))}</tbody>
+                                </table></div>
+                            </div>
+                        </Panel></div>
+                    )}
+                    <div class="col-12 col-lg-6 mb-3">
+                        {(locked || review.luck) && (
+                            <div class="mb-3"><Panel id="review-luck" title="Luck" show={true}><div slot="panel-body">
+                                {locked ? <PlusTeaser inPanel id="review-luck-plus" rest={`how many games ${name} deserved to win in ${season}`} /> : <p class="mb-0" id="review-luck-text">{review.luck}</p>}
+                            </div></Panel></div>
+                        )}
+                        {review.returning && (
+                            <Panel id="review-returning" title={`What Came Back in ${season + 1}`} show={true}><div slot="panel-body"><p class="mb-0" id="review-returning-text">{review.returning}</p></div></Panel>
+                        )}
+                    </div>
+                </div>
+                <p class="text-muted text-small" id="review-note">
+                    The sentences are filled in by fixed rules from the tables on this page. Net EPA/Play is not adjusted for the opponent. The ranks count games between two FBS teams only. A dash means we have no play-by-play for the game. Ranked opponents are by the poll at kickoff.
+                </p>
+            </Fragment>
+        )}
+    </div>
+</GenericPage>

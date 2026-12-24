@@ -369,6 +369,7 @@ export const football = {
     'cfb-transfer-classes': { leagues: ['cfb'], routes: ['/transfers', '/transfers?season=2025'], reads: ['cfb/rosters', 'cfb/usage_players', 'cfb/passing', 'cfb/usage_tackles', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1032] },
     'cfb-team-styles': { leagues: ['cfb'], routes: ['/styles', '/styles?view=tempo', '/styles?view=style'], reads: ['cfb/team_tendencies', 'cfb/team_summaries', 'cfb/schedule'], gates: ['owner-decision'], prs: [1032] },
     'cfb-unit-battles': { leagues: ['cfb'], routes: ['/battles', '/battles?week=8'], reads: ['cfb/matchup_line', 'cfb/adv_team_gamelog'], gates: ['owner-decision'], prs: [1032] },
+    'cfb-season-review': { leagues: ['cfb'], routes: ['/team/61/review', '/team/61/review?season=2025'], reads: ['cfb/schedule', 'cfb/adv_team_gamelog', 'cfb/game_excitement', 'cfb/team_summaries', 'cfb/returning_production'], gates: ['owner-decision'], prs: [1032] },
     'cfb-poll-ratings': { leagues: ['cfb'], routes: ['/rankings?view=gop&poll=ap&season=2026'], reads: ['cfb/poll_analytics', 'cfb/ratings_weekly', 'cfb/fpi_weekly'], gates: ['owner-decision'], prs: [1032] },
     'cfb-portal-team': {
         leagues: ['cfb'], routes: ['/portal?season=2026&team=61'],

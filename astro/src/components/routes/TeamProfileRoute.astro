@@ -29,6 +29,7 @@ const { league, team, percentiles: allPctls, teamSummaries, seasonBands, coachSe
 const bandProps = seasonBands ? { seasonBands } : {};
 const timeline = keepPreviewSurface(leaguePath(league, `/charts/team-epa?team=${team.id}`), Astro.originPathname ?? Astro.url.pathname);
 const rosterPath = keepPreviewSurface(`/team/${team.id}/roster`, Astro.originPathname ?? Astro.url.pathname);
+const reviewPath = keepPreviewSurface(`/team/${team.id}/review`, Astro.originPathname ?? Astro.url.pathname);
 const historyPath = keepPreviewSurface(leaguePath(league, `/team/${team.id}/history`), Astro.originPathname ?? Astro.url.pathname);
 
 const breadcrumbs: PageBreadcrumb[] = [
@@ -111,6 +112,8 @@ const spans = hub && league === 'cfb' ? conferenceSpans(teamData) : [];
                     <a href={carryAdminParams(timeline, Astro.locals.adminAuthed === true ? Astro.url.search : "")}>Cumulative EPA by game</a>}
                 {isFeatureEnabled('team-history', Astro.locals) &&
                     <a class="d-block" href={carryAdminParams(historyPath, Astro.locals.adminAuthed === true ? Astro.url.search : "")}>Records and history</a>}
+                {league === 'cfb' && isFeatureEnabled('cfb-season-review', Astro.locals) &&
+                    <a class="d-block" href={carryAdminParams(reviewPath, Astro.locals.adminAuthed === true ? Astro.url.search : "")}>Season review</a>}
                 {league === 'cfb' && isFeatureEnabled('cfb-depth-chart', Astro.locals) &&
                     <a class="d-block" href={carryAdminParams(rosterPath, Astro.locals.adminAuthed === true ? Astro.url.search : "")}>Roster and depth</a>}
                 <!-- <p class="m-0 text-muted text-small game-context">Last updated: <abbr title="If this is more than one week out of date during the season, please let us know at @gameonpaper.com on BlueSky."><span class="game-date">{SummaryModel.last_updated}</span></abbr></p> -->
