@@ -14,6 +14,34 @@ const NO_STORE = { 'Cache-Control': 'no-store' };
 const DEFAULT_MODEL: ClaudeModel = 'claude-sonnet-5-6';
 const KEPT_S = 7 * 24 * 60 * 60, FAILED_S = 10 * 60;
 
+// A digest-only guard for concurrent misses and negative KV caching on one
+// isolate. No request promises, questions or provider responses cross requests.
+// KV is eventually consistent. Global idempotency still needs a coordinator.
+const recent = new WeakMap<KVNamespace, Map<string, number>>();
+function reserve(cache: KVNamespace, key: string) {
+    const slots = recent.get(cache) ?? new Map<string, number>();
+    const now = Date.now();
+    for (const [id, expiry] of slots) if (expiry <= now) slots.delete(id);
+    if (slots.has(key) || slots.size >= 256) return null;
+    recent.set(cache, slots);
+    slots.set(key, now + FAILED_S * 1000);
+    return () => slots.delete(key);
+}
+
+async function cachedRead(cache: KVNamespace, key: string) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+        return await Promise.race([
+            cache.get<{ failed?: string; json?: unknown }>(key, 'json'),
+            new Promise<never>((_, reject) => {
+                timer = setTimeout(() => reject(new Error('season read cache deadline')), 2000);
+            }),
+        ]);
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
 /**
  * POST /api/season-read {kind, league, ask, model?}: a question the fixed rules fell short on, read by a Claude model into a link to
  * the finder that answers it ('season-finder-ai-read'). Admins only while it is tested: each call that is not kept costs money, so
@@ -41,15 +69,18 @@ export const POST: APIRoute = async ({ request, locals: viewer, url }) => {
     // A failed cache read is not a miss. The previous request may already have been billed.
     let kept: { failed?: string; json?: unknown } | null;
     try {
-        kept = await env.SDV_API_CACHE.get(key, 'json');
+        kept = await cachedRead(env.SDV_API_CACHE, key);
     } catch {
         return none('unavailable', 503);
     }
     if (kept?.failed) return none(kept.failed);
     let json = kept?.json, usd = 0;
     if (!kept) {
+        const release = reserve(env.SDV_API_CACHE, key);
+        if (!release) return none('unavailable', 503);
         const said = await askClaude({ model, system: READ_SYSTEM, user, schema: READ_SCHEMA });
         if (!said.ok) {
+            if (said.reason === 'unset' || said.reason === 'ceiling') release();
             if (said.reason !== 'unset') console.error(`season read ${model}: ${said.reason}${said.detail ? `, ${said.detail}` : ''}`);
             // a call that failed may have been billed: pressing again right away would only buy it again
             if (said.reason === 'failed') await safeCachePut(env.SDV_API_CACHE, key, JSON.stringify({ failed: 'failed' }), FAILED_S);
