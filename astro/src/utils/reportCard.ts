@@ -12,10 +12,12 @@ export interface ReportSkill { key: string; label: string; hover: string; grade:
 export interface ReportCard {
     offense: ReportSkill[];
     defense: ReportSkill[];
-    /** Skills with attempts but no league rank: too few of them, or a season split between teams. */
+    /** Skills he has a number for and no league percentile: too few attempts, a season split between teams, or a rating nobody ranked. */
     ungraded: string[];
     /** The one team a traded player's play types are from. */
     playTypeTeam: string | null;
+    /** Whether his play types were read, so the possession floor is worth saying even when it dropped them all. */
+    playTypes: boolean;
 }
 
 /** The lowest percentile of each letter. The league's middle player sits on the B- / C+ line. */
@@ -53,6 +55,7 @@ export function reportCard({ ranks, fga, fg3a, zones, playTypes, impact }: Repor
     for (const [key, label, list] of [['off', 'Offensive impact', offense], ['def', 'Defensive impact', defense]] as const) {
         const m = impact?.measures.find((x) => x[key]?.pct != null);
         if (m) list.push(skill(`impact-${key}`, label, `${m.label}, ${key === 'off' ? 'offense' : 'defense'}`, m[key]!.pct!, null, null));
+        else if (impact?.measures.some((x) => x[key]?.value != null)) ungraded.push(label);
     }
 
     const ranked = (key: string, label: string, metric: RankSummary['metric'], hover: string, sample: number, unit: 'FGA' | '3PA') => {
@@ -81,5 +84,5 @@ export function reportCard({ ranks, fga, fg3a, zones, playTypes, impact }: Repor
         lines(defense, 'def', team.defense, 'Points per possession allowed on this play type');
     }
     if (!offense.length && !defense.length) return null;
-    return { offense, defense, ungraded, playTypeTeam: playTypes && playTypes.length > 1 ? (team?.team ?? null) : null };
+    return { offense, defense, ungraded, playTypeTeam: playTypes && playTypes.length > 1 ? (team?.team ?? null) : null, playTypes: team !== undefined };
 }

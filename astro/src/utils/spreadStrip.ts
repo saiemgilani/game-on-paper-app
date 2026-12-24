@@ -39,7 +39,7 @@ export interface Spread {
 /** fewer rows than this and the table says it all */
 export const SPREAD_MIN_ROWS = 8;
 /** dots closer than this share of the axis are stacked instead of drawn over each other: about one dot's width at 390 px */
-const BIN_PCT = 2.4;
+export const DOT_PCT = 2.4;
 
 const median = (sorted: number[]): number => {
     const mid = Math.floor(sorted.length / 2);
@@ -55,14 +55,15 @@ export function spreadStrip(rows: SpreadRow[]): Spread | null {
     const max = sorted[sorted.length - 1];
     if (min === max) return null;
     const at = (v: number) => ((v - min) / (max - min)) * 100;
-    const bins = new Map<number, number>();
-    const dots = held.map((r): SpreadDot => {
-        const x = at(r.value);
-        const bin = Math.round(x / BIN_PCT);
-        const n = bins.get(bin) ?? 0;
-        bins.set(bin, n + 1);
-        return { name: r.name, value: r.value, x, level: n % 2 === 1 ? (n + 1) / 2 : -n / 2 || 0, tone: generateColorRampValue(r.pct, 100) };
-    });
+    const dots = held.map((r): SpreadDot => ({ name: r.name, value: r.value, x: at(r.value), level: 0, tone: generateColorRampValue(r.pct, 100) }));
+    // from the left, each dot takes the free level nearest the middle line: one whose last dot is a full width behind it
+    const last: number[] = [];
+    for (const d of [...dots].sort((a, b) => a.x - b.x)) {
+        let n = 0;
+        while (last[n] !== undefined && d.x - last[n] < DOT_PCT) n++;
+        last[n] = d.x;
+        d.level = n % 2 === 1 ? (n + 1) / 2 : -n / 2 || 0; // 0, 1, -1, 2, -2, ...
+    }
     const mid = median(sorted);
     return {
         dots, min, max, median: mid, medianX: at(mid),

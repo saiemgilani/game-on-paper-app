@@ -73,12 +73,14 @@ describe('the card', () => {
         expect(card.ungraded).toEqual(['3-point shooting']);
         expect(reportCard({ ranks: [rank('efgPct', 5, 50), rank('fg3Pct', null, 50)], fga: 200, fg3a: 0 })!.ungraded).toEqual([]);
     });
-    test('impact: the first rating with a shipped percentile, each end on its own; none shipped, none graded', () => {
+    test('impact: the first rating with a shipped percentile, each end on its own; none shipped, listed without a grade', () => {
         const p = panel({ label: 'RAPM', off: cell(null), def: cell(12), net: null }, { label: 'BPM', off: cell(88), def: cell(99), net: null });
         const card = reportCard({ ...base, impact: p })!;
         expect(card.offense[0]).toMatchObject({ label: 'Offensive impact', hover: 'BPM, offense', grade: 'A' });
         expect(card.defense).toMatchObject([{ label: 'Defensive impact', hover: 'RAPM, defense', grade: 'D', sample: null }]);
-        expect(labels(reportCard({ ...base, impact: panel({ label: 'RAPM', off: cell(null), def: cell(null), net: null }) })!.offense)).not.toContain('Offensive impact');
+        const none = reportCard({ ...base, impact: panel({ label: 'RAPM', off: cell(null), def: { ...cell(null), value: null }, net: null }) })!;
+        expect(labels(none.offense)).not.toContain('Offensive impact');
+        expect(none.ungraded).toEqual(['Offensive impact']); // the defense has no rating at all, so nothing to say
     });
     test('a viewer without Plus (`bpmOnly`) gets BPM and no RAPM, whatever the row carries', () => {
         const row = { ...(gz('player-impact') as Record<string, Row[]>).nba[0], o_rapm_pct: 97, d_rapm_pct: 41, obpm_pct: 12, dbpm_pct: 88 };
@@ -106,9 +108,15 @@ describe('the section', () => {
         expect(html).toMatch(/hulk-bg-level-9[^>]*>A\+</);
         expect(html).toContain('id="report-card-offense"');
         expect(html).toContain('id="report-card-defense"');
-        expect(html).toContain('No grade: 3-point shooting.');
+        expect(html).toContain('No grade without a league percentile: 3-point shooting.');
         expect(html).toContain('Play types need 50 possessions.');
         expect(html).not.toMatch(/undefined|NaN/);
+    });
+    test('every play type under the floor: none is listed, and the floor is still said', async () => {
+        const low = porter.map((t) => ({ ...t, offense: t.offense.map((l) => ({ ...l, poss: MIN_PLAY_TYPE_POSS - 1 })), defense: [] }));
+        const card = reportCard({ ...base, playTypes: low })!;
+        expect(card.offense.some((s) => s.unit === 'poss')).toBe(false);
+        expect(await render(card)).toContain('Play types need 50 possessions.');
     });
     test('a league without play types says nothing about them, and an empty end is left out', async () => {
         const html = await render(reportCard({ ...base, zones: playerView(SZ.wnba, null) }), 'wnba', 2025);

@@ -436,5 +436,8 @@ describe('the player page', () => {
         const section = on.match(/<section id="report-card"[\s\S]*?<\/section>/)![0];
         expect(section).toContain('data-skill="rim"');
         expect(on.replace(section, '').replace(link, '')).toBe(off);
+        // above the panels it sums up, and ahead of their links
+        expect(on.indexOf(section)).toBeLessThan(on.indexOf('<section id="shot-profile"'));
+        expect(on.match(/<a href="#[a-z-]+" class="ms-2">/)![0]).toBe('<a href="#report-card" class="ms-2">');
     });
 });

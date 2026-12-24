@@ -6,9 +6,10 @@
 import PhoneFold from './PhoneFold.astro';
 import type { Spread } from '../../utils/spreadStrip';
 
-/** `format` prints a value as the table does; `noun` is what a dot is ("player"); `shaded`: the table's column is colored */
-interface Props { spread: Spread; label: string; noun: string; format: (value: number) => string; shaded: boolean }
-const { spread, label, noun, format, shaded } = Astro.props;
+/** `format` prints a value as the table does; `noun` is what a dot is ("player");
+ * `shaded`: the table's column is colored; `percentiles`: the table prints percentiles, which would space the dots evenly */
+interface Props { spread: Spread; label: string; noun: string; format: (value: number) => string; shaded: boolean; percentiles?: boolean }
+const { spread, label, noun, format, shaded, percentiles = false } = Astro.props;
 // a stack never passes the plot's height; a short one is spaced a dot apart
 const HALF = 44;
 const step = Math.min(8, HALF / Math.max(spread.maxLevel, 1));
@@ -20,7 +21,7 @@ const summary = `${label} for ${spread.dots.length} ${noun}s, from ${named(low)}
 <div id="lb-spread" class="mb-3" data-flag="bball-spread-chart">
   <PhoneFold summary={`${label} spread`}>
     <h2 class="h6 mb-0">{label} spread</h2>
-    <p class="small text-muted mb-2">Each dot is a {noun}{shaded && ', shaded as in the table'}. The line is the median: <span class="numeral">{format(spread.median)}</span>.</p>
+    <p class="small text-muted mb-2">Each dot is a {noun}{shaded && ', shaded as in the table'}. The line is the median: <span class="numeral">{format(spread.median)}</span>.{percentiles && ' Dots sit at the value, not the percentile.'}</p>
     <div role="img" aria-label={summary} class="position-relative border-bottom mx-1" style={`height: ${(HALF + 6) * 2}px`}>
       <span class="position-absolute top-0 bottom-0 border-start" id="lb-spread-median" style={`left: ${round(spread.medianX)}%`}></span>
       {spread.dots.map((d) => (<span class:list={['position-absolute', 'translate-middle', 'rounded-circle', 'p-1', d.tone ?? 'bg-secondary']} style={`left: ${round(d.x)}%; top: ${round(HALF + 6 - d.level * step)}px`} title={named(d)}></span>))}

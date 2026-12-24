@@ -607,6 +607,18 @@ describe("'bball-spread-chart': every ranked row on one line above the table", (
         expect(dots.length).toBe(shown);
         expect(section).toMatch(/role="img" aria-label="[^"]+ for \d+ (player|team)s, from /);
         expect(section).not.toMatch(/undefined|NaN/);
+        expect(section).not.toContain('not the percentile');
+        expect(html.indexOf(section)).toBeLessThan(html.indexOf('id="lb-table"'));
         expect(html.replace(section, '').replace(/\s+/g, ' ')).toBe((await off(lg, search)).replace(/\s+/g, ' '));
+    });
+    test('the percentile view keeps the dots at their values, and says so', async () => {
+        const values = (await board('mbb', '?season=2026&board=teams')).html;
+        const { data, html } = await board('mbb', '?season=2026&board=teams&view=percentiles');
+        expect(data.controls.view).toBe('percentiles');
+        const places = (h: string) => h.match(/<span[^>]* title="[^"]+: [^"]+"/g);
+        expect(places(html)!.length).toBeGreaterThan(20);
+        expect(places(html)).toEqual(places(values));
+        expect(html).toContain('Dots sit at the value, not the percentile.');
+        expect(values).not.toContain('Dots sit at the value');
     });
 });

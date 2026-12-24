@@ -11,7 +11,6 @@ interface Props { card: ReportCard; season: number; name: string }
 const { card, season, name } = Astro.props;
 const label = seasonLabelFor(basketball(Astro.locals.league).league, season);
 const sides = [{ key: 'offense', title: 'Offense', rows: card.offense }, { key: 'defense', title: 'Defense', rows: card.defense }].filter((s) => s.rows.length);
-const hasPlayTypes = [...card.offense, ...card.defense].some((s) => s.unit === 'poss');
 ---
 <section id="report-card" aria-label="Report card" class="mb-4" data-flag="bball-report-card">
   <h2 class="h5">Report card</h2>
@@ -37,6 +36,6 @@ const hasPlayTypes = [...card.offense, ...card.defense].some((s) => s.unit === '
     </div>
     ))}
   </div>
-  {card.ungraded.length > 0 && <p class="small text-muted mb-1" id="report-card-ungraded">No grade: {card.ungraded.join(', ')}. Too few attempts, or a season split between teams.</p>}
-  <p class="small text-muted mb-0">Percentile among the league’s ranked players: A from 80, B from 50, C from 20, D from 5.{hasPlayTypes && ` Play types need ${MIN_PLAY_TYPE_POSS} possessions${card.playTypeTeam ? ` and are with ${card.playTypeTeam} only` : ''}.`}</p>
+  {card.ungraded.length > 0 && <p class="small text-muted mb-1" id="report-card-ungraded">No grade without a league percentile: {card.ungraded.join(', ')}.</p>}
+  <p class="small text-muted mb-0">Percentile among the league’s ranked players: A from 80, B from 50, C from 20, D from 5.{card.playTypes && ` Play types need ${MIN_PLAY_TYPE_POSS} possessions${card.playTypeTeam ? ` and are with ${card.playTypeTeam} only` : ''}.`}</p>
 </section>

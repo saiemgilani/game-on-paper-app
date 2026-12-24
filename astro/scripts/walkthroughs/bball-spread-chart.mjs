@@ -11,7 +11,9 @@ export default async (page, base) => {
     await plot.waitFor({ state: 'visible', timeout: 5000 });
     await chart.scrollIntoViewIfNeeded();
     await page.waitForTimeout(1500);
-    return plot.getAttribute('aria-label');
+    // the summary, and every dot's name, value and place
+    const dots = await plot.locator('span[title]').evaluateAll((els) => els.map((e) => `${e.title}|${e.style.left}|${e.style.top}`));
+    return { label: await plot.getAttribute('aria-label'), dots };
   };
   const before = await open();
   // which board a bare URL opens on depends on the flags (teams without Plus), so take the last column it is not sorted by
@@ -20,5 +22,6 @@ export default async (page, base) => {
   const href = await next.getAttribute('href');
   await Promise.all([page.waitForURL((u) => u.href.includes('sort='), { timeout: 30_000 }), next.click()]);
   await page.waitForLoadState('networkidle');
-  if ((await open()) === before) throw new Error(`the chart did not follow the sort to ${href}`);
+  const after = await open();
+  if (after.label === before.label || after.dots.join() === before.dots.join()) throw new Error(`the chart did not follow the sort to ${href}`);
 };

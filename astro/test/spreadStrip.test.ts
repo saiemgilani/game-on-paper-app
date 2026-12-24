@@ -1,6 +1,6 @@
 // ACC-2026-0499: the spread chart above a rating board behind 'bball-spread-chart'. The board render is in leaderboardsV2.test.ts.
 import { describe, expect, test } from 'vitest';
-import { SPREAD_MIN_ROWS, spreadStrip } from '../src/utils/spreadStrip';
+import { DOT_PCT, SPREAD_MIN_ROWS, spreadStrip } from '../src/utils/spreadStrip';
 
 const row = (name: string, value: number | null, pct: number | null = null) => ({ name, value, pct });
 
@@ -20,8 +20,13 @@ describe('spreadStrip', () => {
         const ones = s.dots.filter((d) => d.value === 1).map((d) => d.level);
         expect(new Set(ones).size).toBe(3);
         expect(s.maxLevel).toBe(1);
-        const at = s.dots.map((d) => `${Math.floor(d.x / 2.4)}|${d.level}`);
-        expect(new Set(at).size).toBe(at.length);
+    });
+    test('no two dots on a level are closer than a dot is wide, whichever values sit side by side', () => {
+        // 1.19 and 1.21 are a hair apart on a 0 to 100 axis but round to different 2.4% steps; the rest crowd the middle
+        const values = [0, 100, 1.19, 1.21, ...Array.from({ length: 60 }, (_, i) => 50 + ((i * 37) % 60) / 6)];
+        const s = spreadStrip(values.map((v, i) => row(`P${i}`, v)))!;
+        expect(s.dots.map((d) => d.name)).toEqual(values.map((_, i) => `P${i}`)); // still the table's order
+        for (const a of s.dots) for (const b of s.dots) if (a !== b && a.level === b.level) expect(Math.abs(a.x - b.x)).toBeGreaterThanOrEqual(DOT_PCT);
     });
     test('too few values, or all equal: no chart', () => {
         expect(spreadStrip(rows.slice(0, SPREAD_MIN_ROWS - 1))).toBeNull();
