@@ -1,0 +1,271 @@
+{
+ "servedVersions": {
+  "/nba/players/skills?season=2026": [
+   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+  ],
+  "/nba/players/skills?season=2026&view=teams": [
+   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+  ]
+ },
+ "flag": "bball-skills",
+ "generated_at": "2026-12-24T12:24:35.529Z",
+ "base": "https://gameonpaper.com",
+ "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+ "method": "production-preview",
+ "summary": "Skill scores (ACC-2026-0511, badges 0533, team grades 0535), /nba/players/skills: ten skills a player from the tracking and hustle tables, small samples pulled toward average (utils/skills.ts), as percentiles, badges and team ranks. A Leaderboards menu entry for the NBA. Off: the site's 404 and no entry.",
+ "manifest": {
+  "leagues": [
+   "nba"
+  ],
+  "routes": [
+   "/nba/players/skills?season=2026",
+   "/nba/players/skills?season=2026&view=teams"
+  ],
+  "prs": [
+   1034
+  ],
+  "reads": [
+   "nba_stats/player_stats_base",
+   "nba_stats/player_tracking_catchshoot",
+   "nba_stats/player_tracking_pullupshot",
+   "nba_stats/player_tracking_drives",
+   "nba_stats/player_tracking_passing",
+   "nba_stats/player_tracking_possessions",
+   "nba_stats/player_tracking_defense",
+   "nba_stats/player_tracking_rebounding",
+   "nba_stats/hustle_player"
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "9 reads current",
+   "reads": [
+    {
+     "read": "nba_stats/player_stats_base",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T15:09:32.340474+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/player_tracking_catchshoot",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T15:09:34.870085+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/player_tracking_pullupshot",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T15:09:39.380690+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/player_tracking_drives",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T15:09:35.816444+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/player_tracking_passing",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T15:09:37.728121+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/player_tracking_possessions",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T15:09:38.149839+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/player_tracking_defense",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T15:09:35.377971+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/player_tracking_rebounding",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T15:09:39.892003+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/hustle_player",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T15:08:49.890870+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/nba/players/skills?season=2026",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/players/skills?season=2026",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/players/skills?season=2026&view=teams",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/players/skills?season=2026&view=teams",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/nba/players/skills?season=2026",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2460.249,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/nba/players/skills?season=2026&view=teams",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2297.0004,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "6 tests turn it on",
+   "covering": [
+    "astro/test/skills.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "naming": [
+    "astro/test/skills.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1034
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-24T12:24:35.529Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/players/skills?season=2026",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-players-skills_season_2026/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/skills?season=2026",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-players-skills_season_2026/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/skills?season=2026",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-players-skills_season_2026/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/skills?season=2026",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-players-skills_season_2026/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/skills?season=2026&view=teams",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-players-skills_season_2026_view_teams/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/skills?season=2026&view=teams",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-players-skills_season_2026_view_teams/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/skills?season=2026&view=teams",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-players-skills_season_2026_view_teams/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/skills?season=2026&view=teams",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-players-skills_season_2026_view_teams/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "eec3a2b94f7ac8205d5217c83f360f7309c0e8ed87ff719f1b5337ee97efdfa0"
+}

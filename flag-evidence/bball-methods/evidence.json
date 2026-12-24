@@ -1,0 +1,187 @@
+{
+ "servedVersions": {
+  "/nba/methods": [
+   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+  ],
+  "/mbb/methods": [
+   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+  ]
+ },
+ "flag": "bball-methods",
+ "generated_at": "2026-12-24T12:24:35.529Z",
+ "base": "https://gameonpaper.com",
+ "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+ "method": "production-preview",
+ "summary": "Method pages (ACC-2026-0468), /<league>/methods: what each rating measures, how it is made, how it tested, where it fails, and the dated changes to published numbers (utils/methods.ts, no read). The Impact panel, Teams Tonight and the lineup builder link it. Off: the site's 404 and no link.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/methods",
+   "/mbb/methods"
+  ],
+  "reads": [],
+  "sources": [
+   "our recorded model tests, written into utils/methods.ts"
+  ],
+  "prs": [
+   1031
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (our recorded model tests, written into utils/methods.ts)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/nba/methods",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/methods",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/mbb/methods",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/mbb/methods",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/nba/methods",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2187.0135,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/mbb/methods",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2306.6214,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/methods.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/methods.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1031,
+    1034
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-24T12:24:35.529Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/methods",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-methods/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/methods",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-methods/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/methods",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-methods/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/methods",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-methods/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb/methods",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-methods/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/methods",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-methods/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/methods",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-methods/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/methods",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-methods/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "2cfb55f56f408f9df44519d67fa14c64fcee6e051ff8ec5cab1c4de75a425806"
+}

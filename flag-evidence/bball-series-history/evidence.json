@@ -1,0 +1,220 @@
+{
+ "servedVersions": {
+  "/nba/teams/compare?ids=1610612738,1610612752&season=2026": [
+   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+  ],
+  "/mbb/teams/compare?ids=150,153&season=2026": [
+   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+  ]
+ },
+ "flag": "bball-series-history",
+ "generated_at": "2026-12-24T12:24:35.529Z",
+ "base": "https://gameonpaper.com",
+ "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+ "method": "production-preview",
+ "summary": "All meetings of two teams (ACC-2026-0524) on the team compare page (inside 'bball-team-compare'), when it holds exactly two: the record, home and away splits, streak, biggest win and every game since 2001-02 (the league's `schedule`). Off: no read.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/teams/compare?ids=1610612738,1610612752&season=2026",
+   "/mbb/teams/compare?ids=150,153&season=2026"
+  ],
+  "reads": [
+   "nba/schedule",
+   "wnba/schedule",
+   "mbb/schedule",
+   "wbb/schedule"
+  ],
+  "requires": [
+   "bball-team-compare"
+  ],
+  "prs": [
+   1031
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "4 reads current",
+   "reads": [
+    {
+     "read": "nba/schedule",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T15:08:21.585141+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba/schedule",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-23T15:23:53.583884+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/schedule",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T15:07:09.741950+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/schedule",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T15:23:18.973968+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/nba/teams/compare?ids=1610612738,1610612752&season=2026",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/teams/compare?ids=1610612738,1610612752&season=2026",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/mbb/teams/compare?ids=150,153&season=2026",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/mbb/teams/compare?ids=150,153&season=2026",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/nba/teams/compare?ids=1610612738,1610612752&season=2026",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2474.9522,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/mbb/teams/compare?ids=150,153&season=2026",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2170.633499999999,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "warn",
+   "reason": "named in tests, never turned on",
+   "covering": [],
+   "naming": [
+    "astro/test/seriesHistory.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1031
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-24T12:24:35.529Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/teams/compare?ids=1610612738,1610612752&season=2026",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-teams-compare_ids_1610612738_1610612752_season_2026/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/teams/compare?ids=1610612738,1610612752&season=2026",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-teams-compare_ids_1610612738_1610612752_season_2026/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/teams/compare?ids=1610612738,1610612752&season=2026",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-teams-compare_ids_1610612738_1610612752_season_2026/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/teams/compare?ids=1610612738,1610612752&season=2026",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-teams-compare_ids_1610612738_1610612752_season_2026/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb/teams/compare?ids=150,153&season=2026",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-teams-compare_ids_150_153_season_2026/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/teams/compare?ids=150,153&season=2026",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-teams-compare_ids_150_153_season_2026/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/teams/compare?ids=150,153&season=2026",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-teams-compare_ids_150_153_season_2026/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/teams/compare?ids=150,153&season=2026",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-teams-compare_ids_150_153_season_2026/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "b84a44f07538a8d3cb2a493a44933270fca9cdb526ca84a2f346117885bf4af7"
+}

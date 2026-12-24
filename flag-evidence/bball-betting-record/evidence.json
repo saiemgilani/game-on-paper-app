@@ -1,0 +1,295 @@
+{
+ "servedVersions": {
+  "/nba/teams/betting?season=2026": [
+   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+  ],
+  "/mbb/teams/betting?season=2026": [
+   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+  ]
+ },
+ "flag": "bball-betting-record",
+ "generated_at": "2026-12-24T12:24:35.529Z",
+ "base": "https://gameonpaper.com",
+ "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+ "method": "production-preview",
+ "summary": "Records against the spread (ACC-2026-0523), /<league>/teams/betting: every team against the closing spread, in all, as favorite, underdog, at home and away, and its games over the total (schedule, game_lines). The team page links it. Off: the site's 404 and no link.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/teams/betting?season=2026",
+   "/mbb/teams/betting?season=2026"
+  ],
+  "reads": [
+   "nba/schedule",
+   "nba/game_lines",
+   "wnba/schedule",
+   "wnba/game_lines",
+   "mbb/schedule",
+   "mbb/game_lines",
+   "wbb/schedule",
+   "wbb/game_lines",
+   "nba_stats/coach_seasons",
+   "wnba_stats/coach_seasons",
+   "mbb/coach_seasons",
+   "wbb/coach_seasons"
+  ],
+  "prs": [
+   1033,
+   1034
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "warn",
+   "reason": "mbb/coach_seasons: newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date); wbb/coach_seasons: newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)",
+   "reads": [
+    {
+     "read": "nba/schedule",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T15:08:21.585141+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba/game_lines",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T15:30:30.465410+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba/schedule",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-23T15:23:53.583884+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba/game_lines",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-23T15:30:32.080472+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/schedule",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T15:07:09.741950+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/game_lines",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T15:30:36.644831+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/schedule",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T15:23:18.973968+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/game_lines",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T15:30:40.224910+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/coach_seasons",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T16:00:52.249105+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba_stats/coach_seasons",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-23T16:02:37.490175+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/coach_seasons",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-13T04:18:08.557077+00:00",
+     "status": "warn",
+     "reason": "newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)"
+    },
+    {
+     "read": "wbb/coach_seasons",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-13T04:22:31.006012+00:00",
+     "status": "warn",
+     "reason": "newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/nba/teams/betting?season=2026",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/teams/betting?season=2026",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/mbb/teams/betting?season=2026",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/mbb/teams/betting?season=2026",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/nba/teams/betting?season=2026",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2455.7524999999996,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/mbb/teams/betting?season=2026",
+     "cls": 0,
+     "lcp_ms": 2453.67735,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/bballTeamGames.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/bballTeamGames.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1033,
+    1034
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-24T12:24:35.529Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/teams/betting?season=2026",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-teams-betting_season_2026/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/teams/betting?season=2026",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-teams-betting_season_2026/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/teams/betting?season=2026",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-teams-betting_season_2026/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/teams/betting?season=2026",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-teams-betting_season_2026/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb/teams/betting?season=2026",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-teams-betting_season_2026/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/teams/betting?season=2026",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-teams-betting_season_2026/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/teams/betting?season=2026",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-teams-betting_season_2026/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/teams/betting?season=2026",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-teams-betting_season_2026/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "91112673e10406842748db8abe59fea01d5e7f876874076496fcb5c37bde7d6f"
+}

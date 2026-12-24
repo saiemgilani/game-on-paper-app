@@ -1,0 +1,243 @@
+{
+ "servedVersions": {
+  "/teams/compare?team=61&season=2025&team=194&season=2025&team=333&season=2020": [
+   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+  ],
+  "/nfl/teams/compare?team=12&season=2024&team=21&season=2024": [
+   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+  ]
+ },
+ "flag": "team-compare",
+ "generated_at": "2026-12-24T12:24:35.529Z",
+ "base": "https://gameonpaper.com",
+ "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+ "method": "production-preview",
+ "summary": "ACC-2026-0546: /teams/compare and the /nfl twin, up to four team-seasons in columns: efficiency with national ranks, the record and, in college, the roster numbers above. The picks are the URL (utils/teamCompare.ts). Listed in the menu and the sitemap only once public. Off: the site's 404.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/teams/compare?team=61&season=2025&team=194&season=2025&team=333&season=2020",
+   "/nfl/teams/compare?team=12&season=2024&team=21&season=2024"
+  ],
+  "reads": [
+   "cfb/team_summaries",
+   "nfl/team_summaries",
+   "cfb/schedule",
+   "nfl/espn_schedule",
+   "cfb/team_talent",
+   "cfb/returning_production",
+   "cfb/team_portal"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1020
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "7 reads current",
+   "reads": [
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-23T15:03:15.912577+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T00:30:21.982477+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/schedule",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-23T15:03:11.585986+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/espn_schedule",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T01:01:15.571406+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/team_talent",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-23T15:03:18.261116+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/returning_production",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-22T15:03:25.796143+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/team_portal",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-20T15:02:54.572991+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/teams/compare?team=61&season=2025&team=194&season=2025&team=333&season=2020",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/teams/compare?team=61&season=2025&team=194&season=2025&team=333&season=2020",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/teams/compare?team=12&season=2024&team=21&season=2024",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/teams/compare?team=12&season=2024&team=21&season=2024",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/teams/compare?team=61&season=2025&team=194&season=2025&team=333&season=2020",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2304.4233,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/nfl/teams/compare?team=12&season=2024&team=21&season=2024",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2228.1897500000014,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "warn",
+   "reason": "no test names it",
+   "covering": [],
+   "naming": [],
+   "main": {
+    "conclusion": "success",
+    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1020
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-24T12:24:35.529Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/teams/compare?team=61&season=2025&team=194&season=2025&team=333&season=2020",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/teams-compare_team_61_season_2025_team_194_season_2025_team_333_season_2020/preview-mobile.jpg"
+    },
+    {
+     "route": "/teams/compare?team=61&season=2025&team=194&season=2025&team=333&season=2020",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/teams-compare_team_61_season_2025_team_194_season_2025_team_333_season_2020/preview-desktop.jpg"
+    },
+    {
+     "route": "/teams/compare?team=61&season=2025&team=194&season=2025&team=333&season=2020",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/teams-compare_team_61_season_2025_team_194_season_2025_team_333_season_2020/public-mobile.jpg"
+    },
+    {
+     "route": "/teams/compare?team=61&season=2025&team=194&season=2025&team=333&season=2020",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/teams-compare_team_61_season_2025_team_194_season_2025_team_333_season_2020/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/teams/compare?team=12&season=2024&team=21&season=2024",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-teams-compare_team_12_season_2024_team_21_season_2024/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/teams/compare?team=12&season=2024&team=21&season=2024",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-teams-compare_team_12_season_2024_team_21_season_2024/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/teams/compare?team=12&season=2024&team=21&season=2024",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-teams-compare_team_12_season_2024_team_21_season_2024/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/teams/compare?team=12&season=2024&team=21&season=2024",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-teams-compare_team_12_season_2024_team_21_season_2024/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "e365ff80b3569ae8abe50dd35ae422053e6cc01882b8b3a07d9b5d84b9508fae"
+}

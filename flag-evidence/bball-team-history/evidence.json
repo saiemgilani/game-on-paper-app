@@ -1,0 +1,262 @@
+{
+ "servedVersions": {
+  "/nba/teams/history?team=1610612738": [
+   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+  ],
+  "/mbb/teams/history?team=150&show=rank": [
+   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+  ]
+ },
+ "flag": "bball-team-history",
+ "generated_at": "2026-12-24T12:24:35.529Z",
+ "base": "https://gameonpaper.com",
+ "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+ "method": "production-preview",
+ "summary": "Team history (ACC-2026-0528), /<league>/teams/history?team=: up to three of a team's season numbers over every season we have, a chart each, as values or ranks (team_season_rates split `all`, team_strength). The team page links it. Off: the site's 404 and no link.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/teams/history?team=1610612738",
+   "/mbb/teams/history?team=150&show=rank"
+  ],
+  "reads": [
+   "nba_stats/team_season_rates",
+   "nba_stats/team_strength",
+   "wnba_stats/team_season_rates",
+   "wnba_stats/team_strength",
+   "mbb/team_season_rates",
+   "mbb/team_strength",
+   "wbb/team_season_rates",
+   "wbb/team_strength"
+  ],
+  "prs": [
+   1031
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "8 reads current",
+   "reads": [
+    {
+     "read": "nba_stats/team_season_rates",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T16:00:15.253076+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/team_strength",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T16:00:15.942592+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba_stats/team_season_rates",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-23T16:02:25.341752+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba_stats/team_strength",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-23T16:02:25.777830+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/team_season_rates",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T16:04:00.079533+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/team_strength",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T22:30:18.856209+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/team_season_rates",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T16:09:27.362039+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/team_strength",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T22:31:13.237548+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/nba/teams/history?team=1610612738",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/teams/history?team=1610612738",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/mbb/teams/history?team=150&show=rank",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/mbb/teams/history?team=150&show=rank",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/nba/teams/history?team=1610612738",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2163.7825500000004,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/mbb/teams/history?team=150&show=rank",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2296.6168000000002,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "4 tests turn it on",
+   "covering": [
+    "astro/test/classFilter.byteIdentity.test.ts",
+    "astro/test/pregameProjectionOff.test.ts",
+    "astro/test/teamHistory.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/classFilter.byteIdentity.test.ts",
+    "astro/test/pregameProjectionOff.test.ts",
+    "astro/test/teamHistory.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1031,
+    1033
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-24T12:24:35.529Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/teams/history?team=1610612738",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-teams-history_team_1610612738/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/teams/history?team=1610612738",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-teams-history_team_1610612738/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/teams/history?team=1610612738",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-teams-history_team_1610612738/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/teams/history?team=1610612738",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-teams-history_team_1610612738/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb/teams/history?team=150&show=rank",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-teams-history_team_150_show_rank/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/teams/history?team=150&show=rank",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-teams-history_team_150_show_rank/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/teams/history?team=150&show=rank",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-teams-history_team_150_show_rank/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/teams/history?team=150&show=rank",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-teams-history_team_150_show_rank/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "fa0f0c81a5f16d533ee0f5b13d994e5873e19a04f4a19a3a09cd5cfd97c318f6"
+}

@@ -1,0 +1,202 @@
+{
+ "servedVersions": {
+  "/nba/players/compare?ids=1629008,1641730&season=2026&career=ts&by=age": [
+   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+  ]
+ },
+ "flag": "bball-career-chart",
+ "generated_at": "2026-12-24T12:24:35.529Z",
+ "base": "https://gameonpaper.com",
+ "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+ "method": "production-preview",
+ "summary": "The career chart (ACC-2026-0518) under the NBA and WNBA player comparison (inside 'bball-compare'): one stat (?career=) over every season of the compared players, by season, age or year in the league (?by=), drawn on the server with its numbers in a table (player_stats_advanced and the stat's own table, by player). Off: no read and the page is byte for byte what it was.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba"
+  ],
+  "routes": [
+   "/nba/players/compare?ids=1629008,1641730&season=2026&career=ts&by=age"
+  ],
+  "reads": [
+   "nba_stats/player_stats_advanced",
+   "nba_stats/player_stats_base",
+   "nba_stats/player_shot_zones",
+   "wnba_stats/player_stats_advanced",
+   "wnba_stats/player_stats_base",
+   "wnba_stats/player_shot_zones",
+   "nba/player_impact",
+   "wnba/player_impact"
+  ],
+  "requires": [
+   "bball-compare"
+  ],
+  "prs": [
+   1031
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "8 reads current",
+   "reads": [
+    {
+     "read": "nba_stats/player_stats_advanced",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T15:09:31.838829+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/player_stats_base",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T15:09:32.340474+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/player_shot_zones",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T16:01:51.929157+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba_stats/player_stats_advanced",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-23T15:24:21.451379+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba_stats/player_stats_base",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-23T15:24:21.975402+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba_stats/player_shot_zones",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-23T16:03:18.688304+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nba/player_impact",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T15:08:10.051504+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba/player_impact",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-13T10:30:19.705615+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "2 loads clean",
+   "loads": [
+    {
+     "route": "/nba/players/compare?ids=1629008,1641730&season=2026&career=ts&by=age",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/players/compare?ids=1629008,1641730&season=2026&career=ts&by=age",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 1 routes",
+   "routes": [
+    {
+     "route": "/nba/players/compare?ids=1629008,1641730&season=2026&career=ts&by=age",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2472.6240999999995,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "warn",
+   "reason": "named in tests, never turned on",
+   "covering": [],
+   "naming": [
+    "astro/test/careerChart.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1031
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-24T12:24:35.529Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/players/compare?ids=1629008,1641730&season=2026&career=ts&by=age",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-players-compare_ids_1629008_1641730_season_2026_career_ts_by_age/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/compare?ids=1629008,1641730&season=2026&career=ts&by=age",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-players-compare_ids_1629008_1641730_season_2026_career_ts_by_age/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/compare?ids=1629008,1641730&season=2026&career=ts&by=age",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-players-compare_ids_1629008_1641730_season_2026_career_ts_by_age/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/compare?ids=1629008,1641730&season=2026&career=ts&by=age",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-players-compare_ids_1629008_1641730_season_2026_career_ts_by_age/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "b84a44f07538a8d3cb2a493a44933270fca9cdb526ca84a2f346117885bf4af7"
+}

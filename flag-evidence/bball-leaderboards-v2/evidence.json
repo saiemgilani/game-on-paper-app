@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/leaderboards?season=2027": [
-   "3a4220734f26c5e641e2311cf51e77a9df2cbd35-51531735706"
+   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
   ],
   "/mbb/leaderboards?season=2027": [
-   "3a4220734f26c5e641e2311cf51e77a9df2cbd35-51531735706"
+   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
   ]
  },
  "flag": "bball-leaderboards-v2",
- "generated_at": "2026-12-24T07:09:53.604Z",
+ "generated_at": "2026-12-24T12:24:35.529Z",
  "base": "https://gameonpaper.com",
- "commit": "3a4220734f26c5e641e2311cf51e77a9df2cbd35",
+ "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
  "method": "production-preview",
  "summary": "The basketball leaderboards (BB-G8): /<league>/leaderboards inside each league's flag, with the Impact, Teams and Lineups boards; basis, qualified and Values/Percentiles selects; the NBA Impact board's Season vs Current view adds current_impact (BB-D39). sdv-db's player_impact / ncaa_rapm, team_season_rates, team_strength, team_season_flow and lineup_seasons: every value, rank and percentile is the producer's. Off: the page is the site's 404, and no other page links to it.",
  "manifest": {
@@ -289,18 +289,18 @@
    "routes": [
     {
      "route": "/nba/leaderboards?season=2027",
-     "cls": 0.00001278580154512398,
-     "lcp_ms": 2302.7378,
+     "cls": 0.0000124991243804351,
+     "lcp_ms": 2313.2450999999996,
      "runs": 3,
-     "cls_observed": 0.000009135706054014267,
+     "cls_observed": 0.000005852899150444129,
      "status": "pass"
     },
     {
      "route": "/mbb/leaderboards?season=2027",
-     "cls": 0.006741191242988755,
-     "lcp_ms": 2173.0017,
+     "cls": 0.005853016394103097,
+     "lcp_ms": 2453.48985,
      "runs": 3,
-     "cls_observed": 0.00035827477374549265,
+     "cls_observed": 0.0053738217733355735,
      "status": "pass"
     }
    ]
@@ -343,8 +343,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3a4220734f26c5e641e2311cf51e77a9df2cbd35",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51531735708"
+    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
    }
   },
   "E6": {
@@ -357,7 +357,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T07:09:53.604Z"
+   "generated_at": "2026-12-24T12:24:35.529Z"
   },
   "E5": {
    "status": "n/a",

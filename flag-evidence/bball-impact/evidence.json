@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/players/1629029?season=2027": [
-   "3a4220734f26c5e641e2311cf51e77a9df2cbd35-51531735706"
+   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
   ],
   "/nba/players/1629008?season=2026": [
-   "3a4220734f26c5e641e2311cf51e77a9df2cbd35-51531735706"
+   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
   ]
  },
  "flag": "bball-impact",
- "generated_at": "2026-12-24T07:09:53.604Z",
+ "generated_at": "2026-12-24T12:24:35.529Z",
  "base": "https://gameonpaper.com",
- "commit": "3a4220734f26c5e641e2311cf51e77a9df2cbd35",
+ "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
  "method": "production-preview",
  "summary": "The player page's Impact panel (BB-G6) inside each league's flag: RAPM, adjusted RAPM, SPM, BPM, BOBAN and WAR with their possessions from sdv-db's player_impact (NBA/WNBA). Off: no read and the player page is today's, byte for byte. player_impact's <m>_rank / <m>_pct have shipped (#408, landed in #470): nba 2026 and 2027 and wnba 2026 each carry 16 _rank columns with _pct twins, so the Rank columns and shading render with no GOP change. The flag is still held at 'preview' pending promotion. College's panel: RAPM (ncaa_rapm, through ncaa_player_crosswalk) and box BPM.",
  "manifest": {
@@ -216,12 +216,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/players/1629029?season=2027: CLS 0.000, LCP 2649 ms; /nba/players/1629008?season=2026: CLS 0.000, LCP 3626 ms",
+   "reason": "/nba/players/1629029?season=2027: CLS 0.000, LCP 3018 ms; /nba/players/1629008?season=2026: CLS 0.000, LCP 2645 ms",
    "routes": [
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2648.6905499999993,
+     "lcp_ms": 3017.9576,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -229,7 +229,7 @@
     {
      "route": "/nba/players/1629008?season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3626.1652000000004,
+     "lcp_ms": 2644.6749999999993,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -238,7 +238,7 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "11 tests turn it on",
+   "reason": "12 tests turn it on",
    "covering": [
     "astro/test/basketballCompare.test.ts",
     "astro/test/currentImpact.test.ts",
@@ -246,6 +246,7 @@
     "astro/test/playerWar.test.ts",
     "astro/test/plusMarks.render.test.ts",
     "astro/test/shotQuality.test.ts",
+    "astro/test/skills.test.ts",
     "astro/test/mbb/pages.render.test.ts",
     "astro/test/nba/byteIdentity.render.test.ts",
     "astro/test/nba/player.render.test.ts",
@@ -261,6 +262,7 @@
     "astro/test/playerWar.test.ts",
     "astro/test/plusMarks.render.test.ts",
     "astro/test/shotQuality.test.ts",
+    "astro/test/skills.test.ts",
     "astro/test/mbb/pages.render.test.ts",
     "astro/test/nba/byteIdentity.render.test.ts",
     "astro/test/nba/player.render.test.ts",
@@ -269,20 +271,23 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3a4220734f26c5e641e2311cf51e77a9df2cbd35",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51531735708"
+    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
    }
   },
   "E6": {
    "status": "n/a",
    "prs": [
     470,
-    747
+    747,
+    1022,
+    1031,
+    1034
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T07:09:53.604Z"
+   "generated_at": "2026-12-24T12:24:35.529Z"
   },
   "E5": {
    "status": "n/a",
@@ -340,5 +345,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "3e47ab279a20106e1dc3e034b2cc528eae8d93ca8ddd37d650e29a9db8b810fd"
+ "verdict_digest": "13a17ff0485dcc9f70a2fde9765aead8fb41489ee89273bca66d55aa2921b5c1"
 }

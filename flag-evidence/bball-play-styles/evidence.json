@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/team/1610612751?season=2027": [
-   "3a4220734f26c5e641e2311cf51e77a9df2cbd35-51531735706"
+   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
   ],
   "/nba/players/1629029?season=2027": [
-   "3a4220734f26c5e641e2311cf51e77a9df2cbd35-51531735706"
+   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
   ]
  },
  "flag": "bball-play-styles",
- "generated_at": "2026-12-24T07:09:53.604Z",
+ "generated_at": "2026-12-24T12:24:35.529Z",
  "base": "https://gameonpaper.com",
- "commit": "3a4220734f26c5e641e2311cf51e77a9df2cbd35",
+ "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
  "method": "production-preview",
  "summary": "Play-style archetype chips (BB-G17) inside each league's flag, from sdv-db's player_play_styles / team_play_styles (BB-D20): offense and defense on /nba/players/[id], one box-based style on the college player pages, defense with its runner-up on /nba/team/[id]. The WNBA's player chips need 'wnba-play-styles' too; no team offense archetype. Off: no read and both pages are today's, byte for byte.",
  "manifest": {
@@ -140,20 +140,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2879 ms; /nba/players/1629029?season=2027: CLS 0.000, LCP 2649 ms",
+   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2736 ms; /nba/players/1629029?season=2027: CLS 0.000, LCP 3018 ms",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2878.8718000000003,
+     "lcp_ms": 2735.864666967774,
      "runs": 3,
-     "cls_observed": 0.00033688523501441845,
+     "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2648.6905499999993,
+     "lcp_ms": 3017.9576,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -189,8 +189,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3a4220734f26c5e641e2311cf51e77a9df2cbd35",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51531735708"
+    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
    }
   },
   "E6": {
@@ -199,12 +199,13 @@
     470,
     596,
     613,
-    829
+    829,
+    1022
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T07:09:53.604Z"
+   "generated_at": "2026-12-24T12:24:35.529Z"
   },
   "E5": {
    "status": "n/a",
@@ -262,5 +263,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "224d5501e4e0d7e8bc8aee7858f494d07850c1469a500a4591e59fef8b7d2bb9"
+ "verdict_digest": "565eba453360a12f7118e973e64b17d8468b74bb6e356218c16cf4c0556073b8"
 }

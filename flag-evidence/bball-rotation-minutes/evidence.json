@@ -1,0 +1,275 @@
+{
+ "servedVersions": {
+  "/nba/teams/rotation?team=1610612738&season=2026": [
+   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+  ],
+  "/mbb/teams/rotation?team=150&season=2026&games=10": [
+   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+  ]
+ },
+ "flag": "bball-rotation-minutes",
+ "generated_at": "2026-12-24T12:24:35.529Z",
+ "base": "https://gameonpaper.com",
+ "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+ "method": "production-preview",
+ "summary": "Who plays when (ACC-2026-0521), /<league>/teams/rotation?team=: for each minute of the game, the share of a player's games spent on the floor then, over a season or the last 5, 10 or 20 games (game_stints), and ?player= one player's shifts, a row a game. The team page links it. Off: the site's 404 and no link.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/teams/rotation?team=1610612738&season=2026",
+   "/mbb/teams/rotation?team=150&season=2026&games=10"
+  ],
+  "reads": [
+   "nba_stats/game_stints",
+   "wnba_stats/game_stints",
+   "mbb/game_stints",
+   "wbb/game_stints",
+   "nba_stats/shot_player_games",
+   "nba_stats/shot_season_players",
+   "wnba_stats/shot_player_games",
+   "wnba_stats/shot_season_players",
+   "mbb/ncaa_player_box",
+   "wbb/ncaa_player_box"
+  ],
+  "prs": [
+   1033
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "10 reads current",
+   "reads": [
+    {
+     "read": "nba_stats/game_stints",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T16:01:44.425547+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba_stats/game_stints",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-23T16:03:13.136424+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/game_stints",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T16:07:41.326440+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/game_stints",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T16:13:00.623169+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/shot_player_games",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T15:38:07.528268+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/shot_season_players",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T15:34:27.503526+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba_stats/shot_player_games",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-23T15:48:40.881767+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba_stats/shot_season_players",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-23T15:48:38.548667+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/ncaa_player_box",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T15:04:48.807003+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/ncaa_player_box",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-22T15:24:00.047758+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/nba/teams/rotation?team=1610612738&season=2026",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/teams/rotation?team=1610612738&season=2026",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/mbb/teams/rotation?team=150&season=2026&games=10",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/mbb/teams/rotation?team=150&season=2026&games=10",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/nba/teams/rotation?team=1610612738&season=2026",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2312.3195,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/mbb/teams/rotation?team=150&season=2026&games=10",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2483.1372,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/rotationMinutes.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/rotationMinutes.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1033
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-24T12:24:35.529Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/teams/rotation?team=1610612738&season=2026",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-teams-rotation_team_1610612738_season_2026/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/teams/rotation?team=1610612738&season=2026",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-teams-rotation_team_1610612738_season_2026/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/teams/rotation?team=1610612738&season=2026",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-teams-rotation_team_1610612738_season_2026/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/teams/rotation?team=1610612738&season=2026",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-teams-rotation_team_1610612738_season_2026/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb/teams/rotation?team=150&season=2026&games=10",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-teams-rotation_team_150_season_2026_games_10/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/teams/rotation?team=150&season=2026&games=10",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-teams-rotation_team_150_season_2026_games_10/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/teams/rotation?team=150&season=2026&games=10",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-teams-rotation_team_150_season_2026_games_10/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/teams/rotation?team=150&season=2026&games=10",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-teams-rotation_team_150_season_2026_games_10/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "1ad505d4692332576c65f5addd468b9cd5c6ebb4d350654ce1f272f79c347df0"
+}

@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/charts/team-epa?team=333&from=2025-08-01&to=2026-01-31": [
-   "3a4220734f26c5e641e2311cf51e77a9df2cbd35-51531735706"
+   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
   ],
   "/nfl/charts/team-epa?team=12&from=2025-08-01&to=2026-02-28": [
-   "3a4220734f26c5e641e2311cf51e77a9df2cbd35-51531735706"
+   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
   ]
  },
  "flag": "team-epa-timeline",
- "generated_at": "2026-12-24T07:09:53.604Z",
+ "generated_at": "2026-12-24T12:24:35.529Z",
  "base": "https://gameonpaper.com",
- "commit": "3a4220734f26c5e641e2311cf51e77a9df2cbd35",
+ "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
  "method": "production-preview",
  "summary": "Team EPA history: four seasons of offense, defense and net special teams with each game's box values.",
  "manifest": {
@@ -122,7 +122,7 @@
     {
      "route": "/charts/team-epa?team=333&from=2025-08-01&to=2026-01-31",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2188.013,
+     "lcp_ms": 2151.9724499999998,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -130,7 +130,7 @@
     {
      "route": "/nfl/charts/team-epa?team=12&from=2025-08-01&to=2026-02-28",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2175.6704999999997,
+     "lcp_ms": 2144.9256,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -151,8 +151,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3a4220734f26c5e641e2311cf51e77a9df2cbd35",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51531735708"
+    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
    }
   },
   "E6": {
@@ -163,7 +163,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T07:09:53.604Z"
+   "generated_at": "2026-12-24T12:24:35.529Z"
   },
   "E5": {
    "status": "n/a",

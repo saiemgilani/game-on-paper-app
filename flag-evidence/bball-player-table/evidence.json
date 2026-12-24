@@ -1,0 +1,292 @@
+{
+ "servedVersions": {
+  "/nba/players/table?seasons=2026,2025&stats=pts,ts,usg,rim,bpm&show=pct&min=1000": [
+   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+  ],
+  "/wnba/players/table?seasons=2026": [
+   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+  ]
+ },
+ "flag": "bball-player-table",
+ "generated_at": "2026-12-24T12:24:35.529Z",
+ "base": "https://gameonpaper.com",
+ "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+ "method": "production-preview",
+ "summary": "The player table (ACC-2026-0512), /<nba|wnba>/players/table: up to ten stats the reader picks for one to three seasons, as values, percentiles, z-scores or the change from the season before (ACC-2026-0519), filtered by minutes, team, role, age and height, with a CSV (player_stats_advanced, player_stats_base, player_shot_zones, player_impact, player_play_styles, player_bio; only the tables the picks need). A Plus page (BBALL_PLUS_FLAGS): once Plus launches a viewer without it gets the Plus card. The Tools menu links it. Off: the site's 404.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba"
+  ],
+  "routes": [
+   "/nba/players/table?seasons=2026,2025&stats=pts,ts,usg,rim,bpm&show=pct&min=1000",
+   "/wnba/players/table?seasons=2026"
+  ],
+  "reads": [
+   "nba_stats/player_stats_advanced",
+   "nba_stats/player_stats_base",
+   "nba_stats/player_shot_zones",
+   "nba_stats/player_bio",
+   "wnba_stats/player_stats_advanced",
+   "wnba_stats/player_stats_base",
+   "wnba_stats/player_shot_zones",
+   "wnba_stats/player_bio",
+   "nba_stats/player_play_styles",
+   "nba/player_impact",
+   "wnba/player_impact"
+  ],
+  "prs": [
+   1029
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "11 reads current",
+   "reads": [
+    {
+     "read": "nba_stats/player_stats_advanced",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T15:09:31.838829+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/player_stats_base",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T15:09:32.340474+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/player_shot_zones",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T16:01:51.929157+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/player_bio",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T15:09:28.382866+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba_stats/player_stats_advanced",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-23T15:24:21.451379+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba_stats/player_stats_base",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-23T15:24:21.975402+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba_stats/player_shot_zones",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-23T16:03:18.688304+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba_stats/player_bio",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-23T15:24:19.316277+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nba_stats/player_play_styles",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T16:01:12.546496+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba/player_impact",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T15:08:10.051504+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba/player_impact",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-13T10:30:19.705615+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/nba/players/table?seasons=2026,2025&stats=pts,ts,usg,rim,bpm&show=pct&min=1000",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/players/table?seasons=2026,2025&stats=pts,ts,usg,rim,bpm&show=pct&min=1000",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/wnba/players/table?seasons=2026",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/wnba/players/table?seasons=2026",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/nba/players/table?seasons=2026,2025&stats=pts,ts,usg,rim,bpm&show=pct&min=1000",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2464.9979,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/wnba/players/table?seasons=2026",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2268.0593999999996,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "7 tests turn it on",
+   "covering": [
+    "astro/test/playerTable.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "naming": [
+    "astro/test/playerTable.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1029
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-24T12:24:35.529Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/players/table?seasons=2026,2025&stats=pts,ts,usg,rim,bpm&show=pct&min=1000",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-players-table_seasons_2026_2025_stats_pts_ts_usg_rim_bpm_show_pct_min_1000/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/table?seasons=2026,2025&stats=pts,ts,usg,rim,bpm&show=pct&min=1000",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-players-table_seasons_2026_2025_stats_pts_ts_usg_rim_bpm_show_pct_min_1000/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/table?seasons=2026,2025&stats=pts,ts,usg,rim,bpm&show=pct&min=1000",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-players-table_seasons_2026_2025_stats_pts_ts_usg_rim_bpm_show_pct_min_1000/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/table?seasons=2026,2025&stats=pts,ts,usg,rim,bpm&show=pct&min=1000",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-players-table_seasons_2026_2025_stats_pts_ts_usg_rim_bpm_show_pct_min_1000/public-desktop.jpg"
+    },
+    {
+     "route": "/wnba/players/table?seasons=2026",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wnba-players-table_seasons_2026/preview-mobile.jpg"
+    },
+    {
+     "route": "/wnba/players/table?seasons=2026",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wnba-players-table_seasons_2026/preview-desktop.jpg"
+    },
+    {
+     "route": "/wnba/players/table?seasons=2026",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wnba-players-table_seasons_2026/public-mobile.jpg"
+    },
+    {
+     "route": "/wnba/players/table?seasons=2026",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wnba-players-table_seasons_2026/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "e1a1ac6ca6f15c8a857977667a89347b4d131388ea6ba44c9497bc461b532c65"
+}

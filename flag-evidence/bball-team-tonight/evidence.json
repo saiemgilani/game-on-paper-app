@@ -1,0 +1,186 @@
+{
+ "servedVersions": {
+  "/nba/teams/tonight": [
+   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+  ]
+ },
+ "flag": "bball-team-tonight",
+ "generated_at": "2026-12-24T12:24:35.529Z",
+ "base": "https://gameonpaper.com",
+ "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+ "method": "production-preview",
+ "summary": "Teams Tonight (ACC-2026-0515), /nba/teams/tonight: every NBA team's rating with the players ESPN's injury list has as Out taken out, beside its rating with everyone, and the absences that cost the most (current_impact, player_stats_advanced, espn_injuries, player_crosswalk). The ratings are 'bball-current-impact' numbers: once Plus launches a viewer without it gets the Plus card. The Season menu links it. Off: the route is the site's 404 and the menu has no link.",
+ "manifest": {
+  "leagues": [
+   "nba"
+  ],
+  "routes": [
+   "/nba/teams/tonight"
+  ],
+  "reads": [
+   "nba/current_impact",
+   "nba/player_impact",
+   "nba/espn_injuries",
+   "nba/player_crosswalk",
+   "nba_stats/player_stats_advanced"
+  ],
+  "requires": [
+   "bball-current-impact"
+  ],
+  "prs": [
+   1029
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "5 reads current",
+   "reads": [
+    {
+     "read": "nba/current_impact",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T15:07:44.763183+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba/player_impact",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T15:08:10.051504+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba/espn_injuries",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T15:07:48.201701+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba/player_crosswalk",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T15:08:09.121537+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/player_stats_advanced",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T15:09:31.838829+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "2 loads clean",
+   "loads": [
+    {
+     "route": "/nba/teams/tonight",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/teams/tonight",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 1 routes",
+   "routes": [
+    {
+     "route": "/nba/teams/tonight",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2476.7339999999995,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "6 tests turn it on",
+   "covering": [
+    "astro/test/teamTonight.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "naming": [
+    "astro/test/teamTonight.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1029
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-24T12:24:35.529Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/teams/tonight",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-teams-tonight/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/teams/tonight",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-teams-tonight/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/teams/tonight",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-teams-tonight/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/teams/tonight",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-teams-tonight/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "e1a1ac6ca6f15c8a857977667a89347b4d131388ea6ba44c9497bc461b532c65"
+}

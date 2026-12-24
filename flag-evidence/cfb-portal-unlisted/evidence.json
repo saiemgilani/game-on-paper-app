@@ -1,0 +1,193 @@
+{
+ "servedVersions": {
+  "/portal?season=2024": [
+   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+  ],
+  "/portal?season=2026": [
+   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+  ]
+ },
+ "flag": "cfb-portal-unlisted",
+ "generated_at": "2026-12-24T12:24:35.529Z",
+ "base": "https://gameonpaper.com",
+ "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+ "method": "production-preview",
+ "summary": "Count committed FBS departures with no listed destination in the selected position.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/portal?season=2024",
+   "/portal?season=2026"
+  ],
+  "reads": [
+   "cfb/portal_entries?source=247&in_latest=true&select=season&order=-season"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1027
+  ],
+  "todo": "Confirm the count excludes open entries, withdrawals and non-FBS departures. Hide the sentence at zero."
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "1 reads current",
+   "reads": [
+    {
+     "read": "cfb/portal_entries?source=247&in_latest=true&select=season&order=-season",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T15:03:00.932743+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/portal?season=2024",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/portal?season=2024",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/portal?season=2026",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/portal?season=2026",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/portal?season=2024",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2157.513,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/portal?season=2026",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2305.9137,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/portalTotals.test.ts"
+   ],
+   "naming": [
+    "astro/test/portalTotals.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1027
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-24T12:24:35.529Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/portal?season=2024",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/portal_season_2024/preview-mobile.jpg"
+    },
+    {
+     "route": "/portal?season=2024",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/portal_season_2024/preview-desktop.jpg"
+    },
+    {
+     "route": "/portal?season=2024",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/portal_season_2024/public-mobile.jpg"
+    },
+    {
+     "route": "/portal?season=2024",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/portal_season_2024/public-desktop.jpg"
+    },
+    {
+     "route": "/portal?season=2026",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/portal_season_2026/preview-mobile.jpg"
+    },
+    {
+     "route": "/portal?season=2026",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/portal_season_2026/preview-desktop.jpg"
+    },
+    {
+     "route": "/portal?season=2026",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/portal_season_2026/public-mobile.jpg"
+    },
+    {
+     "route": "/portal?season=2026",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/portal_season_2026/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "77b7d567653631a654b64f0b6c0f5f56f63980343780e6ce749e8b12154dab8f"
+}

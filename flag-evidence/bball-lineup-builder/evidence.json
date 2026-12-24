@@ -1,0 +1,177 @@
+{
+ "servedVersions": {
+  "/nba/lineups/build?ids=1629008,1628369,1627759,1628401": [
+   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+  ]
+ },
+ "flag": "bball-lineup-builder",
+ "generated_at": "2026-12-24T12:24:35.529Z",
+ "base": "https://gameonpaper.com",
+ "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+ "method": "production-preview",
+ "summary": "The lineup builder (ACC-2026-0513, 0514), /nba/lineups/build?ids=&team=: up to five players, their daily ratings added up as the five's projected offense, defense and net, the best fifths for four, and the five's own season together (current_impact, player_play_styles, lineup_seasons). The ratings are 'bball-current-impact' numbers: once Plus launches a viewer without it gets the Plus card. The Tools menu links it. Off: the route is the site's 404 and the menu has no link.",
+ "manifest": {
+  "leagues": [
+   "nba"
+  ],
+  "routes": [
+   "/nba/lineups/build?ids=1629008,1628369,1627759,1628401"
+  ],
+  "reads": [
+   "nba/current_impact",
+   "nba/player_impact",
+   "nba_stats/player_play_styles",
+   "nba_stats/lineup_seasons"
+  ],
+  "requires": [
+   "bball-current-impact"
+  ],
+  "prs": [
+   1029
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "4 reads current",
+   "reads": [
+    {
+     "read": "nba/current_impact",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T15:07:44.763183+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba/player_impact",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T15:08:10.051504+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/player_play_styles",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T16:01:12.546496+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/lineup_seasons",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T16:00:45.748286+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "2 loads clean",
+   "loads": [
+    {
+     "route": "/nba/lineups/build?ids=1629008,1628369,1627759,1628401",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/lineups/build?ids=1629008,1628369,1627759,1628401",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 1 routes",
+   "routes": [
+    {
+     "route": "/nba/lineups/build?ids=1629008,1628369,1627759,1628401",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2305.9763,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "6 tests turn it on",
+   "covering": [
+    "astro/test/lineupBuilder.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "naming": [
+    "astro/test/lineupBuilder.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1029
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-24T12:24:35.529Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/lineups/build?ids=1629008,1628369,1627759,1628401",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-lineups-build_ids_1629008_1628369_1627759_1628401/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/lineups/build?ids=1629008,1628369,1627759,1628401",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-lineups-build_ids_1629008_1628369_1627759_1628401/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/lineups/build?ids=1629008,1628369,1627759,1628401",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-lineups-build_ids_1629008_1628369_1627759_1628401/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/lineups/build?ids=1629008,1628369,1627759,1628401",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-lineups-build_ids_1629008_1628369_1627759_1628401/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "e1a1ac6ca6f15c8a857977667a89347b4d131388ea6ba44c9497bc461b532c65"
+}

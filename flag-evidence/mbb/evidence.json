@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/mbb": [
-   "3a4220734f26c5e641e2311cf51e77a9df2cbd35-51531735706"
+   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
   ],
   "/mbb/teams": [
-   "3a4220734f26c5e641e2311cf51e77a9df2cbd35-51531735706"
+   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
   ]
  },
  "flag": "mbb",
- "generated_at": "2026-12-24T07:09:53.604Z",
+ "generated_at": "2026-12-24T12:24:35.529Z",
  "base": "https://gameonpaper.com",
- "commit": "3a4220734f26c5e641e2311cf51e77a9df2cbd35",
+ "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
  "method": "production-preview",
  "summary": "Men's college basketball (pages/mbb/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit: the sitemap then lists /mbb, the Header's pages and the 365 member team pages.",
  "manifest": {
@@ -224,7 +224,7 @@
     {
      "route": "/mbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2369.307100000001,
+     "lcp_ms": 2315.7981999999997,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -232,17 +232,18 @@
     {
      "route": "/mbb/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2279.2650000000003,
+     "lcp_ms": 2454.2744000000002,
      "runs": 3,
-     "cls_observed": 0.00030107874762644424,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "95 tests turn it on",
+   "reason": "105 tests turn it on",
    "covering": [
+    "astro/test/adminAccess.test.ts",
     "astro/test/adminNavLink.render.test.ts",
     "astro/test/basketballCompare.test.ts",
     "astro/test/bballAllTime.test.ts",
@@ -258,6 +259,7 @@
     "astro/test/classFilter.byteIdentity.test.ts",
     "astro/test/classFilter.test.ts",
     "astro/test/columnPicker.render.test.ts",
+    "astro/test/conferences.test.ts",
     "astro/test/currentImpact.test.ts",
     "astro/test/depthLadder.test.ts",
     "astro/test/epvBox.test.ts",
@@ -277,8 +279,12 @@
     "astro/test/insideTheGame.test.ts",
     "astro/test/latestStrip.test.ts",
     "astro/test/leaderboardsV2.test.ts",
+    "astro/test/lineupFinder.test.ts",
+    "astro/test/lineupSum.test.ts",
     "astro/test/lineups.test.ts",
+    "astro/test/matchupProjection.test.ts",
     "astro/test/mbbFlag.test.ts",
+    "astro/test/methods.test.ts",
     "astro/test/myTeams.render.test.ts",
     "astro/test/nbaHeaderOverride.test.ts",
     "astro/test/nflSitePages.render.test.ts",
@@ -303,6 +309,7 @@
     "astro/test/proMbb.test.ts",
     "astro/test/proOddsCopy.test.ts",
     "astro/test/rankTies.test.ts",
+    "astro/test/rotationMinutes.test.ts",
     "astro/test/search.test.ts",
     "astro/test/shiftChart.test.ts",
     "astro/test/shotFilters.test.ts",
@@ -313,6 +320,8 @@
     "astro/test/situations.test.ts",
     "astro/test/teamCompare.test.ts",
     "astro/test/teamGrid.test.ts",
+    "astro/test/teamHistory.test.ts",
+    "astro/test/teamPanels.test.ts",
     "astro/test/teamSeason.test.ts",
     "astro/test/teamStrength.test.ts",
     "astro/test/teamTrend.test.ts",
@@ -323,6 +332,7 @@
     "astro/test/basketball/hub.test.ts",
     "astro/test/basketball/hubDashboards.test.ts",
     "astro/test/basketball/hubTonight.test.ts",
+    "astro/test/basketball/hubTrending.test.ts",
     "astro/test/basketball/leagueShots.test.ts",
     "astro/test/basketball/rollingMovers.render.test.ts",
     "astro/test/basketball/sourceAdmin.route.test.ts",
@@ -340,6 +350,7 @@
     "astro/test/nba/impactScatter.test.ts"
    ],
    "naming": [
+    "astro/test/adminAccess.test.ts",
     "astro/test/adminNavLink.render.test.ts",
     "astro/test/basketballCompare.test.ts",
     "astro/test/basketballFreshness.test.ts",
@@ -356,6 +367,7 @@
     "astro/test/classFilter.byteIdentity.test.ts",
     "astro/test/classFilter.test.ts",
     "astro/test/columnPicker.render.test.ts",
+    "astro/test/conferences.test.ts",
     "astro/test/currentImpact.test.ts",
     "astro/test/depthLadder.test.ts",
     "astro/test/epvBox.test.ts",
@@ -377,12 +389,17 @@
     "astro/test/latestStrip.test.ts",
     "astro/test/leaderboardsV2.test.ts",
     "astro/test/league.test.ts",
+    "astro/test/lineupFinder.test.ts",
+    "astro/test/lineupSum.test.ts",
     "astro/test/lineups.test.ts",
     "astro/test/logoFallbacks.test.ts",
+    "astro/test/matchupProjection.test.ts",
     "astro/test/mbbFlag.test.ts",
+    "astro/test/methods.test.ts",
     "astro/test/myTeams.render.test.ts",
     "astro/test/nbaHeaderOverride.test.ts",
     "astro/test/nflSitePages.render.test.ts",
+    "astro/test/oddsHistory.test.ts",
     "astro/test/onOff.test.ts",
     "astro/test/packs.test.ts",
     "astro/test/pbpControls.test.ts",
@@ -409,6 +426,7 @@
     "astro/test/productQualification.test.ts",
     "astro/test/purgeGame.test.ts",
     "astro/test/rankTies.test.ts",
+    "astro/test/rotationMinutes.test.ts",
     "astro/test/search.test.ts",
     "astro/test/shiftChart.test.ts",
     "astro/test/shotFilters.test.ts",
@@ -419,17 +437,21 @@
     "astro/test/situations.test.ts",
     "astro/test/teamCompare.test.ts",
     "astro/test/teamGrid.test.ts",
+    "astro/test/teamHistory.test.ts",
+    "astro/test/teamPanels.test.ts",
     "astro/test/teamSeason.test.ts",
     "astro/test/teamStrength.test.ts",
     "astro/test/teamTrend.test.ts",
     "astro/test/tournamentRuns.test.ts",
     "astro/test/twoForOne.test.ts",
     "astro/test/warBoards.test.ts",
+    "astro/test/winProfile.test.ts",
     "astro/test/wpLenses.test.ts",
     "astro/test/basketball/config.test.ts",
     "astro/test/basketball/hub.test.ts",
     "astro/test/basketball/hubDashboards.test.ts",
     "astro/test/basketball/hubTonight.test.ts",
+    "astro/test/basketball/hubTrending.test.ts",
     "astro/test/basketball/jsonLd.test.ts",
     "astro/test/basketball/leagueShots.test.ts",
     "astro/test/basketball/parity.test.ts",
@@ -482,8 +504,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3a4220734f26c5e641e2311cf51e77a9df2cbd35",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51531735708"
+    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
    }
   },
   "E6": {
@@ -497,7 +519,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T07:09:53.604Z"
+   "generated_at": "2026-12-24T12:24:35.529Z"
   },
   "E5": {
    "status": "n/a",

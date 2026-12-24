@@ -1,0 +1,143 @@
+{
+ "servedVersions": {
+  "/nba/players/skills?season=2026&view=impact": [
+   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+  ]
+ },
+ "flag": "bball-skill-impact",
+ "generated_at": "2026-12-24T12:24:35.529Z",
+ "base": "https://gameonpaper.com",
+ "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+ "method": "production-preview",
+ "summary": "Skills and impact (ACC-2026-0532), a view of the skills page (inside 'bball-skills' and 'bball-impact'): what each regular's ten skills have usually been worth in RAPM, beside the season's own (player_impact). RAPM is Plus's once Plus launches: a viewer without it gets the card and no read. Off: no tab, no read.",
+ "manifest": {
+  "leagues": [
+   "nba"
+  ],
+  "routes": [
+   "/nba/players/skills?season=2026&view=impact"
+  ],
+  "reads": [
+   "nba/player_impact"
+  ],
+  "requires": [
+   "bball-skills",
+   "bball-impact"
+  ],
+  "prs": [
+   1034
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "1 reads current",
+   "reads": [
+    {
+     "read": "nba/player_impact",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T15:08:10.051504+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "2 loads clean",
+   "loads": [
+    {
+     "route": "/nba/players/skills?season=2026&view=impact",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/players/skills?season=2026&view=impact",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 1 routes",
+   "routes": [
+    {
+     "route": "/nba/players/skills?season=2026&view=impact",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2458.80465,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/skills.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/skills.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1034
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-24T12:24:35.529Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/players/skills?season=2026&view=impact",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-players-skills_season_2026_view_impact/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/skills?season=2026&view=impact",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-players-skills_season_2026_view_impact/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/skills?season=2026&view=impact",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-players-skills_season_2026_view_impact/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/skills?season=2026&view=impact",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-players-skills_season_2026_view_impact/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "eec3a2b94f7ac8205d5217c83f360f7309c0e8ed87ff719f1b5337ee97efdfa0"
+}

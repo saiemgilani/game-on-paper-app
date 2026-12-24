@@ -1,0 +1,269 @@
+{
+ "servedVersions": {
+  "/nba/players": [
+   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+  ],
+  "/nba/players/1629008": [
+   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+  ],
+  "/mbb/leaderboards": [
+   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+  ]
+ },
+ "flag": "bball-starred-players",
+ "generated_at": "2026-12-24T12:24:35.529Z",
+ "base": "https://gameonpaper.com",
+ "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+ "method": "production-preview",
+ "summary": "Starred players (ACC-2026-0509) inside each league's flag: a star on every row of /<league>/players and of the leaderboards' player boards whose rows link to a player page, one on the player page, and a \"Starred only\" filter over the table. The list stays in the browser (localStorage). Off: the pages are today's, byte for byte.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/players",
+   "/nba/players/1629008",
+   "/mbb/leaderboards"
+  ],
+  "reads": [],
+  "sources": [
+   "the viewer's own localStorage"
+  ],
+  "prs": [
+   1019
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (the viewer's own localStorage)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/mbb/leaderboards @ mobile: no [data-flag=\"bball-starred-players\"]; /mbb/leaderboards @ desktop: no [data-flag=\"bball-starred-players\"]",
+   "loads": [
+    {
+     "route": "/nba/players",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/players",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/players/1629008",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/players/1629008",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/mbb/leaderboards",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "root_retry": {
+      "missing": [
+       "bball-starred-players"
+      ],
+      "first_errors": 0
+     },
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"bball-starred-players\"]"
+     ]
+    },
+    {
+     "route": "/mbb/leaderboards",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "root_retry": {
+      "missing": [
+       "bball-starred-players"
+      ],
+      "first_errors": 0
+     },
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"bball-starred-players\"]"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/nba/players/1629008: CLS 0.000, LCP 2500 ms",
+   "routes": [
+    {
+     "route": "/nba/players",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2463.342799999999,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/nba/players/1629008",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2500.2033,
+     "runs": 3,
+     "cls_observed": 0.00033688523501441845,
+     "status": "warn"
+    },
+    {
+     "route": "/mbb/leaderboards",
+     "cls": 0.005853016394103097,
+     "lcp_ms": 2452.5728,
+     "runs": 3,
+     "cls_observed": 0.0053738217733355735,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "3 tests turn it on",
+   "covering": [
+    "astro/test/classFilter.byteIdentity.test.ts",
+    "astro/test/leaderboardsV2.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/classFilter.byteIdentity.test.ts",
+    "astro/test/leaderboardsV2.test.ts",
+    "astro/test/starredPlayers.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1019
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-24T12:24:35.529Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/players",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-players/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/players",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-players/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/players",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-players/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/players",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-players/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/1629008",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-players-1629008/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/1629008",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-players-1629008/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/1629008",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-players-1629008/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/1629008",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-players-1629008/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb/leaderboards",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-leaderboards/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/leaderboards",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-leaderboards/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/leaderboards",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-leaderboards/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/leaderboards",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-leaderboards/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "c47c8f723050db62f96771b3783efa3200e7014013f11aada0b1e239bab3f5aa"
+}

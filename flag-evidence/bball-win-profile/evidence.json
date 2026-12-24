@@ -1,0 +1,247 @@
+{
+ "servedVersions": {
+  "/nba/team/1610612750?season=2026": [
+   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+  ],
+  "/mbb/team/127?season=2026": [
+   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+  ]
+ },
+ "flag": "bball-win-profile",
+ "generated_at": "2026-12-24T12:24:35.529Z",
+ "base": "https://gameonpaper.com",
+ "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+ "method": "production-preview",
+ "summary": "What decides a team's games (ACC-2026-0516) on the team page, inside 'bball-team-season': the five four-factor numbers (its own and its opponents') that differ most between its wins and losses, a target for each and its record by targets met, from game_team_rates. Off: no read and the page is today's, byte for byte.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/team/1610612750?season=2026",
+   "/mbb/team/127?season=2026"
+  ],
+  "reads": [
+   "nba/game_team_rates",
+   "wnba/game_team_rates",
+   "mbb/game_team_rates",
+   "wbb/game_team_rates"
+  ],
+  "requires": [
+   "bball-team-season"
+  ],
+  "prs": [
+   1022
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "4 reads current",
+   "reads": [
+    {
+     "read": "nba/game_team_rates",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T21:18:02.046558+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba/game_team_rates",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-23T15:50:54.916263+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/game_team_rates",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T16:41:21.713944+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/game_team_rates",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T17:29:48.316524+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x4, not counted)",
+   "loads": [
+    {
+     "route": "/nba/team/1610612750?season=2026",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/team/1610612750?season=2026",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/mbb/team/127?season=2026",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/mbb/team/127?season=2026",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/nba/team/1610612750?season=2026: CLS 0.000, LCP 3195 ms; /mbb/team/127?season=2026: CLS 0.000, LCP 2727 ms",
+   "routes": [
+    {
+     "route": "/nba/team/1610612750?season=2026",
+     "cls": 0,
+     "lcp_ms": 3194.733400000001,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/mbb/team/127?season=2026",
+     "cls": 0,
+     "lcp_ms": 2726.7634,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/winProfile.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1022
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-24T12:24:35.529Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/team/1610612750?season=2026",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-team-1610612750_season_2026/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/team/1610612750?season=2026",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-team-1610612750_season_2026/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/team/1610612750?season=2026",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-team-1610612750_season_2026/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/team/1610612750?season=2026",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-team-1610612750_season_2026/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb/team/127?season=2026",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-team-127_season_2026/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/team/127?season=2026",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-team-127_season_2026/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/team/127?season=2026",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-team-127_season_2026/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/team/127?season=2026",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-team-127_season_2026/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "c7d8ed934ae9e505931c1e82f26e80ee3438380d448413bb8a0669d1fa4f1251"
+}
