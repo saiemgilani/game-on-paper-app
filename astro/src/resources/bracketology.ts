@@ -8,6 +8,7 @@
 import { retrieveRows } from './sdv';
 import type { BasketballLeague } from '../utils/league';
 import type { Snapshot } from '../utils/bracketology';
+import type { SimDay } from '../utils/oddsHistory';
 
 /** The snapshots move once a day (the 16:00 UTC season-products run): the season pages' window. */
 const TTL = 6 * 60 * 60;
@@ -112,4 +113,9 @@ export async function retrieveSnapshot(league: BasketballLeague, { season, as_of
 export async function retrieveTeamResume(league: BasketballLeague, season: number, teamId: number): Promise<(TeamResumeRow & { as_of_date: string }) | null> {
     const rows = await retrieveRows<TeamResumeRow & { as_of_date: string }>(league, 'team_resume', { season: String(season), team_id: String(teamId), order: '-as_of_date', limit: '1' }, TTL, true);
     return rows[0] ?? null;
+}
+
+/** One team's daily simulations of a season, `cols` alone ('bball-odds-history', ACC-2026-0529): a row a day, all four leagues. Strict. */
+export function retrieveTeamSims(league: BasketballLeague, season: number, teamId: number, cols: readonly string[]): Promise<SimDay[]> {
+    return retrieveRows<SimDay>(league, 'season_sims', { season: String(season), team_id: String(teamId), select: ['as_of_date', ...cols].join(','), order: 'as_of_date', limit: LIMIT }, TTL, true);
 }

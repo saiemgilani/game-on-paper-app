@@ -15,6 +15,8 @@ export default async (page, base) => {
   await go(() => page.locator('#player-table-show').selectOption({ label: 'Percentiles' }));
   await go(() => heads.locator('a', { hasText: 'BPM' }).click());
   if ((await page.locator('#player-table-board th[aria-sort]').innerText()).trim() !== 'BPM') throw new Error('the table is not sorted by the new stat');
+  await go(() => page.locator('#player-table-show').selectOption({ label: 'Change from last season' }));
+  if (!(await page.locator('#player-table').innerText()).includes('A change needs those minutes in both seasons')) throw new Error('the change view did not open');
   const save = page.locator('#save-image');
   await save.scrollIntoViewIfNeeded();
   const [file] = await Promise.all([page.waitForEvent('download', { timeout: 15_000 }), save.click()]);

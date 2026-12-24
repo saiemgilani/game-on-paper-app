@@ -1,0 +1,41 @@
+---
+// src/components/routes/MethodsRoute.astro
+// /<league>/methods (ACC-2026-0468, behind 'bball-methods'): what each of our basketball ratings measures, how it is made, how it tested and where
+// it fails, then the dated changes to published numbers. The words and every figure are utils/methods.ts.
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import { basketball } from '../../basketball/config';
+import { snapshotDay } from '../../utils/bracketology';
+import { LEAGUES, leaguePath } from '../../utils/league';
+import { changesFor, methodsFor, testOf } from '../../utils/methods';
+
+const { league } = basketball(Astro.locals.league);
+const methods = methodsFor(league), changes = changesFor(league);
+const name = LEAGUES[league].name;
+const title = 'How our ratings work';
+const description = `What each ${name} rating on Game on Paper measures, how it is made, how it tested and where it fails.`;
+const path = leaguePath(league, '/methods');
+const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES[league].shortName, url: leaguePath(league, '/'), active: false }, { title: 'Methods', active: true }];
+const nameOf = new Map(methods.map((m) => [m.id, m.name]));
+---
+<GenericPage title={`${title} | ${name} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={path}>
+  <div class="container my-4" id="methods" data-flag="bball-methods">
+    <h1 class="fs-3">{title}</h1>
+    <p class="text-muted small">{methods.map((m, i) => (<Fragment>{i > 0 && ' · '}<a href={`#${m.id}`}>{m.name}</a></Fragment>))} · <a href="#changes">Changes</a></p>
+    {methods.map((m) => (
+      <section id={m.id} class="mb-4" style="max-width: 48rem">
+        <h2 class="fs-5">{m.name}</h2>
+        <p class="mb-2">{m.what}</p>
+        <dl class="mb-0">
+          <dt>How it is made</dt><dd>{m.how}</dd>
+          <dt>How it tested</dt><dd>{testOf(m, league)}</dd>
+          <dt>Where it fails</dt><dd>{m.fails}</dd>
+        </dl>
+      </section>
+    ))}
+    <section id="changes" style="max-width: 48rem">
+      <h2 class="fs-5">Changes</h2>
+      {changes.length === 0 ? (<p class="text-muted">No {name} changes are listed here yet. Changes to published numbers will be added from December 2026 on.</p>) : (
+        <dl>{changes.map((c) => (<Fragment><dt>{snapshotDay(c.day)}: {c.ids.map((id) => nameOf.get(id)).join(', ')}</dt><dd>{c.text} {c.past ? 'Finished seasons changed.' : 'Finished seasons did not change.'}</dd></Fragment>))}</dl>)}
+    </section>
+  </div>
+</GenericPage>

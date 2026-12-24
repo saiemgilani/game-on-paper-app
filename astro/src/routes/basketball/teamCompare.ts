@@ -15,6 +15,8 @@ import { isFeatureEnabled } from '../../utils/features';
 import { leaguePath, PRO_LEAGUES, type BasketballLeague } from '../../utils/league';
 import { retrieveMatchupPriors } from '../../resources/pregameProjection';
 import { matchupModel, parseVenue, projectMatchup, sideRating, type MatchupProjection, type SideRating } from '../../utils/matchupProjection';
+import { retrieveMeetings } from '../../resources/seriesHistory';
+import { seriesHistory, type SeriesHistory } from '../../utils/seriesHistory';
 import { playerCache, setCache, uncacheable } from './cache';
 import { resolveBasketballSeason } from './season';
 
@@ -34,6 +36,8 @@ export interface TeamCompareParams {
     /** the add control: the season's teams not already compared, by name */
     teams: Team[];
     /** ACC-2026-0504, only with 'bball-matchup-projection' on and exactly two teams: null when the read failed, 'none' without ratings for both */
+    /** ACC-2026-0524, only with 'bball-series-history' on and exactly two teams: null when the read failed, 'none' when they never met */
+    series?: SeriesHistory | 'none' | null;
     projection?: { game: MatchupProjection; first: SideRating; second: SideRating } | 'none' | null;
 }
 
@@ -64,6 +68,16 @@ async function readProjection(Astro: AstroGlobal, league: BasketballLeague, seas
         return first && second && model ? { game: projectMatchup(first, second, model, parseVenue(Astro.url.searchParams.get('venue'))), first, second } : 'none';
     } catch (e) {
         console.error(`ERROR while loading the ${league} ${season} matchup projection for ${pair.map((t) => t.team_id).join(',')}: ${e}`);
+        return null;
+    }
+}
+
+/** Every meeting of the two teams, from the first one's side. */
+async function readSeries(league: BasketballLeague, [a, b]: readonly [Team, Team]): Promise<TeamCompareParams['series']> {
+    try {
+        return seriesHistory(await retrieveMeetings(league, a.espn_id, b.espn_id), a.espn_id) ?? 'none';
+    } catch (e) {
+        console.error(`ERROR while loading the ${league} meetings of ${a.espn_id} and ${b.espn_id}: ${e}`);
         return null;
     }
 }
@@ -110,9 +124,12 @@ export async function prepareTeamCompare(Astro: AstroGlobal, league: BasketballL
         .sort((a, b) => a.name.localeCompare(b.name));
     // a stale id or a team not yet rated: never hold the "no line" card for the cache window
     const pair = entries.flatMap((e) => ('missing' in e ? [] : [e.team]));
-    const projection = entries.length === 2 && pair.length === 2 && isFeatureEnabled('bball-matchup-projection', Astro.locals)
-        ? await readProjection(Astro, league, season, [pair[0], pair[1]]) : undefined;
-    if (entries.some((e) => 'missing' in e) || projection === null) uncacheable(Astro);
+    const two = entries.length === 2 && pair.length === 2;
+    const [projection, series] = await Promise.all([
+        two && isFeatureEnabled('bball-matchup-projection', Astro.locals) ? readProjection(Astro, league, season, [pair[0], pair[1]]) : undefined,
+        two && isFeatureEnabled('bball-series-history', Astro.locals) ? readSeries(league, [pair[0], pair[1]]) : undefined,
+    ]);
+    if (entries.some((e) => 'missing' in e) || projection === null || series === null) uncacheable(Astro);
     else setCache(Astro, playerCache(league));
-    return { season, seasons, current, entries, teams, ...(projection !== undefined ? { projection } : {}) };
+    return { season, seasons, current, entries, teams, ...(projection !== undefined ? { projection } : {}), ...(series !== undefined ? { series } : {}) };
 }

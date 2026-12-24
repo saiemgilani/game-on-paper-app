@@ -1,0 +1,16 @@
+---
+// src/pages/wbb/teams/history.astro: a team's numbers season by season (ACC-2026-0528), behind 'bball-team-history'
+import TeamHistory from '../../../components/nba/TeamHistory.astro';
+import { prepareTeamHistory } from '../../../routes/basketball/teamHistory';
+import { unavailable } from '../../../routes/basketball/cache';
+
+const r = await prepareTeamHistory(Astro, 'wbb');
+if ('unavailable' in r) {
+    return unavailable('wbb', 'The team history is temporarily unavailable. Please try again shortly.');
+}
+if ('notFound' in r) {
+    return Astro.rewrite('/404');
+}
+---
+
+<TeamHistory data={r} />

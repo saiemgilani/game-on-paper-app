@@ -12,6 +12,7 @@ import { SELECT_NAV } from '../../utils/adminView';
 import { sitePagePath } from '../../utils/sitePages';
 import PlusReturn from '../plus/PlusReturn.astro';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import CareerChart from './CareerChart.astro';
 import NbaHeadshot from './NbaHeadshot.astro';
 import type { BasketballCompareParams } from '../../routes/basketball/compare';
 import { basketball, seasonLabelFor } from '../../basketball/config';
@@ -24,7 +25,7 @@ import { LEAGUES, leaguePath, playerPhotoSrc } from '../../utils/league';
 import { formatRank, generateColorRampValue, ordinal } from '../../utils/misc';
 
 interface Props { data: BasketballCompareParams }
-const { season, seasons, current, entries, teams, roster, team } = Astro.props.data;
+const { season, seasons, current, entries, teams, roster, team, career } = Astro.props.data;
 const league = basketball(Astro.locals.league).league;
 const college = isNcaaDashboards(league);
 // season null: each card shows the player's latest season (football's compare); a picked season is always in the URL
@@ -152,7 +153,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                 </div>
             </div>
             ))}
-        </div>
+        </div>{career !== undefined && (league === 'nba' || league === 'wnba') && (<CareerChart data={career} names={new Map(loaded.map((c) => [c.id, c.name]))} league={league} href={pageUrl} />)}
 
         <p class="text-muted text-small" id="player-compare-provenance">
             Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>, {label ?? 'each player’s latest season'}.{ranked && ' Ranks and shading (percentile) are the producer’s own; a shooting percentage under its attempt minimum shows no rank.'}

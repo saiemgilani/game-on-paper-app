@@ -7,6 +7,8 @@
 // BB-G56 ('bball-current-impact' on the NBA, 'wnba-current-impact' on the WNBA) adds two rows, Season impact and Current impact, with Current impact's date
 // and, early in the season, the mostly-prior note in the caption; with 'bball-impact' off the table holds just those two.
 // Without Plus once 'gop-plus' is on (`bpmOnly`), the panel is BPM alone, the free headline number (owner 2026-12-07).
+import { isFeatureEnabled } from '../../utils/features';
+import { leaguePath } from '../../utils/league';
 import type { PlayerImpactRow } from '../../resources/playerImpact';
 import { sitePagePath } from '../../utils/sitePages';
 import PlusReturn from '../plus/PlusReturn.astro';
@@ -82,7 +84,7 @@ const collegeSample = panel && [
       </tbody>
     </table>
   </div>
-  {panel?.projection && (<p class="numeral small mb-0 mt-2" id="impact-projection">BOBAN next season: <span class="fw-bold">{signed1(panel.projection.rating)}</span>{panel.projection.sd != null && (<span class="text-muted"> ± {fmtDec(panel.projection.sd, 1)}</span>)} per 100 possessions</p>)}
+  {!college && isFeatureEnabled('bball-methods', Astro.locals) && (<p class="small mb-0 mt-1"><a href={`${leaguePath(league, '/methods')}#season-impact`}>How these ratings work</a></p>)}{panel?.projection && (<p class="numeral small mb-0 mt-2" id="impact-projection">BOBAN next season: <span class="fw-bold">{signed1(panel.projection.rating)}</span>{panel.projection.sd != null && (<span class="text-muted"> ± {fmtDec(panel.projection.sd, 1)}</span>)} per 100 possessions</p>)}
   </Fragment>)}
   <slot />
 </section>

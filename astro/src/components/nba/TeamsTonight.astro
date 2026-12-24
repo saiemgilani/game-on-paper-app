@@ -11,6 +11,7 @@ import { teamById } from '../../nba/data/teams';
 import { playerHref, teamHref } from '../../nba/links';
 import { assetUrl } from '../../utils/assetUrl';
 import { snapshotDay } from '../../utils/bracketology';
+import { isFeatureEnabled } from '../../utils/features';
 import { LEAGUES, leaguePath } from '../../utils/league';
 import { generateColorRampValue, generateMarginalString } from '../../utils/misc';
 import { rankPercentile } from '../../utils/reportCard';
@@ -84,7 +85,7 @@ const absences = teams.flatMap((t) => t.out.map((p) => ({ ...p, team: teamOf(t.t
           </div>
         </section>
       )}
-      <p class="small text-muted mt-3">Points per 100 possessions against an average team: each player's daily rating as of {snapshotDay(board.asOf)}, weighted by minutes. When a player is out, those minutes go to the teammates who are left. Over the last three seasons this picked 69% of winners before tip-off, against 67% when injuries were ignored. Players in doubt still count, a player with no games this season is in neither rating, and rest and matchups are not in it.</p>
+      <p class="small text-muted mt-3">Points per 100 possessions against an average team: each player's daily rating as of {snapshotDay(board.asOf)}, weighted by minutes. When a player is out, those minutes go to the teammates who are left. Over the last three seasons this picked 69% of winners before tip-off, against 67% when injuries were ignored. Players in doubt still count, a player with no games this season is in neither rating, and rest and matchups are not in it.{isFeatureEnabled('bball-methods', Astro.locals) && (<Fragment> <a href={`${leaguePath('nba', '/methods')}#daily-rating`}>How the ratings work</a>.</Fragment>)}</p>
     </Fragment>)}
   </div>
 </GenericPage>
