@@ -223,6 +223,13 @@ describe('the pages', () => {
         expect(html).toMatch(/name="ask"[^>]*value="lefty guys near 5,400 through the air"/);
     }, 60_000);
 
+    test('the empty box says which keys fill in the example; one with a question does not', async () => {
+        const bare = (await page('player/cfb', '')).html, asked = (await page('player/cfb', q('5,400 passing yards'))).html;
+        expect(bare).toContain('(Tab or Space fills in the example)');
+        expect(bare).toMatch(/id="season-finder-question"[^>]*onkeydown="[^"]*Tab[^"]*this\.placeholder/);
+        expect(asked).not.toContain('fills in the example');
+    }, 60_000);
+
     test('flag off: no box; the parameters are in the cache key', async () => {
         expect((await page('team/cfb', '', { flagOverrides: { 'season-finder-ask': false } })).html).not.toContain('season-finder-ask');
         expect((await page('team/cfb', '')).html).toContain('data-flag="season-finder-ask"');
