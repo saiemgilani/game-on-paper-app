@@ -1,0 +1,68 @@
+---
+// src/components/nba/HubTrending.astro
+// ACC-2026-0510, behind 'bball-hub-trending': the league hub's last seven days. Two tables (utils/hubTrending.ts): the results
+// that beat the pregame projection by the most, and the best games by game score. A table whose read failed says so.
+import type { BasketballHubParams } from '../../routes/basketball/hub';
+import { shortDay } from '../../nba/scoreboard';
+import { gameHref } from '../../nba/links';
+import { basketball } from '../../basketball/config';
+import { generateMarginalString } from '../../utils/misc';
+
+interface Props { data: NonNullable<BasketballHubParams['trending']> }
+const { data } = Astro.props;
+const { league } = basketball(Astro.locals.league);
+const none = `No finals from ${shortDay(data.from)} to ${shortDay(data.to)}.`;
+---
+<section aria-labelledby="hub-trending-heading" id="hub-trending" class="mt-4" data-flag="bball-hub-trending">
+  <h2 id="hub-trending-heading" class="h4">Last seven days</h2>
+  <div class="row g-3">
+    <div class="col-12 col-lg-6">
+      <h3 class="h6">Results against the projection</h3>
+      {data.results === null ? (<p class="text-muted small">These results are temporarily unavailable.</p>) : data.results.length === 0 ? (<p class="text-muted small">{none}</p>) : (
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0" id="hub-trending-results">
+            <thead><tr>
+              <th scope="col">Team</th><th scope="col">Date</th><th scope="col">Final</th>
+              <th scope="col" class="text-end"><abbr title="The team's projected margin before the game">Proj.</abbr></th>
+              <th scope="col" class="text-end"><abbr title="Final margin minus the projected margin">Beat by</abbr></th>
+            </tr></thead>
+            <tbody>
+              {data.results.map((r) => (
+                <tr data-game={r.gameId}>
+                  <th scope="row" class="fw-normal text-nowrap">{r.team} {r.home ? 'vs' : 'at'} {r.opponent}</th>
+                  <td class="text-nowrap">{shortDay(r.day)}</td>
+                  <td class="text-nowrap numeral"><a href={gameHref(league, r.gameId)}>{r.score}-{r.opponentScore}</a></td>
+                  <td class="numeral text-end">{generateMarginalString(r.projected, 1, 1)}</td>
+                  <td class="numeral text-end">{r.beatBy.toFixed(1)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+    <div class="col-12 col-lg-6">
+      <h3 class="h6">Best games by game score</h3>
+      {data.games === null ? (<p class="text-muted small">These games are temporarily unavailable.</p>) : data.games.length === 0 ? (<p class="text-muted small">{none}</p>) : (
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0" id="hub-trending-games">
+            <thead><tr>
+              <th scope="col">Player</th><th scope="col">Date</th><th scope="col">Line</th>
+              <th scope="col" class="text-end"><abbr title="Game score">GmSc</abbr></th>
+            </tr></thead>
+            <tbody>
+              {data.games.map((g) => (
+                <tr data-game={g.gameId}>
+                  <th scope="row" class="fw-normal">{g.name} <span class="text-muted text-nowrap">{g.team}{g.opponent && ` vs ${g.opponent}`}</span></th>
+                  <td class="text-nowrap">{shortDay(g.day)}</td>
+                  <td><a href={gameHref(league, g.gameId)}>{g.line}</a></td>
+                  <td class="numeral text-end">{g.gameScore.toFixed(1)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  </div>
+</section>

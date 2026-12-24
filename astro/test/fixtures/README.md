@@ -2912,3 +2912,25 @@ published. `line` was computed by a separate Python version of the rule, which a
 performers of 2002-2025. Named cases: Dante Moore (a teammate, Dakorien Moore, shares an initial and surname), T.Brady 2005
 (ESPN's passing row has no yards), Brady Anderson and Eli Heidenreich (no box for the game), Marquise Williams (the longest).
 **Used by:** `test/gameStoryBoxLine.render.test.ts`.
+
+## `situations-league-2026.json.gz`
+Every team's 2025-26 rows in the `all`, `play_type` and (NBA) `chance` families: sportsdataverse-py main 791c982a's
+`nba_situational_team(2026)` (30 teams, 150 rows) and `mbb_situational_team(2026)` (365 Division I teams, 1,095 rows) over the
+published possessions, run 2026-12-24. They are the functions sdv-db's `situational_team` is built with. Rows are arrays in
+the order of `columns`; no edits.
+
+**Used by:** `test/teamPanels.test.ts` (ACC-2026-0505).
+
+**To regenerate:** run the two functions in an sdv-py checkout, keep the three families and the listed columns.
+
+## `hub-trending.json.gz`
+The league hub's last seven days (ACC-2026-0510), built 2026-12-24 with sportsdataverse-py main 791c982a over published data; no edits.
+- `rated_priors`: `{ "<league>:<last day>": rows }`, `nba_pregame_projections(2025)` for January 8 to 14, 2025 (52 games) and
+  `mbb_pregame_projections(2025)` for February 15 to 21 (347 games), the functions sdv-db's `rated_priors` is built with, in the
+  columns the hub selects.
+- `player_box`: the NBA week's 25 best lines from the `espn_nba_player_boxscores` release (`player_box_2025.parquet`), with
+  `game_score` from sdv-db's `load.GAME_SCORE_WEIGHTS`, as the table has it.
+
+**Used by:** `test/basketball/hubTrending.test.ts`, with `hub-season-schedule.json.gz` for the scores.
+
+**To regenerate:** rerun the two functions and the release read for those days.

@@ -24,6 +24,8 @@ import { playerView } from '../../utils/shotProfile';
 import BbPlayerGameLog from '../nba/BbPlayerGameLog.astro';
 import PlayerGameSet from '../nba/PlayerGameSet.astro';
 import { fmtDec, fmtInt, fmtPct } from '../../nba/format';
+import StarButton from '../nba/StarButton.astro';
+import StarredPlayers from '../nba/StarredPlayers.astro';
 import { playerHref, teamHref, teamHrefFromEspn } from '../../nba/links';
 import { placeholderNote } from '../../nba/data/placeholder';
 import type { NbaPlayerParams } from '../../routes/nba/player';
@@ -77,7 +79,7 @@ const initial = startSet && startSet.set !== 'all' ? { initial: startSet.gameIds
 // ACC-2026-0501 ('bball-report-card', preview): letter grades from the percentiles the panels below already show, or null
 const card = isFeatureEnabled('bball-report-card', Astro.locals)
   ? reportCard({
-      ranks, fga: line.attempts, fg3a: line.fg3a, zones: zonesView?.[0] ?? null,
+      ranks, fga: stats?.fga ?? line.attempts, fg3a: line.fg3a, zones: zonesView?.[0] ?? null,
       playTypes: playTypes?.synergy ? playTypesPanel(playTypes.synergy) : null,
       impact: impact ? impactPanel(impact, isNcaaDashboards(league), false, impactBpmOnly === true) : null,
     })
@@ -95,7 +97,7 @@ const sections = [...(card ? [['#report-card', 'Report card']] : []), ...(impact
         {stats && (<>{cfg.hidePie ? (<p class="small text-muted numeral mb-2">{fmtInt(stats.gp)} GP &middot; {fmtDec(stats.min)} MIN &middot; {fmtPct(stats.usg_pct)} USG% &middot; {fmtPct(stats.ts_pct)} TS%</p>) : (<p class="small text-muted numeral mb-2">{fmtInt(stats.gp)} GP &middot; {fmtDec(stats.min)} MIN &middot; {fmtPct(stats.usg_pct)} USG% &middot; {fmtPct(stats.ts_pct)} TS% &middot; {fmtPct(stats.pie)} PIE</p>)}{usageNote && (<p class="small text-muted mb-2">{usageNote}</p>)}</>)}{coverage && (<p class="small text-muted mb-2" id="nba-coverage">{coverage}</p>)}{playStyles !== undefined && <PlayStyleChips chips={playStyles} />}
         <div class="d-flex flex-wrap align-items-center gap-3">
           <NbaSeasonSelect seasons={options} season={season} current={current} basePath={lp(`/players/${player.person_id}`)} />
-          {teamPath && (<a href={teamPath}>{player.team_tricode} team page &rarr;</a>)}{isFeatureEnabled('bball-compare', Astro.locals) && (<a class="btn btn-sm btn-outline-secondary" id="player-compare-link" data-flag="bball-compare" href={compareHref(league, [String(player.person_id)], season === current ? null : season)}>Compare</a>)}{shareCard && (<ShareButton client:load label url={`https://gameonpaper.com${playerHref(player.person_id, q, league)}`} />)}{graphics.length > 0 && (<ShareGraphicBuilder client:load templates={graphics} filename={`${league}-player-${player.person_id}-${season}`} />)}
+          {teamPath && (<a href={teamPath}>{player.team_tricode} team page &rarr;</a>)}{isFeatureEnabled('bball-compare', Astro.locals) && (<a class="btn btn-sm btn-outline-secondary" id="player-compare-link" data-flag="bball-compare" href={compareHref(league, [String(player.person_id)], season === current ? null : season)}>Compare</a>)}{isFeatureEnabled('bball-starred-players', Astro.locals) && (<Fragment><StarButton id={player.person_id} name={player.player_name} text /><StarredPlayers /></Fragment>)}{shareCard && (<ShareButton client:load label url={`https://gameonpaper.com${playerHref(player.person_id, q, league)}`} />)}{graphics.length > 0 && (<ShareGraphicBuilder client:load templates={graphics} filename={`${league}-player-${player.person_id}-${season}`} />)}
         </div>
       </div>
     </div>

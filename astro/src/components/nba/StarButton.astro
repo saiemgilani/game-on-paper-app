@@ -1,0 +1,10 @@
+---
+// src/components/nba/StarButton.astro
+// ACC-2026-0509, behind 'bball-starred-players': one player's star. In a table it is the icon alone; `text` is the player
+// page's labeled button. Invisible (but in the layout) until utils/starredPlayers.ts binds it: StarredPlayers.astro.
+import { basketball } from '../../basketball/config';
+interface Props { id: number | string; name: string; text?: boolean }
+const { id, name, text = false } = Astro.props;
+const { league } = basketball(Astro.locals.league);
+---
+<button type="button" class={text ? 'btn btn-sm btn-outline-secondary' : 'btn btn-sm btn-link link-secondary px-1 py-0 align-baseline'} data-star={id} data-star-league={league} data-flag="bball-starred-players" aria-pressed="false" {...(text ? {} : { 'aria-label': `Star ${name}` })}><i class:list={['bi', 'bi-star', text && 'me-1']} aria-hidden="true"></i>{text && <span data-star-text>Star player</span>}</button>

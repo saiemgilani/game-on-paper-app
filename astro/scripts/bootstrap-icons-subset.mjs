@@ -19,7 +19,7 @@ import { parseArgs } from 'node:util';
 
 export const ICONS = [
   'arrow-down', 'arrow-left', 'arrow-right', 'arrow-up', 'caret-left-fill', 'caret-right-fill', 'chat-square-text',
-  'eye-slash', 'justify', 'link-45deg', 'question-circle', 'search', 'star-fill',
+  'eye-slash', 'justify', 'link-45deg', 'question-circle', 'search', 'star', 'star-fill',
 ];
 
 const ASTRO = dirname(dirname(fileURLToPath(import.meta.url)));

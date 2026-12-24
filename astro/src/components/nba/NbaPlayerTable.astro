@@ -3,13 +3,15 @@
 // blazing-the-nets' PlayerTable as a server-rendered table: players by the sorted column, each
 // linking to his page; the header links re-sort (?sort=, ?dir=: the coach leaderboard's pattern,
 // with aria-sort on the sorted header); GP and MIN hide below the sm breakpoint. Rows arrive sorted.
+// stars: ACC-2026-0509 ('bball-starred-players'), a star before each name.
 import { foldText } from '../../nba/format';
 import { basketball } from '../../basketball/config';
 import { playerHref, withParams } from '../../nba/links';
+import StarButton from './StarButton.astro';
 import type { SortDir } from '../../nba/table';
 import { PLAYER_COLUMNS, type PlayerRow, type PlayerSortKey } from '../../nba/tables';
-interface Props { rows: PlayerRow[]; seasonQuery: string; sort: PlayerSortKey; dir: SortDir; basePath: string; params: Record<string, string>; defaults: Record<string, string>; id?: string }
-const { rows, seasonQuery, sort, dir, basePath, params, defaults, id = 'nba-players' } = Astro.props;
+interface Props { rows: PlayerRow[]; seasonQuery: string; sort: PlayerSortKey; dir: SortDir; basePath: string; params: Record<string, string>; defaults: Record<string, string>; id?: string; stars?: boolean }
+const { rows, seasonQuery, sort, dir, basePath, params, defaults, id = 'nba-players', stars = false } = Astro.props;
 // the default order (attempts desc) is the canonical URL; the sorted column links to its other direction
 const league = basketball(Astro.locals.league).league;
 const sortDefaults = { ...defaults, sort: 'attempts', dir: 'desc' };
@@ -34,7 +36,7 @@ const wide = (c: { wide?: boolean }) => (c.wide ? 'd-none d-sm-table-cell' : '')
     <tbody>
       {rows.map((r) => (
         <tr data-name={foldText(r.name)}>
-          <td class="text-start"><a href={playerHref(r.person_id, seasonQuery, league)}>{r.name}</a>{r.acrossTeams && (<span class="text-muted ms-1 d-none d-sm-inline" title="GP and MIN are season totals across teams">*</span>)}</td>
+          <td class="text-start">{stars && <StarButton id={r.person_id} name={r.name} />}<a href={playerHref(r.person_id, seasonQuery, league)}>{r.name}</a>{r.acrossTeams && (<span class="text-muted ms-1 d-none d-sm-inline" title="GP and MIN are season totals across teams">*</span>)}</td>
           <td class="text-start text-muted d-none d-sm-table-cell">{r.team}</td>
           {PLAYER_COLUMNS.map((c) => (<td class:list={['text-end numeral', wide(c)]}>{c.fmt(c.value(r))}</td>))}
         </tr>

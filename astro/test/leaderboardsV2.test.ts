@@ -622,3 +622,23 @@ describe("'bball-spread-chart': every ranked row on one line above the table", (
         expect(values).not.toContain('Dots sit at the value');
     });
 });
+
+describe("'bball-starred-players' (ACC-2026-0509): a star on each row that links to a player page", () => {
+    const stars = (html: string) => [...html.matchAll(/data-star="(\d+)"/g)].map((m) => m[1]);
+    const render = async (lg: 'mbb' | 'nba', search: string, on: boolean) => {
+        const data = await prepareLeaderboards(fakeAstro(lg, search), lg);
+        const html = await container.renderToString(BasketballLeaderboardsRoute, { props: { data }, locals: { league: lg, preview: true, flagOverrides: { 'bball-starred-players': on } } as unknown as App.Locals });
+        return { html, table: html.slice(html.indexOf('id="lb-table"')) };
+    };
+    test('the NBA player board: every row, by the id its link carries, and the filter over the table; off, neither', async () => {
+        const { html, table } = await render('nba', '?season=2026', true);
+        const linked = [...table.matchAll(/href="\/nba\/players\/(\d+)/g)].map((m) => m[1]);
+        expect(linked.length).toBeGreaterThan(0);
+        expect(stars(table)).toEqual(linked);
+        expect(html).toContain('data-stars-only');
+        expect((await render('nba', '?season=2026', false)).html).not.toMatch(/data-star|starred-players/);
+    });
+    test.each([['nba', '?season=2026&board=teams'], ['mbb', '?season=2026&board=teams']] as const)('%s%s: no players, no stars', async (lg, search) => {
+        expect((await render(lg, search, true)).html).not.toMatch(/data-star|starred-players/);
+    });
+});

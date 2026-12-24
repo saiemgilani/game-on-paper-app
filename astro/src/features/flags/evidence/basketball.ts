@@ -40,6 +40,9 @@ export const basketball = {
     'bball-hub-tonight': {
         leagues: BB, routes: ['/nba', '/mbb'], reads: games(['player_box', 'play_wp']), requires: ['bball-hub'], prs: [460],
     },
+    'bball-hub-trending': {
+        leagues: BB, routes: ['/nba', '/mbb'], reads: games(['schedule', 'rated_priors', 'player_box']), requires: ['bball-hub'], prs: [1019],
+    },
     'bball-hub-dashboards': {
         leagues: BB, routes: ['/nba?follow=25', '/mbb?follow=150'],
         reads: [...stats(['player_war', 'team_strength']), ...stats(['season_standings'], PRO), ...games(['schedule'])],
@@ -270,6 +273,20 @@ export const basketball = {
             ...stats(['ncaa_team_box', 'ncaa_player_crosswalk'], COLLEGE), ...games(['schedule_crosswalk'], PRO)],
         prs: [470], evidence: [596],
     },
+    'bball-prediction-log': {
+        leagues: BB, routes: ['/nba/predictions', '/mbb/predictions'], reads: games(['game_lines']), sources: ['KV: pred:v1: (the 30-minute pregame snapshot)'],
+        requires: ['prediction-tracker'], prs: [1019],
+    },
+    'bball-team-resume': {
+        leagues: COLLEGE, routes: ['/mbb/team/127?season=2026', '/wbb/team/41?season=2026'],
+        reads: stats(['team_resume'], COLLEGE), prs: [1019],
+        selector: '#resume tbody td:not(:empty)',
+    },
+    'bball-possession-breakdown': {
+        leagues: BB, routes: ['/nba/team/1610612750?season=2026', '/mbb/team/127?season=2026'],
+        reads: [...stats(['situational_team'])], prs: [1019],
+        selector: '#possessions [data-end="offense"] tbody td:not(:empty)',
+    },
 
     // ---- basketball player page sections ----
     'bball-impact': {
@@ -335,6 +352,11 @@ export const basketball = {
         leagues: BB, routes: [NBA_FINAL, MBB_FINAL], reads: [], requires: ['gop-plus'],
         sources: ["the page's own game (Data API final rows or the processor) for /plus/export"], prs: [799],
         todo: "the download needs a Plus session; the line itself renders for any preview viewer with 'gop-plus' on",
+    },
+    'bball-starred-players': {
+        // nothing is read on the server; the list is the browser's own localStorage
+        leagues: BB, routes: ['/nba/players', '/nba/players/1629008', '/mbb/leaderboards'], reads: [],
+        sources: ["the viewer's own localStorage"], prs: [1019],
     },
     'bball-my-teams': {
         // the bar reads nothing on the server; the browser syncs a Plus viewer's list with /plus/api/teams (SESSION KV)

@@ -1,0 +1,63 @@
+---
+// src/components/nba/PossessionBreakdown.astro
+// ACC-2026-0505, behind 'bball-possession-breakdown': the team page's possession breakdown, offense beside defense. Each
+// situation's share of the end's possessions, points per possession and league rank (utils/possessionBreakdown.ts over
+// sdv-db situational_team). The rank is shaded by its percentile, green the better end. `data` null: a failed read;
+// 'none': no possession split for the team this season.
+import { basketball, seasonLabelFor } from '../../basketball/config';
+import { fmtDec, fmtInt, fmtPct } from '../../nba/format';
+import { generateColorRampValue } from '../../utils/misc';
+import type { PossessionBreakdown } from '../../utils/possessionBreakdown';
+import { rankPercentile } from '../../utils/reportCard';
+import { PRO_LEAGUES } from '../../utils/league';
+
+interface Props { data: PossessionBreakdown | 'none' | null; season: number; teamName: string }
+const { data, season, teamName } = Astro.props;
+const { league } = basketball(Astro.locals.league);
+const label = seasonLabelFor(league, season);
+const dash = '—';
+const ENDS = [
+    { key: 'offense', title: 'Offense', ppp: 'Points scored per possession' },
+    { key: 'defense', title: 'Defense', ppp: 'Points allowed per possession' },
+] as const;
+const shade = (rank: number | null, teams: number) => (rank === null ? null : generateColorRampValue(rankPercentile(rank, teams), 100));
+---
+<section id="possessions" aria-label={`${label} possession breakdown`} class="mb-4" data-flag="bball-possession-breakdown">
+  <h2 class="h5">Possession breakdown</h2>
+  {data === null ? (<p class="text-muted" id="possessions-unavailable">The {label} possession breakdown is temporarily unavailable.</p>)
+    : data === 'none' ? (<p class="text-muted" id="possessions-empty">No {label} possessions for {teamName} yet.</p>) : (<Fragment>
+  <div class="row g-3">
+    {ENDS.map((end) => (
+      <div class="col-12 col-lg-6">
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0" data-end={end.key}>
+            <caption class="visually-hidden">{teamName} {end.title.toLowerCase()} by situation, {label}</caption>
+            <thead><tr>
+              <th scope="col">{end.title}</th>
+              <th scope="col" class="text-end">Poss</th>
+              <th scope="col" class="text-end"><abbr title="Share of the possessions on this end">Share</abbr></th>
+              <th scope="col" class="text-end"><abbr title={end.ppp}>PPP</abbr></th>
+              <th scope="col" class="text-end"><abbr title={`Rank among ${fmtInt(data.teams)} teams, 1 the best`}>Rank</abbr></th>
+            </tr></thead>
+            <tbody>
+              {data.lines.map((l) => {
+                const s = l[end.key];
+                return (
+                  <tr data-row={l.key}>
+                    <th scope="row" class="fw-normal text-nowrap"><abbr title={l.hover}>{l.label}</abbr></th>
+                    <td class="numeral text-end">{fmtInt(s.poss)}</td>
+                    <td class="numeral text-end">{s.share === null ? dash : fmtPct(s.share)}</td>
+                    <td class="numeral text-end">{s.ppp === null ? dash : fmtDec(s.ppp, 2)}</td>
+                    <td class:list={['numeral', 'text-end', shade(s.rank, data.teams)]}>{s.rank === null ? dash : fmtInt(s.rank)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    ))}
+  </div>
+  <p class="small text-muted mt-2 mb-0" id="possessions-note">{PRO_LEAGUES.includes(league) ? 'Regular season' : 'Every game'}, garbage time included. Ranks are among {fmtInt(data.teams)} teams.</p>
+  </Fragment>)}
+</section>

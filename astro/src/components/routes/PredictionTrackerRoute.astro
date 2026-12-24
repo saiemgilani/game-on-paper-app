@@ -8,13 +8,15 @@
 import GenericPage from '../../layouts/GenericPage.astro';
 import { adminParams } from '../../utils/adminView';
 import DarkModeLogos from '../DarkModeLogos.astro';
+import PredictionLog from '../nba/PredictionLog.astro';
 import { leaguePath, LEAGUES, teamLogoUrl } from '../../utils/league';
 import { roundNumber } from '../../utils/misc';
 import { isFootballTracker, isLeakFree, periodOf, projectedWinner, scorePredictions, trackedSeasons, type PredictionLeague, type PredictionRecord } from '../../utils/predictions';
 
 /** `season` and its `records` are the page's read (pages/predictions.astro and its league twins), which also sets the cache policy */
-interface Props { league: PredictionLeague; season: number; records: PredictionRecord[] }
-const { league, season, records } = Astro.props;
+/** `spreads`: basketball's log by date ('bball-prediction-log'), game id -> the home spread; null when its read failed, absent with the flag off */
+interface Props { league: PredictionLeague; season: number; records: PredictionRecord[]; spreads?: ReadonlyMap<string, number> | null }
+const { league, season, records, spreads } = Astro.props;
 
 const seasons = trackedSeasons(league);
 const football = isFootballTracker(league);
@@ -180,7 +182,7 @@ const leagueName = LEAGUES[league].name;
                         ))}
                     </tbody>
                 </table>
-            </div>
+            </div>{spreads !== undefined && (<PredictionLog records={records} spreads={spreads} />)}
             </Fragment>
             )}
 

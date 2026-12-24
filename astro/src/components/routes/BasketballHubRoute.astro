@@ -4,6 +4,7 @@
 // BB-G48 / BB-G49 sections go between the games and the index.
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import NbaGameCard from '../nba/NbaGameCard.astro';
+import HubTrending from '../nba/HubTrending.astro';
 import { darkLogoCss, dayNav, hasEspnLogo, statusSections } from '../../nba/scoreboard';
 import { hubTags } from '../../basketball/hub';
 import { gameHref } from '../../nba/links';
@@ -13,7 +14,7 @@ import { basketball, seasonLabelFor } from '../../basketball/config';
 import { LEAGUES, leaguePath } from '../../utils/league';
 
 interface Props { data: BasketballHubParams }
-const { board, lines, index, tonight, dashboards } = Astro.props.data;
+const { board, lines, index, tonight, dashboards, trending } = Astro.props.data;
 // BB-G49: the follow picker's data, safe inside a <script> element (no "</" can close it)
 const followJson = dashboards ? JSON.stringify(dashboards.follow).replace(/</g, '\\u003c') : '';
 const cfg = basketball(Astro.locals.league);
@@ -135,7 +136,7 @@ const subtitle = `${name} games today with the market line and win probability, 
           ))}
         </ol>
       </section>
-    )}
+    )}{trending && (trending.results?.length !== 0 || trending.games?.length !== 0) && (<HubTrending data={trending} />)}
     {dashboards && dashboards.war.length > 0 && (
       <section aria-labelledby="hub-war-heading" id="hub-war" class="mt-4" data-flag="bball-hub-dashboards">
         <h2 id="hub-war-heading" class="h4">WAR leaders, {seasonLabelFor(league, dashboards.warSeason)}</h2>

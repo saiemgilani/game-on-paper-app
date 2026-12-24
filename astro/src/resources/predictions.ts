@@ -13,6 +13,8 @@ import { RATED_PRIOR_TTL } from './pregameProjection';
 import { retrieveRowsFrom, retrieveTeamSummaries } from './sdv';
 import { BASKETBALL } from '../basketball/config';
 import { PRO_LEAGUES, type BasketballLeague } from '../utils/league';
+import { NBA_READ_TIMEOUT_MS } from './nbaGames';
+import { isFeatureEnabled } from '../utils/features';
 import {
     buildPrediction, epaProjector, finalScore, FIRST_TRACKED_SEASON, isFootballTracker, predictionKey, predictionPrefix, priorProjector, sameProjection,
     summaryYearFor, trackedSeasons, type FootballTracker, type PredictionLeague, type PredictionRecord, type PriorRow, type Projector,
@@ -190,4 +192,26 @@ export async function readTrackerPage(url: URL, league: PredictionLeague, path: 
     const season = canonical ? Number(seasons[0]) : offered[0];
     // a failed KV list throws here, before the page sets its cache: the error page is never cached
     return { season, records: await listPredictions(league, season) };
+}
+
+/** One season's game_lines rows, at most one a game. */
+const SEASON_LINES_LIMIT = '8000';
+
+/**
+ * The market spreads behind the tracker's log by date ('bball-prediction-log'): game id -> the home spread, the close or else
+ * the open. Undefined with the flag off (no read) or no scored game; null when the read failed.
+ */
+export async function readTrackerSpreads(locals: App.Locals, league: BasketballLeague, season: number, records: readonly PredictionRecord[]): Promise<ReadonlyMap<string, number> | null | undefined> {
+    if (!isFeatureEnabled('bball-prediction-log', locals) || !records.some((r) => r.final)) return undefined;
+    try {
+        const rows = await retrieveRowsFrom<{ game_id: number | string; spread_home_open: number | null; spread_home_close: number | null }>(BASKETBALL[league].gamesSource, 'game_lines',
+            { season: String(season), select: 'game_id,spread_home_open,spread_home_close', limit: SEASON_LINES_LIMIT }, 6 * 60 * 60, true, NBA_READ_TIMEOUT_MS);
+        return new Map(rows.flatMap((r) => {
+            const spread = r.spread_home_close ?? r.spread_home_open;
+            return spread == null ? [] : [[String(r.game_id), Number(spread)] as const];
+        }));
+    } catch (e) {
+        console.error(`ERROR while loading the ${league} ${season} lines for the prediction log: ${e}`);
+        return null;
+    }
 }

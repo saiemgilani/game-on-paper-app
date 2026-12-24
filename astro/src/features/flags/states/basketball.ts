@@ -36,6 +36,10 @@ export const basketball = {
     // pages, and a win-probability sparkline from `{league}.play_wp` on each final's card. Off: the hub of 'bball-hub' alone,
     // byte for byte, with no player_box or play_wp read.
     'bball-hub-tonight': 'preview',
+    // "Last seven days" on that hub (ACC-2026-0510; again only where 'bball-hub' is on): the five results that beat the pregame
+    // projection by the most (`{league}.schedule` against `rated_priors`, the pregame card's margin) and the five best
+    // games by game score (`player_box`). Off: the hub is byte for byte what it was, with none of the three reads.
+    'bball-hub-trending': 'preview',
     // BB-G49's dashboards on that hub (again only where 'bball-hub' is on): the season's top 25 by WAR from player_war (the
     // league's stats schema) and "follow a team", a picker whose choice the browser keeps (localStorage, no account, no new
     // route) and whose card is the team's last and next game, record and rank from `{league}.schedule`. Off: no such section,
@@ -76,6 +80,10 @@ export const basketball = {
     // teams, filter the day's cards to their games, and with Plus the list follows the account (/plus/api/teams, one KV key
     // per league). Off: the scoreboards are today's, byte for byte.
     'bball-my-teams': 'preview',
+    // Starred players (ACC-2026-0509) inside each league's flag: a star on every row of /<league>/players and of the
+    // leaderboards' player boards whose rows link to a player page, one on the player page, and a "Starred only" filter over
+    // the table. The list stays in the browser (localStorage). Off: the pages are today's, byte for byte.
+    'bball-starred-players': 'preview',
     // ACC-2026-0360: Season Search for basketball (/nba|wnba|mbb|wbb/search/seasons, inside each league's flag), the
     // football stat-threshold form over the Data API's {lg}.player_season_box_rates (points, rebounds, assists, games,
     // minutes; ESPN's season totals: the pros' regular season, every college game), named one team at a time from
@@ -142,6 +150,18 @@ export const basketball = {
     // situational_team / _player / _lineup); and on /<league>/game/[id] for a final, a Situations panel over both teams' rows in
     // the game (situational_team_games). Off: no read and the pages are today's, byte for byte.
     'bball-situational': 'preview',
+    // The prediction tracker's log by date (ACC-2026-0460) on /<league>/predictions, inside 'prediction-tracker': each day's
+    // record and average miss beside the market line's (game_lines) on the same games. Off: no read and the page is today's,
+    // byte for byte.
+    'bball-prediction-log': 'preview',
+    // Resume (ACC-2026-0507) inside each college league's flag: a section on /<mbb|wbb>/team/[id] with the team's latest team
+    // sheet, the bracketology page's columns (Est. NET, RPI, SOS, WAB, record by quadrant), from sdv-db's team_resume. Off: no
+    // read and the page is today's, byte for byte.
+    'bball-team-resume': 'preview',
+    // Possession breakdown (ACC-2026-0505) inside each league's flag: a section on /<league>/team/[id] with offense beside
+    // defense in the half court, in transition and (the pros) on second chances: the share of possessions, points per
+    // possession and the league rank, from sdv-db's situational_team. Off: no read and the page is today's, byte for byte.
+    'bball-possession-breakdown': 'preview',
     // Points over expected (BB-G15) inside each league's flag: a table in the game page's Four factors panel (each team), a
     // section on /<league>/team/[id] (the team and its shooters) and a line on /<league>/players/[id], from sdv-db's
     // shot_quality_game / shot_quality_season (BB-D9). Off: no read and the three pages are today's, byte for byte.
