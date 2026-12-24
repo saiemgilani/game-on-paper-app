@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/wbb": [
-   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
+   "3a4220734f26c5e641e2311cf51e77a9df2cbd35-51531735706"
   ],
   "/wbb/teams": [
-   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
+   "3a4220734f26c5e641e2311cf51e77a9df2cbd35-51531735706"
   ]
  },
  "flag": "wbb",
- "generated_at": "2026-12-24T03:25:36.287Z",
+ "generated_at": "2026-12-24T07:09:53.604Z",
  "base": "https://gameonpaper.com",
- "commit": "83c4181553988bb3334162c5bc5390368d5efd06",
+ "commit": "3a4220734f26c5e641e2311cf51e77a9df2cbd35",
  "method": "production-preview",
  "summary": "Women's college basketball (pages/wbb/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit: the sitemap then lists /wbb, the Header's pages and the season's 363 team pages (D38).",
  "manifest": {
@@ -224,7 +224,7 @@
     {
      "route": "/wbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2336.802,
+     "lcp_ms": 2311.229800000001,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -232,9 +232,9 @@
     {
      "route": "/wbb/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2292.0510000000004,
+     "lcp_ms": 2192.20985,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.00033688523501441845,
      "status": "pass"
     }
    ]
@@ -419,8 +419,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "83c4181553988bb3334162c5bc5390368d5efd06",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51498866603"
+    "sha": "3a4220734f26c5e641e2311cf51e77a9df2cbd35",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51531735708"
    }
   },
   "E6": {
@@ -433,7 +433,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T03:25:36.287Z"
+   "generated_at": "2026-12-24T07:09:53.604Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/pricing": [
-   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
+   "3a4220734f26c5e641e2311cf51e77a9df2cbd35-51531735706"
   ]
  },
  "flag": "pro",
- "generated_at": "2026-12-24T03:25:36.287Z",
+ "generated_at": "2026-12-24T07:09:53.604Z",
  "base": "https://gameonpaper.com",
- "commit": "83c4181553988bb3334162c5bc5390368d5efd06",
+ "commit": "3a4220734f26c5e641e2311cf51e77a9df2cbd35",
  "method": "production-preview",
  "summary": "Game on Paper Pro: /pro/** (the paid player profiles, portal board and their files), /pricing, the \"Pro profile\" link on the free player page and the header's Pro entry. Gated in middleware like 'nfl': without the preview cookie every one of those paths is the site's 404. Behind the flag, /pro/** also needs a live entitlement (utils/pro.ts, resources/pro.ts) except login, auth, logout and methodology. Promote to 'on' at launch.",
  "manifest": {
@@ -74,7 +74,7 @@
     {
      "route": "/pricing",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2299.5767000000005,
+     "lcp_ms": 2158.7032500000005,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -141,8 +141,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "83c4181553988bb3334162c5bc5390368d5efd06",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51498866603"
+    "sha": "3a4220734f26c5e641e2311cf51e77a9df2cbd35",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51531735708"
    }
   },
   "E6": {
@@ -158,12 +158,13 @@
     713,
     778,
     853,
-    856
+    856,
+    1016
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T03:25:36.287Z"
+   "generated_at": "2026-12-24T07:09:53.604Z"
   },
   "E5": {
    "status": "n/a",
@@ -197,5 +198,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "f50bab0b9f0f4fa36d648acc56e8b8986bdf7a66f0dcd688b0a745648498dadc"
+ "verdict_digest": "7d3e46b7d12f532ca64ae4531b642d3941463d1fbb2a4ffec27a4cedb924d8a2"
 }

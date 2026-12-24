@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/search/seasons?ask=running+backs+with+2000+yards+since+2014": [
-   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
+   "3a4220734f26c5e641e2311cf51e77a9df2cbd35-51531735706"
   ],
   "/nfl/search/team-seasons?ask=best+offenses+since+2015": [
-   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
+   "3a4220734f26c5e641e2311cf51e77a9df2cbd35-51531735706"
   ]
  },
  "flag": "season-finder-answers",
- "generated_at": "2026-12-24T03:25:36.287Z",
+ "generated_at": "2026-12-24T07:09:53.604Z",
  "base": "https://gameonpaper.com",
- "commit": "83c4181553988bb3334162c5bc5390368d5efd06",
+ "commit": "3a4220734f26c5e641e2311cf51e77a9df2cbd35",
  "method": "production-preview",
  "summary": "Written answer above a season finder's table (ACC-2026-0457): a sentence or two saying who tops the list a question found, by how much, and who was next, with links. The site writes it from the table by fixed patterns, no AI. Needs 'season-finder-ask'. Off: the table alone.",
  "manifest": {
@@ -105,13 +105,13 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "warn",
+   "reason": "/nfl/search/team-seasons?ask=best+offenses+since+2015: CLS 0.000, LCP 2729 ms",
    "routes": [
     {
      "route": "/search/seasons?ask=running+backs+with+2000+yards+since+2014",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2315.7765,
+     "lcp_ms": 2330.9364,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "pass"
@@ -119,10 +119,10 @@
     {
      "route": "/nfl/search/team-seasons?ask=best+offenses+since+2015",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2307.21615,
+     "lcp_ms": 2729.4265766979083,
      "runs": 3,
-     "cls_observed": 0.002410476841111138,
-     "status": "pass"
+     "cls_observed": 0.000005140184493747981,
+     "status": "warn"
     }
    ]
   },
@@ -139,8 +139,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "83c4181553988bb3334162c5bc5390368d5efd06",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51498866603"
+    "sha": "3a4220734f26c5e641e2311cf51e77a9df2cbd35",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51531735708"
    }
   },
   "E6": {
@@ -151,7 +151,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T03:25:36.287Z"
+   "generated_at": "2026-12-24T07:09:53.604Z"
   },
   "E5": {
    "status": "n/a",
@@ -162,60 +162,60 @@
      "surface": "preview",
      "device": "mobile",
      "path": null,
-     "error": "not taken: Plus content requires private visual review"
+     "error": "not taken: this page requires private visual review"
     },
     {
      "route": "/search/seasons?ask=running+backs+with+2000+yards+since+2014",
      "surface": "preview",
      "device": "desktop",
      "path": null,
-     "error": "not taken: Plus content requires private visual review"
+     "error": "not taken: this page requires private visual review"
     },
     {
      "route": "/search/seasons?ask=running+backs+with+2000+yards+since+2014",
      "surface": "public",
      "device": "mobile",
      "path": null,
-     "error": "not taken: Plus content requires private visual review"
+     "error": "not taken: this page requires private visual review"
     },
     {
      "route": "/search/seasons?ask=running+backs+with+2000+yards+since+2014",
      "surface": "public",
      "device": "desktop",
      "path": null,
-     "error": "not taken: Plus content requires private visual review"
+     "error": "not taken: this page requires private visual review"
     },
     {
      "route": "/nfl/search/team-seasons?ask=best+offenses+since+2015",
      "surface": "preview",
      "device": "mobile",
      "path": null,
-     "error": "not taken: Plus content requires private visual review"
+     "error": "not taken: this page requires private visual review"
     },
     {
      "route": "/nfl/search/team-seasons?ask=best+offenses+since+2015",
      "surface": "preview",
      "device": "desktop",
      "path": null,
-     "error": "not taken: Plus content requires private visual review"
+     "error": "not taken: this page requires private visual review"
     },
     {
      "route": "/nfl/search/team-seasons?ask=best+offenses+since+2015",
      "surface": "public",
      "device": "mobile",
      "path": null,
-     "error": "not taken: Plus content requires private visual review"
+     "error": "not taken: this page requires private visual review"
     },
     {
      "route": "/nfl/search/team-seasons?ask=best+offenses+since+2015",
      "surface": "public",
      "device": "desktop",
      "path": null,
-     "error": "not taken: Plus content requires private visual review"
+     "error": "not taken: this page requires private visual review"
     }
    ]
   }
  },
  "automated_state": "incomplete",
- "verdict_digest": "62bd512fa3d7d1f5dcdf9be9ef6865eb60cf57be4b190e7516064af3d2877185"
+ "verdict_digest": "4ccb286397cebed0a9fc7aa19496476e79146f0318ac2a77d78d7dee578defc9"
 }

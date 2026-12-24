@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/wnba": [
-   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
+   "3a4220734f26c5e641e2311cf51e77a9df2cbd35-51531735706"
   ],
   "/wnba/teams": [
-   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
+   "3a4220734f26c5e641e2311cf51e77a9df2cbd35-51531735706"
   ],
   "/wnba/players/1628932?season=2026": [
-   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
+   "3a4220734f26c5e641e2311cf51e77a9df2cbd35-51531735706"
   ],
   "/wnba/leaderboards?season=2026&board=impact&impact=current": [
-   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
+   "3a4220734f26c5e641e2311cf51e77a9df2cbd35-51531735706"
   ]
  },
  "flag": "wnba",
- "generated_at": "2026-12-24T03:25:36.287Z",
+ "generated_at": "2026-12-24T07:09:53.604Z",
  "base": "https://gameonpaper.com",
- "commit": "83c4181553988bb3334162c5bc5390368d5efd06",
+ "commit": "3a4220734f26c5e641e2311cf51e77a9df2cbd35",
  "method": "production-preview",
  "summary": "The whole WNBA surface (pages/wnba/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit as for 'nba': the sitemap then lists /wnba, the Header's pages and the team pages.",
  "manifest": {
@@ -247,21 +247,21 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/wnba/players/1628932?season=2026: CLS 0.000, LCP 2749 ms",
+   "status": "fail",
+   "reason": "/wnba: CLS 0.000, LCP 2575 ms; /wnba/players/1628932?season=2026: CLS 0.000, LCP 4227 ms",
    "routes": [
     {
      "route": "/wnba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2340.8222000000005,
+     "lcp_ms": 2574.5866499999997,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/wnba/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2179.83435,
+     "lcp_ms": 2295.042,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -269,15 +269,15 @@
     {
      "route": "/wnba/players/1628932?season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2749.1049999999996,
+     "lcp_ms": 4227.1990000000005,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "fail"
     },
     {
      "route": "/wnba/leaderboards?season=2026&board=impact&impact=current",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2252.7509999999993,
+     "cls": 0.00001077906139230183,
+     "lcp_ms": 2448.2948000000006,
      "runs": 3,
      "cls_observed": 0.000005852899150444129,
      "status": "pass"
@@ -477,8 +477,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "83c4181553988bb3334162c5bc5390368d5efd06",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51498866603"
+    "sha": "3a4220734f26c5e641e2311cf51e77a9df2cbd35",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51531735708"
    }
   },
   "E6": {
@@ -491,7 +491,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T03:25:36.287Z"
+   "generated_at": "2026-12-24T07:09:53.604Z"
   },
   "E5": {
    "status": "n/a",
@@ -596,6 +596,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "b30552466fd9c7ae242854249c5dc18546f269ded246693f38ec8b63d0e650f5"
+ "automated_state": "failing",
+ "verdict_digest": "066bcb1613e6d3e82d661c5c7c4759872775bdf5aaea3fa2d62a98ec63de569b"
 }

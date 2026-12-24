@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/games/find?pass_yds=400&from=2025&to=2025": [
-   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
+   "3a4220734f26c5e641e2311cf51e77a9df2cbd35-51531735706"
   ],
   "/nfl/games/find?pass_yds=400&from=2025&to=2025": [
-   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
+   "3a4220734f26c5e641e2311cf51e77a9df2cbd35-51531735706"
   ],
   "/nba/games/find?pts=50&from=2025&to=2025": [
-   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
+   "3a4220734f26c5e641e2311cf51e77a9df2cbd35-51531735706"
   ],
   "/mbb/games/find?pts=40&from=2025&to=2025": [
-   "83c4181553988bb3334162c5bc5390368d5efd06-51498866602"
+   "3a4220734f26c5e641e2311cf51e77a9df2cbd35-51531735706"
   ]
  },
  "flag": "game-finder",
- "generated_at": "2026-12-24T03:25:36.287Z",
+ "generated_at": "2026-12-24T07:09:53.604Z",
  "base": "https://gameonpaper.com",
- "commit": "83c4181553988bb3334162c5bc5390368d5efd06",
+ "commit": "3a4220734f26c5e641e2311cf51e77a9df2cbd35",
  "method": "production-preview",
  "summary": "BB-G57, every league (ACC-2026-0355, owner 2026-12-07): /games/find (college football), /nfl/games/find and /<nba|wnba|mbb|wbb>/games/find?unit=&pts=&...&from=&to=&type=&ha=&res=, the game finder: every player, team or head coach's game with at least the given stats over a season range, home / away, result and season type, the \"how many N+ games\" table and the game rows linking to their game pages, all from one read of sdv-db's /v1/<league>/game_finder (BB-D41; football and the coach unit sdv-db #372: the totals and counts are the route's). Coaches for every league (college from coaching-staffs-data's head coach per game: football 2004, men's 2010, women's 2011). While 'gop-plus' is on it is a Plus page (utils/plus.ts isGameFinderPage), like the Plus team boards: a viewer without Plus gets the Plus card. Off: the route is the site's 404. Replaces 'bball-game-finder' (#507); #596's flip of that flag is dropped on its rebase. Promoting this one is the owner's call.",
  "manifest": {
@@ -180,21 +180,21 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/nba/games/find?pts=50&from=2025&to=2025: CLS 0.000, LCP 2800 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 4 routes",
    "routes": [
     {
      "route": "/games/find?pass_yds=400&from=2025&to=2025",
      "cls": 0.000008198966910101925,
-     "lcp_ms": 2336.106,
+     "lcp_ms": 2203.636,
      "runs": 3,
-     "cls_observed": 0.013286621006854156,
+     "cls_observed": 0.000005852899150444129,
      "status": "pass"
     },
     {
      "route": "/nfl/games/find?pass_yds=400&from=2025&to=2025",
      "cls": 0.000008198966910101925,
-     "lcp_ms": 2315.6671999999994,
+     "lcp_ms": 2310.5638,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -202,15 +202,15 @@
     {
      "route": "/nba/games/find?pts=50&from=2025&to=2025",
      "cls": 0.000008198966910101925,
-     "lcp_ms": 2799.7617,
+     "lcp_ms": 2492.6769999999997,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "cls_observed": 0.000005852899150444129,
+     "status": "pass"
     },
     {
      "route": "/mbb/games/find?pts=40&from=2025&to=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2330.4049999999997,
+     "lcp_ms": 2176.0764,
      "runs": 3,
      "cls_observed": 0.000005852899150444129,
      "status": "pass"
@@ -260,8 +260,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "83c4181553988bb3334162c5bc5390368d5efd06",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51498866603"
+    "sha": "3a4220734f26c5e641e2311cf51e77a9df2cbd35",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51531735708"
    }
   },
   "E6": {
@@ -275,7 +275,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T03:25:36.287Z"
+   "generated_at": "2026-12-24T07:09:53.604Z"
   },
   "E5": {
    "status": "n/a",
@@ -286,116 +286,116 @@
      "surface": "preview",
      "device": "mobile",
      "path": null,
-     "error": "not taken: Plus content requires private visual review"
+     "error": "not taken: this page requires private visual review"
     },
     {
      "route": "/games/find?pass_yds=400&from=2025&to=2025",
      "surface": "preview",
      "device": "desktop",
      "path": null,
-     "error": "not taken: Plus content requires private visual review"
+     "error": "not taken: this page requires private visual review"
     },
     {
      "route": "/games/find?pass_yds=400&from=2025&to=2025",
      "surface": "public",
      "device": "mobile",
      "path": null,
-     "error": "not taken: Plus content requires private visual review"
+     "error": "not taken: this page requires private visual review"
     },
     {
      "route": "/games/find?pass_yds=400&from=2025&to=2025",
      "surface": "public",
      "device": "desktop",
      "path": null,
-     "error": "not taken: Plus content requires private visual review"
+     "error": "not taken: this page requires private visual review"
     },
     {
      "route": "/nfl/games/find?pass_yds=400&from=2025&to=2025",
      "surface": "preview",
      "device": "mobile",
      "path": null,
-     "error": "not taken: Plus content requires private visual review"
+     "error": "not taken: this page requires private visual review"
     },
     {
      "route": "/nfl/games/find?pass_yds=400&from=2025&to=2025",
      "surface": "preview",
      "device": "desktop",
      "path": null,
-     "error": "not taken: Plus content requires private visual review"
+     "error": "not taken: this page requires private visual review"
     },
     {
      "route": "/nfl/games/find?pass_yds=400&from=2025&to=2025",
      "surface": "public",
      "device": "mobile",
      "path": null,
-     "error": "not taken: Plus content requires private visual review"
+     "error": "not taken: this page requires private visual review"
     },
     {
      "route": "/nfl/games/find?pass_yds=400&from=2025&to=2025",
      "surface": "public",
      "device": "desktop",
      "path": null,
-     "error": "not taken: Plus content requires private visual review"
+     "error": "not taken: this page requires private visual review"
     },
     {
      "route": "/nba/games/find?pts=50&from=2025&to=2025",
      "surface": "preview",
      "device": "mobile",
      "path": null,
-     "error": "not taken: Plus content requires private visual review"
+     "error": "not taken: this page requires private visual review"
     },
     {
      "route": "/nba/games/find?pts=50&from=2025&to=2025",
      "surface": "preview",
      "device": "desktop",
      "path": null,
-     "error": "not taken: Plus content requires private visual review"
+     "error": "not taken: this page requires private visual review"
     },
     {
      "route": "/nba/games/find?pts=50&from=2025&to=2025",
      "surface": "public",
      "device": "mobile",
      "path": null,
-     "error": "not taken: Plus content requires private visual review"
+     "error": "not taken: this page requires private visual review"
     },
     {
      "route": "/nba/games/find?pts=50&from=2025&to=2025",
      "surface": "public",
      "device": "desktop",
      "path": null,
-     "error": "not taken: Plus content requires private visual review"
+     "error": "not taken: this page requires private visual review"
     },
     {
      "route": "/mbb/games/find?pts=40&from=2025&to=2025",
      "surface": "preview",
      "device": "mobile",
      "path": null,
-     "error": "not taken: Plus content requires private visual review"
+     "error": "not taken: this page requires private visual review"
     },
     {
      "route": "/mbb/games/find?pts=40&from=2025&to=2025",
      "surface": "preview",
      "device": "desktop",
      "path": null,
-     "error": "not taken: Plus content requires private visual review"
+     "error": "not taken: this page requires private visual review"
     },
     {
      "route": "/mbb/games/find?pts=40&from=2025&to=2025",
      "surface": "public",
      "device": "mobile",
      "path": null,
-     "error": "not taken: Plus content requires private visual review"
+     "error": "not taken: this page requires private visual review"
     },
     {
      "route": "/mbb/games/find?pts=40&from=2025&to=2025",
      "surface": "public",
      "device": "desktop",
      "path": null,
-     "error": "not taken: Plus content requires private visual review"
+     "error": "not taken: this page requires private visual review"
     }
    ]
   }
  },
  "automated_state": "incomplete",
- "verdict_digest": "4269f39184315dd7fc4d382402657beeb4df81599e22908ee90ec00a4d210528"
+ "verdict_digest": "703bc25a5ac0650161552dfb51e61b63037645bb3f2f921ed247084410ef206b"
 }
