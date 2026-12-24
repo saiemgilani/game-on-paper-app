@@ -155,7 +155,7 @@ export const basketball = {
     },
     'bball-matchup-projection': {
         leagues: BB, routes: ['/nba/teams/compare?ids=1610612751,1610612738&season=2026', '/mbb/teams/compare?ids=150,153&season=2026'],
-        reads: games(['rated_priors']), requires: ['bball-team-compare'], prs: [1019],
+        reads: games(['rated_priors']), requires: ['bball-team-compare'], prs: [1022],
     },
     'bball-team-compare': {
         leagues: BB, routes: ['/nba/teams/compare?ids=1610612751,1610612738&season=2027', '/mbb/teams/compare?ids=150,153&season=2027'],
@@ -283,7 +283,7 @@ export const basketball = {
     },
     'bball-conferences': {
         leagues: COLLEGE, routes: ['/mbb/conferences?season=2026', '/mbb/conferences?season=2026&conference=mbb:big-ten'],
-        reads: [...stats(['team_strength', 'team_group_seasons', 'group_seasons'], COLLEGE), ...games(['schedule'], COLLEGE)], prs: [1019],
+        reads: [...stats(['team_strength', 'team_group_seasons', 'group_seasons'], COLLEGE), ...games(['schedule'], COLLEGE)], prs: [1022],
     },
     'bball-team-resume': {
         leagues: COLLEGE, routes: ['/mbb/team/127?season=2026', '/wbb/team/41?season=2026'],
@@ -363,10 +363,10 @@ export const basketball = {
     },
     'bball-player-roles': {
         leagues: BB, routes: [NBA_PLAYER_2026, NBA_PLAYER], reads: [...games(['player_play_styles'], ['wnba']), ...stats(['player_play_styles'], ['nba', ...COLLEGE]), ...stats(['matchups', 'player_stats_advanced'], ['nba'])],
-        prs: [1019],
+        prs: [1022],
     },
     'bball-similar-players': {
-        leagues: PRO, routes: [NBA_PLAYER_2026, NBA_PLAYER], reads: stats(['player_stats_advanced', 'player_shot_zones'], PRO), prs: [1019],
+        leagues: PRO, routes: [NBA_PLAYER_2026, NBA_PLAYER], reads: stats(['player_stats_advanced', 'player_shot_zones'], PRO), prs: [1022],
     },
     'bball-starred-players': {
         // nothing is read on the server; the list is the browser's own localStorage
