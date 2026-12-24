@@ -105,7 +105,7 @@ export function readFilter(json: unknown, question: string, setup: (kind: Finder
     }
     // zero is asked for in words: "no interceptions", "never threw a pick", "under one"; for an average also its sign or a comparison
     const none = said.includes(0) || /\b(no|zero|without|never|not|none|free|didnt|wasnt)\b/.test(asked);
-    const zero = (at: unknown, int: boolean) => none || (int && said.includes(1)) || (at !== 'most' && /\b(positive|above|over|more|better)\b/.test(asked))
+    const zero = (at: unknown, int: boolean) => none || (int && at === 'most' && /\b(under|below|(less|fewer) than) (an?|one|1)\b/.test(asked)) || (at !== 'most' && /\b(positive|above|over|more|better)\b/.test(asked))
         || (at === 'most' && !int && /\b(negative|below|under|less|lower|better|good|great|elite)\b/.test(asked));
     for (const c of conditions) {
         // one it can't use changes the question: a search without it would answer another one

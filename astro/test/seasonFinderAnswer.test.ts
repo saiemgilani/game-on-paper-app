@@ -166,6 +166,8 @@ describe('what a model\'s reading can become', () => {
         expect(read(stat('pass_int', 'most', 0), 'passers without a pick since 2015')?.link).toContain('stat1=pass_int&op1=max&val1=0');
         // nobody asked for zero interceptions here
         expect(read({ conditions: [READ.conditions[0], { stat: 'pass_int', at: 'most', value: 0 }] }, 'lefty Ohio State QBs with 4,000 yards since 2015')).toBeNull();
+        expect(read({ conditions: [READ.conditions[0], { stat: 'pass_int', at: 'most', value: 0 }], team: null }, 'QBs with 1 touchdown and 4,000 passing yards since 2015')).toBeNull();
+        expect(read(stat('pass_int', 'most', 0), 'passers with fewer than 1 pick since 2015')?.link).toContain('val1=0');
         expect(read(stat('pass_int', 'most', 0), 'passers under one interception since 2015')?.link).toContain('val1=0');
         expect(read({ ...stat('def_epa_play', 'most', 0), form: 'team_seasons' }, 'defenses with negative EPA allowed since 2015')?.link).toContain('val1=0');
         // the seasons are the question's too
