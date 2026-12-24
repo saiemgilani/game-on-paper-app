@@ -79,6 +79,11 @@ describe('flag evidence manifest', () => {
         expect(e.prs.length).toBeGreaterThan(0);
     });
 
+    test('portal freshness evidence requests only the season', () => {
+        const [read] = FLAG_EVIDENCE['cfb-portal-unlisted'].reads;
+        expect(read).toBe('cfb/portal_entries?source=247&in_latest=true&select=season&order=-season');
+    });
+
     test('pro-only reads are listed for the pro leagues only', () => {
         // resources/gameInfo.ts reads espn_injuries for a pro final; routes/basketball/team.ts reads player_bio to name a
         // pro with no season row. mbb/wbb have neither table, so listing them failed both cards on a read no page makes.
