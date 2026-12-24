@@ -158,9 +158,11 @@ describe('the WNBA dashboard pages', () => {
         expect(html).toContain('stats.wnba.com');
     });
     test("/wnba/players/<p26>: the season's bars, her season, the 2026 court", async () => {
-        const id = p26().person_id;
+        const { person_id: id, headshot_href } = p26();
         const html = await page('players/[id].astro', `/wnba/players/${id}`, { id: String(id) });
         wnbaPage(html, '2026 regular season');
+        const photo = encodeURIComponent(new URL(headshot_href!).pathname);
+        expect(html).toContain(`src="https://a.espncdn.com/combiner/i?img=${photo}&amp;w=280&amp;h=203"`);
         expect(html).toContain('Among players with 54+ field-goal attempts');
         expect(html).toContain('27+ three-point attempts');
         expect(html).toContain('against her season FG%');
