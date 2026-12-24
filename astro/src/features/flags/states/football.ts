@@ -859,6 +859,9 @@ export const football = {
     // Role changes (/roles): the players whose share of their team's carries or targets moved most over its last three games
     // (utils/roleChanges.ts). Off: a 404.
     'cfb-role-changes': 'preview',
+    // Transfer classes (/transfers): how each season's transfers turned out, by team: their share of the touches, dropbacks and tackles,
+    // who came back, and how often a big role survived a move (utils/transferClasses.ts). Totals only and free. Off: a 404.
+    'cfb-transfer-classes': 'preview',
     // ACC-2026-0483: pick a team on /portal for its own losses and gains by position, linked from the team page's strip. Counts only and
     // free: the players stay on the Pro board. Off: the page without the team picker, and ?team= ignored. Preview: Saiem's decision.
     'cfb-portal-team': 'preview',

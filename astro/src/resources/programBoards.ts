@@ -1,12 +1,14 @@
 /**
- * The Data API reads behind talent against results ('cfb-talent-results'), hometowns ('cfb-hometowns') and role changes
- * ('cfb-role-changes'): one season of a table at one URL, strict and timed (resources/playerScores.ts readSeason). A table without rows
+ * The Data API reads behind talent against results ('cfb-talent-results'), hometowns ('cfb-hometowns'), role changes
+ * ('cfb-role-changes') and transfer classes ('cfb-transfer-classes'): one season of a table at one URL, strict and timed (resources/playerScores.ts readSeason). A table without rows
  * beside another with them is an outage; all of them empty, a season that has not started.
  */
 import type { CampusRow, HometownRow } from '../utils/hometowns';
 import type { RoomTeamRow } from '../utils/positionRooms';
 import type { GameDateRow, UsageGameRow } from '../utils/roleChanges';
 import type { ResultTeamRow, TalentTeamRow } from '../utils/talentResults';
+import { METRIC_YEAR } from '../utils/constants';
+import type { ClassRosterRow, ClassStatRow, ClassStats } from '../utils/transferClasses';
 import { readSeason, retrieveListTeams } from './playerScores';
 
 function whole<T extends unknown[][]>(season: number, tables: T): T | null {
@@ -46,4 +48,29 @@ export async function retrieveRoleRows(season: number): Promise<{ rows: UsageGam
     ]);
     if (!rows.length) return null;
     return whole(season, [rows, games, teams]) && { rows, games, teams };
+}
+
+/** Every division's rosters for a season: 23,000 to 27,000 rows. */
+const classRosters = (season: number, more: Record<string, string> = {}) => readSeason<ClassRosterRow>('rosters', season, 'athlete_id,team_id', more, 50_000);
+/** Touches, dropbacks and tackles (with assists) by player and team. */
+async function classStats(season: number): Promise<ClassStats | null> {
+    type Raw = Record<string, string | number | null>;
+    const [usage, passing, tackles] = await Promise.all([
+        readSeason<Raw>('usage_players', season, 'player_id,pos_team_id,touches'),
+        readSeason<Raw>('passing', season, 'player_id,team_id,dropbacks'),
+        readSeason<Raw>('usage_tackles', season, 'player_id,def_pos_team_id,tackles,assists'),
+    ]);
+    const rows = (from: Raw[], team: string, ...of: string[]): ClassStatRow[] =>
+        from.map((r) => ({ player: Number(r.player_id), team: Number(r[team]), value: of.reduce((a, c) => a + (Number(r[c]) || 0), 0) }));
+    return whole(season, [usage, passing, tackles]) && { touches: rows(usage, 'pos_team_id', 'touches'), dropbacks: rows(passing, 'team_id', 'dropbacks'), tackles: rows(tackles, 'def_pos_team_id', 'tackles', 'assists') };
+}
+export async function retrieveTransferClasses(season: number): Promise<{ before: ClassRosterRow[]; now: ClassRosterRow[]; next: ClassRosterRow[] | null; was: ClassStats; is: ClassStats; teams: RoomTeamRow[] } | null> {
+    const [before, now, next, was, is, teams] = await Promise.all([
+        classRosters(season - 1), classRosters(season, { division: 'fbs' }), season < METRIC_YEAR ? classRosters(season + 1) : null,
+        classStats(season - 1), classStats(season), retrieveListTeams(season),
+    ]);
+    // rosters fill before the first game
+    if (!is || !teams.length) return null;
+    if (!was || !before.length || !now.length || next?.length === 0) throw new Error(`a table beside the ${season} rosters answered without rows`);
+    return { before, now, next, was, is, teams };
 }

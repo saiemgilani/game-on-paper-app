@@ -2958,6 +2958,14 @@ and 9) and `cfb_ratings_weekly` (61 and 9). The roster file has no `home_latitud
 `oracle` holds each board worked out a second time, in Python over the same rows, from the rules in the headers of `src/utils/talentResults.ts`,
 `hometowns.ts` and `roleChanges.ts`: the line and every team's distance from it, in-state and within-350-mile counts, and both role lists.
 
+### `cfb-transfer-classes.json.gz`
+
+Real rows for `test/cfbTransferClasses.test.ts`, stored as `{columns, rows}` a table: ids and counts only, no names. Read on 2026-12-24 from the
+`sportsdataverse-data` releases behind the Data API tables, for the 2025 class of 12 teams (2, 41, 57, 61, 84, 99, 127, 130, 167, 249, 2509, 2572):
+`cfb_rosters` (their 2025 rows, and those players' 2024 and 2026 rows with any team), `usage_players`, `cfb_passing` and `usage_tackles` (those
+teams' 2025 rows and those players' 2024 rows) and `cfb_team_summaries`. `oracle` holds the board worked out a second time, in Python with
+joins over the same rows. The same script over every team agreed with the page for all 133 teams that took a transfer in 2025.
+
 ### `cfb-player-tools.json.gz`
 
 Real rows for `test/cfbPlayerTools.test.ts`, stored as `{columns, rows}` a table and rounded to five decimals. Read on 2026-12-24 from the
