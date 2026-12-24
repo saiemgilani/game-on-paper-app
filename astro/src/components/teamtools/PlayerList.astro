@@ -63,7 +63,7 @@ const select = 'form-select form-select-md w-auto mw-100';
             <div class="col-12">
                 <h1 class="fs-3 m-0">{title}</h1>
                 <p class="m-0 mb-2 text-muted text-small">
-                    {scores && <Fragment>A score is EPA above the position's average per game, with 50 the typical power conference starter. The range is one standard error. A {list.noun} needs {SCORE_SPECS[list.score!].min} {SCORE_SPECS[list.score!].plays} for one. </Fragment>}
+                    {scores && <Fragment>A score is EPA above the position's average per game, with 50 the typical power conference starter. The range is one standard error. A {list.noun} needs {`${SCORE_SPECS[list.score!].min} ${SCORE_SPECS[list.score!].plays}`} for one. </Fragment>}
                     {list.group === 'WR' && !scores && rows !== null && <Fragment>No scores or EPA for {season}: too few incompletions name their target. </Fragment>}
                     {list.group === 'TE' && <Fragment>Tight ends have no score: one season's EPA says too little about the next. </Fragment>}
                     {tackles && season < 2023 && <Fragment>Before 2023 some games name no tacklers, so a player's total can be short. </Fragment>}
@@ -100,13 +100,14 @@ const select = 'form-select form-select-md w-auto mw-100';
                         <thead><tr>
                             <th class="text-left">Player</th>
                             <th class="text-left">Team</th>
-                            {hasClass && <th class="text-center">Class</th>}
-                            <th class="text-center"><abbr title="Games with a play">G</abbr></th>
-                            {headers.map((c) => (
+                            {headers.map((c, i) => (
+                                <Fragment>
+                                {i === (scores ? 1 : 0) && <Fragment>{hasClass && <th class="text-center">Class</th>}<th class="text-center"><abbr title="Games with a play">G</abbr></th></Fragment>}
                                 <th class="text-center text-nowrap" aria-sort={c.key === view.sort ? (view.ascending ? 'ascending' : 'descending') : undefined}>
                                     <a class="text-reset text-decoration-none" href={keep(href({ sort: c.key, ascending: c.key === view.sort && !view.ascending }))}>{c.hover ? <abbr title={c.hover}>{c.label}</abbr> : c.label}</a>
                                     <i class={`bi bi-arrow-${view.ascending ? 'up' : 'down'}`} aria-hidden="true" hidden={c.key !== view.sort}></i>
                                 </th>
+                                </Fragment>
                             ))}
                         </tr></thead>
                         <tbody>
@@ -116,9 +117,9 @@ const select = 'form-select form-select-md w-auto mw-100';
                                     <tr data-player={p.id}>
                                         <td class="text-left text-nowrap"><a href={keep(playerPath('cfb', p.id, season))}>{p.name}</a></td>
                                         <td class="text-left text-nowrap"><a href={keep(`/year/${season}/team/${p.teamId}`)}><TeamLogoPicture league="cfb" id={p.teamId} size={20} small class="me-2" lazy={i >= 10} />{cleanTextForTeam(teamAbbr('cfb', p.teamId, p.team), p.teamId)}</a></td>
+                                        {scores && <td class="text-center text-nowrap numeral">{p.score ? <Fragment>{roundNumber(p.score.score, 0, 0)} <small style="opacity: 50%">±{roundNumber(p.score.band, 0, 0)}</small></Fragment> : '—'}</td>}
                                         {hasClass && <td class="text-center">{p.year ?? '—'}</td>}
                                         <td class="text-center numeral">{p.games ?? '—'}</td>
-                                        {scores && <td class="text-center text-nowrap numeral">{p.score ? <Fragment>{roundNumber(p.score.score, 0, 0)} <small style="opacity: 50%">±{roundNumber(p.score.band, 0, 0)}</small></Fragment> : '—'}</td>}
                                         {columns.map((c) => <td class="text-center text-nowrap numeral">{statText(c, p.stats[c.key])}</td>)}
                                     </tr>
                                 </Fragment>

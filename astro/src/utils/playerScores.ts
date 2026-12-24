@@ -5,7 +5,7 @@
  *
  * Which positions have one was settled by whether the number says anything about the next season. For players with both seasons
  * (seasons 2014 to 2018 to choose the form, 2019 to 2025 held out) the correlation with the next season's value was quarterbacks
- * .36 (standard error .04), running backs .31 (.08), receivers .33 (.06), punters .32 (.05). Tight ends (.08, .12) and field goals
+ * .34 (standard error .03), running backs .31 (.08), receivers .33 (.06), punters .32 (.05). Tight ends (.08, .12) and field goals
  * (.05, .05) could not be told from zero, so they have no score. Shrinking toward the average did not help at any position, so
  * nothing is shrunk. Linemen have no numbers of their own, and a defender's need every tackle and breakup, which the plays do not
  * list for each season. Pure: resources/playerScores.ts reads the rows.
@@ -96,10 +96,11 @@ export function playerValues(rows: ScoreRows, position: RoomPosition, season: nu
         for (const r of rows.punting) add(r.player_id, r.player_name, r.pos_team_id, [[num(r.punts), num(r.punt_epa), PLAY_SD.punt]]);
     } else if (position === 'QB') {
         const runs = new Map(rows.usage.map((u) => [`${u.player_id}|${u.pos_team_id}`, u]));
+        // TEPA is over every dropback: `plays` leaves out sacks and the like
         for (const r of rows.passing) {
             if (r.position_group !== 'QB') continue;
             const u = runs.get(`${r.player_id}|${r.team_id}`);
-            add(r.player_id, r.passer_player_name, r.team_id, [[num(r.plays), num(r.TEPA), PLAY_SD.pass], [num(u?.rushes), num(u?.rush_epa), PLAY_SD.rush]]);
+            add(r.player_id, r.passer_player_name, r.team_id, [[num(r.dropbacks ?? r.plays), num(r.TEPA), PLAY_SD.pass], [num(u?.rushes), num(u?.rush_epa), PLAY_SD.rush]]);
         }
     } else {
         for (const u of rows.usage) {

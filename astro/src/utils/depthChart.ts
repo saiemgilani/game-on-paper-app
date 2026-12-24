@@ -12,7 +12,7 @@ export interface RosterRow {
 }
 /** One start: game_rosters rows with `starter` true. A game whose box score lists no starters has none for either team. */
 export interface StartRow { athlete_id: number; game_id: number }
-export interface UsageRow { player_id: number | string; touches: number | null; targets: number | null; opportunities: number | null; rush_yards: number | null; receiving_yards: number | null; touchdowns: number | null; epa_per_opportunity: number | null; games: number | null }
+export interface UsageRow { player_id: number | string; touches: number | null; targets: number | null; opportunities: number | null; rush_yards: number | null; receiving_yards: number | null; touchdowns: number | null; epa_per_opportunity: number | null; rushes?: number | null; rush_epa?: number | null; games: number | null }
 export interface PassingRow { player_id: number | string; dropbacks: number | null; EPAplay: number | null; yards: number | null; passing_td: number | null; pass_int: number | null; games: number | null }
 export interface TackleRow { player_id: number | string; tackles: number | null; assists: number | null; tackle_share: number | null; games: number | null }
 export interface KickRow { player_id: number | string; fg_made: number | null; fg_attempts: number | null; fg_long: number | null; xp_made: number | null; xp_attempts: number | null; kickoffs: number | null; games: number | null }
@@ -51,7 +51,8 @@ export const ROSTER_DETAIL_FIRST_SEASON = 2025;
 export const GROUPS: { key: string; title: string; positions: string[]; columns: StatColumn[]; use: string }[] = [
     { key: 'QB', title: 'Quarterbacks', positions: ['QB'], use: 'dropbacks', columns: [
         { key: 'dropbacks', label: 'Dropbacks', format: 'count' }, { key: 'epa', label: 'EPA/DB', hover: 'EPA per dropback', format: 'epa' },
-        { key: 'yards', label: 'Yards', format: 'count' }, { key: 'td', label: 'TD', format: 'count' }, { key: 'int', label: 'INT', format: 'count' }] },
+        { key: 'yards', label: 'Yards', format: 'count' }, { key: 'td', label: 'TD', format: 'count' }, { key: 'int', label: 'INT', format: 'count' },
+        { key: 'rushes', label: 'Rushes', format: 'count' }, { key: 'rushEpa', label: 'EPA/Rush', format: 'epa' }] },
     { key: 'RB', title: 'Running Backs', positions: ['RB', 'FB', 'HB', 'TB'], use: 'touches', columns: SKILL },
     { key: 'WR', title: 'Wide Receivers', positions: ['WR'], use: 'targets', columns: SKILL },
     { key: 'TE', title: 'Tight Ends', positions: ['TE'], use: 'targets', columns: SKILL },
@@ -84,7 +85,8 @@ export function statCells(group: string, row: { usage?: UsageRow; passing?: Pass
     const kick = k && (k.fg_attempts || k.xp_attempts || k.kickoffs) ? k : undefined;
     return {
         touches: u?.touches ?? null, targets: u?.targets ?? null, tackles: sum(t?.tackles, t?.assists), share: t?.tackle_share ?? null,
-        ...(group === 'QB' ? { dropbacks: q?.dropbacks ?? null, epa: q?.EPAplay ?? null, yards: q?.yards ?? null, td: q?.passing_td ?? null, int: q?.pass_int ?? null }
+        ...(group === 'QB' ? { dropbacks: q?.dropbacks ?? null, epa: q?.EPAplay ?? null, yards: q?.yards ?? null, td: q?.passing_td ?? null, int: q?.pass_int ?? null,
+                rushes: u?.rushes ?? null, rushEpa: u?.rushes && typeof u.rush_epa === 'number' ? u.rush_epa / u.rushes : null }
             : { yards: u ? sum(u.rush_yards, u.receiving_yards) : null, td: u?.touchdowns ?? null, epa: u?.epa_per_opportunity ?? null }),
         kicks: sum(kick?.fg_attempts, kick?.xp_attempts, kick?.kickoffs), fg: kick?.fg_attempts ? `${kick.fg_made ?? 0}-${kick.fg_attempts}` : null,
         long: kick?.fg_made ? kick.fg_long : null, xp: kick?.xp_attempts ? `${kick.xp_made ?? 0}-${kick.xp_attempts}` : null,

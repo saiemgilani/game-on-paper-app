@@ -6,8 +6,11 @@ import { numberOrNull } from './numberDisplay';
 import type { PlayerGameRow } from './players';
 
 export const RUN_W = 640;
-export const RUN_H = 260;
-const LEFT = 44, RIGHT = 12, TOP = 14, BOTTOM = 46;
+export const RUN_H = 284;
+const LEFT = 44, RIGHT = 12, TOP = 14, BOTTOM = 70;
+
+/** An opponent under the chart: a school with no abbreviation is its whole name, cut to what the margin holds. */
+export const axisTeam = (name: string) => (name.length > 10 ? `${name.slice(0, 9).trimEnd()}…` : name);
 
 export interface RunningPoint { x: number; y: number; opponent: string; opponentId: string; away: boolean; result: string; epa: number; total: number }
 export interface RunningValue { points: RunningPoint[]; line: string; zero: number; ticks: { v: number; y: number }[]; best: RunningPoint; worst: RunningPoint; left: number; right: number; bottom: number }

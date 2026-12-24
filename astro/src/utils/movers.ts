@@ -14,6 +14,8 @@ export interface TeamMove {
     played: boolean;
 }
 export const MOVERS_SHOWN = 15;
+/** A smaller change prints as 0.000, so it is not a move. */
+const LEAST = 0.0005;
 const finite = (v: number | null | undefined): v is number => typeof v === 'number' && Number.isFinite(v);
 
 /** The weeks with a week before them to compare, newest first. */
@@ -34,7 +36,13 @@ export function teamMoves(rows: TeamWeek[], names: Map<number, string>, week: nu
             played: Number(r.games ?? 0) > Number(b.games ?? 0),
         }];
     }).sort((a, b) => b.change - a.change || a.teamId - b.teamId);
-    return { up: moves.filter((m) => m.change > 0).slice(0, MOVERS_SHOWN), down: moves.filter((m) => m.change < 0).reverse().slice(0, MOVERS_SHOWN) };
+    return { up: moves.filter((m) => m.change >= LEAST).slice(0, MOVERS_SHOWN), down: moves.filter((m) => m.change <= -LEAST).reverse().slice(0, MOVERS_SHOWN) };
+}
+
+/** The week the page opens on: the newest that fills both lists. Army and Navy alone after championship week move almost nobody. */
+export function openingWeek(rows: TeamWeek[], names: Map<number, string>): number | null {
+    const weeks = moverWeeks(rows);
+    return weeks.find((w) => { const m = teamMoves(rows, names, w); return m.up.length === MOVERS_SHOWN && m.down.length === MOVERS_SHOWN; }) ?? weeks[0] ?? null;
 }
 
 export const PLAYER_WINDOWS = [{ unit: 'dropback', windowN: 50 }, { unit: 'carry', windowN: 50 }, { unit: 'target', windowN: 30 }] as const satisfies { unit: FormUnit; windowN: number }[];

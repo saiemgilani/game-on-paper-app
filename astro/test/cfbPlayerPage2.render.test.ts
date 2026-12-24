@@ -6,7 +6,7 @@ import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { nextStop, playerCareer, type CareerRows } from '../src/utils/cfbPlayerCareer';
 import { similarGroup, similarSeasons, type SimilarRow } from '../src/utils/cfbSimilarSeasons';
 import type { PlayerGameRow, SeasonRow } from '../src/utils/players';
-import { runningValue } from '../src/utils/runningValue';
+import { axisTeam, runningValue } from '../src/utils/runningValue';
 import { withoutRoot } from './helpers/astroRoot';
 
 // 'cfb-player-careers', 'cfb-similar-seasons', 'cfb-running-value'. Real rows throughout (test/fixtures/README.md).
@@ -115,6 +115,7 @@ describe('running value', () => {
         expect(r.points.every((p, i) => i === 0 || p.x > r.points[i - 1].x)).toBe(true);
         expect(r.ticks.length).toBeGreaterThanOrEqual(3);
         expect(runningValue(games.slice(0, 1))).toBeNull();
+        expect(['UNC', 'Holy Cross', 'Southeast Missouri State'].map(axisTeam)).toEqual(['UNC', 'Holy Cross', 'Southeast…']);
     });
 });
 

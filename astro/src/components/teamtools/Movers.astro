@@ -19,11 +19,11 @@ import { keepPreviewSurface } from '../../utils/preview';
 import { teamAbbr } from '../../utils/teams';
 
 type Props = MoversProps;
-const { season, week, weeks, moves, players, playersLocked } = Astro.props;
+const { season, week, weeks, opening, moves, players, playersLocked } = Astro.props;
 const stamp = moves?.up.length ? freshnessStamp(await sdvIngestStamp('cfb', 'ratings_weekly')) : null;
 const here = Astro.originPathname ?? Astro.url.pathname;
 const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
-const signed = (v: number | null, digits = 2) => (v === null ? '—' : `${v > 0 ? '+' : ''}${formatNumber(v, digits)}`);
+const signed = (v: number | null, digits = 2) => (v === null ? '—' : `${v > 0 && Number(v.toFixed(digits)) > 0 ? '+' : ''}${formatNumber(v, digits, digits)}`);
 const boards: { id: string; title: string; rows: TeamMove[] }[] = moves ? [{ id: 'risers', title: 'Teams Rising', rows: moves.up }, { id: 'fallers', title: 'Teams Falling', rows: moves.down }] : [];
 const idle = boards.some((b) => b.rows.some((m) => !m.played));
 const title = `${season} College Football Movers`;
@@ -38,7 +38,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Movers', url: '/movers', active
                 <p class="m-0 mb-2 text-muted text-small">Teams by the change in opponent-adjusted net EPA a play since the week before. A team that did not play still moves as its opponents do.</p>
                 <FreshnessStamp stamp={stamp} />
                 {weeks.length > 0 && <select id="movers-week" class="form-select form-select-md w-auto" aria-label="Week" onchange={SELECT_NAV}>
-                    {weeks.map((w, i) => <option value={i === 0 ? '/movers' : `/movers?week=${w}`} selected={w === week}>After Week {w}</option>)}
+                    {weeks.map((w) => <option value={w === opening ? '/movers' : `/movers?week=${w}`} selected={w === week}>After Week {w}</option>)}
                 </select>}
             </div>
         </div>
@@ -78,7 +78,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Movers', url: '/movers', active
                 {idle && <p class="text-muted text-small" id="movers-idle">* Did not play that week.</p>}
             </div>
         )}
-        {week !== null && moves && week === weeks[0] && (
+        {week !== null && moves && week === opening && (
             <section class="mb-3" id="player-movers">
                 <h2 class="fs-5">Players Changing Most</h2>
                 <p class="text-muted text-small">EPA a play over a player's latest full set of plays against the set before it, for changes too large for luck alone to explain easily (over two standard errors).</p>

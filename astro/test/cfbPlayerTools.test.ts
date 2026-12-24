@@ -33,7 +33,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({
 
 const { positionScores, teamLines, SCORE_POSITIONS } = await import('../src/utils/playerScores');
 const { ROOMS, positionRooms } = await import('../src/utils/positionRooms');
-const { MOVERS_SHOWN, moverWeeks, teamMoves } = await import('../src/utils/movers');
+const { MOVERS_SHOWN, moverWeeks, openingWeek, teamMoves } = await import('../src/utils/movers');
 const { retrievePlayerScore } = await import('../src/resources/playerScores');
 const { prepareMovers, preparePlayerList, preparePositionRooms } = await import('../src/routes/playerTools');
 const { default: Rooms } = await import('../src/components/teamtools/PositionRooms.astro');
@@ -128,6 +128,10 @@ describe('position rooms', () => {
         const one = await preparePositionRooms(request('/rooms?season=2025&room=qb').astro);
         expect(one.before).not.toBeNull();
         const open = await html(Rooms, one, '/rooms?season=2025&room=qb'), locked = await html(Rooms, one, '/rooms?season=2025&room=qb', { flagOverrides: PLUS });
+        // a share of the plays is 0 to 1 in the data and 0 to 100 on the page
+        const shares = [...open.matchAll(/(\d+)%/g)].map((m) => Number(m[1]));
+        expect(shares.length).toBeGreaterThan(0);
+        expect(Math.max(...shares)).toBeLessThanOrEqual(100);
         clean(open); clean(locked);
         expect(bodyRows(open, 'room-table')).toBe(one.teams!.length);
         const starter = one.teams!.find((t) => t.rooms.qb!.players.length)!.rooms.qb!.players[0];
@@ -169,6 +173,11 @@ describe('player lists', () => {
         expect(p.rows).toHaveLength(100);
         const h = await html(List, p, '/players/positions/qb?season=2025');
         clean(h);
+        expect(h).toMatch(/needs \d+ dropbacks/);
+        // the score comes right after the team, where a phone shows it, and the runs it counts have their own columns
+        expect(p.rows!.find((r) => r.stats.rushes)!.stats.rushEpa).toEqual(expect.any(Number));
+        expect(h.indexOf('>Score<')).toBeLessThan(h.indexOf('>Class<'));
+        expect(h).toContain('EPA/Rush');
         expect(h).toContain('id="list-next"');
         const last = (await preparePlayerList(request(`/players/positions/qb?season=2025&page=${p.pages}`, { position: 'qb' }).astro))!;
         expect(last.rows).toHaveLength(p.total - 100 * (p.pages - 1));
@@ -205,7 +214,7 @@ describe('player lists', () => {
 describe('movers', () => {
     const rows = DATA['2026'].ratings_weekly as any[], names = new Map(DATA['2026'].team_summaries.map((t) => [Number(t.team_id), t.pos_team]));
     test("each change is one week's rating less the week before's", () => {
-        const [week] = moverWeeks(rows), { up, down } = teamMoves(rows, names, week);
+        const week = openingWeek(rows, names)!, { up, down } = teamMoves(rows, names, week);
         expect(up).toHaveLength(MOVERS_SHOWN);
         const net = (id: number, w: number) => rows.find((r) => Number(r.team_id) === id && r.through_week === w).adj_net;
         for (const m of [...up, ...down]) expect(m.change).toBeCloseTo(net(m.teamId, week) - net(m.teamId, week - 1), 8);
@@ -215,12 +224,19 @@ describe('movers', () => {
     });
     test('the newest week with players, an earlier one without, and the Plus card', async () => {
         const p = await prepareMovers(request('/movers').astro);
-        expect(p.week).toBe(p.weeks[0]);
+        // week 15 of 2026 was Army and Navy alone: 6 teams rose and 6 fell by 0.0005 or more
+        expect([p.weeks[0], p.week, p.opening]).toEqual([15, 14, 14]);
         expect(p.players!.map((x) => x.unit)).toEqual(['dropback', 'carry', 'target']);
         const h = await html(Movers, p, '/movers');
         clean(h);
         expect(bodyRows(h, 'risers')).toBe(p.moves!.up.length);
         expect(h).toContain('id="player-movers"');
+        // three decimals are three real ones, and every listed change shows one
+        const first = p.moves!.up[0], printed = [...h.matchAll(/numeral[^>]*>\s*([+-]\d\.\d{3})\s*</g)].map((m) => m[1]);
+        expect(printed).toContain(`+${first.change.toFixed(3)}`);
+        expect(printed.some((v) => !v.endsWith('0'))).toBe(true);
+        expect(printed).not.toContain('+0.000');
+        expect(h).toMatch(/<option value="\/movers\?week=15"/);
         const past = await prepareMovers(request(`/movers?week=${p.weeks[2]}`).astro);
         expect([past.week, past.players]).toEqual([p.weeks[2], undefined]);
         clean(await html(Movers, past, `/movers?week=${p.weeks[2]}`));

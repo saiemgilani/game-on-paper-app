@@ -9,7 +9,7 @@ import { retrieveFormRows } from '../resources/form';
 import { METRIC_YEAR } from '../utils/constants';
 import { ROSTER_DETAIL_FIRST_SEASON, type StatColumn } from '../utils/depthChart';
 import { listColumns, listEntries, listRows, listView, PAGE_SIZE, playerList, type ListEntry, type ListSource, type ListView, type PlayerList } from '../utils/playerLists';
-import { moverWeeks, playerMoves, PLAYER_WINDOWS, teamMoves, type PlayerMoves, type TeamMove } from '../utils/movers';
+import { moverWeeks, openingWeek, playerMoves, PLAYER_WINDOWS, teamMoves, type PlayerMoves, type TeamMove } from '../utils/movers';
 import { positionScores, SCORE_FIRST_SEASON, SCORE_POSITIONS, targetsUsable, teamLines, type PositionScores, type ScorePosition, type TeamLine } from '../utils/playerScores';
 import { positionRooms, roomSpec, sortRooms, type RoomKey, type RoomSpec, type RoomTeam } from '../utils/positionRooms';
 import { playerSectionLocked } from '../utils/plus';
@@ -52,10 +52,11 @@ async function sourcesOf(l: PlayerList, season: number): Promise<{ sources: List
     }
     const tables = await retrievePlayerTables(season, l.score ? [l.score] : ['TE']);
     if (!tables) return null;
+    const runs = new Map(tables.usage.map((r) => [`${r.player_id}|${r.pos_team_id}`, r]));
     return {
         teams: tables.teams, scores: l.score && positionScores(tables, l.score, season),
         sources: l.group === 'P' ? tables.punting.map((r) => ({ id: r.player_id, name: r.player_name, teamId: r.pos_team_id, games: r.games, punting: r }))
-            : l.group === 'QB' ? tables.passing.filter((r) => r.position_group === 'QB').map((r) => ({ id: r.player_id, name: r.passer_player_name, teamId: r.team_id, games: r.games, passing: r }))
+            : l.group === 'QB' ? tables.passing.filter((r) => r.position_group === 'QB').map((r) => ({ id: r.player_id, name: r.passer_player_name, teamId: r.team_id, games: r.games, passing: r, usage: runs.get(`${r.player_id}|${r.team_id}`) }))
                 : tables.usage.filter((r) => r.position_group === l.group).map((r) => ({ id: r.player_id, name: r.player_name, teamId: r.pos_team_id, games: r.games, usage: r })),
     };
 }
@@ -132,9 +133,11 @@ export interface MoversProps {
     week: number | null;
     /** newest first */
     weeks: number[];
+    /** the week /movers opens on (utils/movers.ts openingWeek) */
+    opening: number | null;
     /** null: the read failed */
     moves: { up: TeamMove[]; down: TeamMove[] } | null;
-    /** only with the newest week, since the windows are as of now; undefined: not shown or not read; null: the read failed */
+    /** only with the opening week, since the windows are as of now; undefined: not shown or not read; null: the read failed */
     players?: PlayerMoves[] | null;
     playersLocked: boolean;
 }
@@ -142,20 +145,20 @@ export interface MoversProps {
 export async function prepareMovers(Astro: AstroGlobal): Promise<MoversProps> {
     Astro.locals.league = 'cfb';
     const season = METRIC_YEAR, playersLocked = playerSectionLocked(Astro.locals), q = Astro.url.searchParams;
-    const base = { season, week: null, weeks: [], playersLocked };
+    const base = { season, week: null, weeks: [], opening: null, playersLocked };
     try {
         const [rows, teams] = await Promise.all([retrieveTeamWeeks(season), retrieveListTeams(season)]);
         if (rows.length && !teams.length) throw new Error(`the ${season} teams answered without rows`);
-        const weeks = moverWeeks(rows), week = weeks.find((w) => String(w) === q.get('week')) ?? weeks[0] ?? null;
+        const names = new Map(teams.map((t) => [Number(t.team_id), t.pos_team ?? '']));
+        const weeks = moverWeeks(rows), opening = openingWeek(rows, names), week = weeks.find((w) => String(w) === q.get('week')) ?? opening;
         if (week === null) { uncacheable(Astro); return { ...base, moves: { up: [], down: [] } }; }
-        const moves = teamMoves(rows, new Map(teams.map((t) => [Number(t.team_id), t.pos_team ?? ''])), week);
-        const newest = week === weeks[0];
-        const players = !newest || playersLocked ? undefined
+        const moves = teamMoves(rows, names, week);
+        const players = week !== opening || playersLocked ? undefined
             : await Promise.all(PLAYER_WINDOWS.filter((w) => w.unit !== 'target' || targetsUsable(season)).map(async ({ unit, windowN }) =>
                 playerMoves(unit, windowN, await retrieveFormRows('cfb', season, { unit, metric: 'epa', windowN }))))
                 .catch((e) => { console.error(`movers: the players failed: ${e}`); return null; });
         if (players === null) uncacheable(Astro); else setCache(Astro, { ...HOLD, tags: ['season'] });
-        return { ...base, week, weeks, moves, ...(players === undefined ? {} : { players }) };
+        return { ...base, week, weeks, opening, moves, ...(players === undefined ? {} : { players }) };
     } catch (e) {
         return { ...base, moves: failed(Astro, `the ${season} movers`, e) };
     }

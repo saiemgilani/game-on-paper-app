@@ -4,7 +4,7 @@ import Panel from '../../layouts/panel/GenericPanel.astro';
 import { formatNumber, cleanTextForTeam } from '../../utils/misc';
 import type { PlayerGameRow } from '../../utils/players';
 import { playerSectionLocked } from '../../utils/plus';
-import { runningValue, RUN_H, RUN_W } from '../../utils/runningValue';
+import { axisTeam, runningValue, RUN_H, RUN_W } from '../../utils/runningValue';
 import { teamAbbr } from '../../utils/teams';
 import PlusTeaser from '../plus/PlusTeaser.astro';
 
@@ -40,7 +40,7 @@ const last = run?.points[run.points.length - 1];
                             {run.points.map((p) => (
                                 <g>
                                     <circle cx={p.x} cy={p.y} r="4" fill="currentColor"><title>{`${versus(p)} ${p.result}: ${signed(p.epa)}, ${signed(p.total)} so far`}</title></circle>
-                                    <text x={p.x} y={run.bottom + 14} text-anchor="end" font-size="12" fill="currentColor" transform={`rotate(-45 ${p.x} ${run.bottom + 14})`}>{team(p)}</text>
+                                    <text x={p.x} y={run.bottom + 14} text-anchor="end" font-size="12" fill="currentColor" transform={`rotate(-45 ${p.x} ${run.bottom + 14})`}>{axisTeam(team(p))}</text>
                                 </g>
                             ))}
                         </svg>
