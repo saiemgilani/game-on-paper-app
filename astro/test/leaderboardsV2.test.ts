@@ -590,3 +590,23 @@ describe("'bball-metric-help' through the component: a remapped column opens its
         expect(html).toContain(`<div id="${target}" popover`);
     });
 });
+
+describe("'bball-spread-chart': every ranked row on one line above the table", () => {
+    const off = async (lg: 'mbb' | 'nba', search: string) => {
+        const data = await prepareLeaderboards(fakeAstro(lg, search), lg);
+        return container.renderToString(BasketballLeaderboardsRoute, { props: { data }, locals: { league: lg, preview: true, flagOverrides: { 'bball-spread-chart': false } } as unknown as App.Locals });
+    };
+    test.each([['mbb', '?season=2026'], ['nba', '?season=2026']] as const)('%s: a dot for each row with the sorted value, and nothing else changes', async (lg, search) => {
+        const { data, html } = await board(lg, search);
+        const section = html.match(/<div id="lb-spread"[\s\S]*?<\/details>\s*<script>[\s\S]*?<\/script>\s*<\/div>/)?.[0] ?? '';
+        expect(section).toContain('data-flag="bball-spread-chart"');
+        const dots = section.match(/<span[^>]* title="[^"]+: [^"]+"/g) ?? [];
+        // the board is cut at its cap and shows every one of those rows: a dot for each that has the sorted value
+        const shown = cells(html).length;
+        expect(shown).toBeGreaterThan(20);
+        expect(dots.length).toBe(shown);
+        expect(section).toMatch(/role="img" aria-label="[^"]+ for \d+ (player|team)s, from /);
+        expect(section).not.toMatch(/undefined|NaN/);
+        expect(html.replace(section, '').replace(/\s+/g, ' ')).toBe((await off(lg, search)).replace(/\s+/g, ' '));
+    });
+});

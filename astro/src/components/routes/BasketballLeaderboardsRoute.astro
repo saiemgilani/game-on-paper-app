@@ -9,6 +9,8 @@
 // 'wnba-current-impact' on (NM-0407).
 import { SELECT_NAV } from '../../utils/adminView';
 import ColumnPicker from '../leaderboards/ColumnPicker.astro';
+import SpreadStrip from '../leaderboards/SpreadStrip.astro';
+import { spreadStrip } from '../../utils/spreadStrip';
 import { sitePagePath } from '../../utils/sitePages';
 import PlusReturn from '../plus/PlusReturn.astro';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
@@ -68,9 +70,8 @@ const NAV = SELECT_NAV;
 const seasonLacks = basisFallback != null && basisFallback !== 'unknown' && offeredBases(spec).includes(basisFallback);
 
 const dash = '—';
-const fmt = (c: Col, v: number | null): string => {
-    if (v == null) return dash;
-    if (view === 'percentiles') return fmtInt(v);
+const fmt = (c: Col, v: number | null): string => (v == null ? dash : view === 'percentiles' ? fmtInt(v) : fmtValue(c, v));
+const fmtValue = (c: Col, v: number): string => {
     switch (c.fmt) {
         case 'int': return fmtInt(v);
         case 'dec1': return fmtDec(v, 1);
@@ -122,6 +123,18 @@ const short = board === 'lineups' && rows ? dotLabels([...new Set(rows.flatMap((
 
 // BB-G27's boards: a player link for every league (both tables carry the player page's own id) and the team he played for
 const valueTeam = (r: Record<string, unknown>) => { const t = teamCell(r.team_id).abbr; const n = Number(r.teams); return n > 1 ? `${t} +${n - 1}` : t; };
+// 'bball-spread-chart': every row on the sorted column, above the table. Always the values: percentiles are spread evenly
+// by construction. Off, the board is unchanged
+const rowName = (r: Record<string, unknown>): string => {
+    if (board === 'teams') return teamCell(r.team_id).name;
+    if (board === 'lineups') return `${unitPlayers(r).map(fullName).map((n) => short.get(n) ?? n).join(', ')} (${teamCell(r.team_id).abbr})`;
+    if (board === 'poe') return fullName(r.person_id);
+    if (board === 'value' || pro) return String(r.player_name ?? `#${r.player_id}`);
+    return ncaaName(String(r.player ?? `#${r.player_id}`));
+};
+const spread = rows !== null && isFeatureEnabled('bball-spread-chart', Astro.locals)
+    ? spreadStrip(rows.map((r) => { const x = cellOf(r, sortedCol, basis); return { name: rowName(r), value: x.value, pct: sortedCol.noShade ? null : x.pct }; }))
+    : null;
 const sample = board === 'value'
     ? `Players with at least ${fmtInt(qualified ? spec.gate!.min[league] : IMPACT_FLOOR[league])} on-court possessions.`
     : board === 'poe'
@@ -250,7 +263,7 @@ const currentNote = !vsCurrent ? '' : `Season impact is the regular season’s p
     ) : (
       <Fragment>
         <p class="small text-muted mb-2" id="lb-caption">{sample} {scope} {capped && `The ${fmtInt(cap ?? BOARD_CAP)} with the most ${board === 'poe' ? 'field-goal attempts' : 'possessions'} are read.`} {!pctAvailable ? 'Unshaded: the producer publishes no percentiles for this board yet.' : view === 'percentiles' ? `Each cell is the producer’s percentile among ${among}.` : `Shading is the producer’s percentile among ${among}.`} {unitNote}{vsCurrent && (<span id="lb-current-note"> {currentNote}</span>)}{bpmOnly && board === 'impact' && (<Fragment><span id="lb-plus-note"> RAPM, SPM, WAR and the rest of the impact family come with <a href={sitePagePath(Astro.locals.league, '/pricing#plus', Astro.locals)} data-plus-return>GoP Plus</a>.</span><PlusReturn /></Fragment>)}</p>
-        <ColumnPicker board={`leaderboards/${board}`} /><div class="table-responsive">
+        {spread && <SpreadStrip spread={spread} label={labelFor(sortedCol, basis)} noun={board === 'teams' ? 'team' : board === 'lineups' ? 'lineup' : 'player'} format={(v) => fmtValue(sortedCol, v)} shaded={pctAvailable && !sortedCol.noShade} />}<ColumnPicker board={`leaderboards/${board}`} /><div class="table-responsive">
           <table class="table table-sm align-middle table-fix-first-col" id="lb-table" data-board={board} data-basis={basis} data-view={view} data-sort={sort}>
             <thead>
               <tr>

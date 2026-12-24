@@ -87,6 +87,14 @@ export const basketball = {
         leagues: COLLEGE, routes: ['/mbb/leaderboards?season=2026&board=teams&conference=sec', '/wbb/leaderboards?season=2026&board=teams&conference=sec', '/mbb/leaderboards?season=2026&conference=sec'],
         reads: stats(['team_group_seasons', 'group_seasons', 'ncaa_player_crosswalk'], COLLEGE), requires: ['bball-leaderboards-v2'], prs: [CBB_INBOX_PR],
     },
+    'bball-spread-chart': {
+        leagues: BB, routes: ['/mbb/leaderboards?season=2026', '/nba/leaderboards?season=2027&qualified=all'], reads: [], sources: ['static: the board’s own rows'],
+        requires: ['bball-leaderboards-v2'], prs: [1019],
+    },
+    'bball-report-card': {
+        leagues: BB, routes: [NBA_PLAYER, NBA_PLAYER_2026], reads: [], sources: ['static: the player page’s own reads'],
+        requires: ['bball-shot-profile', 'bball-play-types'], prs: [1019],
+    },
     'bball-metric-help': {
         leagues: BB, // qualified=all: early in a season no NBA player has the 2,000 offensive possessions the default board asks for
         // (1,616 at most on 2026-12-05), and a board with no rows shows no help buttons

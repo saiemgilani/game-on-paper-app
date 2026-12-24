@@ -465,4 +465,12 @@ export const basketball = {
     // popover on tap, as the football boards' 'metric-help' does (utils/metricHelp.ts BASKETBALL_METRIC_GLOSSARY_TERMS,
     // components/routes/BasketballLeaderboardsRoute.astro). Off: the boards are unchanged.
     'bball-metric-help': 'preview',
+    // The basketball leaderboards' spread chart: one dot for every row on the column the board is sorted by, above the
+    // table, closed on phones until it is opened (components/leaderboards/SpreadStrip.astro, utils/spreadStrip.ts;
+    // ACC-2026-0499). Off: the boards are unchanged.
+    'bball-spread-chart': 'preview',
+    // The basketball player pages' report card: a letter grade for each skill the page already ranks him on (finishing,
+    // shooting, play types, impact), read from the panels under it (components/nba/PlayerReportCard.astro,
+    // utils/reportCard.ts; ACC-2026-0501). Off: the page is unchanged.
+    'bball-report-card': 'preview',
 } as const satisfies Record<string, FeatureState>;
