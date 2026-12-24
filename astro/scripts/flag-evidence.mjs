@@ -38,6 +38,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { evidenceRegistry, manifestDigest } from './lib/evidence-registry.mjs';
 import { launchOptions, loadChromium, slugger } from './lib/browser.mjs';
+import { insightsSummary, watchInsights } from './lib/insights-diagnostics.mjs';
 import { checkSample } from './lib/evidence-samples.mjs';
 import { FIXTURE_EMAIL, SEEDED_SOURCES, mintProCookie } from './lib/local-store-fixtures.mjs';
 import { journeySignIn, mintPreviewCookie, plusViewerRoutes, privateShotRoutes, sessionHolds, sessionPaths } from './lib/journey.mjs';
@@ -319,6 +320,7 @@ async function loadPage(browser, route, device, surface, panelPath = null) {
     const jar = [...bypassCookies(), ...(panelPath ? [] : sessionCookies(route)), ...(surface === 'preview' ? [previewCookie()] : [])];
     if (jar.length) await ctx.addCookies(jar);
     const page = await ctx.newPage();
+    const insights = watchInsights(page, BASE);
     if (surface === 'preview' && deployment) page.on('response', res => {
         if (res.request().isNavigationRequest() && res.frame() === page.mainFrame()) deployment.observe(route, res);
     });
@@ -419,6 +421,8 @@ async function loadPage(browser, route, device, surface, panelPath = null) {
         const read = page.evaluate(async () => { await Promise.allSettled(window.__clientLogPending ?? []); return window.__clientLog ?? []; })
             .catch(() => []);
         const kept = await Promise.race([read, new Promise((r) => setTimeout(() => r([]), 5_000))]);
+        const diagnostic = insights(errors);
+        if (diagnostic) result.insights = diagnostic;
         const beacon = beaconErrors(kept, errors);
         const pricing = pricingDiagnostics(result, errors, widgetMounted);
         const notices = [...beacon.notices, ...pricing.notices];
@@ -743,7 +747,9 @@ if (fallbackReason) {
     process.exit(FALLBACK_EXIT);
 }
 const queue = writeCards();
-if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, reviewSummary(index, queue));
+if (process.env.GITHUB_STEP_SUMMARY) {
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, insightsSummary(cards.values()) + reviewSummary(index, queue));
+}
 const counts = Object.values(index.flags).reduce((c, f) => ({ ...c, [f.automated_state]: (c[f.automated_state] ?? 0) + 1 }), {});
 say(`wrote ${flags.length} cards to ${relative(process.cwd(), OUT) || '.'}: ${JSON.stringify(counts)}`);
 if (process.env.GITHUB_STEP_SUMMARY) {

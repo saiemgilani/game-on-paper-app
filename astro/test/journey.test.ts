@@ -170,6 +170,27 @@ describe('scripts/lib/journey.mjs', () => {
         expect([...privateShotRoutes(entries)]).toEqual(['/shared?a=1']);
     });
 
+    test.each(['game-finder', 'season-finder-v2', 'bball-season-search'] as const)(
+        '%s checks populated tables with Plus and never shares results', flag => {
+            const entry = FLAG_EVIDENCE[flag];
+            const signedIn = plusViewerRoutes(FLAG_EVIDENCE);
+            const withheld = privateShotRoutes(FLAG_EVIDENCE);
+            const shards = shardPlan({ [flag]: entry }).flat();
+            expect(entry.viewer).toBe('plus');
+            expect(entry.selector).toContain('tbody tr');
+            for (const route of entry.routes) {
+                const league = route.match(/^\/(nfl|nba|wnba|mbb|wbb)\//)?.[1];
+                expect(route).toContain('?');
+                expect(shards).not.toContain(route);
+                expect(withheld.has(route)).toBe(true);
+                expect(sessionHolds('plus', route, signedIn)).toBe(true);
+                expect(sessionHolds(null, route, signedIn)).toBe(false);
+                expect(sessionHolds('plus', route + '&extra=1', signedIn)).toBe(false);
+                expect(entitlementRedirect(route, '/preview/' + (league ? league + '/' : '') + 'pricing')).toBe(true);
+            }
+        },
+    );
+
     test('team season evidence measures the Plus result and keeps the guest pricing redirects league-specific', () => {
         const finder = FLAG_EVIDENCE['team-season-finder'];
         const signedIn = plusViewerRoutes(FLAG_EVIDENCE);

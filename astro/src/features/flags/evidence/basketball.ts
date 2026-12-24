@@ -340,6 +340,7 @@ export const basketball = {
     },
     'bball-season-search': {
         leagues: BB, routes: ['/nba/search/seasons?pts=2000&ast=500', '/wnba/search/seasons?pts=500', '/wbb/search/seasons?pts=700'],
+        viewer: 'plus', selector: '#season-search-count + .row table tbody tr td',
         reads: games(['player_season_box_rates', 'player_season_stats']), prs: [802],
     },
     'bball-all-time': {

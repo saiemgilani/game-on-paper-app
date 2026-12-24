@@ -448,6 +448,7 @@ export function previewLoad(flag, route, device, guest, options) {
 function gradePage(flag, route, device, load, { selector, board, entitled }, tier, paidPanel) {
     const root = load.roots?.[flag];
     const result = { route, device, http: load.status ?? 0, errors: load.errors ?? [],
+        ...(load.insights ? { insights: load.insights } : {}),
         ...(load.throttled?.length ? { throttled: load.throttled } : {}),
         ...(load.notices?.length ? { notices: load.notices } : {}),
         ...(load.shot_error ? { shot_error: load.shot_error } : {}),

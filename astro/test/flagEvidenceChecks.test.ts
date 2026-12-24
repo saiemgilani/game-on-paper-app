@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'vitest';
+import { EventEmitter } from 'node:events';
+import { insightsSummary, watchInsights } from '../scripts/lib/insights-diagnostics.mjs';
 import { isPlusGatedPage, PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS } from '../src/utils/plus';
 import { USAGE_FIRST_SEASON } from '../src/utils/usageBoard';
 import {
@@ -7,6 +9,43 @@ import {
 } from '../scripts/lib/flag-evidence-checks.mjs';
 
 // The nightly flag evidence job's verdict rules (scripts/flag-evidence.mjs); thresholds are the owner's Q3 answers.
+
+describe('shared Cloudflare Insights failures', () => {
+    const base = 'https://gameonpaper.com';
+    const url = 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092';
+    // Chrome captured on /about, run 51462463992. It can withhold the response after a CORS failure.
+    const errors = [{ text: "Access to script at '" + url + "' from origin '" + base + "' has been blocked by CORS policy", url: base }];
+    test('preserves the E2 failure and counts a shared load only once', () => {
+        const page = new EventEmitter();
+        const inspect = watchInsights(page, base);
+        page.emit('requestfailed', { url: () => url });
+        const insights = inspect(errors);
+        expect(insights).toEqual({ cors: true, failed: true, response: null });
+        const load = previewLoad('about-page', '/about', 'mobile', {
+            status: 200, final: '/preview/about', errors: splitThrottled(errors).errors, insights,
+        }, { selector: null });
+        expect(load).toMatchObject({ ok: false, insights, errors: [errors[0].text + ' [gameonpaper.com]'] });
+        const flags = ['about-page', 'test'].map(flag => ({ flag, checks: { E2: { loads: [load] } } }));
+        expect(insightsSummary(flags)).toContain('Affected preview loads: 1 (1 with CORS errors)');
+        expect(insightsSummary(flags)).toContain('Affected flags (2): about-page, test');
+        expect(insightsSummary([])).toBe('');
+    });
+
+    test('only shares response classifications for the exact script host', () => {
+        const page = new EventEmitter();
+        const inspect = watchInsights(page, base);
+        page.emit('response', {
+            url: () => url + '?secret', status: () => 403,
+            headers: () => ({ 'cf-mitigated': 'challenge', 'access-control-allow-origin': 'https://private.example', 'set-cookie': 'secret' }),
+            request: () => ({ redirectedFrom: () => null }),
+        });
+        expect(inspect([{ text: 'resource error', url: url + '?secret' }])).toEqual({
+            cors: false, failed: false, response: { status: 403, challenge: true, allowed: 'other', redirect: false },
+        });
+        expect(inspect([{ text: 'resource error', url: 'https://static.cloudflareinsights.com.invalid/beacon.min.js' }])).toBeNull();
+        expect(inspect([])).toBeNull();
+    });
+});
 
 const dec = new Date('2026-12-03T12:00:00Z');
 const jun = new Date('2026-06-15T12:00:00Z');

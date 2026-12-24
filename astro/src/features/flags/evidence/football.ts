@@ -22,7 +22,11 @@ export const football = {
     // every league's finder ('bball-game-finder' until ACC-2026-0355); a Plus page while 'gop-plus' is on, so on /preview the
     // job lands on the Plus card unless it holds an entitlement (scripts/lib/flag-evidence-checks.mjs entitlementGated)
     'game-finder': {
-        leagues: ['cfb', 'nfl', ...BB], routes: ['/games/find', '/nfl/games/find', '/nba/games/find', '/mbb/games/find'],
+        leagues: ['cfb', 'nfl', ...BB],
+        // The unfiltered page only renders a form. Count games in a completed season.
+        routes: ['/games/find?pass_yds=400&from=2025&to=2025', '/nfl/games/find?pass_yds=400&from=2025&to=2025',
+            '/nba/games/find?pts=50&from=2025&to=2025', '/mbb/games/find?pts=40&from=2025&to=2025'],
+        viewer: 'plus', selector: '#game-finder-table tbody tr[data-game-id]',
         reads: [...(['cfb', 'nfl'] as const).map((l) => `${LEAGUES[l].sdvSchema}/game_finder`), ...games(['game_finder'])].map((r) => `${r}?${FINDER_PROBE}`),
         prs: [507, 746, 994], evidence: [746],
     },
@@ -33,6 +37,7 @@ export const football = {
         leagues: ['cfb', 'nfl'], requires: ['stat-search'],
         routes: ['/search/seasons?stat1=pass_yards&val1=4000&stat2=pass_int&op2=max&val2=8', '/nfl/search/seasons?stat1=rec_yards&val1=1000&pos=TE'],
         reads: ['cfb/player_seasons_wide', 'nfl/player_seasons_wide'], sources: ['Data API GraphQL playerSeasons (POST /v1/graphql)'],
+        viewer: 'plus', selector: '#season-finder-table:has(tbody tr td)',
         prs: [993], todo: 'the owner decides when it replaces Season Search',
     },
     'team-season-finder': {
