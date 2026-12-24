@@ -322,7 +322,9 @@ export const football = {
     },
     'cfb-portal-unlisted': {
         leagues: ['cfb'], routes: ['/portal?season=2024', '/portal?season=2026'],
-        reads: ['cfb/portal_entries'], gates: ['owner-decision'], prs: [1027],
+        // Request only the season for freshness. The page checks the remaining public projection.
+        reads: ['cfb/portal_entries?source=247&in_latest=true&select=season&order=-season'],
+        gates: ['owner-decision'], prs: [1027],
         todo: 'Confirm the count excludes open entries, withdrawals and non-FBS departures. Hide the sentence at zero.',
     },
     'cfb-roster-board': {
