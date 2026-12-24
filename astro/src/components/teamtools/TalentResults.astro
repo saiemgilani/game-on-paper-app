@@ -44,7 +44,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Talent and Results', url: '/tal
         <div class="row mb-3">
             <div class="col-12">
                 <h1 class="fs-3 m-0">{title}</h1>
-                <p class="m-0 mb-2 text-muted text-small">Talent is the roster's recruiting composite. The result is opponent-adjusted net EPA a play. The line is what teams of that talent did this season, on average.</p>
+                <p class="m-0 mb-2 text-muted text-small">Talent is the roster's recruiting composite. The result is opponent-adjusted net EPA a play. The line is the average result at each talent level that season.</p>
                 <FreshnessStamp stamp={stamp} />
                 <select id="talent-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>
                     {seasons.map((s) => <option value={s === seasons[0] ? '/talent' : `/talent?season=${s}`} selected={s === season}>{s}</option>)}

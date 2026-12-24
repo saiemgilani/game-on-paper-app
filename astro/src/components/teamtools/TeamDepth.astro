@@ -53,15 +53,15 @@ const breadcrumbs: PageBreadcrumb[] = [
                 {team.seasons.toSorted((a, b) => b - a).map((s) => <option value={href(s)} selected={s === season}>{s}</option>)}
             </select>
             {chart && chart.players > 0 && <Fragment>
-                <select class="form-select form-select-md w-auto" aria-label="Position" data-depth-filter="group" hidden>
+                <select class="form-select form-select-md w-auto" aria-label="Position" data-depth-filter="group" disabled>
                     <option value="">All Positions</option>
                     {chart.groups.map((g) => <option value={g.key}>{g.title}</option>)}
                 </select>
-                {dated && makeUp && makeUp.classes.length > 0 && <select class="form-select form-select-md w-auto" aria-label="Class" data-depth-filter="class" hidden>
+                {dated && makeUp && makeUp.classes.length > 0 && <select class="form-select form-select-md w-auto" aria-label="Class" data-depth-filter="class" disabled>
                     <option value="">All Classes</option>
                     {makeUp.classes.map((c) => <option value={c.key}>{c.label}</option>)}
                 </select>}
-                <select class="form-select form-select-md w-auto" aria-label="Players shown" data-depth-filter="show" hidden>
+                <select class="form-select form-select-md w-auto" aria-label="Players shown" data-depth-filter="show" disabled>
                     {shows.map((s) => <option value={s.value}>{s.label}</option>)}
                 </select>
             </Fragment>}
@@ -120,7 +120,7 @@ const breadcrumbs: PageBreadcrumb[] = [
 </GenericPage>
 
 <script>
-    // Bundled, not is:inline: it runs once the tables exist. The filters stay hidden without it.
+    // Bundled, not is:inline: it runs once the tables exist. The filters stay disabled without it, and hold their place until it runs.
     const filters = [...document.querySelectorAll('select[data-depth-filter]')] as unknown as HTMLSelectElement[];
     const picked = (name: string) => filters.find((f) => f.dataset.depthFilter === name)?.value ?? '';
     const apply = () => {
@@ -142,7 +142,7 @@ const breadcrumbs: PageBreadcrumb[] = [
         if (nobody) nobody.hidden = left > 0;
     };
     for (const f of filters) {
-        f.hidden = false;
+        f.disabled = false;
         f.addEventListener('change', apply);
     }
     // a browser restores the picks on reload and going back
