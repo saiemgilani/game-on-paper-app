@@ -187,7 +187,7 @@ describe('the team-season page, 2026 Ohio State (every rate published): the play
         const end = html.indexOf('id="back-to-top"');
         expect(start).toBeGreaterThan(-1);
         expect(end).toBeGreaterThan(start);
-        // written by main's code (3ff223efc), before this change
+        // written by main's code (3ff223efc); Att has counted interceptions since (comppct_n)
         await expect(normalize(html.slice(start, end))).toMatchFileSnapshot('./__player_stat_nulls__/team-2026-194-player-panels.html');
     });
 });

@@ -359,7 +359,9 @@ export function rollUpSeasons(rows: SeasonRow[]): Record<string, number | string
     set('yardsgame', rate(n(out.yards), games));
     set('playsgame', rate(plays, games));
     set('EPAgame', rate(n(out.TEPA), games));
-    set('comppct', rate(n(out.comp), n(out.att)));
+    // a season's Cmp% counts interceptions as attempts; the college `att` leaves them out, so read its denominator back
+    const attempts = (r: SeasonRow) => numberOrNull(r.comppct_n) ?? (n(r.comppct) > 0 ? Math.round(n(r.comp) / n(r.comppct)) : n(r.att));
+    set('comppct', rate(n(out.comp), rows.reduce((t, r) => t + attempts(r), 0)));
     set('catchpct', rate(n(out.comp), n(out.targets)));
     // play-weighted, so a 3-game stint cannot drag a 14-game season to its own rate
     set('success', rate(rows.reduce((t, r) => t + n(r.success) * n(r.plays), 0), plays));
