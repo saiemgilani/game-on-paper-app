@@ -1,0 +1,79 @@
+---
+// src/components/nba/SkillBoard.astro
+// /nba/players/skills (ACC-2026-0511, badges 0533, team grades 0535, behind 'bball-skills'): ten skills a player as percentiles among the season's regulars,
+// the badges the best earn, and every team's grade. The numbers are utils/skills.ts.
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import type { SkillParams, SkillView } from '../../routes/basketball/skills';
+import { listedSeasons, seasonLabelFor } from '../../basketball/config';
+import { fmtInt } from '../../nba/format';
+import { playerHref, seasonQuery, teamHref, withParams } from '../../nba/links';
+import { carryAdminParams, SELECT_NAV } from '../../utils/adminView';
+import { isFeatureEnabled } from '../../utils/features';
+import { assetUrl } from '../../utils/assetUrl';
+import { leaguePath } from '../../utils/league';
+import { formatRank, generateColorRampValue } from '../../utils/misc';
+import { rankPercentile } from '../../utils/reportCard';
+import { BADGES, badgeOf, badgePoints, SKILLS } from '../../utils/skills';
+
+interface Props { data: SkillParams }
+const isMethods = isFeatureEnabled('bball-methods', Astro.locals);
+const { seasons, season, view, sort, team, teams, regulars, players, grades } = Astro.props.data;
+const path = leaguePath('nba', '/players/skills'), current = seasons.at(-1)!, label = seasonLabelFor('nba', season);
+const state = { season: String(season), view, team: team ?? '', sort };
+const admin = (href: string) => carryAdminParams(href, Astro.url.search);
+const url = (over: Partial<Record<keyof typeof state, string>>) => admin(withParams(path, { ...state, ...over }, { season: String(current), view: 'players', team: '', sort: 'badges' }));
+const year = seasonQuery(season, listedSeasons('nba').at(-1)!);
+const title = view === 'teams' ? 'Team Skill Grades' : view === 'badges' ? 'Skill Badges' : 'Skill Scores';
+const description = `Ten skills for every NBA regular in ${label}, from tracking and hustle numbers: shooting, driving, passing, rim protection, rebounding and more.`;
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'NBA', url: leaguePath('nba', '/'), active: false }, { title: 'Players', url: leaguePath('nba', '/players'), active: false }, { title, active: true }];
+const VIEWS: [SkillView, string][] = [['players', 'Players'], ['badges', 'Badges'], ['teams', 'Teams']];
+const made = (s: (typeof SKILLS)[number]) => `${s.label}: ${s.measures.map((m) => m.label).join(', ')}`;
+const holders = (key: string, badge: string) => players.filter((p) => badgeOf(p.pct[key])?.key === badge).sort((a, b) => b.z[key] - a.z[key]);
+---
+<GenericPage title={`${title} | NBA | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={path}>
+  <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+  <div class="container my-4" id="skills" data-flag="bball-skills">
+    <h1 class="fs-3">{title}</h1>
+    <ul class="nav nav-tabs mb-3">{VIEWS.map(([v, text]) => (<li class="nav-item"><a class:list={['nav-link', { active: v === view }]} href={url({ view: v })} aria-current={v === view ? 'page' : undefined}>{text}</a></li>))}</ul>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <label class="visually-hidden" for="skills-season">Season</label>
+      <select id="skills-season" class="form-select w-auto" onchange={SELECT_NAV}>{[...seasons].reverse().map((s) => (<option value={url({ season: String(s), team: '' })} selected={s === season}>{seasonLabelFor('nba', s)}</option>))}</select>
+      {view !== 'teams' && (<Fragment>
+        <label class="visually-hidden" for="skills-team">Team</label>
+        <select id="skills-team" class="form-select w-auto" onchange={SELECT_NAV}><option value={url({ team: '' })} selected={!team}>Every team</option>{teams.map((t) => (<option value={url({ team: t.id })} selected={t.id === team}>{t.name}</option>))}</select>
+      </Fragment>)}
+    </div>
+    {regulars === 0 ? (<p class="text-muted" id="skills-empty">No tracking numbers for {label} yet.</p>) : view === 'badges' ? (
+      <div class="row row-cols-1 row-cols-md-2 g-3" id="skills-badges">
+        {SKILLS.map((s) => (
+          <section class="col" data-skill={s.key}>
+            <h2 class="h6 mb-1"><a href={url({ view: 'players', sort: s.key })} title={made(s)}>{s.label}</a></h2>
+            <dl class="mb-0 small">{BADGES.map((b) => { const l = holders(s.key, b.key); return (<Fragment><dt>{b.label}</dt><dd class="mb-1">{l.length === 0 ? <span class="text-muted">Nobody</span> : l.map((p, i) => (<Fragment>{i > 0 && ', '}<a href={admin(playerHref(Number(p.id), year, 'nba'))}>{p.name}</a></Fragment>))}</dd></Fragment>); })}</dl>
+          </section>))}
+      </div>
+    ) : (
+      <div class="table-responsive">
+        <table class="table table-sm align-middle table-fix-first-col mb-2" id="skills-board">
+          <thead><tr>
+            <th scope="col">{view === 'teams' ? 'Team' : 'Player'}</th>
+            {view === 'players' && (<Fragment><th scope="col">Team</th><th scope="col" class="text-end"><abbr title="Minutes">Min.</abbr></th></Fragment>)}
+            <th scope="col" class="text-center" aria-sort={sort === 'badges' ? 'descending' : undefined}><a href={url({ sort: 'badges' })} title={`${BADGES.map((b) => `${b.points} for ${b.label.toLowerCase()}`).join(', ')}`} class:list={{ 'fw-bold': sort === 'badges', 'fw-normal': sort !== 'badges' }}>Badge points</a></th>
+            {SKILLS.map((s) => (<th scope="col" class="text-center" aria-sort={sort === s.key ? 'descending' : undefined}><a href={url({ sort: s.key })} title={made(s)} class:list={{ 'fw-bold': sort === s.key, 'fw-normal': sort !== s.key }}>{s.short}</a></th>))}
+          </tr></thead>
+          <tbody>{view === 'teams' ? grades.map((t) => (
+            <tr data-team={t.teamId}>
+              <th scope="row" class="fw-normal"><a href={admin(teamHref(Number(t.teamId), year, 'nba'))}>{t.team}</a></th>
+              <td class="text-center numeral">{t.points}</td>
+              {SKILLS.map((s) => (<td class:list={['text-center', 'numeral', generateColorRampValue(rankPercentile(t.rank[s.key], grades.length), 100)]}>{formatRank(t.rank[s.key])}</td>))}
+            </tr>)) : players.map((p) => (
+            <tr data-player={p.id}>
+              <th scope="row" class="fw-normal text-nowrap"><a href={admin(playerHref(Number(p.id), year, 'nba'))}>{p.name}</a></th>
+              <td>{p.team}</td><td class="text-end numeral">{fmtInt(p.minutes)}</td><td class="text-center numeral">{badgePoints(p)}</td>
+              {SKILLS.map((s) => (<td class:list={['text-center', 'numeral', generateColorRampValue(p.pct[s.key], 100)]}>{fmtInt(p.pct[s.key])}</td>))}
+            </tr>))}</tbody>
+        </table>
+      </div>)}
+    {regulars > 0 && (<details class="mb-2" id="skills-parts"><summary>What goes into each skill</summary><dl class="small mb-0 mt-2">{SKILLS.map((s) => (<Fragment><dt>{s.label}</dt><dd class="mb-1">{s.measures.map((m) => `${m.label}${m.lowBetter ? ' (fewer is better)' : ''}`).join(', ')}</dd></Fragment>))}</dl></details>)}
+    {regulars > 0 && (<p class="small text-muted mb-0">{view === 'teams' ? "A team's rank by its regulars' average, weighted by minutes; a traded player counts for the latest team." : view === 'badges' ? `Gold is the top 3% of ${fmtInt(regulars)} regulars at a skill, silver the top 10%, bronze the top 20%.` : `Percentiles among the ${fmtInt(regulars)} players with at least a fifth of the season's most minutes${!team && players.length < regulars ? `; the first ${players.length} are shown` : ''}.`} Each skill averages two or three regular-season numbers, and a small sample is pulled toward average. A score says what a player does well, not how much it wins.{isMethods && (<Fragment> <a href={admin(leaguePath('nba', '/methods#skill-scores'))}>How we tested it</a></Fragment>)}</p>)}
+  </div>
+</GenericPage>

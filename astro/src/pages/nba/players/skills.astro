@@ -1,0 +1,16 @@
+---
+// src/pages/nba/players/skills.astro: skill scores, badges and team grades (ACC-2026-0511, 0533, 0535), behind 'bball-skills'
+import SkillBoard from '../../../components/nba/SkillBoard.astro';
+import { prepareSkills } from '../../../routes/basketball/skills';
+import { unavailable } from '../../../routes/basketball/cache';
+
+const r = await prepareSkills(Astro);
+if ('unavailable' in r) {
+    return unavailable('nba', 'The skill scores are temporarily unavailable. Please try again shortly.');
+}
+if ('notFound' in r) {
+    return Astro.rewrite('/404');
+}
+---
+
+<SkillBoard data={r} />

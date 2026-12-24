@@ -3021,3 +3021,8 @@ The NBA's staff lists behind ACC-2026-0540, from the public `nba_stats_coaches` 
 The stretches on the floor behind ACC-2026-0521, from sportsdataverse-py's `nba_game_stints([2026])` and `mbb_game_stints([2026])` (the functions
 that fill sdv-db's `game_stints`) on the public releases, 2026-12-24, the five columns the page reads: `nba`, all 4,181 of Boston's (82 regular-season
 games, 4 preseason, 7 playoff), and `mbb`, all 1,413 of Duke's in 38 games. The games' days and the names are `lineup-finder.json.gz`'s.
+
+## `skills-nba-2026.json.gz`
+The nine 2025-26 regular-season tables behind ACC-2026-0511, every player, only the columns the page reads, from the public `nba_stats_leaguedash`
+(`player_stats_base`, `player_tracking_*`) and `nba_stats_hustle` (totals) release files, downloaded 2026-12-24. `expected` is each regular's ten scores
+computed apart from the site, in Python with numpy, from the same rows. A blank count is none, not unknown.

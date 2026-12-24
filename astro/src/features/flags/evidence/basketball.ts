@@ -194,6 +194,10 @@ export const basketball = {
         leagues: BB, routes: ['/nba/teams/rotation?team=1610612738&season=2026', '/mbb/teams/rotation?team=150&season=2026&games=10'],
         reads: [...stats(['game_stints']), ...stats(['shot_player_games', 'shot_season_players'], PRO), ...stats(['ncaa_player_box'], COLLEGE)], prs: [1033],
     },
+    'bball-skills': {
+        leagues: ['nba'], routes: ['/nba/players/skills?season=2026', '/nba/players/skills?season=2026&view=teams'], prs: [1034],
+        reads: stats(['player_stats_base', 'player_tracking_catchshoot', 'player_tracking_pullupshot', 'player_tracking_drives', 'player_tracking_passing', 'player_tracking_possessions', 'player_tracking_defense', 'player_tracking_rebounding', 'hustle_player'], ['nba']),
+    },
     'bball-odds-history': {
         leagues: BB, routes: ['/nba/team/1610612738', '/mbb/team/150'],
         reads: stats(['season_sims']), prs: [1031],
