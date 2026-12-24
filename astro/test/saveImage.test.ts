@@ -21,10 +21,11 @@ test('the footer is the address without its query, the day, and how much was lef
 test('off, not a byte; on, one button on a basketball page and none on a football one', async () => {
     const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
     const { default: GenericPage } = await import('../src/layouts/GenericPage.astro');
-    const page = (league: string, flagOverrides: Record<string, boolean>) => container.renderToString(GenericPage, {
+    const page = (league: string, flagOverrides: Record<string, boolean>, path = '/nba/x') => container.renderToString(GenericPage, {
         props: { title: 'T | NBA | Game on Paper', subtitle: 'S', slug: '/nba', breadcrumbs: [{ title: 'NBA', url: '/nba', active: false }] },
-        request: new Request('https://gameonpaper.com/nba/x'), locals: { league, preview: true, flagOverrides } as any });
+        request: new Request(`https://gameonpaper.com${path}`), locals: { league, preview: true, flagOverrides } as any });
     expect((await page('nba', bballOnly('bball-save-image'))).match(/id="save-image"/g)).toHaveLength(1);
+    expect(await page('nba', bballOnly('bball-save-image'), '/nba/game/401766458')).not.toContain('save-image');
     expect(await page('nba', bballOnly())).not.toContain('save-image');
     expect(await page('cfb', bballOnly('bball-save-image'))).not.toContain('save-image');
 });

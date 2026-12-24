@@ -53,6 +53,9 @@ const structuredData = [breadcrumbListJsonLd(breadcrumbs), ...(jsonLd ?? [])]
 // Derive it from the actual request path instead.
 const canonicalUrl = new URL(canonicalPath ?? Astro.url.pathname, "https://gameonpaper.com").href
 
+// 'bball-save-image': the basketball pages with a breadcrumb line to sit on, except the game pages, which have 'print-export'
+const savesImages = breadcrumbs.length > 0 && isBasketball(Astro.locals.league) && !Astro.url.pathname.includes('/game/') && isFeatureEnabled('bball-save-image', Astro.locals);
+
 function generateBreadcrumbHtml(b: PageBreadcrumb): string {
     let anchorContent = b.url ? `<a href="${b.url}">${b.title}</a>` : b.title;
     if (b.active) {
@@ -127,7 +130,7 @@ function generateBreadcrumbsListHtml(): string {
     </head>
     <body>
         <Header />
-        <Fragment set:html={generateBreadcrumbsListHtml()} />{breadcrumbs.length > 0 && isBasketball(Astro.locals.league) && isFeatureEnabled('bball-save-image', Astro.locals) && (<SaveImageTools />)}
+        <Fragment set:html={generateBreadcrumbsListHtml()} />{savesImages && (<SaveImageTools />)}
         {heading && <h1 class="visually-hidden">{heading}</h1>}
         <slot />
         <Footer />
