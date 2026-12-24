@@ -167,6 +167,8 @@ describe('what a model\'s reading can become', () => {
         // nobody asked for zero interceptions here
         expect(read({ conditions: [READ.conditions[0], { stat: 'pass_int', at: 'most', value: 0 }] }, 'lefty Ohio State QBs with 4,000 yards since 2015')).toBeNull();
         expect(read({ conditions: [READ.conditions[0], { stat: 'pass_int', at: 'most', value: 0 }], team: null }, 'QBs with 1 touchdown and 4,000 passing yards since 2015')).toBeNull();
+        // "under 1,000" and "under a thousand" are not under one
+        for (const q of ['under 1,000 passing yards', 'under a thousand passing yards', 'under 1.5 yards']) expect(read(stat('pass_int', 'most', 0), `passers with ${q} since 2015`), q).toBeNull();
         expect(read(stat('pass_int', 'most', 0), 'passers with fewer than 1 pick since 2015')?.link).toContain('val1=0');
         expect(read(stat('pass_int', 'most', 0), 'passers under one interception since 2015')?.link).toContain('val1=0');
         expect(read({ ...stat('def_epa_play', 'most', 0), form: 'team_seasons' }, 'defenses with negative EPA allowed since 2015')?.link).toContain('val1=0');
