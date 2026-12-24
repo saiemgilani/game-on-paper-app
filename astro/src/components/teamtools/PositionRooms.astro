@@ -1,0 +1,155 @@
+---
+/**
+ * Position Rooms (/rooms, 'cfb-position-rooms'), built beside Roster Make-up: every team by room rank, one room in detail (?room=) and
+ * each team's starters at or above the typical power conference starter (?view=starters). Ranks, changes and counts are free; a room's
+ * numbers and players are a Plus section once Plus launched. utils/positionRooms.ts ranks; routes/playerTools.ts reads.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import FreshnessStamp from '../FreshnessStamp.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
+import TeamLink from './TeamLink.astro';
+import type { PositionRoomsProps } from '../../routes/playerTools';
+import { isFeatureEnabled } from '../../utils/features';
+import { sdvIngestStamp } from '../../resources/sdv';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { freshnessStamp } from '../../utils/freshness';
+import { formatNumber, generateColorRampValue, roundNumber } from '../../utils/misc';
+import { SCORE_SPECS, targetsUsable } from '../../utils/playerScores';
+import { playerPath } from '../../utils/players';
+import { playerSectionLocked } from '../../utils/plus';
+import { ROOMS, type RoomInput } from '../../utils/positionRooms';
+import { keepPreviewSurface } from '../../utils/preview';
+import { formatPercent, groupCount } from '../../utils/statDisplay';
+import { teamAbbr } from '../../utils/teams';
+import '../../styles/bootstrap-icons-subset.css';
+
+type Props = PositionRoomsProps;
+const { season, seasons, view, room, sort, ascending, teams, before, lines, scored } = Astro.props;
+const stamp = teams?.length ? freshnessStamp(await sdvIngestStamp('cfb', 'usage_players')) : null;
+const locked = playerSectionLocked(Astro.locals);
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+const unscored = view === 'starters' && !!teams?.length && !scored.length; // the first weeks of a season
+const first = view === 'starters' ? 'above' : 'average';
+const href = (patch: { season?: number; view?: Props['view']; room?: string | null; sort?: string; ascending?: boolean }) => {
+    const v = { season, view, room: room?.key ?? null, sort: room ? first : sort, ascending, ...patch };
+    const q = new URLSearchParams({ season: String(v.season) });
+    if (v.view === 'starters') q.set('view', 'starters');
+    if (v.room) q.set('room', v.room);
+    if (!v.room && v.sort !== (v.view === 'starters' ? 'above' : 'average')) q.set('sort', v.sort);
+    if (v.ascending) q.set('dir', 'asc');
+    return `/rooms?${q}`;
+};
+const ranked = teams?.some((t) => ROOMS.some((r) => t.rooms[r.key])) ? ROOMS.filter((r) => teams!.some((t) => t.rooms[r.key])) : [];
+const count = Object.fromEntries(ROOMS.map((r) => [r.key, teams?.filter((t) => t.rooms[r.key]).length ?? 0]));
+const input = (i: RoomInput, v: number | null) => (v === null ? '—' : i.format === 'percent' ? formatPercent(v * 100) : i.format === 'count' ? groupCount(v, true) : formatNumber(v, 2));
+const names = new Map((teams ?? []).map((t) => [t.teamId, t.name]));
+const lists = isFeatureEnabled('cfb-player-lists', Astro.locals);
+const title = view === 'starters' ? `${season} Starters Above the Line` : room ? `${season} ${room.title} by Team` : `${season} Position Rooms`;
+const description = view === 'starters' ? `How many of each FBS team's ${season} starters produced more than the typical power conference starter.`
+    : room ? `Every FBS team's ${room.title.toLowerCase()} in ${season}, ranked by what they produced.`
+        : `Every FBS team's position rooms in ${season}, ranked by what they produced.`;
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Position Rooms', url: '/rooms', active: true }];
+const select = 'form-select form-select-md w-auto mw-100';
+const canonical = new URLSearchParams([...(season === seasons[0] ? [] : [['season', String(season)]]), ...(view === 'starters' ? [['view', 'starters']] : []), ...(room ? [['room', room.key]] : [])]).toString();
+const header = (key: string, label: string, hover?: string) => ({ key, label, hover, active: key === sort });
+const headers = view === 'starters'
+    ? [header('above', 'All', 'Starters at or above the line, of those with enough plays for a score'), ...scored.map((p) => header(p, p, `${SCORE_SPECS[p].starters === 1 ? 'The starter' : `The ${SCORE_SPECS[p].starters} most used`}: ${SCORE_SPECS[p].title.toLowerCase()}`))]
+    : [header('average', 'Avg. Rank', "The mean of the team's room ranks"), ...ranked.map((r) => header(r.key, r.label, r.title))];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/rooms" breadcrumbs={breadcrumbs} canonicalPath={canonical ? `/rooms?${canonical}` : '/rooms'}>
+    <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+    <div class="container" data-flag="cfb-position-rooms">
+        <div class="row mb-3">
+            <div class="col-12">
+                <h1 class="fs-3 m-0">{title}</h1>
+                <p class="m-0 mb-2 text-muted text-small">
+                    {view === 'starters' ? "A starter is a team's most used player at the position, or its three most used receivers. The line is the typical power conference starter's EPA above average per game. Only positions one season says something about are counted."
+                        : room ? room.what : 'Rooms are ranked by what they produced, before any adjustment for the schedule. A rank is a result, not a forecast.'}
+                </p>
+                <FreshnessStamp stamp={stamp} />
+                <div class="d-flex flex-wrap gap-2">
+                    <select id="rooms-view" class={select} aria-label="View" onchange={SELECT_NAV}>
+                        <option value={href({ view: 'rooms', room: null, sort: 'average', ascending: false })} selected={view === 'rooms' && !room}>All Rooms</option>
+                        <option value={href({ view: 'starters', room: null, sort: 'above', ascending: false })} selected={view === 'starters'}>Starters Above the Line</option>
+                        {ROOMS.map((r) => <option value={href({ view: 'rooms', room: r.key, ascending: false })} selected={room?.key === r.key}>{r.title}</option>)}
+                    </select>
+                    <select id="rooms-season" class={select} aria-label="Season" onchange={SELECT_NAV}>
+                        {seasons.map((y) => <option value={href({ season: y })} selected={y === season}>{y}</option>)}
+                    </select>
+                </div>
+            </div>
+        </div>
+        {teams === null && <p class="text-muted" id="rooms-unavailable">The position rooms are temporarily unavailable. Please try again shortly.</p>}
+        {teams?.length === 0 && <p class="text-muted" id="rooms-empty">{room && (room.position === 'WR' || room.position === 'TE') && !targetsUsable(season) ? `${room.title} can't be ranked for ${season}: too few incompletions name their target.` : `No position rooms for ${season} yet.`}</p>}
+        {unscored && <p class="text-muted" id="starters-empty">Nobody has enough plays in {season} for a score yet.</p>}
+        {teams && teams.length > 0 && !room && !unscored && (
+            <div class="table-responsive mb-3" tabindex="0" role="region" aria-label={`${title} table`}>
+                <table class="table table-sm table-fix-first-col mb-0" id={view === 'starters' ? 'starters-table' : 'rooms-table'}>
+                    <thead><tr>
+                        <th class="text-left">Team</th>
+                        {headers.map((c) => (
+                            <th class="text-center text-nowrap" aria-sort={c.active ? (ascending ? 'ascending' : 'descending') : undefined}>
+                                <a class="text-reset text-decoration-none" href={keep(href({ sort: c.key, ascending: c.active && !ascending }))}><abbr title={c.hover}>{c.label}</abbr></a>
+                                <i class={`bi bi-arrow-${ascending ? 'up' : 'down'}`} aria-hidden="true" hidden={!c.active}></i>
+                            </th>
+                        ))}
+                    </tr></thead>
+                    <tbody>
+                        {view === 'rooms' && teams.map((t, i) => (
+                            <tr data-team={t.teamId}>
+                                <td class="text-left text-nowrap"><TeamLink league="cfb" id={t.teamId} name={t.name} abbr={teamAbbr('cfb', t.teamId, t.name)} href={keep(`/year/${season}/team/${t.teamId}`)} lazy={i >= 10} /></td>
+                                <td class="text-center numeral">{roundNumber(t.average, 1, 1)}</td>
+                                {ranked.map((r) => { const e = t.rooms[r.key]; return <td class={`text-center numeral ${e ? generateColorRampValue(e.rank, count[r.key], true) ?? '' : ''}`}>{e ? `#${e.rank}` : '—'}</td>; })}
+                            </tr>
+                        ))}
+                        {view === 'starters' && lines.map((l, i) => (
+                            <tr data-team={l.teamId}>
+                                <td class="text-left text-nowrap"><TeamLink league="cfb" id={l.teamId} name={names.get(l.teamId) ?? ''} abbr={teamAbbr('cfb', l.teamId, names.get(l.teamId) ?? '')} href={keep(`/year/${season}/team/${l.teamId}`)} lazy={i >= 10} /></td>
+                                <td class="text-center numeral text-nowrap">{l.above} <small style="opacity: 50%">of {l.scored}</small></td>
+                                {scored.map((p) => {
+                                    const c = l.counts[p], text = c.scored ? `${c.above} of ${c.scored}` : '—';
+                                    return <td class="text-center numeral text-nowrap">{lists && c.scored ? <a href={keep(`/players/positions/${p.toLowerCase()}?season=${season}&team=${l.teamId}`)} aria-label={`${names.get(l.teamId)} ${SCORE_SPECS[p].title.toLowerCase()}: ${text}`}>{text}</a> : text}</td>;
+                                })}
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        )}
+        {teams && teams.length > 0 && room && (
+            <Fragment>
+                {locked && <PlusTeaser inPanel id="rooms-plus" rest={`the numbers and players behind each team's ${room.title.toLowerCase()}`} />}
+                <div class="table-responsive mb-3" tabindex="0" role="region" aria-label={`${title} table`}>
+                    <table class="table table-sm table-fix-first-col mb-0" id="room-table">
+                        <thead><tr>
+                            <th class="text-left">Team</th>
+                            <th class="text-center" aria-sort={ascending ? 'ascending' : 'descending'}>
+                                <a class="text-reset text-decoration-none" href={keep(href({ ascending: !ascending }))}>Rank</a> <i class={`bi bi-arrow-${ascending ? 'up' : 'down'}`} aria-hidden="true"></i>
+                            </th>
+                            {before && <th class="text-center text-nowrap"><abbr title={`Places gained or lost since ${season - 1}`}>vs. {season - 1}</abbr></th>}
+                            {!locked && room.inputs.map((c) => <th class="text-center text-nowrap">{c.label}</th>)}
+                            {!locked && room.position && <th class="text-left">Most Used</th>}
+                            {!locked && room.key === 'kicking' && <th class="text-left">Kickers</th>}
+                        </tr></thead>
+                        <tbody>
+                            {teams.map((t, i) => {
+                                const e = t.rooms[room.key]!, last = before?.[t.teamId], change = last === undefined ? null : last - e.rank;
+                                return (
+                                    <tr data-team={t.teamId}>
+                                        <td class="text-left text-nowrap"><TeamLink league="cfb" id={t.teamId} name={t.name} abbr={teamAbbr('cfb', t.teamId, t.name)} href={keep(`/year/${season}/team/${t.teamId}`)} lazy={i >= 10} /></td>
+                                        <td class={`text-center numeral ${generateColorRampValue(e.rank, teams.length, true) ?? ''}`}>#{e.rank}</td>
+                                        {before && <td class="text-center numeral text-nowrap">{change === null ? '—' : `${change > 0 ? '+' : ''}${change}`}{last !== undefined && <small style="opacity: 50%"> from #{last}</small>}</td>}
+                                        {!locked && room.inputs.map((c) => <td class="text-center numeral">{input(c, e.inputs[c.key])}</td>)}
+                                        {!locked && (room.position || room.key === 'kicking') && <td class="text-left text-nowrap">{e.players.map((p, n) => <Fragment>{n > 0 && ', '}<a href={keep(playerPath('cfb', p.id, season))}>{p.name}</a> <small style="opacity: 50%">{p.share < 0.005 ? '<1%' : formatPercent(p.share, 0)}</small></Fragment>)}</td>}
+                                    </tr>
+                                );
+                            })}
+                        </tbody>
+                    </table>
+                </div>
+            </Fragment>
+        )}
+    </div>
+</GenericPage>

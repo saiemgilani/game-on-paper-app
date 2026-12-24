@@ -1,0 +1,80 @@
+---
+/**
+ * 'cfb-player-careers': the career view's Role by Season panel. Season by season: the school, his share of the offense, what he did
+ * with it, and what came after college. The lines themselves stay in the season tables above.
+ */
+import Panel from '../../layouts/panel/GenericPanel.astro';
+import { playerCareer, type CareerFormat, type CareerRows } from '../../utils/cfbPlayerCareer';
+import { leaguePath, smallTeamLogo } from '../../utils/league';
+import { cleanTextForTeam, formatNumber, formatPercent, groupCount } from '../../utils/misc';
+import { playerPath, type SeasonRow } from '../../utils/players';
+import { teamAbbr } from '../../utils/teams';
+
+interface Props {
+    espnId: string;
+    position: string | null;
+    /** null = the read failed */
+    rows: CareerRows | null;
+    seasonRows: SeasonRow[];
+    unavailable: string;
+}
+const { espnId, position, rows, seasonRows, unavailable } = Astro.props;
+const career = rows ? playerCareer(rows, seasonRows, position) : null;
+const thin = career?.seasons.filter((s) => s.thinTargets).map((s) => s.season) ?? [];
+const FORMAT: Record<CareerFormat, (v: number) => string> = {
+    count: (v) => String(groupCount(Math.round(v), true)), percent: (v) => formatPercent(v), epa: (v) => formatNumber(v, 2), total: (v) => formatNumber(v, 1), rate: (v) => formatNumber(v, 1),
+};
+const text = (format: CareerFormat, v: number | null) => (v === null ? '' : FORMAT[format](v));
+const moves = career?.seasons.filter((s) => s.moved).length ?? 0;
+---
+{(rows === null || career) && (
+<div data-flag="cfb-player-careers">
+    <Panel id="player-career" title="Role by Season" show={true} class="mb-md-3">
+        <p slot="panel-subtitle" class="m-0 text-muted text-small">How much of his team's offense ran through him, and what came of it.</p>
+        <Fragment slot="panel-body">
+            {career === null ? <p class="m-0 text-muted text-small" id="player-career-unavailable">{unavailable}</p> : (
+                <Fragment>
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th class="text-left">Season</th>
+                                    <th class="text-left">Team</th>
+                                    {career.columns.map((c) => <th class="text-center text-nowrap" title={c.hover}>{c.label}</th>)}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {career.seasons.map((s) => (
+                                    <tr>
+                                        <td class="text-left numeral"><a href={playerPath('cfb', espnId, s.season)}>{s.season}</a></td>
+                                        <td class="text-left text-nowrap">
+                                            <a href={leaguePath('cfb', `/year/${s.season}/team/${s.teamId}`)}>
+                                                <img class={`team-logo-${s.teamId} me-2`} width="20" height="20" src={smallTeamLogo('cfb', s.teamId)} alt={`${s.team} logo`} />
+                                                <span class="d-md-none">{cleanTextForTeam(teamAbbr('cfb', s.teamId, s.team), s.teamId)}</span>
+                                                <span class="d-none d-md-inline">{cleanTextForTeam(s.team, s.teamId)}</span>
+                                            </a>
+                                            {s.moved && <span class="text-muted text-small ms-1">new school</span>}
+                                        </td>
+                                        {career.columns.map((c) => <td class="text-center numeral">{text(c.format, s.values[c.key] ?? null)}</td>)}
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                    {(career.next || moves > 0) && (
+                        <p class="mb-1" id="player-career-next">
+                            {[moves > 0 ? `Played for ${career.schools} schools.` : null, career.next].filter(Boolean).join(' ')}
+                        </p>
+                    )}
+                    {thin.length > 0 && (
+                        <p class="m-0 text-muted text-small" id="player-career-note">
+                            EPA per target is blank for {thin.join(', ')}: the play-by-play often leaves out who an incompletion was meant for
+                            in those seasons, so targets are undercounted and the rate reads too high.
+                        </p>
+                    )}
+                </Fragment>
+            )}
+        </Fragment>
+    </Panel>
+</div>
+)}

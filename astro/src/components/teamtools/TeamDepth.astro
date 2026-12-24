@@ -8,10 +8,11 @@ import TeamLogoPicture from '../TeamLogoPicture.astro';
 import type { TeamDepthProps } from '../../routes/teamTools';
 import { sdvIngestStamp } from '../../resources/sdv';
 import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
-import type { StatColumn } from '../../utils/depthChart';
+import { ROSTER_DETAIL_FIRST_SEASON, statText, type StatColumn } from '../../utils/depthChart';
 import { freshnessStamp } from '../../utils/freshness';
-import { cleanTextForTeam, roundNumber } from '../../utils/misc';
+import { cleanTextForTeam } from '../../utils/misc';
 import { playerPath } from '../../utils/players';
+import { LOW_ATTRIBUTION_SEASONS } from '../../utils/targetEpaShade';
 
 type Props = TeamDepthProps;
 const { team, season, chart } = Astro.props;
@@ -22,11 +23,14 @@ const latest = Math.max(...team.seasons);
 const path = `/team/${id}/roster`;
 const href = (s: number) => (s === latest ? path : `${path}?season=${s}`);
 const link = (to: string) => carryAdminParams(to, Astro.url.search);
-const cell = (c: StatColumn, v: number | string | null) => (v === null || typeof v === 'string' ? v ?? '—'
-    : c.format === 'percent' ? `${roundNumber(v * 100, 1, 1)}%` : c.format === 'epa' ? roundNumber(v, 2, 2) : c.format === 'rate' ? roundNumber(v, 1, 1) : roundNumber(v, 0, 0));
+/** class, size and number as they were that season; older rows carry his last-known ones, so they are left off */
+const dated = season >= ROSTER_DETAIL_FIRST_SEASON;
+/** a season that names receivers mostly on catches overstates EPA per target */
+const thin = (LOW_ATTRIBUTION_SEASONS.cfb ?? []).includes(season);
+const columnsOf = (g: { key: string; columns: StatColumn[] }) => g.columns.filter((c) => !(thin && c.key === 'epa' && g.key !== 'QB'));
 const listed = chart?.listedGames ?? 0;
 const title = `${season} ${name} Roster and Depth Chart`;
-const description = `The ${season} ${name} football roster by position, in the order players were used, with starts, class, size, hometown and stats.`;
+const description = `The ${season} ${name} football roster by position, in the order players were used, with starts, ${dated ? 'class, size, ' : ''}hometown and stats.`;
 const breadcrumbs: PageBreadcrumb[] = [
     { title: 'Teams', url: '/teams', active: false }, { title: name, url: `/team/${id}`, active: false }, { title: 'Roster', url: href(season), active: true },
 ];
@@ -34,7 +38,7 @@ const breadcrumbs: PageBreadcrumb[] = [
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug={path} canonicalPath={href(season)} breadcrumbs={breadcrumbs}>
     <div class="container" data-flag="cfb-depth-chart">
         <h1 class="d-flex align-items-center"><TeamLogoPicture league="cfb" id={id} size={50} small class="me-2" /><span>{season} {name} Roster</span></h1>
-        <p class="m-0 mb-2 text-muted text-small" id="depth-note">Players are listed in the order they were used this season, not from the school's depth chart: starts first, then dropbacks, touches, targets, tackles or kicks. {listed > 0 ? `Starters are known for ${listed} ${listed === 1 ? 'game' : 'games'}. A starter started at least half of them, and a reserve has no start or stat, though he may have played.` : 'No starters are listed for this season, so the order is by workload alone. A reserve has no stat, though he may have played.'}</p>
+        <p class="m-0 mb-2 text-muted text-small" id="depth-note">Players are listed in the order they were used this season, not from the school's depth chart: starts first, then dropbacks, touches, targets, tackles or kicks. {listed > 0 ? `Starters are known for ${listed} ${listed === 1 ? 'game' : 'games'}. A starter started at least half of them, and a reserve has no start or stat, though he may have played.` : 'No starters are listed for this season, so the order is by workload alone. A reserve has no stat, though he may have played.'}{!dated && ` Class, size and number are shown from ${ROSTER_DETAIL_FIRST_SEASON}, the first season the source kept them year by year.`}{thin && ' EPA per opportunity is left off: this season names receivers mostly on catches, which overstates it.'}</p>
         <FreshnessStamp stamp={stamp} />
         <select id="depth-season" class="form-select form-select-md w-auto mb-3" aria-label="Season" onchange={SELECT_NAV}>
             {team.seasons.toSorted((a, b) => b - a).map((s) => <option value={href(s)} selected={s === season}>{s}</option>)}
@@ -46,19 +50,19 @@ const breadcrumbs: PageBreadcrumb[] = [
                 <div slot="panel-body" class="table-responsive" tabindex="0" role="region" aria-label={g.title}>
                     <table class="table table-sm mb-0" data-group={g.key}>
                         <thead><tr>
-                            <th class="text-center">#</th><th class="text-left">Player</th><th class="text-left">Role</th><th class="text-center">Starts</th>
-                            {g.columns.map((c) => <th class="text-center">{c.hover ? <abbr title={c.hover}>{c.label}</abbr> : c.label}</th>)}
-                            <th class="text-center">Class</th><th class="text-center"><abbr title="Height, weight in pounds">Size</abbr></th><th class="text-left">Hometown</th>
+                            {dated && <th class="text-center">#</th>}<th class="text-left">Player</th><th class="text-left">Role</th><th class="text-center">Starts</th>
+                            {columnsOf(g).map((c) => <th class="text-center">{c.hover ? <abbr title={c.hover}>{c.label}</abbr> : c.label}</th>)}
+                            {dated && <><th class="text-center">Class</th><th class="text-center"><abbr title="Height, weight in pounds">Size</abbr></th></>}<th class="text-left">Hometown</th>
                         </tr></thead>
                         <tbody>
                             {g.players.map((p) => (
                                 <tr data-player={p.id} class:list={{ 'text-muted': p.role === 'Reserve' }}>
-                                    <td class="text-center numeral">{p.jersey ?? ''}</td>
+                                    {dated && <td class="text-center numeral">{p.jersey ?? ''}</td>}
                                     <td class="text-left text-nowrap">{p.linked ? <a href={link(playerPath('cfb', p.id, season))}>{cleanTextForTeam(p.name, id)}</a> : cleanTextForTeam(p.name, id)}</td>
                                     <td class="text-left text-nowrap">{p.role === 'Starter' ? <strong>{p.role}</strong> : p.role}</td>
                                     <td class="text-center numeral">{listed > 0 ? p.starts : '—'}</td>
-                                    {g.columns.map((c) => <td class="text-center numeral">{cell(c, p.stats[c.key])}</td>)}
-                                    <td class="text-center">{p.year ?? ''}</td><td class="text-center text-nowrap numeral">{p.size ?? ''}</td><td class="text-left text-nowrap">{p.hometown ?? ''}</td>
+                                    {columnsOf(g).map((c) => <td class="text-center numeral">{statText(c, p.stats[c.key])}</td>)}
+                                    {dated && <><td class="text-center">{p.year ?? ''}</td><td class="text-center text-nowrap numeral">{p.size ?? ''}</td></>}<td class="text-left text-nowrap">{p.hometown ?? ''}</td>
                                 </tr>
                             ))}
                         </tbody>

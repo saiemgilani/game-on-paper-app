@@ -1,0 +1,15 @@
+---
+/** /players/positions/<qb|rb|wr|te|dl|lb|db|k|p>: every FBS player at a position ('cfb-player-lists'). A college page: the NFL has no twin. */
+import PlayerList from '../../../components/teamtools/PlayerList.astro';
+import { isFeatureEnabled } from '../../../utils/features';
+import { preparePlayerList } from '../../../routes/playerTools';
+
+if (!isFeatureEnabled('cfb-player-lists', Astro.locals)) {
+    return Astro.rewrite('/404');
+}
+const props = await preparePlayerList(Astro);
+if (!props) {
+    return Astro.rewrite('/404');
+}
+---
+<PlayerList {...props} />

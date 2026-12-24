@@ -43,6 +43,10 @@ import { rushingProfile, usageProfile } from '../../utils/playerProfile';
 import NeighborRanks from '../leaderboards/NeighborRanks.astro';
 import PassDirectionTable from '../team/PassDirectionTable.astro';
 import PlayerValue from './PlayerValue.astro';
+import CfbPlayerScore from './CfbPlayerScore.astro';
+import CfbSimilarSeasons from './CfbSimilarSeasons.astro';
+import RunningValue from './RunningValue.astro';
+import CfbPlayerCareer from './CfbPlayerCareer.astro';
 import PlusTeaser from '../plus/PlusTeaser.astro';
 import { playerSectionLocked } from '../../utils/plus';
 import { passDirectionTable } from '../../utils/passDirection';
@@ -68,7 +72,7 @@ interface Props {
 const { player, season, sections } = Astro.props;
 const league = Astro.locals.league ?? 'cfb';
 
-const { seasonRows, games, splits, espnGameIds, leagueBreaks, leagueCohort, splitBreaks, splitCohorts, teamRows, neighborLists, passPlays, war, failed } = sections;
+const { seasonRows, games, splits, espnGameIds, leagueBreaks, leagueCohort, splitBreaks, splitCohorts, teamRows, neighborLists, passPlays, war, career, similar, score, failed } = sections;
 // 'player-profile-tiles' (TFD-13): the rushing half reads the season rows above, the usage half its own read (routes/player.ts)
 const profileOn = season !== null && isFeatureEnabled('player-profile-tiles', Astro.locals);
 const profileRushing = profileOn ? rushingProfile(seasonRows, season as number) : null;
@@ -274,6 +278,7 @@ const teamContextColumns: [(t: Record<string, any>) => string, string][] = [
                     : seasonRows.length === 0 && <p class="m-0 text-muted text-small">No season leaderboard rows for this player.</p>}
             </Fragment>
         </Panel>
+        {career !== undefined && <CfbPlayerCareer espnId={String(player.espn_id)} position={player.position ?? null} rows={career} seasonRows={seasonRows} unavailable={UNAVAILABLE} />}
 
         {season !== null && (
         <Fragment>
@@ -285,6 +290,12 @@ const teamContextColumns: [(t: Record<string, any>) => string, string][] = [
                     : gameLog.length === 0 && <p class="m-0 text-muted text-small">No games for {season}.</p>}
             </Fragment>
         </Panel>
+
+        {/* 'cfb-player-scores': read only with the flag on, in a season view that scores his position (routes/player.ts) */}
+        {score !== undefined && season !== null && <CfbPlayerScore season={season} name={name} score={score} unavailable={UNAVAILABLE} />}
+
+        {/* 'cfb-running-value': the game log's EPA added up, no read of its own */}
+        {league === 'cfb' && isFeatureEnabled('cfb-running-value', Astro.locals) && <RunningValue name={name} season={season} games={gameLog} />}
 
         <Panel id="player-splits-panel" title="Situational Splits" show={true} class="mb-md-3">
             {splitCaption && <p slot="panel-subtitle" class="m-0 text-muted text-small" data-league-pct-caption>{splitCaption}</p>}
@@ -299,6 +310,8 @@ const teamContextColumns: [(t: Record<string, any>) => string, string][] = [
         {/* 'nfl-player-war', 'cfb-player-war': read only with the league's flag on, a season view (routes/player.ts); off, no war key and no block.
             The college block is a Plus section once Plus launched (PlayerValue.astro) */}
         {war !== undefined && season !== null && <PlayerValue rows={war} season={season} name={name} />}
+        {/* 'cfb-similar-seasons': the pool is read only with the flag on, in a season view at a position it covers (routes/player.ts) */}
+        {similar !== undefined && <CfbSimilarSeasons season={season} similar={similar} unavailable={UNAVAILABLE} />}
         {(profileRushing || profileUsage || profileUsageFailed) && (
             <PlayerProfile season={season} league={league} rushing={profileRushing} usage={profileUsage} usageFailed={profileUsageFailed} />
         )}

@@ -20,7 +20,7 @@ export async function retrieveDepthRows(season: number, teamId: string): Promise
     const [roster, starts, usage, passing, tackles, kicking, punting] = await Promise.all([
         read<RosterRow>('rosters', { ...team, select: 'athlete_id,full_name,jersey,position_abbreviation,experience_abbreviation,height,weight,birth_place_city,birth_place_state,birth_place_country' }),
         read<StartRow>('game_rosters', { ...team, starter: 'true', select: 'athlete_id,game_id' }),
-        read<UsageRow>('usage_players', { ...off, select: 'player_id,touches,targets,opportunities,rush_yards,receiving_yards,touchdowns,epa_per_opportunity,games' }),
+        read<UsageRow>('usage_players', { ...off, select: 'player_id,touches,targets,opportunities,rush_yards,receiving_yards,touchdowns,epa_per_opportunity,rushes,rush_epa,games' }),
         read<PassingRow>('passing', { ...team, select: 'player_id,dropbacks,EPAplay,yards,passing_td,pass_int,games' }),
         read<TackleRow>('usage_tackles', { season: s, def_pos_team_id: teamId, select: 'player_id,tackles,assists,tackle_share,games' }),
         read<KickRow>('usage_st_kickers', { ...off, select: 'player_id,fg_made,fg_attempts,fg_long,xp_made,xp_attempts,kickoffs,games' }),

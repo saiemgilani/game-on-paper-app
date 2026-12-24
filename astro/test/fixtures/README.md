@@ -415,6 +415,14 @@ On 2026-12-22, read the unprojected Data API `/v1/cfb/team_summaries?season=Y&te
 (333) and 2004 Idaho (70, no opposing field goal). Retain the six identity columns and the 15 Luck columns from
 sdv-db #442. The evidence tests compare these with the independent parquet extract above.
 
+## `cfb-player-career.json`, `cfb-similar-seasons.json`
+Career: every `usage_players` and `passing` row, 2014 on, of Bo Nix, C.J. Stroud, Caleb Williams, Anthony Colandrea, Tank Dell and
+Ashton Jeanty, with each one's `nfl.players` draft columns. Similar seasons: `passing` rows of 100 or more dropbacks and quarterbacks'
+rushing, 2021 to 2023, and `usage_players` rows of running backs with 75 or more rushes, 2023 and 2024; the columns the pages read,
+floats to 5 places. The expected matches in `cfbPlayerPage2.render.test.ts` come from a separate polars run over the same rows.
+
+**Provenance (2026-12-24):** sportsdataverse/sportsdataverse-data releases `cfb_passing`, `cfb_usage`, `nfl_players`.
+
 ## `cfb-player-war.json`
 Seven whole rows of the `cfb_player_war` release's `cfb_player_war.parquet`: Tim Tebow 2007 (`model_set` `qb`), Joe Burrow
 2019, Ashton Jeanty 2024, Jeremiah Smith and Jaron-Keawe Sagapolutele 2025 (`pass`), Jeremiah Smith and Bear Bachmeier 2026
@@ -2941,6 +2949,15 @@ The league hub's last seven days (ACC-2026-0510), built 2026-12-24 with sportsda
 
 **To regenerate:** rerun the two functions and the release read for those days.
 
+### `cfb-player-tools.json.gz`
+
+Real rows for `test/cfbPlayerTools.test.ts`, stored as `{columns, rows}` a table and rounded to five decimals. Read on 2026-12-24 from the
+`sportsdataverse-data` releases behind the Data API tables: `cfb_passing`, `usage_players`, `usage_st_punters`, `usage_st_kickers`
+and `cfb_team_summaries` (2024, 2025; teams for 2026 too), `usage_tackles` (2025 linebackers), `cfb_rosters` (2025 quarterbacks, running
+backs and linebackers), `cfb_ratings_weekly` (2026) and `rolling_windows` (2026 EPA: 50 dropbacks, 50 carries, 30 targets).
+`oracle` holds the 2025 player scores worked out a second time, in Python over the same files, from the rule in the header of
+`src/utils/playerScores.ts`: each position's count, line, spread and average, and 50 players' scores and ranges.
+
 ## `matchup-priors-2025.json.gz`
 The producer's pregame rows behind the matchup projection (ACC-2026-0504): `nba_pregame_projections(2025)` from March 15, 2025 and
 `mbb_pregame_projections(2025)` from March 1 (sportsdataverse-py main 791c982a, run 2026-12-24), the functions sdv-db's `rated_priors`
@@ -2983,6 +3000,7 @@ Built 2026-12-24 with sportsdataverse-py main 791c982a; no edits.
 **Used by:** `test/winProfile.test.ts`.
 
 **To regenerate:** rerun the two functions for those games and players.
+
 ## `lineup-finder.json.gz`
 The reads behind `/<league>/lineups/find` (`'bball-lineup-finder'`), 2025-26, built 2026-12-24 with sportsdataverse-py main 791c982a, no edits.
 - `nba` (Boston, 1610612738): `rows` = `nba_game_lineups_used(2026)` for the team, preseason and playoffs in; `strength` = the `nba_stats_team_strength` release;

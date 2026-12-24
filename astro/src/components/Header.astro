@@ -123,6 +123,9 @@ const bball = football ? null : (() => {
                             {league === 'cfb' && isFeaturePublic("cfb-portal-totals", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams("/portal", Astro.url.search)} id="nav-portal">Transfer Portal</a></li>)}
                             {/* 'cfb-roster-board' (ACC-2026-0545): college only, listed only once the flag is public */}
                             {league === 'cfb' && isFeaturePublic("cfb-roster-board", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams("/rosters", Astro.url.search)} id="nav-rosters">Roster Make-up</a></li>)}
+                            {/* 'cfb-position-rooms', 'cfb-movers' (ACC-2026-0554, 0562): college only, listed only once their flags are public */}
+                            {league === 'cfb' && isFeaturePublic("cfb-position-rooms", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams("/rooms", Astro.url.search)} id="nav-rooms">Position Rooms</a></li>)}
+                            {league === 'cfb' && isFeaturePublic("cfb-movers", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams("/movers", Astro.url.search)} id="nav-movers">Movers</a></li>)}
                         </ul>
                     </li>
                     <li class="nav-item dropdown">
@@ -197,6 +200,7 @@ const bball = football ? null : (() => {
                             {/* basketball's tools (BASKETBALL_NAV.tools): compare, shot charts, scatter, bracketology */}
                             {bball && bball.tools.map((i) => (<li><a href={lp(i.path)} class="dropdown-item">{i.label}{pm(i.path)}</a></li>))}
                             {football && isFeatureEnabled("player-compare", Astro.locals) && (<li><a href={lp("/players/compare")} class="dropdown-item" id="nav-player-compare">Player Compare</a></li>)}
+                            {league === 'cfb' && isFeaturePublic("cfb-player-lists", Astro.locals) && (<li><a href={carryAdminParams("/players/positions/qb", Astro.url.search)} class="dropdown-item" id="nav-player-lists">Players by Position</a></li>)}
                             {/* 'team-compare' and 'team-series' (ACC-2026-0546, 0547): listed only once each flag is public, so preview renders stay main's bytes */}
                             {football && isFeaturePublic("team-compare", Astro.locals) && (<li><a href={carryAdminParams(lp("/teams/compare"), Astro.url.search)} class="dropdown-item" id="nav-team-compare">Team Compare</a></li>)}
                             {football && isFeaturePublic("team-series", Astro.locals) && (<li><a href={carryAdminParams(lp("/series"), Astro.url.search)} class="dropdown-item" id="nav-team-series">All-Time Series</a></li>)}

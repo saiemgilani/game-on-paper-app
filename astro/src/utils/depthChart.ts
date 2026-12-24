@@ -3,6 +3,7 @@
  * depth chart is read: the order is starts, then the position's own workload, from the box scores and play-by-play. Pure:
  * resources/depthChart.ts reads the rows.
  */
+import { roundNumber } from './numberDisplay';
 
 export interface RosterRow {
     athlete_id: number; full_name: string | null; jersey: string | null; position_abbreviation: string | null;
@@ -11,7 +12,7 @@ export interface RosterRow {
 }
 /** One start: game_rosters rows with `starter` true. A game whose box score lists no starters has none for either team. */
 export interface StartRow { athlete_id: number; game_id: number }
-export interface UsageRow { player_id: number | string; touches: number | null; targets: number | null; opportunities: number | null; rush_yards: number | null; receiving_yards: number | null; touchdowns: number | null; epa_per_opportunity: number | null; games: number | null }
+export interface UsageRow { player_id: number | string; touches: number | null; targets: number | null; opportunities: number | null; rush_yards: number | null; receiving_yards: number | null; touchdowns: number | null; epa_per_opportunity: number | null; rushes?: number | null; rush_epa?: number | null; games: number | null }
 export interface PassingRow { player_id: number | string; dropbacks: number | null; EPAplay: number | null; yards: number | null; passing_td: number | null; pass_int: number | null; games: number | null }
 export interface TackleRow { player_id: number | string; tackles: number | null; assists: number | null; tackle_share: number | null; games: number | null }
 export interface KickRow { player_id: number | string; fg_made: number | null; fg_attempts: number | null; fg_long: number | null; xp_made: number | null; xp_attempts: number | null; kickoffs: number | null; games: number | null }
@@ -40,11 +41,18 @@ const DEFENSE: StatColumn[] = [
     { key: 'tackles', label: 'Tackles', hover: 'Solo and assisted', format: 'count' },
     { key: 'share', label: 'Tackle %', hover: "Share of the team's tackles in the games he made one, an assist counting half", format: 'percent' },
 ];
+/**
+ * The first season whose roster rows carry that season's class, size and number (ACC-2026-0620). Earlier rows hold the player's last-known
+ * ones: a 2019 freshman reads as the senior he became. Hometown and name do not change, and position is shown as the source has it.
+ */
+export const ROSTER_DETAIL_FIRST_SEASON = 2025;
+
 /** In the order a depth chart lists them; `use` orders players with the same number of starts. */
-const GROUPS: { key: string; title: string; positions: string[]; columns: StatColumn[]; use: string }[] = [
+export const GROUPS: { key: string; title: string; positions: string[]; columns: StatColumn[]; use: string }[] = [
     { key: 'QB', title: 'Quarterbacks', positions: ['QB'], use: 'dropbacks', columns: [
         { key: 'dropbacks', label: 'Dropbacks', format: 'count' }, { key: 'epa', label: 'EPA/DB', hover: 'EPA per dropback', format: 'epa' },
-        { key: 'yards', label: 'Yards', format: 'count' }, { key: 'td', label: 'TD', format: 'count' }, { key: 'int', label: 'INT', format: 'count' }] },
+        { key: 'yards', label: 'Yards', format: 'count' }, { key: 'td', label: 'TD', format: 'count' }, { key: 'int', label: 'INT', format: 'count' },
+        { key: 'rushes', label: 'Rushes', format: 'count' }, { key: 'rushEpa', label: 'EPA/Rush', format: 'epa' }] },
     { key: 'RB', title: 'Running Backs', positions: ['RB', 'FB', 'HB', 'TB'], use: 'touches', columns: SKILL },
     { key: 'WR', title: 'Wide Receivers', positions: ['WR'], use: 'targets', columns: SKILL },
     { key: 'TE', title: 'Tight Ends', positions: ['TE'], use: 'targets', columns: SKILL },
@@ -60,7 +68,7 @@ const GROUPS: { key: string; title: string; positions: string[]; columns: StatCo
     { key: 'OTHER', title: 'Position Not Listed', positions: [], use: 'touches', columns: [] },
 ];
 
-const inches = (h: number | null) => (h ? `${Math.floor(h / 12)}'${Math.round(h % 12)}"` : null);
+export const inches = (h: number | null) => (h ? `${Math.floor(h / 12)}'${Math.round(h % 12)}"` : null);
 const sum = (...v: (number | null | undefined)[]) => (v.every((x) => x == null) ? null : v.reduce<number>((n, x) => n + (x ?? 0), 0));
 
 /**
@@ -70,6 +78,24 @@ const sum = (...v: (number | null | undefined)[]) => (v.every((x) => x == null) 
  */
 export const roleOf = (starts: number, listed: number, used: boolean): Role =>
     (starts > 0 && starts * 2 >= listed ? 'Starter' : starts > 0 ? 'Spot starter' : used ? 'Played' : 'Reserve');
+
+/** A player's numbers by column key, from whichever stat rows he has. The group decides whose yards and EPA count. */
+export function statCells(group: string, row: { usage?: UsageRow; passing?: PassingRow; tackles?: TackleRow; kicking?: KickRow; punting?: PuntRow }): Record<string, number | string | null> {
+    const { usage: u, passing: q, tackles: t, punting: n } = row, k = row.kicking;
+    const kick = k && (k.fg_attempts || k.xp_attempts || k.kickoffs) ? k : undefined;
+    return {
+        touches: u?.touches ?? null, targets: u?.targets ?? null, tackles: sum(t?.tackles, t?.assists), share: t?.tackle_share ?? null,
+        ...(group === 'QB' ? { dropbacks: q?.dropbacks ?? null, epa: q?.EPAplay ?? null, yards: q?.yards ?? null, td: q?.passing_td ?? null, int: q?.pass_int ?? null,
+                rushes: u?.rushes ?? null, rushEpa: u?.rushes && typeof u.rush_epa === 'number' ? u.rush_epa / u.rushes : null }
+            : { yards: u ? sum(u.rush_yards, u.receiving_yards) : null, td: u?.touchdowns ?? null, epa: u?.epa_per_opportunity ?? null }),
+        kicks: sum(kick?.fg_attempts, kick?.xp_attempts, kick?.kickoffs), fg: kick?.fg_attempts ? `${kick.fg_made ?? 0}-${kick.fg_attempts}` : null,
+        long: kick?.fg_made ? kick.fg_long : null, xp: kick?.xp_attempts ? `${kick.xp_made ?? 0}-${kick.xp_attempts}` : null,
+        punts: n?.punts || null, avg: n?.punts ? n.punt_avg : null, in20: n?.punts ? n.punt_inside_20 : null,
+    };
+}
+/** How a column prints. */
+export const statText = (c: Pick<StatColumn, 'format'>, v: number | string | null): string => (v === null || typeof v === 'string' ? v ?? '—'
+    : c.format === 'percent' ? `${roundNumber(v * 100, 1, 1)}%` : c.format === 'epa' ? roundNumber(v, 2, 2) : c.format === 'rate' ? roundNumber(v, 1, 1) : roundNumber(v, 0, 0));
 
 export function depthChart(rows: DepthRows): { groups: DepthGroup[]; listedGames: number; players: number } {
     const by = <T extends { player_id: number | string }>(list: T[]) => new Map(list.map((r) => [String(r.player_id), r]));
@@ -88,17 +114,8 @@ export function depthChart(rows: DepthRows): { groups: DepthGroup[]; listedGames
         const slot = groups.find(({ g }) => g.positions.includes(pos)) ?? other;
         const u = usage.get(id), q = passing.get(id), t = tackles.get(id), k = kicking.get(id), n = punting.get(id);
         const started = starts.get(id)?.size ?? 0;
-        const total = sum(t?.tackles, t?.assists);
-        const kick = k && (k.fg_attempts || k.xp_attempts || k.kickoffs) ? k : undefined;
-        const all: Record<string, number | string | null> = {
-            starts: started, touches: u?.touches ?? null, targets: u?.targets ?? null, tackles: total, share: t?.tackle_share ?? null,
-            ...(slot.g.key === 'QB' ? { dropbacks: q?.dropbacks ?? null, epa: q?.EPAplay ?? null, yards: q?.yards ?? null, td: q?.passing_td ?? null, int: q?.pass_int ?? null }
-                : { yards: u ? sum(u.rush_yards, u.receiving_yards) : null, td: u?.touchdowns ?? null, epa: u?.epa_per_opportunity ?? null }),
-            kicks: sum(kick?.fg_attempts, kick?.xp_attempts, kick?.kickoffs), fg: kick?.fg_attempts ? `${kick.fg_made ?? 0}-${kick.fg_attempts}` : null,
-            long: kick?.fg_made ? kick.fg_long : null, xp: kick?.xp_attempts ? `${kick.xp_made ?? 0}-${kick.xp_attempts}` : null,
-            punts: n?.punts || null, avg: n?.punts ? n.punt_avg : null, in20: n?.punts ? n.punt_inside_20 : null,
-        };
-        const used = [u?.opportunities, q?.dropbacks, total, all.kicks as number | null, n?.punts].some((v) => (v ?? 0) > 0);
+        const all: Record<string, number | string | null> = { starts: started, ...statCells(slot.g.key, { usage: u, passing: q, tackles: t, kicking: k, punting: n }) };
+        const used = [u?.opportunities, q?.dropbacks, all.tackles as number | null, all.kicks as number | null, n?.punts].some((v) => (v ?? 0) > 0);
         const home = [r.birth_place_city, r.birth_place_state ?? r.birth_place_country].filter(Boolean).join(', ');
         const size = [inches(r.height), r.weight ? `${Math.round(r.weight)}` : null].filter(Boolean).join(', ');
         slot.players.push({
