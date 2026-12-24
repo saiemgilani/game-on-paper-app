@@ -45,7 +45,12 @@ test('badges: the top 3, 10 and 20 percent; a team is its regulars by minutes', 
 test('the page reads each table once, only its columns; players, badges and teams', async () => {
     const html = await (await page('?season=2026&sort=hustle')).text();
     expect(sdv.rows.mock.calls.map((c) => c[1]).sort()).toEqual(Object.keys(SKILL_COLUMNS).sort());
-    expect(sdv.rows.mock.calls.find((c) => c[1] === 'hustle_player')![2]).toMatchObject({ season: '2026', season_type: 'regular-season', per_mode: 'totals' });
+    for (const [, table, query] of sdv.rows.mock.calls) {
+        const { select, limit, ...scope } = query;
+        expect(scope, table).toEqual(table === 'hustle_player' ? { season: '2026', season_type: 'regular-season', per_mode: 'totals' } : { season: '2026', season_type: 'Regular Season' });
+        // the fixture holds each table's needed columns and no others
+        expect(select.split(',').sort(), table).toEqual([...new Set(FILE.tables[table].flatMap((r: object) => Object.keys(r)))].sort());
+    }
     expect(html.match(/data-player="/g)).toHaveLength(100);
     expect(html.split('data-player="')[1]).toContain('Mitchell Robinson');
     const badges = await (await page('?season=2026&view=badges')).text();
@@ -62,6 +67,9 @@ test('a team\'s regulars are all listed; no rows is said; a failed read is a 503
     expect((await (await page(`?season=2026&team=${okc[0].teamId}`)).text()).match(/data-player="/g)).toHaveLength(okc.length);
     sdv.rows.mockResolvedValue([]);
     expect(await (await page()).text()).toContain('id="skills-empty"');
+    // one table with no rows is not a scored season
+    sdv.rows.mockImplementation(async (_s: unknown, table: string) => (table === 'player_tracking_drives' ? [] : FILE.tables[table]));
+    expect((await page('?season=2026')).status).toBe(503);
     sdv.rows.mockRejectedValue(new Error('503'));
     expect((await page()).status).toBe(503);
     sdv.rows.mockClear();
