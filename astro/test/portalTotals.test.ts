@@ -185,14 +185,14 @@ describe('the read and the route', () => {
         expect(logged).toContain('HTTP 500');
         expect(logged).not.toContain('Sentinel');
     });
-    test('flag off, /portal is the site 404 and reads nothing', async () => {
+    test('/portal is public; flag off, it is the site 404 and reads nothing', async () => {
         const { default: Page } = await import('../src/pages/portal.astro');
         const open = (locals: Record<string, unknown>) => container.renderToResponse(Page, { request: new Request('https://gameonpaper.com/portal'), locals: { league: 'cfb', ...locals } as any });
         // the container has no /404 page to rewrite to
-        await expect(open({})).rejects.toThrow('/404');
+        await expect(open({ flagOverrides: { 'cfb-portal-totals': false } })).rejects.toThrow('/404');
         expect(reads).not.toHaveBeenCalled();
         reads.mockResolvedValue(ROWS);
-        expect(await (await open({ preview: true })).text()).toContain('data-flag="cfb-portal-totals"');
+        expect(await (await open({})).text()).toContain('data-flag="cfb-portal-totals"');
     });
     test('an outage is a 503 that says so, with the controls still there', async () => {
         const { html, astro, props, cache } = await render('/portal', new Error('down'));
@@ -226,6 +226,24 @@ describe('the page', () => {
         expect(sortLink(html)).toBe('/portal?season=2026&sort=net&dir=asc#portal-teams');
         expect(text).not.toMatch(/\b(NaN|undefined|null|Infinity)\b/);
         expect(html).not.toContain('Sentinel');
+        // another provider's counts: the page never describes them to search engines as a Game on Paper dataset
+        expect(html).toContain('"BreadcrumbList"');
+        expect(html).not.toContain('"Dataset"');
+    });
+    test('a past season is its own page to a search engine, a position or a sort is not', async () => {
+        const canonical = async (path: string) => (await render(path, ROWS)).html.match(/<link rel="canonical" href="([^"]+)"/)![1];
+        expect(await canonical('/portal?season=2026&pos=QB&sort=net&dir=asc')).toBe('https://gameonpaper.com/portal?season=2026');
+        expect(await canonical('/portal?season=2027&pos=QB')).toBe('https://gameonpaper.com/portal');
+        expect(await canonical('/portal')).toBe('https://gameonpaper.com/portal');
+    });
+    test('Data & Sources names the source while the page is public, college only', async () => {
+        const { default: Cfb } = await import('../src/pages/data-sources.astro');
+        const { default: Nfl } = await import('../src/pages/nfl/data-sources.astro');
+        const open = async (Page: any, path: string, locals: Record<string, unknown>) =>
+            (await container.renderToResponse(Page, { request: new Request(`https://gameonpaper.com${path}`), locals: { flagOverrides: { 'data-status': false }, ...locals } as any })).text();
+        expect(await open(Cfb, '/data-sources', {})).toContain('Transfer portal totals');
+        expect(await open(Cfb, '/data-sources', { flagOverrides: { 'data-status': false, 'cfb-portal-totals': false } })).not.toContain('Transfer portal totals');
+        expect(await open(Nfl, '/nfl/data-sources', {})).not.toContain('Transfer portal totals');
     });
     test("a sort link keeps an admin's overrides and stays on the page", async () => {
         const { html } = await render('/portal?season=2026&sort=net&flags=pro:off', ROWS);
@@ -280,16 +298,16 @@ describe('the page', () => {
         expect(on).toContain('href="/pro/portal"');
         expect((await render('/portal?season=2026', ROWS, { flagOverrides: { pro: false } })).html).not.toContain('portal-board-teaser');
     });
-    test('in the menu and the sitemap only once public, college only', async () => {
-        expect(FLAGS['cfb-portal-totals']).toBe('preview');
+    test('public: in the college menu and the sitemap, and in neither with the flag off', async () => {
+        expect(FLAGS['cfb-portal-totals']).toBe('on');
         const nav = async (locals: Record<string, unknown>) => container.renderToString(Header, { locals: locals as any });
-        expect(await nav({ league: 'cfb', preview: true })).not.toContain('nav-portal');
-        expect(await nav({ league: 'cfb', flagOverrides: { 'cfb-portal-totals': true } })).toContain('id="nav-portal"');
-        expect(await nav({ league: 'nfl', flagOverrides: { 'cfb-portal-totals': true } })).not.toContain('nav-portal');
+        expect(await nav({ league: 'cfb' })).toContain('id="nav-portal"');
+        expect(await nav({ league: 'cfb', flagOverrides: { 'cfb-portal-totals': false } })).not.toContain('nav-portal');
+        expect(await nav({ league: 'nfl' })).not.toContain('nav-portal');
         const listed = async () => (await ((sitemap as any)({} as any) as Response).text()).match(/<loc>[^<]*\/portal<\/loc>/g);
-        expect(await listed()).toBeNull();
+        expect(await listed()).toEqual(['<loc>https://gameonpaper.com/portal</loc>']);
         const flags = FLAGS as Record<string, string>;
-        flags['cfb-portal-totals'] = 'on';
-        try { expect(await listed()).toEqual(['<loc>https://gameonpaper.com/portal</loc>']); } finally { flags['cfb-portal-totals'] = 'preview'; }
+        flags['cfb-portal-totals'] = 'preview';
+        try { expect(await listed()).toBeNull(); } finally { flags['cfb-portal-totals'] = 'on'; }
     });
 });

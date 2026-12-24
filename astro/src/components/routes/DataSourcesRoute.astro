@@ -5,6 +5,7 @@
 import GenericPage from '../../layouts/GenericPage.astro';
 import DataStatusTable from '../DataStatusTable.astro';
 import { CURRENT_YEAR } from '../../utils/constants';
+import { isFeaturePublic } from '../../utils/features';
 import { LEAGUES, leaguePath } from '../../utils/league';
 import type { DataSourcesLeague, DataStatusRow } from '../../routes/dataSources';
 
@@ -46,6 +47,9 @@ const feedName = name.includes('College') ? name.toLowerCase() : name;
                     </li>
                     {league === 'cfb' && (<li>
                         <strong>Community data</strong>: <a href="https://collegefootballdata.com">collegefootballdata.com</a> completes some of our historic datasets.
+                    </li>)}
+                    {league === 'cfb' && isFeaturePublic('cfb-portal-totals', Astro.locals) && (<li>
+                        <strong>Transfer portal totals</strong>: our counts of the portal entries listed by <a href="https://247sports.com">247Sports</a>, on the <a href="/portal">Transfer Portal</a> page.
                     </li>)}
                 </ul>
 

@@ -799,6 +799,6 @@ export const football = {
     'player-box-columns': 'on',
     // ACC-2026-0483: /portal, how many players each FBS team, position and day accounts for in the college transfer portal
     // (losses, gains, net), 2024 on, free. Counts only: the players themselves stay on the Pro Portal Board, which a card
-    // under the tables points to. Listed in the menu and the sitemap only once public. Off: the site's 404.
-    'cfb-portal-totals': 'preview',
+    // under the tables points to. Listed in the menu and the sitemap only once public. Off: the site's 404. On (owner 2026-12-24).
+    'cfb-portal-totals': 'on',
 } as const satisfies Record<string, FeatureState>;
