@@ -817,4 +817,8 @@ export const football = {
     // ACC-2026-0550: /team/<id>/history and the /nfl twin, one team's record by season and situation, its postseason games, and its
     // biggest wins, worst losses and shutouts, from the same table. Linked from the team page. Off: the site's 404 and no link.
     'team-history': 'preview',
+    // ACC-2026-0558 and 0559: /team/<id>/roster, a college team's roster by position with players in the order they were used: starts,
+    // then workload (utils/depthChart.ts). It is not a school's depth chart, and says so. Linked from the team page. Off: the site's 404
+    // and no link.
+    'cfb-depth-chart': 'preview',
 } as const satisfies Record<string, FeatureState>;

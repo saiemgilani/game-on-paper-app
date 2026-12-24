@@ -1,9 +1,10 @@
-// ACC-2026-0545, 0546, 0547 and 0550: Roster Make-up, team compare, all-time series and team history, on real rows of the
-// published college tables (test/fixtures/team-tools.json names the releases).
+// ACC-2026-0545 to 0547, 0550, 0558 and 0559: Roster Make-up, team compare, all-time series, team history, and roster and depth, on
+// real rows of the published college tables (test/fixtures/team-tools.json and team-depth.json name the releases).
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import depth from './fixtures/team-depth.json' with { type: 'json' };
 import fixture from './fixtures/team-tools.json' with { type: 'json' };
 import type { ScheduleRow } from '../src/utils/teamGames';
 import { withoutRoot } from './helpers/astroRoot';
@@ -20,11 +21,13 @@ vi.mock('../src/resources/sdv', async (orig) => ({
 const { cleanNote, finals, longestWins, recordLines, recordOf, seasonLines, streak, teamGames, topGames } = await import('../src/utils/teamGames');
 const { returningNote, rosterColumns, rosterRank, rosterSort, rosterTeams, sortRosterTeams } = await import('../src/utils/rosterBoard');
 const { bestOf, comparePath, parsePicks } = await import('../src/utils/teamCompare');
-const { prepareRosterBoard, prepareTeamCompare, prepareTeamHistory, prepareTeamSeries } = await import('../src/routes/teamTools');
+const { prepareRosterBoard, prepareTeamCompare, prepareTeamDepth, prepareTeamHistory, prepareTeamSeries } = await import('../src/routes/teamTools');
+const { depthChart, roleOf } = await import('../src/utils/depthChart');
 const { TEAM_GAMES_LIMIT } = await import('../src/resources/teamGames');
 const { default: RosterBoard } = await import('../src/components/teamtools/RosterBoard.astro');
 const { default: TeamCompare } = await import('../src/components/teamtools/TeamCompare.astro');
 const { default: TeamSeries } = await import('../src/components/teamtools/TeamSeries.astro');
+const { default: TeamDepth } = await import('../src/components/teamtools/TeamDepth.astro');
 const { default: TeamHistory } = await import('../src/components/teamtools/TeamHistory.astro');
 
 const SCHEDULE = fixture.schedule as ScheduleRow[];
@@ -254,5 +257,56 @@ describe('the history page', () => {
     });
     test('Florida, as a check on a second team', () => {
         expect(recordOf(teamGames(between(UGA, FLA), FLA))).toBe('12-14');
+    });
+});
+
+describe('roster and depth', () => {
+    const chart = depthChart(depth);
+    const group = (key: string) => chart.groups.find((g) => g.key === key)!;
+    test('starts first, then workload, then name; every player once', () => {
+        expect(chart.listedGames).toBe(11);
+        expect(chart.players).toBe(depth.roster.length);
+        expect(group('QB').players.slice(0, 3).map((p) => [p.name, p.starts, p.stats.dropbacks])).toEqual([['Gunner Stockton', 11, 292], ['Ryan Puglisi', 0, 31], ['Ryan Montgomery', 0, 4]]);
+        // Phillips had more touches, Frazier more starts
+        expect(group('RB').players.map((p) => p.name)).toEqual(['Nate Frazier', 'Dwight Phillips Jr.', 'Bo Walker', 'Wade Penn']);
+        expect(depthChart({ ...depth, roster: [...depth.roster, depth.roster[0]] }).players).toBe(depth.roster.length);
+    });
+    test('the role rule', () => {
+        expect([roleOf(6, 11, true), roleOf(5, 11, true), roleOf(0, 11, true), roleOf(0, 11, false)]).toEqual(['Starter', 'Spot starter', 'Played', 'Reserve']);
+        expect(roleOf(0, 0, true)).toBe('Played'); // no starters listed: nobody is called one
+        expect(group('OL').players.map((p) => [p.name, p.role])).toEqual([['Dontrell Glover', 'Starter'], ['Zykie Helton', 'Starter'], ['Michael Uini', 'Played'], ['Mason Short', 'Reserve']]);
+    });
+    test('without starters the order is by workload', () => {
+        const none = depthChart({ ...depth, starts: [] });
+        expect(none.groups.find((g) => g.key === 'RB')!.players[0].name).toBe('Dwight Phillips Jr.');
+        expect(none.groups.flatMap((g) => g.players).some((p) => p.role === 'Starter')).toBe(false);
+    });
+    test('kicks, size and hometown; only a player with a page is linked', () => {
+        expect(group('K').players[0]).toMatchObject({ name: 'Peyton Woodring', stats: { fg: '15-20', long: 49, xp: '65-65' } });
+        expect(group('K').players[1]).toMatchObject({ name: 'Harran Zureikat', stats: { fg: null, long: null, xp: '3-3' } });
+        expect(group('QB').players[0]).toMatchObject({ size: "6'1\", 215", hometown: 'Tiger, GA', linked: true });
+        expect(group('LB').players[0].linked).toBe(false);
+    });
+    const tables: Record<string, unknown[]> = { rosters: depth.roster, game_rosters: depth.starts, usage_players: depth.usage, passing: depth.passing, usage_tackles: depth.tackles, usage_st_kickers: depth.kicking, usage_st_punters: depth.punting };
+    test('the page says how it orders, and an unknown season falls back to the latest', async () => {
+        reads.mockImplementation(async (_s: unknown, table: string) => tables[table]);
+        const { astro, cache } = fakeAstro('/team/61/roster?season=1900', { id: '61' });
+        const props = await prepareTeamDepth(astro);
+        if ('notFound' in props) throw new Error('not found');
+        const page = await html(TeamDepth, props, astro);
+        expect(props.season).toBe(2026);
+        expect(page).toContain("not from the school's depth chart");
+        expect(page).toContain('Starters are known for 11 games.');
+        expect(page).toContain('/players/4685578?season=2026');
+        expect(cache.at(-1)).toMatchObject({ tags: ['season', 'cfb'] });
+        expect(words(page)).not.toMatch(/NaN|undefined|\bnull\b/);
+    });
+    test('one table failing fails the page: a chart missing a table would be in the wrong order', async () => {
+        reads.mockImplementation(async (_s: unknown, table: string) => { if (table === 'usage_tackles') throw new Error('down'); return tables[table]; });
+        const { astro, cache } = fakeAstro('/team/61/roster', { id: '61' });
+        const props = await prepareTeamDepth(astro);
+        expect([props, astro.response.status, cache.at(-1)]).toMatchObject([{ chart: null }, 503, false]);
+        expect(await html(TeamDepth, props, astro)).toContain('id="depth-unavailable"');
+        expect(await prepareTeamDepth(fakeAstro('/team/1/roster', { id: '1' }).astro)).toEqual({ notFound: true });
     });
 });

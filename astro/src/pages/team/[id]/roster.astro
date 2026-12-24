@@ -1,0 +1,15 @@
+---
+/** /team/<id>/roster: a college team's roster by position, in the order players were used ('cfb-depth-chart'). Flag off: the site's 404. */
+import TeamDepth from '../../../components/teamtools/TeamDepth.astro';
+import { prepareTeamDepth } from '../../../routes/teamTools';
+import { isFeatureEnabled } from '../../../utils/features';
+
+if (!isFeatureEnabled('cfb-depth-chart', Astro.locals)) {
+    return Astro.rewrite('/404');
+}
+const props = await prepareTeamDepth(Astro);
+if ('notFound' in props) {
+    return Astro.rewrite('/404');
+}
+---
+<TeamDepth {...props} />

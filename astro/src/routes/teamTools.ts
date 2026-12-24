@@ -1,14 +1,16 @@
 /**
- * Page-side step of four football team pages: Roster Make-up ('cfb-roster-board'), team compare ('team-compare'), all-time
- * series ('team-series') and team history ('team-history'). The view from the URL, the reads and the cache policy run in the
+ * Page-side step of the football team pages: Roster Make-up ('cfb-roster-board'), team compare ('team-compare'), all-time
+ * series ('team-series'), team history ('team-history') and roster and depth ('cfb-depth-chart'). The view from the URL, the reads and the cache policy run in the
  * page frontmatter while the response headers are open. A read that failed is `null` in the props: the page still renders its
  * controls, answers 503 and is never cached.
  */
 import type { AstroGlobal } from 'astro';
+import { retrieveDepthRows } from '../resources/depthChart';
 import { retrieveRosterTeams } from '../resources/rosterBoard';
 import { retrieveTeamSummaries, type SDVTeamSummary } from '../resources/sdv';
 import { retrieveSeriesRows, retrieveTeamGameRows } from '../resources/teamGames';
 import { METRIC_YEAR } from '../utils/constants';
+import { depthChart } from '../utils/depthChart';
 import { ROSTER_FIRST_SEASON, rosterSort, type RosterMetric, type RosterTeam } from '../utils/rosterBoard';
 import { COMPARE_COLUMNS, parsePicks, type TeamPick } from '../utils/teamCompare';
 import { retrieveAllTeams, type TeamIndex } from '../utils/teams';
@@ -155,5 +157,31 @@ export async function prepareTeamHistory(Astro: AstroGlobal, league: FootballLea
         return { league, team, games };
     } catch (e) {
         return { league, team, games: failed(Astro, `the ${league} history of team ${team.team_id}`, e) };
+    }
+}
+
+export interface TeamDepthProps {
+    team: TeamIndex;
+    season: number;
+    /** null: a read failed. No groups: the season has no roster yet */
+    chart: ReturnType<typeof depthChart> | null;
+}
+/** The roster and depth page ('cfb-depth-chart'), college only. An unknown season falls back to the team's latest. */
+export async function prepareTeamDepth(Astro: AstroGlobal): Promise<TeamDepthProps | { notFound: true }> {
+    Astro.locals.league = 'cfb';
+    const team = retrieveAllTeams('cfb').find((t) => String(t.team_id) === Astro.params.id);
+    if (!team) {
+        uncacheable(Astro);
+        return { notFound: true };
+    }
+    const latest = Math.max(...team.seasons);
+    const season = team.seasons.find((s) => String(s) === Astro.url.searchParams.get('season')) ?? latest;
+    try {
+        const chart = depthChart(await retrieveDepthRows(season, String(team.team_id)));
+        if (chart.players) setCache(Astro, { ...HOLD, tags: ['season', 'cfb'] });
+        else uncacheable(Astro);
+        return { team, season, chart };
+    } catch (e) {
+        return { team, season, chart: failed(Astro, `the ${season} roster of team ${team.team_id}`, e) };
     }
 }
