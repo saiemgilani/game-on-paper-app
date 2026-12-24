@@ -85,7 +85,7 @@ def load(cache: Path, seasons: range, inputs: dict[str, dict]) -> pl.DataFrame:
         last, now = (team_games(read(cache, LOG[0], LOG[1].format(y=s), inputs)) for s in (y - 1, y))
         # strictly before this game, so a game never sees itself
         now = now.with_columns(games=pl.int_range(pl.len()).over("team_id"), **{f"{t}_b": (c(t).cum_sum() - c(t)).over("team_id") for t in totals})
-        before = now.join(last.group_by("team_id").agg(pl.sum(totals)), on="team_id", how="left", suffix="_last").with_columns(c("^.*_last$").fill_null(0))
+        before = now.join(last.group_by("team_id").agg(pl.sum(*totals)), on="team_id", how="left", suffix="_last").with_columns(c("^.*_last$").fill_null(0))
         before = before.select("game_id", "team_id", "opponent_id",
                                **{f"{u}_epa": pl.when(c(f"off_{u}_n") > 0).then(c(f"off_{u}_epa") / c(f"off_{u}_n")) for u in UNITS},
                                **{x: (c("games") * rate(f"{x}_epa_b", f"{x}_n_b") + BLEND_GAMES * rate(f"{x}_epa_last", f"{x}_n_last"))
