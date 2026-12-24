@@ -22,7 +22,7 @@
     const diff = (a: number | null, b: number | null) => { const d = a === null || b === null ? 0 : Math.round(a) - Math.round(b); return d ? ` (${d > 0 ? '+' : ''}${d.toLocaleString('en-US')})` : ''; };
 
     onMount(() => {
-        moves = decodeMoves(teams, new URL(window.location.href).searchParams.get('moves'));
+        moves = decodeMoves(teams, new URLSearchParams(window.location.search).get('moves'));
         href = window.location.href;
         ready = true;
     });

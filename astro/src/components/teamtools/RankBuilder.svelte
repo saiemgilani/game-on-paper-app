@@ -23,7 +23,7 @@
     const signed = (v: number) => `${v > 0 ? '+' : ''}${v.toFixed(2)}`;
 
     onMount(() => {
-        weights = decodeWeights(new URL(window.location.href).searchParams.get('weights'));
+        weights = decodeWeights(new URLSearchParams(window.location.search).get('weights'));
         href = window.location.href;
         ready = true;
     });

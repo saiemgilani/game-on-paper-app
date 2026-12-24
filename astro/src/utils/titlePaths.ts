@@ -2,9 +2,9 @@
  * Paths to a conference title game (/conferences/paths, 'cfb-title-paths'): a league's standings once the games left are picked, who the two
  * finalists are, and which results help a team. The same code runs on the server and in the browser.
  *
- * The four leagues here have no divisions since 2024 and send their top two. Ties are broken the way all four begin: head to head, record
- * against common opponents, record against those opponents in the order they finished, then the league record of everyone a team played. Those
- * steps give the real title game in all 12 seasons they can be checked on (2024 to 2026, test/cfbTitlePaths.test.ts). Leagues that turn to a
+ * The four leagues here have no divisions since 2024 and send their top two. Ties are broken by one set of steps: head to head, record
+ * against common opponents, record against those opponents in the order they finished, then the league record of everyone a team played. They
+ * give the real title game in all 12 seasons they can be checked on (2024 to 2026, test/cfbTitlePaths.test.ts). Leagues that turn to a
  * computer rating or a ranking sooner, or still have divisions, came out wrong 5 times in 16 and are left out.
  */
 import { winChance, type RatedTeam } from './whatIf';

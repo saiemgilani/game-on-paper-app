@@ -28,7 +28,7 @@
     }).sort((a, b) => b.win - b.lose - (a.win - a.lose)));
 
     onMount(() => {
-        picks = decodePaths(board, new URL(window.location.href).searchParams.get('picks'));
+        picks = decodePaths(board, new URLSearchParams(window.location.search).get('picks'));
         href = window.location.href;
         ready = true;
     });

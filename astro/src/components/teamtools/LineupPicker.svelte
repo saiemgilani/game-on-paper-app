@@ -17,7 +17,7 @@
     const note = (c: Candidate) => (show === 'team' ? c.team.name : String(c.season));
 
     onMount(() => {
-        lineup = decodeLineup(new URL(window.location.href).searchParams.get('picks'), list, options);
+        lineup = decodeLineup(new URLSearchParams(window.location.search).get('picks'), list, options);
         href = window.location.href;
         ready = true;
     });

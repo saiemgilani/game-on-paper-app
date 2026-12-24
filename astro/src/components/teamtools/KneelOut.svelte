@@ -10,7 +10,7 @@
     const minutes = $derived(Math.floor(game.seconds / 60));
     const ORDINALS = ['1st', '2nd', '3rd', '4th'];
     const AFTER: Record<KneelStep['after'], string> = { runs: 'Clock runs', timeout: 'Defense timeout', 'two-minute': 'Two-minute stop', over: '' };
-    onMount(() => { game = decodeKneel(new URL(window.location.href).searchParams.get('kneel')); ready = true; });
+    onMount(() => { game = decodeKneel(new URLSearchParams(window.location.search).get('kneel')); ready = true; });
     function set(over: Partial<KneelState>) {
         const next = { ...game, ...over };
         game = { ...next, seconds: Math.max(1, Math.min(300, next.seconds)) };

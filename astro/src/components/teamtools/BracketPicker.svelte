@@ -22,7 +22,7 @@
     let href = $state('');
 
     onMount(() => {
-        picks = decodePicks(teams, new URL(window.location.href).searchParams.get('picks'));
+        picks = decodePicks(teams, new URLSearchParams(window.location.search).get('picks'));
         href = window.location.href;
         ready = true;
     });
