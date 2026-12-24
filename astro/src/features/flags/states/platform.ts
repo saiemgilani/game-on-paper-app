@@ -89,10 +89,10 @@ export const platform = {
     // and written to the page's link (?hide=), so a shared link shows the same columns for the visit. Printing follows it.
     // The rank, the name and the sorted column always stay. Client-side only: no read, nothing sent, and the server never
     // reads ?hide= (utils/cacheKey.ts drops it), so a shared link is the board's own cached copy.
-    // Promoting it: the boards are cached (football under `season`, basketball under its league), so run purge-game-cache with
-    // tags=season,nba,wnba,mbb,wbb after.
+    // Public since 2026-12-24 (owner). Turning it off again: the boards are cached (football under `season`, basketball under
+    // its league), so run purge-game-cache with tags=season,nba,wnba,mbb,wbb once that deploy is out.
     // Off: components/leaderboards/ColumnPicker.astro renders nothing and every board is byte-for-byte today's.
-    'hide-columns': 'preview',
+    'hide-columns': 'on',
     // ACC-2026-0141: admin accounts managed in /admin instead of the owner's script (the spec is in the PR that
     // added this flag). Reviewer accounts live in KV (GOP_ADMIN admin:account:<user>,
     // utils/adminAccounts.ts) beside the ADMIN_ACCOUNTS secret, which keeps the owner and always wins on a name.
