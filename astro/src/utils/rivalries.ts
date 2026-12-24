@@ -4,7 +4,7 @@
  * adds the seasons since from the schedule.
  */
 
-export interface RivalryScheduleRow { game_id: number | string; start_date: string | null; completed: boolean | null; home_id: number | string; away_id: number | string; home_points: number | null; away_points: number | null }
+export interface RivalryScheduleRow { game_id: number | string; start_date: string | null; completed: boolean | null; home_id: number | string | null; away_id: number | string | null; home_points: number | null; away_points: number | null }
 
 /** [season, a's points, b's points, game id] */
 export type Meeting = [number, number, number, number];
