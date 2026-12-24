@@ -44,7 +44,7 @@ import { FIXTURE_EMAIL, SEEDED_SOURCES, mintProCookie } from './lib/local-store-
 import { journeySignIn, mintPreviewCookie, plusViewerRoutes, privateShotRoutes, sessionHolds, sessionPaths } from './lib/journey.mjs';
 import {
     automatedState, beaconErrors, entitlementRedirect, fallbackReason as whyFallBack, flagSummary, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge,
-    localStores, missingRoots, onPreview, ownerRoute, pageException, panelCookie, panelResult, panelSelector, panelSessionPath, panelTier, previewLoad, pricingDiagnostics, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
+    localStores, missingRoots, onPreview, ownerRoute, pageException, panelCookie, panelResult, panelSelector, panelSessionPath, panelTier, previewLoad, pricingDiagnostics, readProbe, splitThrottled, testCoverage, throttledNote, verdictDigest, worst,
 } from './lib/flag-evidence-checks.mjs';
 
 const ASTRO = fileURLToPath(new URL('..', import.meta.url));
@@ -584,13 +584,6 @@ async function runBrowser() {
 function retryNote(loads) {
     const retried = loads.filter((x) => x.root_retry);
     return retried.length ? ` (${retried.length} loads showed the root only on a second load: ${retried.map((x) => `${x.route} @ ${x.device}`).join(', ')})` : '';
-}
-
-function throttledNote(loads) {
-    const urls = [...new Set(loads.flatMap((x) => x.throttled ?? []))];
-    if (!urls.length) return '';
-    const hosts = [...new Set(urls.map((u) => { try { return new URL(u).host; } catch { return u; } }))];
-    return ` (${urls.length} resources from ${hosts.join(', ')} answered the runner 429 and are not counted)`;
 }
 
 /** names the browser notices a pass did not count (beaconErrors), so the card still shows them */

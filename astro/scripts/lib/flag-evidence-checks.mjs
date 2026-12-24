@@ -429,10 +429,22 @@ export function panelResult(load, route) {
         status: load.status, blocked: load.blocked, roots: load.roots,
         ...(load.root_retry ? { root_retry: { missing: load.root_retry.missing } } : {}),
         ...(load.insights ? { insights: privateInsights(load.insights) } : {}),
+        // Count only resource responses already classified by splitThrottled.
+        // Never copy the paid page's resource paths, even without query strings.
+        ...(Array.isArray(load.throttled) && load.throttled.length ? { redacted_429s: load.throttled.length } : {}),
         final: !load.redirected && load.final === '/preview' + route.split(/[?#]/)[0] ? load.final : 'unexpected destination',
         error: load.error ? 'paid page did not load' : undefined,
         errors: (load.errors ?? []).map(() => 'paid page console error'),
     };
+}
+
+export function throttledNote(loads) {
+    const urls = [...new Set(loads.flatMap((x) => x.throttled ?? []))];
+    const count = loads.reduce((n, x) => n + (x.redacted_429s ?? 0), 0);
+    const redacted = count ? ` (${count} private resource 429 responses excluded, URLs withheld)` : '';
+    if (!urls.length) return redacted;
+    const hosts = [...new Set(urls.map((u) => { try { return new URL(u).host; } catch { return u; } }))];
+    return ` (${urls.length} resources from ${hosts.join(', ')} answered the runner 429 and are not counted)` + redacted;
 }
 
 // Middleware deliberately bounces /preview/admin/* before preview auth.
@@ -468,6 +480,7 @@ function gradePage(flag, route, device, load, { selector, board, entitled }, tie
     const result = { route, device, http: load.status ?? 0, errors: load.errors ?? [],
         ...(load.insights ? { insights: load.insights } : {}),
         ...(load.throttled?.length ? { throttled: load.throttled } : {}),
+        ...(load.redacted_429s ? { redacted_429s: load.redacted_429s } : {}),
         ...(load.notices?.length ? { notices: load.notices } : {}),
         ...(load.shot_error ? { shot_error: load.shot_error } : {}),
         ...(load.root_retry?.missing.includes(flag) ? { root_retry: load.root_retry } : {}) };
