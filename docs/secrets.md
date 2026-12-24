@@ -41,7 +41,7 @@ next request, with no deploy.
 | `DISCORD_BILLING_WEBHOOK_URL` | `resources/billing.ts` `alertDiscord` | billing alerts (refund, dispute, double subscription): a webhook on a private ops channel, since they carry Stripe customer ids and dashboard links; unset or invalid, nothing is posted |
 | `NBA_CAP_DATA_TOKEN` | `resources/nbaCap.ts` | reads the private cap sheet release |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | `pages/pro/google/*` | Google sign-in |
-| `ANTHROPIC_API_KEY` | nothing yet: the season finders' written answers (ACC-2026-0457), a later PR | Claude API calls; set 2026-12-23 |
+| `ANTHROPIC_API_KEY` | `resources/claude.ts` | reading a season finder question the rules can't (`pages/api/season-read.ts`), admins only while tested; the site stops at $50 a month, and the key's organization has a limit of its own. Unset, nothing is called |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | `resources/billing.ts`, `pages/billing/webhook.ts` | billing |
 | `TURNSTILE_SECRET_KEY` | `components/Turnstile.astro`, `pages/billing/checkout.ts` | bot check on forms |
 | `VAPID_PRIVATE_KEY` | `resources/webPush.ts` | web push. A pair with `VAPID_PUBLIC_KEY`: rotate both with `cd astro && node scripts/vapid-keys.mjs --put`, never this one alone |

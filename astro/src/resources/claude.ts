@@ -1,0 +1,81 @@
+/**
+ * The Worker's Claude API calls (ANTHROPIC_API_KEY, docs/secrets.md), with a monthly ceiling. One caller: the season finders'
+ * question reader (features/seasonFinder/read.ts). Without the key nothing is called.
+ */
+import Anthropic from '@anthropic-ai/sdk';
+import { getSecret } from 'astro:env/server';
+import { env } from 'cloudflare:workers';
+
+/** The models a caller may name, with US dollars per million tokens in, read from the cache, and out (Anthropic's prices, read 2026-12-23). */
+export const CLAUDE_MODELS = {
+    'claude-haiku-5-5': { in: 0.1, read: 0.01, out: 0.5 },
+    'claude-sonnet-5-6': { in: 2, read: 0.1, out: 10 },
+    'claude-opus-5-6': { in: 4, read: 0.2, out: 20 },
+} as const;
+export type ClaudeModel = keyof typeof CLAUDE_MODELS;
+export const isClaudeModel = (m: unknown): m is ClaudeModel => typeof m === 'string' && Object.hasOwn(CLAUDE_MODELS, m);
+
+/** The site stops asking for the month at this much, in dollars. The same limit belongs on the key's organization (ACC-2026-0457). */
+export const CLAUDE_MONTHLY_USD = 50;
+const TIMEOUT_MS = 25_000;
+const spendKey = (now: Date) => `claude:spend:${now.toISOString().slice(0, 7)}`;
+
+export interface ClaudeSpend { usd: number; calls: number }
+/** This month's spend. null when KV can't say: then nothing is asked, since the ceiling could not hold. */
+export async function claudeSpend(now = new Date()): Promise<ClaudeSpend | null> {
+    try {
+        const v = await env.GOP_ADMIN.get(spendKey(now), 'json') as Partial<ClaudeSpend> | null;
+        if (v === null) return { usd: 0, calls: 0 };
+        return typeof v.usd === 'number' && Number.isFinite(v.usd) && typeof v.calls === 'number' ? { usd: v.usd, calls: v.calls } : null;
+    } catch { return null; }
+}
+
+export type ClaudeAnswer = { ok: true; json: unknown; usd: number; model: ClaudeModel } | { ok: false; reason: 'unset' | 'ceiling' | 'failed'; detail?: string; usd: number };
+
+/** Room for the thinking these models always do, which bills as output. */
+const MAX_TOKENS = 4000;
+
+/** The most one call can cost, in dollars: every output token it may use, and two characters to a token (English runs near four). */
+export const claudeMost = (model: ClaudeModel, system: string, user: string, schema: object) => ((system.length + user.length + JSON.stringify(schema).length) / 2 * CLAUDE_MODELS[model].in * 1.25 + MAX_TOKENS * CLAUDE_MODELS[model].out) / 1_000_000;
+
+/**
+ * One request for JSON in `schema`. Never throws. ponytail: the total is read, then written, so calls at the same moment can each
+ * add to an old one; KV has no increment. A Durable Object counter before this is open to subscribers.
+ */
+export async function askClaude({ model, system, user, schema }: { model: ClaudeModel; system: string; user: string; schema: Record<string, unknown> }): Promise<ClaudeAnswer> {
+    const apiKey = getSecret('ANTHROPIC_API_KEY');
+    if (!apiKey) return { ok: false, reason: 'unset', usd: 0 };
+    const now = new Date();
+    const spent = await claudeSpend(now);
+    if (!spent || spent.usd >= CLAUDE_MONTHLY_USD) return { ok: false, reason: 'ceiling', detail: spent ? undefined : 'the spend could not be read', usd: 0 };
+    const price = CLAUDE_MODELS[model];
+    // the most this call can cost is written down before it is made, and corrected after: a call that is cut off, or a correction
+    // that fails, leaves the total too high, never too low
+    const most = claudeMost(model, system, user, schema);
+    const write = (usd: number) => env.GOP_ADMIN.put(spendKey(now), JSON.stringify({ usd: spent.usd + usd, calls: spent.calls + 1 }), { expirationTtl: 400 * 86_400 });
+    try { await write(most); } catch { return { ok: false, reason: 'ceiling', detail: 'the spend could not be written', usd: 0 }; }
+    const record = async (usd: number) => { try { await write(usd); } catch (e) { console.error(`claude spend left at its most ($${most.toFixed(4)}, was $${usd.toFixed(4)}): ${e}`); } return usd; };
+    let message: Anthropic.Message;
+    try {
+        // no retry: a request that timed out here may still be running, and billed, there
+        message = await new Anthropic({ apiKey, timeout: TIMEOUT_MS, maxRetries: 0 }).messages.create({
+            model, max_tokens: MAX_TOKENS,
+            // the same for every call, so a second one within five minutes reads it at a tenth of the price or less
+            system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
+            messages: [{ role: 'user', content: user }],
+            output_config: { effort: 'low', format: { type: 'json_schema', schema } },
+        });
+    } catch (e) {
+        // the API's own refusal (a status) is not billed; anything else may have been, so it counts at its most
+        const answered = e instanceof Anthropic.APIError && typeof e.status === 'number';
+        const usd = answered ? await record(0) : most;
+        // the SDK's message names the status and the error, never the key
+        return { ok: false, reason: 'failed', detail: answered ? `HTTP ${(e as InstanceType<typeof Anthropic.APIError>).status}` : 'no answer', usd };
+    }
+    const u = message.usage;
+    const usd = await record(((u.input_tokens + (u.cache_creation_input_tokens ?? 0) * 1.25) * price.in + (u.cache_read_input_tokens ?? 0) * price.read + u.output_tokens * price.out) / 1_000_000);
+    // a refusal or an answer cut short is billed all the same
+    if (message.stop_reason !== 'end_turn') return { ok: false, reason: 'failed', detail: `stopped: ${message.stop_reason}`, usd };
+    const text = message.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('');
+    try { return { ok: true, json: JSON.parse(text), usd, model }; } catch { return { ok: false, reason: 'failed', detail: 'not JSON', usd }; }
+}

@@ -50,6 +50,19 @@ export const football = {
         viewer: 'plus', selector: '[data-flag="season-finder-ask"] ~ .table-responsive #season-finder-table tbody tr td',
         prs: [1004], todo: 'the owner decides when it goes public; written answers above the table are a later step',
     },
+    'season-finder-answers': {
+        leagues: ['cfb', 'nfl'], requires: ['stat-search', 'season-finder-v2', 'team-season-finder', 'season-finder-ask'],
+        routes: ['/search/seasons?ask=running+backs+with+2000+yards', '/nfl/search/team-seasons?ask=best+offenses+since+2015'], viewer: 'plus', selector: '#season-finder-answer',
+        reads: ['cfb/player_seasons_wide', 'nfl/team_summaries'], sources: ['Data API GraphQL playerSeasons and teamSeasons (POST /v1/graphql)'],
+        prs: [1005], todo: 'the owner decides when it goes public, with the question box',
+    },
+    // admins only while it is tested, so the evidence job (never an admin) sees the finder without the button
+    'season-finder-ai-read': {
+        leagues: ['cfb', 'nfl'], requires: ['stat-search', 'season-finder-v2', 'team-season-finder', 'season-finder-ask'],
+        routes: ['/search/seasons?ask=lefty+quarterbacks+with+4000+yards'], viewer: 'plus', selector: '#season-finder-ask:has(#season-finder-ask-ignored) ~ .table-responsive #season-finder-table tbody tr td',
+        reads: ['cfb/player_seasons_wide'], sources: ['Claude API (POST /api/season-read)'],
+        prs: [1005], gates: ['owner-decision'], todo: 'the owner decides on subscribers; before that, sign by=ai links and count spend in a Durable Object (KV can miss calls made at once)',
+    },
     'game-story-partial': {
         leagues: ['cfb'], routes: ['/game/302450005', '/game/272580024', '/game/401628333'], requires: ['game-story'],
         reads: ['cfb/game_story_summary'],
