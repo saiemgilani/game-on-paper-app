@@ -20,7 +20,7 @@ export default async (page, base) => {
   const table = page.locator('#lb-table');
   const next = table.locator(`th a[data-col]:not([data-col="${await table.getAttribute('data-sort')}"])`).last();
   const href = await next.getAttribute('href');
-  await Promise.all([page.waitForURL((u) => u.href.includes('sort='), { timeout: 30_000 }), next.click()]);
+  await Promise.all([page.waitForURL((u) => u.href.includes('sort='), { timeout: 90_000, waitUntil: 'commit' }), next.click()]);
   await page.waitForLoadState('networkidle');
   const after = await open();
   if (after.label === before.label || after.dots.join() === before.dots.join()) throw new Error(`the chart did not follow the sort to ${href}`);

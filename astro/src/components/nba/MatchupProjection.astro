@@ -1,0 +1,46 @@
+---
+// src/components/nba/MatchupProjection.astro
+// ACC-2026-0504, behind 'bball-matchup-projection': the team compare page's projection of its two teams (utils/matchupProjection.ts),
+// the pregame card's number built in steps: ratings, then home court. The venue control is three links (?venue=). `data` null: a
+// failed read; 'none': the season has no ratings for one of them.
+import type { Team } from '../../nba/data/teams';
+import type { TeamCompareParams } from '../../routes/basketball/teamCompare';
+import { basketball } from '../../basketball/config';
+import { formatRank, generateMarginalString } from '../../utils/misc';
+import { fmtPct } from '../../nba/format';
+import { isNcaaDashboards } from '../../basketball/dashboards';
+
+/** `href`: the page's own URL for these teams and season, with its query */
+interface Props { data: NonNullable<TeamCompareParams['projection']> | null; teams: Team[]; label: string; href: string }
+const { data, teams: [first, second], label, href } = Astro.props;
+const { league } = basketball(Astro.locals.league);
+const metric = isNcaaDashboards(league) ? 'adjusted efficiency margin' : 'adjusted net rating';
+const venues = [
+    { key: 'home', text: `At ${first.tricode}`, href },
+    { key: 'neutral', text: 'Neutral', href: `${href}&venue=neutral` },
+    { key: 'away', text: `At ${second.tricode}`, href: `${href}&venue=away` },
+] as const;
+const by = (v: number) => (Math.abs(v) < 0.05 ? 'Even' : `${(v > 0 ? first : second).tricode} by ${Math.abs(v).toFixed(1)}`);
+const side = (t: Team, s: { rating: number; rank: number | null }) => `${t.tricode} ${generateMarginalString(s.rating, 1, 1)}${s.rank == null ? '' : ` (#${formatRank(s.rank)})`}`;
+const winner = data && data !== 'none' && data.game.winProb < 0.5 ? second : first;
+---
+<section id="matchup-projection" class="mb-3" data-flag="bball-matchup-projection">
+  <h2 class="h5">Projection</h2>
+  {data === null ? (<p class="text-muted">The {label} projection is temporarily unavailable.</p>) : data === 'none' ? (<p class="text-muted">There are no {label} ratings for both teams yet.</p>) : (<Fragment>
+  <div class="btn-group btn-group-sm mb-2" role="group" aria-label="Venue">
+    {venues.map((v) => (<a href={v.href} class:list={['btn', 'btn-outline-secondary', v.key === data.game.venue && 'active']} aria-current={v.key === data.game.venue ? 'true' : undefined}>{v.text}</a>))}
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-1 w-auto">
+      <tbody>
+        <tr data-step="ratings"><th scope="row" class="fw-normal">Ratings: {side(first, data.first)}, {side(second, data.second)}</th><td class="numeral text-end text-nowrap">{by(data.game.ratings)}</td></tr>
+        <tr data-step="court"><th scope="row" class="fw-normal">Home court</th><td class="numeral text-end text-nowrap">{data.game.venue === 'neutral' ? 'None' : by(data.game.court)}</td></tr>
+        <tr data-step="margin"><th scope="row">Projected margin</th><td class="numeral text-end text-nowrap fw-bold">{by(data.game.margin)}</td></tr>
+        <tr data-step="win"><th scope="row" class="fw-normal">Win chance</th><td class="numeral text-end text-nowrap">{winner.tricode} {fmtPct(Math.max(data.game.winProb, 1 - data.game.winProb))}</td></tr>
+        <tr data-step="range"><th scope="row" class="fw-normal"><abbr title="The middle 80% of final margins">80% range</abbr></th><td class="numeral text-end text-nowrap">{by(data.game.low)} to {by(data.game.high)}</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="small text-muted mb-0">Ratings are {metric}, the latest of the season. Rest and injuries are not counted.</p>
+  </Fragment>)}
+</section>

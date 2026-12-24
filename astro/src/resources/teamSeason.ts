@@ -6,6 +6,7 @@
  * rank and percentile is the producer's (sdv-py *_team_season_rates / *_team_strength / the game pages); the block
  * reads, orders and formats. Reads are strict, so an outage is never shown as a team with no games.
  */
+import type { OpponentRate } from '../utils/winProfile';
 import { retrieveRows, retrieveRowsFrom } from './sdv';
 import { BASKETBALL } from '../basketball/config';
 import { PRO_LEAGUES, type BasketballLeague } from '../utils/league';
@@ -199,4 +200,11 @@ export async function retrieveGameSetCounts(league: BasketballLeague, season: nu
     const conf = conference && !pro ? Promise.all([flags('home_id'), flags('away_id')]).then(([h, a]) => new Set([...h, ...a].filter((g) => g.conference_competition === true || g.conference_competition === 'true').map((g) => String(g.id)))) : Promise.resolve(null);
     const [rows, ids, confIds] = await Promise.all([games, pairs, conf]);
     return { games: rows, espnOf: new Map(ids.filter(([p, e]) => p != null && e != null).map(([p, e]) => [String(p), String(e)])), conference: confIds };
+}
+
+/** A league-season of team games: about 12,700 in men's college. */
+const LEAGUE_GAMES_LIMIT = '16000';
+/** Every team's four factors by game, for the opponents behind a win profile ('bball-win-profile'); one read serves every team of the league. Strict. */
+export function retrieveLeagueGameRates(league: BasketballLeague, season: number): Promise<OpponentRate[]> {
+    return retrieveRowsFrom<OpponentRate>(BASKETBALL[league].gamesSource, 'game_team_rates', { season: String(season), select: 'game_id,team_id,efg_pct,tov_pct,orb_pct,ft_rate', limit: LEAGUE_GAMES_LIMIT }, TTL, true);
 }

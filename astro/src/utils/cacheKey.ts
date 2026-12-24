@@ -61,7 +61,7 @@ export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
     'shot_team', 'shot_player', 'shot_period', 'shot_result', 'shot_zone', 'shot_type', 'shot_move', 'shot_assist',
     'shot_on', 'shot_off', 'shift_on', 'order', 'garbage',
     // best games, compare, the matchup builder, the chart builder
-    'from', 'to', 'ids', 'awaySeason', 'awayTeamId', 'homeSeason', 'homeTeamId', 'x', 'y', 'hl',
+    'from', 'to', 'ids', 'venue', 'awaySeason', 'awayTeamId', 'homeSeason', 'homeTeamId', 'x', 'y', 'hl',
     // the chart builder's player mode (routes/charts.ts; 'min' and 'mode' are above)
     'entity', 'category', 'pos',
     // game pages and share cards
