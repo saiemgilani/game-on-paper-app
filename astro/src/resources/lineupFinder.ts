@@ -1,0 +1,44 @@
+/**
+ * The reads behind /<league>/lineups/find ('bball-lineup-finder', ACC-2026-0463): one team-season of sdv-db's game_lineups_used, every
+ * team's adjusted net rating (team_strength), and the team's games and player names: the pros' from shot_player_games and
+ * shot_season_players (stats ids), college's both from ncaa_player_box (stats.ncaa.org contest and player ids). All strict.
+ */
+import { retrieveSeasonPlayerRows } from './nbaShots';
+import { retrieveRows } from './sdv';
+import { isNcaaDashboards } from '../basketball/dashboards';
+import type { BasketballLeague } from '../utils/league';
+import { playerNames } from '../utils/lineups';
+import type { OpponentRating, TeamGame, UsedRow } from '../utils/lineupFinder';
+
+const TTL = 6 * 60 * 60;
+/** The most lineups an NBA team used in 2025-26, playoffs and preseason in, was 2,109. */
+const ROW_LIMIT = 6000;
+/** stats.ncaa.org writes 11/08/2025; anything else is an ISO date already. */
+const isoDay = (day: string) => day.replace(/^(\d{2})\/(\d{2})\/(\d{4}).*$/, '$3-$1-$2').slice(0, 10);
+
+export interface FinderReads { rows: UsedRow[]; games: TeamGame[]; opponents: OpponentRating[]; names: Map<string, string> }
+
+export async function retrieveFinder(league: BasketballLeague, season: number, teamId: number): Promise<FinderReads> {
+    const s = String(season), t = String(teamId), college = isNcaaDashboards(league);
+    const read = async <T>(table: string, query: Record<string, string>) => {
+        const rows = await retrieveRows<T>(league, table, { season: s, ...query, limit: String(ROW_LIMIT) }, TTL, true);
+        if (rows.length >= ROW_LIMIT) throw new Error(`${league} ${table} filled its ${ROW_LIMIT}-row limit for team ${t}`);
+        return rows;
+    };
+    const people = async (): Promise<Pick<FinderReads, 'games' | 'names'>> => {
+        if (college) {
+            const box = await read<{ contest_id: string | number; game_date: string; home: string; team: string; player_id: string; clean_name: string | null }>('ncaa_player_box', { team_espn_team_id: t, select: 'contest_id,game_date,home,team,player_id,clean_name' });
+            return { games: [...new Map(box.map((r) => [String(r.contest_id), { id: String(r.contest_id), date: isoDay(r.game_date), home: r.home === r.team }])).values()], names: playerNames([], box) };
+        }
+        const [shots, season_] = await Promise.all([
+            read<{ game_id: string; game_date: string; venue: string | null }>('shot_player_games', { team_id: t, select: 'game_id,game_date,venue' }), retrieveSeasonPlayerRows(season, league)]);
+        return { games: [...new Map(shots.map((r) => [r.game_id, { id: r.game_id, date: r.game_date.slice(0, 10), home: r.venue === null ? null : r.venue === 'home' }])).values()], names: playerNames(season_, []) };
+    };
+    const [rows, opponents, who] = await Promise.all([
+        read<UsedRow>('game_lineups_used', { team_id: t, select: 'game_id,opp_team_id,lineup_id,player_1,player_2,player_3,player_4,player_5,seconds,poss,opp_poss,pts,opp_pts' }),
+        read<OpponentRating>('team_strength', { select: 'team_id,adj_net_rtg,adj_net_rtg_rank' }),
+        people(),
+    ]);
+    // a stats game id's third digit is the season type: 2 is the regular season, all the Lineups tab counts too
+    return { rows: college ? rows : rows.filter((r) => r.game_id.charAt(2) === '2'), opponents, ...who };
+}

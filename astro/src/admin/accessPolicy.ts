@@ -71,6 +71,8 @@ export const samples: Sample[] = [
     page('NFL rankings', '/nfl/rankings', 'nfl', 'rankings-analytics'),
     page('Next Gen Stats season', '/nfl/year/2025/ngs/passing', 'nfl', 'nfl-ngs'),
     page('Next Gen Stats week', '/nfl/year/2025/ngs/passing?week=1', 'nfl', 'nfl-ngs'),
+    page("Men's college conferences", '/mbb/conferences', 'mbb', 'bball-conferences'),
+    page("Women's college conferences", '/wbb/conferences', 'wbb', 'bball-conferences'),
     page('NBA game', '/nba/game/401909088', 'nba'),
     page('Nets cap sheet', '/nba/team/1610612751/cap', 'nba', 'nba-team-cap-sheet'),
     ...BASKETBALL_LEAGUES.flatMap(lg => [

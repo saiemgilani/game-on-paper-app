@@ -2,6 +2,12 @@
 
 Use this procedure only for a verified reviewer and with authorization from the account owner. A reviewer can grant paid access. Verify identity through a known private channel before resetting credentials or sharing an invite. Never ask for the old password.
 
+## Verify the sign-in handoff
+
+When the **Route access** preview is available, a named owner can open `/admin/access?admin_view=preview&handoff=check#handoff`. The check reports whether the Basic authentication pair is present and warns if its password also signs sessions. It never tests a credential or contacts an automation client. If the preview dashboard warns that the shared login is active, pause the handoff and have the deployment owner verify the named account settings first.
+
+Keep the rotation date, responsible owner and client verification in private operational records. The service password also signs preview cookies and links. Confirm each automation client still works through its normal run and account for the effect of rotation on existing previews. A configured pair alone cannot establish that the credentials were rotated or that a reviewer can recover access. Use the verification steps below for the reviewer.
+
 ## Identify the account
 
 Sign in directly as a named owner at `/admin`. Do not use a shared login, a simulated entitlement, a preview of another user or a magic link to make account changes. Check the account source and the exact username before proceeding.

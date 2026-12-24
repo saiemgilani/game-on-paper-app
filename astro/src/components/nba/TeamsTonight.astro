@@ -1,0 +1,90 @@
+---
+// src/components/nba/TeamsTonight.astro
+// /nba/teams/tonight (ACC-2026-0515): every team's rating with the players on the injury list as Out or Suspension taken out, beside its rating
+// with everyone, then the absences that cost the most. The numbers are utils/teamTonight.ts. `data` 'locked': the ratings are Plus's.
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import TeamLogoPicture from '../TeamLogoPicture.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
+import type { TeamTonightParams } from '../../routes/basketball/teamTonight';
+import { fmtDec } from '../../nba/format';
+import { teamById } from '../../nba/data/teams';
+import { playerHref, teamHref } from '../../nba/links';
+import { assetUrl } from '../../utils/assetUrl';
+import { snapshotDay } from '../../utils/bracketology';
+import { LEAGUES, leaguePath } from '../../utils/league';
+import { generateColorRampValue, generateMarginalString } from '../../utils/misc';
+import { rankPercentile } from '../../utils/reportCard';
+
+interface Props { data: TeamTonightParams | 'locked' | 'noList' }
+const { data } = Astro.props;
+const board = typeof data === 'string' ? null : data;
+const path = leaguePath('nba', '/teams/tonight');
+const title = 'Teams Tonight';
+const description = 'Every NBA team rated by the players it has available: full strength, tonight, and what each injury costs.';
+const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES.nba.shortName, url: leaguePath('nba', '/'), active: false }, { title: 'Teams', url: leaguePath('nba', '/teams'), active: false }, { title, active: true }];
+const net = (v: number) => generateMarginalString(v, 1, 1);
+const teamOf = (id: number) => { const t = teamById(id); return { espn: t?.espn_id ?? null, name: t?.name ?? `Team ${id}`, tricode: t?.tricode ?? String(id), href: teamHref(id, '', 'nba') }; };
+const teams = board?.teams ?? [];
+const shade = (rank: number) => generateColorRampValue(rankPercentile(rank, teams.length), 100);
+const SHOWN = 15;
+const absences = teams.flatMap((t) => t.out.map((p) => ({ ...p, team: teamOf(t.teamId) }))).sort((a, b) => b.cost - a.cost || a.id - b.id).slice(0, SHOWN);
+---
+<GenericPage title={`${title} | NBA | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={path}>
+  <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+  <div class="container my-4" id="teams-tonight" data-flag="bball-team-tonight">
+    <h1 class="fs-3">{title}</h1>
+    {data === 'locked' && (<PlusTeaser inPanel rest="how strong every team is with its injured players out" />)}
+    {data === 'noList' && (<p class="text-muted" id="teams-tonight-empty">There is no injury list from the last few days, so there is nothing to take out.</p>)}
+    {board && (<Fragment>
+      <p class="text-muted small">Injury list of {snapshotDay(board.listed)}.</p>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle table-fix-first-col" id="teams-tonight-board">
+          <thead><tr>
+            <th scope="col">Team</th>
+            <th scope="col" class="text-center"><abbr title="Rank with the injured players out">Rank</abbr></th>
+            <th scope="col" class="text-center"><abbr title="Net rating of the players available">Tonight</abbr></th>
+            <th scope="col" class="text-center"><abbr title="Net rating with everyone healthy">Full strength</abbr></th>
+            <th scope="col" class="text-center">Change</th>
+            <th scope="col" style="min-width: 12rem">Out</th>
+          </tr></thead>
+          <tbody>
+            {teams.map((t) => { const who = teamOf(t.teamId); return (
+              <tr data-team={t.teamId}>
+                <th scope="row" class="fw-normal text-nowrap"><a href={who.href}>{who.espn && (<TeamLogoPicture league="nba" id={who.espn} class="me-1" size={18} lazy small />)}<span class="d-md-none">{who.tricode}</span><span class="d-none d-md-inline">{who.name}</span></a></th>
+                <td class="text-center numeral">{t.rank}</td>
+                <td class:list={['text-center', 'numeral', shade(t.rank)]}>{net(t.tonight)}</td>
+                <td class:list={['text-center', 'numeral', shade(t.fullRank)]}>{net(t.full)}</td>
+                <td class="text-center numeral">{t.out.length ? net(t.change) : '—'}</td>
+                <td class="small">{t.out.length ? t.out.map((p) => p.name).join(', ') : <span class="text-muted">Nobody</span>}{t.unsure.length > 0 && (<span class="text-muted d-block">In doubt: {t.unsure.map((p) => p.name).join(', ')}</span>)}</td>
+              </tr>); })}
+          </tbody>
+        </table>
+      </div>
+      {absences.length > 0 && (
+        <section class="mt-4" id="teams-tonight-absences">
+          <h2 class="fs-5">Costliest absences</h2>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle table-fix-first-col">
+              <thead><tr>
+                <th scope="col">Player</th><th scope="col" class="text-center">Team</th><th scope="col">Injury</th>
+                <th scope="col" class="text-center"><abbr title="Minutes per game">Min.</abbr></th>
+                <th scope="col" class="text-center"><abbr title="Daily net rating, points per 100 possessions">Rating</abbr></th>
+                <th scope="col" class="text-center"><abbr title="What the team's rating loses without this player alone">Cost</abbr></th>
+              </tr></thead>
+              <tbody>
+                {absences.map((p) => (
+                  <tr data-out={p.id}>
+                    <th scope="row" class="fw-normal text-nowrap"><a href={playerHref(p.id, '', 'nba')}>{p.name}</a></th>
+                    <td class="text-center">{p.team.tricode}</td><td>{p.injury ?? '—'}</td>
+                    <td class="text-center numeral">{fmtDec(p.minutes)}</td><td class="text-center numeral">{net(p.net)}</td><td class="text-center numeral">{net(-p.cost)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+      <p class="small text-muted mt-3">Points per 100 possessions against an average team: each player's daily rating as of {snapshotDay(board.asOf)}, weighted by minutes. When a player is out, those minutes go to the teammates who are left. Over the last three seasons this picked 69% of winners before tip-off, against 67% when injuries were ignored. Players in doubt still count, a player with no games this season is in neither rating, and rest and matchups are not in it.</p>
+    </Fragment>)}
+  </div>
+</GenericPage>

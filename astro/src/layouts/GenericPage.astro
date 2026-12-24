@@ -5,6 +5,8 @@ import Header from "../components/Header.astro";
 import Scripts from "../components/Scripts.astro";
 import { breadcrumbListJsonLd, jsonLdScript } from "../utils/seo";
 import { isBasketball } from "../utils/league";
+import { isFeatureEnabled } from "../utils/features";
+import SaveImageTools from "../components/nba/SaveImageTools.astro";
 import "../styles/bootstrap-icons-subset.css";
 import { assetUrl } from '../utils/assetUrl';
 
@@ -50,6 +52,9 @@ const structuredData = [breadcrumbListJsonLd(breadcrumbs), ...(jsonLd ?? [])]
 // path resolve, so it was advertising a duplicate of every page as canonical.
 // Derive it from the actual request path instead.
 const canonicalUrl = new URL(canonicalPath ?? Astro.url.pathname, "https://gameonpaper.com").href
+
+// 'bball-save-image': the basketball pages with a breadcrumb line to sit on, except the game pages, which have 'print-export'
+const savesImages = breadcrumbs.length > 0 && isBasketball(Astro.locals.league) && !Astro.url.pathname.includes('/game/') && isFeatureEnabled('bball-save-image', Astro.locals);
 
 function generateBreadcrumbHtml(b: PageBreadcrumb): string {
     let anchorContent = b.url ? `<a href="${b.url}">${b.title}</a>` : b.title;
@@ -125,7 +130,7 @@ function generateBreadcrumbsListHtml(): string {
     </head>
     <body>
         <Header />
-        <Fragment set:html={generateBreadcrumbsListHtml()} />
+        <Fragment set:html={generateBreadcrumbsListHtml()} />{savesImages && (<SaveImageTools />)}
         {heading && <h1 class="visually-hidden">{heading}</h1>}
         <slot />
         <Footer />

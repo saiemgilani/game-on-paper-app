@@ -176,9 +176,11 @@ export const BASKETBALL_NAV: { leaderboards: NavMenu; season: NavMenu; tools: Na
         sections: [{ items: [
             { label: 'The Daily', path: '/daily', leagues: PRO, flags: ['bball-daily'] },
             { label: 'Standings', path: '/standings', leagues: PRO, flags: ['bball-playoff-picture'] },
+            { label: 'Teams Tonight', path: '/teams/tonight', leagues: ['nba'], flags: ['bball-team-tonight'] },
             { label: 'Playoffs', path: '/series', leagues: PRO, flags: ['bball-series'] },
             { label: 'Tournaments', path: '/tournaments', leagues: COLLEGE, flags: ['bball-series'] },
             { label: 'NBA Cup', path: '/cup', leagues: ['nba'], flags: ['bball-nba-cup'], cup: true },
+            { label: 'Conferences', path: '/conferences', leagues: COLLEGE, flags: ['bball-conferences'] },
             { label: 'Best Games', path: '/best-games', flags: ['bball-best-games'] },
         ] }],
     },
@@ -186,7 +188,10 @@ export const BASKETBALL_NAV: { leaderboards: NavMenu; season: NavMenu; tools: Na
         label: 'Tools',
         sections: [{ items: [
             { label: 'Compare Players', path: '/players/compare', flags: ['bball-compare'] },
+            { label: 'Player Table', path: '/players/table', leagues: PRO, flags: ['bball-player-table'] },
             { label: 'Compare Teams', path: '/teams/compare', flags: ['bball-team-compare'] },
+            { label: 'Lineup Finder', path: '/lineups/find', flags: ['bball-lineup-finder'] },
+            { label: 'Lineup Builder', path: '/lineups/build', leagues: ['nba'], flags: ['bball-lineup-builder'] },
             { label: 'Shot Charts', path: '/shots', flags: ['bball-league-shots'] },
             { label: 'Scatter Plot', path: '/scatter' },
             // a season tool, like football's Playoff Projection: under Tools (Nov 17 decisions, #394)

@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { accessHandoff } from '../src/admin/accessHandoff';
 import { memKV } from './helpers/memKV';
 
 // Named admin accounts (ACC-2026-0134, P1): PBKDF2 sign-in, the v2 cookie, sign-out
@@ -538,6 +539,24 @@ describe('wrangler.jsonc rate limiters', () => {
         expect(found.get('ADMIN_BASIC_RATE')!.period).toBe(60);
         const d = readFileSync(new URL('../worker-configuration.d.ts', import.meta.url), 'utf8');
         for (const k of found.keys()) expect(d).toContain(`${k}: RateLimit;`);
+    });
+});
+
+describe('owner sign-in handoff', () => {
+    test('returns only service binding status and direct signing key reuse', () => {
+        expect(accessHandoff()).toEqual({ basic: 'configured', sameSigningKey: false });
+        h.secrets.ADMIN_PASS = SESSION_SECRET;
+        expect(accessHandoff()).toEqual({ basic: 'configured', sameSigningKey: true });
+        delete h.secrets.ADMIN_USER;
+        expect(accessHandoff()).toEqual({ basic: 'incomplete', sameSigningKey: true });
+        delete h.secrets.ADMIN_PASS;
+        expect(accessHandoff()).toEqual({ basic: 'absent', sameSigningKey: false });
+        h.secrets.ADMIN_USER = 'gop';
+        expect(accessHandoff()).toEqual({ basic: 'incomplete', sameSigningKey: false });
+    });
+    test('returns no handoff details in shared mode', () => {
+        delete h.secrets.ADMIN_ACCOUNTS;
+        expect(accessHandoff()).toBeNull();
     });
 });
 

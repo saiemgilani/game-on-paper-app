@@ -12,6 +12,7 @@
 import { retrieveRowsFrom } from './sdv';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
 import { BASKETBALL } from '../basketball/config';
+import type { PriorRow } from '../utils/matchupProjection';
 import { PRO_LEAGUES, type BasketballLeague } from '../utils/league';
 
 /** The producer rebuilds the table nightly: the season products' window. */
@@ -66,4 +67,22 @@ export async function retrieveRatedPrior(league: BasketballLeague, season: numbe
         RATED_PRIOR_TTL, true, NBA_READ_TIMEOUT_MS);
     const row = rows[0] ?? null;
     return row && PRO_LEAGUES.includes(league) ? servedPrior(row) : row;
+}
+
+const MATCHUP_COLS = 'game_date,home_team_id,away_team_id,neutral_site';
+const COLLEGE_COLS = `${MATCHUP_COLS},home_rating,away_rating,home_rank,away_rank,hfa,exp_home_margin,rated_home_prob`;
+const PRO_COLS = `${MATCHUP_COLS},wp_prior_home_rating,wp_prior_away_rating,wp_prior_home_rank,wp_prior_away_rank,wp_prior_poss,wp_prior_hfa,wp_prior_margin_sd`;
+
+/**
+ * The rows behind a matchup's projection ('bball-matchup-projection', utils/matchupProjection.ts): each team's newest home and
+ * away rows, and the league's newest non-neutral ones for its constants. A row not yet played carries today's ratings.
+ */
+export async function retrieveMatchupPriors(league: BasketballLeague, season: number, espnIds: readonly number[]): Promise<{ teams: PriorRow[]; league: PriorRow[] }> {
+    const read = (q: Record<string, string>) => retrieveRowsFrom<PriorRow>(BASKETBALL[league].gamesSource, 'rated_priors',
+        { season: String(season), ...q, select: PRO_LEAGUES.includes(league) ? PRO_COLS : COLLEGE_COLS, order: '-game_date' }, RATED_PRIOR_TTL, true, NBA_READ_TIMEOUT_MS);
+    const [constants, ...teams] = await Promise.all([
+        read({ neutral_site: 'false', limit: '25' }),
+        ...espnIds.flatMap((id) => (['home_team_id', 'away_team_id'] as const).map((side) => read({ [side]: String(id), limit: '1' }))),
+    ]);
+    return { teams: teams.flat(), league: constants };
 }

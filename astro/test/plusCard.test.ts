@@ -73,8 +73,8 @@ const SURFACES: { what: string; base?: string[]; plus: (off: readonly string[]) 
     { what: 'league shot map', plus: page('/nba/shots'), off: ['bball-league-shots', 'bball-shot-filters'], words: /^basketball .*the shot finder/ },
     { what: 'WAR and POE boards', plus: page('/nba/leaderboards?board=value', '/nba/leaderboards?board=poe'), off: WAR, words: /^basketball .*WAR and impact/ },
     // the Lineups board has no flag of its own: with every lineup section off it is still Plus, so the card still names lineups
-    { what: 'lineups board', plus: page('/nba/leaderboards?board=lineups'), off: ['bball-lineups', 'bball-ingame-lineups', 'bball-lineup-shotchart'], words: /^basketball .*lineups/ },
-    { what: 'lineups board, boards off', plus: page('/nba/leaderboards?board=lineups'), off: ['bball-lineups', 'bball-ingame-lineups', 'bball-lineup-shotchart', 'bball-leaderboards-v2'], words: /^basketball .*lineups/ },
+    { what: 'lineups board', plus: page('/nba/leaderboards?board=lineups'), off: ['bball-lineups', 'bball-lineup-finder', 'bball-ingame-lineups', 'bball-lineup-shotchart'], words: /^basketball .*lineups/ },
+    { what: 'lineups board, boards off', plus: page('/nba/leaderboards?board=lineups'), off: ['bball-lineups', 'bball-lineup-finder', 'bball-ingame-lineups', 'bball-lineup-shotchart', 'bball-leaderboards-v2'], words: /^basketball .*lineups/ },
     // the NFL site off: its route is the 404, so neither the gate nor the card sells an NFL page
     ...PLUS_NFL_TEAM_BOARDS.map((slug) => ({ what: `NFL ${slug}, NFL off`, plus: page(`/nfl/year/2025/teams/${slug}`), off: ['nfl'], words: new RegExp(`^the .*${PLUS_NFL_TEAM_BOARD_NAMES[slug]}.* NFL team boards?$`) })),
     { what: 'season turnover rows, NFL off', plus: (off) => turnoverLuckGated('nfl', 2025, { flagOverrides: flagsBut(off) }), off: ['nfl'], words: /turnover luck, which leave the free (college and )?NFL team pages/ },

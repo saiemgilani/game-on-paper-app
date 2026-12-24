@@ -4,6 +4,7 @@ export const prerender = false;
 import GenericPage from '../../layouts/GenericPage.astro';
 import { isAdminOwner } from '../../utils/adminAuth';
 import { isFeatureEnabled } from '../../utils/features';
+import { accessHandoff } from '../../admin/accessHandoff';
 import { accessSources, sourceRows } from '../../admin/accessSources';
 import { PRO_ADDONS } from '../../utils/pro';
 import { audiences, inspect, samples, selection, surfaces } from '../../admin/accessPolicy';
@@ -27,8 +28,12 @@ const rows = samples.map(sample => ({
 // Keep private store reads opt-in. This view never mints a tier or reads a customer.
 const checkParams = new URLSearchParams(params);
 if (selected) checkParams.set('page', selected.path);
+const handoffParams = new URLSearchParams(checkParams);
+handoffParams.set('handoff', 'check');
 checkParams.set('sources', 'check');
 const sources = Astro.request.method === 'GET' && query.get('sources') === 'check' ? sourceRows(await accessSources()) : null;
+const checkHandoff = Astro.request.method === 'GET' && query.get('handoff') === 'check';
+const handoff = checkHandoff ? accessHandoff() : null;
 const title = 'Route access';
 ---
 <GenericPage title="Route access | Game on Paper" subtitle={title} slug="/admin/access" breadcrumbs={[]} noAnalytics>
@@ -36,6 +41,21 @@ const title = 'Route access';
         <a class="text-reset" href="/admin?admin_view=preview">← Admin</a>
         <h1 class="h2 mt-3">{title}</h1>
         <p>Compare plans using the same feature and subscription rules as the site. Previews are read-only and never use a customer account.</p>
+        <section id="handoff" aria-labelledby="handoff-heading" class="mb-4">
+            <h2 id="handoff-heading" class="h5">Admin sign-in</h2>
+            <p class="small">Inspect this deployment’s sign-in settings separately from the simulated plans below.</p>
+            <a class="btn btn-sm btn-outline-secondary" href={'/admin/access?' + handoffParams + '#handoff'}>
+                {checkHandoff ? 'Check again' : 'Check sign-in settings'}
+            </a>
+            {checkHandoff && (handoff ? <div class="small mt-2" id="handoff-result">
+                <p>Named accounts handle browser sign-in. Only an owner can open this view.</p>
+                {handoff.basic === 'configured' && <p>Service credentials are set for Basic authentication. Confirm that each automation client uses the rotated credentials.</p>}
+                {handoff.basic === 'incomplete' && <p role="alert">The service credential pair is incomplete. Confirm whether automation should use Basic authentication.</p>}
+                {handoff.basic === 'absent' && <p>Service credentials are absent. Confirm that no automation depends on Basic authentication.</p>}
+                {handoff.sameSigningKey && <p role="alert">The service password is also the session signing key. Separate them before handing over access.</p>}
+                <p>Rotating the service password invalidates preview links and cookies. Verify rotation in your private records. Test reviewer sign-in, sign-out on all devices and recovery separately. This check cannot verify those events.</p>
+            </div> : <p role="alert">Named sign-in could not be confirmed. Check the deployment settings.</p>)}
+        </section>
         <section id="sources" aria-labelledby="source-heading" class="mb-4">
             <h2 id="source-heading" class="h5">Paid report availability</h2>
             <p class="small">Check the sample reports separately from plan access. A file can exist even when the page cannot display it.</p>

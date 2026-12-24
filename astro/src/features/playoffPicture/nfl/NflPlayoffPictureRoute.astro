@@ -8,6 +8,7 @@
 import { SELECT_NAV } from '../../../utils/adminView';
 import GenericPage, { type PageBreadcrumb } from '../../../layouts/GenericPage.astro';
 import DarkModeLogos from '../../../components/DarkModeLogos.astro';
+import TeamLogoPicture from '../../../components/TeamLogoPicture.astro';
 import PlayoffBracket from '../../../components/PlayoffBracket.astro';
 import { NFL_VIEWS, type NflPlayoffPictureParams } from './route';
 import type { NflSimRow } from './data';
@@ -18,7 +19,7 @@ import {
 } from './standings';
 import { oddsShade, pct, type BracketSlot } from '../../../utils/playoff';
 import { cleanAbbreviation, cleanName, roundNumber } from '../../../utils/misc';
-import { footballTeamHref, leaguePath, teamLogoUrl } from '../../../utils/league';
+import { footballTeamHref, leaguePath } from '../../../utils/league';
 import { retrieveAllTeams } from '../../../utils/teams';
 import { withParams } from '../../../nba/links';
 import { assetUrl } from '../../../utils/assetUrl';
@@ -54,7 +55,6 @@ const key = (t: NflTeam) => String(t.sim.team_id);
 const names: Record<string, string> = Object.fromEntries(teams.map((t) => [key(t), cleanName(index.get(key(t))) || t.sim.team]));
 const abbrs: Record<string, string> = Object.fromEntries(teams.map((t) => [key(t), cleanAbbreviation({ team_id: t.sim.team_id, abbreviation: t.sim.team })]));
 const href = (id: string) => footballTeamHref('nfl', id, pick.season);
-const logo = (id: string) => teamLogoUrl('nfl', id, false, pick.season);
 
 const prob = (p: number | null | undefined) => (p == null ? '—' : pct(p));
 const probShade = (p: number | null | undefined) => (p == null ? null : oddsShade(p));
@@ -86,7 +86,6 @@ const brackets = conferences.map((c) => {
 });
 
 const draft = [...teams].sort((a, b) => (a.sim.mean_pick ?? Infinity) - (b.sim.mean_pick ?? Infinity));
-const shownIds = teams.map(key);
 const STANDINGS_COLS = 9;
 ---
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={url({})}>
@@ -142,7 +141,7 @@ const STANDINGS_COLS = 9;
                   {g.label && (<tr><td colspan={STANDINGS_COLS} class="gt_group_heading fw-bold">{g.label}</td></tr>)}
                   {g.rows.map((t) => (
                     <tr>
-                      <td class="text-left text-nowrap"><span class="text-muted numeral me-1">{t.standing?.seed ?? '—'}</span><a href={href(key(t))}><img class={`team-logo-${key(t)} me-1`} width="18" height="18" src={logo(key(t))} alt="" loading="lazy" /><span class="d-md-none">{abbrs[key(t)]}</span><span class="d-none d-md-inline">{names[key(t)]}</span></a></td>
+                      <td class="text-left text-nowrap"><span class="text-muted numeral me-1">{t.standing?.seed ?? '—'}</span><a href={href(key(t))}><TeamLogoPicture league="nfl" id={key(t)} class="me-1" size={18} lazy small /><span class="d-md-none">{abbrs[key(t)]}</span><span class="d-none d-md-inline">{names[key(t)]}</span></a></td>
                       <td class="text-center text-nowrap" title={t.standing?.conf_tie_broken_by ? `Seed decided by: ${t.standing.conf_tie_broken_by}` : undefined}>{rec(t)}</td>
                       <td class="text-center numeral">{gb(t.standing?.games_back)}</td>
                       <td class="text-center numeral text-muted">{t.sim.elo == null ? '—' : roundNumber(t.sim.elo, 0, 0)}</td>
@@ -178,7 +177,7 @@ const STANDINGS_COLS = 9;
             <tbody>
               {[...c.rows].sort((a, b) => (a.sim.mean_seed ?? 99) - (b.sim.mean_seed ?? 99)).map((t) => (
                 <tr>
-                  <td class="text-left text-nowrap"><a href={href(key(t))}><img class={`team-logo-${key(t)} me-1`} width="18" height="18" src={logo(key(t))} alt="" loading="lazy" /><span class="d-md-none">{abbrs[key(t)]}</span><span class="d-none d-md-inline">{names[key(t)]}</span></a></td>
+                  <td class="text-left text-nowrap"><a href={href(key(t))}><TeamLogoPicture league="nfl" id={key(t)} class="me-1" size={18} lazy small /><span class="d-md-none">{abbrs[key(t)]}</span><span class="d-none d-md-inline">{names[key(t)]}</span></a></td>
                   <td class="text-center numeral">{t.sim.mean_seed == null ? '—' : roundNumber(t.sim.mean_seed, 1, 1)}</td>
                   {SEEDS.map((s) => (<td class:list={['text-center', 'numeral', oddsShade(seedProb(t.sim, s))]}>{seedProb(t.sim, s) > 0 ? pct(seedProb(t.sim, s)) : ''}</td>))}
                   <td class:list={['text-center', 'numeral', 'fw-bold', probShade(t.sim.p_playoffs)]} title={mcTitle(t.sim.p_playoffs_se)}>{prob(t.sim.p_playoffs)}</td>
@@ -210,7 +209,7 @@ const STANDINGS_COLS = 9;
                 <tbody>
                   {d.rows.map((t) => (
                     <tr>
-                      <td class="text-left text-nowrap"><span class="text-muted numeral me-1">{t.standing?.division_rank ?? '—'}</span><a href={href(key(t))}><img class={`team-logo-${key(t)} me-1`} width="18" height="18" src={logo(key(t))} alt="" loading="lazy" /><span class="d-md-none">{abbrs[key(t)]}</span><span class="d-none d-md-inline">{names[key(t)]}</span></a></td>
+                      <td class="text-left text-nowrap"><span class="text-muted numeral me-1">{t.standing?.division_rank ?? '—'}</span><a href={href(key(t))}><TeamLogoPicture league="nfl" id={key(t)} class="me-1" size={18} lazy small /><span class="d-md-none">{abbrs[key(t)]}</span><span class="d-none d-md-inline">{names[key(t)]}</span></a></td>
                       <td class="text-center text-nowrap" title={t.standing?.div_tie_broken_by ? `Division rank decided by: ${t.standing.div_tie_broken_by}` : undefined}>{rec(t)}</td>
                       <td class="text-center numeral">{t.standing?.seed ?? '—'}</td>
                       <td class="text-center text-muted text-nowrap" title={projTitle(t.sim)}>{proj(t.sim)}</td>
@@ -242,7 +241,7 @@ const STANDINGS_COLS = 9;
             <tbody>
               {[...c.rows].sort((a, b) => (b.sim.p_playoffs ?? 0) - (a.sim.p_playoffs ?? 0) || (b.sim.p_champion ?? 0) - (a.sim.p_champion ?? 0)).map((t) => (
                 <tr>
-                  <td class="text-left text-nowrap"><a href={href(key(t))}><img class={`team-logo-${key(t)} me-1`} width="18" height="18" src={logo(key(t))} alt="" loading="lazy" /><span class="d-md-none">{abbrs[key(t)]}</span><span class="d-none d-md-inline">{names[key(t)]}</span></a></td>
+                  <td class="text-left text-nowrap"><a href={href(key(t))}><TeamLogoPicture league="nfl" id={key(t)} class="me-1" size={18} lazy small /><span class="d-md-none">{abbrs[key(t)]}</span><span class="d-none d-md-inline">{names[key(t)]}</span></a></td>
                   <td class="text-center text-muted text-nowrap" title={projTitle(t.sim)}>{proj(t.sim)}</td>
                   {ROUNDS.map((r) => (<td class:list={['text-center', 'numeral', probShade(t.sim[r.key])]}>{prob(t.sim[r.key])}</td>))}
                 </tr>
@@ -286,7 +285,7 @@ const STANDINGS_COLS = 9;
           <tbody>
             {draft.map((t) => (
               <tr>
-                <td class="text-left text-nowrap"><a href={href(key(t))}><img class={`team-logo-${key(t)} me-1`} width="18" height="18" src={logo(key(t))} alt="" loading="lazy" /><span class="d-md-none">{abbrs[key(t)]}</span><span class="d-none d-md-inline">{names[key(t)]}</span></a></td>
+                <td class="text-left text-nowrap"><a href={href(key(t))}><TeamLogoPicture league="nfl" id={key(t)} class="me-1" size={18} lazy small /><span class="d-md-none">{abbrs[key(t)]}</span><span class="d-none d-md-inline">{names[key(t)]}</span></a></td>
                 <td class="text-center text-nowrap">{rec(t)}</td>
                 <td class="text-center text-muted text-nowrap" title={projTitle(t.sim)}>{proj(t.sim)}</td>
                 <td class="text-center numeral">{t.sim.mean_pick == null ? '—' : roundNumber(t.sim.mean_pick, 1, 1)}</td>
@@ -306,5 +305,5 @@ const STANDINGS_COLS = 9;
       </p>
     )}
   </div>
-  <DarkModeLogos teamIds={shownIds} league="nfl" />
+  {view === 'bracket' && <DarkModeLogos teamIds={teams.map(key)} league="nfl" />}
 </GenericPage>

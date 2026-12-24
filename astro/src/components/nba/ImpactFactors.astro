@@ -1,0 +1,37 @@
+---
+// src/components/nba/ImpactFactors.astro
+// ACC-2026-0470, behind 'bball-impact-factors': where a player's RAPM comes from, the four factors and a remainder on each end
+// (utils/impactFactors.ts), shaded by the producer's percentile. `lines` null: a failed read; 'none': no rating that season.
+import { basketball, seasonLabelFor } from '../../basketball/config';
+import { generateColorRampValue, generateMarginalString } from '../../utils/misc';
+import type { FactorCell, FactorLine } from '../../utils/impactFactors';
+
+interface Props { lines: FactorLine[] | 'none' | null; season: number; name: string }
+const { lines, season, name } = Astro.props;
+const label = seasonLabelFor(basketball(Astro.locals.league).league, season);
+const value = (c: FactorCell) => (c.value === null ? '—' : generateMarginalString(c.value, 1, 1));
+const error = (c: FactorCell) => (c.se === null ? '—' : c.se.toFixed(1));
+---
+<section id="impact-factors" aria-label={`Where ${name}'s RAPM comes from`} class="mb-4" data-flag="bball-impact-factors">
+  <h2 class="h5">Where the RAPM comes from</h2>
+  {lines === null ? (<p class="text-muted">The {label} parts are temporarily unavailable.</p>) : lines === 'none' ? (<p class="text-muted">No {label} RAPM yet.</p>) : (<Fragment>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-1 w-auto">
+      <thead><tr>
+        <th scope="col"><span class="visually-hidden">Factor</span></th>
+        <th scope="col" class="text-end">Offense</th><th scope="col" class="text-end"><abbr title="Standard error of the offense number">±</abbr></th>
+        <th scope="col" class="text-end">Defense</th><th scope="col" class="text-end"><abbr title="Standard error of the defense number">±</abbr></th>
+      </tr></thead>
+      <tbody>
+        {lines.map((l) => (
+          <tr data-factor={l.label} class:list={[l.label === 'Total' && 'fw-bold']}>
+            <th scope="row" class:list={[l.label !== 'Total' && 'fw-normal']}>{l.label}</th>
+            {[l.offense, l.defense].map((c) => (<Fragment><td class:list={['numeral', 'text-end', l.label === 'Other' ? null : generateColorRampValue(c.pct, 100)]}>{value(c)}</td><td class="numeral text-end text-muted fw-normal">{error(c)}</td></Fragment>))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  <p class="small text-muted mb-0">Points per 100 possessions, {label} regular season; higher is better on both ends. This is plain one-season RAPM, so it can differ from the adjusted ratings above, and a number smaller than its ± is close to noise. Other is the few possessions the four factors do not cover.</p>
+  </Fragment>)}
+</section>

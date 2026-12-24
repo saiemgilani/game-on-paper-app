@@ -18,6 +18,8 @@
 import { retrieveRowsFrom } from './sdv';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
 import { leagueSource, type BasketballLeague } from '../utils/league';
+import type { AdvancedRow, MatchupRow } from '../utils/playerRoles';
+import type { ZoneRow } from '../utils/similarPlayers';
 import { BASKETBALL } from '../basketball/config';
 
 /** The season products move once a day: the season pages' window. */
@@ -52,4 +54,45 @@ export function retrievePlayerPlayStyle(league: BasketballLeague, season: number
 /** An NBA team-season's defensive row, keyed by the stats.nba.com team id (the page's id). */
 export function retrieveTeamPlayStyle(season: number, teamId: number): Promise<PlayStyleRow[]> {
     return read('nba', 'team_play_styles', { season: String(season), team_id: String(teamId), select: NBA_TEAM_SELECT });
+}
+
+/** One row a season (one a team in college): well past any career. */
+const CAREER_LIMIT = '60';
+/** A league-season of players: under 700 in the NBA, one zone row a team. */
+const SEASON_LIMIT = '1500';
+const strict = <T>(source: ReturnType<typeof leagueSource>, table: string, query: Record<string, string>) => retrieveRowsFrom<T>(source, table, query, TTL, true, NBA_READ_TIMEOUT_MS);
+
+/** Every season's play-style row for one player ('bball-player-roles', ACC-2026-0502). */
+export function retrievePlayStyleHistory(league: BasketballLeague, personId: number): Promise<PlayStyleRow[]> {
+    return strict<PlayStyleRow>(source(league), 'player_play_styles', { [league === 'wnba' ? 'wnba_player_id' : 'player_id']: String(personId),
+        select: `season,${league === 'nba' ? NBA_PLAYER_SELECT : COLLEGE_PLAYER_SELECT}`, limit: CAREER_LIMIT });
+}
+
+/** The season's regular-season advanced line of every NBA or WNBA player. */
+const retrieveAdvancedSeason = (league: BasketballLeague, season: number) => strict<AdvancedRow>(leagueSource(league), 'player_stats_advanced',
+    { season: String(season), season_type: 'Regular Season', select: 'player_id,player_name,gp,min,usg_pct,ast_pct,oreb_pct,dreb_pct,tm_tov_pct', limit: SEASON_LIMIT });
+
+/** Every NBA player's archetypes that season ('bball-lineup-builder', ACC-2026-0513). */
+export const retrieveSeasonStyles = (season: number) => strict<PlayStyleRow>(leagueSource('nba'), 'player_play_styles', { season: String(season), select: 'player_id,off_archetype,def_archetype', limit: SEASON_LIMIT });
+
+/** Who one NBA player guarded in the regular season (2017-18 on), with every player's role and usage to sort them by ('bball-player-roles', ACC-2026-0503). */
+export const MATCHUPS_FROM = 2018;
+export async function retrieveGuarded(season: number, personId: number): Promise<{ matchups: MatchupRow[]; styles: PlayStyleRow[]; advanced: AdvancedRow[] }> {
+    const nba = leagueSource('nba');
+    const [matchups, styles, advanced] = await Promise.all([
+        strict<MatchupRow>(nba, 'matchups', { season: String(season), def_player_id: String(personId), season_type: 'regular-season', per_mode: 'totals',
+            select: 'off_player_id,off_player_name,partial_poss,player_pts,matchup_fgm,matchup_fga', limit: SEASON_LIMIT }),
+        strict<PlayStyleRow>(nba, 'player_play_styles', { season: String(season), select: 'player_id,off_archetype', limit: SEASON_LIMIT }),
+        retrieveAdvancedSeason('nba', season),
+    ]);
+    return { matchups, styles, advanced };
+}
+
+/** The season's players behind the similar-player lists ('bball-similar-players', ACC-2026-0464). */
+export async function retrieveSimilarPool(league: BasketballLeague, season: number): Promise<{ advanced: AdvancedRow[]; zones: ZoneRow[] }> {
+    const [advanced, zones] = await Promise.all([
+        retrieveAdvancedSeason(league, season),
+        strict<ZoneRow>(leagueSource(league), 'player_shot_zones', { season: String(season), select: 'player_id,fga,rim_fga,mid_fga,corner_3_fga,above_break_3_fga', limit: SEASON_LIMIT }),
+    ]);
+    return { advanced, zones };
 }

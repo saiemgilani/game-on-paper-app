@@ -25,6 +25,8 @@ import { retrieveDepthLadder, type DepthLadderReads, type DepthLadderResult } fr
 import { parseTierView, scopeOf, type TierView } from '../../utils/depthLadder';
 import { retrieveScheduleEffect } from '../../resources/bballScheduleEffect';
 import type { BbScheduleEffect } from '../../utils/bballScheduleEffect';
+import { retrieveLeagueGameRates } from '../../resources/teamSeason';
+import { winProfile, type WinProfile } from '../../utils/winProfile';
 import { retrieveTeamResume, type TeamResumeRow } from '../../resources/bracketology';
 import { retrieveLeagueBreakdown, retrieveSituational } from '../../resources/situational';
 import { possessionBreakdown, type PossessionBreakdown } from '../../utils/possessionBreakdown';
@@ -81,6 +83,8 @@ export interface BasketballTeamParams {
     onOff?: OnOffTab;
     /** BB-G25, only with 'bball-situational' on: the Situations section's control and rows; `reads` null when a read failed */
     situations?: SituationsTab;
+    /** ACC-2026-0516, only with 'bball-win-profile' and the season block on: null when the read failed, 'none' with too few wins or losses */
+    winProfile?: WinProfile | 'none' | null;
     /** ACC-2026-0507, college only, with 'bball-team-resume' on: the latest team sheet; null when the read failed, 'none' before the season's first */
     resume?: (TeamResumeRow & { as_of_date: string }) | 'none' | null;
     /** ACC-2026-0505, only with 'bball-possession-breakdown' on: null when the read failed, 'none' with no row for the team */
@@ -238,7 +242,10 @@ export async function prepareBasketballTeam(Astro: AstroGlobal, league: Basketba
     const scheduleContext = seasonBlock && seasonBlock.games.length > 0 && isFeatureEnabled('bball-schedule-context', Astro.locals)
         ? await retrieveScheduleContext(league, season, espnIdOf(league, season, teamId)) : undefined;
     if (scheduleContext && (!scheduleContext.lines || !scheduleContext.strength || !scheduleContext.box || !scheduleContext.proj)) uncacheable(Astro);
-    const block = { ...(itg ? { itg } : {}), ...(flagged ? { seasonBlock, ...(gameSet ? { gameSet } : {}), ...(gameSetCounts !== undefined ? { gameSetCounts } : {}), ...(teamFlow !== undefined ? { teamFlow } : {}), ...(scheduleContext ? { scheduleContext } : {}), ...(trend ? { trend } : {}) } : {}), ...(lineupsOn ? { lineups } : {}), ...(onOffOn ? { onOff } : {}), ...(situationsOn ? { situations } : {}), ...(breakdown !== undefined ? { breakdown } : {}), ...(resume !== undefined ? { resume } : {}), ...(poeOn ? { poe } : {}), ...(zonesOn ? { shotZones } : {}), ...(stylesOn ? { playStyles } : {}), ...(nearby ? { neighbors } : {}), ...(depthLadder !== undefined && depthLadder !== 'none' && depthLadder !== 'pending' ? { depthLadder, ...(ladderView ? { depthLadderView: ladderView } : {}) } : {}), ...(twoForOne !== undefined ? { twoForOne } : {}), ...(scheduleEffect !== undefined && scheduleEffect !== 'none' && scheduleEffect !== 'pending' ? { scheduleEffect } : {}) };
+    // ACC-2026-0516 rides on the block's schedule and rates, plus the season's game rates for the opponents'
+    const profile = seasonBlock && isFeatureEnabled('bball-win-profile', Astro.locals) ? await readWinProfile(league, season, espnIdOf(league, season, teamId), seasonBlock) : undefined;
+    if (profile === null) uncacheable(Astro);
+    const block = { ...(itg ? { itg } : {}), ...(flagged ? { seasonBlock, ...(gameSet ? { gameSet } : {}), ...(gameSetCounts !== undefined ? { gameSetCounts } : {}), ...(teamFlow !== undefined ? { teamFlow } : {}), ...(scheduleContext ? { scheduleContext } : {}), ...(trend ? { trend } : {}) } : {}), ...(lineupsOn ? { lineups } : {}), ...(onOffOn ? { onOff } : {}), ...(situationsOn ? { situations } : {}), ...(profile !== undefined ? { winProfile: profile } : {}), ...(breakdown !== undefined ? { breakdown } : {}), ...(resume !== undefined ? { resume } : {}), ...(poeOn ? { poe } : {}), ...(zonesOn ? { shotZones } : {}), ...(stylesOn ? { playStyles } : {}), ...(nearby ? { neighbors } : {}), ...(depthLadder !== undefined && depthLadder !== 'none' && depthLadder !== 'pending' ? { depthLadder, ...(ladderView ? { depthLadderView: ladderView } : {}) } : {}), ...(twoForOne !== undefined ? { twoForOne } : {}), ...(scheduleEffect !== undefined && scheduleEffect !== 'none' && scheduleEffect !== 'pending' ? { scheduleEffect } : {}) };
     // the picker lists only the franchise's seasons (Golden State: 2025-2026), so no option is a 404; the NBA's: all of them;
     // college: the team's member seasons (R-P11), already filtered from resolved.seasons
     const members = memberSeasonsOf(league, teamId, season, resolved.seasons);
@@ -375,6 +382,16 @@ async function readOnOff(Astro: AstroGlobal, league: BasketballLeague, season: n
     } catch (e) {
         console.error(`ERROR while loading the ${league} ${season} on/off for team ${teamId}: ${teamReadError(e)}`);
         return { players: null, names: new Map(), wowy: null, lines: [], all };
+    }
+}
+
+/** The win profile (ACC-2026-0516) from the season block's games; null when the opponents' read failed. */
+async function readWinProfile(league: BasketballLeague, season: number, espnId: number, block: TeamSeasonReads): Promise<WinProfile | 'none' | null> {
+    try {
+        return winProfile(scheduleRows(block.games, block.gameRates, espnId), await retrieveLeagueGameRates(league, season)) ?? 'none';
+    } catch (e) {
+        console.error(`ERROR while loading the ${league} ${season} game rates for team ${espnId}'s win profile: ${teamReadError(e)}`);
+        return null;
     }
 }
 

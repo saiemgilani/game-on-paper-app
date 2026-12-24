@@ -34,27 +34,24 @@ const teams: TeamIndex[] = retrieveAllTeams(league)
         <div class="row mb-3">
             <div class="col-12">
                 <div class="table-responsive">
-                    <table class="table table-sm table-responsive table-fix-first-col">
+                    <table class="table table-sm table-responsive table-fix-first-col text-center">
                         <thead>
-                            <th class="text-left" colspan="1">Team</th>
-                            {
-                                AVAILABLE_SEASONS.map((p) => (<th class="text-center" colspan="1">{p}</th>))
-                            }
+                            <tr>
+                                <th scope="col" class="text-start">Team</th>
+                                {AVAILABLE_SEASONS.map(year => <th scope="col">{year}</th>)}
+                            </tr>
                         </thead>
                         <tbody>
                             {
                                 teams.map((t, i) => (
                                     <tr>
-                                        <td class="text-left" colspan="1">
-                                            <a href={leaguePath(league, `/team/${t.team_id}`)}><TeamLogoPicture league={league} id={t.team_id} size={20} class="img-fluid me-2" alt={`ESPN team id ${t.team_id}`} lazy={i >= 10} /><strong>{cleanField(t, 'name')}</strong></a>
+                                        <td class="text-start">
+                                            <a href={leaguePath(league, `/team/${t.team_id}`)}><TeamLogoPicture league={league} id={t.team_id} size={20} class="img-fluid me-2" alt={`ESPN team id ${t.team_id}`} lazy={i >= 10} small /><strong>{cleanField(t, 'name')}</strong></a>
                                         </td>
-                                        {AVAILABLE_SEASONS.map(year => (
-                                            <td class="text-center" colspan="1">
-                                                {t.seasons.includes(year)
-                                                    ? <a href={leaguePath(league, `/year/${year}/team/${t.team_id}`)}>{year}</a>
-                                                    : <p class="m-0 text-muted">{year}</p>}
-                                            </td>
-                                        ))}
+                                        {AVAILABLE_SEASONS.map(year => t.seasons.includes(year)
+                                            ? <td><a href={leaguePath(league, `/year/${year}/team/${t.team_id}`)}>{year}</a></td>
+                                            : <td class="text-muted">{year}</td>
+                                        )}
                                     </tr>
                                 ))
                             }

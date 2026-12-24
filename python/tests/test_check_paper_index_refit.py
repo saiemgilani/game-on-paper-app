@@ -80,9 +80,16 @@ def test_matching_capture_and_release_required(monkeypatch):
     assert "Missing release SHA-256" in missing["blockers"]
     reads = iter([[CHAMPIONSHIP], [{**CHAMPIONSHIP, "completed": False}]])
     monkeypatch.setattr(refit, "schedule", lambda season: next(reads))
-    monkeypatch.setattr(refit, "_release_assets", lambda league: {name: metadata})
+    monkeypatch.setattr(refit, "fetch_release_assets", lambda league: {name: metadata})
     rechecked = refit.preflight(2025, identity, CAPTURE, inventory)
     assert not rechecked["ready_for_review"] and rechecked["blockers"] == ["Schedule changed during preflight"]
+    monkeypatch.setattr(refit, "schedule", lambda season: [CHAMPIONSHIP])
+    assert refit.preflight(2025, identity, CAPTURE, inventory)["ready_for_review"]
+    for replacement in ({}, {name: {**metadata, "digest": digest}}):
+        manifests = iter([{name: metadata}, replacement])
+        monkeypatch.setattr(refit, "fetch_release_assets", lambda league: next(manifests))
+        report = refit.preflight(2025, identity, CAPTURE, inventory)
+        assert not report["ready_for_review"] and report["blockers"] == ["Season release changed during preflight"]
     monkeypatch.setitem(SPLITS, "cfb", (range(2016, 2025), (2024, 2025)))
     assert not check(*args, identity, CAPTURE, inventory)["ready_for_review"]
 

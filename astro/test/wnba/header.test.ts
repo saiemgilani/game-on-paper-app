@@ -35,7 +35,8 @@ describeBballNav('wnba', {
         'Tools ▾',
         '  Game Finder /wnba/games/find',
         '  Compare Players /wnba/players/compare',
-        '  Compare Teams /wnba/teams/compare',
+        '  Player Table /wnba/players/table',
+        '  Compare Teams /wnba/teams/compare', '  Lineup Finder /wnba/lineups/find',
         '  Shot Charts /wnba/shots',
         '  Scatter Plot /wnba/scatter',
         '  Glossary /wnba/glossary',
@@ -102,6 +103,11 @@ describeBballNav('wnba', {
         'bball-all-time': [
             '  Career Leaders /wnba/all-time/players/pts',
         ],
+        'bball-conferences': [],
+        'bball-player-table': ['  Player Table /wnba/players/table'],
+        'bball-lineup-finder': ['  Lineup Finder /wnba/lineups/find'],
+        'bball-lineup-builder': [],
+        'bball-team-tonight': [],
         'game-finder': [
             '  Game Finder /wnba/games/find',
         ],

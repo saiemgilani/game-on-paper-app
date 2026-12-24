@@ -1,0 +1,128 @@
+---
+// src/components/nba/LineupFinder.astro
+// /<league>/lineups/find (ACC-2026-0463, behind 'bball-lineup-finder'): pick a team and up to five of its players, and see how it did in
+// every combination of them on and off the floor, over the games the filters leave, then the fives inside one combination.
+// Every control is a link or a select of URLs, so a view is its link. The numbers are utils/lineupFinder.ts.
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import type { LineupFinderParams } from '../../routes/basketball/lineupFinder';
+import { seasonLabelFor } from '../../basketball/config';
+import { fmtDec, fmtInt } from '../../nba/format';
+import { withParams } from '../../nba/links';
+import { SELECT_NAV } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import PlusTeaser from '../plus/PlusTeaser.astro';
+import { LEAGUES, leaguePath, type BasketballLeague } from '../../utils/league';
+import { MAX_PICKS, NO_FILTERS, OPPONENTS, RECENT, RESULTS, VENUES, type FinderFilters, type Line } from '../../utils/lineupFinder';
+import { cleanName, generateMarginalString } from '../../utils/misc';
+
+interface Props { /** null: the page is Plus's */ data: LineupFinderParams | null; league: BasketballLeague }
+const { data, league } = Astro.props;
+const { season, seasons, current, teams, team, filters, roster, picks, board } = data ?? { season: 0, seasons: [], current: 0, teams: [], team: null, filters: NO_FILTERS, roster: [], picks: [], board: null };
+const path = leaguePath(league, '/lineups/find');
+const label = seasonLabelFor(league, season);
+const state = { season: String(season), team: team ? String(team.team_id) : '', players: picks.join(','), opponent: filters.opponent, result: filters.result, venue: filters.venue, games: filters.recent, with: '' };
+const defaults = { season: String(current), team: '', players: '', opponent: 'all', result: 'all', venue: 'all', games: 'all', with: '' };
+const url = (over: Partial<Record<keyof typeof state, string>>) => withParams(path, { ...state, ...over }, defaults).replaceAll('%2C', ',');
+const nameOf = new Map(roster.map((p) => [p.id, p.name]));
+const surname = (id: string) => (nameOf.get(id) ?? id).split(' ').slice(1).join(' ') || nameOf.get(id)!;
+const dash = '—';
+const net = (v: number | null) => (v === null ? dash : generateMarginalString(v, 1, 1));
+const rtg = (v: number | null) => (v === null ? dash : fmtDec(v));
+const title = 'Lineup Finder';
+const description = `How any ${LEAGUES[league].name} team did with up to five players on and off the floor, by opponent, result, site and recent games.`;
+const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES[league].shortName, url: leaguePath(league, '/'), active: false }, { title, active: true }];
+const CONTROLS: { key: 'opponent' | 'result' | 'venue' | 'games'; label: string; value: string; options: [string, string][] }[] = [
+    { key: 'opponent', label: 'Opponents', value: filters.opponent, options: OPPONENTS.map((o) => [o, { all: 'All opponents', top: 'Best third', middle: 'Middle third', bottom: 'Worst third' }[o]]) },
+    { key: 'result', label: 'Result', value: filters.result, options: RESULTS.map((o) => [o, { all: 'Wins and losses', won: 'Wins', lost: 'Losses' }[o]]) },
+    { key: 'venue', label: 'Site', value: filters.venue, options: VENUES.map((o) => [o, { all: 'Home and away', home: 'Home', away: league === 'nba' || league === 'wnba' ? 'Away' : 'Away or neutral' }[o]]) },
+    { key: 'games', label: 'Games', value: filters.recent, options: RECENT.map((o) => [o, o === 'all' ? 'All games' : `Last ${o}`]) },
+];
+const filtered = (Object.keys(NO_FILTERS) as (keyof FinderFilters)[]).some((k) => filters[k] !== 'all');
+const HEAD: [string, string][] = [['Min.', 'Minutes'], ['Poss.', "The team's possessions on offense"], ['ORtg', 'Points scored per 100 possessions'], ['DRtg', 'Points allowed per 100 possessions'], ['Net', 'ORtg minus DRtg'],
+    ['±', 'One standard error of the net rating: about two times in three the true figure is within this much'], ['Adj. net', league === 'nba' || league === 'wnba' ? 'Net plus the average rating of the teams it came against' : 'Net in games against Division I teams, plus those teams\' average rating']];
+const cells = (l: Line) => [fmtInt(l.minutes), fmtInt(l.poss), rtg(l.off), rtg(l.def), net(l.net), rtg(l.error), net(l.adjusted)];
+const comboLabel = (key: string) => (key.includes('1') ? `With ${picks.filter((_, i) => key[i] === '1').map(surname).join(', ').replace(/, ([^,]*)$/, ' and $1')}` : 'With none of them');
+---
+<GenericPage title={`${title} | ${LEAGUES[league].name} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={path}>
+  <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+  <div class="container my-4" id="lineup-finder" data-flag="bball-lineup-finder">
+    <h1 class="fs-3">{title}</h1>
+    {!data ? (<PlusTeaser inPanel rest="every lineup, with any players on or off the floor" />) : (<Fragment>
+    <div class="d-flex flex-wrap gap-2 mb-2">
+      <label class="visually-hidden" for="finder-team">Team</label>
+      <select id="finder-team" class="form-select w-auto mw-100" onchange={SELECT_NAV}>
+        {!team && (<option value={url({})} selected>Pick a team</option>)}
+        {teams.map((t) => (<option value={url({ team: String(t.team_id), players: '' })} selected={t.team_id === team?.team_id}>{cleanName(t)}</option>))}
+      </select>
+      <label class="visually-hidden" for="finder-season">Season</label>
+      <select id="finder-season" class="form-select w-auto" onchange={SELECT_NAV}>
+        {[...seasons].reverse().map((s) => (<option value={url({ season: String(s), players: '' })} selected={s === season}>{seasonLabelFor(league, s)}</option>))}
+      </select>
+      {team && CONTROLS.map((c) => (<Fragment>
+        <label class="visually-hidden" for={`finder-${c.key}`}>{c.label}</label>
+        <select id={`finder-${c.key}`} class="form-select w-auto" onchange={SELECT_NAV}>
+          {c.options.map(([v, text]) => (<option value={url({ [c.key]: v })} selected={v === c.value}>{text}</option>))}
+        </select>
+      </Fragment>))}
+    </div>
+    {!team && (<p class="text-muted" id="finder-empty">Pick a team to start.</p>)}
+    {team && !board && (<p class="text-muted" id="finder-none">No lineups for {cleanName(team)} in {label}.</p>)}
+    {board && (<Fragment>
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-3" id="finder-picks">
+        {picks.map((id) => (<span class="badge bg-secondary d-inline-flex align-items-center gap-1 fs-6 fw-normal">{nameOf.get(id)} <a class="btn-close btn-close-white" style="font-size: .6em" href={url({ players: picks.filter((p) => p !== id).join(',') })} aria-label={`Remove ${nameOf.get(id)}`} title="Remove"></a></span>))}
+        {picks.length < MAX_PICKS && (<Fragment>
+          <label class="visually-hidden" for="finder-add">Add a player</label>
+          <select id="finder-add" class="form-select w-auto" onchange={SELECT_NAV}>
+            <option value={url({})} selected>{picks.length ? 'Add another player' : 'Add a player'}</option>
+            {roster.filter((p) => !picks.includes(p.id)).map((p) => (<option value={url({ players: [...picks, p.id].join(',') })}>{p.name}</option>))}
+          </select>
+        </Fragment>)}
+      </div>
+      <p class="text-muted small" id="finder-games">{fmtInt(board.games)} {board.games === 1 ? 'game' : 'games'}{filtered ? ' match' : ''}{filtered && board.games === 1 ? 'es' : ''}.</p>
+      {board.combos.length > 0 && (
+        <section class="mb-4">
+          <h2 class="fs-5">{picks.length ? 'On and off the floor' : 'The team'}</h2>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle" id="finder-combos">
+              <thead><tr>
+                {picks.length ? picks.map((id) => (<th scope="col" class="text-center">{surname(id)}</th>)) : (<th scope="col">Lineups</th>)}
+                {HEAD.map(([text, hover]) => (<th scope="col" class="text-center"><abbr title={hover}>{text}</abbr></th>))}
+                {picks.length > 0 && (<th scope="col" aria-label="Lineups"></th>)}
+              </tr></thead>
+              <tbody>
+                {board.combos.map((c) => (
+                  <tr data-combo={c.key || 'all'} class:list={[picks.length > 0 && c.key === board.open && 'table-active']}>
+                    {picks.length ? [...c.key].map((bit) => (<td class:list={['text-center', bit === '0' && 'text-muted']}>{bit === '1' ? 'On' : 'Off'}</td>)) : (<th scope="row" class="fw-normal">All</th>)}
+                    {cells(c).map((v) => (<td class="text-center numeral">{v}</td>))}
+                    {picks.length > 0 && (<td><a href={`${url({ with: c.key })}#finder-fives`}>Lineups</a></td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+      {board.fives.length > 0 && (
+        <section id="finder-fives">
+          <h2 class="fs-5">{picks.length ? `${comboLabel(board.open)}: lineups` : 'Lineups'}</h2>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle table-fix-first-col">
+              <thead><tr><th scope="col">Lineup</th>{HEAD.map(([text, hover]) => (<th scope="col" class="text-center"><abbr title={hover}>{text}</abbr></th>))}</tr></thead>
+              <tbody>
+                {board.fives.map((f) => (
+                  <tr data-five={f.id}>
+                    <th scope="row" class="fw-normal small" style="min-width: 11rem" title={f.players.map((p) => nameOf.get(p)).join(', ')}>{f.players.map(surname).join(', ')}</th>
+                    {cells(f).map((v) => (<td class="text-center numeral">{v}</td>))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {board.more > 0 && (<p class="small text-muted">{fmtInt(board.more)} more {board.more === 1 ? 'lineup' : 'lineups'} played less.</p>)}
+        </section>
+      )}
+      <p class="small text-muted mt-3">{league === 'nba' || league === 'wnba' ? 'Regular season, every possession counted.' : 'Every game with play-by-play, every possession counted.'} Ratings are per 100 possessions. Opponent thirds go by adjusted net rating in {label}. Most fives play too little to judge: read the net with its ±.</p>
+    </Fragment>)}
+    </Fragment>)}
+  </div>
+</GenericPage>

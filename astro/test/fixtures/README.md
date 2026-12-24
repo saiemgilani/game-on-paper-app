@@ -2085,6 +2085,12 @@ Data API loads, values unedited: `{nba, wnba}`, each `{season, asOf, previous, n
 **To regenerate:** the two files per league are the assets of the `<lg>_current_impact` and `<lg>_player_impact` releases. The current NBA file is
 rebuilt every day and keeps only its latest off-cycle date, so a new cut has new dates and the numbers pinned in `basketball/daily.test.ts` move.
 
+## `teams-tonight.json.gz`
+The four reads behind `/nba/teams/tonight` (`'bball-team-tonight'`), cut on 2026-12-24 from the public sportsdataverse-data release files the Data API
+loads, values unedited, only the columns the page selects: `now` (`nba_current_impact_2027.parquet` on 2026-12-23), `minutes` (the season's regular-season
+advanced player rows), `injuries` (the newest NBA injury snapshot, 2026-12-24) and `ids` (`nba_player_crosswalk_2027.parquet`). 103 players are Out; 23 of them
+have no game this season and so no NBA row to match.
+
 ## `leaderboards-current-impact-2026.json.gz`
 The NBA Impact board's Season vs Current view (#463 Q18), the `data` arrays of the board's three live Data API reads of
 2026-11-13, no edits:
@@ -2951,3 +2957,60 @@ and `cfb_team_summaries` (2024, 2025; teams for 2026 too), `usage_tackles` (2025
 backs and linebackers), `cfb_ratings_weekly` (2026) and `rolling_windows` (2026 EPA: 50 dropbacks, 50 carries, 30 targets).
 `oracle` holds the 2025 player scores worked out a second time, in Python over the same files, from the rule in the header of
 `src/utils/playerScores.ts`: each position's count, line, spread and average, and 50 players' scores and ranges.
+
+## `matchup-priors-2025.json.gz`
+The producer's pregame rows behind the matchup projection (ACC-2026-0504): `nba_pregame_projections(2025)` from March 15, 2025 and
+`mbb_pregame_projections(2025)` from March 1 (sportsdataverse-py main 791c982a, run 2026-12-24), the functions sdv-db's `rated_priors`
+is built with. Rows are arrays in the order of `columns`; no edits.
+
+**Used by:** `test/matchupProjection.test.ts`.
+
+**To regenerate:** rerun the two functions and keep those dates and columns.
+
+## `conferences-mbb-2026.json.gz`
+The conference board's reads for the 2025-26 men's season (ACC-2026-0506), built 2026-12-24 with sportsdataverse-py main 791c982a: `team_strength`
+from `mbb_team_strength(2026)` (365 teams), `team_group_seasons` and `group_seasons` from the releases of those names, and
+`schedule` the 3,373 rows of the `espn_mbb_schedules` release with `conference_competition` true and `type_abbreviation` `STD`
+(arrays: game_id, home_id, away_id, home_score, away_score, status_type_completed). No edits.
+
+**Used by:** `test/conferences.test.ts`.
+
+**To regenerate:** rerun the function and the two loaders, and filter the schedule as above.
+
+## `player-roles-nba-2026.json.gz`
+The reads behind the player page's roles, matchups and similar players (ACC-2026-0502, 0503, 0464), built 2026-12-24 with
+sportsdataverse-py main 791c982a; no edits, rows as arrays in the order of `columns`:
+- `styles`: `nba_player_play_styles([2022..2026])`, every 2025-26 row and all of Jaylen Brown's (1627759).
+- `matchups`: his rows as the defender in `nba_stats_matchups` `leagueseasonmatchups_regular-season_totals_2026`.
+- `advanced`: the regular-season rows of `nba_stats_leaguedash` `player_stats_advanced_2026` (`min` is a game's).
+- `zones`: `nba_player_shot_zones(2026)`, one row a player and team.
+
+**Used by:** `test/playerRoles.test.ts`.
+
+**To regenerate:** rerun the two functions and the two release reads, and keep those rows and columns.
+
+## `win-profile-opponents-nba-2026.json.gz` and `impact-factors-nba-2026.json.gz`
+Built 2026-12-24 with sportsdataverse-py main 791c982a; no edits.
+- `win-profile-opponents-nba-2026.json.gz` (ACC-2026-0516): the opponent's four factors in each of the Nets' 82 games of
+  `team-season-nba-2026.json.gz`, from `team_game_rates` over the `espn_nba_team_boxscores` release (the function sdv-db's
+  `game_team_rates` is built with; the Nets' own rows it gives equal the captured ones exactly).
+- `impact-factors-nba-2026.json.gz` (ACC-2026-0470): `nba_player_factor_rapm(2026)`, the 60 highest RAPM, Michael Porter Jr., Jaylen
+  Brown and five players under the ranking floor; arrays in the order of `columns`.
+
+**Used by:** `test/winProfile.test.ts`.
+
+**To regenerate:** rerun the two functions for those games and players.
+
+## `lineup-finder.json.gz`
+The reads behind `/<league>/lineups/find` (`'bball-lineup-finder'`), 2025-26, built 2026-12-24 with sportsdataverse-py main 791c982a, no edits.
+- `nba` (Boston, 1610612738): `rows` = `nba_game_lineups_used(2026)` for the team, preseason and playoffs in; `strength` = the `nba_stats_team_strength` release;
+  `games` and `players` = the team's rows of the `nba_stats_player_game_logs` release (date, home or away, names), in the columns the Data API's
+  `shot_player_games` and `shot_season_players` carry; `units` = the team's 12 most used pairs and 6 most used fives in `nba_lineup_seasons(2026)`,
+  which the finder's sums are checked against.
+- `mbb` (Duke, 150): `rows` = `mbb_game_lineups_used(2026)`; `box` = the team's rows of the `ncaa_mbb_player_box` release. The ratings are `conferences-mbb-2026.json.gz`'s.
+
+## `player-table-nba.json.gz`
+The season tables behind `/nba/players/table` (`'bball-player-table'`), 2024-25 and 2025-26 regular seasons, built 2026-12-24, floats to six places, only the
+columns the test's stats read: `advanced`, `base` and `bio` from the `nba_stats_leaguedash` release, `impact` from `nba_player_impact`, `zones` (2025-26, one
+row a team: 658 rows for 582 players) and `roles` (2025-26) from sportsdataverse-py main 791c982a's shot-zone and play-style builders on the release files.
+

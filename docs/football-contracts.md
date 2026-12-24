@@ -53,6 +53,34 @@ that revision. The pinned Indiana–BYU interception (401874295199) ranked
 37th by WPA and seventh by EPA on the December 19, 2026 CFB replay.
 A new final or correction can legitimately change those ranks.
 
+## Auditing NFL halftime WPA
+
+Use the [native model release](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/nfl_model_pbp)
+and its GitHub asset digest. From `python/`, run the local check before and
+after replaying the same ordered inputs. Omit `--candidate` for a single cut.
+
+```sh
+uv run --locked python -m tools.nfl_halftime 2026 /data/model_pbp_2026.parquet \
+  --digest "$RELEASE_DIGEST" --candidate /data/replay/model_pbp_2026.parquet
+```
+
+Keep file order. Play IDs can be out of sequence. At `END QUARTER 2` the
+model fills WP from the Q3 kickoff, while `posteam` can still name the Q2
+offense. Use `home_wp` or `away_wp` for the desired side. Never attribute
+the marker's `wp` by joining it to `posteam`.
+
+On the December 23 UTC cut, 86 of 145 named 2026 markers had this mismatch.
+All 224 games had zero marker WPA. Each credited Q2 play agreed exactly with
+the change to the kickoff WP from that offense's perspective. The other 58
+games ended the half with an uncredited kneel. The JSON lists conflicting
+labels separately from failed checks. Fixing a label alone preserves parity.
+
+Exit 1 means an invalid boundary, a new label mismatch, or changed play
+credit or context in the replay. Exit 2 means the inputs could not be
+verified, including a changed ordered inventory. A pass covers only the
+supplied games and halftime transitions. Verify game coverage against the
+independent schedule and check ESPN usage releases separately.
+
 ## Checks that depend on producer timing
 
 - Before clearing `game-story-partial`, recheck the 2007–13 and 2024 CFB
@@ -65,5 +93,7 @@ A new final or correction can legitimately change those ranks.
 - For #574, the settled-game display fix shipped in #583, the revision 23 refit in #848 and the SDK port in sportsdataverse-py #1661. For the next annual fit, check the previous season first. The December 23 API and release lacked play rows for completed 2025 finals 401754622 and 401778314. ESPN summaries had scoring plays but no drives. Seek an independent complete capture before refitting.
 - Run `uv run --locked python -m tools.check_paper_index_refit --season 2026`
   in `python/`. Wait for the championship and confirmation of the final
-  reprocessed play-by-play release. Review the training split before any fit.
+  reprocessed play-by-play release. Before reporting readiness the preflight
+  rechecks both schedule and release metadata for concurrent changes. Rerun
+  against the new capture on drift. Review the training split before any fit.
   An accepted refit requires matching SDK weights, parity fixture and both pins.

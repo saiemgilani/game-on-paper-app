@@ -1,0 +1,16 @@
+---
+// src/pages/wbb/lineups/find.astro: the lineup finder (ACC-2026-0463), behind 'bball-lineup-finder'
+import LineupFinder from '../../../components/nba/LineupFinder.astro';
+import { prepareLineupFinder } from '../../../routes/basketball/lineupFinder';
+import { unavailable } from '../../../routes/basketball/cache';
+
+const r = await prepareLineupFinder(Astro, 'wbb');
+if ('unavailable' in r) {
+    return unavailable('wbb', 'The lineup finder is temporarily unavailable. Please try again shortly.');
+}
+if ('notFound' in r) {
+    return Astro.rewrite('/404');
+}
+---
+
+<LineupFinder data={'locked' in r ? null : r} league="wbb" />

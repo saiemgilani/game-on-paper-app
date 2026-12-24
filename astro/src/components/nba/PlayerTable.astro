@@ -1,0 +1,112 @@
+---
+// src/components/nba/PlayerTable.astro
+// /<nba|wnba>/players/table (ACC-2026-0512, behind 'bball-player-table'): a table of the stats the reader picks, for one to three
+// seasons, as the number, its percentile or its z-score, with filters. Every control is a link or a select of URLs, so a
+// table is its link; the CSV is the same address with ?format=csv. `data` null: Plus's. The numbers are utils/playerTable.ts.
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
+import type { PlayerTableParams } from '../../routes/basketball/playerTable';
+import { seasonLabelFor } from '../../basketball/config';
+import { fmtDec, fmtInt, fmtPct } from '../../nba/format';
+import { playerHref, seasonQuery, withParams } from '../../nba/links';
+import { SELECT_NAV } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { LEAGUES, leaguePath } from '../../utils/league';
+import { generateColorRampValue, generateMarginalString } from '../../utils/misc';
+import { AGES, FLOORS, HEIGHTS, heightLabel, MAX_METRICS, MAX_SEASONS, METRICS, metricOf, ROWS_SHOWN, SHOW, type Cell, type Metric, type TableLeague } from '../../utils/playerTable';
+
+interface Props { data: PlayerTableParams | null; league: TableLeague }
+const { data, league } = Astro.props;
+const path = leaguePath(league, '/players/table');
+const title = 'Player Table';
+const description = `Build your own ${LEAGUES[league].name} player table: pick the stats, the seasons and the players, and share the link.`;
+const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES[league].shortName, url: leaguePath(league, '/'), active: false }, { title: 'Players', url: leaguePath(league, '/players'), active: false }, { title, active: true }];
+const c = data?.controls;
+const current = data?.listed.at(-1);
+const state = data && c ? { seasons: data.seasons.join(','), stats: c.metrics.join(','), show: c.show, min: String(c.floor), team: c.team ?? '', role: c.role ?? '', age: c.age, height: c.height, sort: c.sort, dir: c.dir, format: '' } : null;
+// min and stats always ride along: their defaults depend on the season and may change
+const url = (over: Partial<NonNullable<typeof state>>) => withParams(path, { ...state!, ...over }, { seasons: String(current), stats: '', show: 'value', min: '', team: '', role: '', age: 'all', height: 'all', sort: '', dir: 'desc', format: '' }).replaceAll('%2C', ',');
+const dash = '—';
+const show = (m: Metric, cell: Cell) => {
+  if (cell.value === null) return dash;
+  if (c!.show === 'pct') return cell.pct === null ? dash : fmtInt(cell.pct);
+  if (c!.show === 'z') return cell.z === null ? dash : generateMarginalString(cell.z, 1, 2);
+  return m.fmt === 'pct' ? fmtPct(cell.value) : m.fmt === 'signed' ? generateMarginalString(cell.value, 1, 1) : fmtDec(cell.value);
+};
+const groups = [...new Set(METRICS.map((m) => m.group))];
+const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const SHOW_LABEL = { value: 'Values', pct: 'Percentiles', z: 'Standard deviations' };
+const filters = data && c ? [
+  { id: 'show', label: 'Show', options: SHOW.map((v) => [url({ show: v }), SHOW_LABEL[v], v === c.show] as const) },
+  { id: 'min', label: 'Minutes', options: FLOORS.map((v) => [url({ min: v }), v === '0' ? 'Any minutes' : `${fmtInt(Number(v))}+ minutes`, Number(v) === c.floor] as const) },
+  { id: 'team', label: 'Team', options: [[url({ team: '' }), 'All teams', c.team === null] as const, ...data.teams.map((v) => [url({ team: v }), v, v === c.team] as const)] },
+  ...(data.roles.length ? [{ id: 'role', label: 'Role', options: [[url({ role: '' }), 'Any role', c.role === null] as const, ...data.roles.map((v) => [url({ role: v }), sentence(v), v === c.role] as const)] }] : []),
+  { id: 'age', label: 'Age', options: AGES.map((v) => [url({ age: v }), v === 'all' ? 'Any age' : v === 'u23' ? 'Under 23' : v === '31+' ? '31 and up' : `${v.replace('-', ' to ')}`, v === c.age] as const) },
+  { id: 'height', label: 'Height', options: HEIGHTS.map((v) => [url({ height: v }), heightLabel(v, league), v === c.height] as const) },
+] : [];
+const several = (data?.seasons.length ?? 0) > 1;
+const shown = data?.rows.slice(0, ROWS_SHOWN) ?? [];
+const sortUrl = (key: string) => url({ sort: key, dir: key === c!.sort && c!.dir === 'desc' ? 'asc' : 'desc' });
+const ariaSort = (key: string) => (key === c!.sort ? (c!.dir === 'desc' ? 'descending' : 'ascending') : undefined);
+---
+<GenericPage title={`${title} | ${LEAGUES[league].name} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={path}>
+  <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+  <div class="container my-4" id="player-table" data-flag="bball-player-table">
+    <h1 class="fs-3">{title}</h1>
+    {!data || !c ? (<PlusTeaser inPanel rest="a player table of the stats you pick" />) : (<Fragment>
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-2" id="player-table-seasons">
+        {data.seasons.map((s) => (<span class="badge bg-secondary d-inline-flex align-items-center gap-1 fs-6 fw-normal">{seasonLabelFor(league, s)}{several && (<a class="btn-close btn-close-white" style="font-size: .6em" href={url({ seasons: data.seasons.filter((o) => o !== s).join(',') })} aria-label={`Remove ${seasonLabelFor(league, s)}`} title="Remove"></a>)}</span>))}
+        <label class="visually-hidden" for="player-table-season">Season</label>
+        <select id="player-table-season" class="form-select w-auto" onchange={SELECT_NAV}>
+          <option value={url({})} selected>{data.seasons.length < MAX_SEASONS ? 'Add or change season' : 'Change season'}</option>
+          {data.seasons.length < MAX_SEASONS && (<optgroup label="Add">{[...data.listed].reverse().filter((s) => !data.seasons.includes(s)).map((s) => (<option value={url({ seasons: [...data.seasons, s].join(',') })}>{seasonLabelFor(league, s)}</option>))}</optgroup>)}
+          <optgroup label="Only">{[...data.listed].reverse().map((s) => (<option value={url({ seasons: String(s) })}>{seasonLabelFor(league, s)}</option>))}</optgroup>
+        </select>
+      </div>
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-2" id="player-table-stats">
+        {c.metrics.map((k) => (<span class="badge bg-secondary d-inline-flex align-items-center gap-1 fs-6 fw-normal">{metricOf(k).label}{c.metrics.length > 1 && (<a class="btn-close btn-close-white" style="font-size: .6em" href={url({ stats: c.metrics.filter((o) => o !== k).join(','), sort: c.sort === k ? '' : c.sort })} aria-label={`Remove ${metricOf(k).label}`} title="Remove"></a>)}</span>))}
+        {c.metrics.length < MAX_METRICS && (<Fragment>
+          <label class="visually-hidden" for="player-table-add">Add a stat</label>
+          <select id="player-table-add" class="form-select w-auto" onchange={SELECT_NAV}>
+            <option value={url({})} selected>Add a stat</option>
+            {groups.map((g) => { const left = METRICS.filter((m) => m.group === g && !c.metrics.includes(m.key)); return left.length > 0 && (<optgroup label={g}>{left.map((m) => (<option value={url({ stats: [...c.metrics, m.key].join(',') })}>{m.label}</option>))}</optgroup>); })}
+          </select>
+        </Fragment>)}
+      </div>
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        {filters.map((f) => (<Fragment>
+          <label class="visually-hidden" for={`player-table-${f.id}`}>{f.label}</label>
+          <select id={`player-table-${f.id}`} class="form-select w-auto" onchange={SELECT_NAV}>
+            {f.options.map(([value, text, selected]) => (<option value={value} selected={selected}>{text}</option>))}
+          </select>
+        </Fragment>))}
+      </div>
+      <p class="text-muted small d-flex justify-content-between mb-2"><span>{fmtInt(data.rows.length)} {several ? 'player seasons' : 'players'}{data.rows.length > ROWS_SHOWN ? `, first ${ROWS_SHOWN} shown` : ''}</span>{data.rows.length > 0 && (<a href={url({ format: 'csv' })} download>Download CSV</a>)}</p>
+      {data.rows.length === 0 ? (<p class="text-muted" id="player-table-empty">No players match.</p>) : (
+        <div class="table-responsive">
+          <table class="table table-sm align-middle table-fix-first-col" id="player-table-board">
+            <thead><tr>
+              <th scope="col">Player</th>
+              <th scope="col" class="text-center d-none d-md-table-cell">Team</th>
+              {several && (<th scope="col" class="text-center">Season</th>)}
+              <th scope="col" class="text-center d-none d-md-table-cell" aria-sort={ariaSort('min')}><a href={sortUrl('min')}>Min.</a></th>
+              {c.metrics.map((k) => (<th scope="col" class="text-center text-nowrap" aria-sort={ariaSort(k)}><a href={sortUrl(k)} title={metricOf(k).hover}>{metricOf(k).label}</a></th>))}
+            </tr></thead>
+            <tbody>
+              {shown.map((r) => (
+                <tr data-player={r.id}>
+                  <th scope="row" class="fw-normal text-nowrap"><a href={playerHref(r.id, seasonQuery(r.season, current!), league)}>{r.name}</a></th>
+                  <td class="text-center d-none d-md-table-cell">{r.team}</td>
+                  {several && (<td class="text-center text-nowrap">{seasonLabelFor(league, r.season)}</td>)}
+                  <td class="text-center numeral d-none d-md-table-cell">{fmtInt(r.minutes)}</td>
+                  {c.metrics.map((k) => (<td class:list={['text-center', 'numeral', generateColorRampValue(r.cells[k].pct, 100)]}>{show(metricOf(k), r.cells[k])}</td>))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p class="small text-muted">Regular season. Shades, percentiles and standard deviations compare each player with everyone past the same minutes that season, and higher is always better: a low turnover rate is a high percentile.</p>
+    </Fragment>)}
+  </div>
+</GenericPage>

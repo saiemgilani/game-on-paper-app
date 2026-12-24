@@ -153,6 +153,30 @@ export const basketball = {
             ...games(['tournament_run_games', 'tournament_run_teams', 'tournament_run_players'], COLLEGE)],
         prs: [506], evidence: [596],
     },
+    'bball-lineup-builder': {
+        leagues: ['nba'], routes: ['/nba/lineups/build?ids=1629008,1628369,1627759,1628401'],
+        reads: [...games(['current_impact', 'player_impact'], ['nba']), ...stats(['player_play_styles', 'lineup_seasons'], ['nba'])], requires: ['bball-current-impact'], prs: [1029],
+    },
+    'bball-lineup-finder': {
+        leagues: BB, routes: ['/nba/lineups/find?team=1610612738&season=2026&players=1628369,1627759', '/mbb/lineups/find?team=150&season=2026'],
+        reads: [...stats(['game_lineups_used', 'team_strength']), ...stats(['shot_player_games', 'shot_season_players'], PRO), ...stats(['ncaa_player_box'], COLLEGE)], prs: [1029],
+    },
+    'bball-player-table': {
+        leagues: ['nba', 'wnba'], routes: ['/nba/players/table?seasons=2026,2025&stats=pts,ts,usg,rim,bpm&show=pct&min=1000', '/wnba/players/table?seasons=2026'],
+        reads: [...stats(['player_stats_advanced', 'player_stats_base', 'player_shot_zones', 'player_bio'], PRO), ...stats(['player_play_styles'], ['nba']), ...games(['player_impact'], PRO)], prs: [1029],
+    },
+    'bball-team-tonight': {
+        leagues: ['nba'], routes: ['/nba/teams/tonight'],
+        reads: [...games(['current_impact', 'player_impact', 'espn_injuries', 'player_crosswalk'], ['nba']), ...stats(['player_stats_advanced'], ['nba'])], requires: ['bball-current-impact'], prs: [1029],
+    },
+    'bball-save-image': {
+        leagues: BB, routes: ['/nba/teams/compare?ids=1610612751,1610612738&season=2026', '/mbb/teams/compare?ids=150,153&season=2026'],
+        reads: [], sources: ['the page it is on, redrawn in the browser'], prs: [1029],
+    },
+    'bball-matchup-projection': {
+        leagues: BB, routes: ['/nba/teams/compare?ids=1610612751,1610612738&season=2026', '/mbb/teams/compare?ids=150,153&season=2026'],
+        reads: games(['rated_priors']), requires: ['bball-team-compare'], prs: [1022],
+    },
     'bball-team-compare': {
         leagues: BB, routes: ['/nba/teams/compare?ids=1610612751,1610612738&season=2027', '/mbb/teams/compare?ids=150,153&season=2027'],
         reads: stats(['team_season_rates', 'team_strength']), prs: [501], evidence: [596],
@@ -277,6 +301,13 @@ export const basketball = {
         leagues: BB, routes: ['/nba/predictions', '/mbb/predictions'], reads: games(['game_lines']), sources: ['KV: pred:v1: (the 30-minute pregame snapshot)'],
         requires: ['prediction-tracker'], prs: [1019],
     },
+    'bball-conferences': {
+        leagues: COLLEGE, routes: ['/mbb/conferences?season=2026', '/mbb/conferences?season=2026&conference=mbb:big-ten'],
+        reads: [...stats(['team_strength', 'team_group_seasons', 'group_seasons'], COLLEGE), ...games(['schedule'], COLLEGE)], prs: [1022],
+    },
+    'bball-win-profile': {
+        leagues: BB, routes: ['/nba/team/1610612750?season=2026', '/mbb/team/127?season=2026'], reads: games(['game_team_rates']), requires: ['bball-team-season'], prs: [1022],
+    },
     'bball-team-resume': {
         leagues: COLLEGE, routes: ['/mbb/team/127?season=2026', '/wbb/team/41?season=2026'],
         reads: stats(['team_resume'], COLLEGE), prs: [1019],
@@ -352,6 +383,16 @@ export const basketball = {
         leagues: BB, routes: [NBA_FINAL, MBB_FINAL], reads: [], requires: ['gop-plus'],
         sources: ["the page's own game (Data API final rows or the processor) for /plus/export"], prs: [799],
         todo: "the download needs a Plus session; the line itself renders for any preview viewer with 'gop-plus' on",
+    },
+    'bball-impact-factors': {
+        leagues: PRO, routes: [NBA_PLAYER_2026, NBA_PLAYER], reads: stats(['player_factor_rapm'], PRO), requires: ['bball-impact'], prs: [1022],
+    },
+    'bball-player-roles': {
+        leagues: BB, routes: [NBA_PLAYER_2026, NBA_PLAYER], reads: [...games(['player_play_styles'], ['wnba']), ...stats(['player_play_styles'], ['nba', ...COLLEGE]), ...stats(['matchups', 'player_stats_advanced'], ['nba'])],
+        prs: [1022],
+    },
+    'bball-similar-players': {
+        leagues: PRO, routes: [NBA_PLAYER_2026, NBA_PLAYER], reads: stats(['player_stats_advanced', 'player_shot_zones'], PRO), prs: [1022],
     },
     'bball-starred-players': {
         // nothing is read on the server; the list is the browser's own localStorage

@@ -36,7 +36,18 @@ export function inspect(path, { status, headers, text }, expected) {
         const links = document.head.querySelectorAll('link[rel="canonical"]');
         state = links.length === 1 && links[0].getAttribute('href') === origin + path ? 'match' : 'wrong-canonical';
     }
-    return { status, mime, state, ray };
+    // Only attribute policy to a verified app response, never to the edge
+    // interstitial. Do not write raw policy, reporting URLs or nonces to logs.
+    const csp = state === 'match' ? policySummary(headers) : null;
+    return { status, mime, state, ray, csp };
+}
+
+function policySummary(headers) {
+    const policy = headers['content-security-policy'] ?? '';
+    const report = headers['content-security-policy-report-only'] ?? '';
+    const endpoint = /(?:^|;)\s*report-uri\s+\/api\/csp-report\s*(?:;|$)/i;
+    return { enforced: Boolean(policy.trim()), reportOnly: Boolean(report.trim()),
+        reportsToApp: endpoint.test(report) || endpoint.test(policy) };
 }
 
 // Playwright's navigation timeout does not cover the subsequent body read.
