@@ -11,8 +11,8 @@ The NBA team cap sheet (`/nba/team/<id>/cap`, `'nba-team-cap-sheet'`, preview on
 
 ## Local gates
 - Astro needs Node >= 22.23.4 (`astro/package.json` engines): check `node -v` first. On an older Node, `astro check` /
-  `astro build` / `astro dev` can't run locally and **CI covers the templates**. What runs locally either way:
-  `cd astro && npx vitest run` and `cd python && pytest`. Run both before a PR.
+  `astro build` / `astro dev` can't run locally and **CI covers the templates**. What still runs locally:
+  `cd astro && npx vitest run` (the locked Vitest needs Node 22.12+ or 24) and `cd python && pytest`. Run both before a PR.
 - A deploy installs the newest sportsdataverse-py, not `python/uv.lock`. CI's `pytest` job runs the lock; `processor-image`
   and the deploy itself run the same suite in the image on the newest. Red there with `pytest` green is usually upstream:
   README *API (backend) Development* says how to deploy on an earlier commit meanwhile.
