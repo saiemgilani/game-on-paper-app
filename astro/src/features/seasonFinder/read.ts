@@ -98,11 +98,17 @@ export function readFilter(json: unknown, question: string, setup: (kind: Finder
     const conditions = Array.isArray(r.conditions) ? r.conditions as { stat?: unknown; at?: unknown; value?: unknown }[] : [];
     let n = 0;
     const asked = plain(question), said = numbersIn(question), seen = new Set<string>();
+    // the 2015 of "since 2015" is a season, not 2,015 yards
+    for (const s of new Set([r.first_season, r.last_season])) if (typeof s === 'number') {
+        const i = said.includes(s) ? said.indexOf(s) : said.findIndex((x) => Math.abs(x - s) === 1);
+        if (i >= 0) said.splice(i, 1);
+    }
+    const zero = said.includes(0) || /\b(no|zero|without|never|positive|above|over|more|better)\b/.test(asked);
     for (const c of conditions) {
         // one it can't use changes the question: a search without it would answer another one
         if (typeof c?.stat !== 'string' || !Object.hasOwn(stats, c.stat) || typeof c.value !== 'number' || !Number.isFinite(c.value) || n >= FINDER_CONDITIONS || seen.has(`${c.stat} ${c.at}`)) return null;
-        // every value has to come from the question: its own number, one either side for "over" and "under", or none ("no interceptions")
-        if (c.value !== 0 && !said.some((x) => Math.abs(x - (c.value as number)) <= 1 && (x === c.value || stats[c.stat as string].int))) return null;
+        // every value has to come from the question: its own number, one either side for "over" and "under", or none ("no interceptions", "a positive margin")
+        if (c.value === 0 ? c.at !== 'most' && !zero : !said.some((x) => Math.abs(x - (c.value as number)) <= 1 && (x === c.value || stats[c.stat as string].int))) return null;
         seen.add(`${c.stat} ${c.at}`);
         n++;
         q.set(`stat${n}`, c.stat); q.set(`op${n}`, c.at === 'most' ? 'max' : 'min'); q.set(`val${n}`, String(c.value));
@@ -111,6 +117,7 @@ export function readFilter(json: unknown, question: string, setup: (kind: Finder
     const a = typeof r.first_season === 'number' ? r.first_season : first, b = typeof r.last_season === 'number' ? r.last_season : last;
     if (a > b || b < first || a > last) return null;
     if (a < first) unused.push(asked.includes(String(a)) ? String(a) : LEFT_OUT);
+    if (b > last) unused.push(asked.includes(String(b)) ? String(b) : LEFT_OUT);
     q.set('from', String(Math.max(a, first))); q.set('to', String(Math.min(b, last)));
     if (typeof r.team === 'string' && r.team) {
         const team = teams.find((t) => plain(t.name) === plain(r.team as string))?.id ?? teamNamed(r.team, league, teams);
@@ -126,8 +133,9 @@ export function readFilter(json: unknown, question: string, setup: (kind: Finder
     if (typeof r.sort === 'string') {
         if (!Object.hasOwn(stats, r.sort)) return null;
         q.set('sort', r.sort);
-        if (r.order === 'highest_first' || r.order === 'lowest_first') q.set('dir', r.order === 'highest_first' ? 'desc' : 'asc');
     }
+    // an order without a stat is the order of the first one
+    if (r.order === 'highest_first' || r.order === 'lowest_first') q.set('dir', r.order === 'highest_first' ? 'desc' : 'asc');
     // only the reader's own words are shown back; the model's own wording becomes a general note, never nothing
     if (Array.isArray(r.not_covered)) for (const w of r.not_covered) {
         if (typeof w !== 'string' || !plain(w) || unused.length >= 6) continue;

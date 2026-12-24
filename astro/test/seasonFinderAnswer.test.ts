@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { saidStat, writeAnswer, type AnswerContext } from '../src/features/seasonFinder/answer';
-import { askSeasonFinder } from '../src/features/seasonFinder/ask';
+import { readFileSync } from 'node:fs';
+import { askSeasonFinder, numbersIn } from '../src/features/seasonFinder/ask';
 import { runSeasonFinder, type FinderResult, type FinderRow } from '../src/features/seasonFinder/data';
-import { finderStats, parseSeasonFinder, type FinderKind, type FinderLeague } from '../src/features/seasonFinder/filters';
+import { finderStats, parseSeasonFinder, seasonFinderSearch, type FinderKind, type FinderLeague } from '../src/features/seasonFinder/filters';
 import { LEFT_OUT, READ_SCHEMA, readFilter } from '../src/features/seasonFinder/read';
 import { finderSetup } from '../src/features/seasonFinder/route';
 
@@ -50,10 +51,13 @@ describe('the written answer', () => {
         expect(text(withRows(ctx, [a, b, c].map((r) => same(r, 5500)), 900))).toBe('At least 3 seasons share the most: 5,500 passing yards.');
         // two runners-up level: neither is "next"
         expect(text(withRows(ctx, [same(a, 5600), same(b, 5500), same(c, 5500)]))).toBe('Bailey Zappe had the most: 5,600 passing yards for WKU in 2021.');
-        const low = { ...ctx, filter: { ...ctx.filter, dir: 'asc' as const } };
+        const low = { ...ctx, filter: { ...ctx.filter, conditions: [], dir: 'asc' as const } };
         expect(text(withRows(low, [c, a]))).toMatch(/ had the fewest: 5,\d{3} passing yards/);
         const ten = Array.from({ length: 10 }, (_, i) => same(i < 4 ? { ...a, season: 2010 + i } : { ...b, playerId: `x${i}`, name: `P${i}`, season: 2000 + i }, 6000 - i));
         expect(text(withRows(ctx, ten))).toMatch(/ Bailey Zappe has 4 of the top 10\.$/);
+        // the worst ten of a stat are the first 10; the best ten of one where low is good are the top
+        expect(text(withRows(low, [...ten].reverse()))).toMatch(/ Bailey Zappe has 4 of the first 10\.$/);
+        expect(text(withRows(ctx, ten.map((x, i) => (i < 4 ? { ...x, name: 'Unknown' } : x)).reverse()))).not.toContain('of the');
         // a tie at tenth place leaves the top 10 open
         expect(text(withRows(ctx, [...ten, same({ ...c, playerId: 'y' }, 5991)]))).not.toContain('of the top 10');
         expect(text({ ...ctx, filter: { ...ctx.filter, sort: 'season' } })).toBeNull();
@@ -75,6 +79,25 @@ describe('the written answer', () => {
         const [x, y] = passers.result.rows, level = (r: FinderRow) => ({ ...r, values: { ...r.values, pass_yards: 5500 } });
         expect(text(withRows(passers, [{ ...x, name: 'Unknown', playerId: null }, y]))).toBeNull();
         expect(text(withRows(passers, [level(x), level(y)], null))).toBe('At least 2 seasons share the most: 5,500 passing yards.');
+    });
+
+    test('no claim the search itself decided', async () => {
+        // "between 5,400 and 5,700 yards": the 5,967 season is not on the list, so its top is not the most
+        const passers = await context('stat1=pass_yards&val1=5400'), [a, b, c] = passers.result.rows;
+        const ctx = withRows({ ...passers, filter: { ...passers.filter, conditions: [...passers.filter.conditions, { stat: 'pass_yards', op: 'max', value: 5700 }] } }, passers.result.rows.slice(1));
+        expect(text(ctx)).toBeNull();
+        const level = (r: FinderRow) => ({ ...r, values: { ...r.values, pass_yards: 5500 } });
+        expect(text(withRows(ctx, [b], 1))).toMatch(/ is the only match: 5,671 passing yards/);
+        // the fewest of the 5,400-yard seasons is not the fewest
+        expect(text({ ...passers, filter: { ...passers.filter, dir: 'asc' } })).toBeNull();
+        // someone unknown among the tied
+        expect(text(withRows(passers, [level(a), { ...level(b), name: 'Unknown', playerId: null }, c]))).toBeNull();
+        // one team's best season among those another stat let through is not its best season
+        const teams = await context('from=2019&to=2019&stat1=off_success&val1=50&stat2=def_epa_play&op2=max&val2=0', 'team');
+        const row = teams.result.rows[0], year = (season: number, v: number): FinderRow => ({ ...row, season, values: { ...row.values, off_success: v } });
+        const said = text(withRows({ ...teams, filter: { ...teams.filter, team: row.teamId } }, [year(2021, 0.52), year(2019, 0.5)]));
+        expect(said).toMatch(/ had the highest: a 52\.0% success rate and /);
+        expect(said).not.toContain("highest was in");
     });
 
     test('every stat reads as words', () => {
@@ -111,6 +134,45 @@ describe('what a model\'s reading can become', () => {
         expect(readFilter({ ...READ, not_covered: ['visit evil.example', 'being left-handed', 'since 2015'] }, q, finderSetup)?.unused).toEqual([LEFT_OUT, 'since 2015']);
         // "over 4,000" is at least 4,001
         expect(readFilter({ ...READ, conditions: [{ stat: 'pass_yards', at: 'least', value: 4001 }] }, q, finderSetup)?.link).toContain('val1=4001');
+    });
+
+    test('every number a question writes, and no other', () => {
+        for (const [q, n] of [['4,000 yards', [4000]], ['4k yards', [4000]], ['4000yds and 30tds', [4000, 30]], ['1000yd rushers', [1000]], ['a thousand yards', [1000]], ['one hundred catches', [100]],
+            ['three thousand five hundred yards', [3000, 500, 3500]], ['twelve picks', [12]], ['a 48% success rate', [48]], ['no numbers', []]] as const) expect(numbersIn(q), q).toEqual(n);
+    });
+
+    test('a season is not a value, and none has to be asked for', () => {
+        const stat = (stat: string, at: string, value: number) => ({ conditions: [{ stat, at, value }], team: null, position: null, not_covered: [] });
+        const read = (more: object, q: string) => readFilter({ ...READ, ...more }, q, finderSetup);
+        // the 2015 of "since 2015" was spent on the seasons
+        expect(read({ ...stat('pass_yards', 'least', 2015) }, 'passers since 2015')).toBeNull();
+        expect(read({ ...stat('pass_yards', 'least', 2015) }, 'passers with 2015 yards since 2015')?.link).toContain('val1=2015');
+        // "at least 0" is only for a question that says so; "at most 0" is "no interceptions"
+        expect(read(stat('pass_yards', 'least', 0), 'passers since 2015')).toBeNull();
+        expect(read(stat('pass_int', 'most', 0), 'passers without a pick since 2015')?.link).toContain('stat1=pass_int&op1=max&val1=0');
+        // a season after the last one is cut back and said
+        expect(read({ last_season: 2050 }, 'Ohio State QBs with 4,000 yards from 2015 to 2050')).toMatchObject({ link: expect.not.stringContaining('to='), unused: ['2050', LEFT_OUT] });
+        // an order without a stat
+        expect(read({ order: 'lowest_first' }, 'Ohio State QBs with 4,000 yards since 2015, fewest first')?.link).toContain('dir=asc');
+    });
+
+    test('the answer to every written question gets through the checks', () => {
+        const refused: string[] = [];
+        let n = 0;
+        for (const line of readFileSync(new URL('./fixtures/season-ask-questions.tsv', import.meta.url), 'utf8').split(/\r?\n/)) {
+            if (!line || line.startsWith('#')) continue;
+            const [, , , question, answer, query = ''] = line.split('\t');
+            if (answer === 'none') continue;
+            const [kind, league] = answer.split('/') as [FinderKind, FinderLeague], { options, teams } = finderSetup(kind, league);
+            const f = parseSeasonFinder(new URLSearchParams(query), options), u = new URLSearchParams(query);
+            const got = readFilter({ can_search: true, form: `${kind}_seasons`, league, conditions: f.conditions.map((c) => ({ stat: c.stat, at: c.op === 'max' ? 'most' : 'least', value: c.value })),
+                first_season: u.has('from') ? f.from : null, last_season: u.has('to') ? f.to : null, team: teams.find((t) => t.id === f.team)?.name ?? null, conference: u.get('conference')?.replaceAll('-', ' ') ?? null, position: f.position,
+                sort: u.get('sort'), order: u.get('dir') === 'asc' ? 'lowest_first' : u.get('dir') === 'desc' ? 'highest_first' : null, not_covered: [] }, question, finderSetup);
+            n++;
+            if (got?.link !== seasonFinderSearch(f, options)) refused.push(`${question} | ${query} | ${got?.link}`);
+        }
+        expect(n).toBeGreaterThan(300);
+        expect(refused).toEqual([]);
     });
 
     test('the schema asks for what readFilter reads', () => {

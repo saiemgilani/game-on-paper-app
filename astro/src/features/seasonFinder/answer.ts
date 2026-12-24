@@ -49,7 +49,7 @@ export function writeAnswer({ kind, league, filter, result }: AnswerContext, hre
     const { rows } = result;
     if (!rows.length || filter.sort === 'season') return null;
     const sort = stats[filter.sort], of = (r: FinderRow) => (filter.sort === 'games' ? r.games : r.values[filter.sort] ?? null);
-    if (of(rows[0]) === null || rows[0].name === 'Unknown') return null;
+    if (of(rows[0]) === null) return null;
     // "The Detroit Lions had", "Next were the Detroit Lions": an NFL team is plural, a player or a school is not
     const club = kind === 'team' && league === 'nfl';
     const label = (r: FinderRow, start = false) => `${club ? (start ? 'The ' : 'the ') : ''}${cleanTextForTeam(r.name, kind === 'team' ? r.teamId ?? 0 : 0)}`;
@@ -65,14 +65,17 @@ export function writeAnswer({ kind, league, filter, result }: AnswerContext, hre
     const shown = (r: FinderRow) => { const v = of(r); return v === null ? null : statText(sort, v); };
     const end = filter.dir === 'desc' ? (sort.int ? 'most' : 'highest') : sort.int ? 'fewest' : 'lowest';
     const best = shown(rows[0]);
-    const tied = rows.filter((r) => shown(r) === best).length;
-    // one team's seasons are compared with each other, so the season is the answer
-    if (kind === 'team' && filter.team !== null && rows.length > 1 && tied === 1 && !filter.sort.endsWith('_rank')) {
+    const level = rows.filter((r) => shown(r) === best), tied = level.length;
+    if (level.some((r) => r.name === 'Unknown')) return null;
+    if (result.total === 1) return [name(rows[0], true), { text: ` ${club ? 'are' : 'is'} the only match: ${figures(rows[0])}${where(rows[0])}.` }];
+    // "between 3,000 and 4,000 yards": the search itself cut off everyone past the top row, so it is not "the most"
+    if (filter.conditions.some((c) => c.stat === filter.sort && c.op === (filter.dir === 'desc' ? 'max' : 'min'))) return null;
+    // one team's seasons are compared with each other, so the season is the answer (unless another stat left some of them out)
+    if (kind === 'team' && filter.team !== null && !also.length && rows.length > 1 && tied === 1 && !filter.sort.endsWith('_rank')) {
         const whose = label(rows[0], true), season = (r: FinderRow): AnswerPart => { const to = href(r), text = String(r.season); return to ? { text, href: to } : { text }; };
         const runner = of(rows[1]) !== null && (!rows[2] || shown(rows[2]) !== shown(rows[1])) ? rows[1] : null;
         return [{ text: `${whose}${whose.endsWith('s') ? "'" : "'s"} ${end} was in ` }, season(rows[0]), { text: `: ${figures(rows[0])}.` }, ...(runner ? [{ text: ' Next was ' }, season(runner), { text: ` with ${figures(runner)}.` }] : [])];
     }
-    if (result.total === 1) return [name(rows[0], true), { text: ` ${club ? 'are' : 'is'} the only match: ${figures(rows[0])}${where(rows[0])}.` }];
     const parts: AnswerPart[] = [];
     let after: number;
     if (tied === 1) {
@@ -93,14 +96,14 @@ export function writeAnswer({ kind, league, filter, result }: AnswerContext, hre
     const next = tied <= 2 && !filter.sort.endsWith('_rank') && rows[after]?.name !== 'Unknown' ? rows[after] : undefined;
     // the runner-up is named only when it is one season
     if (next && of(next) !== null && (!rows[after + 1] || shown(rows[after + 1]) !== shown(next))) parts.push({ text: club ? ' Next were ' : ' Next was ' }, name(next), { text: ` with ${figures(next)}${where(next)}.` });
-    // "Travis Kelce has 4 of the top 10."
+    // "Travis Kelce has 4 of the top 10." The worst ten are the first 10, not the top.
     const top = rows.slice(0, TOP), id = (r: FinderRow) => (kind === 'player' ? r.playerId ?? r.name : String(r.teamId ?? r.name));
     if (filter.team === null && top.length === TOP && (rows.length === TOP || shown(rows[TOP]) !== shown(rows[TOP - 1]))) {
         const counts = new Map<string, number>();
-        for (const r of top) if (kind === 'player' ? r.playerId !== null : r.teamId !== null) counts.set(id(r), (counts.get(id(r)) ?? 0) + 1);
+        for (const r of top) if (r.name !== 'Unknown' && (kind === 'player' ? r.playerId !== null : r.teamId !== null)) counts.set(id(r), (counts.get(id(r)) ?? 0) + 1);
         const [who, n] = [...counts].sort((a, b) => b[1] - a[1])[0] ?? ['', 0];
         const second = [...counts.values()].filter((c) => c === n).length;
-        if (n >= REPEATED && second === 1) parts.push({ text: ' ' }, { text: label(top.find((r) => id(r) === who)!, true) }, { text: ` ${club ? 'have' : 'has'} ${n} of the ${filter.dir === 'desc' ? 'top' : 'first'} ${TOP}.` });
+        if (n >= REPEATED && second === 1) parts.push({ text: ' ' }, { text: label(top.find((r) => id(r) === who)!, true) }, { text: ` ${club ? 'have' : 'has'} ${n} of the ${(filter.dir === 'asc') === !!sort.low ? 'top' : 'first'} ${TOP}.` });
     }
     return parts;
 }

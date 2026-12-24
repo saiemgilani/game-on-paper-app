@@ -247,8 +247,28 @@ const conferenceTable = kept((league): Table<string> => {
 export const teamNamed = (name: string, league: FinderLeague, teams: AskSetup['teams']): number | null => named(teamTable(league, teams), name);
 export const conferenceNamed = (name: string, league: FinderLeague): string | null => named(conferenceTable(league), name);
 const named = <T>(t: Table<T>, name: string): T | null => { const w = phrase(name).join(' '); return (w && t.find(([words]) => words.join(' ') === w)?.[1]) || null; };
-/** Every number in `question`, however it is written. */
-export const numbersIn = (question: string): number[] => tokenize(question.slice(0, ASK_MAX)).flatMap((t) => { const n = t.num ?? (Object.hasOwn(WRITTEN_TOO, t.w) ? WRITTEN_TOO[t.w] : null); return n === null ? [] : [n]; });
+const SCALE: Record<string, number> = { hundred: 100, thousand: 1000 };
+/** Every number in `question`, however it is written: "4,000", "4k", "4000yds", "twelve", "a thousand", "three thousand five hundred". */
+export function numbersIn(question: string): number[] {
+    const out: number[] = [];
+    let before: number | null = null, thousands: number | null = null; // the number the last word was, and the "three thousand" just before it
+    for (const t of tokenize(question.slice(0, ASK_MAX))) {
+        if (Object.hasOwn(SCALE, t.w)) {
+            if (before !== null) out.pop();
+            const n: number = (before ?? 1) * SCALE[t.w];
+            out.push(n);
+            if (thousands !== null && t.w === 'hundred') out.push(thousands + n);
+            thousands = t.w === 'thousand' ? n : null;
+            before = null;
+            continue;
+        }
+        const unit = /^(\d[\d,]*(?:\.\d+)?)(?:yds?|yards?|tds?|ints?)$/i.exec(t.raw);
+        before = t.num ?? (Object.hasOwn(WRITTEN_TOO, t.w) ? WRITTEN_TOO[t.w] : unit ? Number(unit[1].replace(/,/g, '')) : null);
+        if (before !== null) out.push(before);
+        else thousands = null;
+    }
+    return out;
+}
 
 interface Mention { key: string; from: number; to: number; bound: boolean }
 
