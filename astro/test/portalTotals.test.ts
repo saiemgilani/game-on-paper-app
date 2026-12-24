@@ -28,8 +28,7 @@ const { FLAGS } = await import('../src/utils/features');
 const { GET: sitemap } = await import('../src/pages/sitemap.xml');
 
 const row = (position: string, from: string | null, to: string | null, status = to ? 'committed' : 'entered', at: string | null = '2025-12-10T17:00:00Z'): PortalRow =>
-    // the read never asks for a name; if one came back anyway it must not reach the page
-    ({ position, from_school: from, to_school: to, status_norm: status, entered_at: at, player_name: 'Sentinel Player' } as PortalRow);
+    ({ position, from_school: from, to_school: to, status_norm: status, entered_at: at });
 const GEORGIA = 61, OHIO_STATE = 194, HAWAII = 62;
 const ROWS: PortalRow[] = [
     row('QB', 'Georgia', 'Ohio State'),
@@ -83,6 +82,15 @@ describe('names, positions and seasons', () => {
 });
 
 describe('the counts', () => {
+    test('a commitment with no destination is a loss but neither an open entry nor an inferred gain', async () => {
+        const rows = [row('QB', 'Utah', null, 'committed'), row('WR', 'Utah', 'Utah')];
+        const totals = portalTotals(rows, 2026, easternDay);
+        expect(totals.total).toEqual({ losses: 1, gains: 0, open: 0, net: -1 });
+        expect([totals.unlisted, totals.withdrawn]).toEqual([1, 1]);
+        expect(portalTotals(rows, 2026, easternDay, 'WR').unlisted).toBe(0);
+        expect((await render('/portal?season=2026', rows)).html).toContain('committed without a listed destination');
+        expect(portalTotals([row('QB', 'Utah', 'Hawaii')], 2026, easternDay).unlisted).toBe(0);
+    });
     test('a loss left an FBS team for good; a gain committed to one; FCS counts on the FBS side only', () => {
         const t = totals();
         expect(t.total).toEqual({ losses: 4, gains: 2, net: -2, open: 2 });
@@ -141,6 +149,25 @@ describe('the read and the route', () => {
         expect([src.schema, table, strict]).toEqual(['cfb', 'portal_entries', true]);
         expect(q).toMatchObject({ season: '2026', source: '247', in_latest: 'true', select: PORTAL_COLUMNS });
         expect(PORTAL_COLUMNS.split(',').sort()).toEqual(['entered_at', 'from_school', 'position', 'status_norm', 'to_school']);
+    });
+    test('an unexpected name invalidates the read without exposing it in markup or logs', async () => {
+        const sentinel = { ...ROWS[0], player_name: 'Sentinel Player' };
+        const { html, cache } = await render('/portal?season=2026', [sentinel]);
+        expect(html).toContain('id="portal-unavailable"');
+        expect(html).not.toContain('Sentinel Player');
+        expect(cache).toContain(false);
+        expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain('Sentinel Player');
+    });
+    test('a partial, expanded or malformed projection fails the entire read', async () => {
+        const { position: _position, ...partial } = ROWS[0];
+        for (const entry of [null, partial, { ...ROWS[0], player_id: 1 }, { ...ROWS[0], status_norm: null },
+            { ...ROWS[0], position: 'Player Name' }, { ...ROWS[0], to_school: 23 },
+            ...['2026-02-30T17:00:00Z', '9999-01-01T00:00:00Z', 'yesterday'].map(entered_at => ({ ...ROWS[0], entered_at }))]) {
+            reads.mockResolvedValue([ROWS[0], entry]);
+            await expect(retrievePortalRows(2026)).rejects.toThrow('Unexpected portal projection');
+        }
+        reads.mockResolvedValue([{ ...ROWS[0], entered_at: '2025-04-21T22:33:00Z' }]);
+        expect(await retrievePortalRows(2024)).toHaveLength(1);
     });
     test('a read cut at the limit is an error, not a smaller total', async () => {
         reads.mockResolvedValue(Array(20_000).fill(ROWS[0]));
@@ -219,7 +246,7 @@ describe('the page', () => {
         const { html } = await render('/portal?season=2026&sort=net', ROWS);
         const text = withoutRoot(html).replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
         expect(text).toContain('4 players left FBS teams, and 2 of them have no new team yet.');
-        expect(text).toContain('FBS teams have added 2 players , 1 of them from FCS and below. Another 2 withdrew.');
+        expect(text).toContain('FBS teams have added 2 players , 1 of them from outside this FBS list. Another 2 withdrew.');
         expect(text).toContain('Not shown: 1 player without a date.');
         expect(html.match(/<tr data-team=/g)).toHaveLength(portalTeams(2026).length);
         expect(netCell(html, 62)[1]).toBe('+1');
@@ -261,7 +288,7 @@ describe('the page', () => {
         const text = async (rows: PortalRow[]) => withoutRoot((await render('/portal?season=2027', rows)).html).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
         const leaving = [row('WR', 'Utah', null), row('QB', 'Utah', null)];
         expect(await text(leaving)).toContain('2 players are leaving FBS teams, and none of them has a new team yet. FBS teams have added no one yet.');
-        expect(await text([...leaving, row('TE', 'Montana', 'Utah')])).toContain('FBS teams have added 1 player from FCS and below.');
+        expect(await text([...leaving, row('TE', 'Montana', 'Utah')])).toContain('FBS teams have added 1 player from outside this FBS list.');
         expect(await text([row('WR', 'Utah', null)])).toContain('1 player is leaving FBS teams. FBS');
         expect(await text([row('WR', 'Utah', 'Hawaii'), row('QB', 'Utah', 'Hawaii')])).toContain('2 players are leaving FBS teams. FBS');
     });

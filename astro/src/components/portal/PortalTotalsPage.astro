@@ -108,7 +108,8 @@ const teamHref = (id: number) => carryAdminParams(`/year/${portalTeamSeason(seas
         <Fragment>
             <p id="portal-summary">
                 <strong class="numeral">{count(losses)}</strong> {noun}{losses === 1 ? 'player' : 'players'} {!running ? 'left' : losses === 1 ? 'is leaving' : 'are leaving'} FBS teams{losses < 2 || open === 0 ? '.' : open === losses ? ', and none of them has a new team yet.' : <Fragment>, and <strong class="numeral">{count(open)}</strong> of them {open === 1 ? 'has' : 'have'} no new team yet.</Fragment>}
-                {' '}FBS teams have added {gains === 0 ? (running ? 'no one yet.' : 'no one.') : <Fragment><strong class="numeral">{players(gains)}</strong>{totals.fromBelow === 0 ? '.' : totals.fromBelow === gains ? ' from FCS and below.' : <Fragment>, <strong class="numeral">{count(totals.fromBelow)}</strong> of them from FCS and below.</Fragment>}</Fragment>}
+                {' '}FBS teams have added {gains === 0 ? (running ? 'no one yet.' : 'no one.') : <Fragment><strong class="numeral">{players(gains)}</strong>{totals.fromBelow === 0 ? '.' : totals.fromBelow === gains ? ' from outside this FBS list.' : <Fragment>, <strong class="numeral">{count(totals.fromBelow)}</strong> of them from outside this FBS list.</Fragment>}</Fragment>}
+                {totals.unlisted > 0 && <Fragment>{' '}Of the departures, {count(totals.unlisted)} {totals.unlisted === 1 ? 'has' : 'have'} committed without a listed destination.</Fragment>}
                 {totals.withdrawn > 0 && <Fragment>{' '}Another <strong class="numeral">{count(totals.withdrawn)}</strong> withdrew.</Fragment>}
             </p>
             {chart && chart.days.length > 0 && busiest && (
