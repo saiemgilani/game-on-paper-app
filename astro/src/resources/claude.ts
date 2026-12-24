@@ -2,6 +2,7 @@
  * The Worker's Claude API calls (ANTHROPIC_API_KEY, docs/secrets.md), with a monthly ceiling. One caller: the season finders'
  * question reader (features/seasonFinder/read.ts). Without the key nothing is called.
  */
+import { readerKV } from './seasonReaderKV';
 import Anthropic from '@anthropic-ai/sdk';
 import { getSecret } from 'astro:env/server';
 import { env } from 'cloudflare:workers';
@@ -24,9 +25,13 @@ export interface ClaudeSpend { usd: number; calls: number }
 /** This month's spend. null when KV can't say: then nothing is asked, since the ceiling could not hold. */
 export async function claudeSpend(now = new Date()): Promise<ClaudeSpend | null> {
     try {
-        const v = await env.GOP_ADMIN.get(spendKey(now), 'json') as Partial<ClaudeSpend> | null;
-        if (v === null) return { usd: 0, calls: 0 };
-        return typeof v.usd === 'number' && Number.isFinite(v.usd) && typeof v.calls === 'number' ? { usd: v.usd, calls: v.calls } : null;
+        const text = await readerKV(env.GOP_ADMIN.get(spendKey(now), 'text'));
+        if (text === null) return { usd: 0, calls: 0 };
+        const v = JSON.parse(text) as Partial<ClaudeSpend> | null;
+        if (!v) return null;
+        if (typeof v.usd !== 'number' || !Number.isFinite(v.usd) || v.usd < 0
+            || typeof v.calls !== 'number' || !Number.isSafeInteger(v.calls) || v.calls < 0) return null;
+        return { usd: v.usd, calls: v.calls };
     } catch { return null; }
 }
 
@@ -35,14 +40,29 @@ export type ClaudeAnswer = { ok: true; json: unknown; usd: number; model: Claude
 /** Room for the thinking these models always do, which bills as output. */
 const MAX_TOKENS = 4000;
 
-/** The most one call can cost, in dollars: every output token it may use, and two characters to a token (English runs near four). */
+/** Provisional dollars for the output limit and estimated input tokens. Only the provider limit can enforce a hard cap. */
 export const claudeMost = (model: ClaudeModel, system: string, user: string, schema: object) => ((system.length + user.length + JSON.stringify(schema).length) / 2 * CLAUDE_MODELS[model].in * 1.25 + MAX_TOKENS * CLAUDE_MODELS[model].out) / 1_000_000;
 
-/**
- * One request for JSON in `schema`. Never throws. ponytail: the total is read, then written, so calls at the same moment can each
- * add to an old one; KV has no increment. A Durable Object counter before this is open to subscribers.
- */
-export async function askClaude({ model, system, user, schema, startBy }: { startBy?: number; model: ClaudeModel; system: string; user: string; schema: Record<string, unknown> }): Promise<ClaudeAnswer> {
+type ClaudeRequest = { startBy?: number; model: ClaudeModel; system: string; user: string; schema: Record<string, unknown> };
+
+// Different questions have different R2 claims. Keep their KV debits and
+// corrections from overlapping inside this isolate. Other Workers can
+// still race, so retain the provider limit and admin-only access.
+let spending = false;
+export async function askClaude(request: ClaudeRequest): Promise<ClaudeAnswer> {
+    // The standalone evaluator has an isolated mock KV and its own held +
+    // spent budget across concurrent calls. It never uses the Worker's KV.
+    if (request.startBy === undefined) return requestClaude(request);
+    if (spending) return { ok: false, reason: 'unavailable', detail: 'spend in progress', usd: 0 };
+    spending = true;
+    try {
+        return await requestClaude(request);
+    } finally {
+        spending = false;
+    }
+}
+
+async function requestClaude({ model, system, user, schema, startBy }: ClaudeRequest): Promise<ClaudeAnswer> {
     const apiKey = getSecret('ANTHROPIC_API_KEY');
     if (!apiKey) return { ok: false, reason: 'unset', usd: 0 };
     const now = new Date();
@@ -52,17 +72,18 @@ export async function askClaude({ model, system, user, schema, startBy }: { star
     const stale = { ok: false, reason: 'unavailable', detail: 'reservation deadline', usd: 0 } as const;
     const spent = await claudeSpend(now);
     if (expired()) return stale;
-    if (!spent || spent.usd >= CLAUDE_MONTHLY_USD) return { ok: false, reason: 'ceiling', detail: spent ? undefined : 'the spend could not be read', usd: 0 };
+    if (!spent || spent.calls === Number.MAX_SAFE_INTEGER || spent.usd >= CLAUDE_MONTHLY_USD) return { ok: false, reason: 'ceiling', detail: spent ? undefined : 'the spend could not be read', usd: 0 };
     const price = CLAUDE_MODELS[model];
-    // the most this call can cost is written down before it is made, and corrected after: a call that is cut off, or a correction
-    // that fails, leaves the total too high, never too low
+    // Refuse a call that cannot fit, even if the previous spend is below
+    // the ceiling. This estimate also stays charged on ambiguous timeouts.
     const most = claudeMost(model, system, user, schema);
-    const write = (usd: number) => env.GOP_ADMIN.put(spendKey(now), JSON.stringify({ usd: spent.usd + usd, calls: spent.calls + 1 }), { expirationTtl: 400 * 86_400 });
+    if (spent.usd + most > CLAUDE_MONTHLY_USD) return { ok: false, reason: 'ceiling', usd: 0 };
+    const write = (usd: number) => readerKV(env.GOP_ADMIN.put(spendKey(now), JSON.stringify({ usd: spent.usd + usd, calls: spent.calls + 1 }), { expirationTtl: 400 * 86_400 }));
     try { await write(most); } catch { return { ok: false, reason: 'ceiling', detail: 'the spend could not be written', usd: 0 }; }
     // If the provisional spend write took too long, keep the conservative
     // debit. A stale refund could overwrite a newer spend total.
     if (expired()) return stale;
-    const record = async (usd: number) => { try { await write(usd); } catch (e) { console.error(`claude spend left at its most ($${most.toFixed(4)}, was $${usd.toFixed(4)}): ${e}`); } return usd; };
+    const record = async (usd: number) => { try { await write(usd); } catch { console.error('season spend: correction failed'); } return usd; };
     let message: Anthropic.Message;
     try {
         // no retry: a request that timed out here may still be running, and billed, there

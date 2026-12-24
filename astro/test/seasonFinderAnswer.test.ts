@@ -213,8 +213,10 @@ describe('what a model\'s reading can become', () => {
 });
 
 const message = (json: unknown, stop_reason = 'end_turn') => ({ stop_reason, usage: { input_tokens: 100, cache_creation_input_tokens: 0, cache_read_input_tokens: 3000, output_tokens: 400 }, content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: JSON.stringify(json) }] });
+// Resolve the route once so the sequential reservation stress test measures
+// the handler, without a module-loader round trip on every request.
+const { POST } = await import('../src/pages/api/season-read');
 const post = async (body: object, locals: object = {}, headers: Record<string, string> = {}) => {
-    const { POST } = await import('../src/pages/api/season-read');
     const url = new URL('https://gameonpaper.com/api/season-read');
     const res = await POST({ request: new Request(url, { method: 'POST', headers, body: JSON.stringify(body) }), url, locals: { preview: true, adminAuthed: true, ...locals } } as any) as Response;
     return { status: res.status, headers: res.headers, body: await res.json() as any };
@@ -421,10 +423,85 @@ describe('POST /api/season-read', () => {
         expect(h.sent).toHaveLength(0);
     });
 
+    test.each(['get', 'put'] as const)('a stalled spend %s releases local contention without sending a request', async op => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const started = Promise.withResolvers<void>();
+        h.env.GOP_ADMIN = { ...kv(), [op]: () => {
+            started.resolve();
+            return new Promise(() => {});
+        } };
+        const { askClaude } = await import('../src/resources/claude');
+        const request = () => askClaude({ model: 'claude-sonnet-5-6', system: 'Read a question',
+            user: QUESTION.ask, schema: READ_SCHEMA, startBy: Date.now() + 30_000 });
+        vi.useFakeTimers();
+        try {
+            const first = request();
+            await started.promise;
+            await vi.advanceTimersByTimeAsync(2000);
+            expect(await first).toMatchObject({ ok: false, reason: 'ceiling' });
+            expect(h.sent).toHaveLength(0);
+            expect(vi.getTimerCount()).toBe(0);
+        } finally { vi.useRealTimers(); }
+        h.env.GOP_ADMIN = kv();
+        h.said = [message(READ)];
+        expect((await request()).ok).toBe(true);
+    });
+    test('answer and failure cache errors omit storage details and prompt digests', async () => {
+        const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+        h.env.SDV_API_CACHE = { ...kv(), put: (key: string) => { throw new Error('sensitive ' + key); } };
+        h.said = [message(READ), new Error('timeout')];
+        expect((await post(QUESTION)).body.href).toBeTruthy();
+        expect((await post({ ...QUESTION, ask: 'A different question' })).body.reason).toBe('failed');
+        expect(errors.mock.calls.filter(([line]) => line === 'season read: cache write failed')).toHaveLength(2);
+        expect(JSON.stringify(errors.mock.calls)).not.toMatch(/sensitive|season-read:|[a-f0-9]{64}/);
+    });
+    test('a saturated counter remains readable but cannot overflow', async () => {
+        const { claudeSpend } = await import('../src/resources/claude');
+        const month = 'claude:spend:' + new Date().toISOString().slice(0, 7);
+        h.kv.set(month, JSON.stringify({ usd: 0, calls: Number.MAX_SAFE_INTEGER - 1 }));
+        h.said = [message(READ)];
+        expect((await post(QUESTION)).body.href).toBeTruthy();
+        expect((await claudeSpend())?.calls).toBe(Number.MAX_SAFE_INTEGER);
+        expect((await post({ ...QUESTION, ask: 'New request' })).body.reason).toBe('ceiling');
+        expect(h.sent).toHaveLength(1);
+    });
+    test('another digest cannot debit a stale total while the first answer is pending in this isolate', async () => {
+        const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const provider = Promise.withResolvers<ReturnType<typeof message>>();
+        h.said = [provider.promise, message(READ)];
+        const first = post(QUESTION);
+        const second = { ...QUESTION, ask: 'Which other players met the criteria?' };
+        try {
+            await vi.waitFor(() => expect(h.sent).toHaveLength(1));
+            const blocked = await post(second);
+            expect(blocked.status).toBe(503);
+            expect(blocked.body).toEqual({ href: null, reason: 'unavailable' });
+            expect(h.sent).toHaveLength(1);
+            expect(JSON.stringify(log.mock.calls)).not.toContain(second.ask);
+        } finally {
+            provider.resolve(message(READ));
+            await first;
+        }
+        expect((await post(second)).status).toBe(200);
+        expect(h.sent).toHaveLength(2);
+        expect(spend().calls).toBe(2);
+    });
+    test('refuses an unaffordable provisional debit and invalid monthly records before calling the provider', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const month = 'claude:spend:' + new Date().toISOString().slice(0, 7);
+        const cases = [{ usd: 49.99999, calls: 9 }, { usd: -1, calls: 0 }, { usd: 0, calls: -1 }, { usd: 3, calls: 0.5 }];
+        for (const [index, value] of cases.entries()) {
+            h.kv.set(month, JSON.stringify(value));
+            const answer = await post({ ...QUESTION, ask: QUESTION.ask + ' ' + index });
+            expect(answer.body).toEqual({ href: null, reason: 'ceiling' });
+            expect(spend()).toEqual(value);
+        }
+        expect(h.sent).toHaveLength(0);
+    });
     test('at the month\'s ceiling, or when the spend can\'t be read, nothing is called', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         const month = `claude:spend:${new Date().toISOString().slice(0, 7)}`;
-        for (const v of ['{"usd":50,"calls":9}', '{"usd":"x"}', 'not json']) {
+        for (const v of ['{"usd":50,"calls":9}', '{"usd":"x"}', 'not json', 'null']) {
             h.kv.set(month, v);
             expect((await post(QUESTION)).body, v).toEqual({ href: null, reason: 'ceiling' });
         }
