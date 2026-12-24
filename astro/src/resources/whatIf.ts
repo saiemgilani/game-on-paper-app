@@ -1,5 +1,6 @@
 /** The reads behind the college what-if pages (utils/whatIf.ts): ratings frozen before the bowls, team names, polls and schedules. */
 import { CROWD_FLOOR, POINTS_FLOOR, type RecordRow } from '../utils/gameRecords';
+import type { MilestoneBoxRow, MilestoneStat } from '../utils/milestones';
 import type { HomeGameRow, StadiumRow } from '../utils/stadiums';
 import type { BowlScheduleRow } from '../utils/bowlEligibility';
 import type { CommitteeRow } from '../utils/playoffFormats';
@@ -68,4 +69,11 @@ export async function retrieveRecordGames(bowls: boolean): Promise<RecordRow[]> 
     const read = (more: Record<string, string>) => readSeason<RecordRow>('schedule', null, RECORDS, { ...BOTH_FBS, season_type_id: bowls ? '3' : '2', ...more });
     if (bowls) return read({});
     return (await Promise.all([read({ home_points__gte: String(POINTS_FLOOR) }), read({ away_points__gte: String(POINTS_FLOOR) }), read({ attendance__gte: String(CROWD_FLOOR) })])).flat();
+}
+
+const YARDS: Record<MilestoneStat, string> = { passing: 'passingYards', rushing: 'rushingYards', receiving: 'receivingYards' };
+/** One kind of line from every box score of a season. The table keeps ESPN's own column names, as text. */
+export async function retrieveYardLines(season: number, stat: MilestoneStat): Promise<MilestoneBoxRow[]> {
+    const rows = await readSeason<Omit<MilestoneBoxRow, 'yards'> & Record<string, string | null>>('player_box', season, `athlete_id,athlete_name,team_id,game_id,${YARDS[stat]}`, { category: stat });
+    return rows.map((x) => ({ athlete_id: x.athlete_id, athlete_name: x.athlete_name, team_id: x.team_id, game_id: x.game_id, yards: x[YARDS[stat]] }));
 }

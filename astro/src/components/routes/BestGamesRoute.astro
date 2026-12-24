@@ -7,7 +7,7 @@
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import type { BestGamesParams } from '../../routes/basketball/bestGames';
-import { POWER, type BestGame, type BestGameTeam } from '../../utils/bestGames';
+import { BOARD_SORTS, POWER, type BestGame, type BestGameTeam, type BoardSort } from '../../utils/bestGames';
 import { snapshotDay } from '../../utils/bracketology';
 import { roundNumber } from '../../utils/misc';
 import { LEAGUES, leaguePath, smallTeamLogo, type BasketballLeague } from '../../utils/league';
@@ -17,7 +17,7 @@ import { assetUrl } from '../../utils/assetUrl';
 import { carryAdminParams } from '../../utils/adminView';
 
 interface Props { data: BestGamesParams }
-const { league, seasons, current, season, fallback, currentTotal, filter, teams, conferences, powerNames = [], conferenceFailed, games, matched, total, days } = Astro.props.data;
+const { league, seasons, current, season, fallback, currentTotal, filter, teams, conferences, sort, powerNames = [], conferenceFailed, games, matched, total, days } = Astro.props.data;
 const football = LEAGUES[league].sport === 'football';
 const lp = (p: string) => leaguePath(league, p);
 const path = lp('/best-games');
@@ -38,11 +38,12 @@ const teamName = filter.team ? teams.find((t) => t.id === filter.team)?.name : n
 const conferenceName = filter.conference ? conferences?.find((c) => c.slug === filter.conference)?.label : null;
 const kind = football ? 'ranked' : 'completed';
 // a team's games are all listed; any other board is its first BOARD_SIZE
+const first = sort === 'swing' ? ', biggest single swing first' : sort === 'leads' ? ', most lead changes first' : '';
 const count = !filter.team ? `The top ${games.length} of ${matched.toLocaleString()} ${kind} games` : matched === 1 ? `The 1 ${kind} game` : `All ${matched} ${kind} games`;
 const range = filter.from || filter.to ? `, ${filter.from ? shortDay(filter.from) : 'the start'} to ${filter.to ? shortDay(filter.to) : 'the end'}` : '';
 const scope = filtered
-    ? `${count}${teamName ? ` involving ${teamName}` : ''}${conferenceName ? `${teamName ? ',' : ''} with at least one ${conferenceName} team` : ''}${range} (${total.toLocaleString()} in the season).`
-    : `${count}.`;
+    ? `${count}${teamName ? ` involving ${teamName}` : ''}${conferenceName ? `${teamName ? ',' : ''} with at least one ${conferenceName} team` : ''}${range}${first} (${total.toLocaleString()} in the season).`
+    : `${count}${first}.`;
 const power = conferences?.find((c) => c.slug === POWER);
 const powerNote = power ? ` ${power.label} is the ${powerNames.slice(0, -1).join(', ')} and ${powerNames.at(-1)}.` : '';
 const logo = (id: string) => smallTeamLogo(league, id, season);
@@ -76,6 +77,14 @@ const shownIds = [...new Set(games.flatMap((g) => [g.home.id, g.away.id]).filter
               <select id="best-games-conference" name="conference" class="form-select form-select-sm w-auto">
                 <option value="" selected={!filter.conference}>All conferences</option>
                 {conferences.map((c) => (<option value={c.slug} selected={c.slug === filter.conference}>{c.label}</option>))}
+              </select>
+            </Fragment>
+          )}
+          {sort && (
+            <Fragment>
+              <label class="visually-hidden" for="best-games-sort">Order</label>
+              <select id="best-games-sort" name="sort" class="form-select form-select-sm w-auto" onchange="this.form.requestSubmit()">
+                {(Object.keys(BOARD_SORTS) as BoardSort[]).map((k) => (<option value={k === 'gei' ? '' : k} selected={k === sort}>{BOARD_SORTS[k]}</option>))}
               </select>
             </Fragment>
           )}

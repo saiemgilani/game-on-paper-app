@@ -1,0 +1,13 @@
+---
+/**
+ * College football season milestones (/milestones), behind 'cfb-milestones': 404 with the flag off.
+ * components/teamtools/Milestones.astro renders; routes/whatIf.ts reads.
+ */
+import Milestones from '../components/teamtools/Milestones.astro';
+import { prepareMilestones } from '../routes/whatIf';
+import { isFeatureEnabled } from '../utils/features';
+
+if (!isFeatureEnabled('cfb-milestones', Astro.locals)) return Astro.rewrite('/404');
+const props = await prepareMilestones(Astro);
+---
+<Milestones {...props} />

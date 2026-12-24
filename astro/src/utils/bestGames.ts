@@ -71,6 +71,21 @@ export function filterBestGames(games: BestGame[], f: BestGamesFilter, conferenc
         && (!conferenceTeams || conferenceTeams.has(g.home.id) || conferenceTeams.has(g.away.id)));
 }
 
+/** The football boards' orders. */
+export const BOARD_SORTS = { gei: 'Best games', swing: 'Biggest swings', leads: 'Most lead changes' } as const;
+export type BoardSort = keyof typeof BOARD_SORTS;
+/**
+ * A single play that moves the win probability more than 50 points passes even odds, so the lead changes with it. A game with such a swing
+ * and no lead change has a bad final play in its plays (UConn and Temple, 2004).
+ */
+const falseSwing = (g: BestGame) => (g.maxSwingPts ?? 0) > 50 && g.leadChanges === 0;
+/** The games in another order, the better game first on a tie. One without the number, or with a false swing, is left out. */
+export function sortBestGames(games: BestGame[], by: BoardSort): BestGame[] {
+    if (by === 'gei') return games;
+    const of = (g: BestGame) => (by === 'swing' ? g.maxSwingPts : g.leadChanges);
+    return games.filter((g) => of(g) !== null && !(by === 'swing' && falseSwing(g))).sort((a, b) => of(b)! - of(a)! || b.gei - a.gei);
+}
+
 /** The conference select's value for every power conference at once (no conference has this slug). */
 export const POWER = 'power';
 const POWER_CONFERENCES = ['acc', 'big-12', 'big-east', 'big-ten', 'sec'];

@@ -3143,3 +3143,8 @@ game between two FBS teams, floors aside.
 ## `cfb-rivalries.json.gz`
 Behind `/rivalries`: `season2026` is each listed pair's 2026 rows of the public `cfb_schedules` file (10 columns, downloaded 2026-12-24, no edits), and `python`
 each pair's record, last winner, run and last season, counted in polars over all 26 schedule files (2001 to 2026).
+
+## `cfb-milestones.json.gz`
+Behind `/milestones`, for 2025 and 2026, from the public `cfb_player_box`, `cfb_schedules` and `cfb_team_summaries` files (downloaded 2026-12-24): each FBS
+player's passing, rushing and receiving lines once past half the first mark, the unplayed games and the FBS teams. `python` counts, in polars over every
+player, who passed each mark and who is one average game from the next.

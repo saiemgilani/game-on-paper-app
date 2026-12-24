@@ -1,0 +1,80 @@
+---
+/**
+ * Season milestones (/milestones, 'cfb-milestones'): the players one average game from a round number of yards, the ones who finished that
+ * close, and how many passed each. utils/milestones.ts computes; routes/whatIf.ts reads.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import TeamLink from './TeamLink.astro';
+import type { MilestoneProps } from '../../routes/whatIf';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { footballTeamHref } from '../../utils/league';
+import { MILESTONES } from '../../utils/milestones';
+import { cleanTextForTeam } from '../../utils/misc';
+import { keepPreviewSurface } from '../../utils/preview';
+import { teamAbbr } from '../../utils/teams';
+
+type Props = MilestoneProps;
+const { season, seasons, boards } = Astro.props;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+const url = (s: number) => (s === seasons[0] ? '/milestones' : `/milestones?season=${s}`);
+const yards = (n: number) => n.toLocaleString('en-US');
+const day = (d: string) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/New_York' });
+const title = `${season} Season Milestones`;
+const description = 'College football players about to pass 1,000 rushing or receiving yards, 3,000 passing yards and the marks above them.';
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Milestones', url: '/milestones', active: true }];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/milestones" breadcrumbs={breadcrumbs} canonicalPath={url(season)}>
+    <div class="container" data-flag="cfb-milestones">
+        <h1 class="fs-3 m-0">{title}</h1>
+        <p class="m-0 mb-2 text-muted text-small" id="milestones-lead">Players on FBS teams who are one average game or less from the next mark. Every game counts, bowls and FCS opponents included.</p>
+        <select id="milestones-season" class="form-select form-select-sm w-auto mb-3" aria-label="Season" onchange={SELECT_NAV}>
+            {seasons.map((s) => <option value={url(s)} selected={s === season}>{s}</option>)}
+        </select>
+        {boards ? boards.map((b) => (
+            <section class="mb-4" aria-labelledby={`milestones-${b.stat}-heading`}>
+                <h2 class="fs-5" id={`milestones-${b.stat}-heading`}>{MILESTONES[b.stat].heading}</h2>
+                <p class="mb-2" id={`milestones-${b.stat}-passed`}>{b.passed.map((p) => `${yards(p.mark)}: ${p.count} ${p.count === 1 ? 'player' : 'players'}`).join(' · ')}</p>
+                {[{ key: 'close', heading: 'Close, with a game to come', list: b.close }, { key: 'short', heading: 'Finished just short', list: b.short }].filter((l) => l.list.length > 0).map((l) => (
+                    <Fragment>
+                        <h3 class="fs-6">{l.heading}</h3>
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle" id={`milestones-${b.stat}-${l.key}`}>
+                                <thead>
+                                    <tr>
+                                        <th scope="col" class="text-left">Player</th>
+                                        <th scope="col" class="text-left">Team</th>
+                                        <th scope="col" class="text-center">Yards</th>
+                                        <th scope="col" class="text-center">Mark</th>
+                                        <th scope="col" class="text-center">Needs</th>
+                                        <th scope="col" class="text-center" title="Yards per game played">Per game</th>
+                                        {l.key === 'close' && <th scope="col" class="text-left">Next game</th>}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {l.list.map((p) => (
+                                        <tr>
+                                            <td class="text-left"><a href={keep(`/players/${p.id}?season=${season}`)}>{p.name}</a></td>
+                                            <td class="text-left text-nowrap"><TeamLink league="cfb" id={p.team.id} name={p.team.name} abbr={teamAbbr('cfb', p.team.id, p.team.name)} href={keep(footballTeamHref('cfb', p.team.id, season))} /></td>
+                                            <td class="text-center numeral">{yards(p.yards)}</td>
+                                            <td class="text-center numeral">{yards(p.mark)}</td>
+                                            <td class="text-center numeral">{p.need}</td>
+                                            <td class="text-center numeral">{(p.yards / p.games).toFixed(1)}</td>
+                                            {l.key === 'close' && p.next && <td class="text-left text-nowrap"><a href={keep(`/game/${p.next.id}`)}>{day(p.next.date)} vs. {cleanTextForTeam(p.next.opponent.name, p.next.opponent.id)}</a></td>}
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </Fragment>
+                ))}
+            </section>
+        )) : <p class="text-muted" id="milestones-unavailable">The {season} box scores are unavailable right now. Try again in a minute.</p>}
+        {boards && (
+            <p class="text-muted text-small" id="milestones-note">
+                Yards are the official box scores', so they can differ from our player tables, which count yards play by play. A sack counts against a quarterback's rushing.
+                {boards.some((b) => b.close.length > 0) && ' A player close to a mark may still sit out.'}
+            </p>
+        )}
+    </div>
+</GenericPage>

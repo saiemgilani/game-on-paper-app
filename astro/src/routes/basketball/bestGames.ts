@@ -8,7 +8,7 @@ import type { AstroGlobal } from 'astro';
 import { retrieveBestGamesSeason } from '../../resources/bestGames';
 import { withDeadline } from '../../resources/footballBestGames';
 import { retrieveConferenceRows, type GroupRow, type TeamGroupRow } from '../../resources/nbaShots';
-import { boardConferences, BOARD_SIZE, filterBestGames, isDay, joinBestGames, teamOptions, type BestGame, type BestGamesFilter } from '../../utils/bestGames';
+import { boardConferences, BOARD_SIZE, BOARD_SORTS, filterBestGames, isDay, joinBestGames, sortBestGames, teamOptions, type BestGame, type BestGamesFilter, type BoardSort } from '../../utils/bestGames';
 import type { ConferenceOption } from '../../basketball/dashboards';
 import { LEAGUES, PRO_LEAGUES, type BasketballLeague, type League } from '../../utils/league';
 import { collegeSeasonOf } from '../../utils/bracketology';
@@ -46,6 +46,8 @@ export interface BestGamesParams {
     powerNames?: string[];
     /** the conference read failed: the page has no conference select and says so */
     conferenceFailed?: true;
+    /** football only: the board's order */
+    sort?: BoardSort;
     /** the board: every game that passes the filters when a team is picked, else the first BOARD_SIZE of them */
     games: BestGame[];
     /** the games that pass the filters */
@@ -141,9 +143,11 @@ export async function prepareBoard(Astro: AstroGlobal, src: BoardSource): Promis
     else uncacheable(Astro);
     const dates = all.map((g) => g.date).sort();
     const days = dates.length ? { first: dates[0], last: dates.at(-1)! } : null;
-    const matches = filterBestGames(all, filter, conference ? conferences!.teamsOf(conference) : undefined);
+    const order = sp.get('sort') ?? '';
+    const sort = LEAGUES[league].sport === 'football' ? (Object.hasOwn(BOARD_SORTS, order) ? order : 'gei') as BoardSort : undefined;
+    const matches = sortBestGames(filterBestGames(all, filter, conference ? conferences!.teamsOf(conference) : undefined), sort ?? 'gei');
     return {
-        league, seasons, current, season, fallback, currentTotal, filter, teams,
+        league, seasons, current, season, fallback, currentTotal, filter, teams, ...(sort ? { sort } : {}),
         ...(conferences ? { conferences: conferences.options, powerNames: conferences.powerNames } : {}), ...(conferenceFailed ? { conferenceFailed: true as const } : {}),
         // a team's season is short enough to list whole; its mildest games are otherwise nowhere on the page (ACC-2026-0406)
         games: filter.team ? matches : matches.slice(0, BOARD_SIZE), matched: matches.length, total: all.length, days,

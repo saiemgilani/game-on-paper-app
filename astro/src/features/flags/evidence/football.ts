@@ -386,6 +386,7 @@ export const football = {
     'cfb-stadiums': { leagues: ['cfb'], routes: ['/stadiums', '/stadiums?sort=crowd'], reads: ['cfb/team_info', 'cfb/schedule'], gates: ['owner-decision'], prs: [1038] },
     'cfb-game-records': { leagues: ['cfb'], routes: ['/records', '/records?type=bowls'], reads: ['cfb/schedule'], gates: ['owner-decision'], prs: [1038] },
     'cfb-rivalries': { leagues: ['cfb'], routes: ['/rivalries', '/rivalries?sort=close'], reads: ['cfb/schedule'], gates: ['owner-decision'], prs: [1038] },
+    'cfb-milestones': { leagues: ['cfb'], routes: ['/milestones', '/milestones?season=2025'], reads: ['cfb/player_box', 'cfb/schedule', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1038] },
     'cfb-poll-ratings': { leagues: ['cfb'], routes: ['/rankings?view=gop&poll=ap&season=2026'], reads: ['cfb/poll_analytics', 'cfb/ratings_weekly', 'cfb/fpi_weekly'], gates: ['owner-decision'], prs: [1036] },
     'cfb-portal-team': {
         leagues: ['cfb'], routes: ['/portal?season=2026&team=61'],
