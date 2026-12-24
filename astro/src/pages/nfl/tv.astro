@@ -1,0 +1,13 @@
+---
+/**
+ * The week's football on TV (/nfl/tv), behind 'football-tv-grid': 404 with the flag off.
+ * components/schedule/TvGrid.astro renders; routes/tvGrid.ts reads.
+ */
+import TvGrid from '../../components/schedule/TvGrid.astro';
+import { prepareTv } from '../../routes/tvGrid';
+import { isFeatureEnabled } from '../../utils/features';
+
+if (!isFeatureEnabled('football-tv-grid', Astro.locals)) return Astro.rewrite('/404');
+const props = await prepareTv(Astro, 'nfl');
+---
+<TvGrid {...props} />

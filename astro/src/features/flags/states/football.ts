@@ -879,6 +879,9 @@ export const football = {
     // ACC-2026-0592: every College Football Playoff bracket since 2014 with its scores, records by seed, school and conference, and the
     // upsets (/playoff/history, utils/cfpHistory.ts), linked from /playoff. Off: a 404 and no link.
     'cfb-playoff-history': 'preview',
+    // ACC-2026-0607: The week on TV (/tv, /nfl/tv): the scoreboard's current games by day, network and kickoff window, Eastern time, ranked
+    // games in bold.
+    'football-tv-grid': 'preview',
     // ACC-2026-0611: College season milestones (/milestones): the players one average game from 1,000 rushing or receiving yards, 3,000
     // passing yards or the marks above, from the official box scores.
     'cfb-milestones': 'preview',

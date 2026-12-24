@@ -287,7 +287,7 @@ export async function prepareMilestones(Astro: AstroGlobal): Promise<MilestonePr
     const stats = Object.keys(MILESTONES) as MilestoneStat[];
     try {
         const [teams, games, ...lines] = await Promise.all([retrieveListTeams(view.season), retrieveSeasonSchedule(view.season), ...stats.map((s) => retrieveYardLines(view.season, s))]);
-        const names = new Map(teams.map((t) => [String(t.team_id), t.pos_team]));
+        const names = new Map(teams.map((t) => [String(t.team_id), t.pos_team ?? '']));
         setCache(Astro, HOLD);
         return { ...view, boards: stats.map((s, i) => milestones(s, lines[i], names, games, Date.now())) };
     } catch (e) {
