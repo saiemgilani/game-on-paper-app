@@ -17,6 +17,7 @@ import { playerCache, setCache, uncacheable } from '../../routes/basketball/cach
 import { finderTeams, type FinderTeam } from '../gameFinder/route';
 import { runSeasonFinder, type FinderResult } from './data';
 import { ASK_MAX, ASK_PARAM, askSeasonFinder, type SeasonAsk } from './ask';
+import { LEFT_OUT } from './read';
 import { isSearch, parseSeasonFinder, seasonFinderSearch, type FinderKind, type FinderLeague, type FinderOptions, type SeasonFinderFilter } from './filters';
 
 export const FINDER_FLAG = { player: 'season-finder-v2', team: 'team-season-finder' } as const;
@@ -89,8 +90,10 @@ export async function prepareSeasonFinder(Astro: AstroGlobal, kind: FinderKind, 
     const asking = isFeatureEnabled(ASK_FLAG, Astro.locals);
     const text = asking ? (params.get(ASK_PARAM) ?? '').trim().slice(0, ASK_MAX) : '';
     // a model's reading is the link's own search (pages/api/season-read.ts); the question is only shown with it
-    const ai = text !== '' && params.get(BY_PARAM) === 'ai';
-    const read = !text ? null : ai ? { kind, league, filter: parseSeasonFinder(params, setup.options), understood: true, ignored: [params.get(UNUSED_PARAM)?.trim().slice(0, 200) ?? ''].filter(Boolean) }
+    const ai = text !== '' && params.get(BY_PARAM) === 'ai' && isFeatureEnabled(AI_READ_FLAG, Astro.locals);
+    // only the question's own words, or the reader's note that it left something out, can be shown as unused
+    const unused = (params.get(UNUSED_PARAM) ?? '').split('|').filter((w) => w && (w === LEFT_OUT || text.toLowerCase().includes(w.toLowerCase())));
+    const read = !text ? null : ai ? { kind, league, filter: parseSeasonFinder(params, setup.options), understood: true, ignored: unused }
         : askSeasonFinder(text, { kind, league }, finderSetup);
     // "NFL teams with ..." asked on the college player page: the page that answers it, which reads the question again
     if (read?.understood && (read.kind !== kind || read.league !== league)) {

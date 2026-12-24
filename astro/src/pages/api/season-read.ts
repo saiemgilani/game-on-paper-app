@@ -59,6 +59,6 @@ export const POST: APIRoute = async ({ request, locals: viewer, url }) => {
     const q = new URLSearchParams(read.link);
     q.set(ASK_PARAM, question);
     q.set(BY_PARAM, 'ai');
-    if (read.unused.length) q.set(UNUSED_PARAM, read.unused.join(', '));
+    if (read.unused.length) q.set(UNUSED_PARAM, read.unused.join('|'));
     return jsonResponse({ href: `${leaguePath(read.league, FINDER_PATH[read.kind])}?${q}`, model, usd }, NO_STORE);
 };

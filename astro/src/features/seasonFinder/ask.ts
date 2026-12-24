@@ -52,6 +52,8 @@ const plain = (raw: string) => {
     return Object.hasOwn(SAME, w) ? SAME[w] : w;
 };
 const WRITTEN: Record<string, number> = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twenty: 20 };
+/** More of them, only for checking a model's numbers (numbersIn): the rules don't read these. */
+const WRITTEN_TOO: Record<string, number> = { one: 1, eleven: 11, twelve: 12, fifteen: 15, thirty: 30, forty: 40, fifty: 50 };
 function tokenize(q: string): Tok[] {
     const toks = [...q.matchAll(TOKEN_RE)].map((m) => {
         const raw = m[0], n = NUMBER_RE.exec(raw), w = plain(raw);
@@ -240,6 +242,13 @@ const conferenceTable = kept((league): Table<string> => {
     return [...list.map((c) => [phrase(c.name).filter((w) => w !== '-'), c.slug] as const), ...list.map((c) => [phrase(c.name), c.slug] as const),
         ...(league === 'cfb' ? Object.entries(CONFERENCE_ALSO).map(([k, slug]) => [phrase(k), slug] as const) : [])];
 });
+
+/** A team or conference by any name the rules know it by, for the AI reader (read.ts). */
+export const teamNamed = (name: string, league: FinderLeague, teams: AskSetup['teams']): number | null => named(teamTable(league, teams), name);
+export const conferenceNamed = (name: string, league: FinderLeague): string | null => named(conferenceTable(league), name);
+const named = <T>(t: Table<T>, name: string): T | null => { const w = phrase(name).join(' '); return (w && t.find(([words]) => words.join(' ') === w)?.[1]) || null; };
+/** Every number in `question`, however it is written. */
+export const numbersIn = (question: string): number[] => tokenize(question.slice(0, ASK_MAX)).flatMap((t) => { const n = t.num ?? (Object.hasOwn(WRITTEN_TOO, t.w) ? WRITTEN_TOO[t.w] : null); return n === null ? [] : [n]; });
 
 interface Mention { key: string; from: number; to: number; bound: boolean }
 

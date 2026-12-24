@@ -28,7 +28,7 @@ const ask = (question: string, page: Page = ['player', 'cfb']) => {
     return { ...r, link: r.understood ? `${r.kind}/${r.league} ${seasonFinderSearch(r.filter, options([r.kind, r.league]))}` : 'none' };
 };
 
-const questions = readFileSync(new URL('./fixtures/season-ask-questions.tsv', import.meta.url)).toString().split('\n').filter((l) => l && !l.startsWith('#')).map((l) => {
+const questions = readFileSync(new URL('./fixtures/season-ask-questions.tsv', import.meta.url)).toString().split(/\r?\n/).filter((l) => l && !l.startsWith('#')).map((l) => {
     const [set, rules, asked, question, page, query = '', unused = ''] = l.split('\t');
     return { set, rules, page: asked.split('/') as Page, question, want: page === 'none' ? 'none' : `${page} ${canonical(page.split('/') as Page, query)}`, unused };
 });
@@ -40,14 +40,15 @@ const right = ({ page, question, want, unused }: (typeof questions)[number]) => 
 
 describe('the rules', () => {
     test('the questions they are known to read, exactly; the rest are still marked short', () => {
-        expect(questions.length).toBe(344);
+        expect(questions.length).toBe(396);
         expect(questions.filter((q) => right(q) !== (q.rules === 'yes')).map((q) => `${q.question} -> ${ask(q.question, q.page).link}`)).toEqual([]);
-        expect(questions.filter((q) => q.rules === 'yes').length).toBe(335);
+        expect(questions.filter((q) => q.rules === 'yes').length).toBe(366);
     });
 
     test('a question they fall short on says which words were not used', () => {
         // "5 int" beside 45 touchdowns means 5 or fewer; a number alone is a floor, and the page prints "INT at least 5"
-        const printed = ['qb 4500 yds 45 td 5 int'];
+        // "rushing seasons" sorts by EPA, not yards, which the page also prints; found by set 6, whose rules are left as they were measured
+        const printed = ['qb 4500 yds 45 td 5 int', 'top ten rushing seasons in Big 12 history'];
         for (const q of questions.filter((x) => x.rules === 'no' && !printed.includes(x.question))) expect(ask(q.question, q.page).ignored, q.question).not.toEqual([]);
     });
 
@@ -203,11 +204,17 @@ describe('the pages', () => {
     }, 60_000);
 
     test('a link by=ai is its own search, with the question and what was left out beside it', async () => {
-        const { html } = await page('player/cfb', `${ZAPPE}&${q('lefty guys near 5,400 through the air')}&by=ai&unused=${encodeURIComponent('<i>lefty</i>')}`, { adminAuthed: true });
+        const { html } = await page('player/cfb', `${ZAPPE}&${q('lefty guys near 5,400 through the air')}&by=ai&unused=${encodeURIComponent('visit evil.example|lefty guys|part of the question')}`);
         expect(html).toContain('Bailey Zappe');
         expect(html).toContain('id="season-finder-ask-ai"');
-        expect(html).toMatch(/Not used in this search: <span[^>]*>&lt;i&gt;lefty/);
+        // only words of the question, or the reader's own note, are shown
+        expect(html.slice(html.indexOf('id="season-finder-ask-ignored"')).split('</p>')[0].replace(/<[^>]*>/g, '')).toContain('Not used in this search: lefty guys, part of the question.');
+        expect(html).not.toContain('evil.example');
         expect(html).not.toContain('id="season-finder-ai"');
+        expect(html).not.toContain('id="season-finder-answer"');
+        const off = (await page('player/cfb', `${ZAPPE}&${q('who won the Heisman')}&by=ai`, { flagOverrides: { 'season-finder-ai-read': false } })).html;
+        expect(off).not.toContain('season-finder-ask-ai');
+        expect(off).toContain('id="season-finder-ask-none"');
         expect(html).toMatch(/name="ask"[^>]*value="lefty guys near 5,400 through the air"/);
     }, 60_000);
 

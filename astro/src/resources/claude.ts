@@ -36,8 +36,8 @@ export type ClaudeAnswer = { ok: true; json: unknown; usd: number; model: Claude
 const MAX_TOKENS = 4000;
 
 /**
- * One request for JSON in `schema`. Never throws. ponytail: the spend is read, then written after the call, so calls at the same
- * moment can each add to an old total; KV has no increment. A Durable Object counter before this is open to subscribers.
+ * One request for JSON in `schema`. Never throws. ponytail: the total is read, then written, so calls at the same moment can each
+ * add to an old one; KV has no increment. A Durable Object counter before this is open to subscribers.
  */
 export async function askClaude({ model, system, user, schema }: { model: ClaudeModel; system: string; user: string; schema: Record<string, unknown> }): Promise<ClaudeAnswer> {
     const apiKey = getSecret('ANTHROPIC_API_KEY');
@@ -46,11 +46,12 @@ export async function askClaude({ model, system, user, schema }: { model: Claude
     const spent = await claudeSpend(now);
     if (!spent || spent.usd >= CLAUDE_MONTHLY_USD) return { ok: false, reason: 'ceiling', detail: spent ? undefined : 'the spend could not be read', usd: 0 };
     const price = CLAUDE_MODELS[model];
-    const record = async (usd: number) => {
-        try { await env.GOP_ADMIN.put(spendKey(now), JSON.stringify({ usd: spent.usd + usd, calls: spent.calls + 1 }), { expirationTtl: 400 * 86_400 }); }
-        catch (e) { console.error(`claude spend not recorded ($${usd.toFixed(4)}): ${e}`); }
-        return usd;
-    };
+    // the most this call can cost is written down before it is made, and corrected after: a call that is cut off, or a correction
+    // that fails, leaves the total too high, never too low
+    const most = ((system.length + user.length) / 3 * price.in * 1.25 + MAX_TOKENS * price.out) / 1_000_000;
+    const write = (usd: number) => env.GOP_ADMIN.put(spendKey(now), JSON.stringify({ usd: spent.usd + usd, calls: spent.calls + 1 }), { expirationTtl: 400 * 86_400 });
+    try { await write(most); } catch { return { ok: false, reason: 'ceiling', detail: 'the spend could not be written', usd: 0 }; }
+    const record = async (usd: number) => { try { await write(usd); } catch (e) { console.error(`claude spend left at its most ($${most.toFixed(4)}, was $${usd.toFixed(4)}): ${e}`); } return usd; };
     let message: Anthropic.Message;
     try {
         // no retry: a request that timed out here may still be running, and billed, there
@@ -64,7 +65,7 @@ export async function askClaude({ model, system, user, schema }: { model: Claude
     } catch (e) {
         // the API's own refusal (a status) is not billed; anything else may have been, so it counts at its most
         const answered = e instanceof Anthropic.APIError && typeof e.status === 'number';
-        const usd = answered ? 0 : await record(((system.length + user.length) / 3 * price.in * 1.25 + MAX_TOKENS * price.out) / 1_000_000);
+        const usd = answered ? await record(0) : most;
         // the SDK's message names the status and the error, never the key
         return { ok: false, reason: 'failed', detail: answered ? `HTTP ${(e as InstanceType<typeof Anthropic.APIError>).status}` : 'no answer', usd };
     }

@@ -95,8 +95,8 @@ const questions = {
     'team/cfb': 'best defenses in the Big Ten since 2015', 'team/nfl': 'teams with a 48% success rate since 2020',
 };
 const question = questions[`${kind}/${league}`];
-// a question gets a sentence; a search typed into the form is its own
-const answer = ask?.read?.understood && result && isFeatureEnabled(ANSWER_FLAG, Astro.locals)
+// a question gets a sentence, unless some of its words went unused: "had the most" would then not be about what was asked
+const answer = ask?.read?.understood && !ask.read.ignored.length && result && isFeatureEnabled(ANSWER_FLAG, Astro.locals)
     ? writeAnswer({ kind, league, filter, result }, (r) => (player ? playerHref(r.playerId, { ...Astro.locals, league }, r.season) : r.teamId === null ? null : leaguePath(league, `/year/${r.season}/team/${r.teamId}`)))
     : null;
 const early = !nfl && player && filter.position !== null && filter.from < 2014;

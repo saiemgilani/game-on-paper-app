@@ -21,7 +21,7 @@ const SAID: Record<string, string> = {
     pass_epa: 'passing EPA', rush_epa: 'rushing EPA', rec_epa: 'receiving EPA', pass_int: 'interceptions', scrimmage_yards: 'scrimmage yards', scrimmage_td: 'scrimmage touchdowns',
     games: 'games', net_adj_epa: 'net adjusted EPA per play', epa_margin: 'EPA per play margin', success_margin: 'success rate margin', deserved_wins: 'deserved wins',
     turnover_luck: 'points per game of turnover luck', off_start_position: 'yards from the end zone on the average drive', def_start_position: 'yards from the end zone on opponents\' average drive',
-    off_stuffed: 'of its rushes stuffed', def_stuffed: 'of opponent rushes stuffed', def_havoc: 'havoc rate on defense', off_havoc: 'havoc rate allowed',
+    off_stuffed: 'of rushes stuffed', def_stuffed: 'of opponent rushes stuffed', def_havoc: 'havoc rate on defense', off_havoc: 'havoc rate allowed',
     off_avail_yards: 'of available yards gained', def_avail_yards: 'of available yards allowed', off_turnovers: 'giveaways per game', def_turnovers: 'takeaways per game',
 };
 /** "5,967 passing yards", "a 34.0% success rate allowed", "No. 3 in EPA per play on offense". */
@@ -33,7 +33,7 @@ export function saidStat(key: string, s: FinderStat, v: number): string {
     if (s.int && Math.abs(v) === 1) return `${value} ${noun.replace(/ies$/, 'y').replace(/s$/, '')}`;
     // a count or an amount stands alone; one rate takes an article
     const amount = s.int || /^(of|yards from|points per game of)\b/.test(noun) || /^(passing|rushing|receiving) EPA$|wins$|(giveaways|takeaways) per game$|^(yards|points|line yards) per /.test(noun);
-    return `${amount ? '' : /^-?(8|11|18)/.test(value) ? 'an ' : 'a '}${value} ${noun}`;
+    return `${amount ? '' : /^(8|11|18)(?!\d{2,}[^.])/.test(value) ? 'an ' : 'a '}${value} ${noun}`;
 }
 
 export interface AnswerPart { text: string; href?: string }
@@ -49,7 +49,7 @@ export function writeAnswer({ kind, league, filter, result }: AnswerContext, hre
     const { rows } = result;
     if (!rows.length || filter.sort === 'season') return null;
     const sort = stats[filter.sort], of = (r: FinderRow) => (filter.sort === 'games' ? r.games : r.values[filter.sort] ?? null);
-    if (of(rows[0]) === null) return null;
+    if (of(rows[0]) === null || rows[0].name === 'Unknown') return null;
     // "The Detroit Lions had", "Next were the Detroit Lions": an NFL team is plural, a player or a school is not
     const club = kind === 'team' && league === 'nfl';
     const label = (r: FinderRow, start = false) => `${club ? (start ? 'The ' : 'the ') : ''}${cleanTextForTeam(r.name, kind === 'team' ? r.teamId ?? 0 : 0)}`;
@@ -66,13 +66,23 @@ export function writeAnswer({ kind, league, filter, result }: AnswerContext, hre
     const end = filter.dir === 'desc' ? (sort.int ? 'most' : 'highest') : sort.int ? 'fewest' : 'lowest';
     const best = shown(rows[0]);
     const tied = rows.filter((r) => shown(r) === best).length;
+    // one team's seasons are compared with each other, so the season is the answer
+    if (kind === 'team' && filter.team !== null && rows.length > 1 && tied === 1 && !filter.sort.endsWith('_rank')) {
+        const whose = label(rows[0], true), season = (r: FinderRow): AnswerPart => { const to = href(r), text = String(r.season); return to ? { text, href: to } : { text }; };
+        const runner = of(rows[1]) !== null && (!rows[2] || shown(rows[2]) !== shown(rows[1])) ? rows[1] : null;
+        return [{ text: `${whose}${whose.endsWith('s') ? "'" : "'s"} ${end} was in ` }, season(rows[0]), { text: `: ${figures(rows[0])}.` }, ...(runner ? [{ text: ' Next was ' }, season(runner), { text: ` with ${figures(runner)}.` }] : [])];
+    }
     if (result.total === 1) return [name(rows[0], true), { text: ` ${club ? 'are' : 'is'} the only match: ${figures(rows[0])}${where(rows[0])}.` }];
     const parts: AnswerPart[] = [];
     let after: number;
     if (tied === 1) {
         parts.push(name(rows[0], true), { text: filter.sort.endsWith('_rank') ? ` had ${figures(rows[0])}${where(rows[0])}.` : ` had the ${end}: ${figures(rows[0])}${where(rows[0])}.` });
         after = 1;
-    } else if (tied === 2) {
+    } else if (filter.sort.endsWith('_rank')) {
+        // every season has its own No. 1
+        parts.push({ text: `${tied === rows.length && result.total !== tied ? 'At least ' : ''}${tied} seasons had ${saidStat(filter.sort, sort, of(rows[0])!)}.` });
+        after = tied;
+    } else if (tied === 2 && !(rows.length === 2 && result.total !== 2)) {
         parts.push(name(rows[0], true), { text: `${where(rows[0])} and ` }, name(rows[1]), { text: `${where(rows[1])} share the ${end}: ${saidStat(filter.sort, sort, of(rows[0])!)}.` });
         after = 2;
     } else {
@@ -80,15 +90,15 @@ export function writeAnswer({ kind, league, filter, result }: AnswerContext, hre
         parts.push({ text: `${tied === rows.length && result.total !== tied ? 'At least ' : ''}${tied} seasons share the ${end}: ${saidStat(filter.sort, sort, of(rows[0])!)}.` });
         after = tied;
     }
-    const next = tied <= 2 ? rows[after] : undefined;
+    const next = tied <= 2 && !filter.sort.endsWith('_rank') && rows[after]?.name !== 'Unknown' ? rows[after] : undefined;
     // the runner-up is named only when it is one season
     if (next && of(next) !== null && (!rows[after + 1] || shown(rows[after + 1]) !== shown(next))) parts.push({ text: club ? ' Next were ' : ' Next was ' }, name(next), { text: ` with ${figures(next)}${where(next)}.` });
     // "Travis Kelce has 4 of the top 10."
     const top = rows.slice(0, TOP), id = (r: FinderRow) => (kind === 'player' ? r.playerId ?? r.name : String(r.teamId ?? r.name));
-    if (top.length === TOP && (rows.length === TOP || shown(rows[TOP]) !== shown(rows[TOP - 1]))) {
+    if (filter.team === null && top.length === TOP && (rows.length === TOP || shown(rows[TOP]) !== shown(rows[TOP - 1]))) {
         const counts = new Map<string, number>();
-        for (const r of top) counts.set(id(r), (counts.get(id(r)) ?? 0) + 1);
-        const [who, n] = [...counts].sort((a, b) => b[1] - a[1])[0];
+        for (const r of top) if (kind === 'player' ? r.playerId !== null : r.teamId !== null) counts.set(id(r), (counts.get(id(r)) ?? 0) + 1);
+        const [who, n] = [...counts].sort((a, b) => b[1] - a[1])[0] ?? ['', 0];
         const second = [...counts.values()].filter((c) => c === n).length;
         if (n >= REPEATED && second === 1) parts.push({ text: ' ' }, { text: label(top.find((r) => id(r) === who)!, true) }, { text: ` ${club ? 'have' : 'has'} ${n} of the ${filter.dir === 'desc' ? 'top' : 'first'} ${TOP}.` });
     }

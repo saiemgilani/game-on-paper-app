@@ -3,7 +3,7 @@ import { saidStat, writeAnswer, type AnswerContext } from '../src/features/seaso
 import { askSeasonFinder } from '../src/features/seasonFinder/ask';
 import { runSeasonFinder, type FinderResult, type FinderRow } from '../src/features/seasonFinder/data';
 import { finderStats, parseSeasonFinder, type FinderKind, type FinderLeague } from '../src/features/seasonFinder/filters';
-import { READ_SCHEMA, readFilter } from '../src/features/seasonFinder/read';
+import { LEFT_OUT, READ_SCHEMA, readFilter } from '../src/features/seasonFinder/read';
 import { finderSetup } from '../src/features/seasonFinder/route';
 
 // The season finders' written answer ('season-finder-answers') on real recorded rows (fixtures/season-finder.json), and the AI
@@ -61,6 +61,22 @@ describe('the written answer', () => {
         expect(text(withRows(ctx, [same(a, null as unknown as number)]))).toBeNull();
     });
 
+    test('ranks, one team, unknown players and a list cut short', async () => {
+        const teams = await context('from=2019&to=2019&stat1=off_success&val1=50&stat2=def_epa_play&op2=max&val2=0', 'team');
+        const [a, b] = teams.result.rows;
+        const rank = (r: FinderRow, v: number): FinderRow => ({ ...r, values: { ...r.values, off_epa_rank: v } });
+        const ranked = { ...teams, filter: { ...teams.filter, conditions: [{ stat: 'off_epa_rank', op: 'max' as const, value: 5 }], sort: 'off_epa_rank', dir: 'asc' as const } };
+        expect(text(withRows(ranked, [rank(a, 1), rank({ ...b, season: 2018 }, 1), rank(b, 2)]))).toBe('2 seasons had the No. 1 offense by EPA per play.');
+        expect(text(withRows(ranked, [rank(a, 1), rank(b, 2)]))).toBe(`${a.name} had the No. 1 offense by EPA per play in 2019.`);
+        const one = { ...teams, filter: { ...teams.filter, conditions: [], team: a.teamId } };
+        const year = (season: number, v: number): FinderRow => ({ ...a, season, values: { ...a.values, off_success: v } });
+        expect(text(withRows(one, [year(2021, 0.52), year(2019, 0.5), ...Array.from({ length: 9 }, (_, i) => year(2005 + i, 0.4 - i / 100))]))).toBe(`${a.name}'s highest was in 2021: a 52.0% success rate. Next was 2019 with a 50.0% success rate.`);
+        const passers = await context('stat1=pass_yards&val1=5400');
+        const [x, y] = passers.result.rows, level = (r: FinderRow) => ({ ...r, values: { ...r.values, pass_yards: 5500 } });
+        expect(text(withRows(passers, [{ ...x, name: 'Unknown', playerId: null }, y]))).toBeNull();
+        expect(text(withRows(passers, [level(x), level(y)], null))).toBe('At least 2 seasons share the most: 5,500 passing yards.');
+    });
+
     test('every stat reads as words', () => {
         for (const [kind, league] of [['player', 'nfl'], ['team', 'cfb']] as const) for (const [key, s] of Object.entries(finderStats(kind, league))) {
             const said = saidStat(key, s, s.int ? 12 : s.pct ? 0.342 : 3);
@@ -80,14 +96,21 @@ describe('what a model\'s reading can become', () => {
         const q = 'lefty Ohio State quarterbacks with 4,000 yards since 2015';
         expect(readFilter(READ, q, finderSetup)).toMatchObject({ kind: 'player', league: 'cfb', link: '?stat1=pass_yards&val1=4000&from=2015&team=194&pos=QB', unused: ['lefty'] });
         expect(readFilter({ ...READ, league: 'nfl', team: 'Chiefs' }, q, finderSetup)?.link).toContain('team=12');
-        expect(readFilter({ ...READ, first_season: 1990 }, q, finderSetup)).toMatchObject({ link: expect.not.stringContaining('from='), unused: ['1990', 'lefty'] });
+        expect(readFilter({ ...READ, first_season: 1990 }, q, finderSetup)).toMatchObject({ link: expect.not.stringContaining('from='), unused: [LEFT_OUT, 'lefty'] });
+        expect(readFilter({ ...READ, team: 'OSU' }, q, finderSetup)).toBeNull();
+        expect(readFilter({ ...READ, league: 'nfl', team: 'Pittsburgh', conference: 'AFC North' }, q, finderSetup)?.link).toBe('?stat1=pass_yards&val1=4000&from=2015&team=23&conference=afc-north&pos=QB');
+        expect(readFilter({ ...READ, team: 'UConn', conference: 'AAC' }, q, finderSetup)?.link).toContain('team=41&conference=american-athletic');
         // a search without what it could not use would answer another question
         for (const bad of [{ can_search: false }, { conditions: [{ stat: 'pff_grade', at: 'least', value: 90 }] }, { conditions: [{ stat: '__proto__', at: 'least', value: 1 }] }, { conditions: [{ stat: 'pass_yards', at: 'least', value: null }] },
             { conditions: [{ stat: 'targets', at: 'least', value: 100 }] }, { conditions: Array(7).fill(READ.conditions[0]) }, { team: 'Hogwarts' }, { conference: 'Ivy League' }, { sort: 'constructor' }, { first_season: 2020, last_season: 2010 }, { first_season: 2050 },
-            { conditions: [], first_season: null, team: null, position: null }]) expect(readFilter({ ...READ, ...bad }, q, finderSetup), JSON.stringify(bad)).toBeNull();
+            { conditions: [], first_season: null, team: null, position: null },
+            // a value the question does not have, the same condition twice, a position on a team search
+            { conditions: [{ stat: 'pass_yards', at: 'least', value: 400 }] }, { conditions: [READ.conditions[0], { stat: 'pass_yards', at: 'least', value: 2015 }] }, { form: 'team_seasons', conditions: [] }]) expect(readFilter({ ...READ, ...bad }, q, finderSetup), JSON.stringify(bad)).toBeNull();
         for (const junk of [null, 5, 'x', [], {}]) expect(readFilter(junk, q, finderSetup)).toBeNull();
-        // it can only show the reader their own words back
-        expect(readFilter({ ...READ, not_covered: ['visit evil.example', '<b>lefty</b>', 'since 2015'] }, q, finderSetup)?.unused).toEqual(['since 2015']);
+        // it can only show the reader their own words back, but never drops the notice
+        expect(readFilter({ ...READ, not_covered: ['visit evil.example', 'being left-handed', 'since 2015'] }, q, finderSetup)?.unused).toEqual([LEFT_OUT, 'since 2015']);
+        // "over 4,000" is at least 4,001
+        expect(readFilter({ ...READ, conditions: [{ stat: 'pass_yards', at: 'least', value: 4001 }] }, q, finderSetup)?.link).toContain('val1=4001');
     });
 
     test('the schema asks for what readFilter reads', () => {
@@ -151,17 +174,32 @@ describe('POST /api/season-read', () => {
     test('a failed call is counted when it may have been billed, and not bought again right away', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         const refused = Object.assign(new h.APIError('rate limited'), { status: 429 });
+        let usd = 0;
         const cases: [unknown, boolean][] = [[new Error('timed out'), true], [refused, false], [message(READ, 'refusal'), true], [message(READ, 'max_tokens'), true], [message(READ, 'schema_enforcement_failed'), true]];
-        let calls = 0;
         for (const [i, [said, billed]] of cases.entries()) {
             h.said = [said];
             const q = { ...QUESTION, ask: `${QUESTION.ask} ${i}` };
             expect((await post(q)).body).toEqual({ href: null, reason: 'failed' });
-            if (billed) calls++;
-            expect(spend()?.calls ?? 0).toBe(calls);
+            const before = usd;
+            usd = spend().usd;
+            if (billed) expect(usd).toBeGreaterThan(before); else expect(usd).toBe(before);
             expect((await post(q)).body).toEqual({ href: null, reason: 'failed' });
         }
         expect(h.sent).toHaveLength(cases.length);
+    });
+
+    test('a spend that can\'t be written down stops the call; one that can\'t be corrected stays at its most', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const real = kv();
+        h.env.GOP_ADMIN = { ...real, put: async () => { throw new Error('KV down'); } };
+        expect((await post(QUESTION)).body).toEqual({ href: null, reason: 'ceiling' });
+        expect(h.sent).toHaveLength(0);
+        let n = 0;
+        h.env.GOP_ADMIN = { ...real, put: async (k: string, v: string) => { if (n++) throw new Error('KV down'); return real.put(k, v); } };
+        h.said = [message(READ)];
+        const r = await post(QUESTION);
+        expect(r.body.href).not.toBeNull();
+        expect(spend().usd).toBeGreaterThan(r.body.usd);
     });
 
     test('a question with no search in it says so, and opens nothing', async () => {
