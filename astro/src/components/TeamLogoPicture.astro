@@ -1,5 +1,5 @@
 ---
-import { teamLogoSrc, type League } from '../utils/league';
+import { darkTableLogo, teamLogoSrc, type League } from '../utils/league';
 
 interface Props {
     league: League;
@@ -15,4 +15,4 @@ const { league, id, size, class: classes, alt = '', lazy = false, small = false 
 // Keep the identifier on the picture. Legacy img.team-logo-* CSS replacements
 // fetch eagerly and would override the browser's choice of dark or light image.
 ---
-<picture class={`team-logo-${id}`}><source media="(prefers-color-scheme: dark)" srcset={teamLogoSrc(league, id, true, 120)} /><img class={classes} width={size} height={size} loading={lazy ? 'lazy' : undefined} src={small ? teamLogoSrc(league, id, false, 120) : teamLogoSrc(league, id, false)} alt={alt} /></picture>
+<picture class={`team-logo-${id}`}><source media="(prefers-color-scheme: dark)" srcset={darkTableLogo(teamLogoSrc(league, id, true))} /><img class={classes} width={size} height={size} loading={lazy ? 'lazy' : undefined} src={small ? teamLogoSrc(league, id, false, 120) : teamLogoSrc(league, id, false)} alt={alt} /></picture>

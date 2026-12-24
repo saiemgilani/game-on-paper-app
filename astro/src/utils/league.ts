@@ -268,6 +268,12 @@ export function teamLogoSrc(league: League | undefined, teamId: string | number,
 
 const HEADSHOT_DIR: Record<League, string> = { cfb: 'college-football', nfl: 'nfl', nba: 'nba', wnba: 'wnba', mbb: 'mens-college-basketball', wbb: 'womens-college-basketball' };
 
+// Picture sources and the legacy dark-mode CSS share one cache key. Preserve
+// the order used by existing pages and leave site-hosted artwork untouched.
+export function darkTableLogo(src: string): string {
+    return src.startsWith('/') ? src : `https://a.espncdn.com/combiner/i?img=${new URL(src).pathname}&h=120&w=120`;
+}
+
 /** ESPN headshot for an athlete, sized through the combiner (a 96x70 face is ~9 KB against ~260 KB full size). */
 export function headshotSrc(league: League | undefined, athleteId: string | number, size: { w: number; h: number }): string {
     return espnCombiner(`/i/headshots/${HEADSHOT_DIR[league ?? DEFAULT_LEAGUE]}/players/full/${athleteId}.png`, size.w, size.h);
@@ -277,8 +283,8 @@ export function headshotSrc(league: League | undefined, athleteId: string | numb
  * A team's light logo for a header or table row (50px and under), at one size so a page asks for each logo once: ~5 KB
  * against ~40 KB for the 500px original. A site-hosted logo is served as it is.
  */
-export function smallTeamLogo(league: League | undefined, teamId: string | number): string {
-    const url = teamLogoUrl(league, teamId, false);
+export function smallTeamLogo(league: League | undefined, teamId: string | number, season?: number | null): string {
+    const url = teamLogoUrl(league, teamId, false, season);
     return url.startsWith('https://') ? espnCombiner(new URL(url).pathname, 100, 100) : url;
 }
 

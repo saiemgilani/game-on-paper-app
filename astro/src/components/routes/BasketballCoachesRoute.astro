@@ -13,7 +13,7 @@ import type { BasketballCoachesParams } from '../../routes/basketball/coaches';
 import { formatCoachValue, formatSeasonSpan, numericValue, type CoachRow } from '../../utils/coaches';
 import { BBALL_COACH_BOARDS, BBALL_COACH_BOARD_SLUGS, BBALL_COACH_UNCREDITED, DEFAULT_BBALL_COACH_BOARD, bballCoachBoard, bballCoachFlag, bballCoachGames, bballCoachSort, bballCoachSourcing, bballShortSeason, splitBballCoachRows } from '../../utils/bballCoaches';
 import { formatRank, generateColorRampValue, tiedRanks } from '../../utils/misc';
-import { LEAGUES, leaguePath, teamLogoUrl } from '../../utils/league';
+import { LEAGUES, leaguePath, smallTeamLogo } from '../../utils/league';
 import { BASKETBALL, seasonLabelFor } from '../../basketball/config';
 import { teamHrefFromEspn, withParams } from '../../nba/links';
 import "../../styles/bootstrap-icons-subset.css";
@@ -162,9 +162,9 @@ const cutoff = careers ? 'one full season of games' : "half the most games any t
                                         ) : (
                                             <td class="text-left text-nowrap">
                                                 {team && href ? (
-                                                    <a href={href}><img class={`team-logo-${team.espn_id} me-2`} width="20" height="20" src={teamLogoUrl(league, team.espn_id, false, season)} alt="" loading="lazy" />{name}</a>
+                                                    <a href={href}><img class={`team-logo-${team.espn_id} me-2`} width="20" height="20" src={smallTeamLogo(league, team.espn_id, season)} alt="" loading="lazy" />{name}</a>
                                                 ) : team ? (
-                                                    <Fragment><img class={`team-logo-${team.espn_id} me-2`} width="20" height="20" src={teamLogoUrl(league, team.espn_id, false, season)} alt="" loading="lazy" />{name}</Fragment>
+                                                    <Fragment><img class={`team-logo-${team.espn_id} me-2`} width="20" height="20" src={smallTeamLogo(league, team.espn_id, season)} alt="" loading="lazy" />{name}</Fragment>
                                                 ) : name}
                                             </td>
                                         )}

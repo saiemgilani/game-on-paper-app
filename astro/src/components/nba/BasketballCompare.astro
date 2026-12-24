@@ -20,7 +20,7 @@ import { playerHref, seasonQuery } from '../../nba/links';
 import { compareHref, MAX_COMPARE } from '../../utils/compare';
 import { impactRows, shootingRows, valueRows, type CompareRow } from '../../utils/basketballCompare';
 import { isFeatureEnabled } from '../../utils/features';
-import { LEAGUES, leaguePath } from '../../utils/league';
+import { LEAGUES, leaguePath, playerPhotoSrc } from '../../utils/league';
 import { formatRank, generateColorRampValue, ordinal } from '../../utils/misc';
 
 interface Props { data: BasketballCompareParams }
@@ -42,7 +42,8 @@ const cards = entries.map((e) => {
     return {
         id: e.id, remove,
         name: e.player.player_name,
-        headshot: e.headshot,
+        // The roster photo carries ESPN's player ID. The comparison ID can be an NBA ID.
+        headshot: e.headshot ? playerPhotoSrc(league, e.id, e.headshot) : null,
         // ACC-2026-0380: `TEAM · POS`, the team alone when no source lists his position
         teams: [e.teams.join(', ') || e.player.team_tricode, e.position].filter(Boolean).join(' · '),
         season: seasonLabelFor(league, e.season),

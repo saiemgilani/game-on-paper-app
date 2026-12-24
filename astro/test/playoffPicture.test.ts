@@ -302,7 +302,7 @@ describe('PlayoffPictureRoute', () => {
         expect(html).toContain('As of February 13, 2026: games before that day count. 10,000 simulated seasons.');
         for (const t of ['Eastern Conference', 'Western Conference', 'Playoff spots (1-6)', 'Play-in (7-10)', 'Outside the field', 'Play-In', 'Top 6']) expect(html).toContain(t);
         // Detroit (stats 1610612765) is ESPN 8: its logo and its stats-id team page for the season shown
-        expect(html).toContain('src="https://a.espncdn.com/i/teamlogos/nba/500/det.png"');
+        expect(html).toContain('src="https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500/det.png&amp;w=100&amp;h=100"');
         expect(html).toContain('href="/nba/team/1610612765?season=2026"');
         expect(html).toContain('>Detroit Pistons<');
         // its dark logo by ESPN's abbreviation: nba/500-dark/<id>.png is a 404 for every team

@@ -17,7 +17,7 @@ import {
 } from './standings';
 import { oddsShade, pct, type BracketSlot } from '../../../utils/playoff';
 import { generateMarginalString, roundNumber } from '../../../utils/misc';
-import { LEAGUES, leaguePath, teamLogoUrl } from '../../../utils/league';
+import { LEAGUES, leaguePath, smallTeamLogo } from '../../../utils/league';
 import { BASKETBALL, seasonLabelFor } from '../../../basketball/config';
 import { standingsTeamHref, withParams } from '../../../nba/links';
 import { isFeatureEnabled } from '../../../utils/features';
@@ -54,7 +54,7 @@ const key = (t: ProTeam) => String(espnOf.get(t.sim.team_id)?.espn_id ?? t.sim.t
 const names: Record<string, string> = Object.fromEntries(teams.map((t) => [key(t), espnOf.get(t.sim.team_id)?.name ?? String(t.sim.team_id)]));
 const abbrs: Record<string, string> = Object.fromEntries(teams.map((t) => [key(t), espnOf.get(t.sim.team_id)?.tricode ?? names[key(t)]]));
 const href = (espnId: string | number) => standingsTeamHref({ id: espnId }, league, pick.season);
-const logo = (espnId: string) => teamLogoUrl(league, espnId, false, pick.season);
+const logo = (espnId: string) => smallTeamLogo(league, espnId, pick.season);
 
 const prob = (p: number | null | undefined) => (p == null ? '—' : pct(p));
 const probShade = (p: number | null | undefined) => (p == null ? null : oddsShade(p));

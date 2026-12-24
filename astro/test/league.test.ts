@@ -296,6 +296,9 @@ describe('smallTeamLogo', () => {
     expect(smallTeamLogo('nfl', 12)).toBe('https://a.espncdn.com/combiner/i?img=/i/teamlogos/nfl/500/kc.png&w=100&h=100');
     expect(smallTeamLogo(undefined, '183')).toBe('https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/183.png&w=100&h=100');
     expect(smallTeamLogo('wnba', '2')).toBe(teamLogoUrl('wnba', '2', false));
+    expect(smallTeamLogo('wnba', '15', 2002)).toBe('/assets/img/wnba/uta.png');
+    expect(smallTeamLogo('wnba', '17', 2002)).toBe('/assets/img/wnba/uta.png');
+    expect(smallTeamLogo('wnba', '17', 2026)).toContain('/combiner/i?img=/i/teamlogos/wnba/500/lv.png');
   });
 });
 
