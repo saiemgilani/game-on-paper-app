@@ -36,9 +36,16 @@ HOSTNAME_FQDN="api.gameonpaper.com"
 # arrives on it. A host without the switch has the slot file, or (before the blue/green setup) the compose project
 # on blue's ports.
 SWITCH=${GOP_API_SWITCH:-/usr/local/sbin/gop-api-switch}
-if [ -x "$SWITCH" ]; then SLOT=$(sudo -n "$SWITCH" check 2>/dev/null </dev/null) || SLOT=
-elif [ -e "$SLOT_FILE" ]; then SLOT=$(cat "$SLOT_FILE")
-else SLOT=blue; fi
+# Keep the same source of truth throughout. A missing switch or slot file
+# during recovery must not silently become a legacy blue deployment.
+if [ -x "$SWITCH" ]; then
+    serving_slot() { sudo -n "$SWITCH" check 2>/dev/null </dev/null; }
+elif [ -e "$SLOT_FILE" ]; then
+    serving_slot() { [ ! -x "$SWITCH" ] && cat "$SLOT_FILE"; }
+else
+    serving_slot() { [ ! -x "$SWITCH" ] && [ ! -e "$SLOT_FILE" ] && echo blue; }
+fi
+SLOT=$(serving_slot) || SLOT=
 case "$SLOT" in
     blue) HEAVY_PORT=3000; LIGHT_PORT=3001 ;;
     green) HEAVY_PORT=3010; LIGHT_PORT=3011 ;;
@@ -119,7 +126,9 @@ check() {
         if [ -z "$problem" ] && [ "$recovery" = 1 ] && [ -n "${VERIFY:-}" ] && ! verify_recovery "$VERIFY"; then
             problem="unverified $VERIFY response (check python3, pool revisions and final identity)"
         fi
-        [ -n "$problem" ] || break
+        # A completed /process may already have appended per-game diagnostics.
+        # Retrying a semantically invalid 200 can duplicate those rows.
+        [ "$code" != 200 ] || break
     done
     if [ -n "$problem" ] && [ -n "${ESPN_MAY_BE_DOWN:-}" ] && [ "$code" = 503 ] && grep -qF 'ESPN is unavailable' "$TMP/body" && espn_down; then
         SKIPS=$((SKIPS + 1))
@@ -154,6 +163,13 @@ else
         -H "@$TMP/auth" "http://127.0.0.1:${HEAVY_PORT}/cfb/${GAME_ID}/process"
 fi
 
+if [ "$recovery" = 1 ]; then
+    current=$(serving_slot) || current=
+    if [ "$current" != "$SLOT" ]; then
+        echo "FAIL serving slot changed or could not be reverified during recovery. Rerun against the active release."
+        FAILS=$((FAILS + 1))
+    fi
+fi
 if [ "$FAILS" -gt 0 ]; then
     echo "$FAILS API smoke check(s) failed"
     exit 1

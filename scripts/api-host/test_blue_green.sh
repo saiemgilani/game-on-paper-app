@@ -469,7 +469,9 @@ code=200
 # the processor's compact JSON for a final: a non-empty plays list and the advanced box score
 case "$url" in
   *:3011/healthcheck) body=${STUB_LIGHT_BODY-$body} ;;
-  */process) code=${STUB_PROCESS_CODE:-200}; body=${STUB_PROCESS_BODY-'{"plays":[{"id":"1"}],"advBoxScore":{"drives":[]}}'} ;;
+  */process)
+    if [ -n "${STUB_SWITCH_DURING_PROCESS:-}" ]; then echo blue > "$TEST_SLOT_FILE"; fi
+    code=${STUB_PROCESS_CODE:-200}; body=${STUB_PROCESS_BODY-'{"plays":[{"id":"1"}],"advBoxScore":{"drives":[]}}'} ;;
   https://site.api.espn.com/*) code=${STUB_ESPN_CODE:-200}; body=${STUB_ESPN_BODY-'{"header":{"id":"401856682"}}'} ;;  # ESPN, asked by the host
 esac
 [ -n "$out" ] && printf '%s' "$body" > "$out"
@@ -504,9 +506,18 @@ recovery "$final" || fail "recovery: full final failed"
 grep -q '^both pools report sportsdataverse-py ' "$T/out" || fail "recovery: no pool comparison"
 STUB_LIGHT_BODY="${healthy/0123/1123}" recovery "$final" && fail "recovery: mismatched pools passed"
 recovery "${final/401856682/401856683}" && fail "recovery: wrong game passed"
+[ "$(grep -c '/process$' "$T/calls")" = 1 ] || fail "recovery: retried a wrong game"
+# Only replace the second ID. A correct header must not hide the wrong competition.
+wrong_competition=$(sed 's/401856682/401856683/2' <<< "$final")
+recovery "$wrong_competition" && fail "recovery: wrong competition passed"
+[ "$(grep -c '/process$' "$T/calls")" = 1 ] || fail "recovery: retried a wrong competition"
+STUB_SWITCH_DURING_PROCESS=1 recovery "$final" && fail "recovery: a retired slot passed"
+grep -q "^FAIL serving slot changed" "$T/out" || fail "recovery: slot change not named"
+echo green > "$T/active-slot"
 recovery "${final/true/false}" && fail "recovery: non-final passed"
 STUB_TRANSFER_EXIT=18 recovery "$final" && fail "recovery: failed curl transfer passed"
 recovery "${final%?}" && fail "recovery: truncated JSON passed"
+[ "$(grep -c '/process$' "$T/calls")" = 1 ] || fail "recovery: retried invalid JSON"
 rc=0
 STUB_ESPN_CODE=503 STUB_PROCESS_CODE=503 recovery 'ESPN is unavailable' || rc=$?
 [ "$rc" = 2 ] && grep -q '^INCOMPLETE recovery' "$T/out" || fail "recovery: skip not distinguished"
