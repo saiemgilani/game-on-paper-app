@@ -148,6 +148,27 @@ export function missingSides(college, games, teams, players, teamScores = []) {
     return [...missing];
 }
 
+// Interpret the pair together. A quiet postseason needs a healthy prior
+// control. This context never replaces or improves a source's raw grade.
+export function seasonContext(current, prior) {
+    const series = current.postseason;
+    const college = ['mbb', 'wbb'].includes(current.league);
+    const verified = !current.control && prior?.control && prior.season === current.season - 1
+        && prior.league === current.league && !prior.incomplete && !current.incomplete
+        && prior.postseason.state === 'present' && prior.postseason.completed > 0;
+    const waiting = series.state === 'waiting' && series.completed === 0;
+    const postseason = !verified ? 'verify-sources'
+        : waiting ? 'await-first-final'
+        : series.state === 'present' ? 'covered' : 'investigate';
+    const context = { postseason, controlSeason: verified ? prior.season : null };
+    if (!college) return context;
+    const coachControl = verified && prior.regular.coach_seasons === 'present';
+    const coaches = !coachControl || current.regular.coach_seasons === 'unavailable' ? 'verify-sources'
+        : current.regular.coach_seasons === 'present' ? 'check-producer-coverage'
+        : waiting ? 'await-postseason-build' : 'verify-season-build';
+    return { ...context, coaches, lastCoachControl: coachControl ? prior.season : null };
+}
+
 export function seriesEvidence({ league, season, postseason: result, incomplete = false, control = false }) {
     const read = league + '/postseason coverage ' + season;
     if (incomplete || result.state === 'unavailable' || (control && result.state === 'waiting')) {

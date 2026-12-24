@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { collegeRegularReport } from '../scripts/lib/basketball-season-report.mjs';
-import { assetState, coachReport, predictionReport, trackedSeason } from '../scripts/lib/product-qualification.mjs';
+import { collegeRegularReport, seasonContext } from '../scripts/lib/basketball-season-report.mjs';
+import { assetState, coachReport, predictionReport, predictionReview, trackedSeason } from '../scripts/lib/product-qualification.mjs';
 import { predictionKey } from '../src/utils/predictionScores';
 
 // Inputs from fixtures/pregame-projection.json.gz, mbb.2027.401909524.
@@ -94,4 +94,34 @@ describe('read-only qualification', () => {
         expect(coachReport(current)).toMatchObject({ state: 'missing', coaches: { rows: 0 }, rapm: { rows: 4605 } });
         expect(coachReport({ ...current, incomplete: true }).state).toBe('unavailable');
     });
+});
+
+// Observations from the December 23 read-only schedule and series probes.
+// The earlier season must stay healthy even before the first current final.
+test('NBA and college cadence needs a complete prior season and valid sources', () => {
+    const prior = { league: 'nba', season: 2026, control: true, incomplete: false, postseason: { state: 'present', completed: 85 } };
+    const current = { league: 'nba', season: 2027, control: false, incomplete: false, postseason: { state: 'waiting', completed: 0 } };
+    expect(seasonContext(current, prior)).toEqual({ postseason: 'await-first-final', controlSeason: 2026 });
+    expect(seasonContext(current, { ...prior, incomplete: true }).postseason).toBe('verify-sources');
+    expect(seasonContext(current, { ...prior, season: 2025 }).postseason).toBe('verify-sources');
+    expect(seasonContext({ ...current, postseason: { state: 'missing', completed: 1 } }, prior).postseason).toBe('investigate');
+    const college = { ...current, league: 'wbb', regular: { coach_seasons: 'missing' } };
+    const control = { ...prior, league: 'wbb', regular: { coach_seasons: 'present' }, postseason: { state: 'present', completed: 67 } };
+    expect(seasonContext(college, control)).toMatchObject({ coaches: 'await-postseason-build' });
+    expect(seasonContext(college, { ...control, league: 'mbb' })).toMatchObject({ coaches: 'verify-sources' });
+    expect(seasonContext({ ...college, postseason: control.postseason }, control)).toMatchObject({ coaches: 'verify-season-build' });
+});
+
+test('advisory phase sizes keep regular games, postseason games and clock issues distinct', () => {
+    const score = report([{ ...key, metadata: { ...row, final: { home: 75, away: 67, at: Date.parse(row.kickoff) + 7200000 } } }]);
+    const review = score.calibrationReview;
+    expect(review.regular).toMatchObject({ decisions: 1, shortfall: 249, state: 'collect' });
+    expect(review.regular.bins[0].interval[0]).toBeCloseTo(0.20655, 4);
+    expect(review.regular.bins[0].interval[1]).toBeCloseTo(1);
+    expect(review.postseason).toMatchObject({ shortfall: 20, weightedAbsoluteGap: null });
+    const regular = { ...score, scored: 100 };
+    const postseason = { ...score, scored: 19 };
+    expect(predictionReview('nfl', regular, postseason, 0).regular.state).toBe('review');
+    expect(predictionReview('cfb', regular, postseason, 0).postseason.shortfall).toBe(1);
+    expect(predictionReview('nfl', regular, postseason, 1).regular.state).toBe('investigate');
 });
