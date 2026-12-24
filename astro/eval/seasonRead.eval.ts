@@ -5,10 +5,10 @@
 //
 // Run of 2026-12-23, 396 questions a model, $4.29 with the runs before it. "Silent" is a wrong search with nothing said about it.
 //            right  set 6 (never tuned on)  silent  a question   median
-//   Haiku     348          46/52              30     $0.00018    1.6 s
+//   Haiku     349          47/52              27     $0.00018    1.6 s
 //   Sonnet    383          48/52               9     $0.00205    1.2 s   <- season-read.ts uses it
 //   Opus      385          49/52               6     $0.00359    1.2 s
-// The rules alone read 40/52 of set 6 with 1 silent; rules first, then the model where they fell short, 46, 48 and 48. Several misses are
+// The rules alone read 40/52 of set 6 with 1 silent; rules first, then the model where they fell short, 47, 48 and 48. Several misses are
 // another fair reading ("backs" as running backs, "4000/40"). Sonnet's real ones: a team dropped ("Is Iowa's offense the worst ever?") and
 // a college question sent to the NFL ("Carolina QBs with 3000 yards").
 //
