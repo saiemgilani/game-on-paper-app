@@ -284,6 +284,48 @@ describe('POST /api/season-read', () => {
         expect(h.sent).toHaveLength(1);
     });
 
+    test('throttled claims and unbilled releases re-read after one second', async () => {
+        vi.useFakeTimers();
+        try {
+            const id = '13'.repeat(32);
+            const put = vi.fn(PRO_BUCKET.put)
+                .mockRejectedValueOnce(Object.assign(new Error(), { status: 429 }))
+                .mockImplementationOnce(PRO_BUCKET.put)
+                .mockRejectedValueOnce(new Error('Too Many Requests'));
+            const get = vi.fn(PRO_BUCKET.get.bind(PRO_BUCKET));
+            const pending = reserveRead({ get, put } as unknown as R2Bucket, id, 660);
+            await vi.advanceTimersByTimeAsync(995);
+            expect(put).toHaveBeenCalledTimes(1);
+            await vi.advanceTimersByTimeAsync(100);
+            const release = await pending;
+            expect(release).toBeTypeOf('function');
+            const done = release!();
+            await vi.advanceTimersByTimeAsync(1100);
+            await done;
+            expect(get).toHaveBeenCalledTimes(4);
+            expect(put).toHaveBeenCalledTimes(4);
+            expect(PRO_BUCKET.m.get('quota/season-read/13.json')!.v).toBe('{}');
+        } finally { vi.useRealTimers(); }
+    });
+
+    test('storage failures report only the action, while duplicates stay quiet', async () => {
+        const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const id = 'af'.repeat(32);
+        const bucket = { ...PRO_BUCKET } as unknown as R2Bucket;
+        const release = await reserveRead(bucket, id, 660);
+        expect(await reserveRead(bucket, id, 660)).toBeNull();
+        expect(log).not.toHaveBeenCalled();
+        bucket.put = async () => { throw new Error('secret ' + id); };
+        await release!();
+        bucket.get = async () => { throw new Error('secret ' + id); };
+        expect(await reserveRead(bucket, id, 660)).toBeNull();
+        expect(log.mock.calls).toEqual([
+            ['season reservation: release storage failure'],
+            ['season reservation: claim storage failure'],
+        ]);
+        log.mockRestore();
+    });
+
     test('conditional writes preserve neighbors and a late release cannot free a replacement', async () => {
         const bucket = PRO_BUCKET as unknown as R2Bucket;
         const a = 'ab'.repeat(32), b = 'ab' + 'cd'.repeat(31);

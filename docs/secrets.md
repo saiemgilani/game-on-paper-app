@@ -62,6 +62,12 @@ claims to retry a request. A duplicate, missing binding or storage error returns
 A cache hit needs no reservation. A confirmed skipped call releases its claim early. This protects a
 bounded retry interval and does not make the monthly spend counter atomic across different questions.
 
+For first deployment, or rollback to a version without reservations, pause admin AI reads before the
+switch. Allow outstanding requests and the retry window to drain. Resume only after all traffic is on
+one compatible version for at least 11 minutes. Older Workers cannot participate in conditional claims.
+Ordinary finder searches do not need a pause. Check the fixed reservation error labels for binding,
+timeout, claim or release failures. Do not record prompts, digest keys or provider responses.
+
 ## API droplet `.env`, written by `deploy.yml`
 The deploy-api job writes these into the container's `.env` from Actions secrets on every deploy.
 
