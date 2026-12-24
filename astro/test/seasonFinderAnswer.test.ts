@@ -213,8 +213,10 @@ describe('what a model\'s reading can become', () => {
 });
 
 const message = (json: unknown, stop_reason = 'end_turn') => ({ stop_reason, usage: { input_tokens: 100, cache_creation_input_tokens: 0, cache_read_input_tokens: 3000, output_tokens: 400 }, content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: JSON.stringify(json) }] });
+// Resolve the route once so the sequential reservation stress test measures
+// the handler, without a module-loader round trip on every request.
+const { POST } = await import('../src/pages/api/season-read');
 const post = async (body: object, locals: object = {}, headers: Record<string, string> = {}) => {
-    const { POST } = await import('../src/pages/api/season-read');
     const url = new URL('https://gameonpaper.com/api/season-read');
     const res = await POST({ request: new Request(url, { method: 'POST', headers, body: JSON.stringify(body) }), url, locals: { preview: true, adminAuthed: true, ...locals } } as any) as Response;
     return { status: res.status, headers: res.headers, body: await res.json() as any };
@@ -421,6 +423,37 @@ describe('POST /api/season-read', () => {
         expect(h.sent).toHaveLength(0);
     });
 
+    test('another digest cannot debit a stale total while the first answer is pending in this isolate', async () => {
+        const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const provider = Promise.withResolvers<ReturnType<typeof message>>();
+        h.said = [provider.promise, message(READ)];
+        const first = post(QUESTION);
+        const second = { ...QUESTION, ask: 'Which other players met the criteria?' };
+        try {
+            await vi.waitFor(() => expect(h.sent).toHaveLength(1));
+            expect((await post(second)).body).toEqual({ href: null, reason: 'unavailable' });
+            expect(h.sent).toHaveLength(1);
+            expect(JSON.stringify(log.mock.calls)).not.toContain(second.ask);
+        } finally {
+            provider.resolve(message(READ));
+            await first;
+        }
+        expect((await post(second)).status).toBe(200);
+        expect(h.sent).toHaveLength(2);
+        expect(spend().calls).toBe(2);
+    });
+    test('refuses an unaffordable provisional debit and invalid monthly records before calling the provider', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const month = 'claude:spend:' + new Date().toISOString().slice(0, 7);
+        const cases = [{ usd: 49.99999, calls: 9 }, { usd: -1, calls: 0 }, { usd: 0, calls: -1 }, { usd: 3, calls: 0.5 }];
+        for (const [index, value] of cases.entries()) {
+            h.kv.set(month, JSON.stringify(value));
+            const answer = await post({ ...QUESTION, ask: QUESTION.ask + ' ' + index });
+            expect(answer.body).toEqual({ href: null, reason: 'ceiling' });
+            expect(spend()).toEqual(value);
+        }
+        expect(h.sent).toHaveLength(0);
+    });
     test('at the month\'s ceiling, or when the spend can\'t be read, nothing is called', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         const month = `claude:spend:${new Date().toISOString().slice(0, 7)}`;

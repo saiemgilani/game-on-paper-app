@@ -50,7 +50,8 @@ export const POST: APIRoute = async ({ request, locals: viewer, url }) => {
     const question = body.ask.trim().slice(0, ASK_MAX);
     if (!question) return none('bad request', 400);
     if (await finderLimited(request.headers, viewer.plus?.email)) return none('limited', 429);
-    const user = readInput(question, { kind, league }, finderSetup(kind, league).current);
+    const setup = finderSetup(kind, league);
+    const user = readInput(question, { kind, league }, setup.current);
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${model}\n${READ_SYSTEM}\n${user}`));
     const id = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
     const key = `season-read:${id}`;
@@ -67,7 +68,10 @@ export const POST: APIRoute = async ({ request, locals: viewer, url }) => {
         // Include a minute for the provider (25s timeout, no retries) and KV.
         const startBy = Date.now() + 30_000;
         const release = await reserveRead((env as { PRO_BUCKET?: R2Bucket }).PRO_BUCKET, id, FAILED_S + 60);
-        if (!release) return none('unavailable', 503);
+        if (!release) {
+            console.warn('season read: claim unavailable');
+            return none('unavailable', 503);
+        }
         let possiblyBilled = true;
         try {
             const said = await askClaude({ model, system: READ_SYSTEM, user, schema: READ_SCHEMA, startBy });
@@ -85,7 +89,8 @@ export const POST: APIRoute = async ({ request, locals: viewer, url }) => {
             if (!possiblyBilled) await release();
         }
     }
-    const read = readFilter(json, question, finderSetup);
+    const read = readFilter(json, question, (targetKind, targetLeague) =>
+        targetKind === kind && targetLeague === league ? setup : finderSetup(targetKind, targetLeague));
     if (!read) return jsonResponse({ href: null, reason: 'nothing to search for', model, usd }, NO_STORE);
     if (!on(FINDER_FLAG[read.kind]) || (read.kind === 'player' && !on('stat-search')) || (read.league === 'nfl' && !on('nfl'))) return none('that finder is off');
     const q = new URLSearchParams(read.link);

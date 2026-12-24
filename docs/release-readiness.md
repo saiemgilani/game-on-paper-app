@@ -70,3 +70,9 @@ A ten-minute guard prevents duplicate purchases on one Worker isolate after
 a cache miss, including a lost cache write. It keeps only digests. Separate
 isolates can still race, and a restart drops this guard. Require durable
 coordination, retry semantics and spend review before any wider rollout.
+
+## Season reader spend checks
+
+Keep the reader admin-only. A digest reservation protects repeats across Workers. The spend check rejects malformed monthly totals and estimates that exceed the remaining budget. A second uncached question in the same isolate gets an unavailable response while a debit is in progress. Review counts of `season read: claim unavailable`, `spend in progress`, `season reservation` storage failures and `season spend: correction failed` without collecting prompt text or digests. A provider timeout keeps the provisional amount.
+
+Independent Workers can still see the same old KV total. Before expanding access, confirm the provider-side ceiling, agree on a shared quota mechanism and verify contention, lost responses, delayed writes and month rollover against an isolated store. Run model evaluation separately with approved data and spend.
