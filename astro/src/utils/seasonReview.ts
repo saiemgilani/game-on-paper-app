@@ -121,7 +121,7 @@ function playedText(games: readonly ReviewGame[], best: ReviewGame | null, worst
             : `It won ${stolen === 0 ? 'no game' : count(stolen, 'game')} in which the other team was better per play, and lost ${lost === 0 ? 'none' : lost} in which it was better itself.`);
     }
     if (wildest) {
-        out.push(`Its most exciting game was the ${scored(wildest, nameOf)}${wildest.leadChanges === null ? '' : `, with ${wildest.leadChanges === 0 ? 'no lead changes' : count(wildest.leadChanges, 'lead change')}`}${wildest.geiRank === null || wildest.geiOf === null ? '' : `: ${ordinal(wildest.geiRank)} of the season's ${wildest.geiOf} games by excitement`}.`);
+        out.push(`Its most exciting game was the ${scored(wildest, nameOf)}${wildest.leadChanges === null ? '' : `, with ${wildest.leadChanges === 0 ? 'no lead changes' : count(wildest.leadChanges, 'lead change')}`}${wildest.geiRank === null || wildest.geiOf === null ? '' : `: ${ordinal(wildest.geiRank)} of the season's ${wildest.geiOf} rated games by excitement`}.`);
     }
     return out;
 }
