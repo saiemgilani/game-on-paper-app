@@ -504,6 +504,13 @@ export const basketball = {
     // defense season shots with up to five of its players on or off the floor, by square or zone against the league (sdv-db's
     // shot_lineups, filtered in the route). Off: no read and the team page is today's, byte for byte.
     'bball-lineup-shotchart': 'preview',
+    // ACC-2026-0531: one set of shot chart controls on /<league>/players/[id], /<league>/team/[id] and its lineup shot chart:
+    // the view (squares, hexes, zones, density, makes and misses), the bin size, the league or the full season to compare
+    // with, the opponent's published rank (team_strength) and garbage time (the producer's is_garbage_time on the pros'
+    // possessions; college's shots have no clock, so no menu there), kept in the URL (`?shot_view=` and the rest). A game's
+    // shot filters ('bball-shot-filters') gain the density and zone views and the garbage-time menu. Off: no read, the shot
+    // reads are today's and so is every page, byte for byte.
+    'bball-shot-views': 'preview',
     // The NBA Cup (BB-G30): /nba/cup inside 'nba', linked from /nba/standings and, in the Cup window (November and
     // December, utils/nbaCup.ts isCupWindow), from the NBA Header. sdv-db's daily Cup
     // snapshots (cup_standings, cup_sims): the six groups in the Cup's tiebreak order, the wild-card race, the knockout

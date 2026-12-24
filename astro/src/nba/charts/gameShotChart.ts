@@ -50,21 +50,22 @@ export function describeShots(shots: GameShot[], court: Court = COURT): string {
   return `${shots.filter((s) => s.made).length} of ${shots.length} field goals made, ${threes.filter((s) => s.made).length} of ${threes.length} threes${off ? `; ${off} from beyond the drawn court not shown` : ''}${none ? `; ${placeholderNote(none, shots.length, 'game')}` : ''}`;
 }
 
-export function renderGameShotChart(svg: SVGSVGElement, shots: GameShot[], { width, court = COURT }: { width: number; court?: Court }): () => void {
+export function renderGameShotChart(svg: SVGSVGElement, shots: GameShot[], { width, court = COURT, r = R }: { width: number; court?: Court; /** a mark's half-size, smaller for a season of shots */ r?: number }): () => void {
   const v = courtViewport(width);
   const root = select(svg);
-  root.selectAll("*").remove();
   setViewBox(svg, width, v.height);
   const g = root.append("g") as unknown as G;
   drawCourt(g, v, { court });
   const marks = shotMarks(shots.filter((s) => onDrawnCourt(s, court)), v);
   const made = g.append("g").attr("class", "made").selectAll("circle").data(marks.filter((m) => m.made)).join("circle")
-    .attr("cx", (m) => m.cx).attr("cy", (m) => m.cy).attr("r", R).attr("fill", TOKENS.accent).attr("fill-opacity", 0.75);
+    .attr("cx", (m) => m.cx).attr("cy", (m) => m.cy).attr("r", r).attr("fill", TOKENS.accent).attr("fill-opacity", 0.75);
   made.append("title").text((m) => m.label);
   const missed = g.append("g").attr("class", "missed").selectAll("path").data(marks.filter((m) => !m.made)).join("path")
-    .attr("d", (m) => `M${m.cx - R},${m.cy - R}L${m.cx + R},${m.cy + R}M${m.cx - R},${m.cy + R}L${m.cx + R},${m.cy - R}`)
+    .attr("d", (m) => `M${m.cx - r},${m.cy - r}L${m.cx + r},${m.cy + r}M${m.cx - r},${m.cy + r}L${m.cx + r},${m.cy - r}`)
     .attr("stroke", TOKENS.muted).attr("stroke-width", 1.5).attr("fill", "none");
   missed.append("title").text((m) => m.label);
+  // a season's marks cover each other: fainter and thinner, so neither the makes nor the misses hide the other
+  if (r < R) { made.attr("fill-opacity", 0.55); missed.attr("stroke-width", r / 3).attr("stroke-opacity", 0.75); }
   const rim = toSvg({ x: 0, y: 0 }, v);
   const ring = g.append("circle").attr("cx", rim.x).attr("cy", rim.y).attr("pointer-events", "none").attr("fill", "none")
     .attr("stroke", TOKENS.fg).attr("stroke-opacity", 0.55).attr("stroke-width", 2).attr("stroke-dasharray", "5 4").style("display", "none");
@@ -82,5 +83,6 @@ export function renderGameShotChart(svg: SVGSVGElement, shots: GameShot[], { wid
   made.on("pointerenter", enter).on("pointerleave", leave);
   missed.on("pointerenter", enter).on("pointerleave", leave);
   // the summary lives in <desc> and the caption under the chart, not on the court
-  return () => { unlink(); root.selectAll("*").remove(); };
+  // only what this drew: the <title> and <desc> beside it are ChartSvg's, and a screen reader's
+  return () => { unlink(); g.remove(); };
 }

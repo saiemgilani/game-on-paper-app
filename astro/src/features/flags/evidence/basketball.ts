@@ -286,6 +286,10 @@ export const basketball = {
         leagues: BB, routes: ['/nba/team/1610612751?season=2027&p=1629008&s=on', '/wbb/team/36?season=2027', MBB_TEAM],
         reads: [...stats(['shot_lineups']), ...stats(['ncaa_player_crosswalk'], COLLEGE)], prs: [465], evidence: [596],
     },
+    'bball-shot-views': {
+        leagues: BB, routes: ['/nba/players/1629008?season=2026&shot_view=hexes', '/nba/team/1610612751?season=2026&shot_garbage=out', '/mbb/team/150?season=2026&shot_view=density', NBA_FINAL],
+        reads: [...stats(['team_strength', 'shot_player_games']), ...stats(['possessions'], PRO)], prs: [1039],
+    },
     'bball-rank-neighbors': {
         leagues: BB, routes: [NBA_TEAM, MBB_TEAM], reads: stats(['team_strength']), prs: [470], evidence: [596],
     },

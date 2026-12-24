@@ -7,7 +7,7 @@
 import { retrieveRows, retrieveRowsFrom } from './sdv';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
 import { BASKETBALL } from '../basketball/config';
-import { shotsTable } from '../basketball/dashboards';
+import { isNcaaDashboards, shotsTable } from '../basketball/dashboards';
 import { leagueSource, type BasketballLeague } from '../utils/league';
 
 /** League-wide rows are good for the ingest cadence; a subject's rows follow the football player page. */
@@ -117,6 +117,10 @@ export interface ShotApiRow {
     shot_distance: number;
     shot_value: number;
     shot_result: 'Made' | 'Missed';
+    /** the pros only, and only for a `timed` read ('bball-shot-views') */
+    period?: number;
+    clock?: string;
+    team_id?: number;
 }
 
 export function retrieveLeagueContextRows(season: number, league: BasketballLeague): Promise<LeagueContextRow[]> {
@@ -141,19 +145,23 @@ export function retrieveSeasonPlayerRows(season: number, league: BasketballLeagu
     return read<SeasonPlayerRow>(league, 'shot_season_players', { season: String(season), limit: LIMIT }, SEASON_TTL, true);
 }
 
+/** `timed` adds when each shot was taken and for whom; college's table has neither the period nor the clock. */
+const shotSelect = (league: BasketballLeague, timed: boolean): string =>
+    `game_id,x_legacy,y_legacy,shot_distance,shot_value,shot_result${timed && !isNcaaDashboards(league) ? ',period,clock,team_id' : ''}`;
+
 /** Regular season only (the league's game_id prefix, 002 for the NBA), the lite columns only. */
-export function retrievePlayerShots(season: number, personId: number, league: BasketballLeague): Promise<ShotApiRow[]> {
+export function retrievePlayerShots(season: number, personId: number, league: BasketballLeague, timed = false): Promise<ShotApiRow[]> {
     return read<ShotApiRow>(league, shotsTable(league), {
         season: String(season), person_id: String(personId), ...regularOnly(league),
-        select: 'game_id,x_legacy,y_legacy,shot_distance,shot_value,shot_result', limit: LIMIT,
+        select: shotSelect(league, timed), limit: LIMIT,
     }, SUBJECT_TTL, true);
 }
 
 /** A team's regular-season shots, the lite columns only (the team page's dashboard and line). */
-export function retrieveTeamShots(season: number, teamId: number, league: BasketballLeague): Promise<ShotApiRow[]> {
+export function retrieveTeamShots(season: number, teamId: number, league: BasketballLeague, timed = false): Promise<ShotApiRow[]> {
     return read<ShotApiRow>(league, shotsTable(league), {
         season: String(season), team_id: String(teamId), ...regularOnly(league),
-        select: 'game_id,x_legacy,y_legacy,shot_distance,shot_value,shot_result', limit: LIMIT,
+        select: shotSelect(league, timed), limit: LIMIT,
     }, SUBJECT_TTL, true);
 }
 

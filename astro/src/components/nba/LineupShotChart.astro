@@ -3,6 +3,8 @@
 // OFF the floor (on defense, also up to five of the shooting opponents' players), in the team page's square and zone chart against the league. A plain GET form (no island but the chart):
 // the route filters on the server (nba/lineupShots.ts), so a filtered view is a URL.
 import HexShotChart from './charts/HexShotChart.svelte';
+import ShotViewChart from './charts/ShotViewChart.svelte';
+import { BIN_SIZES, COMPARISONS, rankOptions, SHOT_PARAM, SHOT_VIEW_PARAMS, SHOT_VIEWS, withShotView } from '../../nba/shotViews';
 import { fmtInt, fmtPct } from '../../nba/format';
 import { placeholderNote } from '../../nba/data/placeholder';
 import { MAX_LINEUP_FILTERS, type LineupFilter, type LineupOption, type LineupShotsView } from '../../nba/lineupShots';
@@ -12,7 +14,19 @@ const { view, teamName, seasonLabel, scope, basePath, params } = Astro.props;
 const data = view.status === 'ok' ? view.data : null;
 const side = data ? data.side : (view as { side: 'offense' | 'defense' }).side;
 // the page's other parameters (season, roster sort) ride along; the form's own five are rebuilt
-const keep = [...params].filter(([k]) => !['side', 'p', 's', 'op', 'os'].includes(k));
+// ACC-2026-0531 ('bball-shot-views'): the page's shot controls, as the form's own fields under the same URL names
+const views = data?.views;
+const keep = [...params].filter(([k]) => !['side', 'p', 's', 'op', 'os', ...(views ? SHOT_VIEW_PARAMS : [])].includes(k));
+const show = views?.setup.initial;
+const ranks = views?.setup.opponents ? rankOptions(views.setup.opponents.teams) : [];
+const labels = (o: Record<string, string | { label: string }>) => Object.entries(o).map(([value, l]) => ({ value, label: typeof l === 'string' ? l : l.label }));
+const menus = views && show ? [
+    { id: 'view', name: SHOT_PARAM.view, label: 'Chart', value: show.view, options: labels(SHOT_VIEWS) },
+    { id: 'size', name: SHOT_PARAM.size, label: 'Bin size', value: show.size, options: labels(BIN_SIZES) },
+    { id: 'vs', name: SHOT_PARAM.vs, label: 'Compare with', value: show.vs, options: labels(COMPARISONS) },
+    ...(ranks.length ? [{ id: 'opp', name: SHOT_PARAM.opp, label: 'Opponent rank', value: show.opp, options: [{ value: '', label: 'Every opponent' }, ...ranks.flatMap((b) => b.options)] }] : []),
+    ...(views.setup.garbage ? [{ id: 'garbage', name: SHOT_PARAM.garbage, label: 'Garbage time', value: show.garbage, options: [{ value: '', label: 'With garbage time' }, { value: 'out', label: 'Without garbage time' }, { value: 'only', label: 'Garbage time only' }] }] : []),
+] : [];
 const slotsOf = (fs: LineupFilter[] | undefined) => Array.from({ length: MAX_LINEUP_FILTERS }, (_, i) => fs?.[i] ?? null);
 // ponytail: the opponent rows list every opponent player of the season (~400 NBA names, five times over), plain <option>s
 const rows = [
@@ -26,12 +40,13 @@ const said = [
 ];
 const lineups = said.length ? said.join(', ') : 'Every lineup';
 const subject = side === 'offense' ? `${teamName} shots` : `Opponent shots against ${teamName}`;
-const clearQuery = new URLSearchParams([...keep, ...(side === 'defense' ? [['side', 'defense']] : [])]).toString();
+const chosen = show ? [...withShotView(new URL('https://gameonpaper.com/'), show).searchParams] : [];
+const clearQuery = new URLSearchParams([...keep, ...chosen, ...(side === 'defense' ? [['side', 'defense']] : [])]).toString();
 const clearHref = `${basePath}${clearQuery ? `?${clearQuery}` : ''}#lineup-shots`;
 ---
 <section id="lineup-shots" aria-labelledby="lineup-shots-h" class="mt-3" data-flag="bball-lineup-shotchart">
   <h2 class="h5" id="lineup-shots-h">Lineup shot chart</h2>
-  <p class="small text-muted mb-2">{seasonLabel} {scope} shots with up to {MAX_LINEUP_FILTERS} {teamName} players on or off the floor{side === 'defense' ? `, and up to ${MAX_LINEUP_FILTERS} of the shooting opponents' players` : ''}, by square or zone against the league.</p>
+  <p class="small text-muted mb-2">{seasonLabel} {scope} shots with up to {MAX_LINEUP_FILTERS} {teamName} players on or off the floor{side === 'defense' ? `, and up to ${MAX_LINEUP_FILTERS} of the shooting opponents' players` : ''}{views ? '' : ', by square or zone against the league'}.</p>
   {view.status === 'unavailable' && (<p class="text-muted" id="lineup-shots-unavailable">Lineup shot data is not available for {seasonLabel}.</p>)}
   {view.status === 'error' && (<p class="text-muted" id="lineup-shots-error">The lineup shot chart could not be loaded right now.</p>)}
   {data && (<Fragment>
@@ -60,6 +75,14 @@ const clearHref = `${basePath}${clearQuery ? `?${clearQuery}` : ''}#lineup-shots
             </div>
           </div>
         )))}
+        {menus.map((m) => (
+          <div class="col-6 col-md-auto" data-flag="bball-shot-views">
+            <label class="form-label small mb-0" for={`lineup-shot-${m.id}`}>{m.label}</label>
+            <select class="form-select form-select-sm" id={`lineup-shot-${m.id}`} name={m.name}>
+              {m.options.map((o) => (<option value={o.value} selected={o.value === m.value}>{o.label}</option>))}
+            </select>
+          </div>
+        ))}
         <div class="col-12 col-md-auto">
           <button type="submit" class="btn btn-sm btn-primary">Apply</button>
           <a href={clearHref} class="btn btn-sm btn-link">Clear players</a>
@@ -80,7 +103,7 @@ const clearHref = `${basePath}${clearQuery ? `?${clearQuery}` : ''}#lineup-shots
     <p class="small mb-2" id="lineup-shots-line"><span class="fw-semibold">{lineups}:</span> {fmtInt(data.line.makes)}/{fmtInt(data.line.attempts)} FG, {fmtPct(data.line.fgPct)} FG%, {fmtPct(data.line.efgPct)} eFG% <span class="text-muted">({fmtInt(data.line.attempts)} of {fmtInt(data.total)} {side === 'offense' ? 'team' : 'opponent'} shots{data.unknown > 0 ? `; ${fmtInt(data.unknown)} without a known lineup left out` : ''})</span></p>
     {data.unlocated && (<p class="small text-muted">{placeholderNote(data.unlocated.count, data.unlocated.total, 'season')}</p>)}
     {data.hex
-      ? (<div id="lineup-shots-chart" style="max-width: 640px"><HexShotChart client:load data={data.hex} title={`${subject}, ${seasonLabel} (${lineups})`} /></div>)
-      : (<p class="text-muted" id="lineup-shots-none">No {side === 'offense' ? 'team' : 'opponent'} shots match these players.</p>)}
+      ? (<div id="lineup-shots-chart" style="max-width: 640px">{show ? (<ShotViewChart client:load hex={data.hex} {...(views?.dots ? { dots: views.dots } : {})} show={show} title={`${subject}, ${seasonLabel} (${lineups})`} />) : (<HexShotChart client:load data={data.hex} title={`${subject}, ${seasonLabel} (${lineups})`} />)}</div>)
+      : (<p class="text-muted" id="lineup-shots-none">No {side === 'offense' ? 'team' : 'opponent'} shots match these {views ? 'filters' : 'players'}.</p>)}
   </Fragment>)}
 </section>

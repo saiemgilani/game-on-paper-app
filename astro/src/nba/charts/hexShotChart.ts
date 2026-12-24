@@ -8,20 +8,22 @@ import { COURT, toSvg, toSvgLength, zoneAreas, type Viewport } from "../data/cou
 import { courtViewport, DEFAULT_WIDTH, drawCourt } from "./court";
 import { emitDistance, onDistance } from "./link";
 import { fmtDec, fmtPct, fmtPts } from "../format";
-import { chartTheme, diffColor, drawDiffLegend, drawNotes, FONT_PX, motionMs, setViewBox, SHRINK_NOTE, tooltip, TOKENS, uniqueId, type ChartTheme, type G } from "./theme";
+import { chartTheme, diffColor, diffKey, drawDiffLegend, drawNotes, FONT_PX, LEAGUE, motionMs, setViewBox, shrinkNote, tooltip, TOKENS, uniqueId, type Baseline, type ChartTheme, type G } from "./theme";
 
 interface ZoneComparison {
   player: Split;
   league: Split;
 }
 
-// Square bins, the owner's call (2026-11-02), as sdvplot-js draws them. The file keeps its hex-era name; hexbinShots and
-// hexesVsLeague still exist, so a hex view is a data field and a mode away.
+// Square bins, the owner's call (2026-11-02), as sdvplot-js draws them. The file keeps its hex-era name; hexes are a view
+// the reader can pick ('bball-shot-views').
 export interface HexShotChartData {
-  /** Player squares from `squaresVsLeague`, legacy frame. */
+  /** Player squares from `squaresVsLeague`, legacy frame (hexes when `hex` is set). */
   squares: HexVsLeague[];
-  /** Square side in tenths of a foot. */
+  /** Square side in tenths of a foot; a hex's circumradius when `hex` is set. */
   side: number;
+  /** The cells are pointy-top hexes ('bball-shot-views'); absent, squares. */
+  hex?: true;
   /** `statsByZone` for the player and the league. */
   zones: Record<Zone, ZoneComparison>;
   /** The court the zones were cut on and the chart draws; absent = the NBA's COURT. */
@@ -33,6 +35,8 @@ export type HexMode = "squares" | "zones";
 export interface HexShotChartOptions {
   width: number;
   mode: HexMode;
+  /** What the league side of `data` holds, for the words; absent, the league. */
+  versus?: Baseline;
   /** Grow the hexes in (first draw only; redraws on resize or theme change are instant). */
   animate?: boolean;
 }
@@ -57,6 +61,9 @@ export function colourDiff(makes: number, attempts: number, league: number | nul
 
 /** A square of side `s` px centred on the origin (sdvplot-js's squarePath). */
 const squarePath = (s: number): string => `M${-s / 2},${-s / 2}h${s}v${s}h${-s}z`;
+
+/** A pointy-top hex of circumradius `r` px centred on the origin, as d3-hexbin lays its lattice. */
+const hexPath = (r: number): string => `M${[0, 1, 2, 3, 4, 5].map((i) => `${r * Math.sin((i * Math.PI) / 3)},${-r * Math.cos((i * Math.PI) / 3)}`).join("L")}Z`;
 
 /** Cells away from the linked distance fade to this opacity. */
 const DIM = 0.2;
@@ -116,7 +123,7 @@ const label = (g: G, text: string, y = 0): Selection<SVGTextElement, unknown, nu
     .style("stroke-linejoin", "round")
     .style("paint-order", "stroke");
 
-function drawZones(root: G, data: HexShotChartData, v: Viewport, theme: ChartTheme, tip: ReturnType<typeof tooltip>, court: Court): void {
+function drawZones(root: G, data: HexShotChartData, v: Viewport, theme: ChartTheme, tip: ReturnType<typeof tooltip>, court: Court, versus: Baseline): void {
   const areas = zoneAreas(v, court);
   root
     .append("g")
@@ -129,14 +136,15 @@ function drawZones(root: G, data: HexShotChartData, v: Viewport, theme: ChartThe
       const z = data.zones[a.zone];
       return diffColor(colourDiff(z.player.makes, z.player.attempts, z.league.fgPct), theme);
     })
-    .style("fill-opacity", 0.85)
+    // a zone with no attempts has no colour to give: a faint tint, not a solid block of grey
+    .style("fill-opacity", (a) => (data.zones[a.zone].player.attempts > 0 ? 0.85 : 0.12))
     .on("pointermove", (event: PointerEvent, a) => {
       const z = data.zones[a.zone];
       const [px, py] = pointer(event, root.node());
       tip.show(px, py, [
         ZONE_LABELS[a.zone],
         `${z.player.makes}/${z.player.attempts} FG, ${fmtPct(z.player.fgPct)}`,
-        `League ${fmtPct(z.league.fgPct)}` +
+        `${versus.name} ${fmtPct(z.league.fgPct)}` +
           (z.player.fgPct !== null && z.league.fgPct !== null ? ` (${fmtPts(z.player.fgPct - z.league.fgPct)})` : ""),
       ]);
     })
@@ -148,25 +156,25 @@ function drawZones(root: G, data: HexShotChartData, v: Viewport, theme: ChartThe
     const g = labels.append("g").attr("transform", `translate(${a.label.x},${a.label.y})${a.vertical ? " rotate(-90)" : ""}`);
     if (a.vertical) {
       label(g, `${fmtPct(z.fgPct, 0)}, ${z.makes}/${z.attempts}`, -2);
-      label(g, `lg ${fmtPct(league.fgPct, 0)}`, FONT_PX);
+      label(g, `${versus.short} ${fmtPct(league.fgPct, 0)}`, FONT_PX);
     } else {
       label(g, fmtPct(z.fgPct, 0)).style("font-weight", "600");
       label(g, `${z.makes}/${z.attempts}`, FONT_PX + 2);
-      label(g, `lg ${fmtPct(league.fgPct, 0)}`, 2 * (FONT_PX + 2));
+      label(g, `${versus.short} ${fmtPct(league.fgPct, 0)}`, 2 * (FONT_PX + 2));
     }
   }
 }
 
-export function renderHexShotChart(svg: SVGSVGElement, data: HexShotChartData, { width, mode, animate = true }: HexShotChartOptions): () => void {
+export function renderHexShotChart(svg: SVGSVGElement, data: HexShotChartData, { width, mode, animate = true, versus = LEAGUE }: HexShotChartOptions): () => void {
   const v = courtViewport(width);
   const court = data.court ?? COURT;
   const theme = chartTheme(svg);
   const root = select(svg).append("g");
-  const shape = squarePath;
+  const shape = data.hex ? hexPath : squarePath;
   let cells: ReturnType<typeof root.selectAll<SVGPathElement, HexMark>> | null = null;
 
   if (mode === "zones") {
-    drawZones(root, data, v, theme, tooltip(root, v.width, v.height), court);
+    drawZones(root, data, v, theme, tooltip(root, v.width, v.height), court, versus);
     // Zones have no cells to pin: a pin from the squares view lets go.
     if (pins.delete(svg)) emitDistance(svg, { ft: null }, { pin: false });
   } else {
@@ -210,7 +218,7 @@ export function renderHexShotChart(svg: SVGSVGElement, data: HexShotChartData, {
       tip.show(m.cx, m.cy, [
         ZONE_LABELS[h.zone],
         `${h.makes}/${h.attempts} FG, ${fmtPct(h.fgPct)}`,
-        `League ${fmtPct(h.leagueFgPct)}` +
+        `${versus.name} ${fmtPct(h.leagueFgPct)}` +
           (h.fgPct !== null && h.leagueFgPct !== null ? ` (${fmtPts(h.fgPct - h.leagueFgPct)})` : ""),
         `${fmtDec(h.meanDistance)} ft` + (m === pinned ? " (click to unpin)" : ""),
       ]);
@@ -238,24 +246,31 @@ export function renderHexShotChart(svg: SVGSVGElement, data: HexShotChartData, {
 
     // Legend rows: colour key first, then the size key.
     const legend = root.append("g").attr("transform", `translate(12,${v.height + 12})`);
-    const used = drawDiffLegend(legend, 0, 0, width - 24, theme, [SHRINK_NOTE]);
+    const used = drawDiffLegend(legend, 0, 0, width - 24, theme, [shrinkNote(versus)], diffKey(versus));
     // a sparse chart (cap 2 or 3) gets one or two keys, never a middle step past the cap
     const steps = [...new Set([MIN_DRAWN_ATTEMPTS, Math.min(cap, Math.max(MIN_DRAWN_ATTEMPTS + 1, Math.round(cap / 2))), cap])];
     const key = legend.append("g").attr("transform", `translate(0,${used + 8})`);
+    // the largest bins' marks outgrow the key's 34 px places: those are set side by side, a gap apart
+    const across = steps.map((n) => size(n) * (data.hex ? 2 : 1));
+    const big = across[across.length - 1];
+    const wide = big > 30;
+    const at = (i: number) => (wide ? across.slice(0, i).reduce((x, w) => x + Math.max(w, 24) + 8, Math.max(across[i], 24) / 2) : 12 + i * 34);
+    const notesX = wide ? at(steps.length - 1) + big / 2 + 12 : 118;
+    const base = wide ? big + 14 : 36;
     steps.forEach((n, i) => {
-      const x = 12 + i * 34;
-      key.append("path").attr("transform", `translate(${x},10)`).attr("d", shape(size(n))).style("fill", TOKENS.muted);
+      const x = at(i);
+      key.append("path").attr("transform", `translate(${x},${wide ? big / 2 : 10})`).attr("d", shape(size(n))).style("fill", TOKENS.muted);
       key
         .append("text")
         .attr("x", x)
-        .attr("y", 36)
+        .attr("y", base)
         .attr("text-anchor", "middle")
         .style("font-size", `${FONT_PX}px`)
         .style("fill", TOKENS.muted)
         .text(i === steps.length - 1 ? `${n}+` : String(n));
     });
-    const notes = drawNotes(key, 118, 4, width - 24 - 118, ["square size: attempts (single attempts not drawn)", "hover or click a cell to mark its distance on the other charts"]);
-    setViewBox(svg, width, v.height + 12 + used + 8 + Math.max(42, notes + 8));
+    const notes = drawNotes(key, notesX, 4, width - 24 - notesX, [`${data.hex ? "hex" : "square"} size: attempts (single attempts not drawn)`, "hover or click a cell to mark its distance on the other charts"]);
+    setViewBox(svg, width, v.height + 12 + used + 8 + Math.max(base + 6, notes + 8));
     if (pinned) show(pinned);
     else if (pin) {
       // The pinned cell is gone (new data): release the pin.
@@ -266,7 +281,7 @@ export function renderHexShotChart(svg: SVGSVGElement, data: HexShotChartData, {
 
   if (mode === "zones") {
     const legend = root.append("g").attr("transform", `translate(12,${v.height + 12})`);
-    const used = drawDiffLegend(legend, 0, 0, width - 24, theme, [SHRINK_NOTE]);
+    const used = drawDiffLegend(legend, 0, 0, width - 24, theme, [shrinkNote(versus)], diffKey(versus));
     setViewBox(svg, width, v.height + 12 + used + 6);
   }
 
@@ -299,16 +314,18 @@ export function renderHexShotChart(svg: SVGSVGElement, data: HexShotChartData, {
 }
 
 /** A text version for assistive tech: every zone's makes/attempts, FG% and the league FG%. */
-export function describeHex(data: HexShotChartData): string {
+export function describeHex(data: HexShotChartData, versus: Baseline = LEAGUE): string {
   // D32: no restricted area before the league drew one (restrictedRadius 0), as zoneAreas leaves it off the picture
   const noRim = (data.court ?? COURT).restrictedRadius === 0;
   const zones = (Object.keys(ZONE_LABELS) as Zone[]).filter((z) => !(noRim && z === "restricted_area")).map((z) => {
     const { player, league } = data.zones[z];
-    return `${ZONE_LABELS[z]} ${player.makes}/${player.attempts} (${fmtPct(player.fgPct)}, league ${fmtPct(league.fgPct)})`;
+    return `${ZONE_LABELS[z]} ${player.makes}/${player.attempts} (${fmtPct(player.fgPct)}, ${versus.text} ${fmtPct(league.fgPct)})`;
   });
+  // a game's zone view bins nothing
+  if (data.squares.length === 0) return `By zone: ${zones.join("; ")}.`;
   const attempts = data.squares.reduce((a, h) => a + h.attempts, 0);
   const drawn = data.squares.filter((h) => h.attempts >= MIN_DRAWN_ATTEMPTS).length;
-  return `${attempts} attempts; ${drawn} ${fmtDec(data.side / 10)} ft squares with ${MIN_DRAWN_ATTEMPTS} or more. By zone: ${zones.join("; ")}.`;
+  return `${attempts} attempts; ${drawn} ${data.hex ? `${fmtDec(data.side * Math.sqrt(3) / 10)} ft hexes` : `${fmtDec(data.side / 10)} ft squares`} with ${MIN_DRAWN_ATTEMPTS} or more. By zone: ${zones.join("; ")}.`;
 }
 
 /**

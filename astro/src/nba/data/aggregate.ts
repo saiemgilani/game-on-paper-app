@@ -194,7 +194,7 @@ export function hexesVsLeague(player: ShotLite[], league: LeagueHexIndex, minLea
 }
 
 /** A league cell's makes, back from its rounded FG%. */
-const makesOf = (c: LeagueHex) => (c.fgPct ?? 0) * c.attempts;
+export const makesOf = (c: LeagueHex) => (c.fgPct ?? 0) * c.attempts;
 
 // A pointy-top hex of circumradius 1 sampled on a 12 x 12 grid: the points each hex's attempts are spread over.
 const HEX_SAMPLES: [number, number][] = (() => {
@@ -226,6 +226,30 @@ export function leagueSquares(index: LeagueHexIndex, sideTenths: number): League
     }
   }
   return [...acc.values()].map(({ x, y, attempts, makes }) => ({ x, y, attempts, fgPct: attempts > 0 ? makes / attempts : null }));
+}
+
+const hexCells = new WeakMap<LeagueHexIndex, Map<number, LeagueHex[]>>();
+/**
+ * The league's hexes at another radius, rebuilt as `leagueSquares` is: each 1.5 ft hex's attempts and makes spread over its
+ * area, then summed per larger hex. At the index's own radius, its hexes. One array per index and radius, so `binsVsLeague`
+ * keys it once.
+ */
+export function leagueHexes(index: LeagueHexIndex, radiusTenths: number): LeagueHex[] {
+  if (radiusTenths === index.radius) return index.hexes;
+  let byRadius = hexCells.get(index);
+  if (!byRadius) hexCells.set(index, (byRadius = new Map()));
+  let cells = byRadius.get(radiusTenths);
+  if (!cells) {
+    const w = 1 / HEX_SAMPLES.length;
+    const points = index.hexes.flatMap((h) => HEX_SAMPLES.map(([sx, sy]) => ({ x: h.x + sx * index.radius, y: h.y + sy * index.radius, attempts: h.attempts * w, makes: makesOf(h) * w })));
+    cells = hexbin<(typeof points)[number]>().x((p) => p.x).y((p) => p.y).radius(radiusTenths)(points).map((b) => {
+      let attempts = 0, makes = 0;
+      for (const p of b) { attempts += p.attempts; makes += p.makes; }
+      return { x: b.x || 0, y: b.y || 0, attempts, fgPct: attempts > 0 ? makes / attempts : null };
+    });
+    byRadius.set(radiusTenths, cells);
+  }
+  return cells;
 }
 
 const squareKeys = new WeakMap<LeagueHexIndex, Map<number, Map<string, LeagueHex>>>();

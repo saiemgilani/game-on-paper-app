@@ -16,16 +16,19 @@ import { ZONE_LABELS } from '../../../nba/charts/hexShotChart';
 import { cleanAbbreviation } from '../../../utils/misc';
 import { COURT } from '../../../nba/data/court';
 import { islandPeriodProps, periodShort } from '../../../basketball/periods';
-import { basketball, courtFor, placeholderFor, seasonLabelFor } from '../../../basketball/config';
+import { basketball, courtFor, pickRegulation, placeholderFor, seasonLabelFor } from '../../../basketball/config';
 import { placeholderNote } from '../../../nba/data/placeholder';
 import { dashboardScope } from '../../../basketball/dashboards';
 import { filterShot, kindsOf, movesOf, parseFilters, SHOT_KINDS, SHOT_MOVES, zonesOf, type FilterShot } from '../../../basketball/shotFilters';
 import { PRO_LEAGUES } from '../../../utils/league';
+import type { GarbageReads } from '../../../resources/garbageTime';
+import { garbageWindows } from '../../../utils/garbageTime';
+import { GAME_VIEW, parseShotView, type ShotView } from '../../../nba/shotViews';
 
 interface Props {
     game: NbaGame; /** BB-G39: the league curve; absent, null (a failed read) or empty (fgPct null): the charts alone */ shooting?: LeagueContext | null
     /** BB-G38: absent, today's charts; set, the filter bar, with the ON/OFF filter when `stints` has any (null: none read) */
-    filters?: { stints: GameStints | null }
+    filters?: { stints: GameStints | null; /** ACC-2026-0531 ('bball-shot-views'): the chart views and the garbage-time menu, `garbage` the game's log (null: none read) */ views?: { garbage: GarbageReads | null } }
 }
 const { game, shooting, filters } = Astro.props;
 const cfg = basketball(Astro.locals.league);
@@ -52,9 +55,12 @@ const unplaced = sides.reduce((n, s) => n + s.shots.filter((x) => x.unlocated).l
 const filtered = filters && (() => {
     const at = game.season != null ? placeholderFor(league, game.season) : null;
     const stints = filters.stints && Object.keys(filters.stints).length > 0 ? filters.stints : null;
+    const late = filters.views?.garbage ? garbageWindows(filters.views.garbage, league, game.regulation, pickRegulation(cfg.regulation, game.season!, game.regulation).periodMinutes) : null;
     const fside = sides.map(({ side, shots }) => {
         const plays = shotsOf(game.plays, Number(side.team.id));
         const xs: FilterShot[] = plays.map((p, i) => filterShot(p, { ...shots[i], label: `${periodShort(p.period, game.regulation, game.periodKind)} ${p.clock} · ${p.awayScore}-${p.homeScore} · ${p.text}` }, court, at));
+        const windows = late?.[side === game.away ? 'away' : 'home'] ?? [];
+        for (const x of xs) if (x.secs !== null && windows.some((w) => w.period === x.period && w.from >= x.secs! && x.secs! >= w.to)) x.garbage = true;
         const n = new Map<string, number>();
         for (const x of xs) if (x.shooter) n.set(x.shooter, (n.get(x.shooter) ?? 0) + 1);
         // shooters named from the box, most attempts first; on/off players in the box's order (starters, then minutes)
@@ -75,9 +81,12 @@ const filtered = filters && (() => {
         kinds: kinds.map((k) => k.value), moves: moves.map((m) => m.value), withPlayers: withPlayers.flatMap((s) => s.players.map((p) => p.id)),
     });
     const curve = shooting?.fgPct != null;
+    // a game's shots are too few to bin against the league, so it has the shots, their density and (with the league's rates) the zones
+    const offered = filters.views && { opponents: null, garbage: all.some((x) => x.garbage), views: ['shots', 'density', ...(curve ? ['zones'] : [])] as ShotView[] };
     return {
         sides: fside.map(({ withPlayers: _, ...s }) => s), periods, zones, kinds, moves, withPlayers, initial, gameId: game.id,
         ...(stints ? { stints } : {}),
+        ...(offered ? { views: { list: offered.views, garbage: offered.garbage, zones: curve ? shooting!.hexIndex.zones : null, initial: parseShotView(Astro.url.searchParams, offered, GAME_VIEW) } } : {}),
         ...(curve ? { league: { byFoot: shooting!.byFoot, byBin: shooting!.byBin }, caption: `League: ${seasonLabelFor(league, game.season!)} ${dashboardScope(league, game.season!).noun}. Share is each distance's part of the shots; FG% its makes. The signature and bars follow the team and shooter menus only and show his or the team's whole game otherwise. Hover a distance to mark it on every chart; click a bar to hold it.` } : {}),
         ...(at ? { placeholder: at } : {}), ...(court === COURT ? {} : { court }),
     };

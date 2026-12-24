@@ -87,7 +87,7 @@ export type BasketballGamePrep = { notFound: true } | { unavailable: true }
     /** BB-G39, only with 'bball-game-shooting' on and a final: the season's league curve; null when its read failed */
     shooting?: LeagueContext | null;
     /** BB-G38, only with 'bball-shot-filters' on, live or final: a final's stints (ON/OFF); null for a live game or a failed read */
-    shotFilters?: { stints: GameStints | null };
+    shotFilters?: { stints: GameStints | null; /** ACC-2026-0531, only with 'bball-shot-views' on: the garbage-time log (null when none was read) */ views?: { garbage: GarbageReads | null } };
     /** BB-G36, only with 'bball-shift-chart' on and a final: the game's mapped stints and minutes; null when the read failed */
     shift?: ShiftReads | null;
     /** BB-G32, only with 'bball-team-grid' on, live or final (a final adds `game`, its counted rows); null when a read failed (the grid draws without it) */
@@ -256,7 +256,8 @@ async function finalPanels(Astro: AstroGlobal, league: BasketballLeague, r: Bask
     if (!('game' in r)) return r;
     // BB-G38's shot filters draw on a live game too; only their ON/OFF filter reads, and only a final's stints
     const withStints = isFeatureEnabled('bball-shot-filters', Astro.locals);
-    const live = withStints ? { shotFilters: { stints: null } } : {};
+    const withShotViews = isFeatureEnabled('bball-shot-views', Astro.locals); // ACC-2026-0531, on the shot filters' bar
+    const live = withStints ? { shotFilters: { stints: null, ...(withShotViews ? { views: { garbage: null } } : {}) } } : {};
     // read only once a game will render: a 404, 503 or pregame page never spends the reads, and flag off is today's page.
     // The producer's tables are per season, so a game with no season has nothing to read (no panel, not "unavailable").
     if (r.game.season == null) return { ...r, ...live };
@@ -332,7 +333,7 @@ async function finalPanels(Astro: AstroGlobal, league: BasketballLeague, r: Bask
     return { ...r, game, ...(impact !== undefined ? { impact } : {}), ...(flow !== undefined ? { flow } : {}), ...(epv !== undefined ? { epv } : {}),
         ...(garbage !== undefined ? { garbage: { reads: garbage, out: Astro.url.searchParams.get(GARBAGE_PARAM) === 'out' } } : {}),
         ...(season !== undefined ? { season } : {}), ...(shooting !== undefined ? { shooting } : {}),
-        ...(withStints ? { shotFilters: { stints: stints ?? null } } : {}), ...(shift !== undefined ? { shift } : {}),
+        ...(withStints ? { shotFilters: { stints: stints ?? null, ...(withShotViews ? { views: { garbage: garbage ?? null } } : {}) } } : {}), ...(shift !== undefined ? { shift } : {}),
         ...(averages !== undefined ? { averages } : {}), ...(playerSeason !== undefined ? { playerSeason } : {}),
         ...(playerProps !== undefined ? { playerProps } : {}), ...(story === null ? { storyRead: null } : {}), ...(itg !== undefined ? { itg } : {}) };
 }

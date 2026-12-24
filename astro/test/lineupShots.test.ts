@@ -5,6 +5,7 @@ import { gunzipSync } from 'node:zlib';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { leagueContextFromRows } from '../src/nba/adapters';
 import { COURT } from '../src/nba/data/court';
+import { unpackShots } from '../src/nba/shotViews';
 import { lineupOptions, lineupShots, matches, parseFilters, parseSide, teamFive, toShotLite, type LineupShotRow, type LineupSide } from '../src/nba/lineupShots';
 
 const fx = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/lineup-shots.json.gz', import.meta.url))).toString());
@@ -13,6 +14,8 @@ const sideRows = (lg: 'nba' | 'wbb', side: LineupSide): LineupShotRow[] =>
 
 const reads = vi.hoisted(() => ({ rows: vi.fn(), crosswalk: vi.fn() }));
 vi.mock('../src/resources/lineupShots', () => ({ retrieveLineupShotRows: reads.rows, retrieveLineupCrosswalk: reads.crosswalk }));
+const views = vi.hoisted(() => ({ ranks: vi.fn(), garbage: vi.fn() }));
+vi.mock('../src/resources/shotViews', () => ({ retrieveRankRows: views.ranks, retrieveGarbageWindows: views.garbage }));
 const realReads = () => {
     reads.rows.mockImplementation(async (_s: number, _t: number, side: LineupSide, lg: 'nba' | 'wbb') => sideRows(lg, side));
     reads.crosswalk.mockImplementation(async (_s: number, _t: number, lg: string) => (lg === 'wbb' ? fx.wbb.crosswalk.map((r: any) => [String(r.ncaa_player_id), String(r.espn_athlete_id)]) : []));
@@ -185,5 +188,44 @@ describe('the route step', () => {
         expect(await readLineupShots(astro('https://x.test/wbb/team/36?side=defense'), 'wbb', 2027, 36, [], ctxRows)).toEqual({ status: 'error', side: 'defense' });
         reads.rows.mockResolvedValueOnce([]);
         expect(await readLineupShots(astro(`https://x.test/nba/team/${nets}`), 'nba', 2026, nets, [], ctxRows)).toEqual({ status: 'unavailable', side: 'offense' });
+    });
+    // ACC-2026-0531: the fixture's three games with each shot's clock, from the season file the shot views are tested on
+    test("'bball-shot-views': the rank, garbage-time and season choices filter and draw on the server; off, nothing more is read", async () => {
+        const season = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/nba/shot_views_nets_2026.json.gz', import.meta.url))).toString());
+        const opponent = new Map<string, number>(season.opponents);
+        const mine = season.shots.map(([game_id, , team_id, x_legacy, y_legacy, , shot_value, result, period, clock]: any[]) => {
+            const [m, sec] = /PT(\d+)M([\d.]+)S/.exec(clock)!.slice(1).map(Number);
+            return { ...sideRows('nba', 'offense')[0], game_id, team_id, opp_team_id: opponent.get(game_id), x_legacy, y_legacy, shot_value, made: result === 'Made', period, clock_seconds: 60 * m + sec };
+        });
+        reads.rows.mockImplementation(async () => mine);
+        views.ranks.mockResolvedValue(season.ranks);
+        views.garbage.mockResolvedValue(season.garbage);
+        const at = (q: string, on = true) => readLineupShots({ ...astro(`https://x.test/nba/team/${nets}?${q}`), locals: { preview: true, flagOverrides: { 'bball-shot-views': on } }, cache: { set: cached }, response: { headers: new Headers() } } as any, 'nba', 2026, nets, [], ctxRows)
+            .then((v) => { if (v.status !== 'ok') throw new Error(v.status); return v.data; });
+        const cached = vi.fn();
+        const off = await at('shot_garbage=out&shot_view=hexes', false);
+        expect([off.line.attempts, off.views, off.hex!.hex, views.ranks.mock.calls.length, views.garbage.mock.calls.length]).toEqual([6933, undefined, undefined, 0, 0]);
+        expect(reads.rows).toHaveBeenLastCalledWith(2026, nets, 'offense', 'nba');
+
+        const out = await at('shot_garbage=out&shot_view=hexes&shot_size=large');
+        expect(reads.rows).toHaveBeenLastCalledWith(2026, nets, 'offense', 'nba', true);
+        expect(views.garbage).toHaveBeenLastCalledWith('nba', 2026, nets, 'offense');
+        expect([out.line.attempts, out.total, out.hex!.hex, out.hex!.side]).toEqual([6933 - 345, 6933, true, 37]);
+        expect(out.views!.setup).toMatchObject({ garbage: true, opponents: { teams: 30 } });
+
+        const top = new Set(season.ranks.filter((r: any) => r.adj_off_rtg_rank <= 10).map((r: any) => r.team_id));
+        const cut = await at('shot_opp=off-1-10&shot_view=shots');
+        expect(cut.line.attempts).toBe(mine.filter((r: any) => top.has(r.opp_team_id)).length);
+        expect([cut.hex!.squares.length, unpackShots(cut.views!.dots!).length]).toEqual([0, cut.line.attempts]);
+        // against the side's own season, the whole season is even
+        const own = await at('shot_vs=season&shot_view=zones');
+        expect(own.hex!.zones.paint.player).toEqual(own.hex!.zones.paint.league);
+        expect(cached).not.toHaveBeenCalled();
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+        views.garbage.mockRejectedValueOnce(new Error('504'));
+        const failed = await at('shot_garbage=out');
+        expect([failed.line.attempts, failed.views!.setup.garbage]).toEqual([6933, false]);
+        expect(cached).toHaveBeenCalledWith(false);
+        error.mockRestore();
     });
 });
