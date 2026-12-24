@@ -17,7 +17,8 @@ if (script) locals.turnstileScript = true;
 ---
 {on && (
     <>
-        <div class="cf-turnstile mb-2" data-sitekey={siteKey} data-action={action}></div>
+        {/* Reserve the normal iframe (65px) and its measured inline baseline (5px) before api.js inserts it above the table. */}
+        <div class="cf-turnstile mb-2" data-sitekey={siteKey} data-action={action} style="min-height: 70px"></div>
         {script && <script is:inline src={TURNSTILE_SCRIPT} async defer></script>}
     </>
 )}

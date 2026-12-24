@@ -10,7 +10,7 @@ import type { BestGamesParams } from '../../routes/basketball/bestGames';
 import { POWER, type BestGame, type BestGameTeam } from '../../utils/bestGames';
 import { snapshotDay } from '../../utils/bracketology';
 import { roundNumber } from '../../utils/misc';
-import { LEAGUES, leaguePath, teamLogoUrl, type BasketballLeague } from '../../utils/league';
+import { LEAGUES, leaguePath, smallTeamLogo, type BasketballLeague } from '../../utils/league';
 import { seasonLabelFor } from '../../basketball/config';
 import { gameHref, withParams } from '../../nba/links';
 import { assetUrl } from '../../utils/assetUrl';
@@ -45,7 +45,7 @@ const scope = filtered
     : `${count}.`;
 const power = conferences?.find((c) => c.slug === POWER);
 const powerNote = power ? ` ${power.label} is the ${powerNames.slice(0, -1).join(', ')} and ${powerNames.at(-1)}.` : '';
-const logo = (id: string) => teamLogoUrl(league, id, false, season);
+const logo = (id: string) => smallTeamLogo(league, id, season);
 const won = (g: BestGame, t: BestGameTeam) => t.score != null && t.score > ((t === g.home ? g.away.score : g.home.score) ?? Infinity);
 const shownIds = [...new Set(games.flatMap((g) => [g.home.id, g.away.id]).filter(Boolean))];
 ---
