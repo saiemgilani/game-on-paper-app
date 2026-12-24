@@ -74,6 +74,10 @@ describe('the finals', () => {
         expect(finals(canceled)).toEqual([]);
         expect(finals([{ ...canceled[0], completed: true, home_points: 0, away_points: 0 }])).toEqual([]);
     });
+    test('a preseason game counts toward nothing', () => {
+        const [game] = finals(between(UGA, BAMA));
+        expect(finals([{ ...game, season_type_id: 1 }])).toEqual([]);
+    });
     test('two games between the same teams in one season are both kept', () => {
         expect(finals(between(UGA, BAMA)).filter((r) => r.season === 2025)).toHaveLength(2);
     });
@@ -149,6 +153,14 @@ describe('the roster board', () => {
     test('an older season says what its returning production leaves out', () => {
         expect([2004, 2014, 2015].map(returningNote)).toEqual([expect.stringContaining('offense only'), expect.stringContaining('not every tackle'), null]);
     });
+    test('one table empty beside the others is an outage; all of them empty is a season not loaded yet', async () => {
+        reads.mockImplementation(async (s: unknown, t: string, q: Record<string, string>) => (t === 'team_talent' ? [] : answer(s, t, q)));
+        const one = fakeAstro('/rosters');
+        expect([(await prepareRosterBoard(one.astro)).teams, one.astro.response.status]).toEqual([null, 503]);
+        reads.mockResolvedValue([]);
+        const all = fakeAstro('/rosters');
+        expect([(await prepareRosterBoard(all.astro)).teams, all.astro.response.status, all.cache.at(-1)]).toEqual([[], 200, false]);
+    });
     test('a failed read is a 503 the page still renders, never cached', async () => {
         reads.mockRejectedValue(new Error('down'));
         const { astro, cache } = fakeAstro('/rosters');
@@ -179,14 +191,25 @@ describe('team compare', () => {
         expect(words(page)).not.toMatch(/NaN|undefined|\bnull\b/);
     });
     test('the NFL has no roster rows and reads none; no picks reads nothing', async () => {
+        // Super Bowl LIX, as nfl.espn_schedule has it
+        const final: ScheduleRow = { game_id: 401671889, season: 2024, season_type_id: 3, start_date: '2025-02-09T23:30Z', completed: true, neutral_site: true, home_id: 21, home_team: 'Philadelphia Eagles', home_abbreviation: 'PHI', home_points: 40, away_id: 12, away_team: 'Kansas City Chiefs', away_abbreviation: 'KC', away_points: 22 };
+        reads.mockImplementation(async (_s: unknown, table: string, q: Record<string, string>) => (table === 'espn_schedule' && q.away_id === '12' ? [final] : []));
         const nfl = fakeAstro('/nfl/teams/compare?team=12&season=2024');
         const props = await prepareTeamCompare(nfl.astro, 'nfl');
+        expect(props.teams!.map((t) => t.record)).toEqual(['0-1']);
+        expect(nfl.cache.at(-1)).toMatchObject({ tags: ['season', 'nfl'] });
         expect(reads.mock.calls.every((c) => c[1] === 'espn_schedule')).toBe(true);
         expect(await html(TeamCompare, props, nfl.astro)).not.toContain('Returning %');
         reads.mockClear(); summaries.mockClear();
         const none = fakeAstro('/teams/compare');
         expect(await html(TeamCompare, await prepareTeamCompare(none.astro, 'cfb'), none.astro)).toContain('id="team-compare-empty"');
         expect([reads, summaries].map((m) => m.mock.calls.length)).toEqual([0, 0]);
+    });
+    test('a team-season without its numbers is shown and not kept', async () => {
+        summaries.mockResolvedValue([]);
+        const { astro, cache } = fakeAstro('/teams/compare?team=61&season=2025');
+        const props = await prepareTeamCompare(astro, 'cfb');
+        expect([props.teams!.length, cache.at(-1), astro.response.status]).toEqual([1, false, 200]);
     });
     test('one failed read fails the comparison', async () => {
         summaries.mockRejectedValue(new Error('down'));
@@ -220,13 +243,20 @@ describe('the series page', () => {
         }
         expect(reads).not.toHaveBeenCalled();
     });
-    test('two teams that never met say so; half an answer is an outage', async () => {
+    test('two teams that never met say so, on a page that is not kept; half an answer is an outage', async () => {
         const never = fakeAstro('/series?team=61&vs=62');
         expect(await html(TeamSeries, await prepareTeamSeries(never.astro, 'cfb'), never.astro)).toContain('id="team-series-empty"');
+        expect(never.cache.at(-1)).toBe(false);
         reads.mockImplementation(async (s: unknown, t: string, q: Record<string, string>) => { if (q.home_id === '333') throw new Error('down'); return answer(s, t, q); });
         const half = fakeAstro('/series?team=61&vs=333');
         expect((await prepareTeamSeries(half.astro, 'cfb')).games).toBeNull();
         expect(half.astro.response.status).toBe(503);
+    });
+    test('a load that lands between the two reads leaves the page uncached', async () => {
+        reads.mockImplementation(async (...a: any[]) => { if (a[2].home_id === '333') a[7].held = false; return answer(a[0], a[1], a[2]); });
+        const { astro, cache } = fakeAstro('/series?team=61&vs=333');
+        expect((await prepareTeamSeries(astro, 'cfb')).games).toHaveLength(16);
+        expect(cache.at(-1)).toBe(false);
     });
     test('a read that fills its limit is truncated, so it fails', async () => {
         reads.mockResolvedValue(Array.from({ length: TEAM_GAMES_LIMIT }, () => SCHEDULE[0]));

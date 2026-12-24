@@ -16,12 +16,18 @@ async function read<T>(table: string, season: number, select: string): Promise<T
     return rows;
 }
 
-/** Null when the season has no rows in any of the tables yet. */
+/**
+ * Null when the season has no rows in any of the tables yet. The API answers a table it does not have as it does an empty one, so
+ * one table without rows beside another with them is an outage, not a blank column.
+ */
 export async function retrieveRosterTeams(season: number): Promise<RosterTeam[] | null> {
     const [talent, returning, portal] = await Promise.all([
         read<TalentRow>('team_talent', season, 'team_id,talent_composite,blue_chip_ratio'),
         read<ReturningRow>('returning_production', season, 'team_id,off_returning,def_returning,overall_returning'),
         season >= ROSTER_PORTAL_FIRST_SEASON ? read<PortalRow>('team_portal', season, 'team_id,transfers_in_n,transfers_out_n,portal_share') : [],
     ]);
-    return talent.length + returning.length + portal.length > 0 ? rosterTeams(season, talent, returning, portal) : null;
+    const tables = [talent, returning, ...(season >= ROSTER_PORTAL_FIRST_SEASON ? [portal] : [])];
+    if (tables.every((t) => t.length === 0)) return null;
+    if (tables.some((t) => t.length === 0)) throw new Error(`a ${season} roster table answered without rows`);
+    return rosterTeams(season, talent, returning, portal);
 }

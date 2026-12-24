@@ -12,6 +12,7 @@ import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
 import { assetUrl } from '../../utils/assetUrl';
 import { freshnessStamp } from '../../utils/freshness';
 import { generateColorRampValue, roundNumber } from '../../utils/misc';
+import { keepPreviewSurface } from '../../utils/preview';
 import { returningNote, ROSTER_PORTAL_FIRST_SEASON, rosterColumns, rosterCount, rosterRank, sortRosterTeams, type RosterColumn, type RosterMetric } from '../../utils/rosterBoard';
 import { teamAbbr } from '../../utils/teams';
 import '../../styles/bootstrap-icons-subset.css';
@@ -59,7 +60,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Roster Make-up', url: '/rosters
                     <th class="text-left">Team</th>
                     {columns.map((c) => (
                         <th class="text-center" aria-sort={c.key === sort ? (ascending ? 'ascending' : 'descending') : undefined}>
-                            <a class="text-reset text-decoration-none" href={link(href({ sort: c.key, ascending: c.key === sort && !ascending }))}><abbr title={c.hover}>{c.label}</abbr></a>
+                            <a class="text-reset text-decoration-none" href={keepPreviewSurface(link(href({ sort: c.key, ascending: c.key === sort && !ascending })), Astro.originPathname ?? Astro.url.pathname)}><abbr title={c.hover}>{c.label}</abbr></a>
                             <i class={`bi bi-arrow-${ascending ? 'up' : 'down'}`} aria-hidden="true" hidden={c.key !== sort}></i>
                         </th>
                     ))}

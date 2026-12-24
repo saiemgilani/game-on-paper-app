@@ -11,6 +11,7 @@ import { isFeatureEnabled } from '../../utils/features';
 import { leaguePath } from '../../utils/league';
 import { cleanTextForTeam, roundNumber } from '../../utils/misc';
 import { longestWins, recordLines, recordOf, seasonLines, tally, topGames, winRate, type TeamGame } from '../../utils/teamGames';
+import { keepPreviewSurface } from '../../utils/preview';
 import { teamAbbr } from '../../utils/teams';
 
 type Props = TeamHistoryProps;
@@ -50,7 +51,7 @@ const breadcrumbs: PageBreadcrumb[] = [
         {list.length > 0 && (
         <Fragment>
             <p class="mb-3" id="team-history-lead"><strong>{recordOf(list)}</strong> since {first}, {postseason.length === 0 ? 'with no postseason game' : `${recordOf(postseason)} in the postseason`}.{run && run.length > 1 && ` Longest winning streak: ${run.length}, ${run.from.season === run.to.season ? `in ${run.from.season}` : `${run.from.season} to ${run.to.season}`}.`}{shutouts > 0 && ` Shutouts: ${shutouts}.`}{' '}
-                {isFeatureEnabled('team-series', Astro.locals) && <a href={link(`/series?team=${id}`)}>Record against one team</a>}</p>
+                {isFeatureEnabled('team-series', Astro.locals) && <a href={keepPreviewSurface(link(`/series?team=${id}`), Astro.originPathname ?? Astro.url.pathname)}>Record against one team</a>}</p>
             <div class="row">
                 <div class="col-12 col-lg-5 mb-3">
                     <Panel id="history-situations" title="By Situation" show={true}>

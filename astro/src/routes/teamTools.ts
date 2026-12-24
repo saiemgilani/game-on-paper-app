@@ -88,9 +88,12 @@ export async function prepareTeamCompare(Astro: AstroGlobal, league: FootballLea
             Promise.all(ids.map((id) => retrieveTeamGameRows(league, id))),
             Promise.all(seasons.map((s) => retrieveRosterTeams(s))),
         ]);
-        const played = new Map(ids.map((id, i) => [id, teamGames(games[i], id)]));
+        const played = new Map(ids.map((id, i) => [id, teamGames(games[i].rows, id)]));
         const rosters = Object.fromEntries(seasons.map((s, i) => [s, rosterRows[i] ?? []]));
-        setCache(Astro, { ...HOLD, tags: ['season', league] });
+        // a team-season without its numbers or its games may be a table the API could not answer for: shown, not kept
+        const whole = games.every((g) => g.held && g.rows.length > 0) && summaries.every((s) => s.length > 0);
+        if (whole) setCache(Astro, { ...HOLD, tags: ['season', league] });
+        else uncacheable(Astro);
         return {
             ...base, rosters,
             teams: picks.map((p, i) => {
@@ -127,8 +130,11 @@ export async function prepareTeamSeries(Astro: AstroGlobal, league: FootballLeag
     }
     try {
         const id = String(team.team_id);
-        const games = teamGames(await retrieveSeriesRows(league, id, String(opponent.team_id)), id);
-        setCache(Astro, cache);
+        const { rows, held } = await retrieveSeriesRows(league, id, String(opponent.team_id));
+        const games = teamGames(rows, id);
+        // two teams that never met read the same as a table that did not answer, so that page is not kept
+        if (held && games.length > 0) setCache(Astro, cache);
+        else uncacheable(Astro);
         return { league, team, opponent, games };
     } catch (e) {
         return { league, team, opponent, games: failed(Astro, `the ${league} series of ${team.team_id} and ${opponent.team_id}`, e) };
@@ -150,10 +156,12 @@ export async function prepareTeamHistory(Astro: AstroGlobal, league: FootballLea
     }
     try {
         const id = String(team.team_id);
-        const games = teamGames(await retrieveTeamGameRows(league, id), id);
+        const { rows, held } = await retrieveTeamGameRows(league, id);
+        const games = teamGames(rows, id);
         // every team the index holds has played, so no games at all is an outage, not a history
         if (games.length === 0) throw new Error('the schedule table answered without a game');
-        setCache(Astro, { ...HOLD, tags: ['season', league] });
+        if (held) setCache(Astro, { ...HOLD, tags: ['season', league] });
+        else uncacheable(Astro);
         return { league, team, games };
     } catch (e) {
         return { league, team, games: failed(Astro, `the ${league} history of team ${team.team_id}`, e) };

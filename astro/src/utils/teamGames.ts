@@ -65,6 +65,8 @@ export interface TeamGame {
 /** Ids under a million are not ESPN's: the table's second copy of a 2004 game carries one. */
 const ESPN_ID_FLOOR = 1_000_000;
 const DAY_MS = 86_400_000;
+/** ESPN's season type for exhibition games, which count toward no record. */
+const PRESEASON = 1;
 
 /**
  * The finals among `rows`, one row a game, oldest first. The college table holds a few dozen games twice, under two ids and
@@ -75,7 +77,7 @@ const DAY_MS = 86_400_000;
 export function finals(rows: readonly ScheduleRow[]): ScheduleRow[] {
     const time = (r: ScheduleRow) => Date.parse(r.start_date ?? '');
     const espn = (r: ScheduleRow) => Number(r.game_id) >= ESPN_ID_FLOOR;
-    const played = rows.filter((r) => r.completed === true && r.home_id != null && r.away_id != null && r.home_points != null && r.away_points != null
+    const played = rows.filter((r) => r.completed === true && r.season_type_id !== PRESEASON && r.home_id != null && r.away_id != null && r.home_points != null && r.away_points != null
         && r.home_points + r.away_points > 0 && Number.isFinite(time(r)) && [r.game_id, r.home_id, r.away_id].every((id) => /^\d+$/.test(String(id))))
         .toSorted((a, b) => Number(espn(b)) - Number(espn(a)) || Number(a.game_id) - Number(b.game_id));
     const seen = new Map<string, number[]>();
