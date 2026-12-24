@@ -74,14 +74,17 @@ const KEY = 'gop-hidden-columns:nfl/players/passing';
 const open = (page: string, opts: Parameters<typeof openPicker>[1] = {}) => openPicker(page, { url: URL_, ...opts });
 
 describe('the gate', () => {
-    test('off (public, or an admin override): not a byte on the board', async () => {
+    test('public: every visitor gets the menu', async () => {
+        expect(await passing({})).toContain('data-flag="hide-columns"');
+    });
+
+    test('off (an admin override): not a byte on the board', async () => {
         const off = await passing({ preview: true, flagOverrides: OFF });
         expect(off).not.toMatch(/hide-columns|data-columns|gop-hidden/);
         const on = await passing();
         const picker = on.slice(on.indexOf('<div class="d-flex justify-content-end mb-2 d-print-none'), on.indexOf('<div class="table-responsive">'));
         expect(picker).toMatch(/<\/script>\s*$/);
         expect(on.replace(picker, '')).toBe(off);
-        expect(await passing({})).not.toContain('hide-columns');
     });
 });
 
