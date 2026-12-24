@@ -86,6 +86,37 @@ describe('flag evidence checks', () => {
         expect(fallbackReason({ loads: [load] })).toContain(path);
     });
 
+    test('entitled finders keep failure counts and withhold all private diagnostics', () => {
+        const route = '/nfl/games/find?pass_yds=400&from=2025&to=2025';
+        const flag = 'game-finder';
+        const options = { privateRoute: true, selector: '#game-finder-table', entitled: true };
+        const load = { status: 200, final: '/preview/nfl/games/find', roots: { [flag]: { present: true } } };
+        expect(previewLoad(flag, route, 'mobile', load, options).ok).toBe(true);
+        const failed = previewLoad(flag, route, 'mobile', {
+            ...load, errors: ['private contents', 'private info'], final: '/preview/private',
+            notices: [{ text: 'private', count: 1 }], throttled: ['https://private'], shot_error: 'private',
+        }, options);
+        expect(failed).toMatchObject({ ok: false, errors: ['paid page console error', 'paid page console error'] });
+        expect(JSON.stringify(failed)).not.toContain('private');
+        const redirect = { ...load, final: '/preview/nfl/pricing', pricingRedirect: true, redirected: true };
+        expect(previewLoad(flag, route, 'mobile', redirect, options).ok).toBe(false);
+        expect(previewLoad(flag, route, 'mobile', redirect, { ...options, entitled: false }).ok).toBeNull();
+    });
+
+    test('a failed paid panel retains only the bounded Insights fields for grouped reporting', () => {
+        const route = '/nba/game/401909088';
+        const guest = { status: 200, final: '/preview' + route, roots: { 'bball-lines': { present: false } } };
+        const insights = { cors: true, failed: true, response: { status: 403, challenge: true, allowed: 'absent', redirect: false } };
+        const paid = panelResult({
+            ...guest, roots: { 'bball-lines': { present: true, tables: 1, rows: 3 } }, errors: ['private'],
+            insights: { ...insights, detail: 'private', response: { ...insights.response, url: 'private' } },
+        }, route);
+        const load = previewLoad('bball-lines', route, 'mobile', guest, { selector: '#lines-body', paid });
+        expect(load).toMatchObject({ ok: false, errors: ['paid page console error'], insights });
+        expect(JSON.stringify(load)).not.toContain('private');
+        expect(insightsSummary([{ flag: 'bball-lines', checks: { E2: { loads: [load] } } }])).toContain('bball-lines');
+    });
+
     test('the paid probe keeps counts and failures without publishing page or console content', () => {
         const route = '/nfl/game/401873094';
         const roots = { 'nfl-props': { present: true, tables: 1, rows: 5 } };

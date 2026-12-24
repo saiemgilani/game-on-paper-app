@@ -409,13 +409,27 @@ export function onPreview(path) {
     return path === '/preview' || !!path?.startsWith('/preview/');
 }
 
+// Only allow bounded classifications through the paid result boundary.
+// Do not spread browser metadata into evidence cards, even on failures.
+function privateInsights({ cors, failed, response }) {
+    return {
+        cors: cors === true, failed: failed === true,
+        response: response ? {
+            status: Number.isInteger(response.status) && response.status >= 100 && response.status <= 599 ? response.status : null,
+            allowed: ['any', 'site', 'absent'].includes(response.allowed) ? response.allowed : 'other',
+            challenge: response.challenge === true, redirect: response.redirect === true,
+        } : null,
+    };
+}
+
 // Only counts and fixed diagnostics can leave the private browser context.
 export function panelResult(load, route) {
     return {
         url: 'https://gameonpaper.com/preview' + route, // requested path for the challenge diagnostic
         status: load.status, blocked: load.blocked, roots: load.roots,
         ...(load.root_retry ? { root_retry: { missing: load.root_retry.missing } } : {}),
-        final: !load.redirected && load.final === '/preview' + route ? load.final : 'unexpected destination',
+        ...(load.insights ? { insights: privateInsights(load.insights) } : {}),
+        final: !load.redirected && load.final === '/preview' + route.split(/[?#]/)[0] ? load.final : 'unexpected destination',
         error: load.error ? 'paid page did not load' : undefined,
         errors: (load.errors ?? []).map(() => 'paid page console error'),
     };
@@ -437,7 +451,11 @@ export function ownerLoginRedirect(route, load) {
 export function previewLoad(flag, route, device, guest, options) {
     const tier = panelTier(flag, route);
     const { paid, seeded } = options;
-    const shared = gradePage(flag, route, device, guest ?? { error: 'not loaded' }, options, tier, seeded);
+    // Plus finders use the main preview load instead of an isolated paid panel.
+    // Never export raw errors, destinations, notices or resource URLs from it.
+    // Signed-out probes still need their original league pricing redirect.
+    const load = options.privateRoute && options.entitled && guest ? panelResult(guest, route) : guest;
+    const shared = gradePage(flag, route, device, load ?? { error: 'not loaded' }, options, tier, seeded);
     // Only exact game and cap panel routes have private probes. Never substitute
     // a paid result for a public board, or let it hide a failed guest load.
     if (!tier || !paid || seeded || shared.ok === false) return shared;

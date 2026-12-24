@@ -569,7 +569,13 @@ async function runBrowser() {
     if (deployment?.conflicted) return;
     // the page phase got through but a path's every Lighthouse run stayed challenged: the same fallback, one method per run
     if (!LOCAL && (fallbackReason = whyFallBack({ paths: measured, bypass: !!BYPASS }))) return;
-    for (const r of routes) vitals[r] = measured[r.split('#')[0]];
+    for (const r of routes) {
+        const path = r.split('#')[0];
+        const v = measured[path];
+        // Lighthouse errors can include the final URL or text from the page.
+        vitals[r] = privateShots.has(path) && v?.error && !v.entitlement
+            ? { ...v, error: 'Lighthouse could not measure the private page' } : v;
+    }
     lighthouseDone = true;
 }
 
@@ -602,6 +608,7 @@ function e2(flag) {
     const loads = entries[flag].routes.flatMap((r) => DEVICES.map((d) =>
         previewLoad(flag, r, d.name, pages[r]?.preview?.[d.name], {
             selector: selectorOf(flag, r), board: plusBoard(flag, r), entitled: holds(r),
+            privateRoute: privateShots.has(r.split('#')[0]),
             seeded: SEEDED, paid: panels.get(r + ':' + d.name),
         })));
     if (flag === 'bball-latest-strip' && !liveRoute && !loads.some(l => l.ok === false)) {
