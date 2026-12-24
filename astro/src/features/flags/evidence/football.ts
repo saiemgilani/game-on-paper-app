@@ -14,7 +14,7 @@ const storySample = (season: number, game_id: number, storyPeriods: number) => (
 export const football = {
     'scoreboard-pins': {
         leagues: ['cfb', 'nfl'], routes: ['/year/2025/type/2/week/1', '/nfl/year/2025/type/2/week/13'], reads: [], requires: ['scoreboard-compact'],
-        selector: '[data-flag="scoreboard-pins"]:not([hidden]) input[type=checkbox]',
+        selector: '[data-flag="scoreboard-pins"][data-ready="true"] summary',
         sources: ['Rendered scoreboard games and browser-local pins'], gates: ['owner-decision'], prs: [1011],
         todo: 'Verify pin, refresh and clear in both leagues without changing Live first order. Check disabled storage.',
     },

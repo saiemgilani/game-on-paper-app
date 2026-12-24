@@ -11,8 +11,8 @@ const links = () => document.querySelectorAll('li a');
 const first = () => document.querySelector('input')!;
 beforeEach(() => {
     local().clear();
-    document.body.innerHTML = '<section hidden data-flag="scoreboard-pins" data-league="cfb" data-season="2026">' +
-        '<fieldset></fieldset><button disabled></button><span data-notice></span><ul></ul></section>' +
+    document.body.innerHTML = '<section class="invisible" data-flag="scoreboard-pins" data-league="cfb" data-season="2026">' +
+        '<details open><summary>Pin games</summary><fieldset></fieldset><button disabled></button><span data-notice></span></details><ul></ul></section>' +
         '<div class="game-compact-list">' + game('/preview/game/401858528') + game('/game/401858528') +
         game('/nfl/game/401873094') + game('//example.org/game/123') + game('/game/401866418') + '</div>';
 });
@@ -64,4 +64,19 @@ test('a public page never reads pin storage', () => {
     let reads = 0;
     initGamePins(document, () => { reads++; return local(); });
     expect(reads).toBe(0);
+});
+
+test('a collapsed slate restores links without mounting checkboxes or duplicating controls', () => {
+    const details = document.querySelector('details')!;
+    details.open = false;
+    local().setItem(key, '["401858528"]');
+    initGamePins(document, local);
+    expect(document.querySelector('section')!.classList.contains('invisible')).toBe(false);
+    expect(links()).toHaveLength(1);
+    expect(first()).toBeNull();
+    details.open = true;
+    details.dispatchEvent(new Event('toggle'));
+    details.dispatchEvent(new Event('toggle'));
+    expect(document.querySelectorAll('input')).toHaveLength(2);
+    expect(first().checked).toBe(true);
 });

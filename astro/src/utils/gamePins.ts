@@ -6,6 +6,7 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
     const { league, season } = root.dataset;
     if (!['cfb', 'nfl'].includes(league ?? '') || !season || !/^\d{4}$/.test(season)) return;
     const key = 'gop:pins:' + league + ':' + season;
+    const details = root.querySelector('details')!;
     const picker = root.querySelector('fieldset')!;
     const list = root.querySelector('ul')!;
     const clear = root.querySelector('button')!;
@@ -22,7 +23,7 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
         return ids;
     };
     let ids = load();
-    const choices = new Map<string, { checkbox: HTMLInputElement; label: string; href: string }>();
+    const choices = new Map<string, { checkbox?: HTMLInputElement; label: string; href: string }>();
     for (const a of doc.querySelectorAll<HTMLAnchorElement>('.game-compact-list a.game-banner')) {
         const href = a.getAttribute('href') ?? '';
         const match = /^\/(?:preview\/)?(nfl\/)?game\/(\d{1,12})\/?$/.exec(href);
@@ -39,26 +40,37 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
         const status = text(a.querySelector('.gb-mid') ?? undefined);
         const side = (i: number) => [teams[i], scores[i]].filter(Boolean).join(' ');
         const label = [side(0) + ' at ' + side(1), status].filter(Boolean).join(' · ');
-        const row = doc.createElement('label');
-        row.className = 'd-block py-2 px-1';
-        const checkbox = doc.createElement('input');
-        checkbox.type = 'checkbox';
-        checkbox.className = 'me-2';
-        row.appendChild(checkbox);
-        row.appendChild(doc.createTextNode(label));
-        picker.appendChild(row);
-        choices.set(id, { checkbox, label, href });
-        checkbox.addEventListener('change', () => save(id, checkbox.checked));
+        choices.set(id, { label, href });
     }
     if (!choices.size) return;
+    // A college slate can contain a hundred games. Do not mount two nodes
+    // per choice on a scoreboard that may never open the picker.
+    function populate() {
+        if (!details.open) return;
+        details.removeEventListener('toggle', populate);
+        for (const [id, choice] of choices) {
+            const row = doc.createElement('label');
+            row.className = 'd-block py-2 px-1';
+            const checkbox = doc.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.className = 'me-2';
+            checkbox.checked = ids.has(id);
+            checkbox.addEventListener('change', () => save(id, checkbox.checked));
+            choice.checkbox = checkbox;
+            row.appendChild(checkbox);
+            row.appendChild(doc.createTextNode(choice.label));
+            picker.appendChild(row);
+        }
+    }
     function render() {
         list.replaceChildren();
         for (const [id, choice] of choices) {
-            choice.checkbox.checked = ids.has(id);
-            if (!choice.checkbox.checked) continue;
+            const pinned = ids.has(id);
+            if (choice.checkbox) choice.checkbox.checked = pinned;
+            if (!pinned) continue;
             const row = doc.createElement('li');
             const link = doc.createElement('a');
-            link.className = 'btn btn-sm btn-outline-primary text-start';
+            link.className = 'btn btn-sm btn-outline-primary text-start text-nowrap';
             link.textContent = choice.label;
             link.href = choice.href;
             row.appendChild(link);
@@ -87,5 +99,7 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
     clear.addEventListener('click', () => save());
     root.dataset.ready = 'true';
     render();
-    root.hidden = false;
+    details.addEventListener('toggle', populate);
+    populate();
+    root.classList.remove('invisible');
 }

@@ -2,17 +2,19 @@
 interface Props { league: 'cfb' | 'nfl'; season: number }
 const { league, season } = Astro.props;
 ---
-<section hidden class="mb-3" data-flag="scoreboard-pins" data-league={league} data-season={season} aria-label="Game pins">
+<section class="position-relative invisible mb-3" data-flag="scoreboard-pins" data-league={league} data-season={season} aria-label="Game pins">
     <details>
-        <summary class="fw-bold py-2">Pin games</summary>
+        <summary class="fw-bold py-2" style="min-height:3rem;width:7rem">Pin games</summary>
         <p class="text-small text-muted mb-2">Keep games at the top of this scoreboard on this browser. Pins stay separate from My teams.</p>
         <fieldset class="border rounded p-2 mb-2 overflow-auto" style="max-height:18rem">
             <legend class="visually-hidden">Choose games to pin</legend>
         </fieldset>
         <button type="button" class="btn btn-sm btn-outline-secondary mb-2" disabled>Clear pins on this page</button>
+        <span data-notice class="d-block text-small" aria-live="polite"></span>
     </details>
-    <span data-notice class="text-small" aria-live="polite"></span>
-    <ul class="list-unstyled d-flex flex-wrap gap-2 mb-0" aria-label="Pinned games"></ul>
+    {/* Keep restored pins beside the control without pushing the scoreboard down on load. */}
+    <ul class="position-absolute list-unstyled d-flex overflow-auto text-nowrap gap-2 mb-0"
+        style="inset:0 0 auto 7rem;height:3rem" aria-label="Pinned games"></ul>
 </section>
 <script>
     import { initGamePins } from '../../utils/gamePins';
