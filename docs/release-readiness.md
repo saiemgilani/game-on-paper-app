@@ -39,3 +39,25 @@ The report is a read-only sample across independent services. Exit 0 means the a
 - **College coaches.** Check both current and previous seasons for MBB and WBB. A coach row count cannot prove team coverage. After the season require the producer's 95% check on the coach and roster capture, an explicit build for that season, and a new report. Keep the previous season label until verified.
 - **Cumulative EPA.** Check the six historical windows. If the independent calculation fails, rerun `node scripts/check-team-epa.mjs` to see the assertion. Leave [#147](https://github.com/saiemgilani/game-on-paper-app/issues/147) parked until the owner chooses retirement or a mobile and desktop review.
 - **Install and push.** The shell check compares three deployed text assets with this revision, normalizing CRLF. Confirm blocked reads in an ordinary browser. The device checklist stays unverified until an authorized tester with a consenting recipient records results separately for Android Chrome and iOS 16.4+ Home Screen. Use a non-admin session, open a saved final offline, exercise permission rejection and grant, follow a game, verify just one alert despite repeated polls, open its game link, unsubscribe and verify silence after revocation. The command never registers a subscription or sends a notification.
+
+## Interpreting qualification
+
+Run `node scripts/check-basketball-freshness.mjs` from Astro. The current season's
+`context` pairs it with the last season in the same league. Recheck a waiting
+postseason after its first completed series game. For college coaches, confirm
+the end-of-season build with the producer and verify at least 95% coverage.
+Blank data still fails its original check. A missing schedule, incomplete control
+or missing ingestion date cannot establish that a delay is expected.
+
+In `check-product-qualification.mjs`, read `calibrationReview` separately for
+regular and postseason claims. Review at 100 scored regular games per football
+league or 250 per basketball league, and 20 scored postseason games per league
+for a postseason claim. These are advisory sample sizes. A review still needs
+coverage against the schedule, the Brier score, pending and excluded games,
+calibration and design signoff. Do not infer missing forecasts from pending games.
+A clock anomaly or excluded result calls for investigation.
+
+The absolute gap weights each favorite probability bin by its decisions. The
+Wilson 95% intervals describe observed win rates within bins. Even forecasts and
+ties have no favorite decision and remain in the Brier sample. No observations
+means no estimate. No threshold in this report changes launch permissions.

@@ -318,6 +318,13 @@ describe("'weekly-leaders' on", () => {
         // no Yards column on the rushing week board: the box score's yards hold sack losses the carries no longer do
         expect(html).not.toContain('>Yards <i');
     }, 60_000);
+    test('game pins are present only in preview and require compact rows', async () => {
+        const root = 'data-flag="scoreboard-pins" data-league="cfb" data-season="2026"';
+        expect(await scoreboard({})).not.toContain(root);
+        expect(await scoreboard({ preview: true })).toContain(root);
+        expect(await scoreboard({ preview: true, flagOverrides: { 'scoreboard-compact': false } })).not.toContain(root);
+    });
+
     test('the scoreboard lists the week 13 top five, linked to the players and games', async () => {
         const html = await scoreboard(ON);
         const items = html.match(/<li class="mb-1" data-top-performance="\d+">/g) ?? [];

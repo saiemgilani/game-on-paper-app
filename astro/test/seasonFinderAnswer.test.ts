@@ -221,6 +221,15 @@ const QUESTION = { kind: 'player', league: 'cfb', ask: 'lefty Ohio State quarter
 const spend = () => JSON.parse([...h.kv].find(([k]) => k.startsWith('claude:spend:'))?.[1] ?? 'null');
 
 describe('POST /api/season-read', () => {
+    test('a failed cache read cannot buy a second answer', async () => {
+        h.env.SDV_API_CACHE = { ...kv(), get: async () => { throw new Error('unavailable'); } };
+        const response = await post(QUESTION);
+        expect(response.status).toBe(503);
+        expect(response.headers.get('cache-control')).toBe('no-store');
+        expect(response.body).toEqual({ href: null, reason: 'unavailable' });
+        expect(h.sent).toEqual([]);
+    });
+
     test('a question is read once, then kept', async () => {
         h.said = [message(READ)];
         const r = await post(QUESTION);

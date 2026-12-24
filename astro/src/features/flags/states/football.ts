@@ -10,6 +10,8 @@ export const football = {
     // Mobile scoreboard: one-line rows (GameCompactRow) instead of cards under
     // 768px. Desktop keeps the card grid either way.
     'scoreboard-compact': 'on',
+    // #136. A browser-local shortlist above the football scoreboard. No account or cloud sync.
+    'scoreboard-pins': 'preview',
     // #139: the whole desktop scoreboard card opens the game (its Stats/Preview
     // link stretched over the card, as the compact row is one link); the
     // broadcast button stays clickable above it.

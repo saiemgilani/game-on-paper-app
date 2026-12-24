@@ -8,6 +8,7 @@ import GameThumb from "./GameThumb.astro";
 import { isFeatureEnabled } from "../../utils/features";
 import { nflPlayoffBorder, SPICE_LABEL, SPICE_WHEN, SpiceLevel } from "../../utils/misc";
 import ScheduleDropdown from "./ScheduleDropdown.svelte";
+import GamePins from "./GamePins.astro";
 import MyTeamsFilter from "./MyTeamsFilter.astro";
 import TopPerformances from "./TopPerformances.astro";
 import { WEEKLY_FLAG } from "../../resources/weeklyLeaders";
@@ -245,6 +246,8 @@ if (compactRows && slateSort !== 'live') {
         <div class="container mt-3">
             <h1 class="visually-hidden">{pageTitle}</h1>
             <ScheduleDropdown client:idle season={season} week={week} seasontype={seasontype} group={group} league={league} />
+            {compactRows && games.length > 0 && (league === 'cfb' || league === 'nfl') && isFeatureEnabled('scoreboard-pins', Astro.locals) &&
+                <GamePins league={league} season={season} />}
             {myTeamsLeague && showMyTeams && <MyTeamsFilter league={myTeamsLeague} />}
             {slateOn && (
                 <nav class="mb-3" id="slate-sort" aria-label="Sort games" data-flag={league === 'nfl' ? 'nfl-slate-sorts' : 'slate-sorts'}>

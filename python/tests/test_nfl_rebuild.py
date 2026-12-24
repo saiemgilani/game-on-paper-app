@@ -90,3 +90,32 @@ def test_corrupt_stream_is_a_controlled_failure(monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", ["audit", "2026", "old", "new", "summaries"])
     assert nfl_rebuild.main() == 1
     assert capsys.readouterr().err.strip() == "invalid frozen input"
+
+
+def test_frozen_epa_peak_keeps_the_team_and_both_values():
+    report = {}
+    prior: Rows = {("3",): {"epa": 54.635563429197646}}
+    candidate: Rows = {("3",): {"epa": 54.6355629889149}}
+    assert changes("usage_teams", prior, candidate, False, report) == []
+    table = report["usage_teams"]
+    assert table["epa_max_abs"]["epa"] > 0
+    assert table["epa_peak_rows"]["epa"] == {
+        "identity": ("3",), "before": 54.635563429197646, "after": 54.6355629889149,
+    }
+
+
+def test_frozen_allen_correction_also_moves_marks_on_a_two_player_board():
+    allen, marks = ("2", "3918298"), ("34", "4429059")
+    prior: Rows = {
+        allen: dict(opportunities=88, rush_yards=494, receiving_yards=1, touch_share=0.1372854914196568,
+                    epa_per_opportunity=0.46398212593629234),
+        marks: dict(opportunities=183, rush_yards=496, receiving_yards=185, touch_share=0.2761437908496732,
+                    epa_per_opportunity=-0.13624175473961145),
+    }
+    candidate = {**prior, allen: dict(prior[allen], rush_yards=499)}
+    moved = nfl_rebuild.rank_changes(prior, candidate)
+    assert moved["rush_yards"] == [
+        {"identity": allen, "before_rank": 2, "after_rank": 1, "before": 494, "after": 499},
+        {"identity": marks, "before_rank": 1, "after_rank": 2, "before": 496, "after": 496},
+    ]
+    assert not moved["epa_per_opportunity"]

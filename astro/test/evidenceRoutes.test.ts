@@ -64,6 +64,15 @@ describe.runIf(bash || !!process.env.CI)('Resolve routes step (pr-evidence.yml)'
   test('backticks and commas around routes are fine; duplicates collapse', () => {
     expect(resolve('`/nba`, `/mbb` /nba').routes).toBe('/nba /mbb');
   });
+  test('JSON keeps comparison IDs in the exact route and still deduplicates', () => {
+    const compare = '/nba/players/compare?ids=1629008,1641730&season=2026';
+    expect(resolve(JSON.stringify([compare, '/nba#games', compare])).routes).toBe(compare + ' /nba#games');
+    expect(resolve('/nba,/mbb').routes).toBe('/nba /mbb');
+  });
+  test.each(['[]', '["/nba",42]', '["/nba",]', '["/nba /mbb"]', '["/a?ids=1,2\\n/b"]', '["/a?ids=1,2$(false)"]',
+    '["/a","/b","/c","/d","/e"]'])('JSON routes fail closed on %s', (line) => {
+    expect(resolve(line)).toMatchObject({ status: 1, routes: undefined, reason: expect.stringMatching(/Evidence routes:/) });
+  });
   test('deduplication reads question marks literally', () => {
     expect(resolve('/abx /a?x ``/a?x``').routes).toBe('/abx /a?x');
   });

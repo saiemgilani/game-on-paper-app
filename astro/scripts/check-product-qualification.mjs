@@ -112,9 +112,9 @@ async function assets() {
 
 await Promise.all([predictions(), college(), timeline(), assets()]);
 out.manual = {
-    predictions: 'Set league-specific sample, calibration and postseason criteria, then review design and rollout. No backfill.',
+    predictions: 'Review calibration, coverage, excluded games and design by league. Minimums are advisory. No backfill or automatic launch.',
     college: 'After the season, prove at least 95% coach coverage at the producer and verify the explicitly built season.',
-    timeline: 'Issue #147 is an owner decision. Keep parked, retire, or review mobile and desktop before rollout.',
+    timeline: 'Keep #147 in preview. Verify the series and totals on mobile and desktop before an owner decision.',
     devices: ['Android Chrome', 'iOS 16.4+ Home Screen'].map(platform => ({
         platform, state: 'unverified',
         checks: ['non-admin install and offline final', 'deny then grant with consent', 'follow and receive one final over repeated polls',

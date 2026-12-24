@@ -5,6 +5,7 @@
  * leaderboard's preview render has above its table.
  */
 export const FOOTBALL_DEC22_OFF: Record<string, boolean> = {
+    'scoreboard-pins': false, // Historical preview scoreboards predate game pins.
     'nfl-leaderboard-division-filter': false,
     'football-count-grouping': false,
     'cfb-matchup-builder-v2': false,

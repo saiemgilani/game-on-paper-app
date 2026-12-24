@@ -82,6 +82,7 @@ def changes(table: str, prior: Rows, candidate: Rows, yardage: bool, report: Row
         raise ContractError(f"{table}: identity drift")
     fields: Counter[str] = Counter()
     peaks: dict[str, float] = {}
+    evidence: dict[str, Row] = {}
     edits = []
     for key, old in prior.items():
         new = candidate[key]
@@ -100,10 +101,16 @@ def changes(table: str, prior: Rows, candidate: Rows, yardage: bool, report: Row
             if yardage and field in YARDS and int(value) == value and int(other) == other:
                 edits.append((new, field, int(delta)))
             elif "epa" in field.split("_"):
-                peaks[field] = max(peaks.get(field, 0), abs(delta))
+                # Preserve a deterministic witness for every maximum, even when
+                # multiple games tie or the producer rewrites a Parquet in a different order.
+                if field not in peaks or abs(delta) > peaks[field] or (
+                    abs(delta) == peaks[field] and key < evidence[field]["identity"]
+                ):
+                    peaks[field] = abs(delta)
+                    evidence[field] = {"identity": key, "before": value, "after": other}
             else:
                 raise ContractError(f"{table}: unrelated change in {field}")
-    report[table] = {"rows": len(prior), "changed": fields, "epa_max_abs": peaks}
+    report[table] = {"rows": len(prior), "changed": fields, "epa_max_abs": peaks, "epa_peak_rows": evidence}
     return edits
 
 
@@ -164,8 +171,8 @@ def reconcile(games: Rows, board: Rows, phases: dict[str, int]) -> None:
                 raise ContractError(f"season totals differ in {field}")
 
 
-def rank_changes(prior: Rows, candidate: Rows) -> dict[str, int]:
-    """Count changes including displaced teammates and ties on the qualified board."""
+def rank_changes(prior: Rows, candidate: Rows) -> dict[str, list[Row]]:
+    """Keep the affected players, including displaced teammates and ties on the qualified board."""
     def ranks(rows: Rows, field: str) -> dict[Key, int]:
         values = {k: r[field] for k, r in rows.items() if r["opportunities"] >= MIN_OPPORTUNITIES}
         places = {}
@@ -180,7 +187,11 @@ def rank_changes(prior: Rows, candidate: Rows) -> dict[str, int]:
         old, new = ranks(prior, field), ranks(candidate, field)
         if not old or old.keys() != new.keys():
             raise ContractError("missing or changed qualifiers")
-        result[field] = sum(new[k] != place for k, place in old.items())
+        result[field] = [
+            {"identity": k, "before_rank": old[k], "after_rank": new[k],
+             "before": prior[k][field], "after": candidate[k][field]}
+            for k in sorted(old) if old[k] != new[k]
+        ]
     return result
 
 
@@ -259,10 +270,12 @@ def audit(year: int, before: Path, after: Path, summaries: Path) -> Row:
         raise ContractError("input changed during audit")
     if set(files.values()) != set(summaries.glob("*.json.gz")) or frozen != digest or summary_hash(files) != digest:
         raise ContractError("summaries changed during audit")
+    moved = rank_changes(*boards["usage_players"])
     return {
         "season": year, "games": len(files), "changed_games": changed_games, "verified_credits": credits,
         "qualified": sum(r["opportunities"] >= MIN_OPPORTUNITIES for r in boards["usage_players"][1].values()),
-        "qualified_rank_changes": rank_changes(*boards["usage_players"]),
+        "qualified_rank_changes": {field: len(rows) for field, rows in moved.items()},
+        "qualified_rank_rows": moved,
         "epa_review_required": any(t["epa_max_abs"] for t in tables.values()), "tables": tables,
         "sha256": digests, "summaries_sha256": digest,
     }
