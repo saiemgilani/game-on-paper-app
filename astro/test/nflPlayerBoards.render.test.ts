@@ -168,6 +168,7 @@ describe("'nfl-weekly-leaders' on: the NFL 2026 week 13 boards and Top performan
     }, 60_000);
     test('the scoreboard lists the five best NFL games of the week, linked, and its board link keeps the league', async () => {
         const sb = await scoreboard(PREVIEW);
+        expect(sb).toContain('data-flag="scoreboard-pins" data-league="nfl" data-season="2026"');
         const section = sb.split('id="top-performances"')[1]?.split('</section>')[0] ?? '';
         expect(sb).toContain('id="top-performances" class="mb-3" data-flag="nfl-weekly-leaders"');
         expect(section).toContain('Top performances, week 13</h2>');
