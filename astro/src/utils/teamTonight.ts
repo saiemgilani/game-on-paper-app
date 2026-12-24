@@ -42,6 +42,9 @@ export function teamRating(players: readonly Regular[]): number | null {
 
 const places = (values: number[], v: number) => 1 + values.filter((o) => o > v).length;
 
+/** ESPN's statuses for a player who will not play; Day-To-Day is the only other one the NBA's list has carried. */
+const NOT_PLAYING = new Set(['Out', 'Suspension']);
+
 /** Every team, strongest tonight first. An injured player with no games this season is in neither rating, so is not listed. */
 export function teamsTonight(now: readonly CurrentImpactRow[], minutes: readonly MinutesRow[], injuries: readonly InjuryRow[], ids: readonly IdPair[]): TonightLine[] {
     const ratings = centeredRatings(now);
@@ -56,10 +59,10 @@ export function teamsTonight(now: readonly CurrentImpactRow[], minutes: readonly
         teams.set(Number(m.team_id), list);
     }
     const lines = [...teams].flatMap(([teamId, players]) => {
-        const isOut = (p: Regular) => listed.get(p.id)?.status === 'Out';
+        const isOut = (p: Regular) => NOT_PLAYING.has(listed.get(p.id)?.status ?? '');
         const full = teamRating(players), tonight = teamRating(players.filter((p) => !isOut(p)));
         if (full === null || tonight === null) return [];
-        const out = players.filter(isOut).sort((a, b) => b.minutes - a.minutes).map((p) => ({ ...p, injury: listed.get(p.id)!.detail_type, cost: full - (teamRating(players.filter((o) => o !== p)) ?? full) }));
+        const out = players.filter(isOut).sort((a, b) => b.minutes - a.minutes).map((p) => ({ ...p, injury: listed.get(p.id)!.detail_type ?? (listed.get(p.id)!.status === 'Suspension' ? 'Suspended' : null), cost: full - (teamRating(players.filter((o) => o !== p)) ?? full) }));
         const unsure = players.filter((p) => listed.has(p.id) && !isOut(p)).sort((a, b) => b.minutes - a.minutes).map((p) => ({ id: p.id, name: p.name, status: listed.get(p.id)!.status ?? '' }));
         return [{ teamId, full, tonight, change: tonight - full, out, unsure }];
     });

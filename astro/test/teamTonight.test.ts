@@ -46,6 +46,9 @@ describe('the board', () => {
     test('one player out: the change is that player\'s cost, and a Day-To-Day player still counts', () => {
         const [first] = board().filter((l) => l.out.length === 1);
         expect(first.change).toBeCloseTo(-first.out[0].cost, 9);
+        // a suspension is the list's third status (15 of its 9,605 rows this season)
+        const suspended = board(F.injuries.map((r: any) => (r.status === 'Out' ? { ...r, status: 'Suspension' } : r)));
+        expect(suspended.map((l) => l.tonight)).toEqual(board().map((l) => l.tonight));
         const doubt = board(F.injuries.map((r: any) => ({ ...r, status: 'Day-To-Day' })));
         expect(doubt.every((l) => l.change === 0)).toBe(true);
         expect(doubt.reduce((n, l) => n + l.unsure.length, 0)).toBeGreaterThan(50);
