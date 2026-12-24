@@ -110,8 +110,8 @@ export function readFilter(json: unknown, question: string, setup: (kind: Finder
     for (const c of conditions) {
         // one it can't use changes the question: a search without it would answer another one
         if (typeof c?.stat !== 'string' || !Object.hasOwn(stats, c.stat) || typeof c.value !== 'number' || !Number.isFinite(c.value) || n >= FINDER_CONDITIONS || seen.has(`${c.stat} ${c.at}`)) return null;
-        // every value has to come from the question: its own number, one either side for "over" and "under", or none ("no interceptions", "a positive margin")
-        if (c.value === 0 ? !zero(c.at, !!stats[c.stat].int) : !said.some((x) => Math.abs(x - (c.value as number)) <= 1 && (x === c.value || stats[c.stat as string].int))) return null;
+        // every value has to come from the question: its own number, one more for "over 10" and one fewer for "under 10", or none ("no interceptions", "a positive margin")
+        if (c.value === 0 ? !zero(c.at, !!stats[c.stat].int) : !said.some((x) => x === c.value || (stats[c.stat as string].int && c.value === x + (c.at === 'most' ? -1 : 1)))) return null;
         seen.add(`${c.stat} ${c.at}`);
         n++;
         q.set(`stat${n}`, c.stat); q.set(`op${n}`, c.at === 'most' ? 'max' : 'min'); q.set(`val${n}`, String(c.value));
@@ -121,11 +121,13 @@ export function readFilter(json: unknown, question: string, setup: (kind: Finder
     if (a > b || b < first || a > last) return null;
     // a season it starts or ends at has to be one the question names ("after 2015" is 2016, "before 2015" 2014), unless the question counts
     // back from now ("the last five years"); and a year the question names can't be left out in silence
-    const years = [...asked.matchAll(/\b(19[2-9]\d|20\d\d)(s?)\b/g)].filter((m) => !conditions.some((c) => typeof c.value === 'number' && Math.abs(c.value - Number(m[1])) <= 1)).map((m) => [Number(m[1]), Number(m[1]) + (m[2] ? 9 : 0)] as const);
+    const years = [...asked.matchAll(/\b(19[2-9]\d|20\d\d)(s?)\b/g)].filter((m) => !conditions.some((c) => typeof c.value === 'number' && Math.abs(c.value - Number(m[1])) <= 1)).map((m) => {
+        const lead = asked.slice(0, m.index), from = Number(m[1]);
+        return { from, to: from + (m[2] ? 9 : 0), after: /\b(after|later than|following|end of) (the )?$/.test(lead), before: /\b(before|prior to|earlier than|until|till|pre|start of) (the )?$/.test(lead) };
+    });
     const relative = /['’]\d\d\b|\b(since|from|in|through|thru|to|after|before|until)\s+\d\d\b/i.test(question) || /\b(\d\ds|this|last|past|previous|prior|modern|decades?|century|era|since|recent|recently|now|today|current|currently|nineties|aughts)\b/.test(asked);
-    const after = /\b(after|later|following|end of)\b/.test(asked) ? 1 : 0, before = /\b(before|prior|earlier|until|till|pre|start of)\b/.test(asked) ? 1 : 0;
-    if (years.length ? (a > first && !years.some(([from, to]) => a >= from && a <= to + after)) || (b < last && !years.some(([from, to]) => b >= from - before && b <= to)) : (a > first || b < last) && !relative) return null;
-    if (a <= first && b >= last) for (const [y] of years) if (y > first && y <= last) unused.push(String(y));
+    if (years.length ? (a > first && !years.some((y) => a >= y.from && a <= y.to + (y.after ? 1 : 0))) || (b < last && !years.some((y) => b >= y.from - (y.before ? 1 : 0) && b <= y.to)) : (a > first || b < last) && !relative) return null;
+    if (a <= first && b >= last) for (const { from } of years) if (from > first && from <= last) unused.push(String(from));
     if (a < first) unused.push(asked.includes(String(a)) ? String(a) : LEFT_OUT);
     if (b > last) unused.push(asked.includes(String(b)) ? String(b) : LEFT_OUT);
     q.set('from', String(Math.max(a, first))); q.set('to', String(Math.min(b, last)));

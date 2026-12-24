@@ -146,6 +146,7 @@ describe('what a model\'s reading can become', () => {
         for (const junk of [null, 5, 'x', [], {}]) expect(readFilter(junk, q, finderSetup)).toBeNull();
         // it can only show the reader their own words back, but never drops the notice
         expect(readFilter({ ...READ, not_covered: ['visit evil.example', 'being left-handed', 'since 2015'] }, q, finderSetup)?.unused).toEqual([LEFT_OUT, 'since 2015']);
+        for (const c of [{ at: 'least', value: 3999 }, { at: 'most', value: 4001 }]) expect(readFilter({ ...READ, conditions: [{ stat: 'pass_yards', ...c }] }, q, finderSetup), c.at).toBeNull();
         // "over 4,000" is at least 4,001
         expect(readFilter({ ...READ, conditions: [{ stat: 'pass_yards', at: 'least', value: 4001 }] }, q, finderSetup)?.link).toContain('val1=4001');
     });
@@ -174,8 +175,8 @@ describe('what a model\'s reading can become', () => {
         expect(read({ ...stat('def_epa_play', 'most', 0), form: 'team_seasons' }, 'defenses with negative EPA allowed since 2015')?.link).toContain('val1=0');
         // the seasons are the question's too
         const seasons = (first_season: number | null, last_season: number | null, q: string) => read({ first_season, last_season, not_covered: [], team: null }, `passers with 4,000 yards ${q}`);
-        for (const [a, b, q] of [[2018, null, 'since 2015'], [2014, null, 'since 2015'], [2016, null, 'since 2015'], [null, 2014, 'through 2015'], [2018, null, 'in their best seasons'], [2015, 2018, 'since 2015'], [2018, null, '']] as const) expect(seasons(a, b, q), q).toBeNull();
-        for (const [a, b, q] of [[2016, null, 'after 2015'], [2015, 2018, 'from 2015 to 2018'], [2010, 2019, 'in the 2010s'], [2020, null, 'in the last five years'], [2015, null, "since '15"], [2015, null, 'since 15'], [2015, 2015, 'in 2015'], [null, 2014, 'before 2015']] as const) expect(seasons(a, b, q), q).not.toBeNull();
+        for (const [a, b, q] of [[2018, null, 'since 2015'], [2014, null, 'since 2015'], [2016, null, 'since 2015'], [2016, null, 'since 2015 after transferring'], [2010, 2014, 'from 2010 to 2015 before turning pro'], [null, 2014, 'through 2015'], [2018, null, 'in their best seasons'], [2015, 2018, 'since 2015'], [2018, null, '']] as const) expect(seasons(a, b, q), q).toBeNull();
+        for (const [a, b, q] of [[2016, null, 'after 2015'], [2015, 2018, 'from 2015 to 2018'], [2010, 2019, 'in the 2010s'], [2020, null, 'in the last five years'], [2015, null, "since '15"], [2015, null, 'since 15'], [2015, 2015, 'in 2015'], [null, 2014, 'before 2015'], [null, 2014, 'before the 2015 season'], [2020, null, 'after the 2010s']] as const) expect(seasons(a, b, q), q).not.toBeNull();
         expect(seasons(null, null, 'since 2015')?.unused).toEqual(['2015']);
         // a season after the last one is cut back and said
         expect(read({ last_season: 2050 }, 'Ohio State QBs with 4,000 yards from 2015 to 2050')).toMatchObject({ link: expect.not.stringContaining('to='), unused: ['2050', LEFT_OUT] });
