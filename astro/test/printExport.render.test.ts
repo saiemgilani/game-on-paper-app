@@ -96,6 +96,18 @@ describe('game pages (<PrintExport game />)', () => {
         expect(css).toContain('#all-plays:not(.show)) { display: none !important; }');
     });
 
+    // an iPhone lays paper out under its screen's width in the media queries: the phone's stacked play rows would print,
+    // and their flex table leaves half-page gaps (scripts/ios-print prints one to check)
+    test('a play prints as a table row, whatever the phone layout made of it', async () => {
+        const css = gameCss(await render({ preview: true }, { game: true }))!;
+        const phone = readFileSync(new URL('../src/components/game/plays/PbpTextRowStyle.astro', import.meta.url), 'utf8');
+        expect(phone).toContain('table.pbp-tr { display: flex;');
+        // doubled class: outranks the phone rules without !important, which would bring back rows the filters hide inline
+        expect(css).toContain('table.pbp-tr.pbp-tr { display: table; overflow: visible; }');
+        expect(css).toContain('table.pbp-tr.pbp-tr > * > tr:not(.accordion-body), table.pbp-tr.pbp-tr > tbody > tr.accordion-body.show { display: table-row; }');
+        expect(css).not.toMatch(/pbp-tr[^{}]*\{[^}]*display:[^;]*!important/);
+    });
+
     // paper is under 768px wide, so a wide-only name (`d-none d-md-inline`) vanishes with its phone twin unless put back
     test('every wide twin of a phone-only element on the pages is put back on paper', async () => {
         const css = gameCss(await render({ preview: true }, { game: true }))!;

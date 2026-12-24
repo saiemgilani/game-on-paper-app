@@ -12,7 +12,7 @@ createServer((req, res) => {
   res.setHeader('content-type', 'application/json');
   const table = pathname.match(/^\/v1\/mbb\/(\w+)$/)?.[1];
   const hit = pathname === '/cfb/401752696/process' ? cfb : table && mbb[table] ? JSON.stringify({ data: mbb[table] }) : null;
-  console.log(hit ? 'HIT ' : 'miss', req.method, req.url.slice(0, 200));
+  console.log(new Date().toISOString().slice(11, 23), hit ? 'HIT ' : 'miss', req.method, req.url.slice(0, 200));
   if (hit) return res.end(hit);
   if (pathname.startsWith('/v1/')) return res.end('{"data":[]}');
   res.statusCode = 404; res.end('{}');
