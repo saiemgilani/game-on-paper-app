@@ -1,0 +1,39 @@
+---
+// src/components/nba/LineupBubbles.astro
+// ACC-2026-0520, behind 'bball-lineup-bubbles' inside the team page's Lineups tab: the table's units as bubbles, possessions across, net rating
+// up, minutes as the size, with one player's units picked out (?lplayer=). Drawn on the server from the rows the table shows.
+import { fmtInt } from '../../nba/format';
+import type { LineupRow } from '../../resources/lineups';
+import { SELECT_NAV } from '../../utils/adminView';
+import { careerPlot } from '../../utils/careerChart';
+import type { UnitLabel } from '../../utils/lineups';
+import { generateMarginalString } from '../../utils/misc';
+
+/** `href`: the tab's URL with this player picked out ('' for none) */
+interface Props { units: LineupRow[]; labels: UnitLabel[]; picked: string | null; href: (player: string) => string; teamName: string }
+const { units, labels, picked, href, teamName } = Astro.props;
+const rows = units.flatMap((u, i) => (u.net_rtg == null ? [] : [{ u, label: labels[i], ids: [u.player_1, u.player_2, u.player_3, u.player_4, u.player_5].filter((p) => p != null).map(String) }]));
+const names = new Map(rows.flatMap((r) => r.ids.map((id, j) => [id, r.label.players[j].name] as const)));
+const player = picked !== null && names.has(picked) ? picked : null;
+const plot = careerPlot([{ points: rows.map((r) => ({ x: r.u.poss, value: r.u.net_rtg! })) }]);
+const most = Math.max(...rows.map((r) => r.u.minutes ?? 0), 1);
+const radius = (m: number | null) => 3 + 10 * Math.sqrt((m ?? 0) / most);
+// the biggest first, so a small one is never hidden under it; the player's on top of the rest
+const drawn = [...rows].sort((a, b) => Number(player !== null && a.ids.includes(player)) - Number(player !== null && b.ids.includes(player)) || (b.u.minutes ?? 0) - (a.u.minutes ?? 0));
+---
+{plot && rows.length > 2 && (
+<div class="mb-3" id="lineup-bubbles" data-flag="bball-lineup-bubbles">
+  <label class="visually-hidden" for="lineup-bubbles-player">Pick out a player</label>
+  <select id="lineup-bubbles-player" class="form-select form-select-sm w-auto mb-2" onchange={SELECT_NAV}>
+    <option value={href('')} selected={player === null}>Every player</option>
+    {[...names].sort((a, b) => a[1].localeCompare(b[1])).map(([id, name]) => (<option value={href(id)} selected={id === player}>{name}</option>))}
+  </select>
+  <div class="overflow-auto">
+    <svg viewBox={`0 0 ${plot.width} ${plot.height}`} role="img" aria-label={`${teamName} units: possessions against net rating${player === null ? '' : `, ${names.get(player)}'s picked out`}`} class="d-block w-100" style="min-width: 32rem; max-width: 56rem">
+      {plot.yTicks.map((v) => (<g><line x1={plot.box.left} x2={plot.box.right} y1={plot.y(v)} y2={plot.y(v)} stroke="currentColor" stroke-opacity={v === 0 ? 0.45 : 0.12} /><text x={plot.box.left - 6} y={plot.y(v)} dy="0.32em" text-anchor="end" font-size="12" fill="currentColor" fill-opacity="0.75">{v === 0 ? 0 : generateMarginalString(v, 1, 0)}</text></g>))}
+      {plot.xTicks.map((v) => (<text x={plot.x(v)} y={plot.box.bottom + 18} text-anchor="middle" font-size="12" fill="currentColor" fill-opacity="0.75">{fmtInt(v)}</text>))}
+      {drawn.map((r) => { const on = player === null || r.ids.includes(player); return (<circle data-unit={r.u.lineup_id} cx={plot.x(r.u.poss).toFixed(1)} cy={plot.y(r.u.net_rtg!).toFixed(1)} r={radius(r.u.minutes).toFixed(1)} fill={on ? 'var(--bs-blue)' : 'currentColor'} fill-opacity={on ? 0.6 : 0.15} stroke="var(--bs-body-bg)" stroke-width="1"><title>{`${r.label.full}: ${generateMarginalString(r.u.net_rtg!, 1, 1)} per 100 over ${fmtInt(r.u.poss)} possessions, ${fmtInt(r.u.minutes)} minutes`}</title></circle>); })}
+    </svg>
+  </div>
+  <p class="small text-muted mb-0">Possessions across, net rating up, and minutes as the size. The fewer the possessions, the wilder the rating.</p>
+</div>)}

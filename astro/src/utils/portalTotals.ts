@@ -38,7 +38,7 @@ export const PORTAL_POSITIONS = ['QB', 'RB', 'WR', 'TE', 'OT', 'IOL', 'Edge', 'D
 const POSITION_GROUPS: Record<string, string> = {
     PRO: 'QB', DUAL: 'QB', APB: 'RB', OG: 'IOL', OC: 'IOL', DT: 'DL', SDE: 'Edge', WDE: 'Edge', EDGE: 'Edge', ILB: 'LB', OLB: 'LB',
 };
-export const portalPosition = (code: string | null): string => (code ? POSITION_GROUPS[code] ?? code : 'Unknown');
+export const portalPosition = (code: string | null): string => (code && Object.hasOwn(POSITION_GROUPS, code) ? POSITION_GROUPS[code] : code || 'Unknown');
 
 const FBS = teamsRaw.teams as TeamIndex[];
 const LAST_INDEXED = Math.max(...FBS.flatMap((t) => t.seasons));
@@ -51,7 +51,10 @@ export const portalTeams = (season: number): TeamIndex[] => FBS.filter((t) => t.
 
 export function portalTeamId(school: string | null): number | null {
     const name = school?.trim();
-    return name ? cfbTeamIdByName(PORTAL_ALIASES[name.toLowerCase()] ?? name) : null;
+    if (!name) return null;
+    const key = name.toLowerCase();
+    const id = cfbTeamIdByName(Object.hasOwn(PORTAL_ALIASES, key) ? PORTAL_ALIASES[key] : name);
+    return typeof id === 'number' ? id : null;
 }
 
 /** The portal season the page opens on: the next fall's from November, since the source files most August to October entries under the fall being played. */
@@ -72,7 +75,9 @@ export interface PortalDay { day: string; count: number }
 export interface PortalTotals {
     total: PortalCount;
     withdrawn: number;
-    /** gains who came from a team outside FBS */
+    /** FBS losses marked committed with no listed destination */
+    unlisted: number;
+    /** gains with a named source outside the indexed teams */
     fromBelow: number;
     positions: PortalPositionCount[];
     teams: PortalTeamCount[];
@@ -90,7 +95,7 @@ export function portalTotals(rows: PortalRow[], season: number, dayOf: (iso: str
     const positions = new Map<string, PortalPositionCount>();
     const total = blank();
     const byDay = new Map<string, number>();
-    let withdrawn = 0, fromBelow = 0, undated = 0;
+    let unlisted = 0, withdrawn = 0, fromBelow = 0, undated = 0;
     for (const r of rows) {
         const pos = portalPosition(r.position);
         const fromId = portalTeamId(r.from_school);
@@ -115,6 +120,7 @@ export function portalTotals(rows: PortalRow[], season: number, dayOf: (iso: str
             add('losses', from);
             if (r.status_norm === 'entered') add('open', from);
             if (shown) {
+                if (committed && !r.to_school?.trim()) unlisted++;
                 const day = dayOf(r.entered_at);
                 if (day) byDay.set(day, (byDay.get(day) ?? 0) + 1);
                 else undated++;
@@ -131,7 +137,7 @@ export function portalTotals(rows: PortalRow[], season: number, dayOf: (iso: str
     const days: PortalDay[] = [];
     for (let day = seen[0]; day && day <= seen[seen.length - 1]; day = nextDay(day)) days.push({ day, count: byDay.get(day) ?? 0 });
     return {
-        total: net(total), withdrawn, fromBelow, undated, days,
+        total: net(total), unlisted, withdrawn, fromBelow, undated, days,
         positions: [...positions.values()].map(net).sort((a, b) => order(a.position) - order(b.position) || a.position.localeCompare(b.position)),
         teams: [...teams.values()].map(net),
     };

@@ -276,7 +276,7 @@ export const basketball = {
     // Off: the route is the site's 404 and the menu has no link.
     'bball-lineup-finder': 'preview',
     // The player table (ACC-2026-0512), /<nba|wnba>/players/table: up to ten stats the reader picks for one to three seasons, as values,
-    // percentiles or z-scores, filtered by minutes, team, role, age and height, with a CSV (player_stats_advanced, player_stats_base,
+    // percentiles, z-scores or the change from the season before (ACC-2026-0519), filtered by minutes, team, role, age and height, with a CSV (player_stats_advanced, player_stats_base,
     // player_shot_zones, player_impact, player_play_styles, player_bio; only the tables the picks need). A Plus page
     // (BBALL_PLUS_FLAGS): once Plus launches a viewer without it gets the Plus card. The Tools menu links it. Off: the site's 404.
     'bball-player-table': 'preview',
@@ -293,6 +293,26 @@ export const basketball = {
     // 'bball-team-compare'), when it holds exactly two: the pregame card's arithmetic over each team's newest `rated_priors`
     // rows, with the ratings and home court shown as steps. Off: no read and the page is byte for byte what it was.
     'bball-matchup-projection': 'preview',
+    // The career chart (ACC-2026-0518) under the NBA and WNBA player comparison (inside 'bball-compare'): one stat (?career=) over every
+    // season of the compared players, by season, age or year in the league (?by=), drawn on the server with its numbers in a table
+    // (player_stats_advanced and the stat's own table, by player). Off: no read and the page is byte for byte what it was.
+    'bball-career-chart': 'preview',
+    // Season outlook (ACC-2026-0529) on the team page: the season's daily simulations as lines, the projected wins (the pros' with their middle 80%)
+    // and the odds (`season_sims`). College's odds need 'bball-bracketology-odds', as on the bracketology page. Off: no read.
+    'bball-odds-history': 'preview',
+    // Method pages (ACC-2026-0468), /<league>/methods: what each rating measures, how it is made, how it tested, where it fails, and the dated
+    // changes to published numbers (utils/methods.ts, no read). The Impact panel, Teams Tonight and the lineup builder link it.
+    // Off: the site's 404 and no link.
+    'bball-methods': 'preview',
+    // Lineup bubbles (ACC-2026-0520) above the team page's Lineups table (inside 'bball-lineups', so Plus's with it): the table's units by
+    // possessions and net rating, minutes as the size, one player's picked out (?lplayer=). No read of its own. Off: not a byte.
+    'bball-lineup-bubbles': 'preview',
+    // Team history (ACC-2026-0528), /<league>/teams/history?team=: up to three of a team's season numbers over every season we have, a chart
+    // each, as values or ranks (team_season_rates split `all`, team_strength). The team page links it. Off: the site's 404 and no link.
+    'bball-team-history': 'preview',
+    // All meetings of two teams (ACC-2026-0524) on the team compare page (inside 'bball-team-compare'), when it holds exactly two: the
+    // record, home and away splits, streak, biggest win and every game since 2001-02 (the league's `schedule`). Off: no read.
+    'bball-series-history': 'preview',
     // BB-G59: /<league>/series (a season's playoff series by round) and /<league>/series/<id> (one series: the game strip
     // with the series score after each game, both teams' totals, each player's per-game line and his shift from the regular
     // season), NBA and WNBA, read from sdv-db's playoff_series_games / _teams / _players (sdv-py BB-D43). Off: both routes

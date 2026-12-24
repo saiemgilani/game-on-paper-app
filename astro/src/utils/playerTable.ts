@@ -43,7 +43,8 @@ export const METRICS: readonly Metric[] = [
 const byKey = new Map(METRICS.map((m) => [m.key, m]));
 const DEFAULT_METRICS = ['pts', 'reb', 'ast', 'ts', 'usg', 'bpm'];
 
-export const SHOW = ['value', 'pct', 'z'] as const;
+/** `change` (ACC-2026-0519): this season minus the one before, for players past the floor in both. */
+export const SHOW = ['value', 'pct', 'z', 'change'] as const;
 export const FLOORS = ['0', '250', '500', '1000', '1500'] as const;
 export const AGES = ['all', 'u23', '23-26', '27-30', '31+'] as const;
 export const HEIGHTS = ['all', 'small', 'wing', 'forward', 'big'] as const;
@@ -80,26 +81,32 @@ const inHeight = (h: number | null, band: TableControls['height'], [a, b, c]: re
     band === 'all' || (h !== null && (band === 'small' ? h < a : band === 'wing' ? h >= a && h < b : band === 'forward' ? h >= b && h < c : h >= c));
 
 /** The shot zones come one row a team, so a traded player's counts are added up; every other table has one row a player. */
-function addedUp(rows: readonly SourceRow[]): Map<number, SourceRow> {
+export function addedUp(rows: readonly SourceRow[], key: 'player_id' | 'season' = 'player_id'): Map<number, SourceRow> {
     const out = new Map<number, SourceRow>();
     for (const r of rows) {
-        const id = Number(r.player_id), had = out.get(id);
-        out.set(id, had ? Object.fromEntries(Object.keys(r).map((k) => [k, k === 'player_id' ? id : (n(had[k]) ?? 0) + (n(r[k]) ?? 0)])) : r);
+        const id = Number(r[key]), had = out.get(id);
+        out.set(id, had ? Object.fromEntries(Object.keys(r).map((k) => [k, k === 'player_id' || k === 'season' ? r[k] : (n(had[k]) ?? 0) + (n(r[k]) ?? 0)])) : r);
     }
     return out;
 }
 
 /** One season's rows: percentiles (100 is best, ties share their middle) and z-scores (positive is better) among everyone past the floor, before the other filters. */
-function seasonRows(t: SeasonTables, c: TableControls, league: TableLeague): TableRow[] {
+function seasonRows(t: SeasonTables, c: TableControls, league: TableLeague, before?: SeasonTables): TableRow[] {
     const index = (rows: SourceRow[]) => new Map(rows.map((r) => [Number(r.player_id), r]));
-    const from: Record<Source, Map<number, SourceRow>> = { advanced: index(t.advanced), base: index(t.base), zones: addedUp(t.zones), impact: index(t.impact) };
+    const sources = (s: SeasonTables): Record<Source, Map<number, SourceRow>> => ({ advanced: index(s.advanced), base: index(s.base), zones: addedUp(s.zones), impact: index(s.impact) });
+    const from = sources(t), was = before && sources(before);
+    const played = (r: SourceRow | undefined) => (n(r?.min) ?? 0) * (n(r?.gp) ?? 0);
+    const read = (m: Metric, id: number) => {
+        const row = from[m.source].get(id), old = was?.[m.source].get(id), now = row ? m.value(row) : null, then = old ? m.value(old) : null;
+        return !was ? now : now === null || then === null ? null : now - then;
+    };
     const roles = index(t.roles), bio = index(t.bio);
     // the advanced table's minutes are a game's, whatever its per_mode says; times games they are the season's
-    const pool = t.advanced.map((r) => ({ r, id: Number(r.player_id), minutes: (n(r.min) ?? 0) * (n(r.gp) ?? 0) })).filter((p) => p.minutes > 0 && p.minutes >= c.floor);
+    const pool = t.advanced.map((r) => ({ r, id: Number(r.player_id), minutes: played(r) })).filter((p) => p.minutes > 0 && p.minutes >= c.floor && (!was || played(was.advanced.get(p.id)) >= Math.max(c.floor, 1)));
     const cells = new Map<number, Record<string, Cell>>(pool.map((p) => [p.id, {}]));
     for (const key of c.metrics) {
         const m = byKey.get(key)!;
-        const values = new Map(pool.map((p) => { const row = from[m.source].get(p.id); return [p.id, row ? m.value(row) : null]; }));
+        const values = new Map(pool.map((p) => [p.id, read(m, p.id)] as const));
         const known = [...values.values()].filter((v): v is number => v !== null).sort((a, b) => a - b);
         const mean = known.reduce((s, v) => s + v, 0) / known.length, sd = Math.sqrt(known.reduce((s, v) => s + (v - mean) ** 2, 0) / known.length);
         for (const [id, value] of values) {
@@ -116,10 +123,12 @@ function seasonRows(t: SeasonTables, c: TableControls, league: TableLeague): Tab
 }
 
 /** Every season's rows in the order asked: by the column as shown (value, percentile or z), a missing number last either way. */
-export function playerTable(tables: readonly SeasonTables[], c: TableControls, league: TableLeague): TableRow[] {
-    const at = (r: TableRow) => (c.sort === 'min' ? r.minutes : r.cells[c.sort][c.show]);
+export function playerTable(tables: readonly SeasonTables[], c: TableControls, league: TableLeague, before: readonly SeasonTables[] = []): TableRow[] {
+    const shown = c.show === 'change' ? 'value' : c.show;
+    const at = (r: TableRow) => (c.sort === 'min' ? r.minutes : r.cells[c.sort][shown]);
     const sign = c.dir === 'asc' ? 1 : -1;
-    return tables.flatMap((t) => seasonRows(t, c, league)).sort((a, b) => {
+    const rows = tables.flatMap((t) => { const old = before.find((b) => b.season === t.season - 1); return c.show === 'change' && !old ? [] : seasonRows(t, c, league, c.show === 'change' ? old : undefined); });
+    return rows.sort((a, b) => {
         const [x, y] = [at(a), at(b)];
         if (x === null || y === null) return x === y ? b.minutes - a.minutes : x === null ? 1 : -1;
         return sign * (x - y) || b.minutes - a.minutes || a.id - b.id;

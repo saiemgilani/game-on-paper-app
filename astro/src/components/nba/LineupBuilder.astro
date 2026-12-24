@@ -9,16 +9,17 @@ import type { LineupBuilderParams } from '../../routes/basketball/lineupBuilder'
 import { seasonLabelFor } from '../../basketball/config';
 import { fmtDec, fmtInt } from '../../nba/format';
 import { playerHref } from '../../nba/links';
-import { SELECT_NAV } from '../../utils/adminView';
+import { carryAdminParams, SELECT_NAV } from '../../utils/adminView';
 import { snapshotDay } from '../../utils/bracketology';
 import { FIVE } from '../../utils/lineupBuilder';
+import { isFeatureEnabled } from '../../utils/features';
 import { LEAGUES, leaguePath } from '../../utils/league';
 import { generateMarginalString } from '../../utils/misc';
 
 interface Props { data: LineupBuilderParams | null }
 const { data } = Astro.props;
 const path = leaguePath('nba', '/lineups/build');
-const href = (ids: number[], team: string | null) => { const q = [ids.length ? `ids=${ids.join(',')}` : '', team ? `team=${team}` : ''].filter(Boolean).join('&'); return q ? `${path}?${q}` : path; };
+const href = (ids: number[], team: string | null) => { const q = [ids.length ? `ids=${ids.join(',')}` : '', team ? `team=${team}` : ''].filter(Boolean).join('&'); return carryAdminParams(q ? `${path}?${q}` : path, Astro.url.search); };
 const net = (v: number) => generateMarginalString(v, 1, 1);
 const sentence = (s: string | null) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '—');
 const title = 'Lineup Builder';
@@ -90,7 +91,7 @@ const full = data?.ids.length === FIVE;
         </div>
       </section>
     )}
-    <p class="small text-muted mt-3">Points per 100 possessions against an average team, from each player's daily rating as of {snapshotDay(data.asOf)}, added up. Over the last three seasons that sum matched how the five on the floor did next. It does not know fit, matchups or fouls, and a five unlike any that plays is a guess.</p>
+    <p class="small text-muted mt-3">Points per 100 possessions against an average team, from each player's daily rating as of {snapshotDay(data.asOf)}, added up. Over the last three seasons that sum matched how the five on the floor did next. It does not know fit, matchups or fouls, and a five unlike any that plays is a guess.{isFeatureEnabled('bball-methods', Astro.locals) && (<Fragment> <a href={`${leaguePath('nba', '/methods')}#daily-rating`}>How the ratings work</a>.</Fragment>)}</p>
     </Fragment>)}
   </div>
 </GenericPage>

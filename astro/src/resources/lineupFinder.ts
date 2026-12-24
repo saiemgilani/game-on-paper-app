@@ -4,9 +4,10 @@
  * shot_season_players (stats ids), college's both from ncaa_player_box (stats.ncaa.org contest and player ids). All strict.
  */
 import { retrieveSeasonPlayerRows } from './nbaShots';
-import { retrieveRows } from './sdv';
+import { NBA_READ_TIMEOUT_MS } from './nbaGames';
+import { retrieveRowsFrom } from './sdv';
 import { isNcaaDashboards } from '../basketball/dashboards';
-import type { BasketballLeague } from '../utils/league';
+import { leagueSource, type BasketballLeague } from '../utils/league';
 import { playerNames } from '../utils/lineups';
 import type { OpponentRating, TeamGame, UsedRow } from '../utils/lineupFinder';
 
@@ -21,7 +22,7 @@ export interface FinderReads { rows: UsedRow[]; games: TeamGame[]; opponents: Op
 export async function retrieveFinder(league: BasketballLeague, season: number, teamId: number): Promise<FinderReads> {
     const s = String(season), t = String(teamId), college = isNcaaDashboards(league);
     const read = async <T>(table: string, query: Record<string, string>) => {
-        const rows = await retrieveRows<T>(league, table, { season: s, ...query, limit: String(ROW_LIMIT) }, TTL, true);
+        const rows = await retrieveRowsFrom<T>(leagueSource(league), table, { season: s, ...query, limit: String(ROW_LIMIT) }, TTL, true, NBA_READ_TIMEOUT_MS);
         if (rows.length >= ROW_LIMIT) throw new Error(`${league} ${table} filled its ${ROW_LIMIT}-row limit for team ${t}`);
         return rows;
     };
