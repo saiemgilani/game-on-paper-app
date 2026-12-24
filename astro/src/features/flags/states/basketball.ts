@@ -264,6 +264,31 @@ export const basketball = {
     // page's layout): each team's team_season_rates all split and team_strength rows, the team page's reads, with the
     // producer's ranks and percentiles. Off: the route is the site's 404.
     'bball-team-compare': 'preview',
+    // The lineup builder (ACC-2026-0513, 0514), /nba/lineups/build?ids=&team=: up to five players, their daily ratings added up as the
+    // five's projected offense, defense and net, the best fifths for four, and the five's own season together (current_impact,
+    // player_play_styles, lineup_seasons). The ratings are 'bball-current-impact' numbers: once Plus launches a viewer without it
+    // gets the Plus card. The Tools menu links it. Off: the route is the site's 404 and the menu has no link.
+    'bball-lineup-builder': 'preview',
+    // The lineup finder (ACC-2026-0463), /<league>/lineups/find?team=&players=: a team's ratings in every on and off combination of up to
+    // five of its players, by opponent third, result, site and last games, and the fives inside one (game_lineups_used,
+    // team_strength; the pros' shot_player_games and shot_season_players, college's ncaa_player_box). A Plus page like the Lineups tab
+    // (BBALL_PLUS_FLAGS): once Plus launches a viewer without it gets the Plus card. The Tools menu links it.
+    // Off: the route is the site's 404 and the menu has no link.
+    'bball-lineup-finder': 'preview',
+    // The player table (ACC-2026-0512), /<nba|wnba>/players/table: up to ten stats the reader picks for one to three seasons, as values,
+    // percentiles or z-scores, filtered by minutes, team, role, age and height, with a CSV (player_stats_advanced, player_stats_base,
+    // player_shot_zones, player_impact, player_play_styles, player_bio; only the tables the picks need). A Plus page
+    // (BBALL_PLUS_FLAGS): once Plus launches a viewer without it gets the Plus card. The Tools menu links it. Off: the site's 404.
+    'bball-player-table': 'preview',
+    // Teams Tonight (ACC-2026-0515), /nba/teams/tonight: every NBA team's rating with the players ESPN's injury list has as Out taken
+    // out, beside its rating with everyone, and the absences that cost the most (current_impact, player_stats_advanced,
+    // espn_injuries, player_crosswalk). The ratings are 'bball-current-impact' numbers: once Plus launches a viewer without it gets
+    // the Plus card. The Season menu links it. Off: the route is the site's 404 and the menu has no link.
+    'bball-team-tonight': 'preview',
+    // Save image (ACC-2026-0517): a button on the breadcrumb's line of the basketball pages (layouts/GenericPage.astro; the game pages have
+    // 'print-export') that saves a table or drawn chart as a PNG with the page's title, address and day (utils/saveImage.ts). Client-side
+    // only: no read, nothing sent, no library. Tables stop at 50 rows and say so; team logos are left out. Off: not a byte.
+    'bball-save-image': 'preview',
     // The projection of any two teams at either home or a neutral site (ACC-2026-0504) on the team compare page (inside
     // 'bball-team-compare'), when it holds exactly two: the pregame card's arithmetic over each team's newest `rated_priors`
     // rows, with the ratings and home court shown as steps. Off: no read and the page is byte for byte what it was.

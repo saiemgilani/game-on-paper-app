@@ -153,6 +153,26 @@ export const basketball = {
             ...games(['tournament_run_games', 'tournament_run_teams', 'tournament_run_players'], COLLEGE)],
         prs: [506], evidence: [596],
     },
+    'bball-lineup-builder': {
+        leagues: ['nba'], routes: ['/nba/lineups/build?ids=1629008,1628369,1627759,1628401'],
+        reads: [...games(['current_impact', 'player_impact'], ['nba']), ...stats(['player_play_styles', 'lineup_seasons'], ['nba'])], requires: ['bball-current-impact'], prs: [1023],
+    },
+    'bball-lineup-finder': {
+        leagues: BB, routes: ['/nba/lineups/find?team=1610612738&season=2026&players=1628369,1627759', '/mbb/lineups/find?team=150&season=2026'],
+        reads: [...stats(['game_lineups_used', 'team_strength']), ...stats(['shot_player_games', 'shot_season_players'], PRO), ...stats(['ncaa_player_box'], COLLEGE)], prs: [1023],
+    },
+    'bball-player-table': {
+        leagues: ['nba', 'wnba'], routes: ['/nba/players/table?seasons=2026,2025&stats=pts,ts,usg,rim,bpm&show=pct&min=1000', '/wnba/players/table?seasons=2026'],
+        reads: [...stats(['player_stats_advanced', 'player_stats_base', 'player_shot_zones', 'player_bio'], PRO), ...stats(['player_play_styles'], ['nba']), ...games(['player_impact'], PRO)], prs: [1023],
+    },
+    'bball-team-tonight': {
+        leagues: ['nba'], routes: ['/nba/teams/tonight'],
+        reads: [...games(['current_impact', 'player_impact', 'espn_injuries', 'player_crosswalk'], ['nba']), ...stats(['player_stats_advanced'], ['nba'])], requires: ['bball-current-impact'], prs: [1023],
+    },
+    'bball-save-image': {
+        leagues: BB, routes: ['/nba/teams/compare?ids=1610612751,1610612738&season=2026', '/mbb/teams/compare?ids=150,153&season=2026'],
+        reads: [], sources: ['the page it is on, redrawn in the browser'], prs: [1023],
+    },
     'bball-matchup-projection': {
         leagues: BB, routes: ['/nba/teams/compare?ids=1610612751,1610612738&season=2026', '/mbb/teams/compare?ids=150,153&season=2026'],
         reads: games(['rated_priors']), requires: ['bball-team-compare'], prs: [1022],

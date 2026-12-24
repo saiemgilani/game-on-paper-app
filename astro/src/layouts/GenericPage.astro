@@ -5,6 +5,8 @@ import Header from "../components/Header.astro";
 import Scripts from "../components/Scripts.astro";
 import { breadcrumbListJsonLd, jsonLdScript } from "../utils/seo";
 import { isBasketball } from "../utils/league";
+import { isFeatureEnabled } from "../utils/features";
+import SaveImageTools from "../components/nba/SaveImageTools.astro";
 import "../styles/bootstrap-icons-subset.css";
 import { assetUrl } from '../utils/assetUrl';
 
@@ -125,7 +127,7 @@ function generateBreadcrumbsListHtml(): string {
     </head>
     <body>
         <Header />
-        <Fragment set:html={generateBreadcrumbsListHtml()} />
+        <Fragment set:html={generateBreadcrumbsListHtml()} />{breadcrumbs.length > 0 && isBasketball(Astro.locals.league) && isFeatureEnabled('bball-save-image', Astro.locals) && (<SaveImageTools />)}
         {heading && <h1 class="visually-hidden">{heading}</h1>}
         <slot />
         <Footer />

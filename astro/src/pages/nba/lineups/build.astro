@@ -1,0 +1,16 @@
+---
+// src/pages/nba/lineups/build.astro: the lineup builder (ACC-2026-0513, 0514), behind 'bball-lineup-builder'
+import LineupBuilder from '../../../components/nba/LineupBuilder.astro';
+import { prepareLineupBuilder } from '../../../routes/basketball/lineupBuilder';
+import { unavailable } from '../../../routes/basketball/cache';
+
+const r = await prepareLineupBuilder(Astro);
+if ('unavailable' in r) {
+    return unavailable('nba', 'The lineup builder is temporarily unavailable. Please try again shortly.');
+}
+if ('notFound' in r) {
+    return Astro.rewrite('/404');
+}
+---
+
+<LineupBuilder data={'locked' in r ? null : r} />

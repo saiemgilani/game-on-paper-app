@@ -1,0 +1,100 @@
+/**
+ * The lineup finder ('bball-lineup-finder', ACC-2026-0463): what a team did with up to five chosen players on and off the floor, in every
+ * combination, over the games asked for. The rows are the producer's lineups by game (sdv-db game_lineups_used): their possessions
+ * and points are added up here and nothing is modeled, except the opponent-adjusted net (below).
+ */
+export const MAX_PICKS = 5;
+export const FIVES_SHOWN = 15;
+/** The standard deviation of the points one possession scores: 1.19 on the NBA's 551,537 of 2023-24 and 2025-26, 1.17 on men's college's 878,168 of 2025-26. */
+const SPREAD = 1.18;
+
+export interface UsedRow {
+    game_id: string; opp_team_id: number | null; lineup_id: string;
+    player_1: number | string | null; player_2: number | string | null; player_3: number | string | null; player_4: number | string | null; player_5: number | string | null;
+    seconds: number | null; poss: number | null; opp_poss: number | null; pts: number | null; opp_pts: number | null;
+}
+export interface TeamGame { id: string; date: string; home: boolean | null }
+export interface OpponentRating { team_id: number; adj_net_rtg: number | null; adj_net_rtg_rank: number | null }
+
+export const OPPONENTS = ['all', 'top', 'middle', 'bottom'] as const;
+export const RESULTS = ['all', 'won', 'lost'] as const;
+export const VENUES = ['all', 'home', 'away'] as const;
+export const RECENT = ['all', '5', '10', '20'] as const;
+export interface FinderFilters { opponent: (typeof OPPONENTS)[number]; result: (typeof RESULTS)[number]; venue: (typeof VENUES)[number]; recent: (typeof RECENT)[number] }
+export const NO_FILTERS: FinderFilters = { opponent: 'all', result: 'all', venue: 'all', recent: 'all' };
+
+const one = <T extends string>(all: readonly T[], v: string | null): T => all.find((o) => o === v) ?? all[0];
+export const parseFinderFilters = (q: URLSearchParams): FinderFilters => ({
+    opponent: one(OPPONENTS, q.get('opponent')), result: one(RESULTS, q.get('result')), venue: one(VENUES, q.get('venue')), recent: one(RECENT, q.get('games')),
+});
+/** ?players=: up to five of the team's player ids, once each, in order (stats.ncaa.org's are text). */
+export const parsePicks = (raw: string | null, roster: readonly string[]): string[] => [...new Set((raw ?? '').split(',').map((s) => s.trim()))].filter((id) => roster.includes(id)).slice(0, MAX_PICKS);
+
+export const fiveOf = (r: UsedRow): string[] => [r.player_1, r.player_2, r.player_3, r.player_4, r.player_5].filter((p) => p != null).map(String);
+
+/** The games the filters leave: won or lost by the lineups' own points, an opponent by its place among the league's adjusted ratings (thirds). */
+export function gamesLeft(rows: readonly UsedRow[], games: readonly TeamGame[], opponents: readonly OpponentRating[], f: FinderFilters): Set<string> {
+    const margin = new Map<string, number>(), foe = new Map<string, number>();
+    for (const r of rows) {
+        margin.set(r.game_id, (margin.get(r.game_id) ?? 0) + (r.pts ?? 0) - (r.opp_pts ?? 0));
+        if (r.opp_team_id != null) foe.set(r.game_id, Number(r.opp_team_id));
+    }
+    const rank = new Map(opponents.filter((o) => o.adj_net_rtg_rank != null).map((o) => [Number(o.team_id), o.adj_net_rtg_rank!]));
+    const third = rank.size / 3;
+    const place = (id: string) => { const n = rank.get(foe.get(id) ?? -1); return n === undefined ? null : n <= third ? 'top' : n <= 2 * third ? 'middle' : 'bottom'; };
+    const info = new Map(games.map((g) => [g.id, g]));
+    const left = [...margin.keys()].filter((id) => (f.result === 'all' || (f.result === 'won' ? margin.get(id)! > 0 : margin.get(id)! < 0))
+        && (f.opponent === 'all' || place(id) === f.opponent)
+        && (f.venue === 'all' || info.get(id)?.home === (f.venue === 'home')));
+    if (f.recent === 'all') return new Set(left);
+    // the last games of the ones left, so "won" and "last 5" reads as the last five wins
+    return new Set(left.filter((id) => info.has(id)).sort((a, b) => info.get(b)!.date.localeCompare(info.get(a)!.date) || b.localeCompare(a)).slice(0, Number(f.recent)));
+}
+
+export interface Line {
+    minutes: number; poss: number; oppPoss: number; pts: number; oppPts: number;
+    off: number | null; def: number | null; net: number | null;
+    /** against rated teams only: the net plus those teams' average adjusted net rating, by possessions; null without one */
+    adjusted: number | null;
+    /** one standard error of the net */
+    error: number | null;
+}
+
+function lineOf(rows: readonly UsedRow[], rating: Map<number, number>): Line {
+    const add = (some: readonly UsedRow[]) => {
+        const t = { seconds: 0, poss: 0, oppPoss: 0, pts: 0, oppPts: 0, foes: 0 };
+        for (const r of some) {
+            t.seconds += r.seconds ?? 0; t.poss += r.poss ?? 0; t.oppPoss += r.opp_poss ?? 0; t.pts += r.pts ?? 0; t.oppPts += r.opp_pts ?? 0;
+            t.foes += (rating.get(Number(r.opp_team_id)) ?? 0) * ((r.poss ?? 0) + (r.opp_poss ?? 0));
+        }
+        const off = t.poss ? (100 * t.pts) / t.poss : null, def = t.oppPoss ? (100 * t.oppPts) / t.oppPoss : null;
+        return { ...t, off, def, net: off === null || def === null ? null : off - def };
+    };
+    const { seconds, poss, oppPoss, pts, oppPts, off, def, net } = add(rows);
+    // a college team outside Division I has no rating: those games are in the net and not in the adjusted net
+    const rated = add(rows.filter((r) => rating.has(Number(r.opp_team_id))));
+    return { minutes: seconds / 60, poss, oppPoss, pts, oppPts, off, def, net, adjusted: rated.net === null ? null : rated.net + rated.foes / (rated.poss + rated.oppPoss), error: net === null ? null : 100 * SPREAD * Math.sqrt(1 / poss + 1 / oppPoss) };
+}
+
+export interface Combo extends Line { /** '1' a pick on the floor, '0' off, in the picks' order */ key: string }
+export interface Five extends Line { id: string; players: string[] }
+export interface FinderBoard { games: number; combos: Combo[]; /** the combination whose fives are listed */ open: string; fives: Five[]; more: number }
+
+/** Every on/off combination of the picks that played, most of them on first, and the fives inside one (?with=; all on, else the most played). */
+export function finderBoard(rows: readonly UsedRow[], picks: readonly string[], left: ReadonlySet<string>, opponents: readonly OpponentRating[], open: string | null): FinderBoard {
+    const rating = new Map(opponents.filter((o) => o.adj_net_rtg != null).map((o) => [Number(o.team_id), o.adj_net_rtg!]));
+    const groups = new Map<string, UsedRow[]>();
+    for (const r of rows) {
+        if (!left.has(r.game_id)) continue;
+        const five = fiveOf(r);
+        const key = picks.map((p) => (five.includes(p) ? '1' : '0')).join('');
+        groups.set(key, [...(groups.get(key) ?? []), r]);
+    }
+    const on = (k: string) => [...k].filter((c) => c === '1').length;
+    const combos = [...groups].map(([key, g]) => ({ key, ...lineOf(g, rating) })).filter((c) => c.poss + c.oppPoss > 0).sort((a, b) => on(b.key) - on(a.key) || b.key.localeCompare(a.key));
+    const shown = combos.find((c) => c.key === open)?.key ?? combos.find((c) => !c.key.includes('0'))?.key ?? [...combos].sort((a, b) => b.poss - a.poss)[0]?.key ?? '';
+    const units = new Map<string, UsedRow[]>();
+    for (const r of groups.get(shown) ?? []) units.set(r.lineup_id, [...(units.get(r.lineup_id) ?? []), r]);
+    const fives = [...units].map(([id, g]) => ({ id, players: fiveOf(g[0]), ...lineOf(g, rating) })).filter((u) => u.poss + u.oppPoss > 0).sort((a, b) => b.poss + b.oppPoss - a.poss - a.oppPoss || a.id.localeCompare(b.id));
+    return { games: left.size, combos, open: shown, fives: fives.slice(0, FIVES_SHOWN), more: Math.max(0, fives.length - FIVES_SHOWN) };
+}

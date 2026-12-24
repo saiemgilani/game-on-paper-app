@@ -2077,6 +2077,12 @@ Data API loads, values unedited: `{nba, wnba}`, each `{season, asOf, previous, n
 **To regenerate:** the two files per league are the assets of the `<lg>_current_impact` and `<lg>_player_impact` releases. The current NBA file is
 rebuilt every day and keeps only its latest off-cycle date, so a new cut has new dates and the numbers pinned in `basketball/daily.test.ts` move.
 
+## `teams-tonight.json.gz`
+The four reads behind `/nba/teams/tonight` (`'bball-team-tonight'`), cut on 2026-12-24 from the public sportsdataverse-data release files the Data API
+loads, values unedited, only the columns the page selects: `now` (`nba_current_impact_2027.parquet` on 2026-12-23), `minutes` (the season's regular-season
+advanced player rows), `injuries` (the newest NBA injury snapshot, 2026-12-24) and `ids` (`nba_player_crosswalk_2027.parquet`). 103 players are Out; 23 of them
+have no game this season and so no NBA row to match.
+
 ## `leaderboards-current-impact-2026.json.gz`
 The NBA Impact board's Season vs Current view (#463 Q18), the `data` arrays of the board's three live Data API reads of
 2026-11-13, no edits:
@@ -2977,3 +2983,16 @@ Built 2026-12-24 with sportsdataverse-py main 791c982a; no edits.
 **Used by:** `test/winProfile.test.ts`.
 
 **To regenerate:** rerun the two functions for those games and players.
+## `lineup-finder.json.gz`
+The reads behind `/<league>/lineups/find` (`'bball-lineup-finder'`), 2025-26, built 2026-12-24 with sportsdataverse-py main 791c982a, no edits.
+- `nba` (Boston, 1610612738): `rows` = `nba_game_lineups_used(2026)` for the team, preseason and playoffs in; `strength` = the `nba_stats_team_strength` release;
+  `games` and `players` = the team's rows of the `nba_stats_player_game_logs` release (date, home or away, names), in the columns the Data API's
+  `shot_player_games` and `shot_season_players` carry; `units` = the team's 12 most used pairs and 6 most used fives in `nba_lineup_seasons(2026)`,
+  which the finder's sums are checked against.
+- `mbb` (Duke, 150): `rows` = `mbb_game_lineups_used(2026)`; `box` = the team's rows of the `ncaa_mbb_player_box` release. The ratings are `conferences-mbb-2026.json.gz`'s.
+
+## `player-table-nba.json.gz`
+The season tables behind `/nba/players/table` (`'bball-player-table'`), 2024-25 and 2025-26 regular seasons, built 2026-12-24, floats to six places, only the
+columns the test's stats read: `advanced`, `base` and `bio` from the `nba_stats_leaguedash` release, `impact` from `nba_player_impact`, `zones` (2025-26, one
+row a team: 658 rows for 582 players) and `roles` (2025-26) from sportsdataverse-py main 791c982a's shot-zone and play-style builders on the release files.
+

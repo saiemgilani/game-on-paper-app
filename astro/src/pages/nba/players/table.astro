@@ -1,0 +1,20 @@
+---
+// src/pages/nba/players/table.astro: the build-your-own player table (ACC-2026-0512), behind 'bball-player-table'
+import PlayerTable from '../../../components/nba/PlayerTable.astro';
+import { preparePlayerTable } from '../../../routes/basketball/playerTable';
+import { unavailable } from '../../../routes/basketball/cache';
+
+const r = await preparePlayerTable(Astro, 'nba');
+if ('unavailable' in r) {
+    return unavailable('nba', 'The player table is temporarily unavailable. Please try again shortly.');
+}
+if ('notFound' in r) {
+    return Astro.rewrite('/404');
+}
+if ('csv' in r) {
+    Astro.response.headers.set('Cache-Control', 'no-store');
+    return new Response(r.csv, { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${r.name}"`, 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });
+}
+---
+
+<PlayerTable data={'locked' in r ? null : r} league="nba" />

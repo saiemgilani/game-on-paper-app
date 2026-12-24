@@ -72,6 +72,9 @@ export function retrievePlayStyleHistory(league: BasketballLeague, personId: num
 const retrieveAdvancedSeason = (league: BasketballLeague, season: number) => strict<AdvancedRow>(leagueSource(league), 'player_stats_advanced',
     { season: String(season), season_type: 'Regular Season', select: 'player_id,player_name,gp,min,usg_pct,ast_pct,oreb_pct,dreb_pct,tm_tov_pct', limit: SEASON_LIMIT });
 
+/** Every NBA player's archetypes that season ('bball-lineup-builder', ACC-2026-0513). */
+export const retrieveSeasonStyles = (season: number) => strict<PlayStyleRow>(leagueSource('nba'), 'player_play_styles', { season: String(season), select: 'player_id,off_archetype,def_archetype', limit: SEASON_LIMIT });
+
 /** Who one NBA player guarded in the regular season (2017-18 on), with every player's role and usage to sort them by ('bball-player-roles', ACC-2026-0503). */
 export const MATCHUPS_FROM = 2018;
 export async function retrieveGuarded(season: number, personId: number): Promise<{ matchups: MatchupRow[]; styles: PlayStyleRow[]; advanced: AdvancedRow[] }> {
