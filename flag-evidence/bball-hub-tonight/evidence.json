@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba": [
-   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
+   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
   ],
   "/mbb": [
-   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
+   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
   ]
  },
  "flag": "bball-hub-tonight",
- "generated_at": "2026-12-24T17:34:18.384Z",
+ "generated_at": "2026-12-24T19:32:21.417Z",
  "base": "https://gameonpaper.com",
- "commit": "85d477a951342045fd97448de9eae0ad82f1053f",
+ "commit": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
  "method": "production-preview",
  "summary": "BB-G48's \"Tonight\" on that hub (so it shows only where 'bball-hub' is on too): the night's five best games by game score from `{league}.player_box` (the board's day once the nightly has its finals, else the day before), linked to their game pages, and a win-probability sparkline from `{league}.play_wp` on each final's card. Off: the hub of 'bball-hub' alone, byte for byte, with no player_box or play_wp read.",
  "manifest": {
@@ -195,8 +195,8 @@
    "routes": [
     {
      "route": "/nba",
-     "cls": 0,
-     "lcp_ms": 2334.5068499999998,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2452.9820500000005,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -204,7 +204,7 @@
     {
      "route": "/mbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2331.164,
+     "lcp_ms": 2160.9855,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -226,8 +226,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "85d477a951342045fd97448de9eae0ad82f1053f",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51634051689"
+    "sha": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51652229566"
    }
   },
   "E6": {
@@ -239,7 +239,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T17:34:18.384Z"
+   "generated_at": "2026-12-24T19:32:21.417Z"
   },
   "E5": {
    "status": "n/a",

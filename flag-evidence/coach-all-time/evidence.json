@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/coaches/efficiency?view=seasons": [
-   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
+   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
   ],
   "/coaches/splits": [
-   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
+   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
   ],
   "/year/2025/coaches/splits": [
-   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
+   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
   ],
   "/nfl/coaches/fourth-downs?view=seasons": [
-   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
+   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
   ]
  },
  "flag": "coach-all-time",
- "generated_at": "2026-12-24T17:34:18.384Z",
+ "generated_at": "2026-12-24T19:32:21.417Z",
  "base": "https://gameonpaper.com",
- "commit": "85d477a951342045fd97448de9eae0ad82f1053f",
+ "commit": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
  "method": "production-preview",
  "summary": "ACC-2026-0450: the coach boards' All-Time view (/coaches/<board>?view=seasons, single coach-seasons over every year) and the Run/Pass Splits board (utils/coaches.ts). Off: no All-Time option, ?view= is ignored, and the splits board 404s. The view is Plus, as above; careers and one season, the splits board's too, are free.",
  "manifest": {
@@ -156,36 +156,36 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/coaches/efficiency?view=seasons: CLS 0.000, LCP 2574 ms; /year/2025/coaches/splits: CLS 0.012, LCP 2947 ms; /nfl/coaches/fourth-downs?view=seasons: CLS 0.000, LCP 2732 ms",
+   "reason": "/coaches/efficiency?view=seasons: CLS 0.000, LCP 2589 ms; /year/2025/coaches/splits: CLS 0.000, LCP 2587 ms; /nfl/coaches/fourth-downs?view=seasons: CLS 0.000, LCP 2725 ms",
    "routes": [
     {
      "route": "/coaches/efficiency?view=seasons",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2573.7988999999993,
+     "lcp_ms": 2588.6873,
      "runs": 3,
-     "cls_observed": 0.0003227095699652541,
+     "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/coaches/splits",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2305.2066,
+     "lcp_ms": 2201.9141999999997,
      "runs": 3,
-     "cls_observed": 0.011233445424811053,
+     "cls_observed": 0.004016530107118854,
      "status": "pass"
     },
     {
      "route": "/year/2025/coaches/splits",
-     "cls": 0.01226870150622834,
-     "lcp_ms": 2947.0405,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2587.3526,
      "runs": 3,
-     "cls_observed": 0.00033688523501441845,
+     "cls_observed": 0.015910016008543075,
      "status": "warn"
     },
     {
      "route": "/nfl/coaches/fourth-downs?view=seasons",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2732.079,
+     "lcp_ms": 2724.9930500000005,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -210,8 +210,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "85d477a951342045fd97448de9eae0ad82f1053f",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51634051689"
+    "sha": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51652229566"
    }
   },
   "E6": {
@@ -223,7 +223,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T17:34:18.384Z"
+   "generated_at": "2026-12-24T19:32:21.417Z"
   },
   "E5": {
    "status": "n/a",

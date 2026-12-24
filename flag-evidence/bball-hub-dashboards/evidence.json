@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba?follow=25": [
-   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
+   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
   ],
   "/mbb?follow=150": [
-   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
+   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
   ]
  },
  "flag": "bball-hub-dashboards",
- "generated_at": "2026-12-24T17:34:18.384Z",
+ "generated_at": "2026-12-24T19:32:21.417Z",
  "base": "https://gameonpaper.com",
- "commit": "85d477a951342045fd97448de9eae0ad82f1053f",
+ "commit": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
  "method": "production-preview",
  "summary": "BB-G49's dashboards on that hub (again only where 'bball-hub' is on): the season's top 25 by WAR from player_war (the league's stats schema) and \"follow a team\", a picker whose choice the browser keeps (localStorage, no account, no new route) and whose card is the team's last and next game, record and rank from `{league}.schedule`. Off: no such section, byte for byte, and no player_war or schedule read.",
  "manifest": {
@@ -220,7 +220,7 @@
     {
      "route": "/nba?follow=25",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2316.16965,
+     "lcp_ms": 2300.9912999999997,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -228,7 +228,7 @@
     {
      "route": "/mbb?follow=150",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2326.5324,
+     "lcp_ms": 2313.3117,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -250,8 +250,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "85d477a951342045fd97448de9eae0ad82f1053f",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51634051689"
+    "sha": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51652229566"
    }
   },
   "E6": {
@@ -263,7 +263,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T17:34:18.384Z"
+   "generated_at": "2026-12-24T19:32:21.417Z"
   },
   "E5": {
    "status": "n/a",

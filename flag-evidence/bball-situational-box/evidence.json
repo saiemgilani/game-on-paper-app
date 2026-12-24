@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/game/401909088": [
-   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
+   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
   ],
   "/mbb/game/401920536": [
-   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
+   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
   ]
  },
  "flag": "bball-situational-box",
- "generated_at": "2026-12-24T17:34:18.384Z",
+ "generated_at": "2026-12-24T19:32:21.417Z",
  "base": "https://gameonpaper.com",
- "commit": "85d477a951342045fd97448de9eae0ad82f1053f",
+ "commit": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
  "method": "production-preview",
  "summary": "BB-G33's possession factors on /<league>/game/[id], live or final: one panel of sdv-py's BB-D31 team splits for both teams (situations with possessions, share and PPP; shot zones with corner vs above-the-break threes and eFG%; live vs dead-ball turnovers and the points off each, shot mix, bench, leads, runs), the better side tinted. The splits come with the processor payload, so no read; a Data API final has no splits until {lg}.game_team_splits is published. BB-D40's expected points (situation and zone points over expected, zone xPPP, expected TS% and DRtg) come with the processor payload too (priced against the league's shot cells, python/shot_cells.py); a Data API final reads one {lg}.game_team_expected row a team. A season not built, or no cells, hides the expected columns with a note. Off: no read, the game page is today's, byte for byte. Hidden beside `?garbage=out`.",
  "manifest": {
@@ -226,12 +226,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/game/401909088: CLS 0.000, LCP 2948 ms; /mbb/game/401920536: CLS 0.000, LCP 2943 ms",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 3063 ms; /mbb/game/401920536: CLS 0.000, LCP 3137 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
      "cls": 0,
-     "lcp_ms": 2948.0514000000007,
+     "lcp_ms": 3063.3178500000017,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -239,9 +239,9 @@
     {
      "route": "/mbb/game/401920536",
      "cls": 0,
-     "lcp_ms": 2942.5379000000003,
+     "lcp_ms": 3136.8902,
      "runs": 3,
-     "cls_observed": 0.00033688523501441845,
+     "cls_observed": 0.000005140184493747981,
      "status": "warn"
     }
    ]
@@ -263,8 +263,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "85d477a951342045fd97448de9eae0ad82f1053f",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51634051689"
+    "sha": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51652229566"
    }
   },
   "E6": {
@@ -276,7 +276,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T17:34:18.384Z"
+   "generated_at": "2026-12-24T19:32:21.417Z"
   },
   "E5": {
    "status": "n/a",

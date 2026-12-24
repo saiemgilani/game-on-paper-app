@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/team/61/roster": [
-   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
+   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
   ],
   "/team/62/roster?season=2025": [
-   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
+   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
   ],
   "/team/2390/roster?season=2012": [
-   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
+   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
   ]
  },
  "flag": "cfb-depth-chart",
- "generated_at": "2026-12-24T17:34:18.384Z",
+ "generated_at": "2026-12-24T19:32:21.417Z",
  "base": "https://gameonpaper.com",
- "commit": "85d477a951342045fd97448de9eae0ad82f1053f",
+ "commit": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
  "method": "production-preview",
  "summary": "ACC-2026-0558 and 0559: /team/<id>/roster, a college team's roster by position with players in the order they were used: starts, then workload (utils/depthChart.ts). It is not a school's depth chart, and says so. Linked from the team page. Off: the site's 404 and no link.",
  "manifest": {
@@ -166,7 +166,7 @@
     {
      "route": "/team/61/roster",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2323.2830000000004,
+     "lcp_ms": 2494.6,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -174,7 +174,7 @@
     {
      "route": "/team/62/roster?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2322.8156,
+     "lcp_ms": 2297.5,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -182,7 +182,7 @@
     {
      "route": "/team/2390/roster?season=2012",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2311.4818000000005,
+     "lcp_ms": 2116.8035000000004,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -198,8 +198,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "85d477a951342045fd97448de9eae0ad82f1053f",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51634051689"
+    "sha": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51652229566"
    }
   },
   "E6": {
@@ -210,7 +210,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T17:34:18.384Z"
+   "generated_at": "2026-12-24T19:32:21.417Z"
   },
   "E5": {
    "status": "n/a",

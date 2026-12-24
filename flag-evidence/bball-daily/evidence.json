@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/daily": [
-   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
+   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
   ],
   "/wnba/daily": [
-   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
+   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
   ]
  },
  "flag": "bball-daily",
- "generated_at": "2026-12-24T17:34:18.384Z",
+ "generated_at": "2026-12-24T19:32:21.417Z",
  "base": "https://gameonpaper.com",
- "commit": "85d477a951342045fd97448de9eae0ad82f1053f",
+ "commit": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
  "method": "production-preview",
  "summary": "The Daily (ACC-2026-0426): /nba/daily and /wnba/daily and their Header entry, inside each league's flag. The biggest rating moves in the latest update, split into box score and on-court results (the last two dates of `{lg}.current_impact`), then today's games with their market lines. The ratings half also needs 'bball-current-impact' ('wnba-current-impact' for the WNBA) and shows the Plus card without Plus once 'gop-plus' launches; the games half is free. Off: the page is the site's 404 and the Header is today's.",
  "manifest": {
@@ -135,7 +135,7 @@
     {
      "route": "/nba/daily",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2462.9059999999995,
+     "lcp_ms": 2377.8215250000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -143,7 +143,7 @@
     {
      "route": "/wnba/daily",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2325.554,
+     "lcp_ms": 2170.35585,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -171,8 +171,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "85d477a951342045fd97448de9eae0ad82f1053f",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51634051689"
+    "sha": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51652229566"
    }
   },
   "E6": {
@@ -183,7 +183,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T17:34:18.384Z"
+   "generated_at": "2026-12-24T19:32:21.417Z"
   },
   "E5": {
    "status": "n/a",

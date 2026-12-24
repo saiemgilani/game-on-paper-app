@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nba/team/1610612751?season=2027": [
-   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
+   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
   ],
   "/nba/players/1629029?season=2027": [
-   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
+   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
   ],
   "/nba/game/401811022": [
-   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
+   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
   ]
  },
  "flag": "bball-poe",
- "generated_at": "2026-12-24T17:34:18.384Z",
+ "generated_at": "2026-12-24T19:32:21.417Z",
  "base": "https://gameonpaper.com",
- "commit": "85d477a951342045fd97448de9eae0ad82f1053f",
+ "commit": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
  "method": "production-preview",
  "summary": "Points over expected (BB-G15) inside each league's flag: a table in the game page's Four factors panel (each team), a section on /<league>/team/[id] (the team and its shooters) and a line on /<league>/players/[id], from sdv-db's shot_quality_game / shot_quality_season (BB-D9). Off: no read and the three pages are today's, byte for byte.",
  "manifest": {
@@ -119,7 +119,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "6 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x5, not counted)",
+   "reason": "6 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x4, not counted)",
    "loads": [
     {
      "route": "/nba/team/1610612751?season=2027",
@@ -129,7 +129,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 2
+       "count": 1
       }
      ],
      "ok": true,
@@ -197,12 +197,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2728 ms; /nba/players/1629029?season=2027: CLS 0.000, LCP 2654 ms; /nba/game/401811022: CLS 0.000, LCP 3159 ms",
+   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2876 ms; /nba/players/1629029?season=2027: CLS 0.000, LCP 2503 ms; /nba/game/401811022: CLS 0.000, LCP 3061 ms",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2027",
-     "cls": 0,
-     "lcp_ms": 2727.794,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2876.0404000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -210,7 +210,7 @@
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2653.6999999999994,
+     "lcp_ms": 2502.5039999999995,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -218,9 +218,9 @@
     {
      "route": "/nba/game/401811022",
      "cls": 0,
-     "lcp_ms": 3158.8512,
+     "lcp_ms": 3061.0888499999996,
      "runs": 3,
-     "cls_observed": 0.0003536309923104568,
+     "cls_observed": 0.000005140184493747981,
      "status": "warn"
     }
    ]
@@ -268,8 +268,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "85d477a951342045fd97448de9eae0ad82f1053f",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51634051689"
+    "sha": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51652229566"
    }
   },
   "E6": {
@@ -284,7 +284,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T17:34:18.384Z"
+   "generated_at": "2026-12-24T19:32:21.417Z"
   },
   "E5": {
    "status": "n/a",

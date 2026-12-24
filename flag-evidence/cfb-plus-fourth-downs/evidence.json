@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/plus/fourth-downs?season=2025": [
-   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
+   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
   ]
  },
  "flag": "cfb-plus-fourth-downs",
- "generated_at": "2026-12-24T17:34:18.384Z",
+ "generated_at": "2026-12-24T19:32:21.417Z",
  "base": "https://gameonpaper.com",
- "commit": "85d477a951342045fd97448de9eae0ad82f1053f",
+ "commit": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
  "method": "production-preview",
  "summary": "The college season board on the Plus fourth-down history (/plus/fourth-downs before a team is picked): every FBS team's go rate, agreement with the bot and win probability left, as the NFL view has ('nfl-fourth-down'), from cfb.team_tendencies. Off: the college page asks for a team, as today.",
  "manifest": {
@@ -79,16 +79,16 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/plus/fourth-downs?season=2025: CLS 0.000, LCP 2763 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 1 routes",
    "routes": [
     {
      "route": "/plus/fourth-downs?season=2025",
-     "cls": 0.000008198966910101925,
-     "lcp_ms": 2763.42065,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2332.4543,
      "runs": 3,
      "cls_observed": 0.000005852899150444129,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -105,8 +105,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "85d477a951342045fd97448de9eae0ad82f1053f",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51634051689"
+    "sha": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51652229566"
    }
   },
   "E6": {
@@ -117,7 +117,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T17:34:18.384Z"
+   "generated_at": "2026-12-24T19:32:21.417Z"
   },
   "E5": {
    "status": "n/a",
@@ -151,5 +151,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "96ca32457b85fbdba6feff592b97efb2c04554ae525d8f3e6fe093d564fd8f5e"
+ "verdict_digest": "a060e5de12110958db2b967cc51f62ea2b7125a5f74594b44afacac63543e783"
 }

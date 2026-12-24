@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/teams/betting?season=2026": [
-   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
+   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
   ],
   "/mbb/teams/betting?season=2026": [
-   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
+   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
   ]
  },
  "flag": "bball-betting-record",
- "generated_at": "2026-12-24T17:34:18.384Z",
+ "generated_at": "2026-12-24T19:32:21.417Z",
  "base": "https://gameonpaper.com",
- "commit": "85d477a951342045fd97448de9eae0ad82f1053f",
+ "commit": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
  "method": "production-preview",
  "summary": "Records against the spread (ACC-2026-0523), /<league>/teams/betting: every team against the closing spread, in all, as favorite, underdog, at home and away, and its games over the total (schedule, game_lines). The team page links it. Off: the site's 404 and no link.",
  "manifest": {
@@ -186,21 +186,21 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/nba/teams/betting?season=2026: CLS 0.000, LCP 3029 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/nba/teams/betting?season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3028.6567499999996,
+     "lcp_ms": 2451.6222,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/mbb/teams/betting?season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2183.724,
+     "lcp_ms": 2325.779000000001,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -220,8 +220,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "85d477a951342045fd97448de9eae0ad82f1053f",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51634051689"
+    "sha": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51652229566"
    }
   },
   "E6": {
@@ -233,7 +233,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T17:34:18.384Z"
+   "generated_at": "2026-12-24T19:32:21.417Z"
   },
   "E5": {
    "status": "n/a",
@@ -291,5 +291,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "0404088f4288960d3648c3c3c927bd82eb22c56a3004e2042b3cb1bf449d250c"
+ "verdict_digest": "91112673e10406842748db8abe59fea01d5e7f876874076496fcb5c37bde7d6f"
 }

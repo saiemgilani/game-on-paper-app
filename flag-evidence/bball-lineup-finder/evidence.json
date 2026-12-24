@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/lineups/find?team=1610612738&season=2026&players=1628369,1627759": [
-   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
+   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
   ],
   "/mbb/lineups/find?team=150&season=2026": [
-   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
+   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
   ]
  },
  "flag": "bball-lineup-finder",
- "generated_at": "2026-12-24T17:34:18.384Z",
+ "generated_at": "2026-12-24T19:32:21.417Z",
  "base": "https://gameonpaper.com",
- "commit": "85d477a951342045fd97448de9eae0ad82f1053f",
+ "commit": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
  "method": "production-preview",
  "summary": "The lineup finder (ACC-2026-0463), /<league>/lineups/find?team=&players=: a team's ratings in every on and off combination of up to five of its players, by opponent third, result, site and last games, and the fives inside one (game_lineups_used, team_strength; the pros' shot_player_games and shot_season_players, college's ncaa_player_box). A Plus page like the Lineups tab (BBALL_PLUS_FLAGS): once Plus launches a viewer without it gets the Plus card. The Tools menu links it. Off: the route is the site's 404 and the menu has no link.",
  "manifest": {
@@ -209,7 +209,7 @@
     {
      "route": "/nba/lineups/find?team=1610612738&season=2026&players=1628369,1627759",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2346.523,
+     "lcp_ms": 2298.7359,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -217,7 +217,7 @@
     {
      "route": "/mbb/lineups/find?team=150&season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2328.32835,
+     "lcp_ms": 2454.6141,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -255,8 +255,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "85d477a951342045fd97448de9eae0ad82f1053f",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51634051689"
+    "sha": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51652229566"
    }
   },
   "E6": {
@@ -267,7 +267,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T17:34:18.384Z"
+   "generated_at": "2026-12-24T19:32:21.417Z"
   },
   "E5": {
    "status": "n/a",

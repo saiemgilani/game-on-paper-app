@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/mbb/team/127?season=2026": [
-   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
+   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
   ],
   "/wbb/team/41?season=2026": [
-   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
+   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
   ]
  },
  "flag": "bball-team-resume",
- "generated_at": "2026-12-24T17:34:18.384Z",
+ "generated_at": "2026-12-24T19:32:21.417Z",
  "base": "https://gameonpaper.com",
- "commit": "85d477a951342045fd97448de9eae0ad82f1053f",
+ "commit": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
  "method": "production-preview",
  "summary": "Resume (ACC-2026-0507) inside each college league's flag: a section on /<mbb|wbb>/team/[id] with the team's latest team sheet, the bracketology page's columns (Est. NET, RPI, SOS, WAB, record by quadrant), from sdv-db's team_resume. Off: no read and the page is today's, byte for byte.",
  "manifest": {
@@ -119,12 +119,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/mbb/team/127?season=2026: CLS 0.000, LCP 2734 ms; /wbb/team/41?season=2026: CLS 0.000, LCP 3174 ms",
+   "reason": "/mbb/team/127?season=2026: CLS 0.000, LCP 2730 ms; /wbb/team/41?season=2026: CLS 0.000, LCP 2901 ms",
    "routes": [
     {
      "route": "/mbb/team/127?season=2026",
-     "cls": 0,
-     "lcp_ms": 2734.2234,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2729.6489208789894,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -132,7 +132,7 @@
     {
      "route": "/wbb/team/41?season=2026",
      "cls": 0,
-     "lcp_ms": 3173.6162000000004,
+     "lcp_ms": 2900.609623253586,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -150,8 +150,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "85d477a951342045fd97448de9eae0ad82f1053f",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51634051689"
+    "sha": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51652229566"
    }
   },
   "E6": {
@@ -162,7 +162,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T17:34:18.384Z"
+   "generated_at": "2026-12-24T19:32:21.417Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/nba/game/401909088": [
-   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
+   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
   ],
   "/mbb/game/401920536": [
-   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
+   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
   ],
   "/nba/players/1629029?season=2027": [
-   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
+   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
   ],
   "/nba/team/1610612751?season=2027": [
-   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
+   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
   ]
  },
  "flag": "bball-share-builder",
- "generated_at": "2026-12-24T17:34:18.384Z",
+ "generated_at": "2026-12-24T19:32:21.417Z",
  "base": "https://gameonpaper.com",
- "commit": "85d477a951342045fd97448de9eae0ad82f1053f",
+ "commit": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
  "method": "production-preview",
  "summary": "ACC-2026-0171 (A): a \"Graphic\" button on the basketball player, team and final game pages (nba/wnba/mbb/wbb, so inside each league's flag) that builds a 1080x1350 portrait graphic in the browser from the page's own numbers: the shooting card, the team's ratings card (with 'bball-team-season''s row) or a final's score, light or dark, to download or share (basketball/shareGraphic.ts, components/nba/ShareGraphicBuilder.svelte). No API or Data API read of its own. Off: the pages are today's, byte for byte.",
  "manifest": {
@@ -49,7 +49,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "8 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x5, not counted)",
+   "reason": "8 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x4, not counted)",
    "loads": [
     {
      "route": "/nba/game/401909088",
@@ -119,7 +119,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 2
+       "count": 1
       }
      ],
      "ok": true,
@@ -143,12 +143,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/game/401909088: CLS 0.000, LCP 2948 ms; /mbb/game/401920536: CLS 0.000, LCP 2943 ms; /nba/players/1629029?season=2027: CLS 0.000, LCP 2654 ms; /nba/team/1610612751?season=2027: CLS 0.000, LCP 2728 ms",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 3063 ms; /mbb/game/401920536: CLS 0.000, LCP 3137 ms; /nba/players/1629029?season=2027: CLS 0.000, LCP 2503 ms; /nba/team/1610612751?season=2027: CLS 0.000, LCP 2876 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
      "cls": 0,
-     "lcp_ms": 2948.0514000000007,
+     "lcp_ms": 3063.3178500000017,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -156,23 +156,23 @@
     {
      "route": "/mbb/game/401920536",
      "cls": 0,
-     "lcp_ms": 2942.5379000000003,
+     "lcp_ms": 3136.8902,
      "runs": 3,
-     "cls_observed": 0.00033688523501441845,
+     "cls_observed": 0.000005140184493747981,
      "status": "warn"
     },
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2653.6999999999994,
+     "lcp_ms": 2502.5039999999995,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/nba/team/1610612751?season=2027",
-     "cls": 0,
-     "lcp_ms": 2727.794,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2876.0404000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -197,8 +197,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "85d477a951342045fd97448de9eae0ad82f1053f",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51634051689"
+    "sha": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51652229566"
    }
   },
   "E6": {
@@ -209,7 +209,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T17:34:18.384Z"
+   "generated_at": "2026-12-24T19:32:21.417Z"
   },
   "E5": {
    "status": "n/a",
