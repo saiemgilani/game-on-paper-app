@@ -21,7 +21,7 @@ import requests
 from tools.cfb_coverage import index, read_digest, rows
 from tools.cfb_play_controls import GAMES, play_control
 from tools.cfb_shootouts import COLUMNS
-from tools.fit_paper_index import SPLITS, _release_assets
+from tools.fit_paper_index import SPLITS, fetch_release_assets
 from tools.football_extremes import validate
 
 
@@ -132,10 +132,16 @@ def check(season: int, games: list[dict], assets: dict[str, dict], confirmed: st
 
 def preflight(season: int, confirmed: str | None, release_file: Path | None, inventory: str | None) -> dict:
     games = schedule(season)
-    result = check(season, games, _release_assets("cfb"), confirmed, release_file, inventory)
+    assets = fetch_release_assets("cfb")
+    result = check(season, games, assets, confirmed, release_file, inventory)
     if result["ready_for_review"] and read_digest(games) != read_digest(schedule(season)):
         result["ready_for_review"] = False
         result["blockers"].append("Schedule changed during preflight")
+    if result["ready_for_review"]:
+        name = f"play_by_play_{season}.parquet"
+        if assets[name] != fetch_release_assets("cfb").get(name):
+            result["ready_for_review"] = False
+            result["blockers"].append("Season release changed during preflight")
     return result
 
 
