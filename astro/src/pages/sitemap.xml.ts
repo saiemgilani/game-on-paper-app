@@ -192,6 +192,7 @@ function buildEntries(): SitemapEntry[] {
         if (league === 'cfb' && FLAGS['cfb-conference-history'] === 'on') out.push({ loc: '/conferences/history', lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (league === 'cfb' && FLAGS['cfb-title-paths'] === 'on') out.push({ loc: '/conferences/paths', lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (league === 'cfb' && FLAGS['cfb-realignment'] === 'on') out.push({ loc: '/realignment', lastmod: today, changefreq: 'weekly', priority: '0.5' });
+        if (league === 'cfb' && FLAGS['cfb-territory'] === 'on') out.push({ loc: '/territory', lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (league === 'cfb' && FLAGS['cfb-stadiums'] === 'on') out.push({ loc: '/stadiums', lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (league === 'cfb' && FLAGS['cfb-game-records'] === 'on') out.push({ loc: '/records', lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (league === 'cfb' && FLAGS['cfb-rivalries'] === 'on') out.push({ loc: '/rivalries', lastmod: today, changefreq: 'weekly', priority: '0.5' });

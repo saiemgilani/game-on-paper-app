@@ -2,6 +2,7 @@
 import { CROWD_FLOOR, POINTS_FLOOR, type RecordRow } from '../utils/gameRecords';
 import type { MilestoneBoxRow, MilestoneStat } from '../utils/milestones';
 import type { HomeGameRow, StadiumRow } from '../utils/stadiums';
+import type { TerritoryGameRow, TerritoryPlaceRow } from '../utils/territory';
 import type { BowlScheduleRow } from '../utils/bowlEligibility';
 import type { CommitteeRow } from '../utils/playoffFormats';
 import type { SwapScheduleRow } from '../utils/scheduleSwap';
@@ -61,6 +62,11 @@ export const retrieveFbsStadiums = (): Promise<StadiumRow[]> => readSeason<Stadi
 /** A season's games at FBS teams' homes, with the announced crowds. */
 export const retrieveHomeCrowds = (season: number): Promise<HomeGameRow[]> => readSeason<HomeGameRow>('schedule', season,
     'game_id,completed,neutral_site,home_id,venue_id,venue,attendance', { home_division: 'fbs' });
+
+/** Every game of a season between two FBS teams, and where each team plays and its color, for /territory. */
+export const retrieveFbsGames = (season: number): Promise<TerritoryGameRow[]> => readSeason<TerritoryGameRow>('schedule', season,
+    'game_id,week,season_type_id,start_date,completed,home_id,home_team,home_points,away_id,away_team,away_points', { home_division: 'fbs', away_division: 'fbs' });
+export const retrieveTeamPlaces = (): Promise<TerritoryPlaceRow[]> => readSeason<TerritoryPlaceRow>('team_info', null, 'team_id,latitude,longitude,color');
 
 const RECORDS = 'game_id,season,start_date,completed,neutral_site,home_id,home_team,home_points,away_id,away_team,away_points,attendance,venue';
 const BOTH_FBS = { home_division: 'fbs', away_division: 'fbs' };

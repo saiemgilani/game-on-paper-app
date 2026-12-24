@@ -3,7 +3,7 @@
  * 'cfb-playoff-formats'), the schedule swap (/schedule-swap, 'cfb-schedule-swap'), bowl eligibility (/bowl-eligibility,
  * 'cfb-bowl-eligibility'), the rank builder (/rankings/build, 'cfb-rank-builder'), title paths (/conferences/paths, 'cfb-title-paths'),
  * realignment (/realignment, 'cfb-realignment'), stadiums (/stadiums, 'cfb-stadiums'), game records (/records, 'cfb-game-records'),
- * rivalries (/rivalries, 'cfb-rivalries') and milestones (/milestones, 'cfb-milestones'). Each runs in the page frontmatter while the response headers are open. A read that failed is
+ * territory (/territory, 'cfb-territory'), rivalries (/rivalries, 'cfb-rivalries') and milestones (/milestones, 'cfb-milestones'). Each runs in the page frontmatter while the response headers are open. A read that failed is
  * `null` in the props (the rivalries stop at their last kept season instead): the page keeps its controls,
  * answers 503 and is never cached.
  */
@@ -11,7 +11,7 @@ import type { AstroGlobal } from 'astro';
 import rivalryList from '../static/cfb-rivalries.json';
 import { retrieveLaterPlayoffs } from '../resources/cfpHistory';
 import { retrieveListTeams } from '../resources/playerScores';
-import { retrieveApRankings, retrieveCommitteeRankings, retrieveFbsStadiums, retrieveHomeCrowds, retrieveRecordGames, retrieveSeasonRatings, retrieveSeasonSchedule, retrieveStadiums, retrieveWeeklyRatings, retrieveYardLines } from '../resources/whatIf';
+import { retrieveApRankings, retrieveCommitteeRankings, retrieveFbsGames, retrieveFbsStadiums, retrieveHomeCrowds, retrieveRecordGames, retrieveSeasonRatings, retrieveSeasonSchedule, retrieveStadiums, retrieveTeamPlaces, retrieveWeeklyRatings, retrieveYardLines } from '../resources/whatIf';
 import { BOWL_FIRST_SEASON, NO_BOWL_RULE, bowlBoard, type BowlBoard } from '../utils/bowlEligibility';
 import { pickGames, type PickTeam, type Picks } from '../utils/bracketPick';
 import { CFP_FIRST_SEASON, CFP_LAST_KEPT, CFP_TWELVE_FROM, finishedGames, historyBracket, scheduleGames, winnerOf, type CfpGame } from '../utils/cfpHistory';
@@ -27,6 +27,7 @@ import { SWAP_FIRST_SEASON, scheduleSwap, type ScheduleSwap } from '../utils/sch
 import { STADIUM_SORTS, sortStadiums, stadiums, type Stadium, type StadiumSort } from '../utils/stadiums';
 import { teamAbbr } from '../utils/teams';
 import { PATH_CONFERENCES, PATH_FIRST_SEASON, pathBoard, type PathBoard } from '../utils/titlePaths';
+import { TERRITORY_FIRST_SEASON, territory, type TerritoryBoard } from '../utils/territory';
 import type { RatedTeam } from '../utils/whatIf';
 import { setCache, uncacheable } from './basketball/cache';
 
@@ -235,6 +236,23 @@ export async function prepareStadiums(Astro: AstroGlobal): Promise<StadiumProps>
         return { ...view, conference, conferences, list: sortStadiums(all.filter((s) => !conference || s.conference === conference), view.sort) };
     } catch (e) {
         return { ...view, conference: null, conferences: [], list: failed(Astro, 'the stadiums', e) };
+    }
+}
+
+export interface TerritoryProps {
+    season: number; seasons: number[];
+    /** null: the read failed. undefined: no schedule yet */
+    board: TerritoryBoard | null | undefined;
+}
+export async function prepareTerritory(Astro: AstroGlobal): Promise<TerritoryProps> {
+    const view = seasonOf(Astro, TERRITORY_FIRST_SEASON);
+    try {
+        const [rows, places] = await Promise.all([retrieveFbsGames(view.season), retrieveTeamPlaces()]);
+        const board = territory(rows, places, Astro.url.searchParams.get('week')) ?? undefined;
+        if (board) setCache(Astro, HOLD); else uncacheable(Astro);
+        return { ...view, board };
+    } catch (e) {
+        return { ...view, board: failed(Astro, `the ${view.season} territory`, e) };
     }
 }
 

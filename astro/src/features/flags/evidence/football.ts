@@ -384,6 +384,7 @@ export const football = {
     'cfb-title-paths': { leagues: ['cfb'], routes: ['/conferences/paths', '/conferences/paths?season=2025'], reads: ['cfb/schedule', 'cfb/ratings_weekly', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1036] },
     'cfb-realignment': { leagues: ['cfb'], routes: ['/realignment'], reads: ['cfb/ratings_weekly', 'cfb/team_summaries', 'cfb/team_info'], gates: ['owner-decision'], prs: [1036] },
     'cfb-stadiums': { leagues: ['cfb'], routes: ['/stadiums', '/stadiums?sort=crowd'], reads: ['cfb/team_info', 'cfb/schedule'], gates: ['owner-decision'], prs: [1038] },
+    'cfb-territory': { leagues: ['cfb'], routes: ['/territory', '/territory?season=2025'], reads: ['cfb/schedule', 'cfb/team_info'], gates: ['owner-decision'], prs: [1038] },
     'cfb-game-records': { leagues: ['cfb'], routes: ['/records', '/records?type=bowls'], reads: ['cfb/schedule'], gates: ['owner-decision'], prs: [1038] },
     'cfb-rivalries': { leagues: ['cfb'], routes: ['/rivalries', '/rivalries?sort=close'], reads: ['cfb/schedule'], gates: ['owner-decision'], prs: [1038] },
     'cfb-milestones': { leagues: ['cfb'], routes: ['/milestones', '/milestones?season=2025'], reads: ['cfb/player_box', 'cfb/schedule', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1038] },

@@ -894,6 +894,9 @@ export const football = {
     // ACC-2026-0602: College stadiums (/stadiums): every FBS home field on a map, with capacity, opening year, elevation and this season's
     // crowds. The surface is left out: our table has it wrong for several teams.
     'cfb-stadiums': 'preview',
+    // ACC-2026-0603: /territory, a map of who holds the country: each place starts with the nearest FBS stadium's team, and a win over
+    // another FBS team takes all the loser holds. A step a week since 2004, with that week's captures and a table of the holders.
+    'cfb-territory': 'preview',
     // ACC-2026-0595: move college teams between conferences and see how far apart and how good each league becomes (/realignment,
     // utils/realignment.ts), shared as a link. Off: a 404.
     'cfb-realignment': 'preview',

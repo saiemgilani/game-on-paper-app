@@ -3148,3 +3148,8 @@ each pair's record, last winner, run and last season, counted in polars over all
 Behind `/milestones`, for 2025 and 2026, from the public `cfb_player_box`, `cfb_schedules` and `cfb_team_summaries` files (downloaded 2026-12-24): each FBS
 player's passing, rushing and receiving lines once past half the first mark, the unplayed games and the FBS teams. `python` counts, in polars over every
 player, who passed each mark and who is one average game from the next.
+
+## `cfb-territory.json.gz`
+Behind `/territory`, from the public `cfb_schedules` files of 2004, 2012, 2020, 2025 and 2026 and `cfb_team_info` 2026 (downloaded 2026-12-24, no edits): `games` is every
+game between two FBS teams (11 columns) and `places` each of those teams' stadium and color. `python` is a second simulation that keeps an owner for each home
+area, step by step. `near` holds places on the mainland with the 2026 team whose stadium is nearest by great circle, and by how much.
