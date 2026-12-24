@@ -1,0 +1,16 @@
+---
+// src/pages/wnba/teams/betting.astro: each team against the closing spread and total (ACC-2026-0523), behind 'bball-betting-record'
+import TeamBets from '../../../components/nba/TeamBets.astro';
+import { prepareTeamBets } from '../../../routes/basketball/teamGames';
+import { unavailable } from '../../../routes/basketball/cache';
+
+const r = await prepareTeamBets(Astro, 'wnba');
+if ('unavailable' in r) {
+    return unavailable('wnba', 'The records against the spread are temporarily unavailable. Please try again shortly.');
+}
+if ('notFound' in r) {
+    return Astro.rewrite('/404');
+}
+---
+
+<TeamBets data={r} />

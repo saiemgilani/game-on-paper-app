@@ -1,0 +1,80 @@
+---
+// src/components/nba/TeamRange.astro
+// /<league>/teams/range (ACC-2026-0539, behind 'bball-team-range'): every team's worst, typical and best game of a season by margin, points scored or
+// points allowed, with or without its one best and one worst. The numbers are utils/bballTeamGames.ts.
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import TeamLogoPicture from '../TeamLogoPicture.astro';
+import type { TeamRangeParams } from '../../routes/basketball/teamGames';
+import { seasonLabelFor } from '../../basketball/config';
+import { fmtDec } from '../../nba/format';
+import { gameHref, teamHref, withParams } from '../../nba/links';
+import { carryAdminParams, SELECT_NAV } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { LEAGUES, leaguePath } from '../../utils/league';
+import { cleanName, generateMarginalString } from '../../utils/misc';
+import { RANGE_MIN_GAMES, RANGE_STATS, type RangeSort, type TeamGame } from '../../utils/bballTeamGames';
+
+interface Props { data: TeamRangeParams }
+const { league, seasons, season, stat, trim, sort, rows } = Astro.props.data;
+const path = leaguePath(league, '/teams/range'), current = seasons.at(-1)!, pro = league === 'nba' || league === 'wnba';
+const state = { season: String(season), stat: stat.key, trim: trim ? '1' : '', sort };
+const url = (over: Partial<Record<keyof typeof state, string>>) => carryAdminParams(withParams(path, { ...state, ...over }, { season: String(current), stat: 'margin', trim: '', sort: 'worst' }), Astro.url.search);
+const label = seasonLabelFor(league, season), title = 'Best and Worst Games by Team';
+const description = `How bad and how good every ${LEAGUES[league].name} team's games got in ${label}: ${stat.label.toLowerCase()} in its worst, typical and best game.`;
+const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES[league].shortName, url: leaguePath(league, '/'), active: false }, { title: 'Teams', url: leaguePath(league, '/teams'), active: false }, { title: 'Best and worst games', active: true }];
+const COLS: { key: RangeSort; label: string; hover: string }[] = [
+    { key: 'worst', label: 'Worst', hover: trim ? "Its second-worst game" : 'Its worst game' },
+    { key: 'low', label: 'Bad night', hover: 'One game in ten was this bad or worse' },
+    { key: 'mid', label: 'Typical', hover: 'Half its games were better, half worse' },
+    { key: 'high', label: 'Good night', hover: 'One game in ten was this good or better' },
+    { key: 'best', label: 'Best', hover: trim ? "Its second-best game" : 'Its best game' },
+    { key: 'gap', label: 'Gap', hover: 'From a bad night to a good night: small is steady' },
+];
+const signed = stat.key === 'margin';
+const fmt = (k: RangeSort, v: number) => (signed && k !== 'gap' ? generateMarginalString(v, 1, k === 'worst' || k === 'best' ? 0 : 1) : fmtDec(v, k === 'worst' || k === 'best' ? 0 : 1));
+const when = (g: TeamGame) => `${g.home ? 'vs' : 'at'} ${g.opp}, ${g.scored}-${g.allowed}, ${g.date.slice(0, 10)}`;
+// the strip: worse on the left whichever way the stat runs
+const ends = rows.flatMap((r) => [r.line.values.worst, r.line.values.best]), lo = Math.min(...ends), hi = Math.max(...ends), W = 180;
+const x = (v: number) => { const at = hi === lo ? 0.5 : (v - lo) / (hi - lo); return (6 + (stat.lowBetter ? 1 - at : at) * (W - 12)).toFixed(1); };
+---
+<GenericPage title={`${title} | ${LEAGUES[league].name} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={path}>
+  <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+  <div class="container my-4" id="team-range" data-flag="bball-team-range">
+    <h1 class="fs-3">{title}</h1>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <label class="visually-hidden" for="team-range-season">Season</label>
+      <select id="team-range-season" class="form-select w-auto" onchange={SELECT_NAV}>{[...seasons].reverse().map((s) => (<option value={url({ season: String(s) })} selected={s === season}>{seasonLabelFor(league, s)}</option>))}</select>
+      <label class="visually-hidden" for="team-range-stat">Stat</label>
+      <select id="team-range-stat" class="form-select w-auto" onchange={SELECT_NAV}>{RANGE_STATS.map((s) => (<option value={url({ stat: s.key })} selected={s === stat}>{s.label}</option>))}</select>
+      <label class="visually-hidden" for="team-range-trim">Games counted</label>
+      <select id="team-range-trim" class="form-select w-auto" onchange={SELECT_NAV}><option value={url({ trim: '' })} selected={!trim}>Every game</option><option value={url({ trim: '1' })} selected={trim}>Without its best and worst</option></select>
+    </div>
+    {rows.length === 0 ? (<p class="text-muted" id="team-range-empty">No {LEAGUES[league].name} team has played {trim ? RANGE_MIN_GAMES + 2 : RANGE_MIN_GAMES} games in {label} yet.</p>) : (<Fragment>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle table-fix-first-col" id="team-range-board">
+          <thead><tr>
+            <th scope="col">Team</th>
+            {COLS.map((c) => (<th scope="col" class="text-end text-nowrap" aria-sort={c.key === sort ? (c.key === 'gap' || stat.lowBetter ? 'ascending' : 'descending') : undefined}><a href={url({ sort: c.key })} title={c.hover} class:list={{ 'fw-bold': c.key === sort, 'fw-normal': c.key !== sort }}>{c.label}</a></th>))}
+            <th scope="col" class="text-end"><abbr title="Games counted">G</abbr></th>
+            <th scope="col">Worse to better</th>
+          </tr></thead>
+          <tbody>
+            {rows.map(({ team, line }) => (
+              <tr id={`team-${team.team_id}`} data-team={team.team_id}>
+                <th scope="row" class="fw-normal text-nowrap"><a href={carryAdminParams(teamHref(team.team_id, season === current ? '' : `?season=${season}`, league), Astro.url.search)}><TeamLogoPicture league={league} id={team.espn_id || team.team_id} class="me-1" size={18} lazy small /><span class="d-md-none">{team.tricode}</span><span class="d-none d-md-inline">{cleanName(team)}</span></a></th>
+                {COLS.map((c) => (<td class="text-end numeral">{c.key === 'worst' || c.key === 'best' ? (<a href={carryAdminParams(gameHref(league, line[c.key].id), Astro.url.search)} title={when(line[c.key])}>{fmt(c.key, line.values[c.key])}</a>) : fmt(c.key, line.values[c.key])}</td>))}
+                <td class="text-end numeral">{line.games}</td>
+                <td><svg width={W} height="16" viewBox={`0 0 ${W} 16`} aria-hidden="true" class="d-block">
+                  {signed && lo < 0 && hi > 0 && (<line x1={x(0)} x2={x(0)} y1="0" y2="16" stroke="currentColor" stroke-opacity="0.35" />)}
+                  <line x1={x(line.values.worst)} x2={x(line.values.best)} y1="8" y2="8" stroke="currentColor" stroke-opacity="0.45" />
+                  <line x1={x(line.values.low)} x2={x(line.values.high)} y1="8" y2="8" stroke="var(--bs-blue)" stroke-width="6" stroke-linecap="round" stroke-opacity="0.45" />
+                  <circle cx={x(line.values.mid)} cy="8" r="4" fill="var(--bs-blue)" />
+                </svg></td>
+              </tr>))}
+          </tbody>
+        </table>
+      </div>
+      <p class="small text-muted mb-0">{pro ? 'Regular season.' : 'Every game, with no credit for the opponent: an easy schedule makes a floor look higher.'} The bar runs from a bad night to a good night, the dot is the typical game and the thin line reaches the worst and the best.</p>
+    </Fragment>)}
+  </div>
+</GenericPage>

@@ -181,6 +181,19 @@ export const basketball = {
         leagues: BB, routes: ['/nba/teams/history?team=1610612738', '/mbb/teams/history?team=150&show=rank'],
         reads: stats(['team_season_rates', 'team_strength']), prs: [1031],
     },
+    'bball-team-range': {
+        leagues: BB, routes: ['/nba/teams/range?season=2026', '/mbb/teams/range?season=2026&stat=allowed'], reads: games(['schedule']), prs: [1033],
+    },
+    'bball-betting-record': {
+        leagues: BB, routes: ['/nba/teams/betting?season=2026', '/mbb/teams/betting?season=2026'], reads: games(['schedule', 'game_lines']), prs: [1033],
+    },
+    'bball-coach-staff': {
+        leagues: PRO, routes: ['/nba/coaches/staff', '/nba/coaches/staff?coach=2166'], reads: stats(['coaches'], PRO), prs: [1033],
+    },
+    'bball-rotation-minutes': {
+        leagues: BB, routes: ['/nba/teams/rotation?team=1610612738&season=2026', '/mbb/teams/rotation?team=150&season=2026&games=10'],
+        reads: [...stats(['game_stints']), ...stats(['shot_player_games', 'shot_season_players'], PRO), ...stats(['ncaa_player_box'], COLLEGE)], prs: [1033],
+    },
     'bball-odds-history': {
         leagues: BB, routes: ['/nba/team/1610612738', '/mbb/team/150'],
         reads: stats(['season_sims']), prs: [1031],

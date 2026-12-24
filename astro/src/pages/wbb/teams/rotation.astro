@@ -1,0 +1,16 @@
+---
+// src/pages/wbb/teams/rotation.astro: the minutes of the game each player is on the floor (ACC-2026-0521), behind 'bball-rotation-minutes'
+import RotationMinutes from '../../../components/nba/RotationMinutes.astro';
+import { prepareRotation } from '../../../routes/basketball/rotationMinutes';
+import { unavailable } from '../../../routes/basketball/cache';
+
+const r = await prepareRotation(Astro, 'wbb');
+if ('unavailable' in r) {
+    return unavailable('wbb', 'The rotation is temporarily unavailable. Please try again shortly.');
+}
+if ('notFound' in r) {
+    return Astro.rewrite('/404');
+}
+---
+
+<RotationMinutes data={r} />

@@ -1,0 +1,16 @@
+---
+// src/pages/nba/teams/range.astro: each team's best, worst and typical game (ACC-2026-0539), behind 'bball-team-range'
+import TeamRange from '../../../components/nba/TeamRange.astro';
+import { prepareTeamRange } from '../../../routes/basketball/teamGames';
+import { unavailable } from '../../../routes/basketball/cache';
+
+const r = await prepareTeamRange(Astro, 'nba');
+if ('unavailable' in r) {
+    return unavailable('nba', 'The best and worst games are temporarily unavailable. Please try again shortly.');
+}
+if ('notFound' in r) {
+    return Astro.rewrite('/404');
+}
+---
+
+<TeamRange data={r} />
