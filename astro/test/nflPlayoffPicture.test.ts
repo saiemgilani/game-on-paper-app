@@ -212,6 +212,13 @@ describe('the page', () => {
         // every team links its page for the season shown, never the all-seasons page
         expect(html).toContain('href="/nfl/year/2025/team/7"');
         expect(html).not.toContain('href="/nfl/team/');
+        if (view === 'bracket') {
+            expect(html).toContain('img.team-logo-7');
+        } else {
+            expect(html.match(/<picture class="team-logo-/g)).toHaveLength(32);
+            expect(html).toContain('nfl/500/den.png&amp;w=120&amp;h=120');
+            expect(html).toContain('nfl/500-dark/den.png&amp;h=120&amp;w=120');
+        }
         for (const t of view === 'bracket' ? ['DEN', 'HOU', 'CHI'] : ['DEN', 'NYJ', 'LA', 'NYG']) expect(html).toMatch(new RegExp(`>${t}<`));
     });
     test('standings: the seed groups head the AFC table', async () => {

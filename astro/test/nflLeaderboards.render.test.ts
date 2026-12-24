@@ -108,6 +108,25 @@ describe('team index + categories per league', () => {
         expect(nfl.find(t => t.team_id === 7)?.name).toBe('Denver Broncos');
         expect(retrieveAllTeams().length).toBeGreaterThan(100); // cfb unchanged
     });
+    test.each(['cfb', 'nfl'] as const)('%s team index keeps every available season and compact logos', async league => {
+        const { default: TeamIndexRoute } = await import('../src/components/routes/TeamIndexRoute.astro');
+        const { LEAGUES, leaguePath } = await import('../src/utils/league');
+        const { retrieveAllTeams } = await import('../src/utils/teams');
+        const html = await container.renderToString(TeamIndexRoute, {
+            props: { league },
+            locals: renderLocals({ league }),
+        });
+        const table = html.slice(html.indexOf('<table'), html.indexOf('</table>'));
+        const teams = retrieveAllTeams(league);
+        const links = teams.flatMap(team => LEAGUES[league].seasons
+            .filter(year => team.seasons.includes(year))
+            .map(year => leaguePath(league, `/year/${year}/team/${team.team_id}`)));
+        expect([...table.matchAll(/href="([^"]*\/year\/[^"]*)"/g)].map(m => m[1])).toEqual(links);
+        expect(table.match(/<td\b/g)).toHaveLength(teams.length * (1 + LEAGUES[league].seasons.length));
+        expect(table.match(/<picture class="team-logo-/g)).toHaveLength(teams.length);
+        expect(table).toContain('&amp;w=120&amp;h=120');
+        expect(table).not.toContain('src="https://a.espncdn.com/i/teamlogos/');
+    });
     test('the nfl offers the rbsdm categories and the cfb does not', async () => {
         const { teamCategoriesFor } = await import('../src/utils/league');
         expect(teamCategoriesFor('cfb')).toEqual(['differential', 'offensive', 'defensive']);
