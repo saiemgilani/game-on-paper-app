@@ -1,0 +1,12 @@
+---
+/** /series: the record between two teams ('team-series'). Flag off: the site's 404. */
+import TeamSeries from '../components/teamtools/TeamSeries.astro';
+import { prepareTeamSeries } from '../routes/teamTools';
+import { isFeatureEnabled } from '../utils/features';
+
+if (!isFeatureEnabled('team-series', Astro.locals)) {
+    return Astro.rewrite('/404');
+}
+const props = await prepareTeamSeries(Astro, 'cfb');
+---
+<TeamSeries {...props} />

@@ -1,0 +1,122 @@
+/**
+ * A college team's roster by position, in the order its players were used (/team/<id>/roster, 'cfb-depth-chart'). No school's
+ * depth chart is read: the order is starts, then the position's own workload, from the box scores and play-by-play. Pure:
+ * resources/depthChart.ts reads the rows.
+ */
+
+export interface RosterRow {
+    athlete_id: number; full_name: string | null; jersey: string | null; position_abbreviation: string | null;
+    experience_abbreviation: string | null; height: number | null; weight: number | null;
+    birth_place_city: string | null; birth_place_state: string | null; birth_place_country: string | null;
+}
+/** One start: game_rosters rows with `starter` true. A game whose box score lists no starters has none for either team. */
+export interface StartRow { athlete_id: number; game_id: number }
+export interface UsageRow { player_id: number | string; touches: number | null; targets: number | null; opportunities: number | null; rush_yards: number | null; receiving_yards: number | null; touchdowns: number | null; epa_per_opportunity: number | null; games: number | null }
+export interface PassingRow { player_id: number | string; dropbacks: number | null; EPAplay: number | null; yards: number | null; passing_td: number | null; pass_int: number | null; games: number | null }
+export interface TackleRow { player_id: number | string; tackles: number | null; assists: number | null; tackle_share: number | null; games: number | null }
+export interface KickRow { player_id: number | string; fg_made: number | null; fg_attempts: number | null; fg_long: number | null; xp_made: number | null; xp_attempts: number | null; kickoffs: number | null; games: number | null }
+export interface PuntRow { player_id: number | string; punts: number | null; punt_avg: number | null; punt_inside_20: number | null; games: number | null }
+
+export interface DepthRows {
+    roster: RosterRow[]; starts: StartRow[]; usage: UsageRow[]; passing: PassingRow[]; tackles: TackleRow[]; kicking: KickRow[]; punting: PuntRow[];
+}
+
+export type Role = 'Starter' | 'Spot starter' | 'Played' | 'Reserve';
+export interface StatColumn { key: string; label: string; hover?: string; format: 'count' | 'percent' | 'rate' | 'epa' | 'text' }
+export interface DepthPlayer {
+    id: string; name: string; jersey: string | null; position: string; year: string | null; size: string | null; hometown: string | null;
+    starts: number; role: Role; stats: Record<string, number | string | null>;
+    /** he has passing, rushing or receiving rows, so the site has a page for him */
+    linked: boolean;
+}
+export interface DepthGroup { key: string; title: string; columns: StatColumn[]; players: DepthPlayer[] }
+
+const SKILL: StatColumn[] = [
+    { key: 'touches', label: 'Touches', hover: 'Carries and catches', format: 'count' }, { key: 'targets', label: 'Targets', format: 'count' },
+    { key: 'yards', label: 'Yards', hover: 'Rushing and receiving', format: 'count' }, { key: 'td', label: 'TD', format: 'count' },
+    { key: 'epa', label: 'EPA/Opp', hover: 'EPA per carry or target', format: 'epa' },
+];
+const DEFENSE: StatColumn[] = [
+    { key: 'tackles', label: 'Tackles', hover: 'Solo and assisted', format: 'count' },
+    { key: 'share', label: 'Tackle %', hover: "Share of the team's tackles in the games he made one, an assist counting half", format: 'percent' },
+];
+/** In the order a depth chart lists them; `use` orders players with the same number of starts. */
+const GROUPS: { key: string; title: string; positions: string[]; columns: StatColumn[]; use: string }[] = [
+    { key: 'QB', title: 'Quarterbacks', positions: ['QB'], use: 'dropbacks', columns: [
+        { key: 'dropbacks', label: 'Dropbacks', format: 'count' }, { key: 'epa', label: 'EPA/DB', hover: 'EPA per dropback', format: 'epa' },
+        { key: 'yards', label: 'Yards', format: 'count' }, { key: 'td', label: 'TD', format: 'count' }, { key: 'int', label: 'INT', format: 'count' }] },
+    { key: 'RB', title: 'Running Backs', positions: ['RB', 'FB', 'HB', 'TB'], use: 'touches', columns: SKILL },
+    { key: 'WR', title: 'Wide Receivers', positions: ['WR'], use: 'targets', columns: SKILL },
+    { key: 'TE', title: 'Tight Ends', positions: ['TE'], use: 'targets', columns: SKILL },
+    { key: 'OL', title: 'Offensive Line', positions: ['OL', 'OT', 'OG', 'G', 'C', 'T'], use: 'starts', columns: [] },
+    { key: 'DL', title: 'Defensive Line', positions: ['DL', 'DE', 'DT', 'NT', 'EDGE'], use: 'tackles', columns: DEFENSE },
+    { key: 'LB', title: 'Linebackers', positions: ['LB', 'ILB', 'OLB'], use: 'tackles', columns: DEFENSE },
+    { key: 'DB', title: 'Defensive Backs', positions: ['DB', 'CB', 'S', 'SAF', 'FS', 'SS'], use: 'tackles', columns: DEFENSE },
+    { key: 'K', title: 'Kickers', positions: ['PK', 'K'], use: 'kicks', columns: [
+        { key: 'fg', label: 'FG', format: 'text' }, { key: 'long', label: 'Long', format: 'count' }, { key: 'xp', label: 'XP', format: 'text' }] },
+    { key: 'P', title: 'Punters', positions: ['P'], use: 'punts', columns: [
+        { key: 'punts', label: 'Punts', format: 'count' }, { key: 'avg', label: 'Avg', format: 'rate' }, { key: 'in20', label: 'Inside 20', format: 'count' }] },
+    { key: 'LS', title: 'Long Snappers', positions: ['LS'], use: 'starts', columns: [] },
+    { key: 'OTHER', title: 'Position Not Listed', positions: [], use: 'touches', columns: [] },
+];
+
+const inches = (h: number | null) => (h ? `${Math.floor(h / 12)}'${Math.round(h % 12)}"` : null);
+const sum = (...v: (number | null | undefined)[]) => (v.every((x) => x == null) ? null : v.reduce<number>((n, x) => n + (x ?? 0), 0));
+
+/**
+ * What the season's numbers call him, by one rule: a starter started at least half of the games whose starters are listed; a spot
+ * starter started any; "played" has a carry, target, dropback, tackle or kick on record but no start; everyone else is a reserve. A lineman or
+ * snapper who only comes off the bench has no such record, so he reads as a reserve.
+ */
+export const roleOf = (starts: number, listed: number, used: boolean): Role =>
+    (starts > 0 && starts * 2 >= listed ? 'Starter' : starts > 0 ? 'Spot starter' : used ? 'Played' : 'Reserve');
+
+export function depthChart(rows: DepthRows): { groups: DepthGroup[]; listedGames: number; players: number } {
+    const by = <T extends { player_id: number | string }>(list: T[]) => new Map(list.map((r) => [String(r.player_id), r]));
+    const usage = by(rows.usage), passing = by(rows.passing), tackles = by(rows.tackles), kicking = by(rows.kicking), punting = by(rows.punting);
+    const games = new Set(rows.starts.map((r) => String(r.game_id)));
+    const starts = new Map<string, Set<string>>();
+    for (const r of rows.starts) {
+        const id = String(r.athlete_id);
+        if (!starts.has(id)) starts.set(id, new Set());
+        starts.get(id)!.add(String(r.game_id));
+    }
+    const groups = GROUPS.map((g) => ({ g, players: [] as { p: DepthPlayer; use: number }[] }));
+    const other = groups[groups.length - 1];
+    for (const r of new Map(rows.roster.map((x) => [String(x.athlete_id), x])).values()) {
+        const id = String(r.athlete_id), pos = (r.position_abbreviation ?? '').toUpperCase();
+        const slot = groups.find(({ g }) => g.positions.includes(pos)) ?? other;
+        const u = usage.get(id), q = passing.get(id), t = tackles.get(id), k = kicking.get(id), n = punting.get(id);
+        const started = starts.get(id)?.size ?? 0;
+        const total = sum(t?.tackles, t?.assists);
+        const kick = k && (k.fg_attempts || k.xp_attempts || k.kickoffs) ? k : undefined;
+        const all: Record<string, number | string | null> = {
+            starts: started, touches: u?.touches ?? null, targets: u?.targets ?? null, tackles: total, share: t?.tackle_share ?? null,
+            ...(slot.g.key === 'QB' ? { dropbacks: q?.dropbacks ?? null, epa: q?.EPAplay ?? null, yards: q?.yards ?? null, td: q?.passing_td ?? null, int: q?.pass_int ?? null }
+                : { yards: u ? sum(u.rush_yards, u.receiving_yards) : null, td: u?.touchdowns ?? null, epa: u?.epa_per_opportunity ?? null }),
+            kicks: sum(kick?.fg_attempts, kick?.xp_attempts, kick?.kickoffs), fg: kick?.fg_attempts ? `${kick.fg_made ?? 0}-${kick.fg_attempts}` : null,
+            long: kick?.fg_made ? kick.fg_long : null, xp: kick?.xp_attempts ? `${kick.xp_made ?? 0}-${kick.xp_attempts}` : null,
+            punts: n?.punts || null, avg: n?.punts ? n.punt_avg : null, in20: n?.punts ? n.punt_inside_20 : null,
+        };
+        const used = [u?.opportunities, q?.dropbacks, total, all.kicks as number | null, n?.punts].some((v) => (v ?? 0) > 0);
+        const home = [r.birth_place_city, r.birth_place_state ?? r.birth_place_country].filter(Boolean).join(', ');
+        const size = [inches(r.height), r.weight ? `${Math.round(r.weight)}` : null].filter(Boolean).join(', ');
+        slot.players.push({
+            use: Number(all[slot.g.use] ?? 0),
+            p: {
+                id, name: r.full_name ?? '', jersey: r.jersey || null, position: pos && pos !== '-' ? pos : '', year: r.experience_abbreviation, size: size || null, hometown: home || null,
+                starts: started, role: roleOf(started, games.size, used), linked: (u?.opportunities ?? 0) > 0 || (q?.dropbacks ?? 0) > 0,
+                stats: Object.fromEntries(slot.g.columns.map((c) => [c.key, all[c.key] ?? null])),
+            },
+        });
+    }
+    const ROLES: Role[] = ['Starter', 'Spot starter', 'Played', 'Reserve'];
+    return {
+        listedGames: games.size,
+        players: groups.reduce((n, x) => n + x.players.length, 0),
+        groups: groups.filter((x) => x.players.length > 0).map(({ g, players }) => ({
+            key: g.key, title: g.title, columns: g.columns,
+            players: players.sort((a, b) => b.p.starts - a.p.starts || ROLES.indexOf(a.p.role) - ROLES.indexOf(b.p.role) || b.use - a.use || a.p.name.localeCompare(b.p.name)).map((x) => x.p),
+        })),
+    };
+}

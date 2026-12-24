@@ -1,0 +1,83 @@
+---
+/**
+ * Roster Make-up (/rosters, 'cfb-roster-board'), built beside the Transfer Portal totals page: URL-valued selects, sort links in
+ * the headers, a sticky team column. utils/rosterBoard.ts ranks; routes/teamTools.ts reads.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import FreshnessStamp from '../FreshnessStamp.astro';
+import TeamLink from './TeamLink.astro';
+import type { RosterBoardProps } from '../../routes/teamTools';
+import { sdvIngestStamp } from '../../resources/sdv';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { freshnessStamp } from '../../utils/freshness';
+import { generateColorRampValue, roundNumber } from '../../utils/misc';
+import { keepPreviewSurface } from '../../utils/preview';
+import { returningNote, ROSTER_PORTAL_FIRST_SEASON, rosterColumns, rosterCount, rosterRank, sortRosterTeams, type RosterColumn, type RosterMetric } from '../../utils/rosterBoard';
+import { teamAbbr } from '../../utils/teams';
+import '../../styles/bootstrap-icons-subset.css';
+
+type Props = RosterBoardProps;
+const { season, seasons, sort, ascending, teams } = Astro.props;
+const stamp = teams?.length ? freshnessStamp(await sdvIngestStamp('cfb', 'team_talent')) : null;
+const columns = rosterColumns(season);
+const href = (patch: { season?: number; sort?: RosterMetric; ascending?: boolean }) => {
+    const v = { season, sort, ascending, ...patch };
+    const q = new URLSearchParams({ season: String(v.season) });
+    if (v.sort !== 'talent' || v.ascending) q.set('sort', v.sort);
+    if (v.ascending) q.set('dir', 'asc');
+    return `/rosters?${q}`;
+};
+const link = (path: string) => carryAdminParams(path, Astro.url.search);
+const rows = sortRosterTeams(teams ?? [], sort, ascending);
+const cell = (c: RosterColumn, v: number | null) => (v === null ? '—' : c.format === 'percent' ? `${roundNumber(v * 100, 0, 0)}%` : roundNumber(v, 0, 0));
+const counts = Object.fromEntries(columns.map((c) => [c.key, rosterCount(rows, c.key)]));
+const shade = (c: RosterColumn, v: number | null) => (c.shaded ? generateColorRampValue(rosterRank(rows, c.key, v), counts[c.key], true) ?? '' : '');
+
+const title = `${season} College Football Roster Make-up by Team`;
+const description = `Recruiting talent, blue-chip ratio, returning production${season >= ROSTER_PORTAL_FIRST_SEASON ? ' and transfers' : ''} for every FBS team in ${season}.`;
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Roster Make-up', url: '/rosters', active: true }];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/rosters" breadcrumbs={breadcrumbs} canonicalPath={season === seasons[0] ? '/rosters' : `/rosters?season=${season}`}>
+    <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+    <div class="container" data-flag="cfb-roster-board">
+        <div class="row mb-3">
+            <div class="col-12">
+                <h1 class="fs-3 m-0">{season} Roster Make-up</h1>
+                <p class="m-0 mb-2 text-muted text-small">Every FBS team's recruiting talent and how much of last season's production came back.{season >= ROSTER_PORTAL_FIRST_SEASON && ' Transfers are players on another Division I roster the season before, so junior college and lower-division players are not counted.'} {returningNote(season)} Shading is by national rank.</p>
+                <FreshnessStamp stamp={stamp} />
+                <select id="roster-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>
+                    {seasons.map((y) => <option value={href({ season: y })} selected={y === season}>{y}</option>)}
+                </select>
+            </div>
+        </div>
+        {teams === null && <p class="text-muted" id="roster-unavailable">The roster numbers are temporarily unavailable. Please try again shortly.</p>}
+        {teams?.length === 0 && <p class="text-muted" id="roster-empty">No roster numbers for {season} yet.</p>}
+        {rows.length > 0 && (
+        <div class="table-responsive mb-3" tabindex="0" role="region" aria-label="Roster make-up table">
+            <table class="table table-sm table-fix-first-col mb-0" id="roster-table">
+                <thead><tr>
+                    <th class="text-left">Team</th>
+                    {columns.map((c) => (
+                        <th class="text-center" aria-sort={c.key === sort ? (ascending ? 'ascending' : 'descending') : undefined}>
+                            <a class="text-reset text-decoration-none" href={keepPreviewSurface(link(href({ sort: c.key, ascending: c.key === sort && !ascending })), Astro.originPathname ?? Astro.url.pathname)}><abbr title={c.hover}>{c.label}</abbr></a>
+                            <i class={`bi bi-arrow-${ascending ? 'up' : 'down'}`} aria-hidden="true" hidden={c.key !== sort}></i>
+                        </th>
+                    ))}
+                </tr></thead>
+                <tbody>
+                    {rows.map((t, i) => (
+                        <tr data-team={t.id}>
+                            <td class="text-left text-nowrap"><TeamLink league="cfb" id={t.id} name={t.name} abbr={teamAbbr('cfb', t.id, t.name)} href={link(`/year/${season}/team/${t.id}`)} lazy={i >= 10} /></td>
+                            {columns.map((c) => {
+                                const rank = c.shaded ? rosterRank(rows, c.key, t[c.key]) : null;
+                                return <td class={`text-center text-nowrap numeral ${shade(c, t[c.key])}`}>{cell(c, t[c.key])}{rank !== null && <small style="opacity: 50%"> #{rank}</small>}</td>;
+                            })}
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
+        )}
+    </div>
+</GenericPage>

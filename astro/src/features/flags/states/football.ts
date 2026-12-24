@@ -801,4 +801,24 @@ export const football = {
     // (losses, gains, net), 2024 on, free. Counts only: the players themselves stay on the Pro Portal Board, which a card
     // under the tables points to. Listed in the menu and the sitemap only once public. Off: the site's 404. On (owner 2026-12-24).
     'cfb-portal-totals': 'on',
+    // ACC-2026-0545: /rosters, every FBS team's recruiting talent, blue-chip ratio, returning production (2004 on) and transfers in
+    // and out (2015 on), one season at a time with national ranks. College only. Values are cfb.team_talent, cfb.returning_production
+    // and cfb.team_portal (utils/rosterBoard.ts); the transfer counts come from rosters, so they differ from /portal's. Listed in the
+    // menu and the sitemap only once public. Off: the site's 404.
+    'cfb-roster-board': 'preview',
+    // ACC-2026-0546: /teams/compare and the /nfl twin, up to four team-seasons in columns: efficiency with national ranks, the
+    // record and, in college, the roster numbers above. The picks are the URL (utils/teamCompare.ts). Listed in the menu and the
+    // sitemap only once public. Off: the site's 404.
+    'team-compare': 'preview',
+    // ACC-2026-0547: /series and the /nfl twin, the record between any two teams with every final we hold (college from 2001, the
+    // NFL from its schedule table's first season), read from the league's schedule table (utils/teamGames.ts). Listed in the menu
+    // and the sitemap only once public. Off: the site's 404.
+    'team-series': 'preview',
+    // ACC-2026-0550: /team/<id>/history and the /nfl twin, one team's record by season and situation, its postseason games, and its
+    // biggest wins, worst losses and shutouts, from the same table. Linked from the team page. Off: the site's 404 and no link.
+    'team-history': 'preview',
+    // ACC-2026-0558 and 0559: /team/<id>/roster, a college team's roster by position with players in the order they were used: starts,
+    // then workload (utils/depthChart.ts). It is not a school's depth chart, and says so. Linked from the team page. Off: the site's 404
+    // and no link.
+    'cfb-depth-chart': 'preview',
 } as const satisfies Record<string, FeatureState>;

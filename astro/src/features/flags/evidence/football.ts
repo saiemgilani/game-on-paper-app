@@ -320,4 +320,27 @@ export const football = {
         reads: ['cfb/coach_tendencies', 'nfl/coach_tendencies', 'cfb/coach_careers', 'nfl/coach_careers'], gates: ['owner-decision'], prs: [960],
         todo: 'the renamed-school fix is live (85 of 87 college team-seasons); seven others are not in the source (Idaho 2007-2012, Florida A&M 2004). A season no coach led for 80% of its games has none by design, UConn 2013 and Florida International 2016 (4 of 12 games) among them',
     },
+    'cfb-roster-board': {
+        leagues: ['cfb'], routes: ['/rosters', '/rosters?season=2025&sort=transfersIn', '/rosters?season=2010'],
+        reads: ['cfb/team_talent', 'cfb/returning_production', 'cfb/team_portal'], gates: ['owner-decision'], prs: [1020],
+        todo: "cfb.team_talent has no row for Hawai'i in any season (its cells are blank); a producer name fix and reload needs the owner",
+    },
+    'team-compare': {
+        leagues: ['cfb', 'nfl'], routes: ['/teams/compare?team=61&season=2025&team=194&season=2025&team=333&season=2020', '/nfl/teams/compare?team=12&season=2024&team=21&season=2024'],
+        reads: ['cfb/team_summaries', 'nfl/team_summaries', 'cfb/schedule', 'nfl/espn_schedule', 'cfb/team_talent', 'cfb/returning_production', 'cfb/team_portal'],
+        gates: ['owner-decision'], prs: [1020],
+    },
+    'team-series': {
+        leagues: ['cfb', 'nfl'], routes: ['/series?team=61&vs=57', '/nfl/series?team=9&vs=3'],
+        reads: ['cfb/schedule', 'nfl/espn_schedule'], gates: ['owner-decision'], prs: [1020],
+    },
+    'cfb-depth-chart': {
+        leagues: ['cfb'], routes: ['/team/61/roster', '/team/62/roster?season=2025', '/team/2390/roster?season=2012'],
+        reads: ['cfb/rosters', 'cfb/game_rosters', 'cfb/usage_players', 'cfb/passing', 'cfb/usage_tackles', 'cfb/usage_st_kickers', 'cfb/usage_st_punters'],
+        gates: ['owner-decision'], prs: [1020],
+    },
+    'team-history': {
+        leagues: ['cfb', 'nfl'], routes: ['/team/61/history', '/nfl/team/12/history'],
+        reads: ['cfb/schedule', 'nfl/espn_schedule'], gates: ['owner-decision'], prs: [1020],
+    },
 } satisfies Partial<Record<FlagName, FlagEvidence>>;

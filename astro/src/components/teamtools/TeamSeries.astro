@@ -1,0 +1,98 @@
+---
+/** All-time series ('team-series', both leagues): two teams, their record against each other and every final we hold. */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import Panel from '../../layouts/panel/GenericPanel.astro';
+import GamesTable from './GamesTable.astro';
+import TeamLink from './TeamLink.astro';
+import type { TeamSeriesProps } from '../../routes/teamTools';
+import { adminParams, carryAdminParams } from '../../utils/adminView';
+import { LEAGUES, leaguePath } from '../../utils/league';
+import { cleanTextForTeam, roundNumber } from '../../utils/misc';
+import { keepPreviewSurface } from '../../utils/preview';
+import { formatRecord } from '../../utils/resume';
+import { biggestWin, recordLines, recordOf, streak, tally, type TeamGame } from '../../utils/teamGames';
+import { retrieveAllTeams, teamAbbr } from '../../utils/teams';
+
+type Props = TeamSeriesProps;
+const { league, team, opponent, games } = Astro.props;
+const all = retrieveAllTeams(league);
+const link = (path: string) => carryAdminParams(leaguePath(league, path), Astro.url.search);
+const action = keepPreviewSurface(leaguePath(league, '/series'), Astro.originPathname ?? Astro.url.pathname);
+const nameOf = (t: typeof team) => (t ? cleanTextForTeam(t.name, t.team_id) : '');
+const a = nameOf(team), b = nameOf(opponent);
+const picked = team !== null && opponent !== null;
+const list = games ?? [];
+const t = tally(list);
+const flip = (g: TeamGame): TeamGame => ({ ...g, pf: g.pa, pa: g.pf, result: g.result === 'W' ? 'L' : g.result === 'L' ? 'W' : 'T' });
+const [mine, theirs] = [biggestWin(list), biggestWin(list.map(flip))];
+const run = streak(list);
+const meetings = `${t.games} ${t.games === 1 ? 'meeting' : 'meetings'}`;
+const lead = t.wins === t.losses ? `The series is tied ${formatRecord(t)}`
+    : t.wins > t.losses ? `${a} leads ${formatRecord(t)}` : `${b} leads ${formatRecord({ wins: t.losses, losses: t.wins, ties: t.ties })}`;
+const first = list[0]?.season;
+const runText = !run || t.games === 1 ? '' : run.result === 'T' ? 'The last meeting was a tie.'
+    : `${run.result === 'W' ? a : b} ${run.length === 1 ? 'won the last one' : `has won the last ${run.length}`}.`;
+// one opponent, so its rank by season says little here
+const lines = recordLines(list, league).filter((l) => !['When Ranked', 'vs. Ranked Teams'].includes(l.label));
+
+const path = leaguePath(league, `/series${picked ? `?team=${team.team_id}&vs=${opponent.team_id}` : ''}`);
+const title = picked ? `${a} vs. ${b}: All-Time Series` : `${LEAGUES[league].name} All-Time Series`;
+const description = picked && t.games ? `${lead} in ${meetings}${t.games === 1 ? ', in' : ' since'} ${first}. Every ${a} vs. ${b} result, with the score and site.` : `The record between any two ${LEAGUES[league].name} teams, and every meeting we have a result for.`;
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Teams', url: leaguePath(league, '/teams'), active: false }, { title: 'Series', url: path, active: true }];
+const winText = (g: TeamGame) => `${g.pf}-${g.pa} in ${g.season}`;
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle="All-time series" description={description} slug={path} canonicalPath={path} breadcrumbs={breadcrumbs}>
+    <div class="container" data-flag="team-series">
+        <h1 class="fs-3">{picked ? `${a} vs. ${b}` : 'All-Time Series'}</h1>
+        <form method="get" action={action} class="d-flex flex-wrap gap-2 align-items-center mb-3" id="team-series-form">
+            {([['team', 'First team', team], ['vs', 'Second team', opponent]] as const).map(([name, text, chosen]) => (
+                <select name={name} class="form-select form-select-sm w-auto" aria-label={text}>
+                    <option value="">{text}</option>
+                    {all.map((x) => <option value={x.team_id} selected={x.team_id === chosen?.team_id}>{cleanTextForTeam(x.name, x.team_id)}</option>)}
+                </select>
+            ))}
+            {adminParams(Astro.url.search).map(([k, v]) => <input type="hidden" name={k} value={v} />)}
+            <button type="submit" class="btn btn-sm btn-outline-secondary">Show</button>
+        </form>
+        {!picked && <p class="text-muted" id="team-series-pick">Pick two teams.</p>}
+        {games === null && <p class="text-muted" id="team-series-unavailable">The series is temporarily unavailable. Please try again shortly.</p>}
+        {picked && games !== null && list.length === 0 && <p class="text-muted" id="team-series-empty">We have no {a} vs. {b} result{league === 'cfb' && '. Our college results start in 2001'}.</p>}
+        {picked && list.length > 0 && (
+        <Fragment>
+            <p class="fs-5 mb-1" id="team-series-lead"><strong>{lead}</strong></p>
+            <p class="mb-3">{meetings}{t.games === 1 ? ', in' : ' since'} {first}. {runText} Average score: {a} {roundNumber(t.pf / t.games, 1, 1)}, {b} {roundNumber(t.pa / t.games, 1, 1)}.</p>
+            <div class="row">
+                <div class="col-12 col-lg-5 mb-3">
+                    <Panel id="series-splits" title="By Situation" show={true}>
+                        <div slot="panel-body" class="table-responsive">
+                            <table class="table table-sm mb-0" id="series-split-table">
+                                <thead><tr>
+                                    <th class="text-left"><span class="visually-hidden">Situation</span></th>
+                                    <th class="text-center"><TeamLink league={league} id={team.team_id} name={team.name} abbr={teamAbbr(league, team.team_id, team.name)} href={link(`/team/${team.team_id}`)} /></th>
+                                    <th class="text-center"><TeamLink league={league} id={opponent.team_id} name={opponent.name} abbr={teamAbbr(league, opponent.team_id, opponent.name)} href={link(`/team/${opponent.team_id}`)} /></th>
+                                </tr></thead>
+                                <tbody>
+                                    <tr><td class="text-left">Overall</td><td class="text-center numeral">{recordOf(list)}</td><td class="text-center numeral">{recordOf(list.map(flip))}</td></tr>
+                                    {/* each column is that team's own record there: the first team's home games are the second's road games */}
+                                    {lines.map((l) => {
+                                        const other = l.label === 'Home' ? list.filter((g) => g.site === 'away') : l.label === 'Away' ? list.filter((g) => g.site === 'home') : l.games;
+                                        return <tr><td class="text-left">{l.label}</td><td class="text-center numeral">{recordOf(l.games)}</td><td class="text-center numeral">{recordOf(other.map(flip))}</td></tr>;
+                                    })}
+                                    <tr><td class="text-left">Biggest Win</td>{[mine, theirs].map((g) => <td class="text-center numeral">{g ? winText(g) : 'None'}</td>)}</tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </Panel>
+                </div>
+                <div class="col-12 col-lg-7 mb-3">
+                    <Panel id="series-games" title="Meetings" show={true}>
+                        <p slot="panel-subtitle" class="m-0 text-muted text-small">Site and score are shown from the {a} side.</p>
+                        <div slot="panel-body"><GamesTable league={league} games={list.toReversed()} id="series-table" label="Meetings" opponent={false} /></div>
+                    </Panel>
+                </div>
+            </div>
+            {league === 'cfb' && <p class="text-muted text-small">Our college results start in 2001, so an older rivalry has more meetings than are counted here. Before 2008 our source often lists a neutral-site game as a home game. Wins later vacated still count.</p>}
+        </Fragment>
+        )}
+    </div>
+</GenericPage>

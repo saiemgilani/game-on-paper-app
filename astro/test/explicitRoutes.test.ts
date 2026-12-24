@@ -54,8 +54,8 @@ describe('explicit /nfl pages', () => {
         // Paper Pro (pro/**) and the agents tour (for/**) are college football only.
         // So is the conference ladder
         // (the Power / Group split it ranks within is a college one), and so are the conference hubs it links to.
-        // The transfer portal totals ('cfb-portal-totals') too: the NFL has no portal.
-        const cfbOnly = /^(playoff\.|portal\.|conferences\.|conference\/|pro\/|for\/)/;
+        // The transfer portal totals and the roster board ('cfb-portal-totals', 'cfb-roster-board') and a team's roster order ('cfb-depth-chart') too: the NFL has neither a portal nor recruiting, and publishes depth charts.
+        const cfbOnly = /^(playoff\.|portal\.|rosters\.|team\/\[id\]\/roster\.|conferences\.|conference\/|pro\/|for\/)/;
         const cfb = walk(PAGES).filter((p) => !leagueless.test(p) && !cfbOnly.test(p)).sort();
         // NFL-only: the Next Gen Stats boards ('nfl-ngs'); NGS is the NFL's own player tracking, with no college version.
         // And the playoff picture ('nfl-playoff-picture'): seeds and odds for a seeded bracket. College's playoff.astro

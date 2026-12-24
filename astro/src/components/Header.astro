@@ -121,6 +121,8 @@ const bball = football ? null : (() => {
                             {isFeaturePublic("football-best-games", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams(lp("/best-games"), Astro.url.search)} id="nav-best-games">Best Games</a></li>)}
                             {/* 'cfb-portal-totals' (ACC-2026-0483): college only, listed only once the flag is public */}
                             {league === 'cfb' && isFeaturePublic("cfb-portal-totals", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams("/portal", Astro.url.search)} id="nav-portal">Transfer Portal</a></li>)}
+                            {/* 'cfb-roster-board' (ACC-2026-0545): college only, listed only once the flag is public */}
+                            {league === 'cfb' && isFeaturePublic("cfb-roster-board", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams("/rosters", Astro.url.search)} id="nav-rosters">Roster Make-up</a></li>)}
                         </ul>
                     </li>
                     <li class="nav-item dropdown">
@@ -195,6 +197,9 @@ const bball = football ? null : (() => {
                             {/* basketball's tools (BASKETBALL_NAV.tools): compare, shot charts, scatter, bracketology */}
                             {bball && bball.tools.map((i) => (<li><a href={lp(i.path)} class="dropdown-item">{i.label}{pm(i.path)}</a></li>))}
                             {football && isFeatureEnabled("player-compare", Astro.locals) && (<li><a href={lp("/players/compare")} class="dropdown-item" id="nav-player-compare">Player Compare</a></li>)}
+                            {/* 'team-compare' and 'team-series' (ACC-2026-0546, 0547): listed only once each flag is public, so preview renders stay main's bytes */}
+                            {football && isFeaturePublic("team-compare", Astro.locals) && (<li><a href={carryAdminParams(lp("/teams/compare"), Astro.url.search)} class="dropdown-item" id="nav-team-compare">Team Compare</a></li>)}
+                            {football && isFeaturePublic("team-series", Astro.locals) && (<li><a href={carryAdminParams(lp("/series"), Astro.url.search)} class="dropdown-item" id="nav-team-series">All-Time Series</a></li>)}
                             {league === 'cfb' && isFeaturePublic("playoff-projection", Astro.locals) && (<li><a href="/playoff" class="dropdown-item">Playoff Projection</a></li>)}
                             {/* college football's link shows in preview; the other leagues' only once the flag is public, so their preview renders stay main's bytes (the NBA and NFL byte-identity captures): promoting the flag adds it to every league's Tools menu */}
                             {(league === 'cfb' ? isFeatureEnabled("prediction-tracker", Astro.locals) : isFeaturePublic("prediction-tracker", Astro.locals) && (PREGAME_FLAG[league] == null || isFeaturePublic(PREGAME_FLAG[league]!, Astro.locals))) && (<li><a href={carryAdminParams(lp("/predictions"), Astro.url.search)} class="dropdown-item" id="nav-prediction-tracker">Prediction Tracker</a></li>)}
