@@ -18,7 +18,7 @@ const found = similar?.found ?? null;
 const locked = playerSectionLocked(Astro.locals);
 const rows = found ? [found.own, ...(locked ? found.matches.slice(0, SIMILAR_FREE) : found.matches)] : [];
 const FORMAT: Record<SimilarFormat, (v: number) => string> = { rate: (v) => formatNumber(v, 1), percent: (v) => formatPercent(v), epa: (v) => formatNumber(v, 2) };
-const PLURAL = { QB: 'quarterback', RB: 'running back', WR: 'receiver', TE: 'tight end' };
+const NOUN = { QB: 'quarterback', RB: 'running back', WR: 'receiver', TE: 'tight end' };
 // a closest match this far off says the season had no real precedent, so the page says it too
 const FAR = 50;
 const best = found?.matches[0]?.match ?? null;
@@ -28,7 +28,7 @@ const floor = similar ? SIMILAR_FLOOR[similar.group] : null;
     <Panel id="similar-seasons" title="Similar Seasons" show={true} class="mb-md-3">
         <p slot="panel-subtitle" class="m-0 text-muted text-small">
             {found
-                ? `The closest of ${groupCount(found.pool, true)} ${PLURAL[similar!.group]} seasons since ${found.firstSeason}, on volume, efficiency and share of the offense.`
+                ? `The closest of ${groupCount(found.pool, true)} ${NOUN[similar!.group]} seasons since ${found.firstSeason}, on volume, efficiency and share of the offense.`
                 : 'The past seasons closest to this one.'}
         </p>
         <Fragment slot="panel-body">
@@ -64,7 +64,7 @@ const floor = similar ? SIMILAR_FLOOR[similar.group] : null;
                         </table>
                     </div>
                     <p class="m-0 text-muted text-small">Each measure is judged against that year's regulars at the position, and all count the same. It describes how a season looked, not what comes next.</p>
-                    {locked && <PlusTeaser inPanel id="similar-seasons-plus" rest={`the next ${found.matches.length - SIMILAR_FREE} closest seasons`} />}
+                    {locked && found.matches.length > SIMILAR_FREE && <PlusTeaser inPanel id="similar-seasons-plus" rest={`the next ${found.matches.length - SIMILAR_FREE} closest seasons`} />}
                 </Fragment>
             )}
         </Fragment>

@@ -163,6 +163,20 @@ describe('position rooms', () => {
         expect(none.teams).toEqual([]);
         expect(await html(Rooms, none)).toContain('id="rooms-empty"');
     });
+    test('an empty room gives its own reason, and starters before anyone has a score is a line of text, not zeros', async () => {
+        const wr = await html(Rooms, await preparePositionRooms(request('/rooms?season=2024&room=wr').astro));
+        expect(wr).toContain('too few incompletions name their target');
+        const starters = await preparePositionRooms(request('/rooms?season=2025&view=starters').astro);
+        const early = await html(Rooms, { ...starters, scored: [] });
+        expect(early).toContain('id="starters-empty"');
+        expect(early).not.toContain('id="starters-table"');
+        feed.empty = true;
+        for (const room of ['qb', 'wr']) {
+            const h = await html(Rooms, await preparePositionRooms(request(`/rooms?season=2025&room=${room}`).astro));
+            expect(h).toContain('No position rooms for 2025 yet.');
+            expect(h).not.toContain('incompletions');
+        }
+    });
     test('what the address asks for that does not exist is the plain board', async () => {
         const p = await preparePositionRooms(request('/rooms?season=1901&room=nope&sort=nope&view=nope').astro);
         expect([p.season, p.view, p.room, p.sort]).toEqual([2026, 'rooms', null, 'average']);

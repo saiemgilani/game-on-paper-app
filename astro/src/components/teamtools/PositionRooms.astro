@@ -15,7 +15,7 @@ import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
 import { assetUrl } from '../../utils/assetUrl';
 import { freshnessStamp } from '../../utils/freshness';
 import { formatNumber, generateColorRampValue, roundNumber } from '../../utils/misc';
-import { SCORE_SPECS } from '../../utils/playerScores';
+import { SCORE_SPECS, targetsUsable } from '../../utils/playerScores';
 import { playerPath } from '../../utils/players';
 import { playerSectionLocked } from '../../utils/plus';
 import { ROOMS, type RoomInput } from '../../utils/positionRooms';
@@ -30,6 +30,7 @@ const stamp = teams?.length ? freshnessStamp(await sdvIngestStamp('cfb', 'usage_
 const locked = playerSectionLocked(Astro.locals);
 const here = Astro.originPathname ?? Astro.url.pathname;
 const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+const unscored = view === 'starters' && !!teams?.length && !scored.length; // the first weeks of a season
 const first = view === 'starters' ? 'above' : 'average';
 const href = (patch: { season?: number; view?: Props['view']; room?: string | null; sort?: string; ascending?: boolean }) => {
     const v = { season, view, room: room?.key ?? null, sort: room ? first : sort, ascending, ...patch };
@@ -81,8 +82,9 @@ const headers = view === 'starters'
             </div>
         </div>
         {teams === null && <p class="text-muted" id="rooms-unavailable">The position rooms are temporarily unavailable. Please try again shortly.</p>}
-        {teams?.length === 0 && <p class="text-muted" id="rooms-empty">{room ? `No ${room.title.toLowerCase()} ranks for ${season}: too few incompletions name their target.` : `No position rooms for ${season} yet.`}</p>}
-        {teams && teams.length > 0 && !room && (
+        {teams?.length === 0 && <p class="text-muted" id="rooms-empty">{room && (room.position === 'WR' || room.position === 'TE') && !targetsUsable(season) ? `${room.title} can't be ranked for ${season}: too few incompletions name their target.` : `No position rooms for ${season} yet.`}</p>}
+        {unscored && <p class="text-muted" id="starters-empty">Nobody has enough plays in {season} for a score yet.</p>}
+        {teams && teams.length > 0 && !room && !unscored && (
             <div class="table-responsive mb-3" tabindex="0" role="region" aria-label={`${title} table`}>
                 <table class="table table-sm table-fix-first-col mb-0" id={view === 'starters' ? 'starters-table' : 'rooms-table'}>
                     <thead><tr>
