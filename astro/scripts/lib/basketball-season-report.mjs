@@ -158,15 +158,19 @@ export function seasonContext(current, prior) {
         && prior.postseason.state === 'present' && prior.postseason.completed > 0;
     const waiting = series.state === 'waiting' && series.completed === 0;
     const postseason = !verified ? 'verify-sources'
+        : waiting && !series.scheduled ? 'verify-schedule'
         : waiting ? 'await-first-final'
         : series.state === 'present' ? 'covered' : 'investigate';
     const context = { postseason, controlSeason: verified ? prior.season : null };
     if (!college) return context;
-    const coachControl = verified && prior.regular.coach_seasons === 'present';
-    const coaches = !coachControl || current.regular.coach_seasons === 'unavailable' ? 'verify-sources'
+    // Served rows do not provide the producer's eligible-team denominator.
+    // Report the last observed season without calling it a coverage control.
+    const lastCoachSeason = verified && prior.regular.coach_seasons === 'present' ? prior.season : null;
+    const coaches = !verified || current.regular.coach_seasons === 'unavailable' ? 'verify-sources'
         : current.regular.coach_seasons === 'present' ? 'check-producer-coverage'
-        : waiting ? 'await-postseason-build' : 'verify-season-build';
-    return { ...context, coaches, lastCoachControl: coachControl ? prior.season : null };
+        : !current.regular.firstCompleted ? 'await-regular-season'
+        : 'verify-season-build';
+    return { ...context, coaches, lastCoachSeason, producerCoverage: 'unverified' };
 }
 
 export function seriesEvidence({ league, season, postseason: result, incomplete = false, control = false }) {

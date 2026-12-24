@@ -9,6 +9,7 @@ export default async function pinGame(page, base) {
     await choice.focus();
     await page.keyboard.press('Space');
     const pin = root.locator('li a');
+    await pin.waitFor();
     if (await pin.count() !== 1 || await pin.evaluate(a => a.href) !== slate[0]) throw new Error('Unexpected pinned game');
     await page.reload({ waitUntil: 'domcontentloaded' });
     await pin.waitFor();
@@ -16,5 +17,6 @@ export default async function pinGame(page, base) {
     await root.locator('summary').click();
     if (!await choice.isChecked()) throw new Error('Missing pin after reload');
     await root.getByRole('button', { name: 'Clear pins on this page' }).click();
+    await pin.waitFor({ state: 'detached' });
     if (await pin.count() || await choice.isChecked()) throw new Error('Pin not cleared');
 }

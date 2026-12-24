@@ -23,6 +23,9 @@ PERIODS = ["game_id", "period", "period_label", "is_overtime", "home_pts", "away
 # in 282852229. Reconcile changed upstream inputs before updating either digest.
 SCHEDULE_SHA256 = "793651e6d0a3fe6e6fb7f36d05c11b7502ac9d483b1891e2f8351850b4bfee81"
 PERIODS_SHA256 = "f6ecca949ae57f9642390426b280a735a3e974462c28a06f33c1d40f796fe0e8"
+# Frozen Dec 23 espn_cfb_pbp asset. Verify the full roster and bytes before
+# changing this pin, independently of any candidate replay.
+SEASON_SHA256 = "507102a78273e7a9cdd7c4d77f680538882b1eefec2046890468a1dcc029b6de"
 
 
 def story_controls(schedule: list[Row], summary: list[Row], periods: list[Row]) -> Row:
@@ -64,7 +67,14 @@ def _side_matches(side: str, final: Row, story: Row) -> bool:
             and points == story[f"{side}_score"])
 
 
-def scenario(season: pl.DataFrame, corrected: pl.DataFrame) -> Row:
+def scenario(raw: bytes, corrected: pl.DataFrame) -> Row:
+    """Accept only the reviewed season, including every play outside the controls."""
+    if hashlib.sha256(raw).hexdigest() != SEASON_SHA256:
+        raise ContractError("season differs from the frozen 2026 baseline")
+    return _rankings(pl.read_parquet(raw, columns=COLUMNS), corrected)
+
+
+def _rankings(season: pl.DataFrame, corrected: pl.DataFrame) -> Row:
     """Rank the three checked controls in memory. Never write a partial rebuild as a season."""
     if set(corrected["game_id"]) != set(GAMES):
         raise ContractError("the ranking scenario needs all three game controls")
@@ -103,9 +113,8 @@ def candidate(path: Path, season_file: Path | None = None) -> list[Row]:
         pl.read_parquet(path / "story-periods.parquet", columns=PERIODS).to_dicts(),
     ))
     if season_file is not None and all(row["passed"] for row in reports):
-        raw = season_file.read_bytes()
-        result = scenario(pl.read_parquet(raw, columns=COLUMNS), pl.concat(list(plays.values()), how="vertical_relaxed"))
-        reports.append({"scenario_only": True, "season_sha256": hashlib.sha256(raw).hexdigest(),
+        result = scenario(season_file.read_bytes(), pl.concat(list(plays.values()), how="vertical_relaxed"))
+        reports.append({"scenario_only": True, "season_sha256": SEASON_SHA256,
                         "rankings": result, "passed": True})
     return reports
 

@@ -1,13 +1,17 @@
 import { readFileSync } from 'node:fs';
-import { expect, test } from 'vitest';
-import { inspect } from '../scripts/lib/install-shell.mjs';
+import { expect, test, vi } from 'vitest';
+import { inspect, readBrowserBody } from '../scripts/lib/install-shell.mjs';
 
 const body = (name: string) => readFileSync(new URL('../public/' + name, import.meta.url), 'utf8');
 const offline = body('offline.html');
 const response = { status: 200, headers: { 'content-type': 'text/html; charset=UTF-8' }, text: offline };
 
 test('shell files require the correct content and MIME type, allowing checkout line endings', () => {
-    expect(inspect('/offline', response, offline.replaceAll('\r\n', '\n')).state).toBe('match');
+    const lf = offline.replaceAll('\r\n', '\n');
+    const crlf = lf.replaceAll('\n', '\r\n');
+    expect(crlf).not.toBe(lf);
+    expect(inspect('/offline', { ...response, text: crlf }, lf).state).toBe('match');
+    expect(inspect('/offline', { ...response, text: lf }, crlf).state).toBe('match');
     expect(inspect('/offline', { ...response, text: offline + '<script></script>' }, offline).state).toBe('mismatch');
     for (const [file, mime] of [['app.webmanifest', 'application/manifest+json'], ['sw.js', 'text/javascript']]) {
         const text = body(file);
@@ -25,4 +29,34 @@ test('challenge, access denial, missing file and unrelated HTML are distinct fai
     expect(inspect('/offline', { ...response, status: 404 }, offline).state).toBe('missing');
     expect(inspect('/nfl/charts/league', response).state).toBe('missing-root');
     expect(inspect('/charts/trends', response).state).toBe('missing-root');
+});
+
+test.each([
+    ['/charts/league', '<div id="multiples-controls"></div>'],
+    ['/charts/trends', '<h1>National Trends</h1>'],
+])('chart checks distinguish both leagues on %s and reject missing or ambiguous canonicals', (path, marker) => {
+    const nfl = '/nfl' + path;
+    const link = (route: string) => '<link rel="canonical" href="https://gameonpaper.com' + route + '">';
+    const page = (links: string) => ({ ...response, text: links + marker });
+    expect(inspect(path, page(link(path))).state).toBe('match');
+    expect(inspect(nfl, page(link(nfl))).state).toBe('match');
+    expect(inspect(path, page(link(nfl))).state).toBe('wrong-canonical');
+    expect(inspect(nfl, page(link(path))).state).toBe('wrong-canonical');
+    expect(inspect(path, page('')).state).toBe('wrong-canonical');
+    expect(inspect(path, page(link(path) + link(nfl))).state).toBe('wrong-canonical');
+});
+
+test('browser reads release timers on success and reject stalled bodies', async () => {
+    vi.useFakeTimers();
+    try {
+        await expect(readBrowserBody(new Response(offline), 20)).resolves.toBe(offline);
+        expect(vi.getTimerCount()).toBe(0);
+        const stalled = { text: () => new Promise(() => {}) };
+        const check = expect(readBrowserBody(stalled, 20)).rejects.toMatchObject({ name: 'TimeoutError' });
+        await vi.advanceTimersByTimeAsync(20);
+        await check;
+        expect(vi.getTimerCount()).toBe(0);
+    } finally {
+        vi.useRealTimers();
+    }
 });

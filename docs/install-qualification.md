@@ -25,7 +25,11 @@ to match. A missing browser prevents a valid comparison.
   worker and offline page against this revision, accounting for line endings.
   Inspect unexpected injected markup separately. Both leagues' small charts
   (`/charts/league`) and National Trends (`/charts/trends`) must contain
-  their own page marker. These checks do not measure hydration or speed.
+  their own page marker.
+- **Wrong canonical.** Each chart must declare exactly one canonical link
+  matching the requested path and league. A matching heading alone cannot
+  distinguish the NFL and college pages. These checks do not measure hydration
+  or speed.
 
 ## Device acceptance
 

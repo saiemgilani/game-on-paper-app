@@ -55,9 +55,18 @@ league or 250 per basketball league, and 20 scored postseason games per league
 for a postseason claim. These are advisory sample sizes. A review still needs
 coverage against the schedule, the Brier score, pending and excluded games,
 calibration and design signoff. Do not infer missing forecasts from pending games.
-A clock anomaly or excluded result calls for investigation.
+A clock anomaly, excluded result or margin pick outside the probability
+bins calls for investigation. A scheduled postseason awaiting its first
+final is distinct from an empty schedule. Prior coach rows establish the
+last observed season only. Check producer coverage independently.
 
 The absolute gap weights each favorite probability bin by its decisions. The
 Wilson 95% intervals describe observed win rates within bins. Even forecasts and
 ties have no favorite decision and remain in the Brier sample. No observations
 means no estimate. No threshold in this report changes launch permissions.
+
+Keep the AI reader admin-only. A slow or failed cache lookup returns 503.
+A ten-minute guard prevents duplicate purchases on one Worker isolate after
+a cache miss, including a lost cache write. It keeps only digests. Separate
+isolates can still race, and a restart drops this guard. Require durable
+coordination, retry semantics and spend review before any wider rollout.

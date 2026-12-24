@@ -2,6 +2,7 @@
  * The nightly signed-in journey: POST /api/journey-token (off until its two secrets are set, one test address only)
  * and scripts/lib/journey.mjs, the sign-in the journey and the flag-evidence job share.
  */
+import { JSDOM } from 'jsdom';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 const secrets: Record<string, string | undefined> = {};
@@ -14,7 +15,7 @@ import { redeemLoginSession } from '../src/resources/pro';
 import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
 import { verifyPreviewCookie } from '../src/utils/preview';
 import { shardPlan } from '../scripts/lib/evidence-shards.mjs';
-import { entitlementRedirect } from '../scripts/lib/flag-evidence-checks.mjs';
+import { entitlementRedirect, panelTier, previewLoad } from '../scripts/lib/flag-evidence-checks.mjs';
 import { gradeJourneyPage, JOURNEY_PAGES, journeyAlert, journeySignIn, keepCookies, mintPreviewCookie, plusViewerRoutes, privateShotRoutes, sessionHolds, sessionPaths } from '../scripts/lib/journey.mjs';
 
 const KEY = 'k'.repeat(40);
@@ -177,7 +178,30 @@ describe('scripts/lib/journey.mjs', () => {
             const withheld = privateShotRoutes(FLAG_EVIDENCE);
             const shards = shardPlan({ [flag]: entry }).flat();
             expect(entry.viewer).toBe('plus');
-            expect(entry.selector).toContain('tbody tr');
+            // Structure from the rendered finder pages, with all paid values removed.
+            const markup = {
+                'game-finder': '<table id="game-finder-table"><tbody><tr data-game-id><td></td></tr></tbody></table>',
+                'season-finder-v2': '<table id="season-finder-table"><tbody><tr><td></td></tr></tbody></table>',
+                'bball-season-search': '<p id="season-search-count"></p><div class="row"><table><tbody><tr><td></td></tr></tbody></table></div>',
+            };
+            const document = new JSDOM(markup[flag]).window.document;
+            const selector = entry.selector!;
+            const route = entry.routes[0]!;
+            expect(panelTier(flag, route)).toBeNull();
+            const grade = () => {
+                const root = document.querySelector(selector);
+                const tables = root?.tagName === 'TABLE' ? 1 : 0;
+                const rows = root?.querySelectorAll('tbody tr').length ?? 0;
+                const roots = { [flag]: root ? { present: true, tables, rows } : { present: false } };
+                const load = { status: 200, final: '/preview' + route.split('?')[0], roots };
+                return previewLoad(flag, route, 'mobile', load, { selector, privateRoute: true, entitled: true, seeded: false });
+            };
+            expect(grade().ok).toBe(true);
+            document.querySelector('tbody')!.replaceChildren();
+            expect(document.querySelector(selector)).toBeNull();
+            expect(grade().ok).toBe(false);
+            document.querySelector('table')!.remove();
+            expect(grade().ok).toBe(false);
             for (const route of entry.routes) {
                 const league = route.match(/^\/(nfl|nba|wnba|mbb|wbb)\//)?.[1];
                 expect(route).toContain('?');

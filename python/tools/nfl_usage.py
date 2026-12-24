@@ -44,6 +44,10 @@ class ContractError(ValueError):
     """Safe diagnostic without upstream response content."""
 
 
+class ServingHTTPError(ContractError):
+    """A non-success HTTP response from the serving API."""
+
+
 class ReleaseChanged(ContractError):
     """The downloaded bytes no longer match the observed release."""
 
@@ -113,7 +117,7 @@ def api(path: str) -> Row:
         headers={"Authorization": "Bearer " + os.environ["SDV_AUTH_TOKEN"]},
     )
     if response.status_code != 200:
-        raise ContractError(f"serving API HTTP {response.status_code}")
+        raise ServingHTTPError(f"serving API HTTP {response.status_code}")
     return response.json()
 
 
