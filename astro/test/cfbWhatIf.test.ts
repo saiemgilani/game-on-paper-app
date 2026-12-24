@@ -14,7 +14,7 @@ type Row = Record<string, any>;
 const raw = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/cfb-what-if.json.gz', import.meta.url))).toString()) as Record<string, any>;
 const table = (p: { columns: string[]; rows: unknown[][] }): Row[] => p.rows.map((r) => Object.fromEntries(p.columns.map((c, i) => [c, r[i]])));
 const DATA: Record<string, Row[]> = Object.fromEntries(Object.entries(raw).filter(([k]) => k !== 'oracle').map(([k, p]) => [k, table(p)]));
-const oracle = raw.oracle as { formats: Record<string, Record<string, number[]>>; swap: Record<string, Record<'a_on_a' | 'a_on_b' | 'b_on_a' | 'b_on_b', [number, number, number]>>; bowls: Record<string, [number, number, number, number, number, boolean]>; rank: { top: string[]; scores: number[]; z: Record<string, number[]>; bowls: number; right: number } };
+const oracle = raw.oracle as { formats: Record<string, Record<string, number[]>>; swap: Record<string, Record<'a_on_a' | 'a_on_b' | 'b_on_a' | 'b_on_b', [number, number, number]>>; bowls: Record<string, [number, number, number, number, number, boolean]>; realign: Record<'was' | 'now', Record<string, [number, number | null, number]>>; rank: { top: string[]; scores: number[]; z: Record<string, number[]>; bowls: number; right: number } };
 const POSTSEASON = table(JSON.parse(readFileSync(new URL('./fixtures/cfp-schedule-2026.json', import.meta.url)).toString()));
 
 const feed = { fail: [] as string[], empty: [] as string[] };
@@ -33,7 +33,8 @@ const { FORMATS, newestRanking, playoffFormats } = await import('../src/utils/pl
 const { scheduleSwap, teamSchedule } = await import('../src/utils/scheduleSwap');
 const { FCS_CHANCE, bowlBoard } = await import('../src/utils/bowlEligibility');
 const { EVEN, PARTS, bowlsRight, buildRanking, decodeWeights, encodeWeights, rankBoard, shared } = await import('../src/utils/rankBuilder');
-const { prepareBowls, prepareBracketPicker, prepareFormats, prepareRankBuilder, prepareSwap } = await import('../src/routes/whatIf');
+const { INDEPENDENT, decodeMoves, encodeMoves, moveTeam, realign, trip } = await import('../src/utils/realignment');
+const { prepareRealignment, prepareBowls, prepareBracketPicker, prepareFormats, prepareRankBuilder, prepareSwap } = await import('../src/routes/whatIf');
 const { default: PickPage } = await import('../src/components/teamtools/BracketPick.astro');
 const { default: FormatsPage } = await import('../src/components/teamtools/PlayoffFormats.astro');
 const { default: SwapPage } = await import('../src/components/teamtools/ScheduleSwap.astro');
@@ -41,6 +42,7 @@ const { default: SwapPage } = await import('../src/components/teamtools/Schedule
 /** The site's normal curve (utils/misc.ts calculateNormCdf) is a polynomial good to 1.5e-7; the second calculation uses the error function. */
 const DIGITS = 5;
 const { default: BowlsPage } = await import('../src/components/teamtools/BowlEligibility.astro');
+const { default: RealignPage } = await import('../src/components/teamtools/RealignmentPage.astro');
 const { default: RankPage } = await import('../src/components/teamtools/RankBuilder.astro');
 
 const NOW = Date.parse('2026-12-24T12:00:00Z');
@@ -409,5 +411,52 @@ describe('the rank builder', async () => {
         const { astro, cache } = request('/rankings/build');
         expect((await prepareRankBuilder(astro)).board).toBeNull();
         expect([astro.response.status, held(cache)]).toEqual([503, false]);
+    });
+});
+
+describe('realignment', async () => {
+    const teams = (await prepareRealignment(request('/realignment').astro)).teams!;
+    // UCLA and USC to the Pac-12, Notre Dame to the ACC
+    const moves = moveTeam(teams, moveTeam(teams, moveTeam(teams, {}, '26', 'Pac-12'), '30', 'Pac-12'), '87', 'ACC');
+    test('each league matches the second calculation, before and after three moves', () => {
+        const leagues = realign(teams, moves);
+        expect(teams).toHaveLength(138);
+        for (const side of ['was', 'now'] as const) for (const l of leagues) {
+            const want = oracle.realign[side][l.name];
+            expect(l[side].teams.length, `${side} ${l.name}`).toBe(want[0]);
+            // the page sends ratings to four places
+            expect(Math.abs(l[side].rating! - want[2])).toBeLessThan(1e-4);
+            if (l.name === INDEPENDENT) expect(l[side].miles).toBeNull();
+            else expect(l[side].miles!, `${side} ${l.name}`).toBeCloseTo(want[1]!, 1);
+        }
+    });
+    test("a team's own distance, and none for an independent", () => {
+        const ucla = trip(teams, moves, '26');
+        expect(ucla.now!).toBeLessThan(ucla.was!);
+        expect(trip(teams, moves, '87').was).toBeNull();
+        expect(trip(teams, moves, '87').now!).toBeGreaterThan(0);
+    });
+    test('sending a team home drops its move, and a link round-trips', () => {
+        expect(Object.keys(moveTeam(teams, moves, '26', 'Big Ten'))).not.toContain('26');
+        expect(decodeMoves(teams, encodeMoves(teams, moves))).toEqual(moves);
+        expect(decodeMoves(teams, null)).toEqual({});
+        expect(decodeMoves(teams, '26.99-1.0-x-87.0')).toEqual({ 87: 'ACC' });
+    });
+    test('the page', async () => {
+        const { astro, cache } = request('/realignment');
+        const props = await prepareRealignment(astro);
+        expect(held(cache)).toBe(true);
+        const h = await html(RealignPage, props, '/realignment');
+        expect(h).toContain('data-flag="cfb-realignment"');
+        expect(shown(h)).toContain('Start from the 2026 conferences');
+        expect(shown(h)).not.toMatch(/NaN|undefined|null|Infinity/);
+    });
+    test('a team without a stadium fails the page rather than leaving its league', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const [gone] = DATA.team_info.splice(0, 1);
+        const { astro, cache } = request('/realignment');
+        const props = await prepareRealignment(astro);
+        DATA.team_info.unshift(gone);
+        expect([props.teams, astro.response.status, held(cache)]).toEqual([null, 503, false]);
     });
 });

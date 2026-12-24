@@ -2,10 +2,11 @@
 import type { BowlScheduleRow } from '../utils/bowlEligibility';
 import type { CommitteeRow } from '../utils/playoffFormats';
 import type { SwapScheduleRow } from '../utils/scheduleSwap';
+import type { PathScheduleRow } from '../utils/titlePaths';
 import type { RatedTeam } from '../utils/whatIf';
 import { readSeason } from './playerScores';
 
-export type SeasonScheduleRow = SwapScheduleRow & BowlScheduleRow;
+export type SeasonScheduleRow = SwapScheduleRow & BowlScheduleRow & PathScheduleRow;
 interface WeeklyRow { team_id: number | string; adj_net: number | null; through_week: number }
 interface NameRow { team_id: number | string; pos_team: string; conference: string | null }
 
@@ -46,4 +47,7 @@ export const retrieveCommitteeRankings = (season: number): Promise<CommitteeRow[
 
 /** Every game of a season with an FBS team in it. */
 export const retrieveSeasonSchedule = (season: number): Promise<SeasonScheduleRow[]> => readSeason<SeasonScheduleRow>('schedule', season,
-    'game_id,week,season_type_id,start_date,completed,neutral_site,notes,home_id,home_team,home_points,away_id,away_team,away_points', { fbs_participant: 'true' });
+    'game_id,week,season_type_id,start_date,completed,neutral_site,notes,conference_game,home_id,home_team,home_conference,home_points,away_id,away_team,away_conference,away_points', { fbs_participant: 'true' });
+
+/** Every team's home stadium. One row a team, no season. */
+export const retrieveStadiums = (): Promise<{ team_id: number | string; latitude: number | null; longitude: number | null }[]> => readSeason('team_info', null, 'team_id,latitude,longitude');

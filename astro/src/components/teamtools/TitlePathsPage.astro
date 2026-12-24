@@ -1,0 +1,56 @@
+---
+/** The title paths page (/conferences/paths, 'cfb-title-paths'): the selects and the island (TitlePaths.svelte). routes/whatIf.ts reads. */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import DarkModeLogos from '../DarkModeLogos.astro';
+import TitlePaths from './TitlePaths.svelte';
+import type { PathsProps } from '../../routes/whatIf';
+import { SELECT_NAV } from '../../utils/adminView';
+import { cleanTextForTeam } from '../../utils/misc';
+import { teamAbbr } from '../../utils/teams';
+import { DRAWS, PATH_CONFERENCES } from '../../utils/titlePaths';
+
+type Props = PathsProps;
+const { season, seasons, conference, weeks, board } = Astro.props;
+const url = (over: { season?: number; conference?: string; week?: number }) => {
+    const to = { season, conference, ...over };
+    const q = [to.season !== seasons[0] && `season=${to.season}`, to.conference !== 'SEC' && `conference=${encodeURIComponent(to.conference)}`, over.week && `week=${over.week}`].filter(Boolean).join('&');
+    return `/conferences/paths${q ? `?${q}` : ''}`;
+};
+const abbrs = (board?.teams ?? []).map((t) => cleanTextForTeam(teamAbbr('cfb', t.id, t.name), t.id));
+const title = `Paths to the ${season} ${conference} Title Game`;
+const description = "Pick the league games that are left, see the standings with the league's tiebreaks, and find out which results help your team.";
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Conferences', url: '/conferences', active: false }, { title: 'Title Paths', url: '/conferences/paths', active: true }];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/conferences/paths" breadcrumbs={breadcrumbs} canonicalPath={url({})}>
+    {board && <DarkModeLogos teamIds={board.teams.map((t) => t.id)} />}
+    <div class="container" data-flag="cfb-title-paths">
+        <h1 class="fs-3 m-0">{title}</h1>
+        <p class="m-0 mb-2 text-muted text-small" id="paths-lead">
+            {board ? `The league after Week ${board.week}. ` : ''}Choose a winner in any game left, and the standings and chances follow. Your picks are saved in the link.
+        </p>
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            <select id="paths-conference" class="form-select form-select-sm w-auto" aria-label="Conference" onchange={SELECT_NAV}>
+                {PATH_CONFERENCES.map((c) => <option value={url({ conference: c })} selected={c === conference}>{c}</option>)}
+            </select>
+            <select id="paths-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>
+                {seasons.map((s) => <option value={url({ season: s })} selected={s === season}>{s}</option>)}
+            </select>
+            {board && (
+                <select id="paths-week" class="form-select form-select-sm w-auto" aria-label="After week" onchange={SELECT_NAV}>
+                    {weeks.map((w) => <option value={url({ week: w })} selected={w === board.week}>After Week {w}</option>)}
+                </select>
+            )}
+        </div>
+        {board ? (
+            <Fragment>
+                <TitlePaths client:load board={board} abbrs={abbrs} />
+                <p class="text-muted text-small" id="paths-note">
+                    Ties are broken head to head, then by record against common opponents, by record against those opponents in the order they finished, and by the league record of everyone a team played. All four leagues begin this way, and it gives the real title game in every season since divisions ended in 2024. A tie those steps can't break goes to the better rated team here, where the league would go on.
+                    The chances come from {DRAWS.toLocaleString('en-US')} draws of the open games, each priced by the pregame model of our game pages on ratings through Week {board.week}, so they are good to about a point.
+                </p>
+            </Fragment>
+        ) : board === null
+            ? <p class="text-muted" id="paths-unavailable">The {season} schedules are unavailable right now. Try again in a minute.</p>
+            : <p class="text-muted" id="paths-empty">The {season} {conference} paths start after Week 5.</p>}
+    </div>
+</GenericPage>

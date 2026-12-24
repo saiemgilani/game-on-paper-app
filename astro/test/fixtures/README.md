@@ -3056,11 +3056,12 @@ columns `season_sims` carries and the team page's outlook selects.
 
 ### `cfb-what-if.json.gz`
 
-What the bracket picker, playoff formats, schedule swap, bowl eligibility and rank builder pages read, captured 2026-12-24 from the public `sportsdataverse-data` releases behind
+What the bracket picker, realignment, playoff formats, schedule swap, bowl eligibility and rank builder pages read, captured 2026-12-24 from the public `sportsdataverse-data` releases behind
 `cfb.ratings_weekly` (the last two rated weeks; Week 9 on in 2025), `cfb.team_summaries` (names and conferences) and `cfb.poll_analytics` (the
 committee's last two rankings and the AP's last before the bowls) for 2014, 2024, 2025 and 2026, and `cfb.schedule` (every game with an FBS team) for 2025 and 2026. `oracle` is a second
 calculation: every seed's title chance in each format for 2024 and 2026 by recursion over a tree of pairs, two schedule swaps, every
-team's bowl chance after Week 9 of 2025 and that season's evenly weighted ranking by table joins.
+team's bowl chance after Week 9 of 2025 and that season's evenly weighted ranking by table joins,
+and each league's size, distance and rating before and after three moves (`cfb.team_info` has the stadiums of 2026's 138 teams).
 
 ### `cfp-schedule-2026.json`
 
@@ -3068,6 +3069,12 @@ All 52 postseason rows of 2026 (`season_type_id` 3: every bowl, the first round 
 divisions' playoffs) with the columns /playoff/history reads, captured 2026-12-24 from the public `espn_cfb_schedules` release that feeds
 `cfb.schedule`. The four quarterfinals and most bowls were still to come. The finished playoffs the page also shows are
 `src/static/cfp-brackets.json`, built by `python/tools/build_cfp_history.py`.
+
+### `cfb-title-paths.json.gz`
+
+Every league game of the ACC, Big 12, Big Ten and SEC in 2024, 2025 and 2026, title games included, with the ratings after Weeks 10 to 13,
+captured 2026-12-24 from the public releases behind `cfb.schedule`, `cfb.ratings_weekly` and `cfb.team_summaries`. The 12 title games are the
+check on the tiebreaks.
 
 ### `cfb-unit-battles.json.gz`
 

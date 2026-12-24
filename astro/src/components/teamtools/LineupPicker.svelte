@@ -52,7 +52,7 @@
                     <td class="text-left">
                         <select id={`spot-${spot.index}`} class="form-select form-select-sm" disabled={!ready} value={lineup[spot.index] ?? ''} onchange={(e) => set(place(lineup, spot.index, e.currentTarget.value || null))}>
                             <option value="">Leaders by {spot.spec.by}</option>
-                            {#each options[spot.spec.group] as c (c.key)}<option value={c.key}>{c.name} ({note(c)}): {c.line}</option>{/each}
+                            {#each options[spot.spec.group] as c (c.key)}<option value={c.key}>{c.name}, {note(c)}: {c.line}</option>{/each}
                         </select>
                         {#if chosen}<span class="d-md-none text-muted text-small">{note(chosen)}, {chosen.line}</span>{/if}
                     </td>

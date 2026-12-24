@@ -17,6 +17,8 @@ export interface KneelPlan { /** left on the clock after the last kneel, 0 when 
 function wait(at: number): { at: number; stopped: boolean } {
     return at > TWO_MINUTES && at - RUNOFF_SECONDS <= TWO_MINUTES ? { at: TWO_MINUTES, stopped: true } : { at: Math.max(0, at - RUNOFF_SECONDS), stopped: false };
 }
+/** A defense that gains nothing by waiting stops the clock at once. */
+const better = (stop: KneelPlan, run: KneelPlan): KneelPlan => (stop.left > run.left || (stop.left === run.left && stop.left > 0) ? stop : run);
 function play(at: number, down: number, timeouts: number): KneelPlan {
     // a play in progress is not stopped at 2:00, but the clock stops when it ends
     const whistle = Math.max(0, at - KNEEL_SECONDS);
@@ -32,9 +34,8 @@ function play(at: number, down: number, timeouts: number): KneelPlan {
     };
     const run = go(next.at, timeouts, next.stopped ? 'two-minute' : 'runs');
     if (!timeouts || crossed) return run;
-    // the defense stops the clock now only when that leaves it more time in the end
     const stop = go(whistle, timeouts - 1, 'timeout');
-    return stop.left > run.left ? stop : run;
+    return better(stop, run);
 }
 /** Kneeling on every down that is left, against a defense using its timeouts as well as it can. */
 export function kneelPlan({ seconds, down, timeouts, running }: KneelState): KneelPlan {
@@ -43,7 +44,7 @@ export function kneelPlan({ seconds, down, timeouts, running }: KneelState): Kne
     const run = next.at === 0 ? { left: 0, steps: [] } : play(next.at, down, timeouts);
     if (!timeouts) return run;
     const stop = play(seconds, down, timeouts - 1);
-    return stop.left > run.left ? stop : run;
+    return better(stop, run);
 }
 /** The most time the offense can be sure to kneel away, the clock stopped at the first snap: the largest start from which it runs out. */
 export function mostKneeled(down: number, timeouts: number): number {

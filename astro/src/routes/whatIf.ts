@@ -1,13 +1,13 @@
 /**
  * Page-side step of the college what-if pages: the bracket picker (/playoff/pick, 'cfb-bracket-picker'), playoff formats (/playoff/formats,
  * 'cfb-playoff-formats'), the schedule swap (/schedule-swap, 'cfb-schedule-swap'), bowl eligibility (/bowl-eligibility,
- * 'cfb-bowl-eligibility') and the rank builder (/rankings/build, 'cfb-rank-builder'). The view from the URL, the reads and the cache policy
+ * 'cfb-bowl-eligibility'), the rank builder (/rankings/build, 'cfb-rank-builder'), title paths (/conferences/paths, 'cfb-title-paths') and realignment (/realignment, 'cfb-realignment'). The view from the URL, the reads and the cache policy
  * run in the page frontmatter while the response headers are open. A read that failed is `null` in the props: the page keeps its controls,
  * answers 503 and is never cached.
  */
 import type { AstroGlobal } from 'astro';
 import { retrieveLaterPlayoffs } from '../resources/cfpHistory';
-import { retrieveApRankings, retrieveCommitteeRankings, retrieveSeasonRatings, retrieveSeasonSchedule, retrieveWeeklyRatings } from '../resources/whatIf';
+import { retrieveApRankings, retrieveCommitteeRankings, retrieveSeasonRatings, retrieveSeasonSchedule, retrieveStadiums, retrieveWeeklyRatings } from '../resources/whatIf';
 import { BOWL_FIRST_SEASON, NO_BOWL_RULE, bowlBoard, type BowlBoard } from '../utils/bowlEligibility';
 import { pickGames, type PickTeam, type Picks } from '../utils/bracketPick';
 import { CFP_FIRST_SEASON, CFP_LAST_KEPT, CFP_TWELVE_FROM, finishedGames, historyBracket, scheduleGames, winnerOf, type CfpGame } from '../utils/cfpHistory';
@@ -15,8 +15,10 @@ import { METRIC_YEAR } from '../utils/constants';
 import { cleanTextForTeam } from '../utils/misc';
 import { FORMATS, FORMATS_FIRST_SEASON, newestRanking, playoffFormats, type Format, type PlayoffFormats } from '../utils/playoffFormats';
 import { RANK_FIRST_SEASON, rankBoard, type RankBoard } from '../utils/rankBuilder';
+import type { RealignTeam } from '../utils/realignment';
 import { SWAP_FIRST_SEASON, scheduleSwap, type ScheduleSwap } from '../utils/scheduleSwap';
 import { teamAbbr } from '../utils/teams';
+import { PATH_CONFERENCES, PATH_FIRST_SEASON, pathBoard, type PathBoard } from '../utils/titlePaths';
 import type { RatedTeam } from '../utils/whatIf';
 import { setCache, uncacheable } from './basketball/cache';
 
@@ -163,5 +165,44 @@ export async function prepareRankBuilder(Astro: AstroGlobal): Promise<RankProps>
         return { ...view, board };
     } catch (e) {
         return { ...view, board: failed(Astro, `the ${view.season} ranking parts`, e) };
+    }
+}
+
+export interface PathsProps {
+    season: number; seasons: number[]; conference: string; weeks: number[];
+    /** null: the read failed. undefined: too early, or no league games yet */
+    board: PathBoard | null | undefined;
+}
+export async function preparePaths(Astro: AstroGlobal): Promise<PathsProps> {
+    const q = Astro.url.searchParams;
+    const view = { ...seasonOf(Astro, PATH_FIRST_SEASON), conference: PATH_CONFERENCES.find((c) => c === q.get('conference')) ?? 'SEC' };
+    try {
+        const [rows, ratings] = await Promise.all([retrieveSeasonSchedule(view.season), retrieveWeeklyRatings(view.season)]);
+        const found = ratings && pathBoard(rows, ratings, view.conference, Number(q.get('week')) || null, Date.now());
+        if (found) setCache(Astro, HOLD); else uncacheable(Astro);
+        return { ...view, weeks: found?.weeks ?? [], board: found?.board };
+    } catch (e) {
+        return { ...view, weeks: [], board: failed(Astro, `the ${view.season} schedules`, e) };
+    }
+}
+
+export interface RealignProps { season: number; /** by name. null: the read failed. undefined: no ratings yet */ teams: RealignTeam[] | null | undefined }
+export async function prepareRealignment(Astro: AstroGlobal): Promise<RealignProps> {
+    Astro.locals.league = 'cfb';
+    const season = METRIC_YEAR;
+    try {
+        const [rated, stadiums] = await Promise.all([retrieveSeasonRatings(season), retrieveStadiums()]);
+        if (!rated) { uncacheable(Astro); return { season, teams: undefined }; }
+        const at = new Map(stadiums.map((s) => [String(s.team_id), s]));
+        const teams = rated.teams.map((t): RealignTeam => {
+            const s = at.get(t.id);
+            // a team left off the list would change its league's numbers without a word
+            if (s?.latitude == null || s.longitude == null || !t.conference) throw new Error(`no stadium or conference for ${t.name}`);
+            return { id: t.id, name: cleanTextForTeam(t.name, t.id), abbr: cleanTextForTeam(teamAbbr('cfb', t.id, t.name), t.id), conference: t.conference, rating: Math.round(t.rating * 1e4) / 1e4, lat: Number(s.latitude), lon: Number(s.longitude) };
+        }).sort((a, b) => a.name.localeCompare(b.name));
+        setCache(Astro, HOLD);
+        return { season, teams };
+    } catch (e) {
+        return { season, teams: failed(Astro, 'the conferences', e) };
     }
 }

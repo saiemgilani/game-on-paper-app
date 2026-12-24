@@ -879,6 +879,12 @@ export const football = {
     // ACC-2026-0592: every College Football Playoff bracket since 2014 with its scores, records by seed, school and conference, and the
     // upsets (/playoff/history, utils/cfpHistory.ts), linked from /playoff. Off: a 404 and no link.
     'cfb-playoff-history': 'preview',
+    // ACC-2026-0595: move college teams between conferences and see how far apart and how good each league becomes (/realignment,
+    // utils/realignment.ts), shared as a link. Off: a 404.
+    'cfb-realignment': 'preview',
+    // ACC-2026-0589: pick the league games that are left, with the standings after each league's tiebreaks, each team's title game chance and
+    // who to root for (/conferences/paths, utils/titlePaths.ts): ACC, Big 12, Big Ten and SEC from 2024. Off: a 404.
+    'cfb-title-paths': 'preview',
     // ACC-2026-0596: each conference's members by season since 2004, every change of conference, and the teams' ranks before and after one
     // (/conferences/history, utils/conferenceHistory.ts). Off: a 404.
     'cfb-conference-history': 'preview',

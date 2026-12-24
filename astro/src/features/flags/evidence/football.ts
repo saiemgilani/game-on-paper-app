@@ -380,6 +380,8 @@ export const football = {
     'cfb-all-time-roster': { leagues: ['cfb'], routes: ['/all-time-roster', '/all-time-roster?team=333'], reads: ['cfb/usage_players', 'cfb/passing', 'cfb/usage_st_kickers', 'cfb/usage_st_punters', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1032] },
     'football-kneel-out': { leagues: ['cfb'], routes: ['/kneel'], reads: [], sources: ['rules only: nothing is read'], gates: ['owner-decision'], prs: [1032] },
     'cfb-conference-history': { leagues: ['cfb'], routes: ['/conferences/history', '/conferences/history?conference=ACC'], reads: ['cfb/team_summaries'], gates: ['owner-decision'], prs: [1032] },
+    'cfb-title-paths': { leagues: ['cfb'], routes: ['/conferences/paths', '/conferences/paths?season=2025'], reads: ['cfb/schedule', 'cfb/ratings_weekly', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1032] },
+    'cfb-realignment': { leagues: ['cfb'], routes: ['/realignment'], reads: ['cfb/ratings_weekly', 'cfb/team_summaries', 'cfb/team_info'], gates: ['owner-decision'], prs: [1032] },
     'cfb-poll-ratings': { leagues: ['cfb'], routes: ['/rankings?view=gop&poll=ap&season=2026'], reads: ['cfb/poll_analytics', 'cfb/ratings_weekly', 'cfb/fpi_weekly'], gates: ['owner-decision'], prs: [1032] },
     'cfb-portal-team': {
         leagues: ['cfb'], routes: ['/portal?season=2026&team=61'],
