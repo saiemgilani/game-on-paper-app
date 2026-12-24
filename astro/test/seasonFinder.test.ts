@@ -106,6 +106,19 @@ describe('the read', () => {
         expect(requests[0].cacheTTL).toBe(7 * 24 * 3600);
     });
 
+    test('the count is of every season that matches, not of the rows on the page', async () => {
+        const real = (await import('./helpers/seasonFinderAnswers')).answer;
+        const spy = vi.spyOn(await import('../src/resources/sdv'), 'requestSDVGraphQL').mockImplementation(async (doc: string, vars: any, options: any) => {
+            const { data } = await real(doc, vars, options) as any;
+            return { data: { ...data, total: 510, endCursor: 'c1' }, stale: false } as any;
+        });
+        try {
+            const r = await run(CFB_RB);
+            expect([r.rows.length, r.total]).toEqual([3, 510]);
+            expect(spy).toHaveBeenCalledTimes(1);
+        } finally { spy.mockRestore(); }
+    });
+
     test('a conference is the one the team was in that season', async () => {
         const r = await run(BIG12);
         // Johnny Manziel's 2012 and 2013 were at Texas A&M, a Big 12 member to 2011
@@ -347,31 +360,34 @@ describe('the download', () => {
     test('every page of the answer is in the file; one that fails part way is a failed download', async () => {
         const recorded = await import('./helpers/seasonFinderAnswers');
         const real = recorded.answer;
-        // the recorded answer again on each page: thousands of seasons are too many to keep
-        let pages = 3, fail: 'no' | 'down' | 'stale' = 'no';
+        // the recorded answer on each page, its games the page's number: thousands of seasons are too many to keep
+        let pages = 3, fail: 'no' | 'down' | 'stale' | 'stuck' = 'no';
         const cursors: unknown[] = [];
         const paged = vi.spyOn(await import('../src/resources/sdv'), 'requestSDVGraphQL').mockImplementation(async (doc: string, vars: any, options: any) => {
             cursors.push(vars.after);
             const last = cursors.length === pages;
-            if (last && fail === 'down') throw new Error('HTTP 503');
+            if ((last && fail === 'down') || cursors.length > 5) throw new Error('HTTP 503');
             const { data } = await real(doc, { ...vars, after: null }, options) as any;
-            return { data: { ...data, endCursor: last ? null : `c${cursors.length}` }, stale: last && fail === 'stale' } as any;
+            const nodes = data.nodes.map((n: any) => ({ ...n, games: cursors.length }));
+            const endCursor = fail === 'stuck' ? 'c1' : last ? null : `c${cursors.length}`;
+            return { data: { ...data, nodes, endCursor }, stale: last && fail === 'stale' } as any;
         });
         try {
             const r = await get('team', 'cfb', CFB_TEAMS);
             const lines = r.text.trim().split('\r\n');
             expect(cursors).toEqual([null, 'c1', 'c2']);
-            const one = (lines.length - 1) / 3;
-            expect(one).toBe(2);
             expect(lines.filter((l) => l.startsWith('season,'))).toHaveLength(1);
-            expect(lines.slice(1, 3)).toEqual(lines.slice(3, 5));
+            // each page's own two rows, once, in order
+            const at = lines[0].split(',').indexOf('games');
+            expect(lines.slice(1).map((l) => l.split(',')[at])).toEqual(['1', '1', '2', '2', '3', '3']);
             expect(r.headers.get('content-disposition')).toBe('attachment; filename="gop-cfb-team-seasons.csv"');
             expect(h.refunds).toBe(0);
             vi.spyOn(console, 'error').mockImplementation(() => {});
-            for (const how of ['down', 'stale'] as const) {
+            for (const how of ['down', 'stale', 'stuck'] as const) {
                 fail = how; cursors.length = 0; h.refunds = 0;
                 await expect(get('team', 'cfb', CFB_TEAMS), how).rejects.toThrow();
                 expect(h.refunds, how).toBe(1);
+                if (how === 'stuck') expect(cursors).toEqual([null, 'c1']);
             }
         } finally { paged.mockRestore(); }
     });
