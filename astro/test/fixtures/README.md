@@ -3128,3 +3128,9 @@ totals), downloaded 2026-12-24, no edits: Nikola Jokić's and LeBron James's sea
 ## `skill-impact-nba-2026.json.gz`
 Behind ACC-2026-0532: `rapm` is every player's 2025-26 regular-season row of the public `nba_player_impact` release (four columns, downloaded 2026-12-24),
 `expected` each regular's expected impact computed apart from the site, in Python with numpy, from the skill scores of the same season.
+
+## `cfb-stadiums.json.gz`
+Behind `/stadiums`: `rows` is every FBS team's row of the public `cfb_team_info` 2026 file (13 columns) and `games` every 2026 game at an FBS team's home from
+`cfb_schedules` (7 columns), both downloaded 2026-12-24, no edits. `python` is a second calculation, in polars: each team's average announced crowd at its most
+used field, and whether that field is the one in `rows`. Positions were checked against us-atlas's state shapes: 137 of 138 stadiums fall inside their own
+state, and Northwestern's old field sits on the lake shore.

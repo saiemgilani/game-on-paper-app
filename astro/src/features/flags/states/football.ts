@@ -879,6 +879,9 @@ export const football = {
     // ACC-2026-0592: every College Football Playoff bracket since 2014 with its scores, records by seed, school and conference, and the
     // upsets (/playoff/history, utils/cfpHistory.ts), linked from /playoff. Off: a 404 and no link.
     'cfb-playoff-history': 'preview',
+    // ACC-2026-0602: College stadiums (/stadiums): every FBS home field on a map, with capacity, opening year, elevation and this season's
+    // crowds. The surface is left out: our table has it wrong for several teams.
+    'cfb-stadiums': 'preview',
     // ACC-2026-0595: move college teams between conferences and see how far apart and how good each league becomes (/realignment,
     // utils/realignment.ts), shared as a link. Off: a 404.
     'cfb-realignment': 'preview',

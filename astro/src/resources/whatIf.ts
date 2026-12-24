@@ -1,4 +1,5 @@
 /** The reads behind the college what-if pages (utils/whatIf.ts): ratings frozen before the bowls, team names, polls and schedules. */
+import type { HomeGameRow, StadiumRow } from '../utils/stadiums';
 import type { BowlScheduleRow } from '../utils/bowlEligibility';
 import type { CommitteeRow } from '../utils/playoffFormats';
 import type { SwapScheduleRow } from '../utils/scheduleSwap';
@@ -51,3 +52,10 @@ export const retrieveSeasonSchedule = (season: number): Promise<SeasonScheduleRo
 
 /** Every team's home stadium. One row a team, no season. */
 export const retrieveStadiums = (): Promise<{ team_id: number | string; latitude: number | null; longitude: number | null }[]> => readSeason('team_info', null, 'team_id,latitude,longitude');
+
+/** Every FBS team's home stadium, for /stadiums. */
+export const retrieveFbsStadiums = (): Promise<StadiumRow[]> => readSeason<StadiumRow>('team_info', null,
+    'team_id,school,conference,venue_id,venue_name,city,state,latitude,longitude,elevation,capacity,year_constructed,dome', { classification: 'fbs' });
+/** A season's games at FBS teams' homes, with the announced crowds. */
+export const retrieveHomeCrowds = (season: number): Promise<HomeGameRow[]> => readSeason<HomeGameRow>('schedule', season,
+    'game_id,completed,neutral_site,home_id,venue_id,venue,attendance', { home_division: 'fbs' });

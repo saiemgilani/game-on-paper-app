@@ -1,0 +1,93 @@
+---
+/**
+ * College stadiums (/stadiums, 'cfb-stadiums'): a map of every FBS home field and a table of its size, age, elevation and crowds.
+ * utils/stadiums.ts computes; routes/whatIf.ts reads. The outline is python/tools/build_us_outline.py's.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import TeamLink from './TeamLink.astro';
+import outline from '../../static/us-states.json';
+import type { StadiumProps } from '../../routes/whatIf';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { footballTeamHref } from '../../utils/league';
+import { cleanTextForTeam } from '../../utils/misc';
+import { pct } from '../../utils/playoff';
+import { keepPreviewSurface } from '../../utils/preview';
+import { STADIUM_SORTS, type StadiumSort } from '../../utils/stadiums';
+import { teamAbbr } from '../../utils/teams';
+
+type Props = StadiumProps;
+const { season, sort, conference, conferences, list } = Astro.props;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+const url = (over: { sort?: StadiumSort; conference?: string | null }) => {
+    const to = { sort, conference, ...over };
+    const q = [to.conference && `conference=${encodeURIComponent(to.conference)}`, to.sort !== 'capacity' && `sort=${to.sort}`].filter(Boolean).join('&');
+    return `/stadiums${q ? `?${q}` : ''}`;
+};
+const whole = (n: number | null) => (n === null ? '-' : Math.round(n).toLocaleString('en-US'));
+const title = `${conference ? `${conference} ` : 'College Football '}Stadiums`;
+const description = 'Every FBS home stadium on a map, with its capacity, opening year, elevation and average crowd this season.';
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Stadiums', url: '/stadiums', active: true }];
+const moved = (list ?? []).filter((s) => s.capacity === null);
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/stadiums" breadcrumbs={breadcrumbs} canonicalPath={url({ sort: 'capacity' })}>
+    <div class="container" data-flag="cfb-stadiums">
+        <h1 class="fs-3 m-0">{title}</h1>
+        <p class="m-0 mb-2 text-muted text-small" id="stadiums-lead">A bigger dot is a bigger stadium. Crowds are the announced ones at home in {season}.</p>
+        {list ? (
+            <Fragment>
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <select id="stadiums-conference" class="form-select form-select-sm w-auto" aria-label="Conference" onchange={SELECT_NAV}>
+                        <option value={url({ conference: null })} selected={!conference}>All conferences</option>
+                        {conferences.map((c) => <option value={url({ conference: c })} selected={c === conference}>{c}</option>)}
+                    </select>
+                    <select id="stadiums-sort" class="form-select form-select-sm w-auto" aria-label="Order" onchange={SELECT_NAV}>
+                        {(Object.keys(STADIUM_SORTS) as StadiumSort[]).map((k) => <option value={url({ sort: k })} selected={k === sort}>{STADIUM_SORTS[k].label}</option>)}
+                    </select>
+                </div>
+                <svg id="stadiums-map" viewBox={`0 0 ${outline.width} ${outline.height}`} class="d-block w-100 mx-auto mb-3" style="max-width: 800px" role="img" aria-label={`Map of ${list.length} home stadiums. The table below lists them.`}>
+                    <path d={outline.path} fill="none" stroke="currentColor" stroke-opacity="0.3" stroke-width="1" />
+                    {list.map((s) => (
+                        <circle cx={s.x.toFixed(1)} cy={s.y.toFixed(1)} r={(3 + 7 * Math.sqrt((s.capacity ?? 30_000) / 110_000)).toFixed(1)} fill="#0d6efd" fill-opacity="0.55" stroke="#0d6efd">
+                            <title>{`${cleanTextForTeam(s.name, s.id)}: ${s.stadium}, ${s.city}, ${s.state}${s.capacity ? `, ${whole(s.capacity)} seats` : ''}`}</title>
+                        </circle>
+                    ))}
+                </svg>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle" id="stadiums-table">
+                        <thead>
+                            <tr>
+                                <th scope="col" class="text-left">Team</th>
+                                <th scope="col" class="text-left">Stadium</th>
+                                <th scope="col" class="text-left d-none d-md-table-cell">City</th>
+                                <th scope="col" class="text-center">Capacity</th>
+                                <th scope="col" class="text-center" title={`Average announced crowd at home, ${season}`}>Crowd</th>
+                                <th scope="col" class="text-center" title="Average crowd over capacity">Full</th>
+                                <th scope="col" class="text-center" title="Year it opened">Opened</th>
+                                <th scope="col" class="text-center" title="Feet above sea level">Elevation</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {list.map((s) => (
+                                <tr>
+                                    <td class="text-left text-nowrap"><TeamLink league="cfb" id={s.id} name={s.name} abbr={teamAbbr('cfb', s.id, s.name)} href={keep(footballTeamHref('cfb', s.id, season))} /></td>
+                                    <td class="text-left">{s.stadium}{s.indoor && <span class="text-muted text-small"> (indoors)</span>}</td>
+                                    <td class="text-left text-nowrap d-none d-md-table-cell">{s.city}, {s.state}</td>
+                                    <td class="text-center numeral">{whole(s.capacity)}</td>
+                                    <td class="text-center numeral">{whole(s.crowd)}</td>
+                                    <td class="text-center numeral">{s.full === null ? '-' : pct(s.full)}</td>
+                                    <td class="text-center numeral">{s.opened ?? '-'}</td>
+                                    <td class="text-center numeral text-nowrap">{s.feet === null ? '-' : `${whole(s.feet)} ft`}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                <p class="text-muted text-small" id="stadiums-note">
+                    A crowd can pass the listed capacity: schools count standing room and staff differently. Neutral-site games are left out.
+                    {moved.map((s) => ` ${cleanTextForTeam(s.name, s.id)} moved to ${s.stadium}, which our table does not describe yet.`).join('')}
+                </p>
+            </Fragment>
+        ) : <p class="text-muted" id="stadiums-unavailable">The stadiums are unavailable right now. Try again in a minute.</p>}
+    </div>
+</GenericPage>

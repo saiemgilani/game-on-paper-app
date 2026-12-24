@@ -383,6 +383,7 @@ export const football = {
     'cfb-conference-history': { leagues: ['cfb'], routes: ['/conferences/history', '/conferences/history?conference=ACC'], reads: ['cfb/team_summaries'], gates: ['owner-decision'], prs: [1036] },
     'cfb-title-paths': { leagues: ['cfb'], routes: ['/conferences/paths', '/conferences/paths?season=2025'], reads: ['cfb/schedule', 'cfb/ratings_weekly', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1036] },
     'cfb-realignment': { leagues: ['cfb'], routes: ['/realignment'], reads: ['cfb/ratings_weekly', 'cfb/team_summaries', 'cfb/team_info'], gates: ['owner-decision'], prs: [1036] },
+    'cfb-stadiums': { leagues: ['cfb'], routes: ['/stadiums', '/stadiums?sort=crowd'], reads: ['cfb/team_info', 'cfb/schedule'], gates: ['owner-decision'], prs: [1038] },
     'cfb-poll-ratings': { leagues: ['cfb'], routes: ['/rankings?view=gop&poll=ap&season=2026'], reads: ['cfb/poll_analytics', 'cfb/ratings_weekly', 'cfb/fpi_weekly'], gates: ['owner-decision'], prs: [1036] },
     'cfb-portal-team': {
         leagues: ['cfb'], routes: ['/portal?season=2026&team=61'],

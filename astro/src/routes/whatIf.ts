@@ -7,7 +7,7 @@
  */
 import type { AstroGlobal } from 'astro';
 import { retrieveLaterPlayoffs } from '../resources/cfpHistory';
-import { retrieveApRankings, retrieveCommitteeRankings, retrieveSeasonRatings, retrieveSeasonSchedule, retrieveStadiums, retrieveWeeklyRatings } from '../resources/whatIf';
+import { retrieveApRankings, retrieveCommitteeRankings, retrieveFbsStadiums, retrieveHomeCrowds, retrieveSeasonRatings, retrieveSeasonSchedule, retrieveStadiums, retrieveWeeklyRatings } from '../resources/whatIf';
 import { BOWL_FIRST_SEASON, NO_BOWL_RULE, bowlBoard, type BowlBoard } from '../utils/bowlEligibility';
 import { pickGames, type PickTeam, type Picks } from '../utils/bracketPick';
 import { CFP_FIRST_SEASON, CFP_LAST_KEPT, CFP_TWELVE_FROM, finishedGames, historyBracket, scheduleGames, winnerOf, type CfpGame } from '../utils/cfpHistory';
@@ -17,6 +17,7 @@ import { FORMATS, FORMATS_FIRST_SEASON, newestRanking, playoffFormats, type Form
 import { RANK_FIRST_SEASON, rankBoard, type RankBoard } from '../utils/rankBuilder';
 import type { RealignTeam } from '../utils/realignment';
 import { SWAP_FIRST_SEASON, scheduleSwap, type ScheduleSwap } from '../utils/scheduleSwap';
+import { STADIUM_SORTS, sortStadiums, stadiums, type Stadium, type StadiumSort } from '../utils/stadiums';
 import { teamAbbr } from '../utils/teams';
 import { PATH_CONFERENCES, PATH_FIRST_SEASON, pathBoard, type PathBoard } from '../utils/titlePaths';
 import type { RatedTeam } from '../utils/whatIf';
@@ -204,5 +205,28 @@ export async function prepareRealignment(Astro: AstroGlobal): Promise<RealignPro
         return { season, teams };
     } catch (e) {
         return { season, teams: failed(Astro, 'the conferences', e) };
+    }
+}
+
+export interface StadiumProps {
+    season: number; sort: StadiumSort;
+    conference: string | null; conferences: string[];
+    /** null: the read failed */
+    list: Stadium[] | null;
+}
+export async function prepareStadiums(Astro: AstroGlobal): Promise<StadiumProps> {
+    Astro.locals.league = 'cfb';
+    const asked = Astro.url.searchParams.get('sort') ?? '';
+    const view = { season: METRIC_YEAR, sort: (Object.hasOwn(STADIUM_SORTS, asked) ? asked : 'capacity') as StadiumSort };
+    try {
+        const [rows, games] = await Promise.all([retrieveFbsStadiums(), retrieveHomeCrowds(METRIC_YEAR)]);
+        if (!rows.length) throw new Error('no FBS team');
+        const all = stadiums(rows, games);
+        const conferences = [...new Set(all.map((s) => s.conference))].sort();
+        const conference = conferences.find((c) => c === Astro.url.searchParams.get('conference')) ?? null;
+        setCache(Astro, HOLD);
+        return { ...view, conference, conferences, list: sortStadiums(all.filter((s) => !conference || s.conference === conference), view.sort) };
+    } catch (e) {
+        return { ...view, conference: null, conferences: [], list: failed(Astro, 'the stadiums', e) };
     }
 }
