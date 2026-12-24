@@ -378,7 +378,7 @@ async function loadPage(browser, route, device, surface, panelPath = null) {
         // E2 can check the result table above. Leave E5 incomplete rather than
         // writing subscriber data to either the artifact or pr-previews.
         if (privateShots.has(route.split('#')[0])) {
-            result.shot_error = 'not taken: Plus content requires private visual review';
+            result.shot_error = 'not taken: this page requires private visual review';
             return result;
         }
         if (!SEEDED && flagsOn[route].some(f => panelTier(f, route) && result.roots[f]?.present)) {

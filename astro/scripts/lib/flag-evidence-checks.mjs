@@ -466,7 +466,8 @@ export function previewLoad(flag, route, device, guest, options) {
     // Plus finders use the main preview load instead of an isolated paid panel.
     // Never export raw errors, destinations, notices or resource URLs from it.
     // Signed-out probes still need their original league pricing redirect.
-    const load = options.privateRoute && options.entitled && guest ? panelResult(guest, route) : guest;
+    // A guest page with privateShots has no entitlement and no such redirect, and keeps its text back the same way.
+    const load = guest && options.privateRoute && (options.entitled || !guest.pricingRedirect) ? panelResult(guest, route) : guest;
     const shared = gradePage(flag, route, device, load ?? { error: 'not loaded' }, options, tier, seeded);
     // Only exact game and cap panel routes have private probes. Never substitute
     // a paid result for a public board, or let it hide a failed guest load.

@@ -1,0 +1,295 @@
+// ACC-2026-0483: the Transfer Portal totals page (/portal, behind 'cfb-portal-totals'). The rows here are hand-built to the
+// table's shape, not captured: the source's rows are not ours to publish in a public repo. The counts are checked against
+// the real table outside it.
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { loadRenderers } from 'astro:container';
+import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
+import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import type { PortalRow } from '../src/utils/portalTotals';
+import { withoutRoot } from './helpers/astroRoot';
+
+const reads = vi.fn();
+vi.mock('../src/resources/sdv', async (orig) => ({
+    ...(await orig<typeof import('../src/resources/sdv')>()),
+    retrieveRowsFrom: (...a: unknown[]) => reads(...a),
+    sdvIngestStamp: async () => '2026-12-23T22:21:00Z',
+}));
+
+const { SDVRequestError } = await import('../src/resources/sdv/response');
+const { easternDay } = await import('../src/resources/footballBestGames');
+const { PORTAL_COLUMNS, retrievePortalRows } = await import('../src/resources/portalTotals');
+const { preparePortalTotals } = await import('../src/routes/portalTotals');
+const {
+    portalChartDays, portalPosition, portalRunning, portalSeasonOn, portalTeamId, portalTeams, portalTotals, portalWindowText, sortPortalTeams,
+} = await import('../src/utils/portalTotals');
+const { default: PortalTotalsPage } = await import('../src/components/portal/PortalTotalsPage.astro');
+const { default: Header } = await import('../src/components/Header.astro');
+const { FLAGS } = await import('../src/utils/features');
+const { GET: sitemap } = await import('../src/pages/sitemap.xml');
+
+const row = (position: string, from: string | null, to: string | null, status = to ? 'committed' : 'entered', at: string | null = '2025-12-10T17:00:00Z'): PortalRow =>
+    // the read never asks for a name; if one came back anyway it must not reach the page
+    ({ position, from_school: from, to_school: to, status_norm: status, entered_at: at, player_name: 'Sentinel Player' } as PortalRow);
+const GEORGIA = 61, OHIO_STATE = 194, HAWAII = 62;
+const ROWS: PortalRow[] = [
+    row('QB', 'Georgia', 'Ohio State'),
+    row('QB', 'Georgia', null, 'entered', '2025-12-11T04:30:00Z'), // still December 10 in the East
+    row('OG', 'Ohio State', 'Montana', 'committed', '2025-12-13T17:00:00Z'), // to FCS: a loss, nobody's gain
+    row('WR', 'Montana', 'Hawaii'), // from FCS: a gain, nobody's loss
+    row('WR', 'Georgia', null, 'withdrawn'),
+    row('S', 'Georgia', 'Georgia'), // came back
+    row('LB', 'Montana', 'Montana State'), // never touches FBS
+    row('CB', 'Ohio State', null, 'entered', null),
+];
+const totals = (position: string | null = null) => portalTotals(ROWS, 2026, easternDay, position);
+
+let container: AstroContainer;
+beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
+beforeEach(() => { reads.mockReset(); vi.spyOn(console, 'error').mockImplementation(() => {}); });
+
+function fakeAstro(path: string) {
+    const cache: unknown[] = [];
+    return { astro: { params: {}, url: new URL(`https://gameonpaper.com${path}`), locals: {} as any, cache: { set: (v: unknown) => cache.push(v) }, response: { headers: new Headers(), status: 200 } } as any, cache };
+}
+const DEC_24 = new Date('2026-12-24T05:30:00Z');
+const render = async (path: string, rows: PortalRow[] | Error, locals: Record<string, unknown> = {}, now = DEC_24) => {
+    reads.mockImplementation(async () => { if (rows instanceof Error) throw rows; return rows; });
+    const { astro, cache } = fakeAstro(path);
+    const props = await preparePortalTotals(astro, now);
+    const html = await container.renderToString(PortalTotalsPage, { props: props as any, request: new Request(astro.url), locals: { league: 'cfb', ...locals } as any });
+    return { html, props, astro, cache };
+};
+
+describe('names, positions and seasons', () => {
+    test("the source's spellings resolve to the site's teams; an FCS or unknown school to none", () => {
+        expect(portalTeamId('Hawaii')).toBe(HAWAII);
+        for (const s of ['FIU', 'Louisiana-Monroe', 'UConn', 'UMass', 'UTSA']) expect(portalTeamId(s), s).not.toBeNull();
+        for (const s of ['Montana', '', null]) expect(portalTeamId(s)).toBeNull();
+    });
+    test('older position splits fold into the current ones', () => {
+        expect(['PRO', 'OG', 'SDE', 'OLB', 'QB'].map(portalPosition)).toEqual(['QB', 'IOL', 'Edge', 'LB', 'QB']);
+        expect(portalPosition(null)).toBe('Unknown');
+    });
+    test('the page opens on the next fall from November, and a season is under way through January', () => {
+        expect([portalSeasonOn('2026-10-31'), portalSeasonOn('2026-11-01'), portalSeasonOn('2027-01-04')]).toEqual([2026, 2027, 2027]);
+        expect([portalRunning(2027, '2027-01-31'), portalRunning(2027, '2027-02-01'), portalRunning(2026, '2026-12-24')]).toEqual([true, false, false]);
+    });
+    test('the window line: before it opens nobody is called in the portal, then open, then closed', () => {
+        expect(portalWindowText(2027, '2026-12-24')).toBe('The portal opens January 4 and closes January 13. Until then these are players who announced they are leaving.');
+        expect(portalWindowText(2027, '2027-01-04')).toBe('The portal is open through January 13.');
+        expect(portalWindowText(2027, '2027-01-14')).toBe('The portal closed January 13.');
+        expect(portalWindowText(2026, '2026-12-24')).toBeNull();
+    });
+});
+
+describe('the counts', () => {
+    test('a loss left an FBS team for good; a gain committed to one; FCS counts on the FBS side only', () => {
+        const t = totals();
+        expect(t.total).toEqual({ losses: 4, gains: 2, net: -2, open: 2 });
+        expect([t.withdrawn, t.fromBelow, t.undated]).toEqual([2, 1, 1]);
+        const team = (id: number) => t.teams.find((x) => x.id === id);
+        expect(team(GEORGIA)).toMatchObject({ losses: 2, gains: 0, net: -2, open: 1 });
+        expect(team(OHIO_STATE)).toMatchObject({ losses: 2, gains: 1, net: -1, open: 1 });
+        expect(team(HAWAII)).toMatchObject({ losses: 0, gains: 1, net: 1, open: 0 });
+        expect(t.teams).toHaveLength(portalTeams(2026).length); // every FBS team, zeros included
+    });
+    test('the teams, the positions and the headline are three sums of the same players', () => {
+        const t = totals();
+        for (const k of ['losses', 'gains', 'net', 'open'] as const) {
+            expect(t.teams.reduce((n, x) => n + x[k], 0), k).toBe(t.total[k]);
+            expect(t.positions.reduce((n, x) => n + x[k], 0), k).toBe(t.total[k]);
+        }
+        expect(t.days.reduce((n, d) => n + d.count, 0) + t.undated).toBe(t.total.losses);
+        expect(t.positions.map((p) => p.position)).toEqual(['QB', 'WR', 'IOL', 'CB']);
+    });
+    test('a row that does not say is not guessed at: no status is not open, no origin is not from below', () => {
+        const t = portalTotals([row('QB', 'Georgia', null, null as any), row('WR', null, 'Hawaii'), row('WR', ' ', 'Hawaii')], 2026, easternDay);
+        expect([t.total, t.fromBelow]).toEqual([{ losses: 1, gains: 2, net: 1, open: 0 }, 0]);
+    });
+    test('days are Eastern, with the empty ones between', () => {
+        expect(totals().days).toEqual([
+            { day: '2025-12-10', count: 2 }, { day: '2025-12-11', count: 0 }, { day: '2025-12-12', count: 0 }, { day: '2025-12-13', count: 1 },
+        ]);
+    });
+    test('a position narrows the teams, the days and the headline, not the position table', () => {
+        const t = totals('QB');
+        expect(t.total).toEqual({ losses: 2, gains: 1, net: -1, open: 1 });
+        expect([t.withdrawn, t.fromBelow, t.undated]).toEqual([0, 0, 0]);
+        expect(t.positions).toEqual(totals().positions);
+    });
+    test('the chart drops the far tails and says how many; a running season keeps its latest days', () => {
+        const days = [{ day: '2025-09-01', count: 1 }, { day: '2025-12-01', count: 98 }, { day: '2026-05-01', count: 1 }];
+        expect(portalChartDays(days, false)).toEqual({ days: [days[1]], before: 1, after: 1 });
+        expect(portalChartDays(days, true)).toEqual({ days: days.slice(1), before: 1, after: 0 });
+        expect(portalChartDays([], false)).toEqual({ days: [], before: 0, after: 0 });
+        expect(portalChartDays(days.slice(0, 1), true).days).toHaveLength(1); // one player is never trimmed away
+    });
+    test('sorting breaks ties by name either way', () => {
+        const teams = totals().teams;
+        expect(sortPortalTeams(teams, 'net', false)[0].id).toBe(HAWAII);
+        expect(sortPortalTeams(teams, 'net', true)[0].id).toBe(GEORGIA);
+        const zeros = sortPortalTeams(teams, 'gains', true).filter((t) => t.gains === 0).map((t) => t.name);
+        expect(zeros).toEqual([...zeros].sort((a, b) => a.localeCompare(b)));
+    });
+});
+
+describe('the read and the route', () => {
+    test('one source, one season, and no column that names or rates a player', async () => {
+        reads.mockResolvedValue(ROWS);
+        await retrievePortalRows(2026);
+        const [src, table, q, , strict] = reads.mock.calls[0];
+        expect([src.schema, table, strict]).toEqual(['cfb', 'portal_entries', true]);
+        expect(q).toMatchObject({ season: '2026', source: '247', in_latest: 'true', select: PORTAL_COLUMNS });
+        expect(PORTAL_COLUMNS.split(',').sort()).toEqual(['entered_at', 'from_school', 'position', 'status_norm', 'to_school']);
+    });
+    test('a read cut at the limit is an error, not a smaller total', async () => {
+        reads.mockResolvedValue(Array(20_000).fill(ROWS[0]));
+        await expect(retrievePortalRows(2026)).rejects.toThrow('truncated');
+    });
+    test('the current season by default, a year before 2024 and other junk ignored', async () => {
+        reads.mockResolvedValue(ROWS);
+        const at = async (q: string) => preparePortalTotals(fakeAstro('/portal' + q).astro, DEC_24);
+        expect(await at('')).toMatchObject({ season: 2027, seasons: [2027, 2026, 2025, 2024], position: null, sort: 'losses', ascending: false });
+        expect(await at('?season=2023&pos=XX&sort=name&dir=up')).toMatchObject({ season: 2027, position: null, sort: 'losses', ascending: false });
+        expect(await at('?season=2025&pos=Edge&sort=net&dir=asc')).toMatchObject({ season: 2025, position: 'Edge', sort: 'net', ascending: true });
+    });
+    test('no entries yet: the last season, unless this one was asked for; an empty page is not cached', async () => {
+        reads.mockImplementation(async (_s: unknown, _t: unknown, q: { season: string }) => (q.season === '2026' ? ROWS : []));
+        const a = fakeAstro('/portal');
+        expect((await preparePortalTotals(a.astro, DEC_24)).season).toBe(2026);
+        expect(a.cache).toContainEqual(expect.objectContaining({ maxAge: 3600 }));
+        const b = fakeAstro('/portal?season=2027');
+        expect((await preparePortalTotals(b.astro, DEC_24)).season).toBe(2027);
+        expect(b.cache).not.toContainEqual(expect.objectContaining({ maxAge: 3600 }));
+    });
+    test('the day before the page turns, the cached copy ends by midnight Eastern', async () => {
+        reads.mockResolvedValue(ROWS);
+        const held = async (q: string, now: string) => {
+            const a = fakeAstro('/portal' + q);
+            await preparePortalTotals(a.astro, new Date(now));
+            const { maxAge, swr } = a.cache.at(-1) as { maxAge: number; swr: number };
+            return [maxAge, swr];
+        };
+        expect(await held('', '2026-12-24T17:00:00Z')).toEqual([3600, 21600]);
+        for (const day of ['2027-01-03', '2027-01-13', '2027-01-31']) expect(await held('', `${day}T17:00:00Z`), day).toEqual([3600, 0]);
+        expect(await held('', '2027-01-04T04:50:00Z')).toEqual([600, 0]); // 11:50 PM on the 3rd
+        expect(await held('', '2027-01-04T05:00:00Z')).toEqual([3600, 21600]);
+        expect(await held('?season=2026', '2027-01-03T17:00:00Z')).toEqual([3600, 21600]);
+        // November 1 opens the next season, in the Season menu of every view too
+        expect(await held('', '2026-11-01T03:59:00Z')).toEqual([60, 0]);
+        expect(await held('?season=2026', '2026-10-31T17:00:00Z')).toEqual([3600, 0]);
+    });
+    test("a refused read is logged by its status, never by the API's own text", async () => {
+        await render('/portal', new SDVRequestError(500, 'cfb/portal_entries', 'Sentinel Player'));
+        const logged = vi.mocked(console.error).mock.calls.flat().join(' ');
+        expect(logged).toContain('HTTP 500');
+        expect(logged).not.toContain('Sentinel');
+    });
+    test('flag off, /portal is the site 404 and reads nothing', async () => {
+        const { default: Page } = await import('../src/pages/portal.astro');
+        const open = (locals: Record<string, unknown>) => container.renderToResponse(Page, { request: new Request('https://gameonpaper.com/portal'), locals: { league: 'cfb', ...locals } as any });
+        // the container has no /404 page to rewrite to
+        await expect(open({})).rejects.toThrow('/404');
+        expect(reads).not.toHaveBeenCalled();
+        reads.mockResolvedValue(ROWS);
+        expect(await (await open({ preview: true })).text()).toContain('data-flag="cfb-portal-totals"');
+    });
+    test('an outage is a 503 that says so, with the controls still there', async () => {
+        const { html, astro, props, cache } = await render('/portal', new Error('down'));
+        expect(cache).toEqual([false]);
+        expect(astro.response.headers.get('Cache-Control')).toBe('no-store');
+        expect([props.totals, astro.response.status, astro.response.headers.get('Retry-After')]).toEqual([null, 503, '60']);
+        expect(html).toContain('id="portal-unavailable"');
+        expect(html).toContain('id="portal-season"');
+        expect(html).not.toContain('portal-team-table');
+    });
+});
+
+/** One team's Net cell: [shade class, text]. */
+const netCell = (html: string, id: number) => {
+    const tr = html.match(new RegExp(`<tr data-team="${id}"[\\s\\S]*?</tr>`))![0];
+    const cells = [...tr.matchAll(/<td class="text-center numeral ?([^"]*)">([^<]*)<\/td>/g)];
+    return [cells[2][1].trim(), cells[2][2].trim()];
+};
+/** The active column's header link. */
+const sortLink = (html: string) => html.match(/aria-sort="descending"[^>]*>\s*<a[^>]*href="([^"]*)"/)![1].replace(/&#38;|&amp;/g, '&');
+
+describe('the page', () => {
+    test('a past season: summary, both tables, sort links that keep the view', async () => {
+        const { html } = await render('/portal?season=2026&sort=net', ROWS);
+        const text = withoutRoot(html).replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+        expect(text).toContain('4 players left FBS teams, and 2 of them have no new team yet.');
+        expect(text).toContain('FBS teams have added 2 players , 1 of them from FCS and below. Another 2 withdrew.');
+        expect(text).toContain('Not shown: 1 player without a date.');
+        expect(html.match(/<tr data-team=/g)).toHaveLength(portalTeams(2026).length);
+        expect(netCell(html, 62)[1]).toBe('+1');
+        expect(sortLink(html)).toBe('/portal?season=2026&sort=net&dir=asc#portal-teams');
+        expect(text).not.toMatch(/\b(NaN|undefined|null|Infinity)\b/);
+        expect(html).not.toContain('Sentinel');
+    });
+    test("a sort link keeps an admin's overrides and stays on the page", async () => {
+        const { html } = await render('/portal?season=2026&sort=net&flags=pro:off', ROWS);
+        const to = new URL(sortLink(html), 'https://gameonpaper.com');
+        expect([to.pathname, to.searchParams.get('flags'), to.searchParams.get('dir'), to.hash]).toEqual(['/portal', 'pro:off', 'asc', '#portal-teams']);
+    });
+    test('a finished season never says yet for what cannot change', async () => {
+        const text = async (path: string, rows: PortalRow[]) => withoutRoot((await render(path, rows)).html).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+        expect(await text('/portal?season=2026&pos=LS', ROWS)).toContain('No LS players for 2026.');
+        expect(await text('/portal?season=2027&pos=LS', ROWS)).toContain('No LS players yet for 2027.');
+        expect(await text('/portal?season=2026&pos=WR', [row('WR', 'Utah', null, 'withdrawn')])).toContain('No WR players for 2026. 1 withdrew.');
+        expect(await text('/portal?season=2026', [row('WR', 'Utah', null)])).toContain('FBS teams have added no one. ');
+    });
+    test('the summary reads as a sentence when every player is open, or only one was added', async () => {
+        const text = async (rows: PortalRow[]) => withoutRoot((await render('/portal?season=2027', rows)).html).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+        const leaving = [row('WR', 'Utah', null), row('QB', 'Utah', null)];
+        expect(await text(leaving)).toContain('2 players are leaving FBS teams, and none of them has a new team yet. FBS teams have added no one yet.');
+        expect(await text([...leaving, row('TE', 'Montana', 'Utah')])).toContain('FBS teams have added 1 player from FCS and below.');
+        expect(await text([row('WR', 'Utah', null)])).toContain('1 player is leaving FBS teams. FBS');
+        expect(await text([row('WR', 'Utah', 'Hawaii'), row('QB', 'Utah', 'Hawaii')])).toContain('2 players are leaving FBS teams. FBS');
+    });
+    test('the current season reads as under way, and Net has no color while it is only losses', async () => {
+        const { html } = await render('/portal', ROWS);
+        expect(html).toContain('are leaving FBS teams');
+        expect(html).toContain('announced they are leaving');
+        expect(html.match(/<table[^>]*id="portal-team-table"[\s\S]*<\/table>/)![0]).not.toContain('hulk-bg');
+    });
+    test('a season with real gains shades Net, the best team greenest', async () => {
+        const many = portalTeams(2026).map((t) => row('WR', 'Montana', t.name));
+        const { html } = await render('/portal?season=2026&sort=net', [...many, ...ROWS]);
+        expect(netCell(html, 62)).toEqual(['hulk-bg-level-9', '+2']);
+        const nets = (page: string) => [...page.matchAll(/<td class="text-center numeral ([^"]*)">([^<]*)<\/td>/g)];
+        expect(nets(html).filter((m) => m[1].includes('hulk') && m[2] === '0')).toEqual([]);
+        // a position with a handful of players stays plain, whatever the other positions hold
+        const qb = (await render('/portal?season=2026&pos=QB&sort=net', [...many, ...ROWS])).html;
+        expect(qb.match(/<table[^>]*id="portal-team-table"[\s\S]*?<\/table>/)![0]).not.toContain('hulk-bg');
+    });
+    test('Net is never green below zero nor purple above it, even with most teams below it', async () => {
+        const teams = portalTeams(2026);
+        const rows = teams.flatMap((t, i) => (i < 30 ? Array.from({ length: 5 }, () => row('WR', 'Montana', t.name)) : i < 50 ? [] : [row('WR', t.name, null)]));
+        const { html } = await render('/portal?season=2026&sort=net', rows);
+        const cells = teams.map((t) => netCell(html, t.team_id));
+        expect(new Set(cells.map((c) => c[1]))).toEqual(new Set(['+5', '0', '-1']));
+        const green = (c: string) => /level-[6-9]/.test(c);
+        const purple = (c: string) => /level-[0-3]/.test(c);
+        expect(cells.filter(([c, n]) => (green(c) && !n.startsWith('+')) || (purple(c) && !n.startsWith('-')))).toEqual([]);
+        expect(cells.filter(([c, n]) => n === '+5' && !green(c))).toEqual([]);
+    });
+    test('the paid board is a card with links and no player, and only where Pro is on', async () => {
+        const on = (await render('/portal?season=2026', ROWS, { flagOverrides: { pro: true } })).html;
+        expect(on).toContain('id="portal-board-teaser"');
+        expect(on).toContain('href="/pro/portal"');
+        expect((await render('/portal?season=2026', ROWS, { flagOverrides: { pro: false } })).html).not.toContain('portal-board-teaser');
+    });
+    test('in the menu and the sitemap only once public, college only', async () => {
+        expect(FLAGS['cfb-portal-totals']).toBe('preview');
+        const nav = async (locals: Record<string, unknown>) => container.renderToString(Header, { locals: locals as any });
+        expect(await nav({ league: 'cfb', preview: true })).not.toContain('nav-portal');
+        expect(await nav({ league: 'cfb', flagOverrides: { 'cfb-portal-totals': true } })).toContain('id="nav-portal"');
+        expect(await nav({ league: 'nfl', flagOverrides: { 'cfb-portal-totals': true } })).not.toContain('nav-portal');
+        const listed = async () => (await ((sitemap as any)({} as any) as Response).text()).match(/<loc>[^<]*\/portal<\/loc>/g);
+        expect(await listed()).toBeNull();
+        const flags = FLAGS as Record<string, string>;
+        flags['cfb-portal-totals'] = 'on';
+        try { expect(await listed()).toEqual(['<loc>https://gameonpaper.com/portal</loc>']); } finally { flags['cfb-portal-totals'] = 'preview'; }
+    });
+});

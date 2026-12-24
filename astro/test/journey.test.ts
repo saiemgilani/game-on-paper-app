@@ -169,6 +169,10 @@ describe('scripts/lib/journey.mjs', () => {
         };
         expect(plusViewerRoutes(entries).size).toBe(0);
         expect([...privateShotRoutes(entries)]).toEqual(['/shared?a=1']);
+        // a guest page the owner reviews privately: still loaded as a guest, never shot
+        const guest = { ...entries, held: { privateShots: true, routes: ['/held?b=2'] } };
+        expect([...privateShotRoutes(guest)]).toEqual(['/shared?a=1', '/held?b=2']);
+        expect(plusViewerRoutes(guest).size).toBe(0);
     });
 
     test.each(['game-finder', 'season-finder-v2', 'bball-season-search'] as const)(

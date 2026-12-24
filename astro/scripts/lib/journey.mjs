@@ -104,10 +104,11 @@ export function plusViewerRoutes(entries) {
 
 // Session assignment can fall back to guest on a shared route. A single
 // Plus manifest is enough to withhold both screenshot surfaces, even for
-// a seeded local build or another flag with a different fragment.
+// a seeded local build or another flag with a different fragment. A guest
+// entry asks for the same with privateShots.
 export function privateShotRoutes(entries) {
     return new Set(Object.values(entries)
-        .filter(entry => entry.viewer === 'plus')
+        .filter(entry => entry.viewer === 'plus' || entry.privateShots === true)
         .flatMap(entry => entry.routes.map(route => route.split('#')[0])));
 }
 

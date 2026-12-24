@@ -21,6 +21,7 @@ function proposal(row, manifest, card) {
     // Paid rows are intentionally absent from shared screenshots. A passing
     // load or a nominally clean aggregate cannot supply private signoff.
     if (manifest.viewer === 'plus') reasons.push('Verify Plus results privately and check the guest pricing redirect.');
+    else if (manifest.privateShots) reasons.push('Review the page privately: its screenshots are withheld.');
     if (manifest.selector === null) reasons.push('Check with the intended account. Preview has no visible root.');
     if (!card) {
         reasons.unshift('Await a verified full publication for this deployment. Check the report’s publication issues.');
@@ -64,7 +65,7 @@ export function releaseReview(live, registry, now, issues) {
         checkedAt: new Date(now).toISOString(), fullMeasurement: certified ? index.lastFullProduction.generated_at : null,
         expiresAt: certified ? new Date(Date.parse(index.lastFullProduction.generated_at) + maxAge).toISOString() : null,
         totals, manual: rows.filter(row => row.gates.length).length,
-        privateReview: rows.filter(row => FLAG_EVIDENCE[row.flag].viewer === 'plus').map(row => row.flag),
+        privateReview: rows.filter(row => FLAG_EVIDENCE[row.flag].viewer === 'plus' || FLAG_EVIDENCE[row.flag].privateShots === true).map(row => row.flag),
         rounds,
         unresolvedPrerequisites: unresolvedPrerequisites.map(flag => ({
             ...rows.find(row => row.flag === flag), decision: null, reason: null,

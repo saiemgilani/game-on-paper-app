@@ -168,6 +168,8 @@ function buildEntries(): SitemapEntry[] {
         // the Team Leaders and Special Teams boards (ACC-2026-0450) once their flags are public; each opens on its all-time view, so out while Plus redirects
         if (FLAGS['special-teams-leaders'] === 'on' && !plusRedirects()) out.push({ loc: lp('/leaders/special-teams'), lastmod: today, changefreq: 'weekly', priority: '0.6' });
         if (FLAGS['team-leaders'] === 'on' && !plusRedirects()) out.push({ loc: lp('/leaders/teams'), lastmod: today, changefreq: 'weekly', priority: '0.6' });
+        // the transfer portal totals (ACC-2026-0483) once their flag is public; college only
+        if (league === 'cfb' && FLAGS['cfb-portal-totals'] === 'on') out.push({ loc: '/portal', lastmod: today, changefreq: 'daily', priority: '0.6' });
         // the league small multiples (S11) once their flag is public
         if (FLAGS['league-multiples'] === 'on') out.push({ loc: lp('/charts/league'), lastmod: today, changefreq: 'weekly', priority: '0.5' });
         // the NFL's GoP Power Rankings (S10) once their flag is public, and while a crawler gets the page (college's /rankings is above)

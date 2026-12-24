@@ -1,0 +1,177 @@
+---
+/**
+ * The Transfer Portal totals page (ACC-2026-0483, 'cfb-portal-totals'). Built beside the Form page (URL-valued selects, no
+ * island for the controls) and the coach boards (sort links in the headers). utils/portalTotals.ts counts; only counts reach
+ * this markup, and the player rows are the Pro board's (PortalBoardTeaser).
+ */
+import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
+import Panel from "../../layouts/panel/GenericPanel.astro";
+import FreshnessStamp from "../FreshnessStamp.astro";
+import TeamLogoPicture from "../TeamLogoPicture.astro";
+import PortalDayChart from "../charts/PortalDayChart.svelte";
+import PortalBoardTeaser from "./PortalBoardTeaser.astro";
+import type { PortalParams } from "../../routes/portalTotals";
+import { sdvIngestStamp } from "../../resources/sdv";
+import { SELECT_NAV, carryAdminParams } from "../../utils/adminView";
+import { assetUrl } from "../../utils/assetUrl";
+import { freshnessStamp } from "../../utils/freshness";
+import { STANDARD_THEME_COLOR, cleanTextForTeam, generateColorRampValue, generateMarginalString, pickGameColors } from "../../utils/misc";
+import {
+    PORTAL_POSITIONS, PORTAL_SOURCE, portalChartDays, portalDate, portalRunning, portalTeamSeason, portalWindowText, sortPortalTeams,
+    type PortalCount, type PortalSort,
+} from "../../utils/portalTotals";
+import { datasetJsonLd } from "../../utils/seo";
+import { teamAbbr } from "../../utils/teams";
+import "../../styles/bootstrap-icons-subset.css";
+
+type Props = PortalParams;
+const { season, seasons, today, position, sort, ascending, totals } = Astro.props;
+const running = portalRunning(season, today);
+const stamp = totals ? freshnessStamp(await sdvIngestStamp('cfb', 'portal_entries')) : null;
+
+const href = (patch: { season?: number; position?: string | null; sort?: PortalSort; ascending?: boolean }) => {
+    const v = { season, position, sort, ascending, ...patch };
+    const q = new URLSearchParams({ season: String(v.season) });
+    if (v.position) q.set('pos', v.position);
+    if (v.sort !== 'losses' || v.ascending) q.set('sort', v.sort);
+    if (v.ascending) q.set('dir', 'asc');
+    return `?${q}`;
+};
+// a header link leaves the select's own carrying of an admin's overrides behind, so it takes them along itself (with the path:
+// carryAdminParams resolves a bare query against the site root)
+const sortHref = (key: PortalSort) => carryAdminParams(`/portal${href({ sort: key, ascending: key === sort && !ascending })}#portal-teams`, Astro.url.search);
+const COLUMNS: { key: PortalSort; label: string; hover: string }[] = [
+    { key: 'losses', label: 'Losses', hover: 'Players who left, without those who withdrew' },
+    { key: 'gains', label: 'Gains', hover: 'Players committed from another team, FCS and below included' },
+    { key: 'net', label: 'Net', hover: 'Gains minus losses' },
+    { key: 'open', label: 'No Team Yet', hover: 'Losses who have not committed to a new team' },
+];
+const signed = (n: number) => (n === 0 ? '0' : generateMarginalString(n, 0, 0));
+const count = (n: number) => n.toLocaleString('en-US');
+const players = (n: number) => `${count(n)} ${n === 1 ? 'player' : 'players'}`;
+const cell = (c: PortalCount, key: PortalSort) => (key === 'net' ? signed(c.net) : count(c[key]));
+
+const teams = totals ? sortPortalTeams(totals.teams, sort, ascending) : [];
+// Net is the one column with a good end. Until the teams have added a player each (of the position shown) it is mostly
+// losses again, so it stays plain, and so does a net of zero. The shade is the rank's, as on the other boards, but only on its
+// own side of zero: with most teams below it, a small loss can still rank in the green half.
+const settled = !!totals && totals.total.gains >= teams.length;
+const netShade = (net: number) => {
+    const level = settled && net !== 0 ? generateColorRampValue(1 + teams.filter((t) => t.net > net).length, teams.length, true) : null;
+    return level && (Number(level.slice(-1)) > 5) === (net > 0) ? level : '';
+};
+
+const chart = totals && portalChartDays(totals.days, running);
+const busiest = totals?.days.reduce((a, b) => (b.count > a.count ? b : a), { day: '', count: 0 });
+const notCharted = [
+    chart?.before ? `${players(chart.before)} before ${portalDate(chart.days[0].day)}` : '',
+    chart?.after ? `${players(chart.after)} after ${portalDate(chart.days[chart.days.length - 1].day)}` : '',
+    totals?.undated ? `${players(totals.undated)} without a date` : '',
+].filter(Boolean);
+const { light, dark } = pickGameColors({ color: STANDARD_THEME_COLOR }, { color: STANDARD_THEME_COLOR });
+const color = { light: light.home, dark: dark.home };
+
+const windowText = portalWindowText(season, today);
+const { losses, gains, open } = totals?.total ?? { losses: 0, gains: 0, open: 0 };
+const noun = position ? `${position} ` : '';
+const h1 = `${season} Transfer Portal`;
+const title = `${season} College Football Transfer Portal by Team`;
+const description = `How many players each FBS team has lost and gained in the ${season} college football transfer portal, with totals by position and by day.`;
+const breadcrumbs: PageBreadcrumb[] = [{ title: "Transfer Portal", url: "/portal", active: true }];
+const dataset = datasetJsonLd({ name: title, description, url: '/portal', season, league: 'cfb', variables: COLUMNS.map((c) => c.label) });
+const teamHref = (id: number) => carryAdminParams(`/year/${portalTeamSeason(season)}/team/${id}`, Astro.url.search);
+---
+
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/portal" breadcrumbs={breadcrumbs} jsonLd={[dataset]} canonicalPath="/portal">
+    <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+    <div class="container" data-flag="cfb-portal-totals">
+        <div class="row mb-3">
+            <div class="col-12">
+                <h1 class="fs-3 m-0">{h1}</h1>
+                <p class="m-0 mb-2 text-muted text-small">{windowText} Source: {PORTAL_SOURCE.name}.</p>
+                <FreshnessStamp stamp={stamp} />
+                <div class="d-flex flex-wrap gap-2" id="portal-controls">
+                    <select id="portal-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>
+                        {seasons.map((y) => <option value={href({ season: y })} selected={y === season}>{y}</option>)}
+                    </select>
+                    <select id="portal-position" class="form-select form-select-md w-auto" aria-label="Position" onchange={SELECT_NAV}>
+                        <option value={href({ position: null })} selected={position === null}>All Positions</option>
+                        {PORTAL_POSITIONS.map((p) => <option value={href({ position: p })} selected={p === position}>{p}</option>)}
+                    </select>
+                </div>
+            </div>
+        </div>
+        {totals === null && <p class="text-muted" id="portal-unavailable">The portal totals are temporarily unavailable. Please try again shortly.</p>}
+        {totals && totals.total.losses + totals.total.gains === 0 && <p class="text-muted" id="portal-empty">No {noun}players{running ? ' yet' : ''} for {season}.{totals.withdrawn > 0 && ` ${count(totals.withdrawn)} withdrew.`}</p>}
+        {totals && totals.total.losses + totals.total.gains > 0 && (
+        <Fragment>
+            <p id="portal-summary">
+                <strong class="numeral">{count(losses)}</strong> {noun}{losses === 1 ? 'player' : 'players'} {!running ? 'left' : losses === 1 ? 'is leaving' : 'are leaving'} FBS teams{losses < 2 || open === 0 ? '.' : open === losses ? ', and none of them has a new team yet.' : <Fragment>, and <strong class="numeral">{count(open)}</strong> of them {open === 1 ? 'has' : 'have'} no new team yet.</Fragment>}
+                {' '}FBS teams have added {gains === 0 ? (running ? 'no one yet.' : 'no one.') : <Fragment><strong class="numeral">{players(gains)}</strong>{totals.fromBelow === 0 ? '.' : totals.fromBelow === gains ? ' from FCS and below.' : <Fragment>, <strong class="numeral">{count(totals.fromBelow)}</strong> of them from FCS and below.</Fragment>}</Fragment>}
+                {totals.withdrawn > 0 && <Fragment>{' '}Another <strong class="numeral">{count(totals.withdrawn)}</strong> withdrew.</Fragment>}
+            </p>
+            {chart && chart.days.length > 0 && busiest && (
+            <div class="row mb-3">
+                <div class="col-12">
+                    <Panel id="portal-days" title="By Day" show={true}>
+                        <p slot="panel-subtitle" class="m-0 text-muted text-small">
+                            {position ? `${position} players` : 'Players'} leaving FBS teams. Busiest day: {portalDate(busiest.day)} ({count(busiest.count)}).
+                            {notCharted.length > 0 && ` Not shown: ${notCharted.join(', ')}.`}
+                        </p>
+                        <div slot="panel-body"><PortalDayChart client:idle days={chart.days.map((d) => ({ label: portalDate(d.day, 'short'), count: d.count }))} color={color} /></div>
+                    </Panel>
+                </div>
+            </div>
+            )}
+            <div class="row">
+                <div class="col-12 col-lg-5 mb-3">
+                    <Panel id="portal-positions" title="By Position" show={true}>
+                        <div slot="panel-body" class="table-responsive">
+                            <table class="table table-sm mb-0" id="portal-position-table">
+                                <thead><tr>
+                                    <th class="text-left">Pos</th>
+                                    {COLUMNS.map((c) => <th class="text-center"><abbr title={c.hover}>{c.label}</abbr></th>)}
+                                </tr></thead>
+                                <tbody>
+                                    {totals.positions.map((p) => (
+                                        <tr data-position={p.position} class:list={{ 'table-active': p.position === position }}>
+                                            <td class="text-left text-nowrap">{p.position}</td>
+                                            {COLUMNS.map((c) => <td class="text-center numeral">{cell(p, c.key)}</td>)}
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </Panel>
+                </div>
+                <div class="col-12 col-lg-7 mb-3">
+                    <Panel id="portal-teams" title={position ? `By Team (${position})` : 'By Team'} show={true}>
+                        <div slot="panel-body" class="table-responsive">
+                            <table class="table table-sm table-fix-first-col mb-0" id="portal-team-table">
+                                <thead><tr>
+                                    <th class="text-left">Team</th>
+                                    {COLUMNS.map((c) => (
+                                        <th class="text-center" aria-sort={c.key === sort ? (ascending ? 'ascending' : 'descending') : undefined}>
+                                            <a class="text-reset text-decoration-none" href={sortHref(c.key)}><abbr title={c.hover}>{c.label}</abbr></a>
+                                            <i class={`bi bi-arrow-${ascending ? 'up' : 'down'}`} aria-hidden="true" hidden={c.key !== sort}></i>
+                                        </th>
+                                    ))}
+                                </tr></thead>
+                                <tbody>
+                                    {teams.map((t, i) => (
+                                        <tr data-team={t.id}>
+                                            <td class="text-left text-nowrap"><a href={teamHref(t.id)}><TeamLogoPicture league="cfb" id={t.id} size={20} small class="me-2" lazy={i >= 10} /><span class="d-md-none">{cleanTextForTeam(teamAbbr('cfb', t.id, t.name), t.id)}</span><span class="d-none d-md-inline">{cleanTextForTeam(t.name, t.id)}</span></a></td>
+                                            {COLUMNS.map((c) => <td class={`text-center numeral ${c.key === 'net' ? netShade(t.net) : ''}`}>{cell(t, c.key)}</td>)}
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </Panel>
+                </div>
+            </div>
+        </Fragment>
+        )}
+        <PortalBoardTeaser />
+    </div>
+</GenericPage>

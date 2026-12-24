@@ -38,6 +38,12 @@ export interface FlagEvidence {
      * for a Plus page at a public URL that has no teaser. Not for a board 'plus-teasers' teases, which is read as a guest.
      */
     viewer?: 'plus';
+    /**
+     * Both screenshot surfaces and the page's own text are withheld, as for 'plus', while the routes load as a guest: a page
+     * the owner reviews privately. The card stays incomplete without its screenshots, so the approval is made outside the
+     * Flags tab. The PR evidence job does not read this: keep the routes off a PR's `Evidence routes:` line by hand.
+     */
+    privateShots?: true;
     /** the rendered root the live check looks for; default [data-flag="<flag>"]; null when no preview viewer can see one */
     selector?: string | null;
     /** Page-specific roots, including negative controls anchored on a populated page. */
