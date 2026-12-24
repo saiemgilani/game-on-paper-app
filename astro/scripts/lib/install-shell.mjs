@@ -1,6 +1,8 @@
+import { JSDOM } from 'jsdom';
 import { assetState } from './product-qualification.mjs';
 
 // Only public entry points. No admin cookies, preview keys or account pages.
+export const origin = 'https://gameonpaper.com';
 export const paths = {
     '/app.webmanifest': { file: 'app.webmanifest', types: ['application/manifest+json', 'application/json'] },
     '/sw.js': { file: 'sw.js', types: ['text/javascript', 'application/javascript'] },
@@ -24,8 +26,31 @@ export function inspect(path, { status, headers, text }, expected) {
         state = 'wrong-type';
     } else if (file) {
         state = assetState(status, expected, text);
+    } else if (status !== 200) {
+        state = 'unavailable';
+    } else if (!text.includes(root)) {
+        state = 'missing-root';
     } else {
-        state = status !== 200 ? 'unavailable' : text.includes(root) ? 'match' : 'missing-root';
+        // Both leagues share page markers. Reject an otherwise valid page for the wrong league.
+        const { document } = new JSDOM(text).window;
+        const links = document.head.querySelectorAll('link[rel="canonical"]');
+        state = links.length === 1 && links[0].getAttribute('href') === origin + path ? 'match' : 'wrong-canonical';
     }
     return { status, mime, state, ray };
+}
+
+// Playwright's navigation timeout does not cover the subsequent body read.
+// On timeout the caller closes the isolated context before probing the next URL.
+export async function readBrowserBody(response, timeout) {
+    let timer;
+    try {
+        return await Promise.race([
+            response.text(),
+            new Promise((_, reject) => {
+                timer = setTimeout(() => reject(new DOMException('Body read timed out', 'TimeoutError')), timeout);
+            }),
+        ]);
+    } finally {
+        clearTimeout(timer);
+    }
 }

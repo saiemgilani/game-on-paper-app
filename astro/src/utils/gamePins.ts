@@ -81,21 +81,43 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
         notice.textContent = (count ? count + ' pinned here. ' : '') +
             (memoryOnly ? 'Storage unavailable. Pins last until reload.' : '');
     }
+    // One atomic write keeps clear all-or-nothing and remains compatible
+    // with older tabs. Re-read inside the lock, even before a storage event.
     function save(id?: string, checked = false) {
-        // Merge with pins on other weeks, including updates made in another tab.
-        if (!memoryOnly) {
-            const fresh = load();
-            if (!memoryOnly) ids = fresh;
+        const update = () => {
+            if (!memoryOnly) {
+                const fresh = load();
+                if (!memoryOnly) ids = fresh;
+            }
+            if (!id) choices.forEach((_, game) => ids.delete(game));
+            else if (checked) ids.add(id);
+            else ids.delete(id);
+            if (!memoryOnly) {
+                try { storage().setItem(key, JSON.stringify([...ids])); }
+                catch { memoryOnly = true; }
+            }
+            render();
+        };
+        // A browser without Web Locks can still use this page's pins.
+        if (memoryOnly) return update();
+        try {
+            const locks = doc.defaultView?.navigator.locks;
+            if (!locks) return update();
+            void locks.request(key, update).catch(() => {
+                memoryOnly = true;
+                update();
+            });
+        } catch {
+            memoryOnly = true;
+            update();
         }
-        if (!id) choices.forEach((_, game) => ids.delete(game));
-        else if (checked) ids.add(id);
-        else ids.delete(id);
-        if (!memoryOnly) {
-            try { storage().setItem(key, JSON.stringify([...ids])); }
-            catch { memoryOnly = true; }
-        }
-        render();
     }
+    doc.defaultView?.addEventListener('storage', event => {
+        if (memoryOnly || (event.key !== null && event.key !== key)) return;
+        const fresh = load();
+        if (!memoryOnly) ids = fresh;
+        render();
+    });
     clear.addEventListener('click', () => save());
     root.dataset.ready = 'true';
     render();

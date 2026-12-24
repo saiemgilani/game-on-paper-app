@@ -1,17 +1,20 @@
 """Real captures and replay provenance are documented in docs/cfb-rebuild-controls.md."""
 
 import gzip
+import io
 import json
 from pathlib import Path
 
 import polars as pl
 import pytest
+import requests
 
+from tools import cfb_coverage
 from tools.cfb_coverage import live_control, stories, story_source
 from tools.cfb_play_controls import STANFORD, play_control
-from tools.cfb_rebuild import candidate, scenario, story_controls
+from tools.cfb_rebuild import _rankings, candidate, scenario, story_controls
 from tools.cfb_shootouts import COLUMNS, CONTROLS, check_sequence, shootout
-from tools.nfl_usage import ContractError
+from tools.nfl_usage import ContractError, ServingHTTPError
 
 FIXTURE = Path(__file__).parent / "fixtures" / "cfb_rebuild.json.gz"
 REPLAY = FIXTURE.with_name("cfb_2026_stanford_replay.parquet")
@@ -119,6 +122,58 @@ def test_reversed_2024_bowl_teams_are_distinct_from_score_errors():
     assert not report["passed"] and report["score_conflicts"] == report["team_conflicts"] == [game]
 
 
+def test_serving_http_error_is_distinct_from_an_incomplete_page(monkeypatch):
+    response = requests.Response()
+    response.status_code = 503
+    monkeypatch.setenv("SDV_AUTH_TOKEN", "unused")
+    monkeypatch.setattr(requests, "get", lambda *_args, **_kwargs: response)
+    with pytest.raises(ServingHTTPError, match="HTTP 503"):
+        cfb_coverage.rows("pbp?season=2024&game_id=401677085")
+
+
+@pytest.mark.parametrize("outage", [
+    requests.Timeout, requests.ConnectionError, requests.exceptions.ChunkedEncodingError, ServingHTTPError,
+])
+def test_outage_keeps_both_bowl_conflicts_and_next_sample_without_certifying_cut(monkeypatch, outage):
+    # Schedule, stories and first play from the 2024 Myrtle Beach and Las Vegas bowls.
+    def read(path):
+        if path.startswith("schedule?"):
+            return [
+                dict(game_id=401677085, completed=True, home_id=2636, away_id=324, home_points=44, away_points=15),
+                dict(game_id=401677093, completed=True, home_id=30, away_id=245, home_points=35, away_points=31),
+            ]
+        if path.startswith("game_story_summary?"):
+            return [
+                dict(game_id=401677085, home_team_id=324, away_team_id=2636, home_score=15, away_score=44),
+                dict(game_id=401677093, home_team_id=245, away_team_id=30, home_score=31, away_score=35),
+            ]
+        if "game_id=401677085" in path:
+            raise outage("private transport details")
+        assert "game_id=401677093" in path
+        return [dict(game_id=401677093, id="401677093101849902", homeTeamId=245, awayTeamId=30,
+                     EPA=0.101540207862854, wpa=0.010082602500915527)]
+
+    monkeypatch.setattr(cfb_coverage, "SEASONS", [2024])
+    monkeypatch.setattr(cfb_coverage, "GAMES", [])
+    monkeypatch.setattr(cfb_coverage, "ranking", lambda *_: {"passed": True})
+    monkeypatch.setattr(cfb_coverage, "revisions", lambda: {})
+    monkeypatch.setattr(cfb_coverage, "rows", read)
+    reports = cfb_coverage.probe(expected="a" * 64)
+    assert len(reports) == 2 and "private transport details" not in json.dumps(reports)
+    assert all(row["cut_sha256"] is None and not row["snapshot_matched"] for row in reports)
+    report = reports[1]
+    assert not report["passed"] and report["team_conflicts"] == [401677085, 401677093]
+    missing, available = report["source_samples"]
+    assert missing == {"game": 401677085, "finding": "source unavailable", "error": outage.__name__}
+    assert available["game"] == 401677093 and available["finding"] == "plays and story reverse schedule"
+
+    def failed_read(path):
+        raise outage("required schedule unavailable")
+
+    with pytest.raises(outage, match="required schedule"):
+        stories(2024, failed_read)
+
+
 def test_source_diagnostics_separate_missing_plays_from_stale_story():
     story = {"home_team_id": None, "away_team_id": None}
     missing = {"game_id": 272510098, "id": "272510098008", "homeTeamId": None,
@@ -181,16 +236,22 @@ def test_scenario_requires_the_original_retained_plays():
     original = pl.read_parquet(FIXTURE.with_name("cfb_2026_stanford.parquet"))
     corrected = pl.read_parquet(REPLAY)
     with pytest.raises(ContractError, match="three game controls"):
-        scenario(pl.concat([original, target]), corrected)
+        _rankings(pl.concat([original, target]), corrected)
     rows = capture()
     shootouts = [pl.DataFrame(rows[str(game)]).select(COLUMNS) for game in CONTROLS]
     baseline = pl.concat([original, target, *shootouts], how="vertical_relaxed")
     changes = pl.concat([corrected, pl.read_parquet(UCLA), pl.DataFrame(rows["401866418"]).select(COLUMNS)],
                         how="vertical_relaxed")
-    rankings = scenario(baseline, changes)
+    # This projection keeps every checked play and Indiana's interception.
+    # It can exercise the ranking logic, but cannot stand in for a season.
+    partial = io.BytesIO()
+    baseline.write_parquet(partial)
+    with pytest.raises(ContractError, match="frozen 2026 baseline"):
+        scenario(partial.getvalue(), changes)
+    rankings = _rankings(baseline, changes)
     assert rankings["EPA"]["target"] == target["EPA"][0]
     assert rankings["wpa"]["baseline_missing"] == 0
     with pytest.raises(ContractError, match="Indiana"):
-        scenario(baseline.filter(pl.col("game_id") != 401874295), changes)
+        _rankings(baseline.filter(pl.col("game_id") != 401874295), changes)
     with pytest.raises(ContractError, match="play order"):
-        scenario(baseline, changes.slice(1))
+        _rankings(baseline, changes.slice(1))

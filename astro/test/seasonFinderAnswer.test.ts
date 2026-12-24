@@ -230,6 +230,43 @@ describe('POST /api/season-read', () => {
         expect(h.sent).toEqual([]);
     });
 
+    test('a stalled cache read times out before any provider call', async () => {
+        const started = Promise.withResolvers<void>();
+        h.env.SDV_API_CACHE = { ...kv(), get: () => {
+            started.resolve();
+            return new Promise(() => {});
+        } };
+        vi.useFakeTimers();
+        try {
+            const res = post(QUESTION);
+            await started.promise;
+            await vi.advanceTimersByTimeAsync(2000);
+            expect((await res).status).toBe(503);
+            expect(h.sent).toHaveLength(0);
+            expect(vi.getTimerCount()).toBe(0);
+        } finally { vi.useRealTimers(); }
+    });
+
+    test('same-isolate concurrent misses and retries after a lost write buy one read', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        h.env.SDV_API_CACHE = { ...kv(), put: async () => { throw new Error('unavailable'); } };
+        h.said = [message(READ)];
+        const pair = await Promise.all([post(QUESTION), post(QUESTION)]);
+        expect(pair.map(r => r.status).sort()).toEqual([200, 503]);
+        expect((await post(QUESTION)).status).toBe(503);
+        expect(h.sent).toHaveLength(1);
+        expect(spend().calls).toBe(1);
+    });
+
+    test('completed reads do not exhaust the concurrent reservation limit', async () => {
+        h.said = Array.from({ length: 257 }, () => message(READ));
+        for (let i = 0; i < 257; i++) {
+            const answer = await post({ ...QUESTION, ask: 'question ' + i });
+            expect(answer.status).toBe(200);
+        }
+        expect(h.sent).toHaveLength(257);
+    });
+
     test('a question is read once, then kept', async () => {
         h.said = [message(READ)];
         const r = await post(QUESTION);

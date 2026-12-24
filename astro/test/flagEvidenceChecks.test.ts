@@ -1,11 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import { EventEmitter } from 'node:events';
+import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
 import { insightsSummary, watchInsights } from '../scripts/lib/insights-diagnostics.mjs';
 import { isPlusGatedPage, PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS } from '../src/utils/plus';
 import { USAGE_FIRST_SEASON } from '../src/utils/usageBoard';
 import {
     automatedState, beaconErrors, entitlementRedirect, expectedSeason, fallbackReason, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge,
-    lighthouseChallenged, localStores, median, missingRoots, onPreview, ownerLoginRedirect, pageException, panelCookie, panelResult, panelSelector, panelSessionPath, previewLoad, pricingDiagnostics, prsFromSubjects, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
+    lighthouseChallenged, localStores, median, missingRoots, onPreview, ownerLoginRedirect, pageException, panelCookie, panelResult, panelSelector, panelSessionPath, previewLoad, pricingDiagnostics, prsFromSubjects, readProbe, splitThrottled, testCoverage, throttledNote, verdictDigest, worst,
 } from '../scripts/lib/flag-evidence-checks.mjs';
 
 // The nightly flag evidence job's verdict rules (scripts/flag-evidence.mjs); thresholds are the owner's Q3 answers.
@@ -86,12 +87,11 @@ describe('flag evidence checks', () => {
         expect(fallbackReason({ loads: [load] })).toContain(path);
     });
 
-    test('entitled finders keep failure counts and withhold all private diagnostics', () => {
+    test('entitled finders keep failure counts and withhold private text and URLs', () => {
         const route = '/nfl/games/find?pass_yds=400&from=2025&to=2025';
         const flag = 'game-finder';
-        const options = { privateRoute: true, selector: '#game-finder-table', entitled: true };
+        const options = { privateRoute: true, selector: FLAG_EVIDENCE[flag].selector, entitled: true };
         const load = { status: 200, final: '/preview/nfl/games/find', roots: { [flag]: { present: true } } };
-        expect(previewLoad(flag, route, 'mobile', load, options).ok).toBe(true);
         const failed = previewLoad(flag, route, 'mobile', {
             ...load, errors: ['private contents', 'private info'], final: '/preview/private',
             notices: [{ text: 'private', count: 1 }], throttled: ['https://private'], shot_error: 'private',
@@ -372,6 +372,26 @@ describe('entitlementRedirect / missingRoots', () => {
 describe('splitThrottled', () => {
     const base = 'http://127.0.0.1:4321';
     const e429 = (url: string) => ({ text: 'Failed to load resource: the server responded with a status of 429 (Too Many Requests)', url });
+
+    test('private loads count excluded CDN responses without retaining any resource URL', () => {
+        const flag = 'season-finder-v2';
+        const { selector, routes } = FLAG_EVIDENCE[flag];
+        const route = routes[0]!;
+        const resource = e429('https://a.espncdn.com/subscriber/only.png?token=secret');
+        const options = { privateRoute: true, selector, entitled: true, seeded: false };
+        const load = { status: 200, final: '/preview' + route.split('?')[0], roots: { [flag]: { present: true, tables: 1, rows: 2 } } };
+        const clean = previewLoad(flag, route, 'mobile', { ...load, ...splitThrottled([resource, resource]) }, options);
+        expect(clean).toMatchObject({ ok: true, redacted_429s: 2 });
+        expect(clean).not.toHaveProperty('throttled');
+        expect(throttledNote([clean])).toContain('2 private resource 429 responses');
+        const mixed = splitThrottled([resource, e429('https://api.sportsdataverse.org/subscriber')]);
+        const failed = previewLoad(flag, route, 'desktop', { ...load, ...mixed }, options);
+        expect(failed).toMatchObject({ ok: false, redacted_429s: 1, errors: ['paid page console error'] });
+        const note = throttledNote([clean, failed, { throttled: ['https://a.espncdn.com/public'] }]);
+        expect(note).toContain('3 private resource 429 responses');
+        expect(note).toContain('a.espncdn.com');
+        expect(JSON.stringify([clean, failed, note])).not.toMatch(/subscriber|secret|only.png/);
+    });
 
     test("ESPN's image CDN's 429 is set aside, with its URL", () => {
         const img = 'https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/1.png';

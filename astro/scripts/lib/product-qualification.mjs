@@ -38,14 +38,15 @@ function validate(keys, league, season) {
     });
 }
 
-// Bin estimates condition on a decided favorite. Report the number left
-// out by ties and even forecasts instead of treating them as losses.
+// A margin pick can disagree with the probability favorite. Keep such picks
+// distinct from ties and even projections, without changing tracker scoring.
 export function calibrationSummary(score) {
     const bins = score.calibration.filter(bin => bin.n > 0);
     const n = bins.reduce((sum, bin) => sum + bin.n, 0);
     const gap = bins.reduce((sum, bin) => sum + bin.n * Math.abs(bin.observed - bin.predicted), 0);
     return {
-        decisions: n, unbinned: score.scored - n, weightedAbsoluteGap: n ? gap / n : null,
+        decisions: score.decided, noDecision: score.scored - score.decided,
+        binned: n, unbinned: score.decided - n, weightedAbsoluteGap: n ? gap / n : null,
         bins: bins.map(({ label, n, predicted, observed }) => {
             // Wilson 95% interval for the observed win rate of favorites.
             const z = 1.959963984540054;
@@ -64,8 +65,9 @@ export function predictionReview(league, regular, postseason, anomalies) {
     const football = league === 'cfb' || league === 'nfl';
     function phase(score, minimum) {
         const shortfall = Math.max(0, minimum - score.scored);
-        const state = anomalies || score.excluded ? 'investigate' : shortfall ? 'collect' : 'review';
-        return { state, minimum, shortfall, ...calibrationSummary(score) };
+        const bins = calibrationSummary(score);
+        const state = anomalies || score.excluded || bins.unbinned ? 'investigate' : shortfall ? 'collect' : 'review';
+        return { state, minimum, shortfall, ...bins };
     }
     return { regular: phase(regular, football ? 100 : 250), postseason: phase(postseason, 20) };
 }

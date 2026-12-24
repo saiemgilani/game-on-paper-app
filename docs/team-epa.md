@@ -50,9 +50,11 @@ Compute `REPLAY_INVENTORY` from the independently processed season with
 `game_id`, `game_play_number` and `id`. Use the entire retained play set.
 Play numbers may legitimately skip. The 2025 title game has 171 plays through number 174.
 
-The check compares the bytes with GitHub's SHA-256, verifies WPA and EPA, checks
-the two 2026 shootouts and reconciles each released game's final teams and score
-with the schedule. It requires all completed games with an FBS participant and the
+The check compares the bytes with GitHub's SHA-256, verifies WPA and EPA and
+reconciles each released game's final teams and score with the schedule. For
+2026 it also checks both shootouts, the declined offside on UCLA's reception
+and the entire Stanford at California scoring sequence.
+It requires all completed games with an FBS participant and the
 championship. Reconcile any missing games and repeat after schedule ingestion.
 The preflight rechecks the schedule before reporting success. For an approved
 CFB fit or shipped-weight check, pass the preflight's `digest` (including
@@ -61,11 +63,15 @@ for holdouts ending in 2026 or later. It verifies CFB input bytes on cache misse
 and keys cached rows by digest, including when using `--pbp-dir`.
 Keep the independent full-season comparison in the [rebuild procedure](cfb-rebuild-controls.md).
 
-The two test Parquets in `python/tests/fixtures` project `tools.cfb_shootouts.COLUMNS`
+Two release fixtures in `python/tests/fixtures` project `tools.cfb_shootouts.COLUMNS`
 from [espn_cfb_pbp](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/espn_cfb_pbp).
 Use game 401769076 from the 2025 asset dated 2026-12-14 for `cfb_2025_championship`
 and 401858308 from the 2026 asset dated 2026-12-23 for `cfb_2026_stanford`.
-The latter reports 28–43 against a 28–44 schedule final.
+Keep the latter as a failing control. It reports 28–43 against a 28–44 schedule final.
+The corrected `cfb_2026_stanford_replay.parquet` checks 181 plays. Stanford keeps
+its 23rd point at play 401858308407 and reaches 30 at 401858308448. Checking the
+final alone misses a temporary score drop. See the [replay inputs](cfb-rebuild-controls.md#reproduce-the-regression-fixture)
+for this fixture and `cfb_2026_ucla_replay.parquet`.
 
 The trainer's CFB holdout currently
 ends in 2025. Review its split before any fit, including any contamination of

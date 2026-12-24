@@ -434,6 +434,27 @@
 
 /* end of the generated "Chivo Fallback" faces */
 
+/* Reserve the desktop scrollbar before the full scoreboard grid is parsed.
+   Otherwise its centered columns move sideways after the first paint. */
+@media (min-width: 768px) {
+  html:has(.form-picker) {
+    scrollbar-gutter: stable;
+  }
+}
+
+/* At the Bootstrap large breakpoint, keep View on the same row while
+   the web font loads. Allow the selects to shrink, never the button. */
+@media (min-width: 992px) {
+  .form-picker > .row {
+    flex-wrap: nowrap;
+  }
+
+  .form-picker > .row > :not(:last-child) {
+    min-width: 0;
+    flex-shrink: 1;
+  }
+}
+
 .form-picker {
   width: 100%;
   max-width: 900px;
