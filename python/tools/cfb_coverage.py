@@ -15,8 +15,8 @@ from typing import Any
 
 import polars as pl
 
-from tools.cfb_shootouts import COLUMNS, shootout
-from tools.cfb_shootouts import CONTROLS as SHOOTOUTS
+from tools.cfb_play_controls import GAMES, play_control
+from tools.cfb_shootouts import COLUMNS
 from tools.nfl_usage import ContractError, Row, api, timestamp
 
 LIMIT = 10_000
@@ -109,6 +109,28 @@ def ranking(season: int, game: int, play: int, read: Callable = rows) -> Row:
     return report
 
 
+def story_source(game: int, final: Row, story: Row, plays: list[Row]) -> Row:
+    """Locate a conflict without reassigning sides or pricing a score-only feed."""
+    index(plays, "id")
+    if any(play["game_id"] != game for play in plays):
+        raise ContractError("unexpected story source game")
+    teams = {(play["homeTeamId"], play["awayTeamId"]) for play in plays}
+    schedule = (final["home_id"], final["away_id"])
+    summary = (story["home_team_id"], story["away_team_id"])
+    if not plays:
+        source = "no plays"
+    elif teams == {(None, None)}:
+        source = "missing play identities"
+    elif teams == {schedule}:
+        source = "plays match schedule"
+    elif teams == {summary} and summary == schedule[::-1]:
+        source = "plays and story reverse schedule"
+    else:
+        source = "ambiguous play identities"
+    return {"game": game, "schedule": schedule, "story": summary, "finding": source, "plays": len(plays),
+            "priced_epa": sum(finite(p["EPA"]) for p in plays), "priced_wpa": sum(finite(p["wpa"]) for p in plays)}
+
+
 def stories(season: int, read: Callable = rows) -> Row:
     schedule = index(read(f"schedule?season={season}&select=game_id,completed,home_id,away_id,home_points,away_points"), "game_id")
     finals = {k: v for k, v in schedule.items() if v["completed"] is True}
@@ -135,21 +157,28 @@ def stories(season: int, read: Callable = rows) -> Row:
     failures = [k for k in CONTROLS if k in schedule and not matches_control(k, data.get(k, {}))]
     gaps = len(finals.keys() - data.keys())
     controls_ok = projected and not team_conflicts and not conflicts and not failures
+    # Bound the extra requests even if a whole season has been re-keyed.
+    samples = [
+        story_source(game, finals[game], data[game], read(
+            f"pbp?season={season}&game_id={game}&select=game_id,id,homeTeamId,awayTeamId,EPA,wpa"
+        ))
+        for game in sorted(finals.keys() & set(team_conflicts))[:5]
+    ]
     return {"season": season, "finals": len(finals), "without_story": gaps,
-            "partial": len(partial) if projected else None, "team_conflicts": team_conflicts,
+            "partial": len(partial) if projected else None, "team_conflicts": team_conflicts, "source_samples": samples,
             "score_conflicts": conflicts, "failed_controls": failures,
             "controls": sorted(CONTROLS.keys() & schedule.keys()), "controls_passed": controls_ok,
             "passed": controls_ok and gaps == 0}
 
 
-def live_shootout(game: int, read: Callable = rows) -> Row:
+def live_control(game: int, read: Callable = rows) -> Row:
     cols = ",".join("period.number" if name == "period" else name for name in COLUMNS)
     plays = read(f"pbp?season=2026&game_id={game}&select={cols}")
     # The serving API serializes play IDs as strings. Validate before conversion.
     for identity, play in index(plays, "id").items():
         play["id"] = identity
         play["period"] = play.pop("period.number")
-    return shootout(game, pl.DataFrame(plays, infer_schema_length=None))
+    return play_control(game, pl.DataFrame(plays, infer_schema_length=None))
 
 
 def revisions() -> dict[str, str]:
@@ -178,7 +207,7 @@ def probe(expected: str | None = None) -> list[Row]:
         return result
 
     result = [ranking(2026, 401874295, 401874295199, read), *(stories(year, read) for year in SEASONS)]
-    result.extend(live_shootout(game, read) for game in SHOOTOUTS)
+    result.extend(live_control(game, read) for game in GAMES)
     if revisions() != before:
         raise ContractError("feed changed during coverage check")
     digest = hashlib.sha256(json.dumps(pages, sort_keys=True).encode()).hexdigest()

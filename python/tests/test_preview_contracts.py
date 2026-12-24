@@ -86,7 +86,7 @@ def test_moving_cut_discards_the_entire_report(monkeypatch, capsys):
     monkeypatch.setattr(cfb_coverage, "revisions", lambda: next(versions))
     monkeypatch.setattr(cfb_coverage, "ranking", lambda *_: {"passed": True, "play": 401874295199})
     monkeypatch.setattr(cfb_coverage, "stories", lambda *_: {"passed": True})
-    monkeypatch.setattr(cfb_coverage, "live_shootout", lambda *_: {"passed": True})
+    monkeypatch.setattr(cfb_coverage, "live_control", lambda *_: {"passed": True})
     assert cfb_coverage.main() == 1
     assert json.loads(capsys.readouterr().out) == {
         "error": "feed changed during coverage check", "passed": False,
@@ -99,7 +99,7 @@ def test_same_timestamp_different_cut_cannot_be_certified(monkeypatch, capsys):
     monkeypatch.setattr(cfb_coverage, "rows", lambda _: plays)
     monkeypatch.setattr(cfb_coverage, "ranking", lambda *args: {"passed": bool(args[-1]("pbp?season=2026"))})
     monkeypatch.setattr(cfb_coverage, "stories", lambda *_: {"passed": True, "controls": list(cfb_coverage.CONTROLS)})
-    monkeypatch.setattr(cfb_coverage, "live_shootout", lambda *_: {"passed": True})
+    monkeypatch.setattr(cfb_coverage, "live_control", lambda *_: {"passed": True})
     monkeypatch.delenv("CFB_COVERAGE_SHA256", raising=False)
     assert cfb_coverage.main() == 1
     first = json.loads(capsys.readouterr().out.splitlines()[0])

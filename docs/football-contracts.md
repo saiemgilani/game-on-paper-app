@@ -62,7 +62,8 @@ A new final or correction can legitimately change those ranks.
   true and false samples and the existing score-based fallback separately.
 - The cumulative EPA history check is in [preview release checks](preview-release-checks.md).
   Reconfirm the five series against game totals before closing #147.
-- For #574, run `uv run --locked python -m tools.check_paper_index_refit --season 2026`
+- For #574, the settled-game display fix shipped in #583, the revision 23 refit in #848 and the SDK port in sportsdataverse-py #1661. For the next annual fit, check the previous season first. The December 23 API and release lacked play rows for completed 2025 finals 401754622 and 401778314. ESPN summaries had scoring plays but no drives. Seek an independent complete capture before refitting.
+- Run `uv run --locked python -m tools.check_paper_index_refit --season 2026`
   in `python/`. Wait for the championship and confirmation of the final
   reprocessed play-by-play release. Review the training split before any fit.
   An accepted refit requires matching SDK weights, parity fixture and both pins.

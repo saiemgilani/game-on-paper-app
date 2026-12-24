@@ -1,14 +1,16 @@
 """Check local CFB rebuild controls before publishing any data."""
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
 import polars as pl
 
 from tools.cfb_coverage import CONTROLS, index, matches_control, read_digest
-from tools.cfb_shootouts import COLUMNS, shootout
-from tools.cfb_shootouts import CONTROLS as SHOOTOUTS
+from tools.cfb_play_controls import GAMES, play_control
+from tools.cfb_shootouts import COLUMNS
+from tools.football_extremes import extremes
 from tools.nfl_usage import ContractError, Row
 
 SCHEDULE = ["game_id", "completed", "home_id", "away_id", "home_points", "away_points"]
@@ -62,22 +64,59 @@ def _side_matches(side: str, final: Row, story: Row) -> bool:
             and points == story[f"{side}_score"])
 
 
-def candidate(path: Path) -> list[Row]:
-    reports = [shootout(game, pl.read_parquet(path / f"{game}.parquet", columns=COLUMNS)) for game in SHOOTOUTS]
+def scenario(season: pl.DataFrame, corrected: pl.DataFrame) -> Row:
+    """Rank the three checked controls in memory. Never write a partial rebuild as a season."""
+    if set(corrected["game_id"]) != set(GAMES):
+        raise ContractError("the ranking scenario needs all three game controls")
+    mask = pl.col("game_id").is_in(GAMES)
+    # The original has six nulls and the wrong scores. Require the same retained
+    # plays and offense, while allowing changes in labels, probabilities and EPA.
+    keys = ["game_id", "game_play_number", "id", "period", "homeTeamId", "awayTeamId", "start.pos_team.id"]
+    old = season.filter(mask).select(keys).sort(keys)
+    if not old.equals(corrected.select(keys).sort(keys)):
+        raise ContractError("replay changed play order, identities or possession")
+    if season["season"].null_count() or not (season["season"] == 2026).all() or season["game_id"].null_count():
+        raise ContractError("invalid season for the 2026 replay")
+    target = 401874295199
+    focus = season.filter(pl.col("id") == target)
+    if focus.height != 1 or focus["game_id"].item() != 401874295 or focus["start.pos_team.id"].item() != 84:
+        raise ContractError("expected Indiana's interception in the 2026 cut")
+    replay = pl.concat([season.filter(~mask), corrected], how="vertical_relaxed")
+    rankings = extremes(replay, target)
+    # The target is outside the three changed games. Report the denominator
+    # change explicitly when a missing value enters the competition.
+    for field in ("wpa", "EPA"):
+        scored = season[field].drop_nulls()
+        if not scored.is_finite().all():
+            raise ContractError(f"non-finite baseline {field}")
+        rankings[field]["baseline_missing"] = season.height - len(scored)
+        rankings[field]["baseline_rank_among_scored"] = 1 + (scored < rankings[field]["target"]).sum()
+    return rankings
+
+
+def candidate(path: Path, season_file: Path | None = None) -> list[Row]:
+    plays = {game: pl.read_parquet(path / f"{game}.parquet", columns=COLUMNS) for game in GAMES}
+    reports = [play_control(game, frame) for game, frame in plays.items()]
     reports.append(story_controls(
         pl.read_parquet(path / "schedule.parquet", columns=SCHEDULE).to_dicts(),
         pl.read_parquet(path / "story-summary.parquet", columns=SUMMARY).to_dicts(),
         pl.read_parquet(path / "story-periods.parquet", columns=PERIODS).to_dicts(),
     ))
+    if season_file is not None and all(row["passed"] for row in reports):
+        raw = season_file.read_bytes()
+        result = scenario(pl.read_parquet(raw, columns=COLUMNS), pl.concat(list(plays.values()), how="vertical_relaxed"))
+        reports.append({"scenario_only": True, "season_sha256": hashlib.sha256(raw).hexdigest(),
+                        "rankings": result, "passed": True})
     return reports
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path, help="Directory of captured replay controls")
+    parser.add_argument("--season-file", type=Path, help="2026 baseline Parquet for an in-memory ranking scenario")
     args = parser.parse_args()
     try:
-        reports = candidate(args.directory)
+        reports = candidate(args.directory, args.season_file)
     except (ValueError, KeyError, TypeError, OSError, pl.exceptions.PolarsError) as exc:
         parser.error(str(exc))
     print(json.dumps(reports))
