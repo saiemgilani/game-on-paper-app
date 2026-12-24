@@ -15,6 +15,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     sdvIngestStamp: async () => '2026-12-23T22:21:00Z',
 }));
 
+const { SDVRequestError } = await import('../src/resources/sdv/response');
 const { easternDay } = await import('../src/resources/footballBestGames');
 const { PORTAL_COLUMNS, retrievePortalRows } = await import('../src/resources/portalTotals');
 const { preparePortalTotals } = await import('../src/routes/portalTotals');
@@ -101,6 +102,10 @@ describe('the counts', () => {
         expect(t.days.reduce((n, d) => n + d.count, 0) + t.undated).toBe(t.total.losses);
         expect(t.positions.map((p) => p.position)).toEqual(['QB', 'WR', 'IOL', 'CB']);
     });
+    test('a row that does not say is not guessed at: no status is not open, no origin is not from below', () => {
+        const t = portalTotals([row('QB', 'Georgia', null, null as any), row('WR', null, 'Hawaii'), row('WR', ' ', 'Hawaii')], 2026, easternDay);
+        expect([t.total, t.fromBelow]).toEqual([{ losses: 1, gains: 2, net: 1, open: 0 }, 0]);
+    });
     test('days are Eastern, with the empty ones between', () => {
         expect(totals().days).toEqual([
             { day: '2025-12-10', count: 2 }, { day: '2025-12-11', count: 0 }, { day: '2025-12-12', count: 0 }, { day: '2025-12-13', count: 1 },
@@ -157,12 +162,28 @@ describe('the read and the route', () => {
         expect((await preparePortalTotals(b.astro, DEC_24)).season).toBe(2027);
         expect(b.cache).not.toContainEqual(expect.objectContaining({ maxAge: 3600 }));
     });
-    test('the day before the wording turns, no stale copy is served past the hour', async () => {
+    test('the day before the page turns, the cached copy ends by midnight Eastern', async () => {
         reads.mockResolvedValue(ROWS);
-        const swr = async (q: string, now: string) => { const a = fakeAstro('/portal' + q); await preparePortalTotals(a.astro, new Date(now)); return (a.cache.at(-1) as { swr: number }).swr; };
-        expect(await swr('', '2026-12-24T17:00:00Z')).toBe(21600);
-        for (const day of ['2027-01-03', '2027-01-13', '2027-01-31']) expect(await swr('', `${day}T17:00:00Z`), day).toBe(0);
-        expect(await swr('?season=2026', '2027-01-03T17:00:00Z')).toBe(21600);
+        const held = async (q: string, now: string) => {
+            const a = fakeAstro('/portal' + q);
+            await preparePortalTotals(a.astro, new Date(now));
+            const { maxAge, swr } = a.cache.at(-1) as { maxAge: number; swr: number };
+            return [maxAge, swr];
+        };
+        expect(await held('', '2026-12-24T17:00:00Z')).toEqual([3600, 21600]);
+        for (const day of ['2027-01-03', '2027-01-13', '2027-01-31']) expect(await held('', `${day}T17:00:00Z`), day).toEqual([3600, 0]);
+        expect(await held('', '2027-01-04T04:50:00Z')).toEqual([600, 0]); // 11:50 PM on the 3rd
+        expect(await held('', '2027-01-04T05:00:00Z')).toEqual([3600, 21600]);
+        expect(await held('?season=2026', '2027-01-03T17:00:00Z')).toEqual([3600, 21600]);
+        // November 1 opens the next season, in the Season menu of every view too
+        expect(await held('', '2026-11-01T03:59:00Z')).toEqual([60, 0]);
+        expect(await held('?season=2026', '2026-10-31T17:00:00Z')).toEqual([3600, 0]);
+    });
+    test("a refused read is logged by its status, never by the API's own text", async () => {
+        await render('/portal', new SDVRequestError(500, 'cfb/portal_entries', 'Sentinel Player'));
+        const logged = vi.mocked(console.error).mock.calls.flat().join(' ');
+        expect(logged).toContain('HTTP 500');
+        expect(logged).not.toContain('Sentinel');
     });
     test('flag off, /portal is the site 404 and reads nothing', async () => {
         const { default: Page } = await import('../src/pages/portal.astro');
@@ -215,6 +236,7 @@ describe('the page', () => {
         const text = async (path: string, rows: PortalRow[]) => withoutRoot((await render(path, rows)).html).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
         expect(await text('/portal?season=2026&pos=LS', ROWS)).toContain('No LS players for 2026.');
         expect(await text('/portal?season=2027&pos=LS', ROWS)).toContain('No LS players yet for 2027.');
+        expect(await text('/portal?season=2026&pos=WR', [row('WR', 'Utah', null, 'withdrawn')])).toContain('No WR players for 2026. 1 withdrew.');
         expect(await text('/portal?season=2026', [row('WR', 'Utah', null)])).toContain('FBS teams have added no one. ');
     });
     test('the summary reads as a sentence when every player is open, or only one was added', async () => {
@@ -264,6 +286,10 @@ describe('the page', () => {
         expect(await nav({ league: 'cfb', preview: true })).not.toContain('nav-portal');
         expect(await nav({ league: 'cfb', flagOverrides: { 'cfb-portal-totals': true } })).toContain('id="nav-portal"');
         expect(await nav({ league: 'nfl', flagOverrides: { 'cfb-portal-totals': true } })).not.toContain('nav-portal');
-        expect(await ((sitemap as any)({} as any) as Response).text()).not.toContain('gameonpaper.com/portal<');
+        const listed = async () => (await ((sitemap as any)({} as any) as Response).text()).match(/<loc>[^<]*\/portal<\/loc>/g);
+        expect(await listed()).toBeNull();
+        const flags = FLAGS as Record<string, string>;
+        flags['cfb-portal-totals'] = 'on';
+        try { expect(await listed()).toEqual(['<loc>https://gameonpaper.com/portal</loc>']); } finally { flags['cfb-portal-totals'] = 'preview'; }
     });
 });

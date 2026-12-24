@@ -99,6 +99,7 @@ export function portalTotals(rows: PortalRow[], season: number, dayOf: (iso: str
         const toId = committed ? portalTeamId(r.to_school) : null;
         const to = toId === null ? undefined : teams.get(toId);
         const shown = position === null || pos === position;
+        // the source records some withdrawals as a commitment back to the same team: that player never left either
         if (r.status_norm === 'withdrawn' || (from && from === to)) {
             if (from && shown) withdrawn++;
             continue;
@@ -112,7 +113,7 @@ export function portalTotals(rows: PortalRow[], season: number, dayOf: (iso: str
         };
         if (from) {
             add('losses', from);
-            if (!committed) add('open', from);
+            if (r.status_norm === 'entered') add('open', from);
             if (shown) {
                 const day = dayOf(r.entered_at);
                 if (day) byDay.set(day, (byDay.get(day) ?? 0) + 1);
@@ -121,7 +122,7 @@ export function portalTotals(rows: PortalRow[], season: number, dayOf: (iso: str
         }
         if (to) {
             add('gains', to);
-            if (!from && shown) fromBelow++;
+            if (!from && shown && r.from_school?.trim()) fromBelow++;
         }
     }
     const net = <T extends PortalCount>(c: T): T => { c.net = c.gains - c.losses; return c; };

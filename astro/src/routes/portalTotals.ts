@@ -5,6 +5,7 @@
 import type { AstroGlobal } from 'astro';
 import { easternDay } from '../resources/footballBestGames';
 import { retrievePortalRows } from '../resources/portalTotals';
+import { SDVRequestError } from '../resources/sdv/response';
 import {
     nextDay, PORTAL_FIRST_SEASON, PORTAL_POSITIONS, portalRunning, portalSeasonOn, portalSort, portalTotals, portalWindowText,
     type PortalSort, type PortalTotals,
@@ -24,6 +25,12 @@ export interface PortalParams {
     totals: PortalTotals | null;
 }
 
+/** Seconds to midnight in the East, 1 at least. No day the page turns on is one the clocks change on. */
+function secondsLeftToday(now: Date): number {
+    const [h, m, s] = now.toLocaleTimeString('en-GB', { timeZone: 'America/New_York' }).split(':').map(Number);
+    return 24 * 60 * 60 - (h * 60 + m) * 60 - s;
+}
+
 export async function preparePortalTotals(Astro: AstroGlobal, now = new Date()): Promise<PortalParams> {
     Astro.locals.league = 'cfb';
     const params = Astro.url.searchParams;
@@ -34,17 +41,21 @@ export async function preparePortalTotals(Astro: AstroGlobal, now = new Date()):
     const position = PORTAL_POSITIONS.find((p) => p === params.get('pos')) ?? null;
     const view = { seasons, today, position, sort: portalSort(params.get('sort')), ascending: params.get('dir') === 'asc' };
     let season = asked ?? latest;
-    // the wording turns at midnight when the window opens or closes: a stale copy must not carry yesterday's through the day
-    const turns = () => portalWindowText(season, today) !== portalWindowText(season, nextDay(today)) || portalRunning(season, today) !== portalRunning(season, nextDay(today));
+    // some midnights change the page without new rows: the window opens or closes, the season ends, November adds the next one.
+    // The copy cached the day before goes no further than that midnight (Eastern).
+    const tomorrow = nextDay(today);
+    const turns = () => portalSeasonOn(tomorrow) !== latest || portalWindowText(season, today) !== portalWindowText(season, tomorrow)
+        || portalRunning(season, today) !== portalRunning(season, tomorrow);
     try {
         let rows = await retrievePortalRows(season);
         // November, before the new season's first entry: open on the last one
         if (rows.length === 0 && asked === undefined && latest > PORTAL_FIRST_SEASON) rows = await retrievePortalRows(--season);
-        if (rows.length > 0) setCache(Astro, { maxAge: 60 * 60, swr: turns() ? 0 : 6 * 60 * 60, tags: ['season'] });
+        if (rows.length > 0) setCache(Astro, { ...(turns() ? { maxAge: Math.min(60 * 60, secondsLeftToday(now)), swr: 0 } : { maxAge: 60 * 60, swr: 6 * 60 * 60 }), tags: ['season'] });
         else uncacheable(Astro);
         return { ...view, season, totals: portalTotals(rows, season, easternDay, position) };
     } catch (e) {
-        console.error(`ERROR while reading the ${season} portal totals: ${e}`);
+        // the API's answer by its status alone: its text is never copied into the log, since the table is a paid one
+        console.error(`ERROR while reading the ${season} portal totals: ${e instanceof SDVRequestError ? `HTTP ${e.status}` : e}`);
         uncacheable(Astro);
         // an outage is a 503 monitoring can see; the page still renders its controls
         Astro.response.status = 503;

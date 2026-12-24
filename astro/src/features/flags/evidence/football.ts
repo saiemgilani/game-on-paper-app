@@ -322,7 +322,7 @@ export const football = {
     },
     'cfb-portal-totals': {
         leagues: ['cfb'], routes: ['/portal', '/portal?season=2026', '/portal?season=2026&pos=QB', '/portal?season=2026&sort=net'],
-        reads: ['cfb/portal_entries'], privateShots: true, gates: ['owner-decision'], prs: [1016],
+        reads: ['cfb/portal_entries?select=season&order=-season'], privateShots: true, gates: ['owner-decision'], prs: [1016],
         todo: 'the owner decides on the data source and on making the page public, from private screenshots: this card withholds them, so it never reads passing',
     },
 } satisfies Partial<Record<FlagName, FlagEvidence>>;

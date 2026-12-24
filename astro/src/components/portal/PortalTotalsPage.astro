@@ -102,7 +102,7 @@ const teamHref = (id: number) => carryAdminParams(`/year/${portalTeamSeason(seas
             </div>
         </div>
         {totals === null && <p class="text-muted" id="portal-unavailable">The portal totals are temporarily unavailable. Please try again shortly.</p>}
-        {totals && totals.total.losses + totals.total.gains === 0 && <p class="text-muted" id="portal-empty">No {noun}players{running ? ' yet' : ''} for {season}.</p>}
+        {totals && totals.total.losses + totals.total.gains === 0 && <p class="text-muted" id="portal-empty">No {noun}players{running ? ' yet' : ''} for {season}.{totals.withdrawn > 0 && ` ${count(totals.withdrawn)} withdrew.`}</p>}
         {totals && totals.total.losses + totals.total.gains > 0 && (
         <Fragment>
             <p id="portal-summary">
