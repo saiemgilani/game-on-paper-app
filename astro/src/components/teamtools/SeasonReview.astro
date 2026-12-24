@@ -108,7 +108,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                         </Panel></div>
                     )}
                     <div class="col-12 col-lg-6 mb-3">
-                        {(locked || review.luck) && (
+                        {review.luck && (
                             <div class="mb-3"><Panel id="review-luck" title="Luck" show={true}><div slot="panel-body">
                                 {locked ? <PlusTeaser inPanel id="review-luck-plus" rest={`how many games ${name} deserved to win in ${season}`} /> : <p class="mb-0" id="review-luck-text">{review.luck}</p>}
                             </div></Panel></div>

@@ -82,7 +82,9 @@ describe('every 2025 FBS team', () => {
             else expect(r.returning, at).toMatch(new RegExp(`That was ${o.ret_rank}(st|nd|rd|th) of ${o.ret_of} FBS teams\\.$`));
             // the luck wins are the wins over everyone, FCS opponents included; two teams have one win without play-by-play
             const luckWins = Number(/ it won (\d+)/.exec(r.luck!)![1]);
-            if (luckWins !== o.record[0]) short.push([id, o.record[0] - luckWins]);
+            const counted = /^In the (\d+) of its (\d+) games we have play-by-play for, its/.exec(r.luck!);
+            if (counted) expect([Number(counted[2]), Number(counted[1]) < games], at).toEqual([games, true]);
+            if (luckWins !== o.record[0]) { expect(counted, at).not.toBeNull(); short.push([id, o.record[0] - luckWins]); }
         }
         expect(short.map(([, by]) => by)).toEqual([1, 1]);
     });
@@ -101,12 +103,23 @@ describe('the text', () => {
         expect(review!.returning).toBeNull();
         expect(review!.luck).toContain('has won');
     });
-    const row = (luck: number, rank: number) => ({ team_id: 1, deserved_wins: 7, luck_wins: luck, luck_wins_rank: rank, paper_index_wins: 7 });
+    const row = (luck: number, rank: number) => ({ team_id: 1, deserved_wins: 7, luck_wins: luck, luck_wins_rank: rank, paper_index_wins: 7, paper_index_games_n: 12 });
+    const own = { wins: 7, losses: 5 };
     test('calls a small gap about right, and counts from the unlucky end for an unlucky team', () => {
-        expect(luckText(row(0.2, 60), 136, true)).toContain('about what it deserved');
-        expect(luckText(row(-2, 136), 136, true)).toContain('2.0 fewer than it deserved, the 1st fewest of 136');
-        expect(luckText({ ...row(1, 1), deserved_wins: null }, 136, true)).toBeNull();
-        expect(luckText(undefined, 136, true)).toBeNull();
+        expect(luckText(row(0.2, 60), 136, true, own)).toContain('about what it deserved');
+        expect(luckText(row(-2, 136), 136, true, own)).toContain('2.0 fewer than it deserved, the 1st fewest of 136');
+        expect(luckText({ ...row(1, 1), deserved_wins: null }, 136, true, own)).toBeNull();
+        expect(luckText(undefined, 136, true, own)).toBeNull();
+    });
+    test('says how many games it counts when some have no play-by-play (Georgia 2004)', () => {
+        const row = { team_id: 61, deserved_wins: 8.630692, luck_wins: 0.369308, luck_wins_rank: 35, paper_index_wins: 9, paper_index_games_n: 11 };
+        expect(luckText(row, 118, true, { wins: 10, losses: 2 })).toMatch(/^In the 11 of its 12 games we have play-by-play for, its play was worth 8\.6 wins and it won 9: /);
+    });
+    test('says nothing when the count cannot fit the record (LSU 2008 went 8-5)', () => {
+        const row = { team_id: 99, deserved_wins: 9.385835, luck_wins: -0.385835, luck_wins_rank: 78, paper_index_wins: 9, paper_index_games_n: 13 };
+        expect(luckText(row, 120, true, { wins: 8, losses: 5 })).toBeNull();
+        expect(luckText({ ...row, paper_index_wins: 7 }, 120, true, { wins: 8, losses: 5 })).toBeNull();
+        expect(luckText({ ...row, paper_index_games_n: null }, 120, true, { wins: 9, losses: 4 })).toBeNull();
     });
     test('leaves returning production out for a team that left FBS', () => {
         const rows = [{ team_id: 1, off_returning: 0.5, def_returning: 0.4, overall_returning: 0.45 }];

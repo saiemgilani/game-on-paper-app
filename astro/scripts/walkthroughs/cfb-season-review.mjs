@@ -9,5 +9,6 @@ export default async (page, base) => {
     await page.locator('#review-season').scrollIntoViewIfNeeded();
     await Promise.all([page.waitForURL(/season=2024/), page.selectOption('#review-season', { label: '2024' })]);
     await page.waitForLoadState('load');
+    await page.locator('#review-games').waitFor(); // the unavailable page has the season menu too
     await page.waitForTimeout(2000);
 };

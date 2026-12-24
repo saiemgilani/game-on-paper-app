@@ -27,7 +27,7 @@ export const REVIEW_UNITS = [
     { key: 'EPAplay', label: 'EPA/Rush', off: 'rushing offense', def: 'run defense', rate: false, tail: '_rush' },
     { key: 'success', label: 'Success Rate', off: 'success rate on offense', def: 'success rate allowed', rate: true, tail: '' },
 ] as const;
-export const LUCK_COLUMNS = ['deserved_wins', 'luck_wins', 'luck_wins_rank', 'paper_index_wins'] as const;
+export const LUCK_COLUMNS = ['deserved_wins', 'luck_wins', 'luck_wins_rank', 'paper_index_wins', 'paper_index_games_n'] as const;
 export const REVIEW_SUMMARY_COLUMNS: readonly string[] = [
     ...REVIEW_UNITS.flatMap((u) => (['off', 'def'] as const).flatMap((s) => [`${u.key}_${s}${u.tail}`, `${u.key}_${s}${u.tail}_rank`])), ...LUCK_COLUMNS,
 ];
@@ -140,11 +140,16 @@ function unitsOf(row: ReviewSummaryRow | undefined, n: number): Pick<SeasonRevie
     return { units, unitText: `Its strongest part was its ${parts[0].name}, ${ordinal(parts[0].rank)} of ${n} FBS teams, and its weakest its ${parts.at(-1)!.name}, ${ordinal(parts.at(-1)!.rank)}.` };
 }
 
-export function luckText(row: ReviewSummaryRow | undefined, n: number, done: boolean): string | null {
-    const deserved = numberOrNull(row?.deserved_wins), luck = numberOrNull(row?.luck_wins), rank = numberOrNull(row?.luck_wins_rank), wins = numberOrNull(row?.paper_index_wins);
-    if (deserved === null || luck === null || wins === null) return null;
-    // the Paper Index counts every game with play-by-play, FCS opponents included
-    const lead = `Its play was worth ${formatNumber(deserved, 1, 1)} wins and it ${done ? 'won' : 'has won'} ${wins}`;
+/**
+ * The luck line. The Paper Index counts each game with enough play-by-play, FCS opponents included, so an older season can be short of games:
+ * the line then says how many it counts. A count that cannot fit the record (a win or a loss too many) has a game's winner wrong, so there is no line.
+ */
+export function luckText(row: ReviewSummaryRow | undefined, n: number, done: boolean, own: { wins: number; losses: number }): string | null {
+    const deserved = numberOrNull(row?.deserved_wins), luck = numberOrNull(row?.luck_wins), rank = numberOrNull(row?.luck_wins_rank);
+    const wins = numberOrNull(row?.paper_index_wins), counted = numberOrNull(row?.paper_index_games_n), games = own.wins + own.losses;
+    if (deserved === null || luck === null || wins === null || counted === null || wins > own.wins || counted - wins > own.losses) return null;
+    const short = counted < games;
+    const lead = `${short ? `In the ${counted} of its ${games} games we have play-by-play for, its` : 'Its'} play was worth ${formatNumber(deserved, 1, 1)} wins and it ${done ? 'won' : 'has won'} ${wins}`;
     if (Math.abs(luck) < EVEN_LUCK) return `${lead}: about what it deserved.`;
     const place = rank === null ? '' : luck > 0 ? `, the ${ordinal(rank)} most of ${n} FBS teams` : `, the ${ordinal(n - rank + 1)} fewest of ${n} FBS teams`;
     return `${lead}: ${formatNumber(Math.abs(luck), 1, 1)} ${luck > 0 ? 'more' : 'fewer'} than it deserved${place}.`;
@@ -177,7 +182,7 @@ export function seasonReview(team: { id: string; name: string }, season: number,
         season, done, games, record: recordOf(own), best, worst, wildest,
         story: storyOf(team.name, season, done, own, all.filter((g) => g.season === season - 1), nameOf),
         played: playedText(games, best, worst, wildest, nameOf),
-        ...unitsOf(row, n), ranked: n, luck: luckText(row, n, done),
+        ...unitsOf(row, n), ranked: n, luck: luckText(row, n, done, tally(own)),
         returning: returningText(season, team.id, reads.returning, new Set(reads.nextTeams.map((t) => String(t.team_id)))),
     };
 }
