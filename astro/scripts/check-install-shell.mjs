@@ -2,9 +2,8 @@
 // revision, without a cookie. No service worker registration or push delivery.
 import { readFile } from 'node:fs/promises';
 import { launchOptions, loadChromium } from './lib/browser.mjs';
-import { inspect, paths } from './lib/install-shell.mjs';
+import { inspect, origin, paths, readBrowserBody } from './lib/install-shell.mjs';
 
-const origin = 'https://gameonpaper.com';
 const timeout = 20_000;
 const chromium = await loadChromium();
 const browser = await chromium.launch(launchOptions());
@@ -25,7 +24,7 @@ async function chromeRead(url) {
         });
         const res = await page.goto(url, { waitUntil: 'domcontentloaded', timeout });
         if (!res || res.url() !== url) throw new Error('unexpected navigation');
-        return { status: res.status(), headers: res.headers(), text: await res.text() };
+        return { status: res.status(), headers: res.headers(), text: await readBrowserBody(res, timeout) };
     } finally {
         await context.close();
     }
