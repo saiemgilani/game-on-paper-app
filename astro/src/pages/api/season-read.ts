@@ -10,8 +10,8 @@ import { jsonResponse, safeCachePut } from '../../utils/misc';
 
 export const prerender = false;
 const NO_STORE = { 'Cache-Control': 'no-store' };
-/** Until the model test (eval/seasonRead.eval.ts) settles it. An admin can name another in the request. */
-const DEFAULT_MODEL: ClaudeModel = 'claude-haiku-5-5';
+/** The cheapest model that held up in the test (results at the top of eval/seasonRead.eval.ts). An admin can name another in the request. */
+const DEFAULT_MODEL: ClaudeModel = 'claude-sonnet-5-6';
 const KEPT_S = 7 * 24 * 60 * 60, FAILED_S = 10 * 60;
 
 /**

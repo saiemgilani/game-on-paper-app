@@ -137,8 +137,8 @@ describe('POST /api/season-read', () => {
         const to = new URL(r.body.href, 'https://gameonpaper.com');
         expect(to.pathname).toBe('/search/seasons');
         expect(Object.fromEntries(to.searchParams)).toEqual({ stat1: 'pass_yards', val1: '4000', from: '2015', team: '194', pos: 'QB', ask: QUESTION.ask, by: 'ai', unused: 'lefty' });
-        expect(r.body.usd).toBeCloseTo((100 * 0.1 + 3000 * 0.01 + 400 * 0.5) / 1e6, 10);
-        expect(h.sent[0]).toMatchObject({ model: 'claude-haiku-5-5', output_config: { format: { type: 'json_schema' } } });
+        expect(r.body.usd).toBeCloseTo((100 * 2 + 3000 * 0.1 + 400 * 10) / 1e6, 10);
+        expect(h.sent[0]).toMatchObject({ model: 'claude-sonnet-5-6', output_config: { format: { type: 'json_schema' } } });
         // the question, the page and the season are all that is sent about this request
         expect(Object.keys(JSON.parse(h.sent[0].messages[0].content))).toEqual(['question', 'asked_on', 'current_season']);
         expect((await post(QUESTION, { preview: false })).body).toMatchObject({ href: r.body.href, usd: 0 });

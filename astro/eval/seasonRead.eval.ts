@@ -2,6 +2,16 @@
 // once per model, through the site's own prompt and checks (read.ts), graded against the answer written by hand. It SPENDS MONEY and
 // stops at EVAL_MAX_USD.
 //   ANTHROPIC_API_KEY=… EVAL_MAX_USD=28 npx vitest run --config vitest.eval.config.ts
+//
+// Run of 2026-12-23, 396 questions a model, $4.29 with the runs before it. "Silent" is a wrong search with nothing said about it.
+//            right  set 6 (never tuned on)  silent  a question   median
+//   Haiku     348          46/52              30     $0.00018    1.6 s
+//   Sonnet    383          48/52               9     $0.00205    1.2 s   <- season-read.ts uses it
+//   Opus      385          49/52               6     $0.00359    1.2 s
+// The rules alone read 40/52 of set 6 with 1 silent; rules first, then the model where they fell short, 46, 48 and 48. Several misses are
+// another fair reading ("backs" as running backs, "4000/40"). Sonnet's real ones: a team dropped ("Is Iowa's offense the worst ever?") and
+// a college question sent to the NFL ("Carolina QBs with 3000 yards").
+//
 // EVAL_QUESTIONS (default all) and EVAL_MODELS (default all three, comma-separated) narrow it. One JSON line per answer goes to
 // eval/out/season-reads.jsonl (git-ignored), so a stopped run goes on where it was; a failed call is not kept, and is asked again.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';

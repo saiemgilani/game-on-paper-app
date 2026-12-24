@@ -515,7 +515,7 @@ export const football = {
     'season-finder-answers': 'preview',
     // "Try reading it with AI" under a question the fixed rules could not read in full (ACC-2026-0457): a Claude model picks the stats,
     // values, seasons, team and position, the finder's own checks drop anything it does not have, and the page shows the filled-in
-    // form. Admins only while it is tested, since each press costs a fraction of a cent to a few cents. Needs 'season-finder-ask' and
+    // form. Admins only while it is tested, since each press costs about a fifth of a cent. Needs 'season-finder-ask' and
     // the ANTHROPIC_API_KEY secret. Off: no button.
     'season-finder-ai-read': 'preview',
     // IF-6: on a final game, GameHeader shows "First <W>-<L> final (<span>)" when no earlier
