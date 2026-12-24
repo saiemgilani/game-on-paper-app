@@ -797,4 +797,8 @@ export const football = {
     // rows the boards already read. College sacks in 2013 were never recorded and show as blanks. Off: the boards without
     // them. On (owner 2026-12-23).
     'player-box-columns': 'on',
+    // ACC-2026-0483: /portal, how many players each FBS team, position and day accounts for in the college transfer portal
+    // (losses, gains, net), 2024 on, free. Counts only: the players themselves stay on the Pro Portal Board, which a card
+    // under the tables points to. Listed in the menu and the sitemap only once public. Off: the site's 404.
+    'cfb-portal-totals': 'preview',
 } as const satisfies Record<string, FeatureState>;

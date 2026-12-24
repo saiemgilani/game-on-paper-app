@@ -1,0 +1,15 @@
+---
+/**
+ * /portal: college football transfer portal totals by day, position and team (ACC-2026-0483, 'cfb-portal-totals').
+ * College only: the NFL has no portal, so there is no /nfl twin. Flag off: the site's 404.
+ */
+import PortalTotalsPage from "../components/portal/PortalTotalsPage.astro";
+import { preparePortalTotals } from "../routes/portalTotals";
+import { isFeatureEnabled } from "../utils/features";
+
+if (!isFeatureEnabled('cfb-portal-totals', Astro.locals)) {
+    return Astro.rewrite('/404');
+}
+const props = await preparePortalTotals(Astro);
+---
+<PortalTotalsPage {...props} />

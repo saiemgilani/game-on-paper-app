@@ -1,0 +1,19 @@
+---
+/**
+ * Under the free portal totals: the players themselves are on the Pro Portal Board (/pro/portal), a paid add-on. Holds no
+ * player and no count from the board. Shown only where Pro itself is ('pro'), so no reader is sent to a page they can't open.
+ */
+import { isFeatureEnabled } from "../../utils/features";
+import { keepPreviewSurface } from "../../utils/preview";
+
+const here = Astro.originPathname ?? Astro.url.pathname;
+---
+{isFeatureEnabled('pro', Astro.locals) && (
+    <div class="border rounded p-3 mb-3" id="portal-board-teaser">
+        <p class="mb-2"><strong>See the players with Game on Paper Pro.</strong> The Portal Board lists each one with position, old team, stars and percentile band. It is an add-on to any Pro plan.</p>
+        <p class="mb-0">
+            <a class="btn btn-sm btn-outline-secondary me-2" href={keepPreviewSurface('/pricing', here)}>See plans</a>
+            <span class="text-small text-muted">Already subscribed? <a href={keepPreviewSurface('/pro/portal', here)}>Open the board</a></span>
+        </p>
+    </div>
+)}

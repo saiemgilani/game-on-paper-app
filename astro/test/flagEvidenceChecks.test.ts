@@ -101,6 +101,10 @@ describe('flag evidence checks', () => {
         const redirect = { ...load, final: '/preview/nfl/pricing', pricingRedirect: true, redirected: true };
         expect(previewLoad(flag, route, 'mobile', redirect, options).ok).toBe(false);
         expect(previewLoad(flag, route, 'mobile', redirect, { ...options, entitled: false }).ok).toBeNull();
+        // a guest page with privateShots holds no entitlement: its text is withheld all the same
+        const guest = previewLoad(flag, route, 'mobile', { ...load, errors: ['private contents'], notices: [{ text: 'private', count: 1 }] }, { ...options, entitled: false });
+        expect(guest).toMatchObject({ ok: false, errors: ['paid page console error'] });
+        expect(JSON.stringify(guest)).not.toContain('private');
     });
 
     test('a failed paid panel retains only the bounded Insights fields for grouped reporting', () => {
