@@ -159,6 +159,10 @@ export const basketball = {
     // standings with its conference-only record and margin. From team_strength, the conference reference and the season
     // schedule. The Season menu links it. Off: the route is the site's 404 and the menu has no link.
     'bball-conferences': 'preview',
+    // What decides a team's games (ACC-2026-0516) on the team page, inside 'bball-team-season': the five four-factor numbers
+    // (its own and its opponents') that differ most between its wins and losses, a target for each and its record by targets
+    // met, from game_team_rates. Off: no read and the page is today's, byte for byte.
+    'bball-win-profile': 'preview',
     // Resume (ACC-2026-0507) inside each college league's flag: a section on /<mbb|wbb>/team/[id] with the team's latest team
     // sheet, the bracketology page's columns (Est. NET, RPI, SOS, WAB, record by quadrant), from sdv-db's team_resume. Off: no
     // read and the page is today's, byte for byte.
@@ -187,6 +191,9 @@ export const basketball = {
     // runner-up on /nba/team/[id]. The WNBA's player chips need 'wnba-play-styles' too; no team offense archetype. Off: no
     // read and both pages are today's, byte for byte.
     'bball-play-styles': 'preview',
+    // Where a player's RAPM comes from (ACC-2026-0470) on the NBA and WNBA player pages, wherever 'bball-impact' is on for the
+    // viewer: the four factors on each end with their standard errors, from player_factor_rapm. Off: likewise.
+    'bball-impact-factors': 'preview',
     // Roles on the player page (ACC-2026-0502, 0503) inside each league's flag: his play-style archetypes by season with the
     // runner-up, and in the NBA from 2017-18 who he guarded: his matchup possessions by the other player's role, against the 30
     // highest usage rates, and his ten longest matchups (player_play_styles, matchups, player_stats_advanced). The WNBA's needs

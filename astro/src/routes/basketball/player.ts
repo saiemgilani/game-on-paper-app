@@ -21,6 +21,8 @@ import { retrievePlayerImpactCareer, retrievePlayerWarCareer } from '../../resou
 import { retrievePlayerImpact, type PlayerImpactRow } from '../../resources/playerImpact';
 import { retrievePlayerOnOff } from '../../resources/playerOnOff';
 import { MATCHUPS_FROM, PLAYER_PLAY_STYLE_LEAGUES, retrieveGuarded, retrievePlayerPlayStyle, retrievePlayStyleHistory, retrieveSimilarPool } from '../../resources/playStyles';
+import { retrieveImpactFactors } from '../../resources/impactFactors';
+import type { FactorLine } from '../../utils/impactFactors';
 import { guardedTable, roleHistory, type GuardedTable, type RoleSeason } from '../../utils/playerRoles';
 import { PRO_LEAGUES } from '../../utils/league';
 import { similarPlayers, type SimilarPlayers } from '../../utils/similarPlayers';
@@ -77,6 +79,8 @@ export interface BasketballPlayerParams {
     onOff?: PlayerOnOff;
     /** BB-G17, only with 'bball-play-styles' on (the WNBA's also with 'wnba-play-styles'): the play-style chips; null when the read failed */
     playStyles?: PlayStyleChip[] | null;
+    /** ACC-2026-0470, the pros, only with 'bball-impact-factors' and the Impact panel's own flag on: where his RAPM comes from; 'none' with no rating, null when the read failed */
+    factors?: FactorLine[] | 'none' | null;
     /** ACC-2026-0502, only with 'bball-player-roles' on: his archetypes by season; null when the read failed */
     roles?: RoleSeason[] | null;
     /** ACC-2026-0503, the same flag, NBA from 2017-18, Plus once it launches: who he guarded; 'none' with no matchup, null when a read failed */
@@ -202,7 +206,10 @@ export async function prepareBasketballPlayer(Astro: AstroGlobal, league: Basket
     const stylesP = stylesOn ? readPlayerPlayStyles(league, season, personId) : undefined;
     // ACC-2026-0502, 0503, 0464: the same rule; the matchup table and the full lists are Plus's once it launches
     const plusOpen = !isPlusLaunched(Astro.locals) || hasPlusView(Astro.locals);
-    const rolesOn = isFeatureEnabled('bball-player-roles', Astro.locals) && PLAYER_PLAY_STYLE_LEAGUES.includes(league) && (league !== 'wnba' || isFeatureEnabled('wnba-play-styles', Astro.locals));
+    // RAPM is Plus's wherever it shows, so its parts follow 'bball-impact'
+    const factorsP = isFeatureEnabled('bball-impact-factors', Astro.locals) && isFeatureEnabled('bball-impact', Astro.locals) && PRO_LEAGUES.includes(league)
+        ? readDecorative('RAPM parts', league, season, personId, retrieveImpactFactors) : undefined;
+    const rolesOn = isFeatureEnabled('bball-player-roles', Astro.locals) && isFeatureEnabled('bball-play-styles', Astro.locals) && PLAYER_PLAY_STYLE_LEAGUES.includes(league) && (league !== 'wnba' || isFeatureEnabled('wnba-play-styles', Astro.locals));
     const rolesP = rolesOn ? readDecorative('role history', league, season, personId, async (lg, _s, id) => roleHistory(await retrievePlayStyleHistory(lg, id), lg !== 'nba')) : undefined;
     const guardedP = rolesOn && league === 'nba' && season >= MATCHUPS_FROM && plusOpen ? readDecorative('matchups', league, season, personId, async (_lg, s, id) => {
         const r = await retrieveGuarded(s, id);
@@ -244,8 +251,8 @@ export async function prepareBasketballPlayer(Astro: AstroGlobal, league: Basket
     if (onOff.onOff?.teams === null) degraded = true;
     const playStyles = stylesP ? { playStyles: await stylesP } : {};
     if (playStyles.playStyles === null) degraded = true;
-    const roles = { ...(rolesP ? { roles: await rolesP } : {}), ...(guardedP ? { guarded: await guardedP } : {}), ...(similarP ? { similar: { lists: await similarP, all: plusOpen } } : {}) };
-    if (roles.roles === null || roles.guarded === null || roles.similar?.lists === null) degraded = true;
+    const roles = { ...(factorsP ? { factors: await factorsP } : {}), ...(rolesP ? { roles: await rolesP } : {}), ...(guardedP ? { guarded: await guardedP } : {}), ...(similarP ? { similar: { lists: await similarP, all: plusOpen } } : {}) };
+    if (roles.factors === null || roles.roles === null || roles.guarded === null || roles.similar?.lists === null) degraded = true;
     const war = warP ? { war: await warP } : {};
     const epv = epvP ? { epv: await epvP } : {};
     if (war.war === null || epv.epv === null) degraded = true;

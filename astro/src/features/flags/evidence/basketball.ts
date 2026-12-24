@@ -285,6 +285,9 @@ export const basketball = {
         leagues: COLLEGE, routes: ['/mbb/conferences?season=2026', '/mbb/conferences?season=2026&conference=mbb:big-ten'],
         reads: [...stats(['team_strength', 'team_group_seasons', 'group_seasons'], COLLEGE), ...games(['schedule'], COLLEGE)], prs: [1022],
     },
+    'bball-win-profile': {
+        leagues: BB, routes: ['/nba/team/1610612750?season=2026', '/mbb/team/127?season=2026'], reads: games(['game_team_rates']), requires: ['bball-team-season'], prs: [1022],
+    },
     'bball-team-resume': {
         leagues: COLLEGE, routes: ['/mbb/team/127?season=2026', '/wbb/team/41?season=2026'],
         reads: stats(['team_resume'], COLLEGE), prs: [1019],
@@ -360,6 +363,9 @@ export const basketball = {
         leagues: BB, routes: [NBA_FINAL, MBB_FINAL], reads: [], requires: ['gop-plus'],
         sources: ["the page's own game (Data API final rows or the processor) for /plus/export"], prs: [799],
         todo: "the download needs a Plus session; the line itself renders for any preview viewer with 'gop-plus' on",
+    },
+    'bball-impact-factors': {
+        leagues: PRO, routes: [NBA_PLAYER_2026, NBA_PLAYER], reads: stats(['player_factor_rapm'], PRO), requires: ['bball-impact'], prs: [1022],
     },
     'bball-player-roles': {
         leagues: BB, routes: [NBA_PLAYER_2026, NBA_PLAYER], reads: [...games(['player_play_styles'], ['wnba']), ...stats(['player_play_styles'], ['nba', ...COLLEGE]), ...stats(['matchups', 'player_stats_advanced'], ['nba'])],

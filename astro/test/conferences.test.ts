@@ -43,8 +43,15 @@ describe('conferenceBoard', () => {
     });
     test('standings go by conference record, then conference margin', () => {
         const big = standings(conf('mbb:big-ten'));
-        for (let i = 1; i < big.length; i++) expect(big[i - 1].confWins).toBeGreaterThanOrEqual(big[i].confWins);
-        expect(big[0].id).toBe(130); // Michigan won the league
+        let ties = 0;
+        for (let i = 1; i < big.length; i++) {
+            expect(big[i - 1].confWins).toBeGreaterThanOrEqual(big[i].confWins);
+            if (big[i - 1].confWins === big[i].confWins) { ties++; expect(big[i - 1].confMargin!).toBeGreaterThan(big[i].confMargin!); }
+        }
+        expect(ties).toBeGreaterThan(3);
+        expect(big[0]).toMatchObject({ id: 130, confWins: 19, confLosses: 1 }); // Michigan won the league
+        // by rating the three 15-5 teams would read Illinois, Michigan State, Nebraska
+        expect(big.filter((t) => t.confWins === 15).map((t) => t.id)).toEqual([356, 158, 127]);
     });
     test('before any conference game: dashes, not zeros', () => {
         const early = conferenceBoard(FIX.team_strength, FIX.team_group_seasons, FIX.group_seasons, []);
@@ -76,7 +83,7 @@ describe('/mbb/conferences', () => {
         const html = await (await page('?season=2026&conference=mbb:big-ten')).text();
         const rows = html.split('id="conference-standings"')[1].split('</section>')[0];
         expect(rows.match(/data-team="/g)).toHaveLength(18);
-        expect(rows.split('data-team="130"')[1].split('</tr>')[0]).toMatch(/>\d+-\d+<\/td>[\s\S]*>\+\d+\.\d<\/td>[\s\S]*>37-3<\/td>/);
+        expect(rows.split('data-team="130"')[1].split('</tr>')[0]).toMatch(/^[^]*?<td[^>]*>19-1<\/td>\s*<td[^>]*>\+15\.1<\/td>\s*<td[^>]*>37-3<\/td>/);
         expect(await (await page('?season=2026&conference=nope')).text()).not.toContain('id="conference-standings"');
     });
     test('a failed read is the 503; the menu links the page only for college with the flag on', async () => {

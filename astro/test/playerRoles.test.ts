@@ -57,6 +57,10 @@ describe('guardedTable', () => {
     test('no possessions: no table', () => { expect(guardedTable([], THIS, ADVANCED)).toBeNull(); });
 });
 
+test('the season line is one row a player, traded ones included (their totals), so nobody is in the pool twice', () => {
+    expect(new Set(ADVANCED.map((r) => r.player_id)).size).toBe(ADVANCED.length);
+});
+
 describe('similarPlayers', () => {
     const s = similarPlayers(BROWN, ADVANCED, ZONES)!;
     test('ten regulars on each mix, nearest first, never himself', () => {
