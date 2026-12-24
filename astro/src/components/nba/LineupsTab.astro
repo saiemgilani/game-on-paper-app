@@ -15,6 +15,8 @@ import { fmtDec, fmtInt, fmtPct } from '../../nba/format';
 import { playerHref, seasonQuery, withParams } from '../../nba/links';
 import { generateColorRampValue, generateMarginalString } from '../../utils/misc';
 import { basketball, seasonLabelFor } from '../../basketball/config';
+import { snapshotDay } from '../../utils/bracketology';
+import { SUM_HOVER, SUM_LABEL, sumNote, sumOfFive } from '../../utils/lineupSum';
 import { isFeatureEnabled } from '../../utils/features';
 
 interface Props { data: LineupsTab; season: number; current: number; basePath: string; teamName: string }
@@ -89,6 +91,8 @@ const POINTS: Col[] = [
     col('ft_pts', 'FT', 'Free-throw points per 100 against the league average, offense plus defense', net, false),
 ];
 const COLS = basis === 'per100' ? PER100 : basis === 'zones' ? ZONE_COLS : basis === 'points' ? POINTS : TOTALS;
+// 'bball-lineup-sum': the read is made only for fives per 100
+const ratings = data.ratings;
 const pointsOn = isFeatureEnabled('bball-factor-points', Astro.locals) && data.points === true;
 const LEAD: Col[] = [col('minutes', 'Min', 'Minutes on the floor together', int, false), col('poss', 'Poss', 'Offensive possessions', int, false)];
 const cell = (u: LineupRow, key: string) => (u as Record<string, unknown>)[key] as number | null;
@@ -120,18 +124,18 @@ const emptyText = ranked ? `No ${teamName} ${unit}-man unit has the ${fmtInt(RAN
           <th scope="col">Unit</th>
           {[...LEAD, ...COLS].map((c) => (
             <th scope="col" class="text-end text-nowrap" aria-sort={ariaSort(c.key)} data-sort={c.key}><a href={sortHref(c.key)} class="link-secondary text-decoration-none"><abbr title={c.hover}>{c.label}</abbr>{c.key === sort && (<span aria-hidden="true"> {dir === 'desc' ? '▾' : '▴'}</span>)}</a></th>
-          ))}
+          ))}{ratings && (<th scope="col" class="text-end text-nowrap" data-flag="bball-lineup-sum"><abbr title={SUM_HOVER}>{SUM_LABEL}</abbr></th>)}
         </tr></thead>
         <tbody>
           {units.map((u, i) => (
             <tr>
               <th scope="row" class="fw-normal text-nowrap">{(labels[i]?.players ?? []).map((p, j) => (<Fragment>{j > 0 && ' · '}{p.page ? (<a href={playerHref(Number(p.page), pq, league)} title={p.name}>{p.label}</a>) : (<span title={p.name}>{p.label}</span>)}</Fragment>))}</th>
               {LEAD.map((c) => (<td class="numeral text-end">{c.fmt(cell(u, c.key))}</td>))}
-              {COLS.map((c) => (<td class:list={['numeral', 'text-end', c.shaded && shade(cell(u, `${c.key}_pct`))]}>{c.fmt(cell(u, c.key))}</td>))}
+              {COLS.map((c) => (<td class:list={['numeral', 'text-end', c.shaded && shade(cell(u, `${c.key}_pct`))]}>{c.fmt(cell(u, c.key))}</td>))}{ratings && (<td class="numeral text-end" data-sum>{net(sumOfFive(ratings, [u.player_1, u.player_2, u.player_3, u.player_4, u.player_5]))}</td>)}
             </tr>
           ))}
         </tbody>
       </table>
-    </div></Fragment>
+    </div>{ratings && (<p class="small text-muted mt-2 mb-0">{sumNote(snapshotDay(ratings.asOf))}</p>)}</Fragment>
   )}
 </section>

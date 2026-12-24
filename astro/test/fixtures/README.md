@@ -2989,6 +2989,7 @@ The reads behind `/<league>/lineups/find` (`'bball-lineup-finder'`), 2025-26, bu
   `games` and `players` = the team's rows of the `nba_stats_player_game_logs` release (date, home or away, names), in the columns the Data API's
   `shot_player_games` and `shot_season_players` carry; `units` = the team's 12 most used pairs and 6 most used fives in `nba_lineup_seasons(2026)`,
   which the finder's sums are checked against.
+  The opponent and the result were added from the same release for the rotation page's shifts.
 - `mbb` (Duke, 150): `rows` = `mbb_game_lineups_used(2026)`; `box` = the team's rows of the `ncaa_mbb_player_box` release. The ratings are `conferences-mbb-2026.json.gz`'s.
 
 ## `player-table-nba.json.gz`
@@ -3021,3 +3022,16 @@ The NBA's staff lists behind ACC-2026-0540, from the public `nba_stats_coaches` 
 The stretches on the floor behind ACC-2026-0521, from sportsdataverse-py's `nba_game_stints([2026])` and `mbb_game_stints([2026])` (the functions
 that fill sdv-db's `game_stints`) on the public releases, 2026-12-24, the five columns the page reads: `nba`, all 4,181 of Boston's (82 regular-season
 games, 4 preseason, 7 playoff), and `mbb`, all 1,413 of Duke's in 38 games. The games' days and the names are `lineup-finder.json.gz`'s.
+
+## `skills-nba-2026.json.gz`
+The nine 2025-26 regular-season tables behind ACC-2026-0511, every player, only the columns the page reads, from the public `nba_stats_leaguedash`
+(`player_stats_base`, `player_tracking_*`) and `nba_stats_hustle` (totals) release files, downloaded 2026-12-24. `expected` is each regular's ten scores
+computed apart from the site, in Python with numpy, from the same rows. A blank count is none, not unknown.
+
+## `league-ranks.json.gz`
+The rows behind ACC-2026-0530, from the public `nba_stats_leaguedash` and `wnba_stats_leaguedash` release files (`player_stats_base`, regular season,
+totals), downloaded 2026-12-24, no edits: Nikola Jokić's and LeBron James's seasons from 2013-14 on, Sam Hauser's five, and Kelsey Mitchell's 2026 (`wnba`).
+
+## `skill-impact-nba-2026.json.gz`
+Behind ACC-2026-0532: `rapm` is every player's 2025-26 regular-season row of the public `nba_player_impact` release (four columns, downloaded 2026-12-24),
+`expected` each regular's expected impact computed apart from the site, in Python with numpy, from the skill scores of the same season.

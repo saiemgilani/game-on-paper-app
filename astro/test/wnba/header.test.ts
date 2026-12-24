@@ -108,6 +108,7 @@ describeBballNav('wnba', {
         'bball-lineup-finder': ['  Lineup Finder /wnba/lineups/find'],
         'bball-lineup-builder': [],
         'bball-team-tonight': [],
+        'bball-skills': [],
         'game-finder': [
             '  Game Finder /wnba/games/find',
         ],

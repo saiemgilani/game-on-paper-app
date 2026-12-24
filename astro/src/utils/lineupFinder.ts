@@ -13,7 +13,7 @@ export interface UsedRow {
     player_1: number | string | null; player_2: number | string | null; player_3: number | string | null; player_4: number | string | null; player_5: number | string | null;
     seconds: number | null; poss: number | null; opp_poss: number | null; pts: number | null; opp_pts: number | null;
 }
-export interface TeamGame { id: string; date: string; home: boolean | null }
+export interface TeamGame { id: string; date: string; home: boolean | null; /** the opponent as the source writes it: an abbreviation for the pros, a school in college */ opponent: string | null; /** college's box has no result */ win: boolean | null; neutral?: boolean }
 export interface OpponentRating { team_id: number; adj_net_rtg: number | null; adj_net_rtg_rank: number | null }
 
 export const OPPONENTS = ['all', 'top', 'middle', 'bottom'] as const;

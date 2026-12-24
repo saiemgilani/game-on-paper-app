@@ -16,7 +16,8 @@ const NETS_GAMES = [...NETS.home, ...NETS.away].map((g: any) => ({ ...g, game_da
 const PRICED = (JSON.parse(raw('game-lines.json').toString()).game_lines as any[]);
 const sdv = vi.hoisted(() => ({ rows: vi.fn() }));
 vi.mock('../src/resources/sdv', async (orig) => ({ ...(await orig<typeof import('../src/resources/sdv')>()), retrieveRowsFrom: (...a: unknown[]) => sdv.rows(...a) }));
-import { gamesByTeam, quantile, RANGE_STATS, tallyPct, tallyText, teamBets, teamRange, type LineRow } from '../src/utils/bballTeamGames';
+import { coachRuns, gamesByTeam, quantile, RANGE_STATS, tallyPct, tallyText, teamBets, teamRange, type LineRow } from '../src/utils/bballTeamGames';
+import { teamsThen } from '../src/basketball/seasonTeams';
 import { withoutRoot } from './helpers/astroRoot';
 import { bballOnly } from './helpers/flags';
 
@@ -131,6 +132,35 @@ describe('the pages', () => {
         sdv.rows.mockRejectedValue(new Error('503'));
         expect((await page('/nba/teams/betting')).status).toBe(503);
         expect((await page('/nba/teams/range')).status).toBe(503);
+    });
+    test('a coach has the games coached: the whole season, or the run with the wins the table counts', () => {
+        const byTeam = gamesByTeam(season('nba:2025'), true), coaches = gz('bball-coaches-2025.json.gz').nba.seasons as any[];
+        const runs = (espn: string, id: number) => coachRuns(byTeam.get(espn)!, coaches.filter((c) => c.team_id === id)).map((r) => [r.coach.coach, r.games.length, r.games[0].date.slice(0, 10), r.games.at(-1)!.date.slice(0, 10)]);
+        // Memphis let Taylor Jenkins go on March 28, 2025: Tuomas Iisalo had the last nine games
+        const memphis = runs('29', 1610612763);
+        expect(memphis.map((r) => r.slice(0, 2))).toEqual([['Taylor Jenkins', 73], ['Tuomas Iisalo', 9]]);
+        expect(memphis[0][3]! < '2025-03-29' && memphis[1][2]! >= '2025-03-29').toBe(true);
+        expect(runs('24', 1610612759).map((r) => r.slice(0, 2))).toEqual([]); // San Antonio's first 77 and last 77 both hold Mitch Johnson's 32 wins
+        expect(runs('1', 1610612737)).toHaveLength(1);
+        const atlanta = byTeam.get('1')!, row = coaches.find((c) => c.team_id === 1610612737);
+        // a count the wins fit nowhere, or at both ends, names nobody
+        expect(coachRuns(atlanta, [{ ...row, games: 20, wins: 20 }])).toEqual([]);
+        expect(coachRuns(atlanta.map((g) => ({ ...g, scored: 1, allowed: 0 })), [{ ...row, games: 20, wins: 20 }])).toEqual([]);
+        // every other coach in the table that season has a run
+        const espnOf = new Map(teamsThen('nba', 2025).map((t) => [t.team_id, String(t.espn_id)]));
+        expect([...new Set(coaches.map((c) => c.team_id))].flatMap((id) => coachRuns(byTeam.get(espnOf.get(id)!)!, coaches.filter((c) => c.team_id === id)))).toHaveLength(coaches.length - 1);
+    });
+    test('betting by head coach: one read more, the coach beside the team', async () => {
+        const wins = NETS_GAMES.filter((g: any) => (g.home_id === 17) === g.home_score > g.away_score).length;
+        sdv.rows.mockImplementation(async (_s: unknown, table: string) => (table === 'schedule' ? NETS_GAMES : table === 'coach_seasons' ? [{ team_id: 1610612751, coach_id: 1, coach: 'Jordi Fernandez', games: 82, team_games: 82, wins }] : [...CONTEXT.lines]));
+        const team = await (await page('/nba/teams/betting', '?season=2026')).text();
+        expect(sdv.rows.mock.calls.map((c) => c[1])).not.toContain('coach_seasons');
+        const html = await (await page('/nba/teams/betting', '?season=2026&by=coach')).text();
+        expect(html).toContain('>Jordi Fernandez</td>');
+        expect(html.match(/data-coach/g)).toHaveLength(1);
+        expect(cells(html, 1610612751).slice(1)).toEqual(cells(team, 1610612751));
+        sdv.rows.mockImplementation(async (_s: unknown, table: string) => (table === 'schedule' ? NETS_GAMES : table === 'coach_seasons' ? [] : [...CONTEXT.lines]));
+        expect(await (await page('/nba/teams/betting', '?season=2026&by=coach')).text()).toContain('no head coach with games against the spread');
     });
     test('off: no page and no read', async () => {
         for (const p of ['/nba/teams/range', '/nba/teams/betting'] as const) await expect(page(p, '', bballOnly())).rejects.toThrow('/404'); // the container can't serve the rewrite target

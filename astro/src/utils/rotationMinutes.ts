@@ -46,3 +46,37 @@ export function rotationMinutes(stints: readonly StintRow[], games: ReadonlySet<
     }).filter((p) => p.total > 0).sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
     return { games: games.size, players: all.slice(0, ROTATION_ROWS).map(({ total: _, ...p }) => p), more: Math.max(0, all.length - ROTATION_ROWS) };
 }
+
+/** One game of one player's season: every stretch on the floor, in seconds since the tip, overtime included. No bars: the player did not play. */
+export interface ShiftGame { id: string; date: string | null; opponent: string | null; home: boolean | null; neutral: boolean; win: boolean | null; minutes: number; started: boolean; bars: { from: number; to: number; label: string }[] }
+/** Overtime is five minutes in every league. */
+const OVERTIME = 300;
+export interface ShiftDay { id: string; date: string; home: boolean | null; opponent: string | null; win: boolean | null; neutral?: boolean }
+
+/** Where a period starts, in seconds since the tip. */
+export const periodStart = (period: number, reg: { periods: number; periodMinutes: number }): number =>
+    Math.min(period - 1, reg.periods) * reg.periodMinutes * 60 + Math.max(0, period - 1 - reg.periods) * OVERTIME;
+
+/** One player's stretches in every one of the team's games asked for, first game first. Stretches that meet are one. */
+export function playerShifts(stints: readonly StintRow[], games: ReadonlySet<string>, days: readonly ShiftDay[], player: string, reg: { periods: number; periodMinutes: number }): ShiftGame[] {
+    const about = new Map(days.map((d) => [d.id, d])), own = new Map<string, StintRow[]>();
+    for (const s of stints) if (String(s.player_id) === player) own.set(String(s.game_id), [...(own.get(String(s.game_id)) ?? []), s]);
+    const clock = (left: number) => `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
+    const name = (p: number) => (p > reg.periods ? `OT${p - reg.periods > 1 ? p - reg.periods : ''}` : `${reg.periods === 2 ? 'H' : 'Q'}${p}`);
+    return [...games].map((id): ShiftGame => {
+        const d = about.get(id), rows = (own.get(id) ?? []).map((s) => {
+            const period = Number(s.period), len = period > reg.periods ? OVERTIME : reg.periodMinutes * 60, start = periodStart(period, reg);
+            return { period, from: start + len - Number(s.clock_in), to: start + len - Number(s.clock_out), in: Number(s.clock_in), out: Number(s.clock_out) };
+        }).filter((r) => r.to > r.from).sort((a, b) => a.from - b.from);
+        const bars: { from: number; to: number; period: number; in: number; out: number }[] = [];
+        for (const r of rows) {
+            const last = bars.at(-1);
+            if (last && last.period === r.period && r.from <= last.to) [last.to, last.out] = [Math.max(last.to, r.to), Math.min(last.out, r.out)];
+            else bars.push({ ...r });
+        }
+        return {
+            id, date: d?.date ?? null, opponent: d?.opponent ?? null, home: d?.home ?? null, neutral: d?.neutral ?? false, win: d?.win ?? null, started: bars[0]?.from === 0,
+            minutes: bars.reduce((n, b) => n + b.to - b.from, 0) / 60, bars: bars.map((b) => ({ from: b.from, to: b.to, label: `${name(b.period)} ${clock(b.in)} to ${clock(b.out)}` })),
+        };
+    }).sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '') || a.id.localeCompare(b.id));
+}
