@@ -51,3 +51,9 @@ report. Preserve current rollout settings until the owner approves a test.
 Never infer device acceptance from a desktop browser or a green shell check.
 Before scaling delivery, confirm the subscription scan covers followers above
 the current 5,000-subscription limit and exercise duplicate delivery controls.
+
+## Recovery and browser evidence
+
+The API host owner can run `bash scripts/api-host/gop-api-smoke.sh --recovery` from the reviewed checkout after maintenance. This needs Python 3. The normal deploy check can skip the processor during an ESPN outage. Recovery instead exits 2 on a skip and 1 on a failed check. Keep the hold in both cases. Check the reported full SDK SHA against the intended release, confirm the uncached local heavy-pool process request returned the requested final, and verify the public game, external health and private alert delivery separately before recording the all-clear. Matching pools alone cannot establish the intended release.
+
+For each verified shell response, `csp` reports header presence and whether either policy names the app report path. Null means there was no verified app response. Check the reporting sink and seven days of violations separately, including checkout returns, previews and charts. These observations authorize no policy changes. Repeat install, offline navigation, opt-in, single delivery, deep link, revocation and silence checks on real devices with the owner.

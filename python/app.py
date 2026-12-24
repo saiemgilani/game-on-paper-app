@@ -891,12 +891,27 @@ def _sdv_identity():
 _SDV_VERSION, _SDV_SHA = _sdv_identity()
 
 
-def _emit_dq(game_id, game, processed_game):
-    header = (
-        (getattr(game, "json", None) or {}).get("header")
-        or processed_game.get("header")
-        or {}
+def _matches_dq_game(header, game_id):
+    """Both ESPN identifiers must bind the diagnostics to the requested game."""
+    if not isinstance(header, dict) or str(header.get("id")) != str(game_id):
+        return False
+    events = header.get("competitions")
+    return (
+        isinstance(events, list) and len(events) == 1
+        and isinstance(events[0], dict) and str(events[0].get("id")) == str(game_id)
     )
+
+
+def _emit_dq(game_id, game, processed_game):
+    # Metadata prefers the source header. The box score comes from the processed
+    # game, so check both when present before pushing either table.
+    raw = (getattr(game, "json", None) or {}).get("header")
+    rendered = processed_game.get("header")
+    headers = [h for h in (raw, rendered) if h is not None]
+    if not headers or not all(_matches_dq_game(h, game_id) for h in headers):
+        logging.getLogger("root").warning("Skipping DQ for unverified football game %s", game_id)
+        return
+    header = headers[0]
     TEL.push("game_meta", dq.build_game_meta_row(header, game_id))
     status = ((header.get("competitions") or [{}])[0].get("status") or {}).get(
         "type"
