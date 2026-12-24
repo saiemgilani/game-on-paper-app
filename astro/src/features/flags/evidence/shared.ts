@@ -72,6 +72,8 @@ export const games = (tables: string[], leagues: BasketballLeague[] = BB) =>
  * season, newest game first. The endpoint answers 400 to `order=-season`, and times out without a season range.
  */
 export const FINDER_PROBE = 'unit=player&season_from={season}&season_to={season}&order=-game_date';
+/** The same probe for head coaches: they come from their own tables, so a player read says nothing about them. */
+export const FINDER_COACH_PROBE = FINDER_PROBE.replace('unit=player', 'unit=coach');
 
 /**
  * The play-by-play probe, bounded to a season. Unbounded (`order=-season`), it sorts the whole table: on mbb.pbp that took

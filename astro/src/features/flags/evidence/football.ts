@@ -3,7 +3,7 @@ import { NFL_PROP_COLUMNS } from '../../../resources/sdv/footballChecks';
 import { breakdownColumns } from '../../../utils/adjustedBreakdowns';
 import { SPECIAL_TEAMS_COLUMNS } from '../../../utils/specialTeamsColumns';
 import { LEAGUES } from '../../../utils/league';
-import { BB, games, FINDER_PROBE, NBA_FINAL, CFB_FINAL, GOP_INBOX_PR, type FlagEvidence } from './shared';
+import { BB, games, FINDER_PROBE, FINDER_COACH_PROBE, NBA_FINAL, CFB_FINAL, GOP_INBOX_PR, type FlagEvidence } from './shared';
 
 // The historical replay includes two score-incomplete stories and a full overtime game.
 const storySample = (season: number, game_id: number, storyPeriods: number) => ({
@@ -31,9 +31,10 @@ export const football = {
         leagues: ['cfb', 'nfl', ...BB],
         // The unfiltered page only renders a form. Count games in a completed season.
         routes: ['/games/find?pass_yds=400&from=2025&to=2025', '/nfl/games/find?pass_yds=400&from=2025&to=2025',
-            '/nba/games/find?pts=50&from=2025&to=2025', '/mbb/games/find?pts=40&from=2025&to=2025'],
+            '/nba/games/find?pts=50&from=2025&to=2025', '/mbb/games/find?unit=coach&pts=100&from=2025&to=2025'],
         viewer: 'plus', selector: '#game-finder-table tbody tr[data-game-id]',
-        reads: [...(['cfb', 'nfl'] as const).map((l) => `${LEAGUES[l].sdvSchema}/game_finder`), ...games(['game_finder'])].map((r) => `${r}?${FINDER_PROBE}`),
+        reads: [...(['cfb', 'nfl'] as const).map((l) => `${LEAGUES[l].sdvSchema}/game_finder`), ...games(['game_finder'])]
+            .flatMap((r) => [`${r}?${FINDER_PROBE}`, `${r}?${FINDER_COACH_PROBE}`]),
         prs: [507, 746, 994], evidence: [746],
     },
 
