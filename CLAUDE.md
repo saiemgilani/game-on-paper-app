@@ -10,8 +10,8 @@ A third league, `nba` (`astro/src/pages/nba/**`, behind the `'nba'` flag), rende
 The NBA team cap sheet (`/nba/team/<id>/cap`, `'nba-team-cap-sheet'`, preview only, owner D5) renders one team from the private `gop_team_cap.json` (release `nba_cap_sheets`, `sportsdataverse/nba-cap-data`), read server-side with the `NBA_CAP_DATA_TOKEN` secret and kept 6 h in memory, the last copy serving until 24 h old while re-reads fail (`resources/nbaCap.ts`; the token goes to `api.github.com` only and the storage redirect is followed without it). Middleware 404s the path without the flag and reads the Plus entitlement there whether or not Plus launched; the route (`routes/nba/teamCap.ts`) is no-store, gives a viewer without Plus the Plus card and none of the file, and removes the file's `admin_only_fields` server-side for everyone but an admin outside `?admin_view=live` (`utils/nbaCap.ts` `ADMIN_FIELD_PATHS` maps each dotted name onto the shape; a name it cannot strip fails closed). No token or a failed read: a notice for an admin, the 404 for anyone else. Tests: `test/nbaCap.test.ts` on the synthetic `test/fixtures/nba-team-cap.json`; never commit real salary data.
 
 ## Local gates
-- Astro needs Node >= 22.23.4 (`astro/package.json` engines). Node here is often older, so `astro check` / `astro build` / `astro dev`
-  can't run locally — **CI covers the templates**. What runs locally:
+- Astro needs Node >= 22.23.4 (`astro/package.json` engines): check `node -v` first. On an older Node, `astro check` /
+  `astro build` / `astro dev` can't run locally and **CI covers the templates**. What runs locally either way:
   `cd astro && npx vitest run` and `cd python && pytest`. Run both before a PR.
 - A deploy installs the newest sportsdataverse-py, not `python/uv.lock`. CI's `pytest` job runs the lock; `processor-image`
   and the deploy itself run the same suite in the image on the newest. Red there with `pytest` green is usually upstream:
@@ -358,9 +358,10 @@ The four that exist, all on the game page (the first three in
 
 One interaction to know: on the uncacheable `/preview/<path>` surface the
 middleware sets `locals.preview = true` before the admin block runs, so
-`?admin_view=live` still wins and the page renders public — including the `nfl` and
-`coaches` namespace gates, so `/preview/nfl/...?admin_view=live` is the site's 404,
-which is exactly what an anonymous visitor gets there. Drop `?admin_view=live` (or
+`?admin_view=live` still wins and the page renders public: every flag still at
+`'preview'` is off, middleware namespace gates included. A namespace whose flag is
+still `'preview'` answers the site's 404 there, which is exactly what an anonymous
+visitor gets; one that is `'on'` renders its public page. Drop `?admin_view=live` (or
 use `preview`) to get the preview surface back.
 
 The controls render from `astro/src/components/game/AdminGameTools.astro`,
@@ -651,7 +652,7 @@ the cron pushes the score to each follower once. Logic and tests: `utils/webPush
   - A pass spends about 300 KV operations at most (a game's done record may go one past; the cron minute's tasks
     share 1,000); a follow left undeleted expires two days after kickoff. A failed KV read, write or list is counted
     (`kvErrors`); a failed list ends the pass with what it read.
-- **Before promotion** (the flag's `flagEvidence.ts` todo):
+- **Before promotion** (the `'web-push'` todo in `astro/src/features/flags/evidence/platform.ts`):
   - Set the pair and follow a game from an installed app on Android Chrome and on iOS 16.4+. iOS Safari has push only
     in a Home Screen app, so the bell stays hidden in the browser.
   - Set `WEB_PUSH_SEND=1` and see the final arrive.
