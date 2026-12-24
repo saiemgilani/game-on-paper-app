@@ -1,5 +1,5 @@
 import {
-    isFootballTracker, latestPredictionSeason, predictionKey, scorePredictions,
+    isLeakFree, isFootballTracker, latestPredictionSeason, predictionKey, scorePredictions,
 } from '../../src/utils/predictionScores.ts';
 import { footballSeason } from '../../src/utils/season.ts';
 import {
@@ -72,7 +72,88 @@ export function predictionReview(league, regular, postseason, anomalies) {
     return { regular: phase(regular, football ? 100 : 250), postseason: phase(postseason, 20) };
 }
 
-export function predictionReport(keys, league, season) {
+const scheduleLimit = 10_000;
+export function finalSchedulePath(league, season) {
+    const football = isFootballTracker(league);
+    const fields = football ? 'game_id,season_type_id,completed,status,home_points,away_points'
+        : 'id,season_type,status_type_completed,status_type_name,home_score,away_score';
+    const table = league === 'nfl' ? 'espn_schedule' : 'schedule';
+    const done = football ? 'completed' : 'status_type_completed';
+    return `${league}/${table}?season=${season}&select=season,${fields}&limit=${scheduleLimit}&${done}=true`;
+}
+
+// The schedule includes games before tracking began and outside model coverage.
+// Reconcile individual results without inferring an eligibility rate.
+function reconcile(records, league, season, response) {
+    const { status, body } = response ?? {};
+    const rows = body?.data;
+    if (status !== 200 || !Array.isArray(rows) || rows.length >= scheduleLimit || body.count !== rows.length
+        || body.next !== null) return { state: 'unavailable' };
+    const football = isFootballTracker(league);
+    const finals = new Map();
+    const seen = new Set();
+    let withoutFinalStatus = 0;
+    const points = value => value === null || (Number.isSafeInteger(value) && value >= 0);
+    for (const row of rows) {
+        if (!row || typeof row !== 'object') return { state: 'unavailable' };
+        const state = football ? row.status : row.status_type_name;
+        const [id, phase, completed, home, away] = football
+            ? [row?.game_id, row?.season_type_id, row?.completed, row?.home_points, row?.away_points]
+            : [row?.id, row?.season_type, row?.status_type_completed, row?.home_score, row?.away_score];
+        if (!Number.isSafeInteger(id) || id < 1 || seen.has(id) || row.season !== season
+            || (state !== null && typeof state !== 'string') || ![1, 2, 3].includes(phase) || completed !== true || !points(home) || !points(away)) {
+            return { state: 'unavailable' };
+        }
+        seen.add(id);
+        // Many completed CFB listings have no status. Do not infer a
+        // played final from completion, or count cancellations as games.
+        if (state !== 'STATUS_FINAL') {
+            withoutFinalStatus++;
+            continue;
+        }
+        finals.set(String(id), { phase, home, away });
+    }
+    const predictions = new Map(records.map(r => [r.gameId, r]));
+    function compare(phase) {
+        const counts = { finals: 0, incompleteScores: 0, untracked: 0, pending: 0, excluded: 0,
+            matched: 0, scoreConflict: 0, phaseConflict: 0, absentFinal: 0, earliestAbsentStart: null };
+        for (const [id, game] of finals) {
+            if (game.phase !== phase) continue;
+            counts.finals++;
+            if (game.home === null || game.away === null) {
+                counts.incompleteScores++;
+                continue;
+            }
+            const r = predictions.get(id);
+            if (!r) counts.untracked++;
+            else if (r.seasonType !== phase) counts.phaseConflict++;
+            else if (!r.final) counts.pending++;
+            else if (!isLeakFree(r)) counts.excluded++;
+            else if (game.home !== r.final.home || game.away !== r.final.away) counts.scoreConflict++;
+            else counts.matched++;
+        }
+        for (const r of records) {
+            if (r.seasonType !== phase) continue;
+            const game = finals.get(r.gameId);
+            if (game && game.phase !== phase) counts.phaseConflict++;
+            if (!game && r.final) {
+                counts.absentFinal++;
+                const date = new Date(r.kickoff).toISOString().slice(0, 10);
+                if (!counts.earliestAbsentStart || date < counts.earliestAbsentStart) counts.earliestAbsentStart = date;
+            }
+        }
+        const conflict = counts.incompleteScores || counts.pending || counts.scoreConflict || counts.phaseConflict || counts.absentFinal;
+        return { state: conflict ? 'mismatch' : 'checked', ...counts };
+    }
+    const regular = compare(2), postseason = compare(3);
+    const mismatch = regular.state === 'mismatch' || postseason.state === 'mismatch';
+    return { state: mismatch ? 'mismatch' : 'checked', withoutFinalStatus, regular, postseason };
+}
+
+/**
+ * @param {{status?: number | null, body?: unknown} | null} [schedule] Completed-game API response.
+ */
+export function predictionReport(keys, league, season, schedule = null) {
     const all = validate(keys, league, season);
     const records = all.filter(r => r.seasonType !== 1);
     const { byWeek: _weeks, ...scores } = scorePredictions(records);
@@ -85,13 +166,18 @@ export function predictionReport(keys, league, season) {
     // Settlement time is provenance, not the prediction time. Flag impossible
     // clocks for investigation without changing the shared scoring predicate.
     const clockAnomalies = all.filter(r => r.final && r.final.at < Math.max(Date.parse(r.kickoff), r.at)).length;
+    const calibrationReview = predictionReview(league, regular, postseason, clockAnomalies);
+    const inventory = reconcile(all, league, season, schedule);
+    for (const phase of ['regular', 'postseason']) {
+        if (inventory[phase]?.state !== 'checked') calibrationReview[phase].state = 'investigate';
+    }
     return {
         league, season, records: all.length, preseason: all.length - records.length, clockAnomalies,
         state: clockAnomalies ? 'unavailable' : scores.scored ? 'observed' : 'missing',
         sample: 'regular and postseason', ...scores,
         tracker: { scored, pending, excluded, correct, decided, accuracy, brier, marginMae },
         regular: { scored: regular.scored, pending: regular.pending, excluded: regular.excluded, brier: regular.brier },
-        calibrationReview: predictionReview(league, regular, postseason, clockAnomalies),
+        calibrationReview, inventory,
         postseason: { scored: postseason.scored, pending: postseason.pending, excluded: postseason.excluded, brier: postseason.brier },
     };
 }
