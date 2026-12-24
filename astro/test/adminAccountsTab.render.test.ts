@@ -29,6 +29,19 @@ async function password(locals: Record<string, unknown>) {
     return container.renderToString(Page, { locals: { league: 'cfb', ...locals } as unknown as App.Locals });
 }
 
+test('only the preview dashboard flags an unconfigured shared sign-in', async () => {
+    const notice = 'Named accounts are not configured';
+    expect(await admin({ adminUser: OWNER, preview: true })).not.toContain(notice);
+    const named = h.accounts;
+    try {
+        h.accounts = '';
+        expect(await admin({ preview: true })).toContain(notice);
+        expect(await admin({ preview: false })).not.toContain(notice);
+    } finally {
+        h.accounts = named;
+    }
+});
+
 describe('the Accounts tab', () => {
     test('the owner with the flag enabled gets the tab, its section and the add form', async () => {
         const html = await admin({ adminUser: OWNER, preview: true });
