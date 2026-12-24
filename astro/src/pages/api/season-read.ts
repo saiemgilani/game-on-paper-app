@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
+import { reserveRead } from '../../resources/seasonReadReservation';
 import { askClaude, isClaudeModel, type ClaudeModel } from '../../resources/claude';
 import { ASK_MAX, ASK_PARAM } from '../../features/seasonFinder/ask';
 import { READ_SCHEMA, READ_SYSTEM, readFilter, readInput } from '../../features/seasonFinder/read';
@@ -13,28 +14,6 @@ const NO_STORE = { 'Cache-Control': 'no-store' };
 /** The cheapest model that held up in the test (results at the top of eval/seasonRead.eval.ts). An admin can name another in the request. */
 const DEFAULT_MODEL: ClaudeModel = 'claude-sonnet-5-6';
 const KEPT_S = 7 * 24 * 60 * 60, FAILED_S = 10 * 60;
-
-// A digest-only guard for concurrent misses and negative KV caching on one
-// isolate. No request promises, questions or provider responses cross requests.
-// KV is eventually consistent. Global idempotency still needs a coordinator.
-const guards = new WeakMap<KVNamespace, { active: Set<string>; recent: Map<string, number> }>();
-function reserve(cache: KVNamespace, key: string) {
-    const state = guards.get(cache) ?? { active: new Set<string>(), recent: new Map<string, number>() };
-    const { active, recent } = state;
-    const now = Date.now();
-    for (const [id, expiry] of recent) if (expiry <= now) recent.delete(id);
-    if (active.has(key) || recent.has(key) || active.size >= 256) return null;
-    guards.set(cache, state);
-    active.add(key);
-    return (possiblyBilled: boolean) => {
-        active.delete(key);
-        if (!possiblyBilled) return;
-        // A stale miss or failed KV write can outlive the request. Retain a
-        // bounded retry window without consuming any in-flight capacity.
-        recent.set(key, Date.now() + FAILED_S * 1000);
-        if (recent.size > 256) recent.delete(recent.keys().next().value!);
-    };
-}
 
 async function cachedRead(cache: KVNamespace, key: string) {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -73,7 +52,8 @@ export const POST: APIRoute = async ({ request, locals: viewer, url }) => {
     if (await finderLimited(request.headers, viewer.plus?.email)) return none('limited', 429);
     const user = readInput(question, { kind, league }, finderSetup(kind, league).current);
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${model}\n${READ_SYSTEM}\n${user}`));
-    const key = `season-read:${[...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')}`;
+    const id = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+    const key = `season-read:${id}`;
     // A failed cache read is not a miss. The previous request may already have been billed.
     let kept: { failed?: string; json?: unknown } | null;
     try {
@@ -84,7 +64,8 @@ export const POST: APIRoute = async ({ request, locals: viewer, url }) => {
     if (kept?.failed) return none(kept.failed);
     let json = kept?.json, usd = 0;
     if (!kept) {
-        const release = reserve(env.SDV_API_CACHE, key);
+        // Include a minute for the provider (25s timeout, no retries) and KV.
+        const release = await reserveRead((env as { PRO_BUCKET?: R2Bucket }).PRO_BUCKET, id, FAILED_S + 60);
         if (!release) return none('unavailable', 503);
         let possiblyBilled = true;
         try {
@@ -100,7 +81,7 @@ export const POST: APIRoute = async ({ request, locals: viewer, url }) => {
             usd = said.usd;
             await safeCachePut(env.SDV_API_CACHE, key, JSON.stringify({ json }), KEPT_S);
         } finally {
-            release(possiblyBilled);
+            if (!possiblyBilled) await release();
         }
     }
     const read = readFilter(json, question, finderSetup);

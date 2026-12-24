@@ -53,6 +53,15 @@ rendered into pages), `VAPID_SUBJECT`, `PLUS_PRICE_MONTHLY`, `PLUS_PRICE_ANNUAL`
 route 404s unless it and `JOURNEY_KEY` are both set), `FLAG_REVIEW_EMAILS`, `NBA_CAP_EVIDENCE_FIXTURE`, `WEB_PUSH_SEND`,
 `SENTRY_ENVIRONMENT`. Bindings (`ASSETS`, `GOP_ADMIN`, `PRO_BUCKET`, the caches) are in `astro/wrangler.jsonc`.
 
+The admin season reader uses the existing private `PRO_BUCKET` after a KV miss. Up to 256 objects under
+`quota/season-read/` contain only SHA-256 cache-key digests and expiry times. Workers claim the digest
+with an R2 conditional write before asking the provider. Each claim lasts 11 minutes from acquisition
+(the 10-minute retry window plus one minute for the call and cache write). Expired entries are ignored
+and pruned on subsequent writes to that shard. They can remain at rest until then. Do not clear active
+claims to retry a request. A duplicate, missing binding or storage error returns 503 without another call.
+A cache hit needs no reservation. A confirmed skipped call releases its claim early. This protects a
+bounded retry interval and does not make the monthly spend counter atomic across different questions.
+
 ## API droplet `.env`, written by `deploy.yml`
 The deploy-api job writes these into the container's `.env` from Actions secrets on every deploy.
 
