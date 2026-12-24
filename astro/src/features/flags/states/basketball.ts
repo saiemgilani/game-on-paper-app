@@ -469,7 +469,7 @@ export const basketball = {
     // table, closed on phones until it is opened (components/leaderboards/SpreadStrip.astro, utils/spreadStrip.ts;
     // ACC-2026-0499). Off: the boards are unchanged.
     'bball-spread-chart': 'preview',
-    // The basketball player pages' report card: a letter grade for each skill the page already ranks him on (finishing,
+    // The basketball player pages' report card: a letter grade for each skill the page already ranks the player on (finishing,
     // shooting, play types, impact), read from the panels under it (components/nba/PlayerReportCard.astro,
     // utils/reportCard.ts; ACC-2026-0501). Off: the page is unchanged.
     'bball-report-card': 'preview',

@@ -14,7 +14,9 @@ export default async (page, base) => {
     return plot.getAttribute('aria-label');
   };
   const before = await open();
-  const next = page.locator('#lb-table th a[data-col="o_rapm"]').first();
+  // which board a bare URL opens on depends on the flags (teams without Plus), so take the last column it is not sorted by
+  const table = page.locator('#lb-table');
+  const next = table.locator(`th a[data-col]:not([data-col="${await table.getAttribute('data-sort')}"])`).last();
   const href = await next.getAttribute('href');
   await Promise.all([page.waitForURL((u) => u.href.includes('sort='), { timeout: 30_000 }), next.click()]);
   await page.waitForLoadState('networkidle');
