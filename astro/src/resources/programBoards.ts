@@ -10,6 +10,7 @@ import type { ResultTeamRow, TalentTeamRow } from '../utils/talentResults';
 import { METRIC_YEAR } from '../utils/constants';
 import { STYLE_COLUMNS, type StyleGameRow, type StyleTeamRow, type TendencyRow } from '../utils/teamStyles';
 import type { ClassRosterRow, ClassStatRow, ClassStats } from '../utils/transferClasses';
+import { BATTLE_GAME_COLUMNS, BATTLE_LOG_COLUMNS, type BattleGameRow, type BattleLogRow } from '../utils/unitBattles';
 import { readSeason, retrieveListTeams } from './playerScores';
 
 function whole<T extends unknown[][]>(season: number, tables: T): T | null {
@@ -85,4 +86,17 @@ export async function retrieveTeamStyles(season: number): Promise<{ rows: Tenden
     // the schedule and the team list are out before the season is
     if (!rows.length && !teams.length) return null;
     return whole(season, [rows, teams, games]) && { rows, teams, games };
+}
+
+/** One row a game between two FBS teams, and what each offense then did in it. */
+export async function retrieveUnitBattles(season: number): Promise<{ games: BattleGameRow[]; log: BattleLogRow[]; lastLog: BattleLogRow[] } | null> {
+    const [games, log, lastLog] = await Promise.all([
+        readSeason<BattleGameRow>('matchup_line', season, BATTLE_GAME_COLUMNS),
+        ...[season, season - 1].map((s) => readSeason<BattleLogRow>('adv_team_gamelog', s, BATTLE_LOG_COLUMNS)),
+    ]);
+    if (!games.length) return null;
+    // every chance leans on last season; before the first game this season's log is empty
+    if (!lastLog.length) throw new Error(`the ${season - 1} team game log answered without rows`);
+    if (!log.length && games.some((g) => g.home_points !== null)) throw new Error(`the ${season} team game log answered without rows`);
+    return { games, log, lastLog };
 }

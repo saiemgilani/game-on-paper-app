@@ -3046,6 +3046,14 @@ Boston's row in every `nba_stats_team_strength` release file, 1996-97 to 2026-27
 Boston's row of `nba_season_sim(2026, as_of_date=...)` on 14 days of 2025-26 (sportsdataverse-py main 791c982a, 2,000 simulations each, 2026-12-24), in the
 columns `season_sims` carries and the team page's outlook selects.
 
+### `cfb-unit-battles.json.gz`
+
+Every game of 2024 and 2026 between two FBS teams, 1,547 in all, captured 2026-12-24 from the public `sportsdataverse-data` releases that
+feed `cfb.matchup_line` (only the columns /battles reads: no betting line, weather or pregame EPA) and `cfb.adv_team_gamelog` (all 7,492
+team games of 2023 to 2026, FCS opponents included). Game 401640992 of 2024 was never played and four bowls of 2026 were still to come.
+`oracle` is a second calculation of every chance, result and season record: each game is joined to all of its teams' earlier games at once with
+polars and scored with numpy from the weights in `src/static/unit-battles-model.json`, where the site walks the season in order.
+
 ### `cfb-team-styles.json.gz`
 
 2025 rows of the `espn_cfb_team_tendencies`, `cfb_team_summaries` and `espn_cfb_schedules` releases (sportsdataverse-data): all 136 FBS teams and two others, the columns the page reads, with an `oracle` from a second calculation in Python (the pace model as one linear system, ranks, shares, closest teams).

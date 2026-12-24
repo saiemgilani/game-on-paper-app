@@ -1,0 +1,13 @@
+---
+/**
+ * Run and pass battles of college football games (/battles), behind 'cfb-unit-battles': 404 with the flag off.
+ * components/teamtools/UnitBattles.astro renders; routes/programBoards.ts reads.
+ */
+import UnitBattles from '../components/teamtools/UnitBattles.astro';
+import { prepareBattles } from '../routes/programBoards';
+import { isFeatureEnabled } from '../utils/features';
+
+if (!isFeatureEnabled('cfb-unit-battles', Astro.locals)) return Astro.rewrite('/404');
+const props = await prepareBattles(Astro);
+---
+<UnitBattles {...props} />

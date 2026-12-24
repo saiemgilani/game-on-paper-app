@@ -869,6 +869,9 @@ export const football = {
     // week, its preseason place, and the teams both ratings have above or below the poll (utils/pollRatings.ts). Part of a Plus view, and
     // it needs 'rankings-analytics'. Off: that view as it was, without the FPI read.
     'cfb-poll-ratings': 'preview',
+    // Run and pass battles (/battles): a week's games with the chance before kickoff that each offense runs and passes better than the
+    // average game against that defense, graded after it, and the season's record (utils/unitBattles.ts). Off: a 404.
+    'cfb-unit-battles': 'preview',
     // ACC-2026-0483: pick a team on /portal for its own losses and gains by position, linked from the team page's strip. Counts only and
     // free: the players stay on the Pro board. Off: the page without the team picker, and ?team= ignored. Preview: Saiem's decision.
     'cfb-portal-team': 'preview',

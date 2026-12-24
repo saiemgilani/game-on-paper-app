@@ -1,0 +1,125 @@
+---
+/**
+ * Unit battles (/battles, 'cfb-unit-battles'): one week's games, each offense's chance to run and to pass better than the average game
+ * against that defense, and what it did. utils/unitBattles.ts computes; routes/programBoards.ts reads.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import FreshnessStamp from '../FreshnessStamp.astro';
+import TeamLink from './TeamLink.astro';
+import type { BattlesProps } from '../../routes/programBoards';
+import { sdvIngestStamp } from '../../resources/sdv';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { freshnessStamp } from '../../utils/freshness';
+import { cleanTextForTeam, formatNumber } from '../../utils/misc';
+import { keepPreviewSurface } from '../../utils/preview';
+import { teamAbbr } from '../../utils/teams';
+import { BATTLES_FIRST_SEASON, BATTLE_UNITS, HELD_OUT, PAR, type BattleUnit } from '../../utils/unitBattles';
+
+type Props = BattlesProps;
+const { season, seasons, board, week } = Astro.props;
+const stamp = board ? freshnessStamp(await sdvIngestStamp('cfb', 'matchup_line')) : null;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+const url = (over: { season?: number; week?: string | null }) => {
+    const to = { season, week: null as string | null, ...over };
+    const q = [to.season !== seasons[0] && `season=${to.season}`, to.week && `week=${to.week}`].filter(Boolean).join('&');
+    return `/battles${q ? `?${q}` : ''}`;
+};
+const NAMES: Record<BattleUnit, string> = { run: 'Runs', pass: 'Passes' };
+const signed = (v: number) => `${Number(v.toFixed(2)) > 0 ? '+' : ''}${formatNumber(v, 2, 2)}`;
+const pct = (v: number) => `${formatNumber(v * 100, 0, 0)}%`;
+const abbr = (id: number, name: string) => cleanTextForTeam(teamAbbr('cfb', id, name), id);
+const games = week?.games ?? [];
+const graded = games.some((g) => g.state === 'final');
+const title = `${season} College Football Run and Pass Battles`;
+const description = 'The chance each college football offense runs and passes better than average against the defense it faces, graded after the game.';
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Run and Pass Battles', url: '/battles', active: true }];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/battles" breadcrumbs={breadcrumbs} canonicalPath={url({ season: seasons[0] })}>
+    <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+    <div class="container" data-flag="cfb-unit-battles">
+        <div class="row mb-3">
+            <div class="col-12">
+                <h1 class="fs-3 m-0">{title}</h1>
+                <p class="m-0 mb-2 text-muted text-small" id="battles-lead">
+                    Each offense's chance, set before kickoff, to play better than the average game against the defense across from it: more than {formatNumber(PAR.run, 2, 2)} EPA a run, more than {formatNumber(PAR.pass, 2, 2)} EPA a pass.
+                </p>
+                <FreshnessStamp stamp={stamp} />
+                <div class="d-flex flex-wrap gap-2">
+                    <select id="battles-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>
+                        {seasons.map((s) => <option value={url({ season: s })} selected={s === season}>{s}</option>)}
+                    </select>
+                    {board && week && (
+                        <select id="battles-week" class="form-select form-select-sm w-auto" aria-label="Week" onchange={SELECT_NAV}>
+                            {board.weeks.map((w) => <option value={url({ week: w.key })} selected={w.key === week.key}>{w.label}</option>)}
+                        </select>
+                    )}
+                </div>
+            </div>
+        </div>
+        {board === null && <p class="text-muted" id="battles-unavailable">The game numbers are temporarily unavailable. Please try again shortly.</p>}
+        {board === undefined && <p class="text-muted" id="battles-empty">No {season} games yet.</p>}
+        {board && week && (
+            <Fragment>
+                <div class="table-responsive" tabindex="0" role="region" aria-label={`Run and pass battles, ${week.label}`}>
+                    <table class="table table-sm table-fix-first-col mb-2" id="battles-table">
+                        <thead>
+                            <tr><th></th><th></th>{BATTLE_UNITS.map((u) => <th class="text-center" colspan="2">{NAMES[u]}</th>)}</tr>
+                            <tr>
+                                <th class="text-left">Offense</th>
+                                <th class="text-center">Score</th>
+                                {BATTLE_UNITS.map(() => (
+                                    <Fragment>
+                                        <th class="text-center"><abbr title="Chance to beat the average game, set before kickoff. A check means the side given the better chance won.">Chance</abbr></th>
+                                        <th class="text-center"><abbr title="EPA a play in the game: bold when it beat the average game">EPA/play</abbr></th>
+                                    </Fragment>
+                                ))}
+                            </tr>
+                        </thead>
+                        {games.map((g, i) => (
+                            <tbody data-game={g.id}>
+                                {([['away', g.away, g.home], ['home', g.home, g.away]] as const).map(([side, t, o]) => (
+                                    <tr>
+                                        <td class="text-left text-nowrap"><TeamLink league="cfb" id={t.id} name={t.name} abbr={abbr(t.id, t.name)} href={keep(`/year/${season}/team/${t.id}`)} lazy={i > 7} />{' '}<small class="text-muted">{g.neutral ? 'vs.' : side === 'home' ? 'vs.' : 'at'} {abbr(o.id, o.name)}</small></td>
+                                        <td class="text-center numeral text-nowrap"><a href={keep(`/game/${g.id}`)}>{g.state === 'final' ? `${t.points}-${o.points}` : g.state === 'next' ? 'Preview' : 'No result'}</a></td>
+                                        {BATTLE_UNITS.map((u) => {
+                                            const b = t.battles[u];
+                                            return (
+                                                <Fragment>
+                                                    <td class="text-center numeral text-nowrap">{b.chance === null ? '-' : pct(b.chance)}{b.right !== null && <Fragment>{' '}<span class={b.right ? 'text-success' : 'text-danger'} aria-hidden="true">{b.right ? '✓' : '✗'}</span><span class="visually-hidden">{b.right ? 'right' : 'wrong'}</span></Fragment>}</td>
+                                                    <td class="text-center numeral">{b.epa === null ? '-' : b.won ? <strong>{signed(b.epa)}</strong> : signed(b.epa)}</td>
+                                                </Fragment>
+                                            );
+                                        })}
+                                    </tr>
+                                ))}
+                            </tbody>
+                        ))}
+                    </table>
+                </div>
+                {graded && <p class="text-muted text-small" id="battles-key">✓ The side given the better chance won, ✗ it lost. Bold: the offense beat the average game.</p>}
+                <h2 class="fs-5 mt-3" id="battles-record-title">{season} record</h2>
+                {board.record.run && board.record.pass ? (
+                    <div class="table-responsive" tabindex="0" role="region" aria-label={`${season} record`}>
+                        <table class="table table-sm w-auto mb-2" id="battles-record" aria-labelledby="battles-record-title">
+                            <thead><tr><th class="text-left">Battles</th><th class="text-center">Better chance won</th><th class="text-center">Brier score</th></tr></thead>
+                            <tbody>
+                                {BATTLE_UNITS.map((u) => { const r = board.record[u]!; return (
+                                    <tr>
+                                        <td class="text-left">{NAMES[u]}</td>
+                                        <td class="text-center numeral text-nowrap">{r.right.toLocaleString('en-US')} of {r.decided.toLocaleString('en-US')} ({pct(r.right / r.decided)})</td>
+                                        <td class="text-center numeral">{formatNumber(r.brier, 3, 3)}</td>
+                                    </tr>
+                                ); })}
+                            </tbody>
+                        </table>
+                    </div>
+                ) : <p class="text-muted" id="battles-ungraded">No {season} game has been graded yet.</p>}
+                <p class="text-muted text-small" id="battles-note">
+                    The chances come from each side's EPA a play before the game (last season's counts as two games), Elo, roster talent and home field, fitted on 2015 to 2023. From {BATTLES_FIRST_SEASON} on, games the fit never saw, the better chance won {pct(HELD_OUT.run.favored_won)} of run battles and {pct(HELD_OUT.pass.favored_won)} of pass battles. Brier score is the mean squared error of the chance: lower is better, and saying 50% every time scores 0.250. A single game's rushing or passing is noisy, so most chances sit near even. The final score has its own forecast and record on the <a href={keep('/predictions')}>prediction tracker</a>.
+                </p>
+            </Fragment>
+        )}
+    </div>
+</GenericPage>

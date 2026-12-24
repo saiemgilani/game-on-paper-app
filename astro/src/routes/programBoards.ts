@@ -1,17 +1,19 @@
 /**
- * Page-side step of five college football boards: talent against results (/talent, 'cfb-talent-results'), hometowns (/hometowns,
- * 'cfb-hometowns'), role changes (/roles, 'cfb-role-changes'), transfer classes (/transfers, 'cfb-transfer-classes') and offense styles (/styles, 'cfb-team-styles'). The view from the URL, the reads and the cache policy run in the page
+ * Page-side step of six college football boards: talent against results (/talent, 'cfb-talent-results'), hometowns (/hometowns,
+ * 'cfb-hometowns'), role changes (/roles, 'cfb-role-changes'), transfer classes (/transfers, 'cfb-transfer-classes'),
+ * offense styles (/styles, 'cfb-team-styles') and unit battles (/battles, 'cfb-unit-battles'). The view from the URL, the reads and the cache policy run in the page
  * frontmatter while the response headers are open. A read that failed is `null` in the props: the page keeps its controls, answers 503
  * and is never cached.
  */
 import type { AstroGlobal } from 'astro';
-import { retrieveHometowns, retrieveRoleRows, retrieveTalentResults, retrieveTeamStyles, retrieveTransferClasses } from '../resources/programBoards';
+import { retrieveHometowns, retrieveRoleRows, retrieveTalentResults, retrieveTeamStyles, retrieveTransferClasses, retrieveUnitBattles } from '../resources/programBoards';
 import { METRIC_YEAR } from '../utils/constants';
 import { HOMETOWN_FIRST_SEASON, STATE_TILES, hometownSort, hometowns, type HometownSort, type HometownTeam, type Hometowns } from '../utils/hometowns';
 import { ROLE_FIRST_SEASON, roleChanges, roleKind, type RoleBoards, type RoleKind } from '../utils/roleChanges';
 import { TALENT_FIRST_SEASON, talentResults, type TalentResults } from '../utils/talentResults';
 import { STYLES_FIRST_SEASON, styleSort, styleView, teamStyles, type StyleSort, type StyleView, type TeamStyles } from '../utils/teamStyles';
 import { CLASS_FIRST_SEASON, classSort, classSorts, transferClasses, type ClassSort, type TransferClasses } from '../utils/transferClasses';
+import { BATTLES_FIRST_SEASON, unitBattles, type BattleWeek, type UnitBattles } from '../utils/unitBattles';
 import { setCache, uncacheable } from './basketball/cache';
 
 /** The season tables' hold (routes/teamTools.ts): they move once a night. */
@@ -126,5 +128,24 @@ export async function prepareStyles(Astro: AstroGlobal): Promise<StylesProps> {
         return { ...view, board: held(Astro, read && teamStyles(read.rows, read.teams, read.games)) };
     } catch (e) {
         return { ...view, board: failed(Astro, `the ${view.season} offense styles`, e) };
+    }
+}
+
+export interface BattlesProps {
+    season: number; seasons: number[];
+    /** null: the read failed. undefined: the season has no games yet */
+    board: UnitBattles | null | undefined;
+    /** the week the URL picks, else the one being played */
+    week: BattleWeek | null;
+}
+export async function prepareBattles(Astro: AstroGlobal): Promise<BattlesProps> {
+    const view = seasonOf(Astro, BATTLES_FIRST_SEASON);
+    try {
+        const read = await retrieveUnitBattles(view.season);
+        const board = held(Astro, read && unitBattles(read.games, read.log, read.lastLog));
+        const at = (key: string | null) => board?.weeks.find((w) => w.key === key);
+        return { ...view, board, week: (board && (at(Astro.url.searchParams.get('week')) ?? at(board.current))) ?? null };
+    } catch (e) {
+        return { ...view, board: failed(Astro, `the ${view.season} unit battles`, e), week: null };
     }
 }
