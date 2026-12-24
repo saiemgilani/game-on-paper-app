@@ -14,10 +14,13 @@ import PlusTeaser from '../plus/PlusTeaser.astro';
 import { LEAGUES, leaguePath, type BasketballLeague } from '../../utils/league';
 import { MAX_PICKS, NO_FILTERS, OPPONENTS, RECENT, RESULTS, VENUES, type FinderFilters, type Line } from '../../utils/lineupFinder';
 import { cleanName, generateMarginalString } from '../../utils/misc';
+import { snapshotDay } from '../../utils/bracketology';
+import { SUM_HOVER, SUM_LABEL, sumNote, sumOfFive } from '../../utils/lineupSum';
 
 interface Props { /** null: the page is Plus's */ data: LineupFinderParams | null; league: BasketballLeague }
 const { data, league } = Astro.props;
 const { season, seasons, current, teams, team, filters, roster, picks, board } = data ?? { season: 0, seasons: [], current: 0, teams: [], team: null, filters: NO_FILTERS, roster: [], picks: [], board: null };
+const ratings = data?.ratings;
 const path = leaguePath(league, '/lineups/find');
 const label = seasonLabelFor(league, season);
 const state = { season: String(season), team: team ? String(team.team_id) : '', players: picks.join(','), opponent: filters.opponent, result: filters.result, venue: filters.venue, games: filters.recent, with: '' };
@@ -107,12 +110,12 @@ const comboLabel = (key: string) => (key.includes('1') ? `With ${picks.filter((_
           <h2 class="fs-5">{picks.length ? `${comboLabel(board.open)}: lineups` : 'Lineups'}</h2>
           <div class="table-responsive">
             <table class="table table-sm align-middle table-fix-first-col">
-              <thead><tr><th scope="col">Lineup</th>{HEAD.map(([text, hover]) => (<th scope="col" class="text-center"><abbr title={hover}>{text}</abbr></th>))}</tr></thead>
+              <thead><tr><th scope="col">Lineup</th>{HEAD.map(([text, hover]) => (<th scope="col" class="text-center"><abbr title={hover}>{text}</abbr></th>))}{ratings && (<th scope="col" class="text-center" data-flag="bball-lineup-sum"><abbr title={SUM_HOVER}>{SUM_LABEL}</abbr></th>)}</tr></thead>
               <tbody>
                 {board.fives.map((f) => (
                   <tr data-five={f.id}>
                     <th scope="row" class="fw-normal small" style="min-width: 11rem" title={f.players.map((p) => nameOf.get(p)).join(', ')}>{f.players.map(surname).join(', ')}</th>
-                    {cells(f).map((v) => (<td class="text-center numeral">{v}</td>))}
+                    {cells(f).map((v) => (<td class="text-center numeral">{v}</td>))}{ratings && (<td class="text-center numeral" data-sum>{net(sumOfFive(ratings, f.players))}</td>)}
                   </tr>
                 ))}
               </tbody>
@@ -121,7 +124,7 @@ const comboLabel = (key: string) => (key.includes('1') ? `With ${picks.filter((_
           {board.more > 0 && (<p class="small text-muted">{fmtInt(board.more)} more {board.more === 1 ? 'lineup' : 'lineups'} played less.</p>)}
         </section>
       )}
-      <p class="small text-muted mt-3">{league === 'nba' || league === 'wnba' ? 'Regular season, every possession counted.' : 'Every game with play-by-play, every possession counted.'} Ratings are per 100 possessions. Opponent thirds go by adjusted net rating in {label}. Most fives play too little to judge: read the net with its ±.</p>
+      <p class="small text-muted mt-3">{league === 'nba' || league === 'wnba' ? 'Regular season, every possession counted.' : 'Every game with play-by-play, every possession counted.'} Ratings are per 100 possessions. Opponent thirds go by adjusted net rating in {label}. Most fives play too little to judge: read the net with its ±.{ratings && ` ${sumNote(snapshotDay(ratings.asOf))}`}</p>
     </Fragment>)}
     </Fragment>)}
   </div>

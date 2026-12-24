@@ -6,6 +6,8 @@ import { retrieveFinder } from '../../resources/lineupFinder';
 import { isFeatureEnabled, isFlagLive } from '../../utils/features';
 import type { BasketballLeague } from '../../utils/league';
 import { fiveOf, finderBoard, gamesLeft, parseFinderFilters, parsePicks, type FinderBoard, type FinderFilters } from '../../utils/lineupFinder';
+import { readLineupSum } from './lineupSum';
+import type { FiveRatings } from '../../utils/lineupSum';
 import { playerCache, setCache, uncacheable } from './cache';
 import { resolveBasketballSeason } from './season';
 
@@ -21,6 +23,8 @@ export interface LineupFinderParams {
     roster: { id: string; name: string }[];
     picks: string[];
     board: FinderBoard | null;
+    /** 'bball-lineup-sum': the league's daily ratings; undefined: off, not this league, or the read failed */
+    ratings?: FiveRatings;
 }
 export type LineupFinderPrep = { notFound: true } | { locked: true } | { unavailable: true } | LineupFinderParams;
 
@@ -43,15 +47,15 @@ export async function prepareLineupFinder(Astro: AstroGlobal, league: Basketball
         return { ...base, roster: [], picks: [], board: null };
     }
     try {
-        const { rows, games, opponents, names } = await retrieveFinder(league, season, team.team_id);
+        const [{ rows, games, opponents, names }, sum] = await Promise.all([retrieveFinder(league, season, team.team_id), readLineupSum(Astro, league, season)]);
         const time = new Map<string, number>();
         for (const r of rows) for (const id of fiveOf(r)) time.set(id, (time.get(id) ?? 0) + (r.seconds ?? 0));
         const roster = [...time].sort((a, b) => b[1] - a[1]).map(([id]) => ({ id, name: names.get(id) ?? `#${id}` }));
         const picks = parsePicks(q.get('players'), roster.map((p) => p.id));
         const board = rows.length ? finderBoard(rows, picks, gamesLeft(rows, games, opponents, base.filters), opponents, q.get('with')) : null;
-        if (rows.length) setCache(Astro, playerCache(league));
+        if (rows.length && sum !== null) setCache(Astro, playerCache(league));
         else uncacheable(Astro);
-        return { ...base, roster, picks, board };
+        return { ...base, roster, picks, board, ...(sum ? { ratings: sum } : {}) };
     } catch (e: any) {
         console.error(`ERROR while loading the ${league} ${season} lineup finder for team ${team.team_id}: ${e}, ${e?.stack}`);
         uncacheable(Astro);
