@@ -38,10 +38,43 @@ function validate(keys, league, season) {
     });
 }
 
+// Bin estimates condition on a decided favorite. Report the number left
+// out by ties and even forecasts instead of treating them as losses.
+export function calibrationSummary(score) {
+    const bins = score.calibration.filter(bin => bin.n > 0);
+    const n = bins.reduce((sum, bin) => sum + bin.n, 0);
+    const gap = bins.reduce((sum, bin) => sum + bin.n * Math.abs(bin.observed - bin.predicted), 0);
+    return {
+        decisions: n, unbinned: score.scored - n, weightedAbsoluteGap: n ? gap / n : null,
+        bins: bins.map(({ label, n, predicted, observed }) => {
+            // Wilson 95% interval for the observed win rate of favorites.
+            const z = 1.959963984540054;
+            const denom = 1 + z * z / n;
+            const center = (observed + z * z / (2 * n)) / denom;
+            const half = z * Math.sqrt(observed * (1 - observed) / n + z * z / (4 * n * n)) / denom;
+            return { label, n, predicted, observed,
+                interval: [Math.max(0, center - half), Math.min(1, center + half)] };
+        }),
+    };
+}
+
+// Advisory review sizes only. Neither a passed grade nor a launch decision.
+// Use settled, leak-free games in the named phase, never the tracker total.
+export function predictionReview(league, regular, postseason, anomalies) {
+    const football = league === 'cfb' || league === 'nfl';
+    function phase(score, minimum) {
+        const shortfall = Math.max(0, minimum - score.scored);
+        const state = anomalies || score.excluded ? 'investigate' : shortfall ? 'collect' : 'review';
+        return { state, minimum, shortfall, ...calibrationSummary(score) };
+    }
+    return { regular: phase(regular, football ? 100 : 250), postseason: phase(postseason, 20) };
+}
+
 export function predictionReport(keys, league, season) {
     const all = validate(keys, league, season);
     const records = all.filter(r => r.seasonType !== 1);
     const { byWeek: _weeks, ...scores } = scorePredictions(records);
+    const regular = scorePredictions(records.filter(r => r.seasonType === 2));
     const postseason = scorePredictions(records.filter(r => r.seasonType === 3));
     // The page includes preseason. Report its totals separately without changing
     // the qualification sample or introducing a second definition of leakage.
@@ -55,6 +88,8 @@ export function predictionReport(keys, league, season) {
         state: clockAnomalies ? 'unavailable' : scores.scored ? 'observed' : 'missing',
         sample: 'regular and postseason', ...scores,
         tracker: { scored, pending, excluded, correct, decided, accuracy, brier, marginMae },
+        regular: { scored: regular.scored, pending: regular.pending, excluded: regular.excluded, brier: regular.brier },
+        calibrationReview: predictionReview(league, regular, postseason, clockAnomalies),
         postseason: { scored: postseason.scored, pending: postseason.pending, excluded: postseason.excluded, brier: postseason.brier },
     };
 }
