@@ -41,7 +41,9 @@ test('restores pins, keeps concurrent weeks and leaves other leagues and seasons
     local().setItem(key, '["401858528","401677093"]');
     document.querySelector('button')!.click();
     expect(links()).toHaveLength(0);
-    expect(local().getItem(key)).toBe('["401677093"]');
+    expect(local().getItem(key + ':401858528')).toBe('0');
+    expect(local().getItem(key + ':401677093')).toBeNull();
+    expect(local().getItem(key)).toContain('401677093');
     expect(local().getItem('gop:pins:nfl:2026')).toBe('["401873094"]');
     expect(local().getItem('gop:pins:cfb:2025')).toBe('["401677085"]');
 });
@@ -79,4 +81,21 @@ test('a collapsed slate restores links without mounting checkboxes or duplicatin
     details.dispatchEvent(new Event('toggle'));
     expect(document.querySelectorAll('input')).toHaveLength(2);
     expect(first().checked).toBe(true);
+});
+
+test('different games do not compete for one key and another tab updates this view', () => {
+    initGamePins(document, local);
+    const other = key + ':401866418';
+    local().setItem(other, '1');
+    first().click(); // before the other tab's storage event is delivered
+    expect(local().getItem(key + ':401858528')).toBe('1');
+    expect(local().getItem(other)).toBe('1');
+    window.dispatchEvent(new StorageEvent('storage', { key: other }));
+    expect(links()).toHaveLength(2);
+    local().setItem(other, '0');
+    window.dispatchEvent(new StorageEvent('storage', { key: other }));
+    expect(links()).toHaveLength(1);
+    local().clear();
+    window.dispatchEvent(new StorageEvent('storage'));
+    expect(links()).toHaveLength(0);
 });
