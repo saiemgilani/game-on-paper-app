@@ -32,7 +32,7 @@ import GameSituations from '../src/components/nba/game/GameSituations.astro';
 import { retrieveGameSituational } from '../src/resources/situational';
 import { prepareNbaGame } from '../src/routes/nba/game';
 import { bballOnly } from './helpers/flags';
-import { parseSituation, SITUATION_COLS, situationsFor, type GameSituationsTab } from '../src/utils/situations';
+import { parseSituation, SITUATION_COLS, situationsFor, teamRows, type GameSituationsTab } from '../src/utils/situations';
 
 const NETS = '1610612751';
 const PISTONS = '1610612765';
@@ -146,18 +146,19 @@ describe('GameSituations', () => {
         expect(html).toContain('value="/nba/game/401809773#situations"'); // All drops the param
         for (const bad of ['undefined', 'NaN']) expect(html).not.toContain(bad);
     });
-    test.each(['nba', 'mbb'] as const)("%s: no G column (one game, always 1); a cell under every other header", async (league) => {
+    test.each(['nba', 'mbb'] as const)("%s: no G column (one game, always 1); each other column's value under its header", async (league) => {
         const [home, away] = league === 'nba' ? [NETS, PISTONS] : ['150', '41'];
         const side = (id: string) => CAP[league].rows.filter((r: any) => String(r.team_id) === id);
         const options = situationsFor(league, 2026);
-        const html = await render({ situation: parseSituation('leading', options), options, reads: { home: side(home), away: side(away) } }, league);
+        const situation = parseSituation('leading', options);
+        const html = await render({ situation, options, reads: { home: side(home), away: side(away) } }, league);
         const table = html.split('id="game-situations"')[1].split('</table>')[0];
         const heads = [...table.matchAll(/<abbr[^>]*>([^<]*)<\/abbr>/g)].map((m) => m[1]);
         expect(heads).toEqual(['Min', 'Poss', 'Opp poss', 'Pts', 'Opp pts', 'ORtg', 'DRtg', 'Net', '+/-']);
-        const rows = table.split('<tbody>')[1].split('<tr>').slice(1);
-        expect(rows).toHaveLength(4);
-        const ths = table.split('</thead>')[0].match(/<th /g)!.length;
-        for (const r of rows) expect(r.match(/<t[hd] /g)).toHaveLength(ths);
+        const rows = table.split('<tbody>')[1].split('<tr>').slice(1).map((tr) => [...tr.matchAll(/<td class="numeral text-end">([^<]*)</g)].map((m) => m[1]));
+        const want = [away, home].flatMap((id) => teamRows(side(id), situation));
+        expect(want).toHaveLength(4);
+        expect(rows).toEqual(want.map((r) => SITUATION_COLS.slice(1).map((c) => c.cell(r))));
     });
     test("Second chance: each team's chance/second_chance row from the producer, then its whole game", async () => {
         const html = await render(tab('second_chance'));
