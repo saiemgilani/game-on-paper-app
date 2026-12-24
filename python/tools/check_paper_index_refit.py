@@ -19,7 +19,8 @@ import polars as pl
 import requests
 
 from tools.cfb_coverage import index, read_digest, rows
-from tools.cfb_shootouts import COLUMNS, CONTROLS, shootout
+from tools.cfb_play_controls import GAMES, play_control
+from tools.cfb_shootouts import COLUMNS
 from tools.fit_paper_index import SPLITS, _release_assets
 from tools.football_extremes import validate
 
@@ -69,10 +70,10 @@ def play_blockers(season: int, games: list[dict], championship: int | None, play
     if mismatches:
         blockers.append(f"Terminal teams or scores disagree with the schedule: {mismatches}")
     if season == 2026:
-        for game in CONTROLS:
-            report = shootout(game, plays.filter(pl.col("game_id") == game))
+        for game in GAMES:
+            report = play_control(game, plays.filter(pl.col("game_id") == game))
             if not report["passed"]:
-                blockers.append(f"Shootout {game}: {report['failure']}")
+                blockers.append(f"Play control {game}: {report['failure']}")
     return blockers
 
 

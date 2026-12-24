@@ -7,12 +7,14 @@ from pathlib import Path
 import polars as pl
 import pytest
 
-from tools.cfb_coverage import stories
-from tools.cfb_rebuild import candidate, story_controls
-from tools.cfb_shootouts import check_sequence, shootout
+from tools.cfb_coverage import live_control, stories, story_source
+from tools.cfb_play_controls import STANFORD, play_control
+from tools.cfb_rebuild import candidate, scenario, story_controls
+from tools.cfb_shootouts import COLUMNS, CONTROLS, check_sequence, shootout
 from tools.nfl_usage import ContractError
 
 FIXTURE = Path(__file__).parent / "fixtures" / "cfb_rebuild.json.gz"
+REPLAY = FIXTURE.with_name("cfb_2026_stanford_replay.parquet")
 
 
 def capture():
@@ -100,23 +102,81 @@ def test_reversed_2024_bowl_teams_are_distinct_from_score_errors():
     story = {"game_id": game, "home_team_id": 324, "away_team_id": 2636, "home_score": 15, "away_score": 44}
 
     def read(path):
+        if path.startswith("pbp?"):
+            return [{"game_id": game, "id": "401677085101849902", "homeTeamId": 324,
+                     "awayTeamId": 2636, "EPA": 0.0, "wpa": 0.0}]
         return [final] if path.startswith("schedule?") else [story]
 
     story["pbp_partial"] = False
     report = stories(2024, read)
     assert not report["passed"] and report["team_conflicts"] == [game]
     assert report["score_conflicts"] == []
+    assert report["source_samples"][0]["finding"] == "plays and story reverse schedule"
+    assert report["source_samples"][0]["priced_wpa"] == 1
     story["away_score"] = 43
     report = stories(2024, read)
     assert not report["passed"] and report["score_conflicts"] == report["team_conflicts"] == [game]
 
 
-def test_offline_gate_checks_both_games_and_the_historical_stories(tmp_path):
+def test_source_diagnostics_separate_missing_plays_from_stale_story():
+    story = {"home_team_id": None, "away_team_id": None}
+    missing = {"game_id": 272510098, "id": "272510098008", "homeTeamId": None,
+               "awayTeamId": None, "EPA": None, "wpa": None}
+    result = story_source(272510098, {"home_id": 98, "away_id": 2706}, story, [missing])
+    assert result["finding"] == "missing play identities" and result["priced_epa"] == 0
+    priced = {"game_id": 312602572, "id": "312602572002", "homeTeamId": 2572,
+              "awayTeamId": 2545, "EPA": -0.749509334564209, "wpa": -0.02569308876991272}
+    schedule = {"home_id": 2572, "away_id": 2545}
+    assert story_source(312602572, schedule, story, [priced])["finding"] == "plays match schedule"
+    with pytest.raises(ContractError, match="unexpected story source game"):
+        story_source(312602572, schedule, story, [missing])
+
+
+def test_stanford_checks_the_whole_score_path_even_when_the_final_matches():
+    corrected = pl.read_parquet(REPLAY).reverse()
+    assert play_control(STANFORD, corrected)["passed"]
+    assert not play_control(STANFORD, pl.read_parquet(FIXTURE.with_name("cfb_2026_stanford.parquet")))["passed"]
+    # The earlier SDK replay briefly dropped from 23 points to 22, then recovered to 30.
+    stale = corrected.with_columns(pl.when(pl.col("game_play_number").is_between(91, 100))
+                                  .then(22).otherwise(pl.col("awayScore")).alias("awayScore"))
+    assert "scoring sequence" in play_control(STANFORD, stale)["failure"]
+    served = corrected.with_columns(pl.col("id").cast(pl.String)).rename({"period": "period.number"})
+    assert live_control(STANFORD, lambda _: served.to_dicts())["passed"]
+
+
+def test_offline_gate_checks_all_three_games_and_the_historical_stories(tmp_path):
     rows = capture()
     for name, output in (("401858528", "401858528"), ("401866418", "401866418"),
                          ("periods", "story-periods"), ("summary", "story-summary"), ("schedule", "schedule")):
         pl.DataFrame(rows[name]).write_parquet(tmp_path / f"{output}.parquet")
+    pl.read_parquet(REPLAY).write_parquet(tmp_path / f"{STANFORD}.parquet")
     assert all(report["passed"] for report in candidate(tmp_path))
     rows["401866418"][-1]["wpa"] = None
     pl.DataFrame(rows["401866418"]).write_parquet(tmp_path / "401866418.parquet")
-    assert [r["passed"] for r in candidate(tmp_path)] == [True, False, True]
+    assert [r["passed"] for r in candidate(tmp_path)] == [True, False, True, True]
+
+
+def test_scenario_requires_the_original_retained_plays():
+    # Stanford and the target row projected from the Dec 23 season Parquet.
+    target = pl.DataFrame([{
+        "game_id": 401874295, "id": 401874295199, "period": 1, "type.text": "Interception Return Touchdown",
+        "homeTeamId": 252, "awayTeamId": 84, "start.pos_team.id": 84, "home_wp_before": 0.40166008472442627,
+        "home_wp_after": 0.7252836227416992, "wp_before": 0.5983399152755737, "wp_after": 0.27471640706062317,
+        "wpa": -0.32362350821495056, "EPA": -11.74246597290039, "season": 2026,
+        "game_play_number": 18, "homeScore": 7, "awayScore": 0,
+    }])
+    original = pl.read_parquet(FIXTURE.with_name("cfb_2026_stanford.parquet"))
+    corrected = pl.read_parquet(REPLAY)
+    with pytest.raises(ContractError, match="three game controls"):
+        scenario(pl.concat([original, target]), corrected)
+    rows = capture()
+    shootouts = [pl.DataFrame(rows[str(game)]).select(COLUMNS) for game in CONTROLS]
+    baseline = pl.concat([original, target, *shootouts], how="vertical_relaxed")
+    changes = pl.concat([corrected, *shootouts], how="vertical_relaxed")
+    rankings = scenario(baseline, changes)
+    assert rankings["EPA"]["target"] == target["EPA"][0]
+    assert rankings["wpa"]["baseline_missing"] == 0
+    with pytest.raises(ContractError, match="Indiana"):
+        scenario(baseline.filter(pl.col("game_id") != 401874295), changes)
+    with pytest.raises(ContractError, match="play order"):
+        scenario(baseline, changes.slice(1))

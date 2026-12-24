@@ -4,12 +4,13 @@ Two shootout games had six unpriced attempts in the December 22, 2026 serving cu
 
 ## Check the local candidate
 
-Run `uv run --locked python -m tools.cfb_rebuild DIRECTORY` from `python/` with the following five Parquets from one frozen candidate. This command is offline and exits nonzero on any failure.
+Run `uv run --locked python -m tools.cfb_rebuild DIRECTORY` from `python/` with the following six Parquets from one frozen candidate. This command is offline and exits nonzero on any failure.
 
 | File | Required material |
 | --- | --- |
 | `401858528.parquet` | UCLA at Michigan, 179 plays ending 18–16 |
 | `401866418.parquet` | Jacksonville State at Ohio, 186 plays ending 29–27 |
+| `401858308.parquet` | Stanford at California, 181 plays ending 28–44 in home–away order |
 | `schedule.parquet` | Completed schedules for the exact 50 IDs in `tools.cfb_coverage.CONTROLS` |
 | `story-summary.parquet` | The matching 50 rows of the candidate story summary |
 | `story-periods.parquet` | The matching 135 period rows, including the overtime period in 401628333 |
@@ -19,6 +20,8 @@ Use `tools.cfb_shootouts.COLUMNS` for each processed game, including the integer
 The check compares every play ID, team perspective, finite WPA and EPA, and the change in win probability. It also checks the order, scores, direction of each attempt and continuity from the tying field goal through the final attempt. The intervening penalty in fourth overtime must leave win probability unchanged. The terminal win probability belongs to the winning home team even when the last attempt belongs to the visitor. Review the source before updating an identity digest.
 
 The story check requires 42 partials, seven early finals and one full-length game. Compare the scheduled teams, scores, winner, loser and margin even for partials. For example, 302450005 shows 28–26 after three periods and finishes 31–32. Replacing the third period with the final would misstate both the score progression and the leader. The historical seasons are 2007 through 2013 and 2024. Preserve the rest of the rebuilt seasons and their story tables.
+
+For a ranking sensitivity check, add `--season-file play_by_play_2026.parquet`. Supply the baseline for that same cut. The command compares retained IDs, order, periods and offensive teams for the three games before substituting 546 plays in memory. It reports the season file digest, loss leaders and ranks of 401874295199. The `scenario_only` result cannot certify a rebuilt season. On the December 23 cut of 162,859 plays across 937 games, Indiana's interception moved from 46th among scored WPA losses to 45th in the scenario. It remained eighth by EPA loss.
 
 ## Reproduce the regression fixture
 
@@ -31,16 +34,24 @@ The projected captures in `python/tests/fixtures/cfb_rebuild.json.gz` come from 
 
 Run `CFBPlayProcess` with the odds override and available spread, supplying each decompressed summary to `espn_cfb_pbp`. Use `run_processing_pipeline(fourth_down_probs=False, two_pt_probs=False)` and sort `plays_frame` by `game_play_number`. The two SHA-256 values in the control module cover the comma-separated numerically sorted play IDs without a trailing newline. These sets matched the independent serving API. ESPN score progression and team identities anchor the expected tail, so a newly calculated model can change the probabilities without requiring a fixture rewrite.
 
+The separate `cfb_2026_stanford_replay.parquet` projects the same columns from [SDK 9b0a76eaa352](https://github.com/sportsdataverse/sportsdataverse-py/tree/9b0a76eaa352495305e72ec755608e08c8d0373e) using the [ESPN game summary](https://site.api.espn.com/apis/site/v2/sports/football/college-football/summary?event=401858308) captured December 23 (SHA-256 `4af28137f10da1a7596055a060838025a0811e7f0ea6b0174905feaeae7ee908`). The released spread is 2.5, California is the underdog, and the total is 55.5 with availability unknown. Preserve the original `cfb_2026_stanford.parquet` as a failing control. Check that Stanford keeps its 23rd point through the feed correction at 401858308407, then reaches 30 on 401858308448. An earlier replay reached the right final despite dropping the point for ten plays. The digest in `tools.cfb_play_controls` binds all 181 ordered plays to their teams and scores, independent of fitted probabilities.
+
 For the historical rows use the summary and periods from `cfb_game_story(pbp, schedule=schedule)` on 5,577 captured plays with the corresponding 50 schedule finals. Project `SCHEDULE`, `SUMMARY` and `PERIODS` from `tools.cfb_rebuild`. Compute the two digests with `tools.cfb_coverage.read_digest` on the projected schedule and period rows, independently of the candidate. The comparison ignores row order and retains duplicates. Review upstream corrections, including the recorded −3 in Q2 of 282852229, before refreshing this baseline.
 
 ## After the coordinated release
 
-Use the same tested SDK revision across the raw producer, season publisher and story builder. Keep release, database and deployment approvals separate from this check. Compare the complete season from the candidate and an independently processed copy before publication using `tools.football_extremes`. Do not publish a two-game replacement as a season.
+Record the resolved sportsdataverse-py commit from the raw producer, season publisher and story builder, plus the raw processing stamp and input hashes. Verify the SDK revision against the existing raw pin before resolving a stale lock PR. A newer raw pin can already contain the correction. Rebuild using the same tested revision across all three. Keep release, database and deployment approvals separate. Compare the complete season with an independently processed copy using `tools.football_extremes`. Never publish a scenario as a season.
 
-After ingestion, run `uv run --locked python -m tools.cfb_coverage` with `SDV_AUTH_TOKEN`. It checks both games again using the deployed API, including string play IDs. Reconcile the play rankings, story marker projection and source timestamps. A correct marker on all controls does not imply full historical play coverage. Compare the visible games, including partial labels on 302450005 and 272580024 and no label on 401628333.
+After ingestion, run `uv run --locked python -m tools.cfb_coverage` with `SDV_AUTH_TOKEN`. It checks all three games using the deployed API, including string play IDs. Reconcile the play rankings, story marker projection and source timestamps. A correct marker on all controls does not imply full historical play coverage. Compare the visible games, including partial labels on 302450005 and 272580024 and no label on 401628333.
 
 ### Bind the comparison to an independent snapshot
 
-The schedule query now includes both team IDs. Recompute the independent snapshot with this version of the checker. In the December 23 cut, 401677085 and 401677093 had reversed home and away identities in the 2024 stories. Reconcile the side assignments against the game header before releasing. Both teams had the right scores when matched by ID.
+Recompute the independent snapshot with this checker. It includes play data for up to five scheduled games with conflicting team identities per season. All conflicts still block the check. The December 23 serving cut showed three distinct cases.
+
+| Games | Evidence | Producer follow-up |
+| --- | --- | --- |
+| 272510098, 312950333 | All 48 and 19 plays respectively lack both team IDs, EPA and WPA. | Find complete sources or retain an explicit coverage gap. Do not fabricate a story from the final score. |
+| 312602572 | All 162 plays are priced and match the scheduled teams. The served story has no team IDs. | Regenerate the summary and periods, then check the 52–6 final. |
+| 401677085, 401677093 | ESPN headers, play identities and stories agree on Coastal Carolina and Texas A&M as home teams. The schedule has the opposite assignments. | Reconcile the schedule with the headers. Preserve each team's points and verify the game pages. |
 
 The API can cache freshness metadata. An unchanged timestamp alone cannot certify a release. Run the same coverage reads against an independently frozen, verified serving snapshot of the release and retain its `cut_sha256`. The digest covers every queried path and every response row, preserving duplicates and ignoring response order. Supply this expected value through `CFB_COVERAGE_SHA256` on the post-ingestion check. A mismatch discards the entire report. Without the expected digest the command emits diagnostics with `snapshot_matched: false` and exits nonzero, even if individual controls pass. Never take the digest from the live run under review as its own reference.
