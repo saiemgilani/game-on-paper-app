@@ -508,7 +508,7 @@ STUB_LIGHT_BODY="${healthy/0123/1123}" recovery "$final" && fail "recovery: mism
 recovery "${final/401856682/401856683}" && fail "recovery: wrong game passed"
 [ "$(grep -c '/process$' "$T/calls")" = 1 ] || fail "recovery: retried a wrong game"
 # Only replace the second ID. A correct header must not hide the wrong competition.
-wrong_competition=$(sed 's/401856682/401856683/2' <<< "$final")
+wrong_competition=${final/401856682\",\"status/401856683\",\"status}
 recovery "$wrong_competition" && fail "recovery: wrong competition passed"
 [ "$(grep -c '/process$' "$T/calls")" = 1 ] || fail "recovery: retried a wrong competition"
 STUB_SWITCH_DURING_PROCESS=1 recovery "$final" && fail "recovery: a retired slot passed"
