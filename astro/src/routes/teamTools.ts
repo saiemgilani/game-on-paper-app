@@ -185,8 +185,9 @@ export async function prepareTeamDepth(Astro: AstroGlobal): Promise<TeamDepthPro
     const latest = Math.max(...team.seasons);
     const season = team.seasons.find((s) => String(s) === Astro.url.searchParams.get('season')) ?? latest;
     try {
-        const chart = depthChart(await retrieveDepthRows(season, String(team.team_id)));
-        if (chart.players) setCache(Astro, { ...HOLD, tags: ['season', 'cfb'] });
+        const rows = await retrieveDepthRows(season, String(team.team_id));
+        const chart = depthChart(rows, String(team.team_id));
+        if (chart.players && !rows.previousFailed) setCache(Astro, { ...HOLD, tags: ['season', 'cfb'] });
         else uncacheable(Astro);
         return { team, season, chart };
     } catch (e) {

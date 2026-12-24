@@ -820,8 +820,9 @@ export const football = {
     // biggest wins, worst losses and shutouts, from the same table. Linked from the team page. Off: the site's 404 and no link.
     'team-history': 'preview',
     // ACC-2026-0558 and 0559: /team/<id>/roster, a college team's roster by position with players in the order they were used: starts,
-    // then workload (utils/depthChart.ts). It is not a school's depth chart, and says so. Linked from the team page. Off: the site's 404
-    // and no link.
+    // then workload (utils/depthChart.ts). It is not a school's depth chart, and says so. Tiles give the roster's make-up (classes, home
+    // states, players who were on another college roster the season before), and filters narrow the rows. Linked from the team page.
+    // Off: the site's 404 and no link.
     'cfb-depth-chart': 'preview',
 
     // ACC-2026-0561: a college player's career page shows his role season by season. A Role by Season panel lists each
