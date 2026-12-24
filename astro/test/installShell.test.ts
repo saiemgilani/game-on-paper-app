@@ -60,3 +60,14 @@ test('browser reads release timers on success and reject stalled bodies', async 
         vi.useRealTimers();
     }
 });
+
+test('only verified responses supply CSP evidence and raw policy never escapes', () => {
+    const headers = { ...response.headers, 'content-security-policy-report-only': "script-src 'nonce-secret'; report-uri /api/csp-report" };
+    const result = inspect('/offline', { ...response, headers }, offline);
+    expect(result.csp).toEqual({ enforced: false, reportOnly: true, reportsToApp: true });
+    expect(JSON.stringify(result)).not.toContain('secret');
+    expect(inspect('/offline', { ...response, headers, status: 403 }, offline).csp).toBeNull();
+    const other = { ...response.headers, 'content-security-policy': 'report-uri /api/csp-report-other' };
+    expect(inspect('/offline', { ...response, headers: other }, offline).csp)
+        .toEqual({ enforced: true, reportOnly: false, reportsToApp: false });
+});

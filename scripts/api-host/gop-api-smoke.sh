@@ -16,7 +16,13 @@
 # printed; exit 1 when any check failed. Reads the token from the deployed .env and never prints it.
 # The workflow pipes this file to `bash -s` over ssh, so nothing here may read stdin (it would eat the script).
 #   bash gop-api-smoke.sh
+#   bash gop-api-smoke.sh --recovery   # after maintenance, require a verified final and matching SDKs
 set -uo pipefail
+
+recovery=0
+VERIFY=
+if [ "$#" -eq 1 ] && [ "$1" = --recovery ]; then recovery=1
+elif [ "$#" -ne 0 ]; then echo "usage: gop-api-smoke.sh [--recovery]" >&2; exit 2; fi
 
 DIR=${GOP_API_DIR:-/home/gop-api}
 SLOT_FILE=${GOP_API_SLOT_FILE:-/var/lib/gop-api/active-slot}
@@ -39,10 +45,43 @@ case "$SLOT" in
     *) echo "FAIL serving slot -> neither gop-api-switch check nor $SLOT_FILE names blue or green"; exit 1 ;;
 esac
 
-TMP=$(mktemp -d)
+TMP=$(mktemp -d) || exit 1
 trap 'rm -rf "$TMP"' EXIT
 FAILS=0
 SKIPS=0
+
+# Recovery requires affirmative evidence. Read JSON from disk, never from
+# the SSH input stream, and never log the response body or a parser error.
+verify_recovery() {
+    python3 - "$TMP" "$1" "$GAME_ID" <<'PY' 2>/dev/null
+import json
+import pathlib
+import re
+import sys
+
+folder, kind, game = sys.argv[1:]
+root = pathlib.Path(folder)
+body = json.loads((root / "body").read_bytes())
+if kind == "final":
+    header = body["header"]
+    event = header["competitions"][0]
+    ok = (str(header["id"]) == game and str(event["id"]) == game
+          and event["status"]["type"]["completed"] is True
+          and isinstance(body["plays"], list) and body["plays"]
+          and isinstance(body["plays"][0], dict) and body["plays"][0]
+          and isinstance(body["advBoxScore"], dict) and body["advBoxScore"])
+else:
+    sha = body["sportsdataverse"]["sha"]
+    ok = body["status"] == "ok" and re.fullmatch("[0-9a-f]{40}", sha)
+    if ok and kind == "heavy":
+        (root / "heavy").write_text(sha)
+    elif ok:
+        ok = (root / "heavy").read_text() == sha
+        if ok:
+            print("both pools report sportsdataverse-py " + sha)
+sys.exit(0 if ok else 1)
+PY
+}
 
 # check NAME MAX_SECONDS EXPECT CURL_ARGS...: HTTP 200, every line of EXPECT in the body (when not empty), answered
 # within MAX_SECONDS. TRIES=n retries a failure after 10 s (the processor answers 503 "busy" while a game holds its
@@ -64,7 +103,8 @@ check() {
     for i in $(seq 1 "${TRIES:-1}"); do
         [ "$i" = 1 ] || sleep 10
         problem=""
-        out=$(curl -sS -m "$max" -o "$TMP/body" -w '%{http_code} %{time_total}' "$@" 2>"$TMP/err") || true
+        rm -f "$TMP/body" || exit 1
+        out=$(curl -sS -m "$max" -o "$TMP/body" -w '%{http_code} %{time_total}' "$@" 2>"$TMP/err") || out="000 0"
         code=${out%% *}
         secs=${out##* }
         if [ "$code" = 000 ] || [ -z "$code" ]; then
@@ -75,6 +115,9 @@ check() {
             while IFS= read -r want; do
                 grep -qF -- "$want" "$TMP/body" || { problem="the answer lacks '$want'"; break; }
             done <<< "$expect"
+        fi
+        if [ -z "$problem" ] && [ "$recovery" = 1 ] && [ -n "${VERIFY:-}" ] && ! verify_recovery "$VERIFY"; then
+            problem="unverified $VERIFY response (check python3, pool revisions and final identity)"
         fi
         [ -n "$problem" ] || break
     done
@@ -94,8 +137,8 @@ check() {
 # --resolve, not a bare IP: the real hostname keeps SNI right, or nginx rejects the handshake (gop-healthprobe.sh)
 check "nginx /healthz (local)" 10 "" --resolve "${HOSTNAME_FQDN}:443:127.0.0.1" "https://${HOSTNAME_FQDN}/healthz"
 # 30 s: the heavy pool runs one request per worker, so this can wait behind a game
-check "app /healthcheck ($SLOT heavy, $HEAVY_PORT)" 30 '"ok"' "http://127.0.0.1:${HEAVY_PORT}/healthcheck"
-check "app /healthcheck ($SLOT light, $LIGHT_PORT)" 10 '"ok"' "http://127.0.0.1:${LIGHT_PORT}/healthcheck"
+VERIFY=heavy check "app /healthcheck ($SLOT heavy, $HEAVY_PORT)" 30 '"ok"' "http://127.0.0.1:${HEAVY_PORT}/healthcheck"
+VERIFY=light check "app /healthcheck ($SLOT light, $LIGHT_PORT)" 10 '"ok"' "http://127.0.0.1:${LIGHT_PORT}/healthcheck"
 
 # The data route: a full process of one final game (ESPN fetch, sportsdataverse-py, the response the game page
 # renders), wanting plays and the advanced box score (orjson's compact JSON: a non-empty list, a non-empty object).
@@ -107,13 +150,17 @@ if [ -z "$token" ]; then
     echo "FAIL /cfb/$GAME_ID/process -> no PYTHON_HTTP_TOKEN in $DIR/.env"
 else
     (umask 077; printf 'Authorization: Bearer %s\n' "$(printf '%s' "$token" | base64 | tr -d '\n')" > "$TMP/auth")
-    TRIES=3 ESPN_MAY_BE_DOWN=1 check "/cfb/$GAME_ID/process ($SLOT, $HEAVY_PORT)" 120 $'"plays":[{\n"advBoxScore":{"' \
+    TRIES=3 ESPN_MAY_BE_DOWN=1 VERIFY=final check "/cfb/$GAME_ID/process ($SLOT, $HEAVY_PORT)" 120 $'"plays":[{\n"advBoxScore":{"' \
         -H "@$TMP/auth" "http://127.0.0.1:${HEAVY_PORT}/cfb/${GAME_ID}/process"
 fi
 
 if [ "$FAILS" -gt 0 ]; then
     echo "$FAILS API smoke check(s) failed"
     exit 1
+fi
+if [ "$SKIPS" -gt 0 ] && [ "$recovery" = 1 ]; then
+    echo "INCOMPLETE recovery: the processor was not verified"
+    exit 2
 fi
 if [ "$SKIPS" -gt 0 ]; then echo "all checked API smoke checks passed ($SKIPS skipped: ESPN unavailable)"
 else echo "all API smoke checks passed"; fi

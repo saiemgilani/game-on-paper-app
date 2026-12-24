@@ -468,16 +468,18 @@ body=${STUB_BODY-'{"status":"ok"}'}
 code=200
 # the processor's compact JSON for a final: a non-empty plays list and the advanced box score
 case "$url" in
+  *:3011/healthcheck) body=${STUB_LIGHT_BODY-$body} ;;
   */process) code=${STUB_PROCESS_CODE:-200}; body=${STUB_PROCESS_BODY-'{"plays":[{"id":"1"}],"advBoxScore":{"drives":[]}}'} ;;
   https://site.api.espn.com/*) code=${STUB_ESPN_CODE:-200}; body=${STUB_ESPN_BODY-'{"header":{"id":"401856682"}}'} ;;  # ESPN, asked by the host
 esac
 [ -n "$out" ] && printf '%s' "$body" > "$out"
 printf '%s 0.01' "$code"
+exit "${STUB_TRANSFER_EXIT:-0}"
 STUBEOF
 # no gop-api-switch here unless a test makes one: the slot file decides
 export GOP_API_SWITCH=$T/bin/no-gop-api-switch
 # shellcheck disable=SC2031  # HERE is set once, at the top; the subshell above sources a script with its own
-smoke() { : > "$T/calls"; bash "$HERE/gop-api-smoke.sh" > "$T/out" 2>&1; }
+smoke() { : > "$T/calls"; bash "$HERE/gop-api-smoke.sh" "$@" > "$T/out" 2>&1; }
 echo 'PYTHON_HTTP_TOKEN=test-token' > "$T/home/.env"
 
 echo blue > "$T/active-slot"
@@ -493,6 +495,22 @@ smoke || fail "smoke: a healthy green slot failed"
 grep -qx "curl http://127.0.0.1:3010/cfb/401856682/process" "$T/calls" && grep -qx "curl http://127.0.0.1:3011/healthcheck" "$T/calls" \
   || fail "smoke: green is not checked on 3010/3011"
 ok "smoke: green slot is checked on 3010/3011"
+
+# Recovery must not accept another game, a partial transfer or an unverified SDK.
+healthy='{"status":"ok","sportsdataverse":{"sha":"0123456789abcdef0123456789abcdef01234567"}}'
+final='{"header":{"id":"401856682","competitions":[{"id":"401856682","status":{"type":{"completed":true}}}]},"plays":[{"id":"1"}],"advBoxScore":{"drives":[]}}'
+recovery() { STUB_BODY=$healthy STUB_PROCESS_BODY=$1 smoke --recovery; }
+recovery "$final" || fail "recovery: full final failed"
+grep -q '^both pools report sportsdataverse-py ' "$T/out" || fail "recovery: no pool comparison"
+STUB_LIGHT_BODY="${healthy/0123/1123}" recovery "$final" && fail "recovery: mismatched pools passed"
+recovery "${final/401856682/401856683}" && fail "recovery: wrong game passed"
+recovery "${final/true/false}" && fail "recovery: non-final passed"
+STUB_TRANSFER_EXIT=18 recovery "$final" && fail "recovery: failed curl transfer passed"
+recovery "${final%?}" && fail "recovery: truncated JSON passed"
+rc=0
+STUB_ESPN_CODE=503 STUB_PROCESS_CODE=503 recovery 'ESPN is unavailable' || rc=$?
+[ "$rc" = 2 ] && grep -q '^INCOMPLETE recovery' "$T/out" || fail "recovery: skip not distinguished"
+ok "recovery: require matching SDKs and the requested completed game"
 
 # gop-api-switch check names the serving slot, as gop-healthprobe.sh reads it: it wins over a stale file
 printf '#!/usr/bin/env bash\necho blue\n' > "$T/bin/switch-says-blue"; chmod +x "$T/bin/switch-says-blue"
