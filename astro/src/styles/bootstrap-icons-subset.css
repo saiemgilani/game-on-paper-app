@@ -49,4 +49,5 @@
 .bi-link-45deg::before { content: "\f470"; }
 .bi-question-circle::before { content: "\f505"; }
 .bi-search::before { content: "\f52a"; }
+.bi-star::before { content: "\f588"; }
 .bi-star-fill::before { content: "\f586"; }

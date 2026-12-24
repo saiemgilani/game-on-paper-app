@@ -590,3 +590,55 @@ describe("'bball-metric-help' through the component: a remapped column opens its
         expect(html).toContain(`<div id="${target}" popover`);
     });
 });
+
+describe("'bball-spread-chart': every ranked row on one line above the table", () => {
+    const off = async (lg: 'mbb' | 'nba', search: string) => {
+        const data = await prepareLeaderboards(fakeAstro(lg, search), lg);
+        return container.renderToString(BasketballLeaderboardsRoute, { props: { data }, locals: { league: lg, preview: true, flagOverrides: { 'bball-spread-chart': false } } as unknown as App.Locals });
+    };
+    test.each([['mbb', '?season=2026'], ['nba', '?season=2026']] as const)('%s: a dot for each row with the sorted value, and nothing else changes', async (lg, search) => {
+        const { data, html } = await board(lg, search);
+        const section = html.match(/<div id="lb-spread"[\s\S]*?<\/details>\s*<script>[\s\S]*?<\/script>\s*<\/div>/)?.[0] ?? '';
+        expect(section).toContain('data-flag="bball-spread-chart"');
+        const dots = section.match(/<span[^>]* title="[^"]+: [^"]+"/g) ?? [];
+        // the board is cut at its cap and shows every one of those rows: a dot for each that has the sorted value
+        const shown = cells(html).length;
+        expect(shown).toBeGreaterThan(20);
+        expect(dots.length).toBe(shown);
+        expect(section).toMatch(/role="img" aria-label="[^"]+ for \d+ (player|team)s, from /);
+        expect(section).not.toMatch(/undefined|NaN/);
+        expect(section).not.toContain('not the percentile');
+        expect(html.indexOf(section)).toBeLessThan(html.indexOf('id="lb-table"'));
+        expect(html.replace(section, '').replace(/\s+/g, ' ')).toBe((await off(lg, search)).replace(/\s+/g, ' '));
+    });
+    test('the percentile view keeps the dots at their values, and says so', async () => {
+        const values = (await board('mbb', '?season=2026&board=teams')).html;
+        const { data, html } = await board('mbb', '?season=2026&board=teams&view=percentiles');
+        expect(data.controls.view).toBe('percentiles');
+        const places = (h: string) => h.match(/<span[^>]* title="[^"]+: [^"]+"/g);
+        expect(places(html)!.length).toBeGreaterThan(20);
+        expect(places(html)).toEqual(places(values));
+        expect(html).toContain('Dots sit at the value, not the percentile.');
+        expect(values).not.toContain('Dots sit at the value');
+    });
+});
+
+describe("'bball-starred-players' (ACC-2026-0509): a star on each row that links to a player page", () => {
+    const stars = (html: string) => [...html.matchAll(/data-star="(\d+)"/g)].map((m) => m[1]);
+    const render = async (lg: 'mbb' | 'nba', search: string, on: boolean) => {
+        const data = await prepareLeaderboards(fakeAstro(lg, search), lg);
+        const html = await container.renderToString(BasketballLeaderboardsRoute, { props: { data }, locals: { league: lg, preview: true, flagOverrides: { 'bball-starred-players': on } } as unknown as App.Locals });
+        return { html, table: html.slice(html.indexOf('id="lb-table"')) };
+    };
+    test('the NBA player board: every row, by the id its link carries, and the filter over the table; off, neither', async () => {
+        const { html, table } = await render('nba', '?season=2026', true);
+        const linked = [...table.matchAll(/href="\/nba\/players\/(\d+)/g)].map((m) => m[1]);
+        expect(linked.length).toBeGreaterThan(0);
+        expect(stars(table)).toEqual(linked);
+        expect(html).toContain('data-stars-only');
+        expect((await render('nba', '?season=2026', false)).html).not.toMatch(/data-star|starred-players/);
+    });
+    test.each([['nba', '?season=2026&board=teams'], ['mbb', '?season=2026&board=teams']] as const)('%s%s: no players, no stars', async (lg, search) => {
+        expect((await render(lg, search, true)).html).not.toMatch(/data-star|starred-players/);
+    });
+});

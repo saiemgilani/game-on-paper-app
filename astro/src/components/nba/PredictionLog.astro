@@ -1,0 +1,61 @@
+---
+// src/components/nba/PredictionLog.astro
+// ACC-2026-0460, behind 'bball-prediction-log': the basketball prediction tracker's log by date (utils/predictionLog.ts), the
+// projection's record and average miss, then the same beside the market line's over the games that had one. `spreads`
+// null: the lines read failed, so those columns are left out.
+import { predictionLog, type LogLine } from '../../utils/predictionLog';
+import { type PredictionRecord } from '../../utils/predictions';
+import { shortDay } from '../../nba/scoreboard';
+
+interface Props { records: PredictionRecord[]; spreads: ReadonlyMap<string, number> | null }
+const { records, spreads } = Astro.props;
+const { season, days } = predictionLog(records, spreads ?? new Map());
+const dash = '—';
+const won = (l: LogLine) => (l.decided ? `${l.correct} of ${l.decided}` : dash);
+const miss = (l: LogLine) => (l.miss === null ? dash : l.miss.toFixed(1));
+const lined = season.line.games > 0;
+---
+<section id="prediction-log" data-flag="bball-prediction-log">
+  <h2 class="fs-4 mt-4">By date</h2>
+  <p class="text-muted text-small">Miss is the average distance between the projected and the final margin, in points; lower is better.{lined && ' The columns on the right cover only the games that had a market line.'}{spreads === null && ' The market lines are temporarily unavailable.'}</p>
+  <div class="table-responsive">
+    <table class="table table-sm">
+      <thead>
+        {lined && (<tr>
+          <th colspan="4"><span class="visually-hidden">All games</span></th>
+          <th scope="colgroup" colspan="5" class="text-center border-start">Games with a line</th>
+        </tr>)}
+        <tr>
+          <th scope="col" class="text-left">Date</th>
+          <th scope="col" class="text-center">Games</th>
+          <th scope="col" class="text-center"><abbr title="Games the projected winner won">Won</abbr></th>
+          <th scope="col" class="text-center">Miss</th>
+          {lined && (<Fragment>
+            <th scope="col" class="text-center border-start">Games</th>
+            <th scope="col" class="text-center"><abbr title="Games the projected winner won">Won</abbr></th>
+            <th scope="col" class="text-center"><abbr title="Games the line's favorite won">Line won</abbr></th>
+            <th scope="col" class="text-center">Miss</th>
+            <th scope="col" class="text-center"><abbr title="Average distance between the market line and the final margin">Line miss</abbr></th>
+          </Fragment>)}
+        </tr>
+      </thead>
+      <tbody>
+        {[season, ...days].map((r) => (
+          <tr class:list={[r.day === null && 'fw-bold']} data-day={r.day ?? 'season'}>
+            <th scope="row" class:list={['text-left', 'text-nowrap', r.day !== null && 'fw-normal']}>{r.day === null ? 'Season' : shortDay(r.day)}</th>
+            <td class="text-center numeral">{r.all.games}</td>
+            <td class="text-center text-nowrap numeral">{won(r.all)}</td>
+            <td class="text-center numeral">{miss(r.all)}</td>
+            {lined && (<Fragment>
+              <td class="text-center numeral border-start">{r.ours.games}</td>
+              <td class="text-center text-nowrap numeral">{won(r.ours)}</td>
+              <td class="text-center text-nowrap numeral">{won(r.line)}</td>
+              <td class="text-center numeral">{miss(r.ours)}</td>
+              <td class="text-center numeral">{miss(r.line)}</td>
+            </Fragment>)}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</section>

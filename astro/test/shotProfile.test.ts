@@ -424,4 +424,20 @@ describe('the player page', () => {
         expect(section).toContain('data-zone="rim"');
         expect(on.replace(section, '').replace(link, '')).toBe(off.replace(/(<\/nav>)(\s*)/, '$1$2'));
     });
+    test("'bball-report-card' on top: the card, its link first in \"On this page\", and nothing else changes", async () => {
+        const { default: Page } = await import('../src/pages/nba/players/[id].astro');
+        const at = async (card: boolean) => {
+            const l = locals(true) as any;
+            return normalize(await container.renderToString(Page, { params: { id: String(PID) }, request: new Request(`https://gameonpaper.com/nba/players/${PID}?season=2026`), locals: { ...l, flagOverrides: { ...l.flagOverrides, 'bball-report-card': card } } as unknown as App.Locals }));
+        };
+        const [off, on] = [await at(false), await at(true)];
+        const link = '<a href="#report-card" class="ms-2">Report card</a>';
+        expect(on).toContain(link);
+        const section = on.match(/<section id="report-card"[\s\S]*?<\/section>/)![0];
+        expect(section).toContain('data-skill="rim"');
+        expect(on.replace(section, '').replace(link, '')).toBe(off);
+        // above the panels it sums up, and ahead of their links
+        expect(on.indexOf(section)).toBeLessThan(on.indexOf('<section id="shot-profile"'));
+        expect(on.match(/<a href="#[a-z-]+" class="ms-2">/)![0]).toBe('<a href="#report-card" class="ms-2">');
+    });
 });

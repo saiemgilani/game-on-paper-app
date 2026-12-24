@@ -107,3 +107,9 @@ export async function retrieveSnapshot(league: BasketballLeague, { season, as_of
     ]);
     return { sims, bracket, resume };
 }
+
+/** One team's latest team sheet of a season (the team page's resume, ACC-2026-0507); null with none yet. */
+export async function retrieveTeamResume(league: BasketballLeague, season: number, teamId: number): Promise<(TeamResumeRow & { as_of_date: string }) | null> {
+    const rows = await retrieveRows<TeamResumeRow & { as_of_date: string }>(league, 'team_resume', { season: String(season), team_id: String(teamId), order: '-as_of_date', limit: '1' }, TTL, true);
+    return rows[0] ?? null;
+}

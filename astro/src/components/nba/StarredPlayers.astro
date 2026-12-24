@@ -1,0 +1,21 @@
+---
+// src/components/nba/StarredPlayers.astro
+// ACC-2026-0509, behind 'bball-starred-players': the script behind the page's StarButtons, and over a table (`bar`) the
+// "Starred only" filter. Without JavaScript the stars and the bar stay invisible, holding their place so nothing shifts
+// (the style is inline: a bundled one would join the page's CSS with the flag off too).
+interface Props { bar?: boolean }
+const { bar = false } = Astro.props;
+---
+{bar && (
+  <div id="starred-players" class="d-flex flex-wrap align-items-center gap-2 mb-2" data-flag="bball-starred-players">
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-stars-only aria-pressed="false"><i class="bi bi-star-fill me-1" aria-hidden="true"></i>Starred only</button>
+    <span class="small text-muted" data-stars-note aria-live="polite"></span>
+  </div>
+)}
+<style is:inline>
+  html:not([data-stars]) :is([data-star], #starred-players) { visibility: hidden; }
+</style>
+<script>
+  import { initStarredPlayers } from '../../utils/starredPlayers';
+  initStarredPlayers(document, () => window.localStorage);
+</script>

@@ -1,0 +1,41 @@
+---
+// src/components/nba/PlayerReportCard.astro
+// ACC-2026-0501, behind 'bball-report-card': letter grades by skill, from the percentiles the panels below already show
+// (utils/reportCard.ts). A skill nobody ranked has no letter.
+import { MIN_PLAY_TYPE_POSS, type ReportCard } from '../../utils/reportCard';
+import { fmtInt } from '../../nba/format';
+import { generateColorRampValue, ordinal } from '../../utils/misc';
+import { basketball, seasonLabelFor } from '../../basketball/config';
+
+interface Props { card: ReportCard; season: number; name: string }
+const { card, season, name } = Astro.props;
+const label = seasonLabelFor(basketball(Astro.locals.league).league, season);
+const sides = [{ key: 'offense', title: 'Offense', rows: card.offense }, { key: 'defense', title: 'Defense', rows: card.defense }].filter((s) => s.rows.length);
+---
+<section id="report-card" aria-label="Report card" class="mb-4" data-flag="bball-report-card">
+  <h2 class="h5">Report card</h2>
+  <div class="row">
+    {sides.map((s) => (
+    <div class="col-md-6 mb-2">
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-1" id={`report-card-${s.key}`}>
+          <caption class="small text-muted">{name}, {s.key}, {label}. Shading by percentile.</caption>
+          <thead><tr><th scope="col">{s.title}</th><th scope="col" class="text-end">Grade</th><th scope="col" class="text-end">Percentile</th><th scope="col" class="text-end">Sample</th></tr></thead>
+          <tbody>
+            {s.rows.map((r) => (
+              <tr data-skill={r.key}>
+                <th scope="row" class="text-nowrap fw-normal"><abbr title={r.hover}>{r.label}</abbr></th>
+                <td class:list={['numeral', 'text-end', 'fw-bold', generateColorRampValue(r.pct, 100)]}>{r.grade}</td>
+                <td class="numeral text-end">{ordinal(Math.round(r.pct))}</td>
+                <td class="numeral text-end text-muted text-nowrap">{r.sample === null ? '—' : `${fmtInt(r.sample)} ${r.unit}`}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    ))}
+  </div>
+  {card.ungraded.length > 0 && <p class="small text-muted mb-1" id="report-card-ungraded">No grade without a league percentile: {card.ungraded.join(', ')}.</p>}
+  <p class="small text-muted mb-0">Percentile among the league’s ranked players: A from 80, B from 50, C from 20, D from 5.{card.playTypes && ` Play types need ${MIN_PLAY_TYPE_POSS} possessions${card.playTypeTeam ? ` and are with ${card.playTypeTeam} only` : ''}.`}</p>
+</section>

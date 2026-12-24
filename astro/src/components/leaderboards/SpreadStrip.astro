@@ -1,0 +1,36 @@
+---
+// src/components/leaderboards/SpreadStrip.astro
+// Behind 'bball-spread-chart': one dot for every row of a basketball leaderboard on the column it is sorted by, above the
+// table it is read from (utils/spreadStrip.ts). A dot sits at its value and stacks on the others there; its color is the
+// table cell's. No legend and no names but the ends' and each dot's hover text: the table under it lists them all.
+import PhoneFold from './PhoneFold.astro';
+import type { Spread } from '../../utils/spreadStrip';
+
+/** `format` prints a value as the table does; `noun` is what a dot is ("player");
+ * `shaded`: the table's column is colored; `percentiles`: the table prints percentiles, which would space the dots evenly */
+interface Props { spread: Spread; label: string; noun: string; format: (value: number) => string; shaded: boolean; percentiles?: boolean }
+const { spread, label, noun, format, shaded, percentiles = false } = Astro.props;
+// dots are 8px, stacked a dot apart: the plot grows with its tallest stack up to MAX_HALF, and past that the stack closes up
+// (a games-played column can hold a hundred players at one value)
+const DOT = 8, MAX_HALF = 120;
+const half = Math.min(MAX_HALF, Math.max(44, spread.maxLevel * DOT));
+const step = Math.min(DOT, half / Math.max(spread.maxLevel, 1));
+const round = (v: number) => Math.round(v * 100) / 100;
+const named = (d: { name: string; value: number }) => `${d.name}: ${format(d.value)}`;
+const { low, high } = spread;
+const summary = `${label} for ${spread.dots.length} ${noun}s, from ${named(low)} to ${named(high)}, with a median of ${format(spread.median)}. The table below lists them all.`;
+---
+<div id="lb-spread" class="mb-3" data-flag="bball-spread-chart">
+  <PhoneFold summary={`${label} spread`}>
+    <h2 class="h6 mb-0">{label} spread</h2>
+    <p class="small text-muted mb-2">Each dot is a {noun}{shaded && ', shaded as in the table'}. The line is the median: <span class="numeral">{format(spread.median)}</span>.{percentiles && ' Dots sit at the value, not the percentile.'}</p>
+    <div role="img" aria-label={summary} class="position-relative border-bottom mx-1" style={`height: ${(half + 6) * 2}px`}>
+      <span class="position-absolute top-0 bottom-0 border-start" id="lb-spread-median" style={`left: ${round(spread.medianX)}%`}></span>
+      {spread.dots.map((d) => (<span class:list={['position-absolute', 'translate-middle', 'rounded-circle', 'p-1', d.tone ?? 'bg-secondary']} style={`left: ${round(d.x)}%; top: ${round(half + 6 - d.level * step)}px`} title={named(d)}></span>))}
+    </div>
+    <div class="d-flex justify-content-between small numeral mt-1">
+      <span>{named(low)}</span>
+      <span class="text-end">{named(high)}</span>
+    </div>
+  </PhoneFold>
+</div>

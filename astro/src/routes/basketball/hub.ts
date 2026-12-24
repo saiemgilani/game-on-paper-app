@@ -12,9 +12,12 @@ import { retrieveGameLines, type GameLineRow } from '../../resources/gameLines';
 import { followTeams, hubIndex, hubLine, sparkline, standouts, warLeaders, type FollowTeam, type HubLine, type HubLink, type Standout, type WarLeader } from '../../basketball/hub';
 import { retrieveDayBox, retrieveFinalsWp } from '../../resources/hubTonight';
 import { retrieveFollowSchedule, retrieveFollowStandings, retrieveFollowStrength, retrieveWarLeaders } from '../../resources/hubDashboards';
+import { retrieveTrending } from '../../resources/hubTrending';
 import { isFeatureEnabled } from '../../utils/features';
+import { trendResults, trendStart, type TrendResult } from '../../utils/hubTrending';
 import { cleanAbbreviation } from '../../utils/misc';
 import { LEAGUES, PRO_LEAGUES, type BasketballLeague } from '../../utils/league';
+import { uncacheable } from './cache';
 
 export interface BasketballHubParams {
     board: BasketballScoreboardParams;
@@ -25,6 +28,17 @@ export interface BasketballHubParams {
     tonight?: HubTonight;
     /** BB-G49, behind 'bball-hub-dashboards'; absent with the flag off */
     dashboards?: HubDashboards;
+    /** ACC-2026-0510, behind 'bball-hub-trending'; absent with the flag off */
+    trending?: HubTrending;
+}
+
+interface HubTrending {
+    /** the window's first and last day, the day before the board's */
+    from: string;
+    to: string;
+    /** null when a read behind them failed; both empty (the offseason): no section */
+    results: TrendResult[] | null;
+    games: (Standout & { day: string })[] | null;
 }
 
 interface HubDashboards {
@@ -60,6 +74,21 @@ async function prepareTonight(league: BasketballLeague, board: BasketballScorebo
     return { day: box.day, standouts: standouts(box.r), sparklines };
 }
 
+/** The week before the board's day: its finals reach the nightly tables, the board's own day does not until the morning after. */
+async function prepareTrending(league: BasketballLeague, board: BasketballScoreboardParams): Promise<HubTrending> {
+    const to = board.nav.prev;
+    const from = trendStart(to);
+    const seasons = LEAGUES[league].seasons;
+    const season = board.games.find((g) => g.season?.year != null)?.season.year ?? seasons[seasons.length - 1];
+    const { schedule, priors, box } = await retrieveTrending(league, season, from, to);
+    const dayOf = new Map((box ?? []).map((r) => [String(r.game_id), r.game_date]));
+    return {
+        from, to,
+        results: schedule && priors && trendResults(schedule, priors),
+        games: box && standouts(box).map((g) => ({ ...g, day: dayOf.get(g.gameId)! })),
+    };
+}
+
 /** Each game's market line as the cards print it, by ESPN game id; a game without a game_lines row is absent. */
 export function hubLines(board: BasketballScoreboardParams, rows: ReadonlyMap<string, GameLineRow>): Record<string, HubLine> {
     const lines: Record<string, HubLine> = {};
@@ -83,13 +112,16 @@ export async function prepareBasketballHub(Astro: AstroGlobal, league: Basketbal
     // a degraded board's day is the server's guess, so it gets no "Tonight" reads
     const tonightOn = isFeatureEnabled('bball-hub-tonight', Astro.locals) && !board.degraded;
     const dashboardsOn = isFeatureEnabled('bball-hub-dashboards', Astro.locals);
-    const [rows, tonight, dashboards] = await Promise.all([
+    const trendingOn = isFeatureEnabled('bball-hub-trending', Astro.locals) && !board.degraded;
+    const [rows, tonight, dashboards, trending] = await Promise.all([
         games.length ? retrieveGameLines(league, games) : new Map(),
         tonightOn ? prepareTonight(league, board) : undefined,
         dashboardsOn ? prepareDashboards(league, board) : undefined,
+        trendingOn ? prepareTrending(league, board) : undefined,
     ]);
+    if (trending && (!trending.results || !trending.games)) uncacheable(Astro);
     const lines = hubLines(board, rows);
-    return { board, lines, index: hubIndex(league), ...(tonight ? { tonight } : {}), ...(dashboards ? { dashboards } : {}) };
+    return { board, lines, index: hubIndex(league), ...(tonight ? { tonight } : {}), ...(dashboards ? { dashboards } : {}), ...(trending ? { trending } : {}) };
 }
 
 /**

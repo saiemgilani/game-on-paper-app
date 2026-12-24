@@ -1,0 +1,50 @@
+---
+// src/components/nba/TeamResume.astro
+// ACC-2026-0507, behind 'bball-team-resume': a college team page's resume, its latest row of the bracketology page's team
+// sheets (sdv-db team_resume) with that page's columns, labels and shading. `data` null: a failed read; 'none': no sheet yet.
+import type { TeamResumeRow } from '../../resources/bracketology';
+import { isFeatureEnabled } from '../../utils/features';
+import { record, snapshotDay } from '../../utils/bracketology';
+import { generateColorRampValue, generateMarginalString } from '../../utils/misc';
+import { fmtInt } from '../../nba/format';
+import { basketball, seasonLabelFor } from '../../basketball/config';
+import { leaguePath } from '../../utils/league';
+
+interface Props { data: (TeamResumeRow & { as_of_date: string }) | 'none' | null; season: number; teamName: string }
+const { data, season, teamName } = Astro.props;
+const { league } = basketball(Astro.locals.league);
+const label = seasonLabelFor(league, season);
+const dash = '—';
+const shade = (p: number | null) => generateColorRampValue(p, 100);
+const rk = (r: number | null) => (r == null ? dash : fmtInt(r));
+---
+<section id="resume" aria-label={`${label} resume`} class="mb-4" data-flag="bball-team-resume">
+  <h2 class="h5">Resume</h2>
+  {data === null ? (<p class="text-muted" id="resume-unavailable">The {label} resume is temporarily unavailable.</p>)
+    : data === 'none' ? (<p class="text-muted" id="resume-empty">No {label} resume for {teamName} yet.</p>) : (<Fragment>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-1">
+      <caption class="small text-muted">{teamName} through {snapshotDay(data.as_of_date)}.</caption>
+      <thead><tr>
+        <th scope="col" class="text-center">Record</th>
+        <th scope="col" class="text-center"><abbr title="NET-style estimate rank">Est. NET</abbr></th>
+        <th scope="col" class="text-center">RPI</th>
+        <th scope="col" class="text-center"><abbr title="Strength of schedule rank">SOS</abbr></th>
+        <th scope="col" class="text-center"><abbr title="Wins Above Bubble">WAB</abbr></th>
+        <th scope="col" class="text-center"><abbr title="Wins Above Bubble rank">WAB rank</abbr></th>
+        {([1, 2, 3, 4] as const).map((k) => (<th scope="col" class="text-center"><abbr title={`Record in Quadrant ${k} games`}>Q{k}</abbr></th>))}
+      </tr></thead>
+      <tbody><tr>
+        <td class="text-center text-nowrap numeral">{record(data.wins, data.losses)}</td>
+        <td class:list={['text-center', 'numeral', shade(data.net_estimate_pct)]}>{rk(data.net_estimate_rank)}</td>
+        <td class:list={['text-center', 'numeral', shade(data.rpi_pct)]}>{rk(data.rpi_rank)}</td>
+        <td class:list={['text-center', 'numeral', shade(data.sos_pct)]}>{rk(data.sos_rank)}</td>
+        <td class="text-center numeral">{data.wab == null ? dash : generateMarginalString(data.wab, 1, 1)}</td>
+        <td class:list={['text-center', 'numeral', shade(data.wab_pct)]}>{rk(data.wab_rank)}</td>
+        {([1, 2, 3, 4] as const).map((k) => (<td class="text-center text-nowrap numeral">{record(data[`quad${k}_w`], data[`quad${k}_l`])}</td>))}
+      </tr></tbody>
+    </table>
+  </div>
+  <p class="small text-muted mb-0">Est. NET is a NET-style estimate, not the NCAA's.{isFeatureEnabled('bball-bracketology', Astro.locals) && (<Fragment> <a href={`${leaguePath(league, '/bracketology')}?season=${season}&view=resume`}>Every team's sheet</a></Fragment>)}</p>
+  </Fragment>)}
+</section>
