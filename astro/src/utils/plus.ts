@@ -277,11 +277,12 @@ export function plusMark(path: string, locals?: { preview?: boolean; flagOverrid
 /** BBALL_PLUS_FLAGS grouped as the pricing card names them, plus the flags of the basketball Plus pages (isBasketballPlusPage). */
 export const BBALL_PLUS_PARTS: Record<string, string[]> = {
     // 'bball-leaderboards-v2' alone renders the Lineups board, a Plus page (isBasketballPlusPage) with no flag of its own
-    lineups: ['bball-lineups', 'bball-ingame-lineups', 'bball-lineup-shotchart', 'bball-leaderboards-v2'],
+    lineups: ['bball-lineups', 'bball-lineup-finder', 'bball-ingame-lineups', 'bball-lineup-shotchart', 'bball-leaderboards-v2'],
     'on/off': ['bball-on-off', 'bball-player-on-off'],
     'WAR and impact beyond BPM': ['bball-impact', 'bball-current-impact', 'wnba-current-impact', 'bball-war', 'bball-war-boards', 'bball-epv', 'bball-poe', 'bball-impact-scatter', 'bball-college-impact-scatter', 'bball-impact-box', 'bball-career'],
     'play types': ['bball-play-types', 'bball-play-styles', 'wnba-play-styles', 'bball-situational'],
     'the shot finder': ['bball-shot-filters', 'bball-league-shots'],
+    'build-your-own player tables': ['bball-player-table'],
     'tournament odds': ['bball-bracketology-odds'],
 };
 

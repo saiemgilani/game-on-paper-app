@@ -72,10 +72,12 @@ vi.mock('../../src/resources/nbaShots', async (orig) => ({
 }));
 
 let container: AstroContainer;
+/** 'bball-save-image' puts one button and its script on every basketball page: the budgets below were measured before it and are about the pages' own content */
+const OFF = { 'bball-hub': false, 'bball-save-image': false };
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
 async function page(file: string, url: string, params: Record<string, string> = {}) {
     const { default: Page } = await import(/* @vite-ignore */ `../../src/pages/mbb/${file}`);
-    return container.renderToString(Page, { params, request: new Request(`https://gameonpaper.com${url}`), locals: renderLocals({ preview: true, flagOverrides: { 'bball-hub': false } }) });
+    return container.renderToString(Page, { params, request: new Request(`https://gameonpaper.com${url}`), locals: renderLocals({ preview: true, flagOverrides: OFF }) });
 }
 /** The same render as a Response, for its headers. */
 async function pageResponse(file: string, url: string, params: Record<string, string> = {}) {

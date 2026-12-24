@@ -60,6 +60,8 @@ export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
     // shot chart filters (basketball/shotFilters.ts), shift chart, plays order, garbage time
     'shot_team', 'shot_player', 'shot_period', 'shot_result', 'shot_zone', 'shot_type', 'shot_move', 'shot_assist',
     'shot_on', 'shot_off', 'shift_on', 'order', 'garbage',
+    // the lineup finder (routes/basketball/lineupFinder.ts) and the player table (utils/playerTable.ts); team, season, venue, games, show, min, sort and dir are above or below
+    'players', 'opponent', 'result', 'with', 'seasons', 'stats', 'role', 'age', 'height', 'format',
     // best games, compare, the matchup builder, the chart builder
     'from', 'to', 'ids', 'venue', 'awaySeason', 'awayTeamId', 'homeSeason', 'homeTeamId', 'x', 'y', 'hl',
     // the chart builder's player mode (routes/charts.ts; 'min' and 'mode' are above)

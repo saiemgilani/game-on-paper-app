@@ -1,0 +1,52 @@
+---
+// Rendered by layouts/GenericPage.astro on the basketball pages with 'bball-save-image' on (ACC-2026-0517): one button on the breadcrumb's
+// line. It takes no room of its own (nothing on the page moves), and until it is pressed the page is left as it was. With one table or
+// chart on the page it saves that one; with several, each gets its own button under it, and a second press takes them away.
+---
+<div class="container position-relative d-print-none" data-flag="bball-save-image"><button type="button" id="save-image" class="btn btn-link btn-sm position-absolute bottom-0 end-0 me-1 mb-2">Save image</button></div>
+<script>
+    import { drawSvg, drawTable, imageTitle, savePng } from '../../utils/saveImage';
+
+    type Drawn = HTMLTableElement | SVGSVGElement;
+    const main = document.querySelector<HTMLButtonElement>('#save-image')!;
+    const FAILED = 'The image could not be saved';
+    /** The heading a table or chart sits under: its section's, else its panel's. */
+    const headingOf = (el: Element) => (el.closest('section, .panel, .card')?.querySelector('h2, h3, h4, h5')?.textContent ?? '').replace('[show/hide]', '');
+    /** What can be saved right now: tables of more than two rows, and svgs wide enough to read alone (not icons or sparklines); a closed panel's measure nothing. */
+    function drawn(): Drawn[] {
+        const seen = (el: Element, w: number, h: number) => { const r = el.getBoundingClientRect(); return r.width >= w && r.height >= h; };
+        return [...document.querySelectorAll<HTMLTableElement>('table.table')].filter((t) => t.rows.length > 2 && !t.closest('dialog, table table') && seen(t, 1, 1))
+            .concat([...document.querySelectorAll<SVGSVGElement>('svg')].filter((s) => !s.closest('dialog, table, a, button') && seen(s, 240, 120)) as any[]);
+    }
+    async function save(el: Drawn, button: HTMLButtonElement, label: string) {
+        const title = imageTitle(document.title, headingOf(el));
+        button.disabled = true;
+        try { await savePng(el instanceof SVGSVGElement ? await drawSvg(el, title, location.href) : drawTable(el, title, location.href), title); button.textContent = label; }
+        catch (e) { console.error('Save image', e); button.textContent = FAILED; }
+        finally { button.disabled = false; }
+    }
+
+    let rows: HTMLElement[] = [];
+    main.addEventListener('click', () => {
+        if (rows.length) { for (const r of rows) r.remove(); rows = []; main.textContent = 'Save image'; return; }
+        const all = drawn();
+        if (all.length === 1) { void save(all[0], main, 'Save image'); return; }
+        if (!all.length) { main.textContent = 'Nothing here to save'; return; }
+        rows = all.map((el) => {
+            const row = document.createElement('p');
+            row.className = 'text-end mb-2 d-print-none';
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'btn btn-outline-secondary btn-sm';
+            button.dataset.saveImage = '';
+            button.textContent = 'Save this image';
+            button.addEventListener('click', () => void save(el, button, 'Save this image'));
+            row.appendChild(button);
+            // after the island that draws it, so Svelte's own nodes are never touched
+            (el.closest('astro-island') ?? el.closest('.table-responsive, .overflow-auto') ?? el).insertAdjacentElement('afterend', row);
+            return row;
+        });
+        main.textContent = 'Done saving';
+        rows[0].querySelector('button')!.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    });
+</script>

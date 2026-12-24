@@ -22,7 +22,7 @@ function navOutline(html: string): string[] {
 
 /** Every flag a basketball Header entry reads (basketball/config.ts BASKETBALL_NAV, plus Tools' shared Game Finder), each off. */
 export const BBALL_NAV_FLAGS = ['bball-leaderboards-v2', 'bball-war-boards', 'bball-coaches', 'bball-college-coaches', 'bball-playoff-picture', 'bball-series', 'bball-nba-cup',
-    'bball-best-games', 'bball-daily', 'bball-compare', 'bball-team-compare', 'bball-league-shots', 'bball-bracketology', 'bball-all-time', 'bball-conferences', 'game-finder'] as const;
+    'bball-best-games', 'bball-daily', 'bball-compare', 'bball-team-compare', 'bball-league-shots', 'bball-bracketology', 'bball-all-time', 'bball-conferences', 'bball-lineup-builder', 'bball-player-table', 'bball-lineup-finder', 'bball-team-tonight', 'game-finder'] as const;
 const allNavFlagsOff = (): Record<string, boolean> => Object.fromEntries(BBALL_NAV_FLAGS.map((f) => [f, false]));
 // a test that names a flag must name a real one: a renamed flag would otherwise leave its entry silently unchecked
 for (const f of BBALL_NAV_FLAGS) if (!(f in FLAGS)) throw new Error(`not a flag: ${f}`);

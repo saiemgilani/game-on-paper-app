@@ -1,0 +1,16 @@
+---
+// src/pages/nba/teams/tonight.astro: every team's strength with its injured players out (ACC-2026-0515), behind 'bball-team-tonight'
+import TeamsTonight from '../../../components/nba/TeamsTonight.astro';
+import { prepareTeamTonight } from '../../../routes/basketball/teamTonight';
+import { unavailable } from '../../../routes/basketball/cache';
+
+const r = await prepareTeamTonight(Astro);
+if ('unavailable' in r) {
+    return unavailable('nba', 'The team ratings are temporarily unavailable. Please try again shortly.');
+}
+if ('notFound' in r) {
+    return Astro.rewrite('/404');
+}
+---
+
+<TeamsTonight data={'locked' in r ? 'locked' : 'noList' in r ? 'noList' : r} />
