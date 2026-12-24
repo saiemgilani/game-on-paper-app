@@ -61,7 +61,7 @@ const normalize = (html: string) => html.replaceAll(ROOT, '<astro-root>').replac
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
 
-const BB = { 'bball-site-pages': false, 'bball-leaderboards-v2': true, 'bball-war-boards': true, 'leaderboard-class-filter': false, 'bball-metric-help': false, 'bball-spread-chart': false, 'bball-starred-players': false, 'bball-conferences': false, 'bball-save-image': false, 'bball-lineup-finder': false, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF, 'bball-all-time': false, 'bball-college-coaches': false };
+const BB = { 'bball-site-pages': false, 'bball-leaderboards-v2': true, 'bball-war-boards': true, 'leaderboard-class-filter': false, 'bball-metric-help': false, 'bball-spread-chart': false, 'bball-starred-players': false, 'bball-conferences': false, 'bball-save-image': false, 'bball-lineup-finder': false, 'bball-team-history': false, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF, 'bball-all-time': false, 'bball-college-coaches': false };
 async function mbb(query: string) {
     const A = { params: {}, url: new URL(`https://gameonpaper.com/mbb/leaderboards${query}`), locals: { preview: true, flagOverrides: BB }, cache: { set: vi.fn() }, response: { headers: new Headers() } } as any;
     const data = await prepareLeaderboards(A, 'mbb');

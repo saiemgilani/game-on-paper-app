@@ -801,6 +801,8 @@ export const football = {
     // (losses, gains, net), 2024 on, free. Counts only: the players themselves stay on the Pro Portal Board, which a card
     // under the tables points to. Listed in the menu and the sitemap only once public. Off: the site's 404. On (owner 2026-12-24).
     'cfb-portal-totals': 'on',
+    // Count committed FBS departures with no listed destination in the selected position.
+    'cfb-portal-unlisted': 'preview',
     // ACC-2026-0545: /rosters, every FBS team's recruiting talent, blue-chip ratio, returning production (2004 on) and transfers in
     // and out (2015 on), one season at a time with national ranks. College only. Values are cfb.team_talent, cfb.returning_production
     // and cfb.team_portal (utils/rosterBoard.ts); the transfer counts come from rosters, so they differ from /portal's. Listed in the

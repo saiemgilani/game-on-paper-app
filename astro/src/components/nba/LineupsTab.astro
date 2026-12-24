@@ -7,6 +7,7 @@
 // JS island). Every number and percentile is the producer's (sdv-db lineup_seasons): a cell is shaded by its league
 // percentile on the site's green-to-purple ramp where the producer ranked the unit, and left plain below its rank gate.
 // A player's surname links to his player page where he has one.
+import LineupBubbles from './LineupBubbles.astro';
 import { SELECT_NAV } from '../../utils/adminView';
 import { RANK_POSS, UNIT_LIMIT, UNIT_SIZES, DEFAULT_GATE, GATES, type LineupRow } from '../../resources/lineups';
 import { basesFor, BASIS_LABEL, DEFAULT_BASIS, DEFAULT_SORT, DEFAULT_UNIT, GATE_LABEL, type LineupsTab } from '../../utils/lineups';
@@ -27,6 +28,7 @@ const pq = seasonQuery(season, current);
 const defaults = { season: String(current), unit: String(DEFAULT_UNIT), basis: DEFAULT_BASIS, min: DEFAULT_GATE[league], lsort: DEFAULT_SORT, ldir: 'desc' };
 const state = { season: String(season), unit: String(unit), basis, min: gate, lsort: sort, ldir: dir };
 const href = (over: Partial<typeof state>) => `${withParams(basePath, { ...state, ...over }, defaults)}#lineups`;
+const bubbleHref = (player: string) => `${withParams(basePath, { ...state, lplayer: player }, { ...defaults, lplayer: '' })}#lineups`;
 // a new basis has other columns, so it drops the sort
 const basisHref = (b: string) => href({ basis: b as typeof basis, lsort: DEFAULT_SORT, ldir: 'desc' });
 const sortHref = (key: string) => href({ lsort: key, ldir: key === sort && dir === 'desc' ? 'asc' : 'desc' });
@@ -110,7 +112,7 @@ const emptyText = ranked ? `No ${teamName} ${unit}-man unit has the ${fmtInt(RAN
       {GATES.map((g) => (<option value={href({ min: g })} selected={g === gate}>{GATE_LABEL[g]}</option>))}
     </select>
   </div>
-  {units === null ? (<p class="text-muted" id="lineups-unavailable">The {label} lineups are temporarily unavailable.</p>) : units.length === 0 ? (<p class="text-muted" id="lineups-empty">{emptyText}</p>) : (
+  {units === null ? (<p class="text-muted" id="lineups-unavailable">The {label} lineups are temporarily unavailable.</p>) : units.length === 0 ? (<p class="text-muted" id="lineups-empty">{emptyText}</p>) : (<Fragment>{isFeatureEnabled('bball-lineup-bubbles', Astro.locals) && (<LineupBubbles units={units} labels={labels} picked={Astro.url.searchParams.get('lplayer')} href={bubbleHref} teamName={teamName} />)}
     <div class="table-responsive">
       <table class="table table-sm align-middle mb-0" id="lineups-table">
         <caption class="small text-muted">{capped ? `The ${fmtInt(UNIT_LIMIT)} ${unit}-man units with the most possessions` : `${fmtInt(units.length)} ${unit}-man units`}, {gateText}. {basis === 'points' ? 'Points per 100 possessions against the league average, by factor; the four add up to Net. Net is shaded by league percentile where the unit is ranked.' : basis === 'totals' ? 'Each possession counts for the unit on the floor when it starts.' : 'Shading by league percentile where the unit is ranked; a plain cell is below the rank gate.'} Sort by any column.</caption>
@@ -130,6 +132,6 @@ const emptyText = ranked ? `No ${teamName} ${unit}-man unit has the ${fmtInt(RAN
           ))}
         </tbody>
       </table>
-    </div>
+    </div></Fragment>
   )}
 </section>

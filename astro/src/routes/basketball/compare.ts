@@ -23,6 +23,9 @@ import { parseCompareIds } from '../../utils/compare';
 import { isFeatureEnabled, isFlagLive } from '../../utils/features';
 import { setNoindex } from '../../utils/seo';
 import type { BasketballLeague } from '../../utils/league';
+import { retrieveCareer } from '../../resources/careerChart';
+import { careerLine, careerStats, parseAlign, parseStat, type Align, type CareerLine } from '../../utils/careerChart';
+import type { Metric } from '../../utils/playerTable';
 import { playerCache, setCache, uncacheable } from './cache';
 import { readDecorative, readPlayerImpact } from './player';
 import { resolveBasketballSeason } from './season';
@@ -54,7 +57,12 @@ export interface BasketballCompareParams {
     /** `?team=`, the add control's second step: that team's players not already compared */
     roster: PlayerSeason[] | null;
     team: number | null;
+    /** only with 'bball-career-chart' on, in the NBA and WNBA, with a player to draw; null when a read failed */
+    career?: CareerData | null;
 }
+
+/** ACC-2026-0518: the career chart's stat, how the careers line up, and a line a player. */
+export interface CareerData { metric: Metric; align: Align; /** the stats the select offers this viewer */ stats: Metric[]; lines: CareerLine[] }
 
 export type BasketballComparePrep = { notFound: true } | { unavailable: true } | BasketballCompareParams;
 
@@ -134,7 +142,20 @@ export async function prepareBasketballCompare(Astro: AstroGlobal, league: Baske
         .filter((p) => !ids.includes(String(p.person_id)))
         .sort((a, b) => a.player_name.localeCompare(b.player_name));
 
+    const drawn = entries.flatMap((e) => ('missing' in e ? [] : [e.id]));
+    let career: CareerData | null | undefined;
+    if (drawn.length && (league === 'nba' || league === 'wnba') && isFeatureEnabled('bball-career-chart', Astro.locals)) {
+        const impact = isFeatureEnabled('bball-impact', Astro.locals) && withWar, metric = parseStat(Astro.url.searchParams.get('career'), impact), align = parseAlign(Astro.url.searchParams.get('by'));
+        try {
+            career = { metric, align, stats: careerStats(impact), lines: (await Promise.all(drawn.map((id) => retrieveCareer(league, id, metric)))).map((r) => careerLine(r, metric, align)) };
+        } catch (e: any) {
+            console.error(`ERROR while loading the ${league} careers of ${drawn.join(',')} for player compare: ${e}, ${e?.stack}`);
+            career = null;
+            degraded = true;
+        }
+    }
+
     if (degraded) uncacheable(Astro);
     else setCache(Astro, playerCache(league));
-    return { season, seasons, current, entries, teams, roster, team };
+    return { season, seasons, current, entries, teams, roster, team, ...(career !== undefined ? { career } : {}) };
 }

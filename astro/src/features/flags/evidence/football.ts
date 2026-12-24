@@ -320,6 +320,13 @@ export const football = {
         reads: ['cfb/coach_tendencies', 'nfl/coach_tendencies', 'cfb/coach_careers', 'nfl/coach_careers'], gates: ['owner-decision'], prs: [960],
         todo: 'the renamed-school fix is live (85 of 87 college team-seasons); seven others are not in the source (Idaho 2007-2012, Florida A&M 2004). A season no coach led for 80% of its games has none by design, UConn 2013 and Florida International 2016 (4 of 12 games) among them',
     },
+    'cfb-portal-unlisted': {
+        leagues: ['cfb'], routes: ['/portal?season=2024', '/portal?season=2026'],
+        // Request only the season for freshness. The page checks the remaining public projection.
+        reads: ['cfb/portal_entries?source=247&in_latest=true&select=season&order=-season'],
+        gates: ['owner-decision'], prs: [1027],
+        todo: 'Confirm the count excludes open entries, withdrawals and non-FBS departures. Hide the sentence at zero.',
+    },
     'cfb-roster-board': {
         leagues: ['cfb'], routes: ['/rosters', '/rosters?season=2025&sort=transfersIn', '/rosters?season=2010'],
         reads: ['cfb/team_talent', 'cfb/returning_production', 'cfb/team_portal'], gates: ['owner-decision'], prs: [1020],
