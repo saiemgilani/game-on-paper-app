@@ -184,6 +184,7 @@ describe('the forms', () => {
         const html = await (await render('pricing', new Request('https://gameonpaper.com/pricing'))).text();
         expect(html.match(/data-action="checkout"/g)).toHaveLength(2);
         expect(html.match(/data-action="pricing-request"/g)).toHaveLength(1);
+        expect(html.match(/class="cf-turnstile mb-2"[^>]*min-height: 70px/g)).toHaveLength(3);
         expect(html.match(/turnstile\/v0\/api\.js/g)).toHaveLength(1);
     }, 60_000);
 

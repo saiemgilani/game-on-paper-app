@@ -9,7 +9,7 @@ import DarkModeLogos from "../DarkModeLogos.astro";
 import PollSeasonSelects from "./PollSeasonSelects.astro";
 import type { PollTableParams } from "../../routes/rankings";
 import { SELECT_NAV, carryAdminParams } from "../../utils/adminView";
-import { footballTeamHref, teamLogoUrl } from "../../utils/league";
+import { footballTeamHref, smallTeamLogo } from "../../utils/league";
 import { plusMark } from "../../utils/plus";
 import { POLLS, RANKINGS_VIEWS, isFinal, isSelection, pollTeam, pollWeekName, rankingsHref, weekSlug, type Poll, type RankingsView } from "../../utils/rankings";
 
@@ -70,7 +70,7 @@ const itemList = {
                                 <tr data-team={t.team_id}>
                                     <td class="fw-bold">{t.rank}</td>
                                     <td>
-                                        <a href={carryAdminParams(t.href, Astro.url.search)}><img class={`team-logo-${t.team_id} me-2`} width="20" height="20" src={teamLogoUrl('cfb', t.team_id, false)} alt="" /><strong>{t.name}</strong></a>
+                                        <a href={carryAdminParams(t.href, Astro.url.search)}><img class={`team-logo-${t.team_id} me-2`} width="20" height="20" src={smallTeamLogo('cfb', t.team_id)} alt="" /><strong>{t.name}</strong></a>
                                         {t.first_place_votes ? <span class="text-muted small"> ({t.first_place_votes})</span> : null}
                                     </td>
                                     {points && <td class="text-center text-muted">{t.points}</td>}

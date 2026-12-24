@@ -1,0 +1,50 @@
+// Read-only diagnostics for the public install shell. Run from the deployed
+// revision, without a cookie. No service worker registration or push delivery.
+import { readFile } from 'node:fs/promises';
+import { launchOptions, loadChromium } from './lib/browser.mjs';
+import { inspect, paths } from './lib/install-shell.mjs';
+
+const origin = 'https://gameonpaper.com';
+const timeout = 20_000;
+const chromium = await loadChromium();
+const browser = await chromium.launch(launchOptions());
+
+async function nodeRead(url) {
+    const res = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(timeout) });
+    return { status: res.status, headers: Object.fromEntries(res.headers), text: await res.text() };
+}
+
+async function chromeRead(url) {
+    // Separate fresh sessions so an earlier challenge cannot change later results.
+    const context = await browser.newContext({ serviceWorkers: 'block', javaScriptEnabled: false });
+    try {
+        const page = await context.newPage();
+        await page.route('**/*', (route) => {
+            const req = route.request();
+            return req.isNavigationRequest() && req.url() === url ? route.continue() : route.abort();
+        });
+        const res = await page.goto(url, { waitUntil: 'domcontentloaded', timeout });
+        if (!res || res.url() !== url) throw new Error('unexpected navigation');
+        return { status: res.status(), headers: res.headers(), text: await res.text() };
+    } finally {
+        await context.close();
+    }
+}
+
+try {
+    for (const [path, { file }] of Object.entries(paths)) {
+        const expected = file ? await readFile(new URL('../public/' + file, import.meta.url), 'utf8') : undefined;
+        for (const [client, read] of Object.entries({ node: nodeRead, chromium: chromeRead })) {
+            let result;
+            try {
+                result = inspect(path, await read(origin + path), expected);
+            } catch (error) {
+                result = { state: 'unavailable', error: error.name };
+            }
+            console.log(JSON.stringify({ at: new Date().toISOString(), path, client, ...result }));
+            if (result.state !== 'match') process.exitCode = 1;
+        }
+    }
+} finally {
+    await browser.close();
+}

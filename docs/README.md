@@ -10,6 +10,7 @@ record decisions at a point in time. Their paths and helper names may have chang
 | Reproduce a live-game issue | [Capture and replay](game-state-fixtures.md) and [processor snapshots](../python/tests/fixtures/live-states/README.md) | [Payload QA](qa-payload.md) and [web fixtures](../astro/test/fixtures/README.md) |
 | Change a fitted metric | [Model registry](../CLAUDE.md#model-registry) | [Paper Index oracles](../python/tests/fixtures/README.md) and [game story fixtures](../python/tests/fixtures/game_story/README.md) |
 | Check a release | [Production evidence](production-evidence.md) | [Football contract probes](football-contracts.md) |
+| Check installation and final alerts | [Shell diagnostics and device plan](install-qualification.md) | [Service worker tests](../astro/test/pwa.test.ts) and [notification tests](../astro/test/webPush.sw.test.ts) |
 | Review a preview | [Flag resolution](../astro/src/utils/features.ts) and [evidence definitions](../astro/src/utils/flagEvidence.ts) | [Walkthroughs](../astro/scripts/walkthroughs/README.md) and the [PR evidence workflow](../.github/workflows/pr-evidence.yml) |
 
 ## Follow a game request

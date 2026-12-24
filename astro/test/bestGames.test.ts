@@ -221,6 +221,9 @@ describe('the template', () => {
         expect(html).toContain('<h1 class="fs-3 m-0">WNBA Best Games, 2025</h1>');
         expect(html.match(/<tr>/g)).toHaveLength(BOARD_SIZE + 1);
         expect(html).toContain('href="/wnba/game/401736289"');
+        const logos = html.match(/<img [^>]*class="team-logo-[^>]*>/g) ?? [];
+        expect(logos).toHaveLength(BOARD_SIZE * 2);
+        for (const img of logos) expect(img.replaceAll('&amp;', '&')).toContain('&w=100&h=100');
         expect(html).toContain('>11.18</td>');
         expect(html).toContain('id="best-games-scope">');
         expect(html).toContain('The top 50 of 312 completed games.');

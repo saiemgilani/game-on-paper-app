@@ -469,6 +469,9 @@ describe('the pages', { timeout: 60_000 }, () => {
         expect(html).not.toContain('id="plus-teaser"');
         const rows = bodyRows(html, 'rankings-poll-table').map(cells);
         expect(rows).toHaveLength(25);
+        const logos = table(html, 'rankings-poll-table').match(/<img [^>]*>/g) ?? [];
+        expect(logos).toHaveLength(25);
+        for (const img of logos) expect(img.replaceAll('&amp;', '&')).toContain('&w=100&h=100');
         const raw = ap.filter((r) => r.season_type === 3 && r.rank !== null).sort((a, b) => a.rank! - b.rank!);
         expect(rows[0]).toEqual(['1', `Indiana (${raw[0].first_place_votes})`, String(raw[0].points)]);
         expect(rows.map(([rank, , points]) => [rank, points])).toEqual(raw.map((r) => [String(r.rank), String(r.points)]));
