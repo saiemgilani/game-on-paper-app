@@ -31,11 +31,13 @@ const show = (m: Metric, cell: Cell) => {
   if (cell.value === null) return dash;
   if (c!.show === 'pct') return cell.pct === null ? dash : fmtInt(cell.pct);
   if (c!.show === 'z') return cell.z === null ? dash : generateMarginalString(cell.z, 1, 2);
+  // a percentage changes by points
+  if (c!.show === 'change') return generateMarginalString(m.fmt === 'pct' ? cell.value * 100 : cell.value, 1, 1);
   return m.fmt === 'pct' ? fmtPct(cell.value) : m.fmt === 'signed' ? generateMarginalString(cell.value, 1, 1) : fmtDec(cell.value);
 };
 const groups = [...new Set(METRICS.map((m) => m.group))];
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const SHOW_LABEL = { value: 'Values', pct: 'Percentiles', z: 'Standard deviations' };
+const SHOW_LABEL = { value: 'Values', pct: 'Percentiles', z: 'Standard deviations', change: 'Change from last season' };
 const filters = data && c ? [
   { id: 'show', label: 'Show', options: SHOW.map((v) => [url({ show: v }), SHOW_LABEL[v], v === c.show] as const) },
   { id: 'min', label: 'Minutes', options: FLOORS.map((v) => [url({ min: v }), v === '0' ? 'Any minutes' : `${fmtInt(Number(v))}+ minutes`, Number(v) === c.floor] as const) },
@@ -106,7 +108,7 @@ const ariaSort = (key: string) => (key === c!.sort ? (c!.dir === 'desc' ? 'desce
           </table>
         </div>
       )}
-      <p class="small text-muted">Regular season. Shades, percentiles and standard deviations compare each player with everyone past the same minutes that season, and higher is always better: a low turnover rate is a high percentile.</p>
+      <p class="small text-muted">Regular season. Shades, percentiles and standard deviations compare each player with everyone past the same minutes that season, and higher is always better: a low turnover rate is a high percentile.{c.show === 'change' && ' A change needs those minutes in both seasons, and a percentage changes by points.'}</p>
     </Fragment>)}
   </div>
 </GenericPage>

@@ -1,0 +1,44 @@
+---
+// src/components/nba/SeriesHistory.astro
+// ACC-2026-0524, behind 'bball-series-history': on the team compare page with exactly two teams, every meeting our schedules hold
+// (utils/seriesHistory.ts): the record in one line, the splits, and the games, newest first. `data` null: a failed read; 'none': they never met.
+import type { Team } from '../../nba/data/teams';
+import type { TeamCompareParams } from '../../routes/basketball/teamCompare';
+import { basketball, seasonLabelFor } from '../../basketball/config';
+import { record } from '../../utils/bracketology';
+import { leaguePath } from '../../utils/league';
+import type { Meeting } from '../../utils/seriesHistory';
+
+interface Props { data: NonNullable<TeamCompareParams['series']> | null; teams: Team[] }
+const { data, teams: [first, second] } = Astro.props;
+const { league } = basketball(Astro.locals.league);
+const SHOWN = 10;
+const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const h = data && data !== 'none' ? data : null;
+const lead = h && (h.wins === h.losses ? `The series is tied, ${record(h.wins, h.losses)}` : `${(h.wins > h.losses ? first : second).tricode} leads the series, ${record(Math.max(h.wins, h.losses), Math.min(h.wins, h.losses))}`);
+const winner = (m: Meeting) => (m.points[0] > m.points[1] ? first : second);
+const score = (m: Meeting) => `${Math.max(...m.points)}-${Math.min(...m.points)}`;
+const site = (m: Meeting) => (m.where === 'neutral' ? 'Neutral' : (m.where === 'home' ? first : second).tricode);
+const since = h && seasonLabelFor(league, h.meetings[h.meetings.length - 1].season);
+---
+<section id="series-history" class="mb-3" data-flag="bball-series-history">
+  <h2 class="h5">All meetings</h2>
+  {data === null ? (<p class="text-muted">The series history is temporarily unavailable.</p>) : !h ? (<p class="text-muted">No games between them since 2001-02.</p>) : (<Fragment>
+    <p class="mb-2">{lead}, since {since}. {(h.streak.first ? first : second).tricode} won the last {h.streak.games === 1 ? 'one' : h.streak.games}. Average margin: {Math.abs(h.margin) < 0.05 ? 'even' : `${(h.margin > 0 ? first : second).tricode} by ${Math.abs(h.margin).toFixed(1)}`}. Biggest: {winner(h.biggest).tricode} {score(h.biggest)}, {day(h.biggest.date)}.</p>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle mb-2 w-auto">
+        <thead><tr><th scope="col">{first.tricode} record</th><th scope="col" class="text-center">At {first.tricode}</th><th scope="col" class="text-center">At {second.tricode}</th><th scope="col" class="text-center">Neutral</th></tr></thead>
+        <tbody><tr><td class="numeral">{record(h.wins, h.losses)}</td><td class="text-center numeral">{record(...h.split.home)}</td><td class="text-center numeral">{record(...h.split.away)}</td><td class="text-center numeral">{record(...h.split.neutral)}</td></tr></tbody>
+      </table>
+    </div>
+    {[h.meetings.slice(0, SHOWN), h.meetings.slice(SHOWN)].map((games, older) => { const table = games.length > 0 && (
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-2 w-auto">
+          <thead class:list={[older && 'visually-hidden']}><tr><th scope="col">Date</th><th scope="col">Winner</th><th scope="col" class="text-center">Score</th><th scope="col">Site</th><th scope="col" aria-label="Round"></th></tr></thead>
+          <tbody>
+            {games.map((m) => (<tr data-meeting={m.id}><td class="text-nowrap"><a href={leaguePath(league, `/game/${m.id}`)}>{day(m.date)}</a></td><td>{winner(m).tricode}</td><td class="text-center numeral">{score(m)}</td><td>{site(m)}</td><td class="text-muted small">{m.postseason ? 'Postseason' : ''}</td></tr>))}
+          </tbody>
+        </table>
+      </div>); return older && table ? (<details class="mb-2"><summary>All {h.meetings.length} games</summary>{table}</details>) : table; })}
+  </Fragment>)}
+</section>

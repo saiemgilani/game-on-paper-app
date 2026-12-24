@@ -173,6 +173,22 @@ export const basketball = {
         leagues: BB, routes: ['/nba/teams/compare?ids=1610612751,1610612738&season=2026', '/mbb/teams/compare?ids=150,153&season=2026'],
         reads: [], sources: ['the page it is on, redrawn in the browser'], prs: [1029],
     },
+    'bball-career-chart': {
+        leagues: ['nba', 'wnba'], routes: ['/nba/players/compare?ids=1629008,1641730&season=2026&career=ts&by=age'],
+        reads: [...stats(['player_stats_advanced', 'player_stats_base', 'player_shot_zones'], PRO), ...games(['player_impact'], PRO)], requires: ['bball-compare'], prs: [1031],
+    },
+    'bball-team-history': {
+        leagues: BB, routes: ['/nba/teams/history?team=1610612738', '/mbb/teams/history?team=150&show=rank'],
+        reads: stats(['team_season_rates', 'team_strength']), prs: [1031],
+    },
+    'bball-lineup-bubbles': {
+        leagues: BB, routes: ['/nba/team/1610612738?season=2026', '/mbb/team/150?season=2026'],
+        reads: stats(['lineup_seasons']), requires: ['bball-lineups'], prs: [1031],
+    },
+    'bball-series-history': {
+        leagues: BB, routes: ['/nba/teams/compare?ids=1610612738,1610612752&season=2026', '/mbb/teams/compare?ids=150,153&season=2026'],
+        reads: games(['schedule']), requires: ['bball-team-compare'], prs: [1031],
+    },
     'bball-matchup-projection': {
         leagues: BB, routes: ['/nba/teams/compare?ids=1610612751,1610612738&season=2026', '/mbb/teams/compare?ids=150,153&season=2026'],
         reads: games(['rated_priors']), requires: ['bball-team-compare'], prs: [1022],

@@ -34,7 +34,7 @@ export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
     // seasons and pickers, read across the football and basketball routes
     'season', 'site', 'team', 'player', 'conference', 'group', 'date', 'view', 'poll',
     // sortable tables and leaderboards (utils/leaderboards.ts parseControls, routes/basketball/*)
-    'sort', 'dir', 'mode', 'board', 'basis', 'unit', 'impact', 'qualified', 'min', 'lsort', 'ldir',
+    'sort', 'dir', 'mode', 'board', 'basis', 'unit', 'impact', 'qualified', 'min', 'lsort', 'ldir', 'lplayer',
     // the CFB season leaderboards' Power / Group filter (utils/conferenceFilter.ts; `conference` is above)
     'tier',
     // the conference hub's second conference (utils/conferenceHub.ts; `season` is above)
@@ -62,6 +62,8 @@ export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
     'shot_on', 'shot_off', 'shift_on', 'order', 'garbage',
     // the lineup finder (routes/basketball/lineupFinder.ts) and the player table (utils/playerTable.ts); team, season, venue, games, show, min, sort and dir are above or below
     'players', 'opponent', 'result', 'with', 'seasons', 'stats', 'role', 'age', 'height', 'format',
+    // the player comparison's career chart (routes/basketball/compare.ts; `by` is below)
+    'career',
     // best games, compare, the matchup builder, the chart builder
     'from', 'to', 'ids', 'venue', 'awaySeason', 'awayTeamId', 'homeSeason', 'homeTeamId', 'x', 'y', 'hl',
     // the chart builder's player mode (routes/charts.ts; 'min' and 'mode' are above)

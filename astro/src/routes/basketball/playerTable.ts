@@ -25,11 +25,12 @@ export async function preparePlayerTable(Astro: AstroGlobal, league: TableLeague
     const q = Astro.url.searchParams, listed = listedSeasons(league), seasons = parseSeasons(q.get('seasons'), listed);
     const controls = parseTableControls(q, league, seasons.includes(listed.at(-1)!));
     try {
-        const tables = await Promise.all(seasons.map((s) => retrievePlayerTable(league, s, controls)));
-        const rows = playerTable(tables, controls, league);
+        const past = controls.show === 'change' ? seasons.map((s) => s - 1).filter((s) => s >= listed[0]) : [];
+        const [tables, before] = await Promise.all([seasons, past].map((list) => Promise.all(list.map((s) => retrievePlayerTable(league, s, controls)))));
+        const rows = playerTable(tables, controls, league, before);
         if (q.get('format') === 'csv') {
             const head = ['player_id', 'player', 'team', 'season', 'minutes', ...controls.metrics.map((k) => metricOf(k).label)];
-            return { csv: toCsv([head, ...rows.map((r) => [r.id, r.name, r.team, seasonLabelFor(league, r.season), Math.round(r.minutes), ...controls.metrics.map((k) => { const v = r.cells[k][controls.show]; return v === null ? null : Number(v.toFixed(4)); })])]), name: `${league}-players-${seasons.join('-')}.csv` };
+            return { csv: toCsv([head, ...rows.map((r) => [r.id, r.name, r.team, seasonLabelFor(league, r.season), Math.round(r.minutes), ...controls.metrics.map((k) => { const v = r.cells[k][controls.show === 'change' ? 'value' : controls.show]; return v === null ? null : Number(v.toFixed(4)); })])]), name: `${league}-players-${seasons.join('-')}.csv` };
         }
         const values = (pick: 'advanced' | 'roles', col: string) => [...new Set(tables.flatMap((t) => t[pick].map((r) => r[col])).filter((v): v is string => typeof v === 'string' && v !== ''))].sort();
         if (tables.every((t) => t.advanced.length)) setCache(Astro, seasonCache(league));

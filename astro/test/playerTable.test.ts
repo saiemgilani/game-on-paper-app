@@ -70,6 +70,16 @@ describe('the filters and the order', () => {
         const least = rows('stats=fg3&min=250&dir=asc');
         expect(least[0].cells.fg3.value).toBe(Math.min(...least.map((r) => r.cells.fg3.value ?? 9)));
     });
+    test('the change from last season: this one minus that one, only for players past the floor in both', () => {
+        const c = controls('stats=pts,tov&min=1000&show=change'), both = playerTable([T(2026)], c, 'nba', [T(2025)]);
+        const now = new Map(rows('stats=pts,tov&min=1000').map((r) => [r.id, r])), then = new Map(rows('stats=pts,tov&min=1000', [2025]).map((r) => [r.id, r]));
+        expect(both.map((r) => r.id).sort()).toEqual([...now.keys()].filter((id) => then.has(id)).sort());
+        for (const r of both) expect(r.cells.pts.value).toBeCloseTo(now.get(r.id)!.cells.pts.value! - then.get(r.id)!.cells.pts.value!, 9);
+        expect(both[0].cells.pts.pct).toBeCloseTo(100, 9); // the biggest riser leads
+        const calmer = [...both].sort((a, b) => a.cells.tov.value! - b.cells.tov.value!)[0];
+        expect(calmer.cells.tov.pct).toBeCloseTo(100, 9); // fewer turnovers is the better change
+        expect(playerTable([T(2025)], c, 'nba', [])).toEqual([]); // no season before it
+    });
     test('the address: unknown stats and seasons are dropped, with the defaults when none is left', () => {
         expect(controls('stats=pts,nope,pts,ts').metrics).toEqual(['pts', 'ts']);
         expect(controls(`stats=${METRICS.map((m) => m.key).join(',')}`).metrics).toHaveLength(10);
@@ -95,6 +105,12 @@ describe('/nba/players/table', () => {
         expect(html.match(/data-player="/g)).toHaveLength(100);
         expect(html).toContain('first 100 shown');
         expect(html).not.toMatch(/>[^<]*(NaN|undefined)[^<]*</);
+    });
+    test('?show=change reads the season before too', async () => {
+        const html = await (await page('?seasons=2026&stats=ts&min=1000&show=change')).text();
+        expect(sdv.from.mock.calls.filter((k) => k[1] === 'player_stats_advanced').map((k) => k[2].season).sort()).toEqual(['2025', '2026']);
+        expect(html).toContain('A change needs those minutes in both seasons');
+        expect(html).toMatch(/>[+-]\d+\.\d<\/td>/);
     });
     test('?format=csv is every row, a number to a cell', async () => {
         const res = await page('?seasons=2026&stats=pts,bpm&min=1000&format=csv');

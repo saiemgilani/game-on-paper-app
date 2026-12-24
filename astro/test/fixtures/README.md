@@ -2996,3 +2996,14 @@ The season tables behind `/nba/players/table` (`'bball-player-table'`), 2024-25 
 columns the test's stats read: `advanced`, `base` and `bio` from the `nba_stats_leaguedash` release, `impact` from `nba_player_impact`, `zones` (2025-26, one
 row a team: 658 rows for 582 players) and `roles` (2025-26) from sportsdataverse-py main 791c982a's shot-zone and play-style builders on the release files.
 
+## `series-history.json.gz`
+Every row of the public ESPN schedule releases (`espn_nba_schedules`, `espn_mens_college_basketball_schedules`, seasons 2002 to 2027) between Boston and New
+York (`nba`, 119) and Duke and North Carolina (`mbb`, 60), cut 2026-12-24: the columns `resources/seriesHistory.ts` selects plus `status_type_completed`, each as text, no edits.
+
+## `career-chart-nba.json.gz`
+Every regular season of LeBron James (2544), Stephen Curry (201939) and Nikola Jokić (203999), 2003-04 to 2025-26, cut 2026-12-24 from the public release
+files the Data API loads, no edits: `advanced` and `base` from `nba_stats_leaguedash`, `impact` from `nba_player_impact`, with `season` set from the file's name.
+
+## `team-history-bos.json`
+Boston's row in every `nba_stats_team_strength` release file, 1996-97 to 2026-27, cut 2026-12-24: the season, the id and six numbers with their ranks, no edits.
+
