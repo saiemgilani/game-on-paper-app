@@ -252,6 +252,14 @@ describe('the team page strip', () => {
     });
     const ON = { flagOverrides: { 'cfb-team-pulse': true } };
     const portal = (from: string | null, to: string | null) => ({ position: 'WR', from_school: from, to_school: to, status_norm: to ? 'committed' : 'entered', entered_at: '2026-12-10T12:00:00Z' });
+    test('the way to the losses and gains by position is there only with its own flag', async () => {
+        const draw = async (locals: Row) => container.renderToString(Pulse as any, {
+            props: { teamId: 61, pulse: { game: null, rating: null, portal: { season: 2027, losses: 2, gains: 1, open: 1 } } } as any,
+            request: new Request('https://gameonpaper.com/team/61'), locals: { league: 'cfb', ...locals } as any,
+        });
+        expect(await draw({ flagOverrides: { 'cfb-portal-team': true } })).toMatch(/href="\/portal\?season=2027&(amp;|#38;)?team=61"/);
+        expect(await draw({})).not.toContain('team=61');
+    });
     test('the route reads all three with the flag on, and none with it off or for the NFL', async () => {
         vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
         // counts written by hand: only the two public totals are drawn

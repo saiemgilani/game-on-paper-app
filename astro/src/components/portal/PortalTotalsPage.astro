@@ -26,13 +26,15 @@ import { teamAbbr } from "../../utils/teams";
 import "../../styles/bootstrap-icons-subset.css";
 
 type Props = PortalParams;
-const { season, seasons, today, position, sort, ascending, totals } = Astro.props;
+const { season, seasons, today, position, sort, ascending, totals, team } = Astro.props;
+const teamView = isFeatureEnabled('cfb-portal-team', Astro.locals);
 const running = portalRunning(season, today);
 const stamp = totals ? freshnessStamp(await sdvIngestStamp('cfb', 'portal_entries')) : null;
 
-const href = (patch: { season?: number; position?: string | null; sort?: PortalSort; ascending?: boolean }) => {
-    const v = { season, position, sort, ascending, ...patch };
+const href = (patch: { season?: number; team?: number | null; position?: string | null; sort?: PortalSort; ascending?: boolean }) => {
+    const v = { season, team: team?.id ?? null, position, sort, ascending, ...patch };
     const q = new URLSearchParams({ season: String(v.season) });
+    if (v.team !== null) q.set('team', String(v.team));
     if (v.position) q.set('pos', v.position);
     if (v.sort !== 'losses' || v.ascending) q.set('sort', v.sort);
     if (v.ascending) q.set('dir', 'asc');
@@ -100,6 +102,10 @@ const teamHref = (id: number) => carryAdminParams(`/year/${portalTeamSeason(seas
                         <option value={href({ position: null })} selected={position === null}>All Positions</option>
                         {PORTAL_POSITIONS.map((p) => <option value={href({ position: p })} selected={p === position}>{p}</option>)}
                     </select>
+                    {teamView && totals && <select id="portal-team" class="form-select form-select-md w-auto" aria-label="Team" data-flag="cfb-portal-team" onchange={SELECT_NAV}>
+                        <option value={href({ team: null })} selected={!team}>All Teams</option>
+                        {totals.teams.map((t) => ({ id: t.id, name: cleanTextForTeam(t.name, t.id) })).sort((a, b) => a.name.localeCompare(b.name)).map((t) => <option value={href({ team: t.id })} selected={t.id === team?.id}>{t.name}</option>)}
+                    </select>}
                 </div>
             </div>
         </div>
@@ -113,6 +119,14 @@ const teamHref = (id: number) => carryAdminParams(`/year/${portalTeamSeason(seas
                 {totals.unlisted > 0 && isFeatureEnabled('cfb-portal-unlisted', Astro.locals) && <span data-flag="cfb-portal-unlisted">{' '}Of the departures, {count(totals.unlisted)}{totals.unlisted === 1 ? ' has' : ' have'} committed without a listed destination.</span>}
                 {totals.withdrawn > 0 && <Fragment>{' '}Another <strong class="numeral">{count(totals.withdrawn)}</strong> withdrew.</Fragment>}
             </p>
+            {team && (
+            <p id="portal-team-summary" data-flag="cfb-portal-team">
+                <strong>{cleanTextForTeam(team.name, team.id)}</strong> {running ? 'has ' : ''}lost {team.totals.total.losses === 0 ? 'no one' : <strong class="numeral">{players(team.totals.total.losses)}</strong>}
+                {' '}and added {team.totals.total.gains === 0 ? 'no one' : <strong class="numeral">{players(team.totals.total.gains)}</strong>}{position ? ', all positions counted' : ''}.
+                {team.totals.total.open > 0 && ` ${count(team.totals.total.open)} of the losses ${team.totals.total.open === 1 ? 'has' : 'have'} no new team yet.`}
+                {team.totals.withdrawn > 0 && ` Another ${count(team.totals.withdrawn)} withdrew and stayed.`}
+            </p>
+            )}
             {chart && chart.days.length > 0 && busiest && (
             <div class="row mb-3">
                 <div class="col-12">
@@ -128,7 +142,7 @@ const teamHref = (id: number) => carryAdminParams(`/year/${portalTeamSeason(seas
             )}
             <div class="row">
                 <div class="col-12 col-lg-5 mb-3">
-                    <Panel id="portal-positions" title="By Position" show={true}>
+                    <Panel id="portal-positions" title={team ? `By Position: ${cleanTextForTeam(team.name, team.id)}` : 'By Position'} show={true}>
                         <div slot="panel-body" class="table-responsive">
                             <table class="table table-sm mb-0" id="portal-position-table">
                                 <thead><tr>
@@ -136,7 +150,7 @@ const teamHref = (id: number) => carryAdminParams(`/year/${portalTeamSeason(seas
                                     {COLUMNS.map((c) => <th class="text-center"><abbr title={c.hover}>{c.label}</abbr></th>)}
                                 </tr></thead>
                                 <tbody>
-                                    {totals.positions.map((p) => (
+                                    {(team?.totals ?? totals).positions.map((p) => (
                                         <tr data-position={p.position} class:list={{ 'table-active': p.position === position }}>
                                             <td class="text-left text-nowrap">{p.position}</td>
                                             {COLUMNS.map((c) => <td class="text-center numeral">{cell(p, c.key)}</td>)}
@@ -162,7 +176,7 @@ const teamHref = (id: number) => carryAdminParams(`/year/${portalTeamSeason(seas
                                 </tr></thead>
                                 <tbody>
                                     {teams.map((t, i) => (
-                                        <tr data-team={t.id}>
+                                        <tr data-team={t.id} class:list={{ 'table-active': t.id === team?.id }}>
                                             <td class="text-left text-nowrap"><a href={teamHref(t.id)}><TeamLogoPicture league="cfb" id={t.id} size={20} small class="me-2" lazy={i >= 10} /><span class="d-md-none">{cleanTextForTeam(teamAbbr('cfb', t.id, t.name), t.id)}</span><span class="d-none d-md-inline">{cleanTextForTeam(t.name, t.id)}</span></a></td>
                                             {COLUMNS.map((c) => <td class={`text-center numeral ${c.key === 'net' ? netShade(t.net) : ''}`}>{cell(t, c.key)}</td>)}
                                         </tr>

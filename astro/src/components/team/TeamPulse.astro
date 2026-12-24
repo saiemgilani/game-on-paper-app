@@ -4,6 +4,7 @@
  * A part with nothing to show is left out; with none the strip is not drawn.
  */
 import TeamLogoPicture from '../TeamLogoPicture.astro';
+import { isFeatureEnabled } from '../../utils/features';
 import { leaguePath } from '../../utils/league';
 import { cleanTextForTeam } from '../../utils/misc';
 import { keepPreviewSurface } from '../../utils/preview';
@@ -13,6 +14,7 @@ import { kickoffText, type TeamPulse } from '../../utils/teamPulse';
 interface Props { pulse: TeamPulse; teamId: string | number }
 const { pulse: { game, portal, rating }, teamId } = Astro.props;
 const link = (path: string) => keepPreviewSurface(leaguePath('cfb', path), Astro.originPathname ?? Astro.url.pathname);
+const byPosition = isFeatureEnabled('cfb-portal-team', Astro.locals);
 const parts = [game, portal, rating].filter((p) => p !== null).length;
 const col = parts === 3 ? 'col-12 col-lg-4' : 'col-12 col-lg-6';
 const letter = game?.result ? (game.result.won === null ? 'T' : game.result.won ? 'W' : 'L') : '';
@@ -35,7 +37,7 @@ const places = (n: number) => `${n} ${n === 1 ? 'place' : 'places'}`;
             <div class="card border rounded h-100"><div class="card-body p-2">
                 <h2 class="fs-6 text-muted mb-1">{portal.season} Transfer Portal</h2>
                 <p class="mb-0"><strong class="numeral">{portal.losses}</strong> out, <strong class="numeral">{portal.gains}</strong> in</p>
-                <p class="text-muted text-small mb-0">{portal.open > 0 && `${portal.open} ${portal.open === 1 ? 'has' : 'have'} no team yet. `}<a href={link(`/portal?season=${portal.season}`)}>All teams</a></p>
+                <p class="text-muted text-small mb-0">{portal.open > 0 && `${portal.open} ${portal.open === 1 ? 'has' : 'have'} no team yet. `}{byPosition && <Fragment><a href={link(`/portal?season=${portal.season}&team=${teamId}`)}>By position</a>{' · '}</Fragment>}<a href={link(`/portal?season=${portal.season}`)}>All teams</a></p>
             </div></div>
         </div>)}
         {rating && (
