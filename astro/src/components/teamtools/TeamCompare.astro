@@ -1,0 +1,124 @@
+---
+/**
+ * Team compare ('team-compare', both leagues), built beside player compare: one column a team-season, one row a metric, the label
+ * column sticky so a phone scrolls the teams under it. The form is a plain GET, so it works without a script.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import TeamLogoPicture from '../TeamLogoPicture.astro';
+import type { TeamCompareProps } from '../../routes/teamTools';
+import { adminParams, carryAdminParams } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { LEAGUES, leaguePath, teamCountOf } from '../../utils/league';
+import { cleanTextForTeam, formatNumberForMetric, formatRank, generateColorRampValue, generateTeamMetricTitle, numberOrNull, roundNumber } from '../../utils/misc';
+import { keepPreviewSurface } from '../../utils/preview';
+import { rosterColumns, rosterCount, rosterRank, type RosterColumn } from '../../utils/rosterBoard';
+import { bestOf, COMPARE_SECTIONS, comparePath, MAX_TEAMS } from '../../utils/teamCompare';
+import { retrieveAllTeams } from '../../utils/teams';
+
+type Props = TeamCompareProps;
+const { league, picks, dropped, teams, rosters } = Astro.props;
+const cfg = LEAGUES[league];
+const all = retrieveAllTeams(league);
+const seasons = [...new Set(all.flatMap((t) => t.seasons))].sort((a, b) => b - a);
+const link = (path: string) => carryAdminParams(path, Astro.url.search);
+const action = keepPreviewSurface(leaguePath(league, '/teams/compare'), Astro.originPathname ?? Astro.url.pathname);
+const rowsShown = Array.from({ length: MAX_TEAMS }, (_, i) => picks[i] ?? null);
+
+const shown = teams ?? [];
+interface Cell { text: string; rank: number | null; shade: string }
+const EMPTY: Cell = { text: '—', rank: null, shade: '' };
+const sections: { title: string; rows: { label: string; hover?: string; cells: Cell[] }[] }[] = COMPARE_SECTIONS.map((s) => ({
+    title: s.title,
+    rows: s.metrics.map((m) => ({
+        label: generateTeamMetricTitle(m),
+        cells: shown.map((t) => {
+            const row = t.summary as Record<string, unknown> | null;
+            const value = numberOrNull(row?.[m]), rank = numberOrNull(row?.[`${m}_rank`]);
+            return value === null ? EMPTY : { text: formatNumberForMetric(m, value), rank, shade: generateColorRampValue(rank, teamCountOf(row, league), true) ?? '' };
+        }),
+    })),
+}));
+if (league === 'cfb' && shown.some((t) => t.roster)) {
+    const text = (c: RosterColumn, v: number) => (c.format === 'percent' ? `${roundNumber(v * 100, 0, 0)}%` : roundNumber(v, 0, 0));
+    // a season before the transfer counts leaves those cells blank, not the row out
+    const columns = rosterColumns(Math.max(...shown.map((t) => t.season)));
+    sections.push({
+        title: 'Roster',
+        rows: columns.map((c) => ({
+            label: c.label, hover: c.hover,
+            cells: shown.map((t) => {
+                const value = t.roster?.[c.key] ?? null;
+                if (value === null) return EMPTY;
+                const pool = rosters[t.season] ?? [];
+                const rank = c.shaded ? rosterRank(pool, c.key, value) : null;
+                return { text: text(c, value), rank, shade: rank === null ? '' : generateColorRampValue(rank, rosterCount(pool, c.key), true) ?? '' };
+            }),
+        })),
+    });
+}
+const label = (t: (typeof shown)[number]) => `${t.season} ${cleanTextForTeam(t.team.name, t.team.team_id)}`;
+const names = shown.map(label).join(' vs. ');
+const path = comparePath(league, picks);
+const title = names ? `${names}: Team Comparison` : `${cfg.name} Team Comparison`;
+const description = `Compare up to ${MAX_TEAMS} ${cfg.name} teams from any season side by side: opponent-adjusted EPA/play, success rate and national ranks.`;
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Teams', url: leaguePath(league, '/teams'), active: false }, { title: 'Compare', url: path, active: true }];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle="Team comparison" description={description} slug={path} canonicalPath={path} breadcrumbs={breadcrumbs}>
+    <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+    <div class="container" data-flag="team-compare">
+        <h1 class="fs-3">Team Compare</h1>
+        <form method="get" action={action} class="row g-2 mb-3" id="team-compare-form">
+            {rowsShown.map((p, i) => (
+                <div class="col-12 col-md-6 col-lg-3 d-flex gap-1">
+                    <select name="team" class="form-select form-select-sm" aria-label={`Team ${i + 1}`}>
+                        <option value="">{i < 2 ? 'Pick a team' : 'Add a team'}</option>
+                        {all.map((t) => <option value={t.team_id} selected={String(t.team_id) === p?.id}>{cleanTextForTeam(t.name, t.team_id)}</option>)}
+                    </select>
+                    <select name="season" class="form-select form-select-sm w-auto" aria-label={`Season ${i + 1}`}>
+                        {seasons.map((y) => <option value={y} selected={y === (p?.season ?? seasons[0])}>{y}</option>)}
+                    </select>
+                </div>
+            ))}
+            {adminParams(Astro.url.search).map(([k, v]) => <input type="hidden" name={k} value={v} />)}
+            <div class="col-12"><button type="submit" class="btn btn-sm btn-outline-secondary">Compare</button></div>
+        </form>
+        {dropped > 0 && <p class="text-muted text-small" id="team-compare-dropped">{dropped === 1 ? 'One pick is' : `${dropped} picks are`} not shown: {league === 'cfb' ? 'the team was not in FBS that season, or' : 'there is no such season, or'} there were more than {MAX_TEAMS}.</p>}
+        {teams === null && <p class="text-muted" id="team-compare-unavailable">The comparison is temporarily unavailable. Please try again shortly.</p>}
+        {teams !== null && shown.length === 0 && <p class="text-muted" id="team-compare-empty">Pick two to four teams, each from any season.</p>}
+        {shown.length > 0 && (
+        <Fragment>
+            <div class="table-responsive mb-2" tabindex="0" role="region" aria-label="Team comparison table">
+                <table class="table table-sm table-fix-first-col mb-0" id="team-compare-table">
+                    <thead><tr>
+                        <th scope="col"><span class="visually-hidden">Metric</span></th>
+                        {shown.map((t) => (
+                            <th scope="col" class="text-center align-top fw-normal">
+                                <TeamLogoPicture league={league} id={t.id} size={40} small class="mb-1" />
+                                <a class="d-block fw-bold" href={link(leaguePath(league, `/year/${t.season}/team/${t.id}`))}>{label(t)}</a>
+                                <span class="text-muted text-small">{t.record ?? 'No games yet'}</span>
+                            </th>
+                        ))}
+                    </tr></thead>
+                    {sections.map((s) => (
+                        <tbody>
+                            <tr><th scope="rowgroup" class="text-left pt-3">{s.title}</th><td colspan={shown.length}></td></tr>
+                            {s.rows.map((r) => {
+                                const best = bestOf(r.cells.map((c) => c.rank));
+                                return (
+                                    <tr>
+                                        <th scope="row" class="text-left fw-normal">{r.hover ? <abbr title={r.hover}>{r.label}</abbr> : r.label}</th>
+                                        {r.cells.map((c) => (
+                                            <td class:list={['text-center', 'text-nowrap', 'numeral', c.shade, best !== null && c.rank === best && 'fw-bold']}>{c.text}{c.rank !== null && <small style="opacity: 50%"> #{formatRank(c.rank)}</small>}</td>
+                                        ))}
+                                    </tr>
+                                );
+                            })}
+                        </tbody>
+                    ))}
+                </table>
+            </div>
+            <p class="text-muted text-small">Ranks and shading are against each team's own season. The best rank in a row is bold. {league === 'cfb' ? 'Efficiency numbers are from FBS vs FBS games only; records count every game.' : 'Efficiency numbers are from the regular season; records count the postseason.'}</p>
+        </Fragment>
+        )}
+    </div>
+</GenericPage>

@@ -1,0 +1,11 @@
+---
+/** A team in a table or a heading: its logo and name (the abbreviation on a phone), linked when the site has a page for it. */
+import TeamLogoPicture from '../TeamLogoPicture.astro';
+import { cleanTextForTeam } from '../../utils/misc';
+import type { League } from '../../utils/league';
+
+interface Props { league: League; id: string | number; name: string; abbr: string; href?: string | null; lazy?: boolean }
+const { league, id, name, abbr, href = null, lazy = false } = Astro.props;
+const Tag = href ? 'a' : 'span';
+---
+<Tag {...(href ? { href } : {})} class="text-nowrap"><TeamLogoPicture league={league} id={id} size={20} small class="me-2" lazy={lazy} /><span class="d-md-none">{cleanTextForTeam(abbr, id)}</span><span class="d-none d-md-inline">{cleanTextForTeam(name, id)}</span></Tag>
