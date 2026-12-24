@@ -40,8 +40,14 @@ const DEFENSE: StatColumn[] = [
     { key: 'tackles', label: 'Tackles', hover: 'Solo and assisted', format: 'count' },
     { key: 'share', label: 'Tackle %', hover: "Share of the team's tackles in the games he made one, an assist counting half", format: 'percent' },
 ];
+/**
+ * The first season whose roster rows carry that season's class, size and number (ACC-2026-0620). Earlier rows hold the player's last-known
+ * ones: a 2019 freshman reads as the senior he became. Hometown and name do not change, and position is shown as the source has it.
+ */
+export const ROSTER_DETAIL_FIRST_SEASON = 2025;
+
 /** In the order a depth chart lists them; `use` orders players with the same number of starts. */
-const GROUPS: { key: string; title: string; positions: string[]; columns: StatColumn[]; use: string }[] = [
+export const GROUPS: { key: string; title: string; positions: string[]; columns: StatColumn[]; use: string }[] = [
     { key: 'QB', title: 'Quarterbacks', positions: ['QB'], use: 'dropbacks', columns: [
         { key: 'dropbacks', label: 'Dropbacks', format: 'count' }, { key: 'epa', label: 'EPA/DB', hover: 'EPA per dropback', format: 'epa' },
         { key: 'yards', label: 'Yards', format: 'count' }, { key: 'td', label: 'TD', format: 'count' }, { key: 'int', label: 'INT', format: 'count' }] },
@@ -60,7 +66,7 @@ const GROUPS: { key: string; title: string; positions: string[]; columns: StatCo
     { key: 'OTHER', title: 'Position Not Listed', positions: [], use: 'touches', columns: [] },
 ];
 
-const inches = (h: number | null) => (h ? `${Math.floor(h / 12)}'${Math.round(h % 12)}"` : null);
+export const inches = (h: number | null) => (h ? `${Math.floor(h / 12)}'${Math.round(h % 12)}"` : null);
 const sum = (...v: (number | null | undefined)[]) => (v.every((x) => x == null) ? null : v.reduce<number>((n, x) => n + (x ?? 0), 0));
 
 /**

@@ -331,6 +331,23 @@ describe('roster and depth', () => {
         expect(cache.at(-1)).toMatchObject({ tags: ['season', 'cfb'] });
         expect(words(page)).not.toMatch(/NaN|undefined|\bnull\b/);
     });
+    test('before 2025 the class, size and number are left off, and so is EPA per opportunity where receivers are named on catches', async () => {
+        reads.mockImplementation(async (_s: unknown, table: string) => tables[table]);
+        const { astro } = fakeAstro('/team/61/roster', { id: '61' });
+        const props = await prepareTeamDepth(astro);
+        if ('notFound' in props) throw new Error('not found');
+        const heads = async (season: number) => (await html(TeamDepth, { ...props, season }, astro));
+        const [y26, y23, y19] = [await heads(2026), await heads(2023), await heads(2019)];
+        for (const h of [y23, y19]) {
+            expect(h).not.toMatch(/>Class<|>Size<|>#</);
+            expect(h).not.toContain("6'1");
+            expect(h).toContain('shown from 2025');
+        }
+        expect(y26).toContain('>Class<');
+        expect(y26).not.toContain('shown from 2025');
+        expect([y26, y23, y19].map((h) => (h.match(/>EPA\/Opp</g) ?? []).length)).toEqual([3, 0, 3]);
+        expect(y23).toContain('>EPA/DB<');
+    });
     test('one table failing fails the page: a chart missing a table would be in the wrong order', async () => {
         reads.mockImplementation(async (_s: unknown, table: string) => { if (table === 'usage_tackles') throw new Error('down'); return tables[table]; });
         const { astro, cache } = fakeAstro('/team/61/roster', { id: '61' });

@@ -1,0 +1,72 @@
+---
+/**
+ * 'cfb-similar-seasons': the past college seasons closest to this one (utils/cfbSimilarSeasons.ts). A reader without Plus gets the
+ * first SIMILAR_FREE once Plus launched, and the rest never reach the page.
+ */
+import Panel from '../../layouts/panel/GenericPanel.astro';
+import { SIMILAR_FLOOR, SIMILAR_FREE, type SimilarFormat, type SimilarRead } from '../../utils/cfbSimilarSeasons';
+import { smallTeamLogo } from '../../utils/league';
+import { cleanTextForTeam, formatNumber, formatPercent, groupCount } from '../../utils/misc';
+import { playerPath } from '../../utils/players';
+import { playerSectionLocked } from '../../utils/plus';
+import { teamAbbr } from '../../utils/teams';
+import PlusTeaser from '../plus/PlusTeaser.astro';
+
+interface Props { season: number; similar: SimilarRead | null; unavailable: string }
+const { season, similar, unavailable } = Astro.props;
+const found = similar?.found ?? null;
+const locked = playerSectionLocked(Astro.locals);
+const rows = found ? [found.own, ...(locked ? found.matches.slice(0, SIMILAR_FREE) : found.matches)] : [];
+const FORMAT: Record<SimilarFormat, (v: number) => string> = { rate: (v) => formatNumber(v, 1), percent: (v) => formatPercent(v), epa: (v) => formatNumber(v, 2) };
+const PLURAL = { QB: 'quarterback', RB: 'running back', WR: 'receiver', TE: 'tight end' };
+// a closest match this far off says the season had no real precedent, so the page says it too
+const FAR = 50;
+const best = found?.matches[0]?.match ?? null;
+const floor = similar ? SIMILAR_FLOOR[similar.group] : null;
+---
+<div data-flag="cfb-similar-seasons">
+    <Panel id="similar-seasons" title="Similar Seasons" show={true} class="mb-md-3">
+        <p slot="panel-subtitle" class="m-0 text-muted text-small">
+            {found
+                ? `The closest of ${groupCount(found.pool, true)} ${PLURAL[similar!.group]} seasons since ${found.firstSeason}, on volume, efficiency and share of the offense.`
+                : 'The past seasons closest to this one.'}
+        </p>
+        <Fragment slot="panel-body">
+            {similar === null ? <p class="m-0 text-muted text-small" id="similar-seasons-unavailable">{unavailable}</p>
+                : found === null ? <p class="m-0 text-muted text-small" id="similar-seasons-empty">Not enough of a {season} season to compare: it takes {floor!.min} {floor!.noun}, and enough other regulars that year.</p> : (
+                <Fragment>
+                    {best !== null && best < FAR && <p class="mb-2" id="similar-seasons-far">No close match: this season stands apart from every other one in the pool.</p>}
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th class="text-left">Player</th>
+                                    <th class="text-center">Season</th>
+                                    <th class="text-center" title="100 is the same season; 0 is as far apart as two players picked at random">Match</th>
+                                    <th class="text-left text-nowrap" title="The measure the two seasons differ on most">Differs Most</th>
+                                    {found.measures.map((m) => <th class="text-center text-nowrap">{m.label}</th>)}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {rows.map((r) => (
+                                    <tr class:list={[r.match === null && 'fw-bold']}>
+                                        <td class="text-left text-nowrap">
+                                            <img class={`team-logo-${r.teamId} me-2`} width="20" height="20" src={smallTeamLogo('cfb', r.teamId)} alt={`${cleanTextForTeam(teamAbbr('cfb', r.teamId, r.team), r.teamId)} logo`} />
+                                            {r.match === null ? r.name : <a href={playerPath('cfb', r.id, r.season)}>{r.name}</a>}
+                                        </td>
+                                        <td class="text-center numeral">{r.season}</td>
+                                        <td class="text-center numeral">{r.match ?? ''}</td>
+                                        <td class="text-left text-nowrap">{r.differs ?? ''}</td>
+                                        {found.measures.map((m) => <td class="text-center numeral">{r.values[m.key] === null ? '' : FORMAT[m.format](r.values[m.key]!)}</td>)}
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="m-0 text-muted text-small">Each measure is judged against that year's regulars at the position, and all count the same. It describes how a season looked, not what comes next.</p>
+                    {locked && <PlusTeaser inPanel id="similar-seasons-plus" rest={`the next ${found.matches.length - SIMILAR_FREE} closest seasons`} />}
+                </Fragment>
+            )}
+        </Fragment>
+    </Panel>
+</div>

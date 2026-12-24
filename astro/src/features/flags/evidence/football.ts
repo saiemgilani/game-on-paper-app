@@ -343,4 +343,7 @@ export const football = {
         leagues: ['cfb', 'nfl'], routes: ['/team/61/history', '/nfl/team/12/history'],
         reads: ['cfb/schedule', 'nfl/espn_schedule'], gates: ['owner-decision'], prs: [1020],
     },
+    'cfb-player-careers': { leagues: ['cfb'], routes: ['/players/4426338'], reads: ['cfb/usage_players', 'nfl/players'], gates: ['owner-decision'], prs: [] },
+    'cfb-similar-seasons': { leagues: ['cfb'], routes: ['/players/4426338?season=2023'], reads: ['cfb/usage_players', 'cfb/passing'], gates: ['owner-decision'], prs: [], viewer: 'plus' },
+    'cfb-running-value': { leagues: ['cfb'], routes: ['/players/4426338?season=2023'], reads: [], gates: ['owner-decision'], prs: [], viewer: 'plus' },
 } satisfies Partial<Record<FlagName, FlagEvidence>>;

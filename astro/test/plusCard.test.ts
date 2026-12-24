@@ -60,7 +60,9 @@ const SURFACES: { what: string; base?: string[]; plus: (off: readonly string[]) 
     { what: 'Form page', plus: page('/year/2026/form', '/nfl/year/2026/form', '/form'), off: ['form'], words: /^the Form page$/ },
     { what: 'Usage boards', plus: page('/year/2025/players/usage', '/nfl/year/2025/players/usage'), off: ['usage-leaderboard'], words: /^the player Usage boards$/ },
     // a section of the free college player page (utils/plus.ts isPlusPlayerPath), not a page the gate holds
-    { what: 'college player WAR', plus: (off) => isPlusPlayerPath('/players/4433971', (f) => f !== 'player-pass-direction' && !off.includes(f)), off: ['cfb-player-war'], words: /^wins above replacement on college football player pages$/ },
+    { what: 'college player WAR', plus: (off) => isPlusPlayerPath('/players/4433971', (f) => f === 'cfb-player-war' && !off.includes(f)), off: ['cfb-player-war'], words: /^wins above replacement on college football player pages$/ },
+    { what: 'college running value', plus: (off) => isPlusPlayerPath('/players/4433971', (f) => f === 'cfb-running-value' && !off.includes(f)), off: ['cfb-running-value'], words: /^running value by game on college football player pages$/ },
+    { what: 'college similar seasons', plus: (off) => isPlusPlayerPath('/players/4433971', (f) => f === 'cfb-similar-seasons' && !off.includes(f)), off: ['cfb-similar-seasons'], words: /^the full list of similar seasons on college football player pages$/ },
     { what: 'college rankings views', plus: page('/rankings?view=movement', '/rankings?view=volatility', '/rankings?view=gop'), off: ['rankings-analytics'], words: /^the college poll Movement, Volatility and GoP vs Polls views$/ },
     ...['rankings-analytics', 'nfl'].map((off) => ({ what: `GoP Power Rankings, ${off} off`, plus: page('/nfl/rankings'), off: [off], words: /^the NFL GoP Power Rankings$/ })),
     { what: 'chart builder Plus stats', plus: page('/charts/builder?x=early_down_EPA_off'), off: [], words: /chart builder's advanced efficiency stats/ },

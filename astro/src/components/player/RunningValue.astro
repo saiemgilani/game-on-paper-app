@@ -1,0 +1,53 @@
+---
+/** 'cfb-running-value': his season's EPA added up game by game (utils/runningValue.ts), a Plus section once Plus launched. */
+import Panel from '../../layouts/panel/GenericPanel.astro';
+import { formatNumber, cleanTextForTeam } from '../../utils/misc';
+import type { PlayerGameRow } from '../../utils/players';
+import { playerSectionLocked } from '../../utils/plus';
+import { runningValue, RUN_H, RUN_W } from '../../utils/runningValue';
+import { teamAbbr } from '../../utils/teams';
+import PlusTeaser from '../plus/PlusTeaser.astro';
+
+interface Props { name: string; season: number; games: PlayerGameRow[] }
+const { name, season, games } = Astro.props;
+const run = runningValue(games);
+const locked = playerSectionLocked(Astro.locals);
+const signed = (v: number) => `${v > 0 ? '+' : ''}${formatNumber(v, 1)}`;
+const team = (p: { opponent: string; opponentId: string }) => cleanTextForTeam(teamAbbr('cfb', p.opponentId, p.opponent), p.opponentId);
+const versus = (p: { opponent: string; opponentId: string; away: boolean }) => `${p.away ? 'at' : 'vs'} ${team(p)}`;
+const last = run?.points[run.points.length - 1];
+---
+{run && (
+<div data-flag="cfb-running-value">
+    <Panel id="running-value" title="Running Value" show={true} class="mb-md-3">
+        <p slot="panel-subtitle" class="m-0 text-muted text-small">The EPA of his {season} plays, added up game by game.</p>
+        <Fragment slot="panel-body">
+            {locked ? <PlusTeaser inPanel id="running-value-plus" rest={`how his ${season} value built up by game`} /> : (
+                <Fragment>
+                    <p class="mb-2" id="running-value-summary">
+                        {signed(last!.total)} EPA over {run.points.length} games. Best: {signed(run.best.epa)} {versus(run.best)}. Worst: {signed(run.worst.epa)} {versus(run.worst)}.
+                    </p>
+                    <div class="row"><div class="col-lg-8">
+                        <svg viewBox={`0 0 ${RUN_W} ${RUN_H}`} role="img" aria-labelledby="running-value-title" aria-describedby="running-value-summary" class="w-100 h-auto d-block">
+                            <title id="running-value-title">{`${name}: running EPA, ${season}`}</title>
+                            {run.ticks.map((t) => (
+                                <g>
+                                    <line x1={run.left} x2={run.right} y1={t.y} y2={t.y} stroke="currentColor" opacity={t.y === run.zero ? '0.4' : '0.12'} />
+                                    <text x={run.left - 6} y={t.y + 4} text-anchor="end" font-size="13" fill="currentColor">{formatNumber(t.v, 0)}</text>
+                                </g>
+                            ))}
+                            <polyline points={run.line} fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+                            {run.points.map((p) => (
+                                <g>
+                                    <circle cx={p.x} cy={p.y} r="4" fill="currentColor"><title>{`${versus(p)} ${p.result}: ${signed(p.epa)}, ${signed(p.total)} so far`}</title></circle>
+                                    <text x={p.x} y={run.bottom + 14} text-anchor="end" font-size="12" fill="currentColor" transform={`rotate(-45 ${p.x} ${run.bottom + 14})`}>{team(p)}</text>
+                                </g>
+                            ))}
+                        </svg>
+                    </div></div>
+                </Fragment>
+            )}
+        </Fragment>
+    </Panel>
+</div>
+)}

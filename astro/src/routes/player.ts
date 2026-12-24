@@ -8,6 +8,10 @@
  * reaching the Data API as garbage. It also owns the page's Workers Caching
  * policy, as `game.ts` / `matchup.ts` / `charts.ts` own theirs.
  */
+import { retrieveSimilarSeasons } from '../resources/cfbSimilarSeasons';
+import { SIMILAR_FIRST_SEASON, similarGroup, type SimilarRead } from '../utils/cfbSimilarSeasons';
+import { retrieveCfbPlayerCareer } from '../resources/cfbPlayerCareer';
+import type { CareerRows } from '../utils/cfbPlayerCareer';
 import type { AstroGlobal } from 'astro';
 import { readDeadline } from '../utils/readDeadline';
 import { leaguePath, type League } from '../utils/league';
@@ -62,6 +66,11 @@ export interface PlayerSections {
     /** his usage_players rows this season, one per team ('player-profile-tiles'); [] with the flag off, before
      *  USAGE_FIRST_SEASON, in the career view, or on a failed read (`failed.usage`) */
     usage: UsageRow[];
+    /** the career view's Role by Season rows ('cfb-player-careers'): undefined = no read (flag off, NFL, or a season view), null = a failed read */
+    career?: CareerRows | null;
+    /** the season view's Similar Seasons ('cfb-similar-seasons'): undefined = no read (flag off, NFL, the career view, or a position the pool
+     *  does not cover), null = a failed read */
+    similar?: SimilarRead | null;
     /** which panels have to say "unavailable" instead of "nothing to show" */
     failed: { seasons: boolean; games: boolean; splits: boolean; neighbors: boolean; usage: boolean };
 }
@@ -300,8 +309,12 @@ export async function loadPlayerSections(player: SDVPlayer, season: number | nul
         // 'player-profile-tiles': his usage_players rows (target and share-of-team), from the table's first sound season
         withDeadline(season === null || !isFeatureEnabled('player-profile-tiles', locals) || season < USAGE_FIRST_SEASON ? Promise.resolve([])
             : retrievePlayerUsage(player.espn_id, season, league)),
+        withDeadline<PlayerSections['career']>(season !== null || league !== 'cfb' || !isFeatureEnabled('cfb-player-careers', locals) ? Promise.resolve(undefined)
+            : retrieveCfbPlayerCareer(player.espn_id)),
+        withDeadline<PlayerSections['similar']>(season === null || league !== 'cfb' || season < SIMILAR_FIRST_SEASON || !similarGroup(player.position) || !isFeatureEnabled('cfb-similar-seasons', locals) ? Promise.resolve(undefined)
+            : retrieveSimilarSeasons(similarGroup(player.position)!, String(player.espn_id), season)),
     ]);
-    const [history, games, splits, ids, percentiles, teams, splitStats, passing, war, usage] = reads;
+    const [history, games, splits, ids, percentiles, teams, splitStats, passing, war, usage, career, similar] = reads;
     function value<T, F>(r: PromiseSettledResult<T>, empty: F): T | F {
         if (r.status === 'fulfilled') return r.value;
         console.error(`player page: a section read failed: ${r.reason}`);
@@ -336,6 +349,8 @@ export async function loadPlayerSections(player: SDVPlayer, season: number | nul
             neighborLists, passPlays: value(passing, null), usage: value(usage, []),
             // spread only when read, so the flag-off sections are the same object as before
             ...(war.status === 'fulfilled' && war.value === undefined ? {} : { war: value(war, null) }),
+            ...(career.status === 'fulfilled' && career.value === undefined ? {} : { career: value(career, null) }),
+            ...(similar.status === 'fulfilled' && similar.value === undefined ? {} : { similar: value(similar, null) }),
             failed: {
                 seasons: history.status === 'rejected', games: games.status === 'rejected',
                 splits: splits.status === 'rejected', neighbors: neighborsFailed,

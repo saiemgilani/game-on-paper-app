@@ -415,6 +415,14 @@ On 2026-12-22, read the unprojected Data API `/v1/cfb/team_summaries?season=Y&te
 (333) and 2004 Idaho (70, no opposing field goal). Retain the six identity columns and the 15 Luck columns from
 sdv-db #442. The evidence tests compare these with the independent parquet extract above.
 
+## `cfb-player-career.json`, `cfb-similar-seasons.json`
+Career: every `usage_players` and `passing` row, 2014 on, of Bo Nix, C.J. Stroud, Caleb Williams, Anthony Colandrea, Tank Dell and
+Ashton Jeanty, with each one's `nfl.players` draft columns. Similar seasons: `passing` rows of 100 or more dropbacks and quarterbacks'
+rushing, 2021 to 2023, and `usage_players` rows of running backs with 75 or more rushes, 2023 and 2024; the columns the pages read,
+floats to 5 places. The expected matches in `cfbPlayerPage2.render.test.ts` come from a separate polars run over the same rows.
+
+**Provenance (2026-12-24):** sportsdataverse/sportsdataverse-data releases `cfb_passing`, `cfb_usage`, `nfl_players`.
+
 ## `cfb-player-war.json`
 Seven whole rows of the `cfb_player_war` release's `cfb_player_war.parquet`: Tim Tebow 2007 (`model_set` `qb`), Joe Burrow
 2019, Ashton Jeanty 2024, Jeremiah Smith and Jaron-Keawe Sagapolutele 2025 (`pass`), Jeremiah Smith and Bear Bachmeier 2026

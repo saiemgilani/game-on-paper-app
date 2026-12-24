@@ -821,4 +821,18 @@ export const football = {
     // then workload (utils/depthChart.ts). It is not a school's depth chart, and says so. Linked from the team page. Off: the site's 404
     // and no link.
     'cfb-depth-chart': 'preview',
+
+    // ACC-2026-0561: a college player's career page shows his role season by season. A Role by Season panel lists each
+    // school, his share of the offense and what came of it, marks a transfer, and says where he was drafted
+    // (utils/cfbPlayerCareer.ts). Off: no panel and no read.
+    'cfb-player-careers': 'preview',
+
+    // ACC-2026-0560: a college player's season page lists the past seasons most like it. They are matched at his
+    // position on volume, efficiency and share of the offense (utils/cfbSimilarSeasons.ts). Three are free once Plus
+    // launched, the rest Plus. Off: no panel and no read.
+    'cfb-similar-seasons': 'preview',
+
+    // ACC-2026-0563: a college player's season page draws his EPA added up game by game, with every opponent marked
+    // (utils/runningValue.ts). A Plus section once Plus launched. Off: no panel.
+    'cfb-running-value': 'preview',
 } as const satisfies Record<string, FeatureState>;

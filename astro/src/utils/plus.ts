@@ -175,6 +175,9 @@ export function isBasketballPath(path: string): boolean {
     return /^\/(nba|wnba|mbb|wbb)(\/|$)/.test(path);
 }
 
+/** The college player page's Plus sections: Value, Running Value, and Similar Seasons past the first few. */
+export const CFB_PLAYER_PLUS_FLAGS = ['cfb-player-war', 'cfb-running-value', 'cfb-similar-seasons'];
+
 /**
  * A football player page (/players/<id>, /nfl/players/<id>) with a Plus section live: the Passing Direction panel in both
  * leagues ('player-pass-direction', owner 2026-12-12 ~17:55 ET, "Plus with teaser") and the college page's Value block
@@ -185,7 +188,7 @@ export function isBasketballPath(path: string): boolean {
  */
 export function isPlusPlayerPath(path: string, live: (flag: string) => boolean): boolean {
     const m = /^(\/nfl)?\/players\/\d+\/?$/.exec(path);
-    return !!m && (live('player-pass-direction') || (!m[1] && live('cfb-player-war')));
+    return !!m && (live('player-pass-direction') || (!m[1] && CFB_PLAYER_PLUS_FLAGS.some(live)));
 }
 
 /** Whether a Plus section of the free football player page (Passing Direction, the college Value block) shows this viewer its header and the Plus card instead of its numbers. */
@@ -340,6 +343,8 @@ export function plusGatedPageNames(enabled: (flag: string) => boolean): string[]
         ...(enabled(BBALL_ALL_TIME_FLAG) && BASKETBALL_LEAGUES.some((l) => enabled(l)) ? ['the basketball career boards'] : []),
         ...(enabled('usage-leaderboard') ? ['the player Usage boards'] : []),
         ...(enabled(FORM_FLAG) ? ['the Form page'] : []),
+        ...(enabled('cfb-running-value') ? ['running value by game on college football player pages'] : []),
+        ...(enabled('cfb-similar-seasons') ? ['the full list of similar seasons on college football player pages'] : []),
         ...(enabled('cfb-player-war') ? ['wins above replacement on college football player pages'] : []),
         ...(enabled(RANKINGS_FLAG) ? ['the college poll Movement, Volatility and GoP vs Polls views'] : []),
         ...(enabled(RANKINGS_FLAG) && enabled('nfl') ? ['the NFL GoP Power Rankings'] : []),
