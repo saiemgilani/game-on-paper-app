@@ -37,14 +37,17 @@ export function saidStat(key: string, s: FinderStat, v: number): string {
 }
 
 export interface AnswerPart { text: string; href?: string }
-export interface AnswerContext { kind: FinderKind; league: FinderLeague; filter: SeasonFinderFilter; result: FinderResult }
+/** `ongoing`: the season still being played, whose numbers are "so far"; null between seasons. */
+export interface AnswerContext { kind: FinderKind; league: FinderLeague; filter: SeasonFinderFilter; result: FinderResult; ongoing: number | null }
+/** The newest season's games run into February (the Super Bowl); after that it is finished until the next one has numbers. */
+export const ongoingSeason = (newest: number, now = new Date()): number | null => (now.getTime() < Date.UTC(newest + 1, 1, 16) ? newest : null);
 
 const list = (items: string[]) => (items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}` : items[0] ?? '');
 /** How many of the table's first rows "has 4 of the top 10" is about, and how many make it worth saying. */
 const TOP = 10, REPEATED = 3;
 
 /** null: nothing to say (no rows, or an order that is not a stat). `href` is the row's page, null for no link. */
-export function writeAnswer({ kind, league, filter, result }: AnswerContext, href: (row: FinderRow) => string | null): AnswerPart[] | null {
+export function writeAnswer({ kind, league, filter, result, ongoing }: AnswerContext, href: (row: FinderRow) => string | null): AnswerPart[] | null {
     const stats = finderStats(kind, league);
     const { rows } = result;
     if (!rows.length || filter.sort === 'season') return null;
@@ -54,7 +57,8 @@ export function writeAnswer({ kind, league, filter, result }: AnswerContext, hre
     const club = kind === 'team' && league === 'nfl';
     const label = (r: FinderRow, start = false) => `${club ? (start ? 'The ' : 'the ') : ''}${cleanTextForTeam(r.name, kind === 'team' ? r.teamId ?? 0 : 0)}`;
     const name = (r: FinderRow, start = false): AnswerPart => { const to = href(r), text = label(r, start); return to ? { text, href: to } : { text }; };
-    const where = (r: FinderRow) => `${kind === 'player' && r.teamAbbr ? ` for ${cleanTextForTeam(r.teamAbbr, r.teamId ?? 0)}` : ''} in ${r.season}`;
+    const soFar = (r: FinderRow) => (r.season === ongoing ? ' so far' : '');
+    const where = (r: FinderRow) => `${kind === 'player' && r.teamAbbr ? ` for ${cleanTextForTeam(r.teamAbbr, r.teamId ?? 0)}` : ''} in ${r.season}${soFar(r)}`;
     // the sorted stat, then the others the question set, as the table has them
     const also = [...new Set(filter.conditions.map((c) => c.stat))].filter((key) => key !== filter.sort);
     const figures = (r: FinderRow) => list([filter.sort, ...also].slice(0, 3).flatMap((key) => {
@@ -66,15 +70,19 @@ export function writeAnswer({ kind, league, filter, result }: AnswerContext, hre
     const end = filter.dir === 'desc' ? (sort.int ? 'most' : 'highest') : sort.int ? 'fewest' : 'lowest';
     const best = shown(rows[0]);
     const level = rows.filter((r) => shown(r) === best), tied = level.length;
+    // row i is the last with its value: the next one differs, or there is no next one anywhere (the rows can stop short of the list)
+    const lastOfItsValue = (i: number) => (rows[i + 1] ? shown(rows[i + 1]) !== shown(rows[i]) : result.total === rows.length);
     if (level.some((r) => r.name === 'Unknown')) return null;
     if (result.total === 1) return [name(rows[0], true), { text: ` ${club ? 'are' : 'is'} the only match: ${figures(rows[0])}${where(rows[0])}.` }];
+    // the only row there is, of a list that may go on
+    if (tied === 1 && !lastOfItsValue(0)) return null;
     // "between 3,000 and 4,000 yards": the search itself cut off everyone past the top row, so it is not "the most"
     if (filter.conditions.some((c) => c.stat === filter.sort && c.op === (filter.dir === 'desc' ? 'max' : 'min'))) return null;
     // one team's seasons are compared with each other, so the season is the answer (unless another stat left some of them out)
     if (kind === 'team' && filter.team !== null && !also.length && rows.length > 1 && tied === 1 && !filter.sort.endsWith('_rank')) {
         const whose = label(rows[0], true), season = (r: FinderRow): AnswerPart => { const to = href(r), text = String(r.season); return to ? { text, href: to } : { text }; };
-        const runner = of(rows[1]) !== null && (!rows[2] || shown(rows[2]) !== shown(rows[1])) ? rows[1] : null;
-        return [{ text: `${whose}${whose.endsWith('s') ? "'" : "'s"} ${end} was in ` }, season(rows[0]), { text: `: ${figures(rows[0])}.` }, ...(runner ? [{ text: ' Next was ' }, season(runner), { text: ` with ${figures(runner)}.` }] : [])];
+        const runner = of(rows[1]) !== null && lastOfItsValue(1) ? rows[1] : null;
+        return [{ text: `${whose}${whose.endsWith('s') ? "'" : "'s"} ${end} was in ` }, season(rows[0]), { text: `: ${figures(rows[0])}${soFar(rows[0])}.` }, ...(runner ? [{ text: ' Next was ' }, season(runner), { text: ` with ${figures(runner)}${soFar(runner)}.` }] : [])];
     }
     const parts: AnswerPart[] = [];
     let after: number;
@@ -95,10 +103,10 @@ export function writeAnswer({ kind, league, filter, result }: AnswerContext, hre
     }
     const next = tied <= 2 && !filter.sort.endsWith('_rank') && rows[after]?.name !== 'Unknown' ? rows[after] : undefined;
     // the runner-up is named only when it is one season
-    if (next && of(next) !== null && (!rows[after + 1] || shown(rows[after + 1]) !== shown(next))) parts.push({ text: club ? ' Next were ' : ' Next was ' }, name(next), { text: ` with ${figures(next)}${where(next)}.` });
+    if (next && of(next) !== null && lastOfItsValue(after)) parts.push({ text: club ? ' Next were ' : ' Next was ' }, name(next), { text: ` with ${figures(next)}${where(next)}.` });
     // "Travis Kelce has 4 of the top 10." The worst ten are the first 10, not the top.
     const top = rows.slice(0, TOP), id = (r: FinderRow) => (kind === 'player' ? r.playerId ?? r.name : String(r.teamId ?? r.name));
-    if (filter.team === null && top.length === TOP && (rows.length === TOP || shown(rows[TOP]) !== shown(rows[TOP - 1]))) {
+    if (filter.team === null && top.length === TOP && lastOfItsValue(TOP - 1)) {
         const counts = new Map<string, number>();
         for (const r of top) if (r.name !== 'Unknown' && (kind === 'player' ? r.playerId !== null : r.teamId !== null)) counts.set(id(r), (counts.get(id(r)) ?? 0) + 1);
         const [who, n] = [...counts].sort((a, b) => b[1] - a[1])[0] ?? ['', 0];

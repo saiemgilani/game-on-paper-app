@@ -103,12 +103,15 @@ export function readFilter(json: unknown, question: string, setup: (kind: Finder
         const i = said.includes(s) ? said.indexOf(s) : said.findIndex((x) => Math.abs(x - s) === 1);
         if (i >= 0) said.splice(i, 1);
     }
-    const zero = said.includes(0) || /\b(no|zero|without|never|positive|above|over|more|better)\b/.test(asked);
+    // zero is asked for in words: "no interceptions", "never threw a pick", "under one"; for an average also its sign or a comparison
+    const none = said.includes(0) || /\b(no|zero|without|never|not|none|free|didnt|wasnt)\b/.test(asked);
+    const zero = (at: unknown, int: boolean) => none || (int && said.includes(1)) || (at !== 'most' && /\b(positive|above|over|more|better)\b/.test(asked))
+        || (at === 'most' && !int && /\b(negative|below|under|less|lower|better|good|great|elite)\b/.test(asked));
     for (const c of conditions) {
         // one it can't use changes the question: a search without it would answer another one
         if (typeof c?.stat !== 'string' || !Object.hasOwn(stats, c.stat) || typeof c.value !== 'number' || !Number.isFinite(c.value) || n >= FINDER_CONDITIONS || seen.has(`${c.stat} ${c.at}`)) return null;
         // every value has to come from the question: its own number, one either side for "over" and "under", or none ("no interceptions", "a positive margin")
-        if (c.value === 0 ? c.at !== 'most' && !zero : !said.some((x) => Math.abs(x - (c.value as number)) <= 1 && (x === c.value || stats[c.stat as string].int))) return null;
+        if (c.value === 0 ? !zero(c.at, !!stats[c.stat].int) : !said.some((x) => Math.abs(x - (c.value as number)) <= 1 && (x === c.value || stats[c.stat as string].int))) return null;
         seen.add(`${c.stat} ${c.at}`);
         n++;
         q.set(`stat${n}`, c.stat); q.set(`op${n}`, c.at === 'most' ? 'max' : 'min'); q.set(`val${n}`, String(c.value));
@@ -116,6 +119,12 @@ export function readFilter(json: unknown, question: string, setup: (kind: Finder
     const [first, last] = [options.seasons[0], options.seasons[options.seasons.length - 1]];
     const a = typeof r.first_season === 'number' ? r.first_season : first, b = typeof r.last_season === 'number' ? r.last_season : last;
     if (a > b || b < first || a > last) return null;
+    // a season it starts or ends at has to be one the question names (or the next one, or for the end the one before: "after 2015", "before 2015"), unless the question counts
+    // back from now ("the last five years"); and a year the question names can't be left out in silence
+    const years = [...asked.matchAll(/\b(19[2-9]\d|20\d\d)(s?)\b/g)].filter((m) => !conditions.some((c) => typeof c.value === 'number' && Math.abs(c.value - Number(m[1])) <= 1)).map((m) => [Number(m[1]), Number(m[1]) + (m[2] ? 9 : 0)] as const);
+    const relative = /['’]\d\d\b|\b(since|from|in|through|thru|to|after|before|until)\s+\d\d\b/i.test(question) || /\b(\d\ds|this|last|past|previous|prior|modern|decades?|century|era|since|recent|recently|now|today|current|currently|nineties|aughts)\b/.test(asked);
+    if (years.length ? (a > first && !years.some(([from, to]) => a >= from && a <= to + 1)) || (b < last && !years.some(([from, to]) => b >= from - 1 && b <= to)) : (a > first || b < last) && !relative) return null;
+    if (a <= first && b >= last) for (const [y] of years) if (y > first && y <= last) unused.push(String(y));
     if (a < first) unused.push(asked.includes(String(a)) ? String(a) : LEFT_OUT);
     if (b > last) unused.push(asked.includes(String(b)) ? String(b) : LEFT_OUT);
     q.set('from', String(Math.max(a, first))); q.set('to', String(Math.min(b, last)));

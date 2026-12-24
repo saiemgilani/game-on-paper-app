@@ -59,7 +59,7 @@ export const football = {
     // admins only while it is tested, so the evidence job (never an admin) sees the finder without the button
     'season-finder-ai-read': {
         leagues: ['cfb', 'nfl'], requires: ['stat-search', 'season-finder-v2', 'team-season-finder', 'season-finder-ask'],
-        routes: ['/search/seasons?ask=lefty+quarterbacks+with+4000+yards'], viewer: 'plus',
+        routes: ['/search/seasons?ask=lefty+quarterbacks+with+4000+yards'], viewer: 'plus', selector: '#season-finder-ask:has(#season-finder-ask-ignored) ~ .table-responsive #season-finder-table tbody tr td',
         reads: ['cfb/player_seasons_wide'], sources: ['Claude API (POST /api/season-read)'],
         prs: [1005], gates: ['owner-decision'], todo: 'the owner decides on subscribers; before that, sign by=ai links and count spend in a Durable Object (KV can miss calls made at once)',
     },

@@ -53,7 +53,7 @@ const plain = (raw: string) => {
 };
 const WRITTEN: Record<string, number> = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twenty: 20 };
 /** More of them, only for checking a model's numbers (numbersIn): the rules don't read these. */
-const WRITTEN_TOO: Record<string, number> = { one: 1, eleven: 11, twelve: 12, fifteen: 15, thirty: 30, forty: 40, fifty: 50 };
+const WRITTEN_TOO: Record<string, number> = { one: 1, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
 function tokenize(q: string): Tok[] {
     const toks = [...q.matchAll(TOKEN_RE)].map((m) => {
         const raw = m[0], n = NUMBER_RE.exec(raw), w = plain(raw);
@@ -251,7 +251,7 @@ const SCALE: Record<string, number> = { hundred: 100, thousand: 1000 };
 /** Every number in `question`, however it is written: "4,000", "4k", "4000yds", "twelve", "a thousand", "three thousand five hundred". */
 export function numbersIn(question: string): number[] {
     const out: number[] = [];
-    let before: number | null = null, thousands: number | null = null; // the number the last word was, and the "three thousand" just before it
+    let before: number | null = null, thousands: number | null = null, tens: number | null = null; // the number the last word was, and the "three thousand" just before it
     for (const t of tokenize(question.slice(0, ASK_MAX))) {
         if (Object.hasOwn(SCALE, t.w)) {
             if (before !== null) out.pop();
@@ -259,11 +259,16 @@ export function numbersIn(question: string): number[] {
             out.push(n);
             if (thousands !== null && t.w === 'hundred') out.push(thousands + n);
             thousands = t.w === 'thousand' ? n : null;
-            before = null;
+            before = tens = null;
             continue;
         }
         const unit = /^(\d[\d,]*(?:\.\d+)?)(?:yds?|yards?|tds?|ints?)$/i.exec(t.raw);
+        if (t.w === '-' && tens !== null) continue;
+        const word = /^\p{L}/u.test(t.raw);
         before = t.num ?? (Object.hasOwn(WRITTEN_TOO, t.w) ? WRITTEN_TOO[t.w] : unit ? Number(unit[1].replace(/,/g, '')) : null);
+        // "thirty-five" is one number, "thirty touchdowns and five interceptions" two
+        if (tens !== null && word && before !== null && before < 10) { out.pop(); before += tens; }
+        tens = word && before !== null && before >= 20 && before % 10 === 0 ? before : null;
         if (before !== null) out.push(before);
         else thousands = null;
     }

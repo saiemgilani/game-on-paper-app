@@ -21,7 +21,7 @@ import { askSeasonFinder } from '../src/features/seasonFinder/ask';
 import { parseSeasonFinder, seasonFinderSearch, type FinderKind, type FinderLeague } from '../src/features/seasonFinder/filters';
 import { READ_SCHEMA, READ_SYSTEM, readFilter, readInput } from '../src/features/seasonFinder/read';
 import { finderSetup } from '../src/features/seasonFinder/route';
-import { askClaude, CLAUDE_MODELS, type ClaudeModel } from '../src/resources/claude';
+import { askClaude, CLAUDE_MODELS, claudeMost, type ClaudeModel } from '../src/resources/claude';
 
 vi.mock('cloudflare:workers', () => {
     const store = new Map<string, string>();
@@ -43,6 +43,13 @@ const all = readFileSync(new URL('../test/fixtures/season-ask-questions.tsv', im
     const [kind, league] = page.split('/') as [FinderKind, FinderLeague];
     return { set, rules, page, kind, league, question, notice: unused !== '', want: answer === 'none' ? 'none' : link(...answer.split('/') as [FinderKind, FinderLeague], query) };
 });
+/** A search with its defaults filled in and its conditions in one order: the order they are written in changes nothing but the default sort. */
+const same = (search: string) => {
+    if (search === 'none') return search;
+    const [page, query = ''] = search.split(' '), [kind, league] = page.split('/') as [FinderKind, FinderLeague];
+    const f = parseSeasonFinder(new URLSearchParams(query), finderSetup(kind, league).options);
+    return `${page} ${JSON.stringify({ ...f, conditions: f.conditions.map((c) => JSON.stringify(c)).sort() })}`;
+};
 const COUNT = Math.min(Number(process.env.EVAL_QUESTIONS ?? all.length), all.length);
 // spread over the file, so every set and both leagues are in a short run
 const questions = Array.from({ length: COUNT }, (_, i) => all[Math.floor(i * all.length / COUNT)]);
@@ -55,9 +62,15 @@ test('reading the questions, per model', async () => {
     const done = new Set(lines().filter((l) => l.prompt === PROMPT).map((l) => `${l.model}\n${l.page}\n${l.question}`));
     let usd = lines().reduce((n, l) => n + l.usd, 0);
     const failed: Record<string, number> = {};
+    // calls under way count at their most, so those made at once can't pass the limit together
+    let held = 0;
+    const input = (q: (typeof all)[number]) => readInput(q.question, q, finderSetup(q.kind, q.league).current);
+    const fits = (model: ClaudeModel, q: (typeof all)[number]) => usd + held + claudeMost(model, READ_SYSTEM, input(q)) <= MAX;
     const ask = async (model: ClaudeModel, q: (typeof all)[number]) => {
-        const at = performance.now();
-        const said = await askClaude({ model, system: READ_SYSTEM, user: readInput(q.question, q, finderSetup(q.kind, q.league).current), schema: READ_SCHEMA });
+        const at = performance.now(), most = claudeMost(model, READ_SYSTEM, input(q));
+        held += most;
+        const said = await askClaude({ model, system: READ_SYSTEM, user: input(q), schema: READ_SCHEMA });
+        held -= most;
         usd += said.usd;
         if (!said.ok) { appendFileSync(OUT, `${JSON.stringify({ prompt: 'failed', model, page: q.page, question: q.question, usd: said.usd, ms: 0, raw: null } satisfies Line)}\n`); const k = `${model} ${said.reason} ${said.detail ?? ''}`; failed[k] = (failed[k] ?? 0) + 1; return; }
         const line: Line = { prompt: PROMPT, model, page: q.page, question: q.question, usd: said.usd, ms: Math.round(performance.now() - at), raw: said.json };
@@ -66,15 +79,15 @@ test('reading the questions, per model', async () => {
     // a few at a time per model; the first alone, so the rest find its prompt in the cache
     await Promise.all(MODELS.map(async (model) => {
         const todo = questions.filter((q) => !done.has(`${model}\n${q.page}\n${q.question}`));
-        if (todo.length && usd < MAX) await ask(model, todo.shift()!);
-        await Promise.all([0, 1, 2, 3].map(async () => { while (todo.length && usd < MAX && Object.values(failed).reduce((a, b) => a + b, 0) < 40) await ask(model, todo.shift()!); }));
+        if (todo.length && fits(model, todo[0])) await ask(model, todo.shift()!);
+        await Promise.all([0, 1, 2, 3].map(async () => { while (todo.length && fits(model, todo[0]) && Object.values(failed).reduce((a, b) => a + b, 0) < 40) await ask(model, todo.shift()!); }));
     }));
     const byQuestion = new Map(questions.map((q) => [`${q.page}\n${q.question}`, q]));
     const kept = lines().filter((l) => l.prompt === PROMPT).flatMap((l) => {
         const q = byQuestion.get(`${l.page}\n${l.question}`);
         if (!q) return [];
         const read = readFilter(l.raw, l.question, finderSetup), got = read ? `${read.kind}/${read.league} ${read.link}` : 'none';
-        return [{ ...l, set: q.set, rules: q.rules, notice: q.notice, want: q.want, got, unused: read?.unused ?? [], right: got === q.want }];
+        return [{ ...l, set: q.set, rules: q.rules, notice: q.notice, want: q.want, got, unused: read?.unused ?? [], right: same(got) === same(q.want) }];
     });
     const summary = MODELS.map((model) => {
         const l = kept.filter((x) => x.model === model), ms = l.map((x) => x.ms).sort((a, b) => a - b);
@@ -92,7 +105,7 @@ test('reading the questions, per model', async () => {
             usd: Number(cost.toFixed(4)), usd_each: Number((cost / Math.max(1, l.length)).toFixed(5)), ms_median: ms[ms.length >> 1], ms_p95: ms[Math.floor(ms.length * 0.95)],
         };
     });
-    const byRules = questions.map((q) => { const r = askSeasonFinder(q.question, q, finderSetup); const got = r.understood ? link(r.kind, r.league, seasonFinderSearch(r.filter, finderSetup(r.kind, r.league).options)) : 'none'; return { ...q, got, unused: r.ignored, right: got === q.want }; });
+    const byRules = questions.map((q) => { const r = askSeasonFinder(q.question, q, finderSetup); const got = r.understood ? link(r.kind, r.league, seasonFinderSearch(r.filter, finderSetup(r.kind, r.league).options)) : 'none'; return { ...q, got, unused: r.ignored, right: same(got) === same(q.want) }; });
     const six = byRules.filter((q) => q.set === '6');
     // the button is offered where the rules left a word unused or gave up: what a reader ends with then
     const together = Object.fromEntries(MODELS.map((model) => [model, six.filter((q) => (q.got !== 'none' && !q.unused.length ? q.right : kept.find((l) => l.model === model && l.page === q.page && l.question === q.question)?.right)).length]));

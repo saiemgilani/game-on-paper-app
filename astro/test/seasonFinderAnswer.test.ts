@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { saidStat, writeAnswer, type AnswerContext } from '../src/features/seasonFinder/answer';
+import { ongoingSeason, saidStat, writeAnswer, type AnswerContext } from '../src/features/seasonFinder/answer';
 import { readFileSync } from 'node:fs';
 import { askSeasonFinder, numbersIn } from '../src/features/seasonFinder/ask';
 import { runSeasonFinder, type FinderResult, type FinderRow } from '../src/features/seasonFinder/data';
@@ -23,7 +23,7 @@ beforeEach(() => { h.kv.clear(); h.key = 'k'; h.said = []; h.sent = []; h.env = 
 const context = async (query: string, kind: FinderKind = 'player', league: FinderLeague = 'cfb'): Promise<AnswerContext> => {
     const { options, current } = finderSetup(kind, league);
     const filter = parseSeasonFinder(new URLSearchParams(query), options);
-    return { kind, league, filter, result: await runSeasonFinder(filter, { kind, league, current }) };
+    return { kind, league, filter, result: await runSeasonFinder(filter, { kind, league, current }), ongoing: null };
 };
 const text = (ctx: AnswerContext) => writeAnswer(ctx, () => null)?.map((p) => p.text).join('') ?? null;
 /** The real rows with some of them changed or left out. */
@@ -81,6 +81,20 @@ describe('the written answer', () => {
         expect(text(withRows(passers, [level(x), level(y)], null))).toBe('At least 2 seasons share the most: 5,500 passing yards.');
     });
 
+    test('rows that stop short of the list settle no last place, and a season still being played is "so far"', async () => {
+        const ctx = await context('stat1=pass_yards&val1=5400');
+        const [a, b] = ctx.result.rows;
+        const v = (r: FinderRow, pass_yards: number, more: object = {}): FinderRow => ({ ...r, ...more, values: { ...r.values, pass_yards } });
+        const ten = Array.from({ length: 10 }, (_, i) => (i < 4 ? v(a, 6000 - i, { season: 2010 + i }) : v(b, 6000 - i, { playerId: `x${i}`, name: `P${i}`, season: 2000 + i })));
+        // total null: ten rows were read and more may be level with the tenth
+        for (const total of [null, 40]) expect(text(withRows(ctx, ten, total))).not.toContain('of the top 10');
+        expect(text(withRows(ctx, [a], null))).toBeNull();
+        expect(text(withRows(ctx, [a, b], null))).toBe('Bailey Zappe had the most: 5,967 passing yards for WKU in 2021.');
+        expect(text(withRows(ctx, [a, b]))).toContain(' Next was ');
+        expect(text({ ...withRows(ctx, [a, b]), ongoing: 2021 })).toMatch(/^Bailey Zappe had the most: 5,967 passing yards for WKU in 2021 so far\. Next was .+ in \d{4}\.$/);
+        expect([ongoingSeason(2026, new Date('2027-02-14T12:00Z')), ongoingSeason(2026, new Date('2027-02-16T12:00Z'))]).toEqual([2026, null]);
+    });
+
     test('no claim the search itself decided', async () => {
         // "between 5,400 and 5,700 yards": the 5,967 season is not on the list, so its top is not the most
         const passers = await context('stat1=pass_yards&val1=5400'), [a, b, c] = passers.result.rows;
@@ -119,7 +133,7 @@ describe('what a model\'s reading can become', () => {
         const q = 'lefty Ohio State quarterbacks with 4,000 yards since 2015';
         expect(readFilter(READ, q, finderSetup)).toMatchObject({ kind: 'player', league: 'cfb', link: '?stat1=pass_yards&val1=4000&from=2015&team=194&pos=QB', unused: ['lefty'] });
         expect(readFilter({ ...READ, league: 'nfl', team: 'Chiefs' }, q, finderSetup)?.link).toContain('team=12');
-        expect(readFilter({ ...READ, first_season: 1990 }, q, finderSetup)).toMatchObject({ link: expect.not.stringContaining('from='), unused: [LEFT_OUT, 'lefty'] });
+        expect(readFilter({ ...READ, first_season: 1990 }, q, finderSetup)).toMatchObject({ link: expect.not.stringContaining('from='), unused: ['2015', LEFT_OUT, 'lefty'] });
         expect(readFilter({ ...READ, team: 'OSU' }, q, finderSetup)).toBeNull();
         expect(readFilter({ ...READ, league: 'nfl', team: 'Pittsburgh', conference: 'AFC North' }, q, finderSetup)?.link).toBe('?stat1=pass_yards&val1=4000&from=2015&team=23&conference=afc-north&pos=QB');
         expect(readFilter({ ...READ, team: 'UConn', conference: 'AAC' }, q, finderSetup)?.link).toContain('team=41&conference=american-athletic');
@@ -138,7 +152,7 @@ describe('what a model\'s reading can become', () => {
 
     test('every number a question writes, and no other', () => {
         for (const [q, n] of [['4,000 yards', [4000]], ['4k yards', [4000]], ['4000yds and 30tds', [4000, 30]], ['1000yd rushers', [1000]], ['a thousand yards', [1000]], ['one hundred catches', [100]],
-            ['three thousand five hundred yards', [3000, 500, 3500]], ['twelve picks', [12]], ['a 48% success rate', [48]], ['no numbers', []]] as const) expect(numbersIn(q), q).toEqual(n);
+            ['three thousand five hundred yards', [3000, 500, 3500]], ['twelve picks', [12]], ['a 48% success rate', [48]], ['thirty-five touchdowns', [35]], ['thirty five hundred yards', [35 * 100]], ['thirty touchdowns and five interceptions', [30, 5]], ['30-5', [30, 5]], ['seventeen games', [17]], ['no numbers', []]] as const) expect(numbersIn(q), q).toEqual(n);
     });
 
     test('a season is not a value, and none has to be asked for', () => {
@@ -150,6 +164,15 @@ describe('what a model\'s reading can become', () => {
         // "at least 0" is only for a question that says so; "at most 0" is "no interceptions"
         expect(read(stat('pass_yards', 'least', 0), 'passers since 2015')).toBeNull();
         expect(read(stat('pass_int', 'most', 0), 'passers without a pick since 2015')?.link).toContain('stat1=pass_int&op1=max&val1=0');
+        // nobody asked for zero interceptions here
+        expect(read({ conditions: [READ.conditions[0], { stat: 'pass_int', at: 'most', value: 0 }] }, 'lefty Ohio State QBs with 4,000 yards since 2015')).toBeNull();
+        expect(read(stat('pass_int', 'most', 0), 'passers under one interception since 2015')?.link).toContain('val1=0');
+        expect(read({ ...stat('def_epa_play', 'most', 0), form: 'team_seasons' }, 'defenses with negative EPA allowed since 2015')?.link).toContain('val1=0');
+        // the seasons are the question's too
+        const seasons = (first_season: number | null, last_season: number | null, q: string) => read({ first_season, last_season, not_covered: [], team: null }, `passers with 4,000 yards ${q}`);
+        for (const [a, b, q] of [[2018, null, 'since 2015'], [2014, null, 'since 2015'], [2018, null, 'in their best seasons'], [2015, 2018, 'since 2015'], [2018, null, '']] as const) expect(seasons(a, b, q), q).toBeNull();
+        for (const [a, b, q] of [[2016, null, 'after 2015'], [2015, 2018, 'from 2015 to 2018'], [2010, 2019, 'in the 2010s'], [2020, null, 'in the last five years'], [2015, null, "since '15"], [2015, null, 'since 15'], [2015, 2015, 'in 2015'], [null, 2014, 'before 2015']] as const) expect(seasons(a, b, q), q).not.toBeNull();
+        expect(seasons(null, null, 'since 2015')?.unused).toEqual(['2015']);
         // a season after the last one is cut back and said
         expect(read({ last_season: 2050 }, 'Ohio State QBs with 4,000 yards from 2015 to 2050')).toMatchObject({ link: expect.not.stringContaining('to='), unused: ['2050', LEFT_OUT] });
         // an order without a stat

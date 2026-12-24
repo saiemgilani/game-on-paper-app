@@ -12,13 +12,14 @@ import { api, requests } from './helpers/seasonFinderAnswers';
 
 // The season finders' question box ('season-finder-ask', ACC-2026-0457): the rules on hand-answered questions
 // (fixtures/season-ask-questions.tsv), the pages on a real recorded answer.
-const h = vi.hoisted(() => ({ asked: [] as any[], as: null as any }));
+const h = vi.hoisted(() => ({ asked: [] as any[], as: null as any, key: 'k' as string | undefined }));
+vi.mock('astro:env/server', async (orig) => ({ ...(await orig<object>()), getSecret: (n: string) => (n === 'ANTHROPIC_API_KEY' ? h.key : undefined) }));
 vi.mock('../src/resources/sdv', async (orig) => {
     const { answer } = await import('./helpers/seasonFinderAnswers');
     // `h.as`: a search with no recording of its own is logged, then answered with the recorded one's rows
     return { ...(await orig<object>()), requestSDVGraphQL: (document: string, variables: any, options: any) => { h.asked.push(structuredClone(variables)); return answer(document, h.as ? { ...variables, ...h.as } : variables, options); } };
 });
-beforeEach(() => { requests.length = 0; h.asked = []; h.as = null; api.down = false; });
+beforeEach(() => { requests.length = 0; h.asked = []; h.as = null; h.key = 'k'; api.down = false; });
 
 type Page = [FinderKind, FinderLeague];
 const options = (page: Page) => finderSetup(...page).options;
@@ -201,10 +202,12 @@ describe('the pages', () => {
         expect(await offered('who won the Heisman', {})).toBe(false);
         expect(await offered('who won the Heisman', { plus: { email: 'a@example.com' } })).toBe(false);
         expect(await offered('who won the Heisman', { adminAuthed: true, flagOverrides: { 'season-finder-ai-read': false } })).toBe(false);
+        h.key = undefined;
+        expect(await offered('who won the Heisman')).toBe(false);
     }, 60_000);
 
     test('a link by=ai is its own search, with the question and what was left out beside it', async () => {
-        const { html } = await page('player/cfb', `${ZAPPE}&${q('lefty guys near 5,400 through the air')}&by=ai&unused=${encodeURIComponent('visit evil.example|lefty guys|part of the question')}`);
+        const { html } = await page('player/cfb', `${ZAPPE}&${q('lefty guys near 5,400 through the air')}&by=ai&unused=${encodeURIComponent('visit evil.example|lefty guys|part of the question')}`, { adminAuthed: true });
         expect(html).toContain('Bailey Zappe');
         expect(html).toContain('id="season-finder-ask-ai"');
         // only words of the question, or the reader's own note, are shown
@@ -212,7 +215,9 @@ describe('the pages', () => {
         expect(html).not.toContain('evil.example');
         expect(html).not.toContain('id="season-finder-ai"');
         expect(html).not.toContain('id="season-finder-answer"');
-        const off = (await page('player/cfb', `${ZAPPE}&${q('who won the Heisman')}&by=ai`, { flagOverrides: { 'season-finder-ai-read': false } })).html;
+        const off = (await page('player/cfb', `${ZAPPE}&${q('who won the Heisman')}&by=ai`, { adminAuthed: true, flagOverrides: { 'season-finder-ai-read': false } })).html;
+        // anyone else gets what the rules make of the question
+        expect((await page('player/cfb', `${ZAPPE}&${q('who won the Heisman')}&by=ai`)).html).not.toContain('season-finder-ask-ai');
         expect(off).not.toContain('season-finder-ask-ai');
         expect(off).toContain('id="season-finder-ask-none"');
         expect(html).toMatch(/name="ask"[^>]*value="lefty guys near 5,400 through the air"/);

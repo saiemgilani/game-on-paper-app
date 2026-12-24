@@ -7,7 +7,7 @@ import DarkModeLogos from '../../components/DarkModeLogos.astro';
 import PlayerLink from '../../components/player/PlayerLink.astro';
 import { ALL_PARAM, ANSWER_FLAG, FINDER_PATH, type SeasonFinderPrep } from './route';
 import { ASK_MAX, ASK_PARAM } from './ask';
-import { statText, writeAnswer } from './answer';
+import { ongoingSeason, statText, writeAnswer } from './answer';
 import SeasonRead from './SeasonRead.astro';
 import { FINDER_PAGE_ROWS, FINDER_READ_ROWS } from './data';
 import { conditionText, defaultSort, FINDER_CONDITIONS, finderColumns, finderConferences, finderStats, isSearch, POSITIONS, seasonFinderSearch, sortedBy, type FinderCondition } from './filters';
@@ -99,7 +99,7 @@ const question = questions[`${kind}/${league}`];
 const early = !nfl && player && filter.position !== null && filter.from < 2014;
 // a question gets a sentence, unless some of its words went unused: "had the most" would then not be about what was asked
 const answer = ask?.read?.understood && !ask.read.ignored.length && !early && result && isFeatureEnabled(ANSWER_FLAG, Astro.locals)
-    ? writeAnswer({ kind, league, filter, result }, (r) => (player ? playerHref(r.playerId, { ...Astro.locals, league }, r.season) : r.teamId === null ? null : leaguePath(league, `/year/${r.season}/team/${r.teamId}`)))
+    ? writeAnswer({ kind, league, filter, result, ongoing: ongoingSeason(seasons[seasons.length - 1]) }, (r) => (player ? playerHref(r.playerId, { ...Astro.locals, league }, r.season) : r.teamId === null ? null : leaguePath(league, `/year/${r.season}/team/${r.teamId}`)))
     : null;
 const wide = { player: 'max-width: 11rem', team: 'max-width: 14rem' }[kind];
 ---

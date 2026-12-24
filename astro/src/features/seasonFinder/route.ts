@@ -5,6 +5,7 @@
  * on both are Plus pages (utils/plus.ts): the middleware sends a viewer without Plus to the Plus card before this runs.
  * The same options and limiter serve the CSV routes (pages/plus/export/[league]/*-seasons.csv.ts through csv.ts).
  */
+import { getSecret } from 'astro:env/server';
 import { env } from 'cloudflare:workers';
 import type { AstroGlobal } from 'astro';
 import { isFeatureEnabled } from '../../utils/features';
@@ -90,7 +91,8 @@ export async function prepareSeasonFinder(Astro: AstroGlobal, kind: FinderKind, 
     const asking = isFeatureEnabled(ASK_FLAG, Astro.locals);
     const text = asking ? (params.get(ASK_PARAM) ?? '').trim().slice(0, ASK_MAX) : '';
     // a model's reading is the link's own search (pages/api/season-read.ts); the question is only shown with it
-    const ai = text !== '' && params.get(BY_PARAM) === 'ai' && isFeatureEnabled(AI_READ_FLAG, Astro.locals);
+    // admins only, like the reader: anyone can write such a link, and it says a model read the question
+    const ai = text !== '' && params.get(BY_PARAM) === 'ai' && Astro.locals.adminAuthed === true && isFeatureEnabled(AI_READ_FLAG, Astro.locals);
     // only the question's own words, or the reader's note that it left something out, can be shown as unused
     const unused = (params.get(UNUSED_PARAM) ?? '').split('|').filter((w) => w && (w === LEFT_OUT || text.toLowerCase().includes(w.toLowerCase())));
     const read = !text ? null : ai ? { kind, league, filter: parseSeasonFinder(params, setup.options), understood: true, ignored: unused }
@@ -110,7 +112,7 @@ export async function prepareSeasonFinder(Astro: AstroGlobal, kind: FinderKind, 
     const everySeason = asking && params.get(ALL_PARAM) === '1';
     // the bare form is a page; the searches are endless near-duplicates of each other
     if (search || text || everySeason) setNoindex(Astro);
-    const page = { ...setup, filter, search, result: null, problem: null, ask: asking ? { text, read, ai, canTryAi: !ai && !!read && (!read.understood || read.ignored.length > 0) && Astro.locals.adminAuthed === true && isFeatureEnabled(AI_READ_FLAG, Astro.locals) } : null };
+    const page = { ...setup, filter, search, result: null, problem: null, ask: asking ? { text, read, ai, canTryAi: !ai && !!read && (!read.understood || read.ignored.length > 0) && Astro.locals.adminAuthed === true && isFeatureEnabled(AI_READ_FLAG, Astro.locals) && !!getSecret('ANTHROPIC_API_KEY') } : null };
     if (!isSearch(filter, setup.options.seasons) && !read?.understood && !everySeason) {
         setCache(Astro, playerCache(league));
         return page;
