@@ -1,4 +1,4 @@
-// Skill scores ('bball-skills', ACC-2026-0511): last season by rim protection, one team, the badges, then the team grades.
+// Skill scores ('bball-skills', ACC-2026-0511): last season by rim protection, one team, the badges, then the team grades, then skills beside impact.
 export default async (page, base) => {
     await page.goto(`${base}/nba/players/skills?season=2026`, { waitUntil: 'load' });
     await page.locator('#skills-board').waitFor();
@@ -13,5 +13,11 @@ export default async (page, base) => {
     await page.waitForTimeout(1200);
     await page.locator('#skills .nav-link', { hasText: 'Teams' }).click();
     await page.waitForURL(/view=teams/);
+    await page.waitForTimeout(1200);
+    await page.locator('#skills .nav-link', { hasText: 'Impact' }).click();
+    await page.waitForURL(/view=impact/);
+    await page.waitForTimeout(1200);
+    await page.locator('#skills-impact th a', { hasText: 'Gap' }).click();
+    await page.waitForURL(/sort=gap/);
     await page.waitForTimeout(1500);
 };

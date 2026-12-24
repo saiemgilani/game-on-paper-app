@@ -109,3 +109,29 @@ export function skillTeams(players: readonly SkillPlayer[]): SkillTeam[] {
     for (const s of SKILLS) for (const t of teams) t.rank[s.key] = 1 + teams.filter((o) => o.z[s.key] > t.z[s.key]).length;
     return teams;
 }
+
+/**
+ * What a season's skills are worth ('bball-skill-impact', ACC-2026-0532): points per 100 possessions of plain RAPM for each standard deviation of a skill,
+ * from a ridge regression on the regulars of 2017-18 to 2022-23. On 2023-24 to 2025-26 it left 0.71 to 0.77 of the squared error of calling everyone
+ * average, and the next season's RAPM was guessed better from this season's and the expected one together than from RAPM alone (record:
+ * skills-impact/RESULT.md, project files). A refit needs seasons after 2025-26: those are used up.
+ */
+export const SKILL_WORTH: Readonly<Record<string, number>> = { spot: 0.8565, pullup: 0.4122, drive: 0.3732, pass: 0.7859, security: 0.1941, rim: 0.4305, disrupt: 0.4346, oreb: 0.2808, dreb: 0.2381, hustle: 0.3318 };
+/** Box-outs, one of the hustle measures, were first counted in 2017-18. */
+export const SKILL_IMPACT_FIRST_SEASON = 2018;
+export interface RapmRow { player_id: number | string; rapm: number | null; off_poss: number | null; def_poss: number | null }
+export interface SkillImpact { player: SkillPlayer; expected: number; rapm: number; gap: number }
+export const SKILL_IMPACT_SORTS = ['expected', 'rapm', 'gap'] as const;
+export type SkillImpactSort = (typeof SKILL_IMPACT_SORTS)[number];
+
+/** Every regular with a RAPM. An average skill set is worth the regulars' average RAPM, by possessions. */
+export function skillImpacts(players: readonly SkillPlayer[], rapm: readonly RapmRow[]): SkillImpact[] {
+    const by = new Map(rapm.filter((r) => r.rapm !== null).map((r) => [String(r.player_id), { rapm: r.rapm!, poss: (r.off_poss ?? 0) + (r.def_poss ?? 0) }]));
+    const rated = players.flatMap((player) => { const r = by.get(player.id); return r ? [{ player, ...r }] : []; }), poss = rated.reduce((n, r) => n + r.poss, 0);
+    if (!(poss > 0)) return [];
+    const mean = rated.reduce((n, r) => n + r.rapm * r.poss, 0) / poss;
+    return rated.map(({ player, rapm: own }) => {
+        const expected = mean + SKILLS.reduce((n, s) => n + SKILL_WORTH[s.key] * player.z[s.key], 0);
+        return { player, expected, rapm: own, gap: own - expected };
+    });
+}

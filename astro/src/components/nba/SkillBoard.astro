@@ -1,7 +1,8 @@
 ---
 // src/components/nba/SkillBoard.astro
 // /nba/players/skills (ACC-2026-0511, badges 0533, team grades 0535, behind 'bball-skills'): ten skills a player as percentiles among the season's regulars,
-// the badges the best earn, and every team's grade. The numbers are utils/skills.ts.
+// the badges the best earn, every team's grade, and (behind 'bball-skill-impact', ACC-2026-0532) what the skills are usually worth beside each player's
+// RAPM. The numbers are utils/skills.ts.
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import type { SkillParams, SkillView } from '../../routes/basketball/skills';
 import { listedSeasons, seasonLabelFor } from '../../basketball/config';
@@ -11,22 +12,28 @@ import { carryAdminParams, SELECT_NAV } from '../../utils/adminView';
 import { isFeatureEnabled } from '../../utils/features';
 import { assetUrl } from '../../utils/assetUrl';
 import { leaguePath } from '../../utils/league';
-import { formatRank, generateColorRampValue } from '../../utils/misc';
+import PlusTeaser from '../plus/PlusTeaser.astro';
+import { formatRank, generateColorRampValue, generateMarginalString } from '../../utils/misc';
 import { rankPercentile } from '../../utils/reportCard';
-import { BADGES, badgeOf, badgePoints, SKILLS } from '../../utils/skills';
+import { BADGES, badgeOf, badgePoints, SKILLS, type SkillImpactSort } from '../../utils/skills';
 
 interface Props { data: SkillParams }
 const isMethods = isFeatureEnabled('bball-methods', Astro.locals);
-const { seasons, season, view, sort, team, teams, regulars, players, grades } = Astro.props.data;
+const { seasons, season, view, sort, team, teams, regulars, players, grades, impactOn, locked, impacts } = Astro.props.data;
 const path = leaguePath('nba', '/players/skills'), current = seasons.at(-1)!, label = seasonLabelFor('nba', season);
 const state = { season: String(season), view, team: team ?? '', sort };
 const admin = (href: string) => carryAdminParams(href, Astro.url.search);
-const url = (over: Partial<Record<keyof typeof state, string>>) => admin(withParams(path, { ...state, ...over }, { season: String(current), view: 'players', team: '', sort: 'badges' }));
+const url = (over: Partial<Record<keyof typeof state, string>>) => admin(withParams(path, { ...state, ...over }, { season: String(current), view: 'players', team: '', sort: over.view === 'impact' || (!over.view && view === 'impact') ? 'expected' : 'badges' }));
 const year = seasonQuery(season, listedSeasons('nba').at(-1)!);
-const title = view === 'teams' ? 'Team Skill Grades' : view === 'badges' ? 'Skill Badges' : 'Skill Scores';
-const description = `Ten skills for every NBA regular in ${label}, from tracking and hustle numbers: shooting, driving, passing, rim protection, rebounding and more.`;
+const title = view === 'impact' ? 'Skills and Impact' : view === 'teams' ? 'Team Skill Grades' : view === 'badges' ? 'Skill Badges' : 'Skill Scores';
+const description = view === 'impact' ? `What every NBA regular's skills are usually worth, beside the player's RAPM in ${label}.` : `Ten skills for every NBA regular in ${label}, from tracking and hustle numbers: shooting, driving, passing, rim protection, rebounding and more.`;
 const breadcrumbs: PageBreadcrumb[] = [{ title: 'NBA', url: leaguePath('nba', '/'), active: false }, { title: 'Players', url: leaguePath('nba', '/players'), active: false }, { title, active: true }];
-const VIEWS: [SkillView, string][] = [['players', 'Players'], ['badges', 'Badges'], ['teams', 'Teams']];
+const VIEWS: [SkillView, string][] = [['players', 'Players'], ['badges', 'Badges'], ['teams', 'Teams'], ...(impactOn ? [['impact', 'Impact'] as [SkillView, string]] : [])];
+const IMPACT: { key: SkillImpactSort; label: string; hover: string }[] = [
+    { key: 'expected', label: 'Expected', hover: 'What players with these skills have usually been worth: points per 100 possessions' },
+    { key: 'rapm', label: 'RAPM', hover: 'What the player was worth this season, from the scoring with the player on and off the floor' },
+    { key: 'gap', label: 'Gap', hover: 'RAPM minus expected' }];
+const num = (v: number) => generateMarginalString(v, 1, 1);
 const made = (s: (typeof SKILLS)[number]) => `${s.label}: ${s.measures.map((m) => m.label).join(', ')}`;
 const holders = (key: string, badge: string) => players.filter((p) => badgeOf(p.pct[key])?.key === badge).sort((a, b) => b.z[key] - a.z[key]);
 ---
@@ -34,7 +41,8 @@ const holders = (key: string, badge: string) => players.filter((p) => badgeOf(p.
   <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
   <div class="container my-4" id="skills" data-flag="bball-skills">
     <h1 class="fs-3">{title}</h1>
-    <ul class="nav nav-tabs mb-3">{VIEWS.map(([v, text]) => (<li class="nav-item"><a class:list={['nav-link', { active: v === view }]} href={url({ view: v })} aria-current={v === view ? 'page' : undefined}>{text}</a></li>))}</ul>
+    <ul class="nav nav-tabs mb-3">{VIEWS.map(([v, text]) => (<li class="nav-item"><a class:list={['nav-link', { active: v === view }]} href={url({ view: v, sort: v === 'impact' ? 'expected' : 'badges' })} data-flag={v === 'impact' ? 'bball-skill-impact' : undefined} aria-current={v === view ? 'page' : undefined}>{text}</a></li>))}</ul>
+    {locked ? (<PlusTeaser inPanel rest="what every regular's skills are usually worth, beside the real thing" />) : (<Fragment>
     <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
       <label class="visually-hidden" for="skills-season">Season</label>
       <select id="skills-season" class="form-select w-auto" onchange={SELECT_NAV}>{[...seasons].reverse().map((s) => (<option value={url({ season: String(s), team: '' })} selected={s === season}>{seasonLabelFor('nba', s)}</option>))}</select>
@@ -43,7 +51,20 @@ const holders = (key: string, badge: string) => players.filter((p) => badgeOf(p.
         <select id="skills-team" class="form-select w-auto" onchange={SELECT_NAV}><option value={url({ team: '' })} selected={!team}>Every team</option>{teams.map((t) => (<option value={url({ team: t.id })} selected={t.id === team}>{t.name}</option>))}</select>
       </Fragment>)}
     </div>
-    {regulars === 0 ? (<p class="text-muted" id="skills-empty">No tracking numbers for {label} yet.</p>) : view === 'badges' ? (
+    {regulars === 0 ? (<p class="text-muted" id="skills-empty">No tracking numbers for {label} yet.</p>) : view === 'impact' ? (impacts.length === 0 ? (<p class="text-muted" id="skills-impact-empty">No RAPM for {label} yet.</p>) : (<Fragment>
+      <p id="skills-impact-line">Expected is what players with the same skills have usually been worth. Most of the gap does not last: from 2023-24 to 2025-26, players two or more points above their expected number were 2.9 better than the average regular that season and 0.7 better the next.</p>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle table-fix-first-col mb-2" id="skills-impact">
+          <thead><tr><th scope="col">Player</th><th scope="col">Team</th><th scope="col" class="text-end"><abbr title="Minutes">Min.</abbr></th>
+            {IMPACT.map((c) => (<th scope="col" class="text-end" aria-sort={sort === c.key ? 'descending' : undefined}><a href={url({ sort: c.key })} title={c.hover} class:list={{ 'fw-bold': sort === c.key, 'fw-normal': sort !== c.key }}>{c.label}</a></th>))}</tr></thead>
+          <tbody>{impacts.map((r) => (
+            <tr data-player={r.player.id}>
+              <th scope="row" class="fw-normal text-nowrap"><a href={admin(playerHref(Number(r.player.id), year, 'nba'))}>{r.player.name}</a></th>
+              <td>{r.player.team}</td><td class="text-end numeral">{fmtInt(r.player.minutes)}</td>
+              {IMPACT.map((c) => (<td class="text-end numeral">{num(r[c.key])}</td>))}
+            </tr>))}</tbody>
+        </table>
+      </div></Fragment>)) : view === 'badges' ? (
       <div class="row row-cols-1 row-cols-md-2 g-3" id="skills-badges">
         {SKILLS.map((s) => (
           <section class="col" data-skill={s.key}>
@@ -74,6 +95,7 @@ const holders = (key: string, badge: string) => players.filter((p) => badgeOf(p.
         </table>
       </div>)}
     {regulars > 0 && (<details class="mb-2" id="skills-parts"><summary>What goes into each skill</summary><dl class="small mb-0 mt-2">{SKILLS.map((s) => (<Fragment><dt>{s.label}</dt><dd class="mb-1">{s.measures.map((m) => `${m.label}${m.lowBetter ? ' (fewer is better)' : ''}`).join(', ')}</dd></Fragment>))}</dl></details>)}
-    {regulars > 0 && (<p class="small text-muted mb-0">{view === 'teams' ? "A team's rank by its regulars' average, weighted by minutes; a traded player counts for the latest team." : view === 'badges' ? `Gold is the top 3% of ${fmtInt(regulars)} regulars at a skill, silver the top 10%, bronze the top 20%.` : `Percentiles among the ${fmtInt(regulars)} players with at least a fifth of the season's most minutes${!team && players.length < regulars ? `; the first ${players.length} are shown` : ''}.`} Each skill averages two or three regular-season numbers, and a small sample is pulled toward average. A score says what a player does well, not how much it wins.{isMethods && (<Fragment> <a href={admin(leaguePath('nba', '/methods#skill-scores'))}>How we tested it</a></Fragment>)}</p>)}
+    {regulars > 0 && (<p class="small text-muted mb-0">{view === 'impact' ? `The ${fmtInt(impacts.length)} players with at least a fifth of the season's most minutes, in points per 100 possessions, regular season. What each skill is worth was fitted on 2017-18 to 2022-23. The skills miss defense away from the ball, so a player who lives on it can be better than the expected number.` : view === 'teams' ? "A team's rank by its regulars' average, weighted by minutes; a traded player counts for the latest team." : view === 'badges' ? `Gold is the top 3% of ${fmtInt(regulars)} regulars at a skill, silver the top 10%, bronze the top 20%.` : `Percentiles among the ${fmtInt(regulars)} players with at least a fifth of the season's most minutes${!team && players.length < regulars ? `; the first ${players.length} are shown` : ''}.`} Each skill averages two or three regular-season numbers, and a small sample is pulled toward average. A score says what a player does well, not how much it wins.{isMethods && (<Fragment> <a href={admin(leaguePath('nba', '/methods#skill-scores'))}>How we tested it</a></Fragment>)}</p>)}
+    </Fragment>)}
   </div>
 </GenericPage>

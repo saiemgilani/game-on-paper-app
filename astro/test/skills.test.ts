@@ -9,14 +9,15 @@ import { beforeAll, beforeEach, expect, test, vi } from 'vitest';
 const FILE = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/skills-nba-2026.json.gz', import.meta.url))).toString());
 const sdv = vi.hoisted(() => ({ rows: vi.fn() }));
 vi.mock('../src/resources/sdv', async (orig) => ({ ...(await orig<typeof import('../src/resources/sdv')>()), retrieveRowsFrom: (...a: unknown[]) => sdv.rows(...a) }));
-import { badgeOf, badgePoints, SKILL_COLUMNS, SKILLS, skillScores, skillTeams, type SkillTables } from '../src/utils/skills';
+import { badgeOf, badgePoints, SKILL_COLUMNS, SKILL_WORTH, skillImpacts, SKILLS, skillScores, skillTeams, type SkillTables } from '../src/utils/skills';
 import { withoutRoot } from './helpers/astroRoot';
 import { bballOnly } from './helpers/flags';
 
+const IMPACT = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/skill-impact-nba-2026.json.gz', import.meta.url))).toString());
 const TABLES = FILE.tables as SkillTables, PLAYERS = skillScores(TABLES);
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
-beforeEach(() => { sdv.rows.mockReset().mockImplementation(async (_s: unknown, table: string) => FILE.tables[table]); });
+beforeEach(() => { sdv.rows.mockReset().mockImplementation(async (_s: unknown, table: string) => (table === 'player_impact' ? IMPACT.rapm : FILE.tables[table])); });
 const page = async (query = '', flags = bballOnly('bball-skills')) =>
     container.renderToResponse((await import('../src/pages/nba/players/skills.astro')).default, { request: new Request(`https://gameonpaper.com/nba/players/skills${query}`), locals: { preview: true, flagOverrides: flags } as any });
 
@@ -61,6 +62,42 @@ test('the page reads each table once, only its columns; players, badges and team
     const first = [...teams.split('data-team="')[1].split('</tr>')[0].matchAll(/<td[^>]*>([^<]*)<\/td>/g)].map((m) => m[1]);
     expect(first[1 + SKILLS.findIndex((s) => s.key === 'rim')]).toBe('1');
     for (const h of [html, badges, teams]) expect(withoutRoot(h)).not.toMatch(/NaN|undefined/);
+});
+test('the expected impact is the Python study\'s for every regular, and its average is the regulars\' own', () => {
+    expect(Object.keys(SKILL_WORTH).sort()).toEqual(SKILLS.map((s) => s.key).sort());
+    const all = skillImpacts(PLAYERS, IMPACT.rapm);
+    expect(all).toHaveLength(362);
+    // the study's weights are kept to four places here
+    for (const r of all) expect(Math.abs(r.expected - IMPACT.expected[r.player.id]), r.player.name).toBeLessThan(0.002);
+    for (const r of all) expect(r.gap).toBeCloseTo(IMPACT.rapm.find((x: any) => String(x.player_id) === r.player.id).rapm - r.expected, 9);
+    expect(skillImpacts(PLAYERS, [])).toEqual([]);
+    expect(skillImpacts(PLAYERS, IMPACT.rapm.slice(1)).length).toBeGreaterThanOrEqual(361);
+});
+test('skills and impact: a tab of its own flag, sorted, by team; its RAPM is Plus\'s; off, no tab and no read', async () => {
+    const ON = bballOnly('bball-skills', 'bball-skill-impact', 'bball-impact'), reads = () => sdv.rows.mock.calls.map((c) => c[1]);
+    const html = await (await page('?season=2026&view=impact', ON)).text(), names = [...html.split('id="skills-impact"')[1].matchAll(/data-player="(\d+)"/g)].map((m) => m[1]);
+    expect(names).toHaveLength(362);
+    expect(names[0]).toBe('203999'); // Nikola Jokić
+    expect(reads()).toContain('player_impact');
+    const gap = await (await page('?season=2026&view=impact&sort=gap', ON)).text(), gaps = [...gap.split('id="skills-impact"')[1].split('</table>')[0].matchAll(/numeral">([^<]*)<\/td>\s*<\/tr>/g)].map((m) => Number(m[1]));
+    expect(gaps).toEqual([...gaps].sort((a, b) => b - a));
+    const okc = PLAYERS.filter((p) => p.team === 'OKC');
+    expect((await (await page(`?season=2026&view=impact&team=${okc[0].teamId}`, ON)).text()).match(/data-player="/g)).toHaveLength(okc.length);
+    // the first season with every measure is 2017-18
+    expect(await (await page('?season=2017&view=impact', ON)).text()).not.toContain('2016-17');
+    for (const h of [html, gap]) expect(withoutRoot(h)).not.toMatch(/NaN|undefined/);
+    sdv.rows.mockClear();
+    const locked = await (await page('?season=2026&view=impact', { ...ON, 'gop-plus': true, 'plus-teasers': true })).text();
+    expect(locked).not.toContain('id="skills-impact"');
+    expect(reads()).toEqual([]);
+    for (const flags of [bballOnly('bball-skills', 'bball-impact'), bballOnly('bball-skills', 'bball-skill-impact')]) {
+        const off = await (await page('?season=2026&view=impact', flags)).text();
+        expect(off).not.toMatch(/href="[^"]*view=impact/);
+        expect(off).toContain('id="skills-board"');
+    }
+    expect(reads()).not.toContain('player_impact');
+    sdv.rows.mockImplementation(async (_s: unknown, table: string) => (table === 'player_impact' ? [] : FILE.tables[table]));
+    expect(await (await page('?season=2026&view=impact', ON)).text()).toContain('id="skills-impact-empty"');
 });
 test('a team\'s regulars are all listed; no rows is said; a failed read is a 503; off, no page and no read', async () => {
     const okc = PLAYERS.filter((p) => p.team === 'OKC');

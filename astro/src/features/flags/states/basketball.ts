@@ -334,6 +334,10 @@ export const basketball = {
     // samples pulled toward average (utils/skills.ts), as percentiles, badges and team ranks. A Leaderboards menu entry for the NBA. Off: the site's 404
     // and no entry.
     'bball-skills': 'preview',
+    // Skills and impact (ACC-2026-0532), a view of the skills page (inside 'bball-skills' and 'bball-impact'): what each regular's ten skills have usually
+    // been worth in RAPM, beside the season's own (player_impact). RAPM is Plus's once Plus launches: a viewer without it gets the card and no read.
+    // Off: no tab, no read.
+    'bball-skill-impact': 'preview',
     // All meetings of two teams (ACC-2026-0524) on the team compare page (inside 'bball-team-compare'), when it holds exactly two: the
     // record, home and away splits, streak, biggest win and every game since 2001-02 (the league's `schedule`). Off: no read.
     'bball-series-history': 'preview',

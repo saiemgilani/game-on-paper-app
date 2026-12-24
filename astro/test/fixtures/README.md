@@ -3031,3 +3031,7 @@ computed apart from the site, in Python with numpy, from the same rows. A blank 
 ## `league-ranks.json.gz`
 The rows behind ACC-2026-0530, from the public `nba_stats_leaguedash` and `wnba_stats_leaguedash` release files (`player_stats_base`, regular season,
 totals), downloaded 2026-12-24, no edits: Nikola Jokić's and LeBron James's seasons from 2013-14 on, Sam Hauser's five, and Kelsey Mitchell's 2026 (`wnba`).
+
+## `skill-impact-nba-2026.json.gz`
+Behind ACC-2026-0532: `rapm` is every player's 2025-26 regular-season row of the public `nba_player_impact` release (four columns, downloaded 2026-12-24),
+`expected` each regular's expected impact computed apart from the site, in Python with numpy, from the skill scores of the same season.

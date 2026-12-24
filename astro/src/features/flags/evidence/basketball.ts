@@ -198,6 +198,9 @@ export const basketball = {
         leagues: ['nba'], routes: ['/nba/players/skills?season=2026', '/nba/players/skills?season=2026&view=teams'], prs: [1034],
         reads: stats(['player_stats_base', 'player_tracking_catchshoot', 'player_tracking_pullupshot', 'player_tracking_drives', 'player_tracking_passing', 'player_tracking_possessions', 'player_tracking_defense', 'player_tracking_rebounding', 'hustle_player'], ['nba']),
     },
+    'bball-skill-impact': {
+        leagues: ['nba'], routes: ['/nba/players/skills?season=2026&view=impact'], reads: games(['player_impact'], ['nba']), requires: ['bball-skills', 'bball-impact'], prs: [1034],
+    },
     'bball-odds-history': {
         leagues: BB, routes: ['/nba/team/1610612738', '/mbb/team/150'],
         reads: stats(['season_sims']), prs: [1031],
