@@ -3134,3 +3134,8 @@ Behind `/stadiums`: `rows` is every FBS team's row of the public `cfb_team_info`
 `cfb_schedules` (7 columns), both downloaded 2026-12-24, no edits. `python` is a second calculation, in polars: each team's average announced crowd at its most
 used field, and whether that field is the one in `rows`. Positions were checked against us-atlas's state shapes: 137 of 138 stadiums fall inside their own
 state, and Northwestern's old field sits on the lake shore.
+
+## `cfb-game-records.json.gz`
+Behind `/records`, from every public `cfb_schedules` file (2001 to 2026, downloaded 2026-12-24, 13 columns, no edits): `rows` is what the page reads for the
+regular season (either side at 60 points or a crowd of 108,000) and for the bowls (all of them). `python` ranks the same four lists in polars over every
+game between two FBS teams, floors aside.

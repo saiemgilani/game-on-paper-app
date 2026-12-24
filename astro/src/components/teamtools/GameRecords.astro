@@ -1,0 +1,87 @@
+---
+/**
+ * College game records (/records, 'cfb-game-records'): the ten biggest games by points, margin, total and crowd, in the regular season or the
+ * bowls and playoff. utils/gameRecords.ts ranks; routes/whatIf.ts reads.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import TeamLink from './TeamLink.astro';
+import type { RecordProps } from '../../routes/whatIf';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { isFeatureEnabled } from '../../utils/features';
+import { RECORDS_FIRST_SEASON, places, type RecordList } from '../../utils/gameRecords';
+import { footballTeamHref } from '../../utils/league';
+import { keepPreviewSurface } from '../../utils/preview';
+import { teamAbbr } from '../../utils/teams';
+
+type Props = RecordProps;
+const { bowls, lists } = Astro.props;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+const url = (type: boolean) => (type ? '/records?type=bowls' : '/records');
+const WORDS: Record<RecordList['key'], { heading: string; column: string }> = {
+    points: { heading: 'Most points by a team', column: 'Points' },
+    margin: { heading: 'Biggest margins', column: 'Margin' },
+    total: { heading: 'Most points by both teams', column: 'Total' },
+    crowd: { heading: 'Biggest crowds', column: 'Crowd' },
+};
+/** the first season with play-by-play, so with a game page */
+const GAME_PAGES_FROM = 2004;
+const title = bowls ? 'College Football Bowl Records' : 'College Football Game Records';
+const description = 'The most points, biggest margins, highest-scoring games and biggest crowds in games between two FBS teams.';
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Records', url: '/records', active: true }];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/records" breadcrumbs={breadcrumbs} canonicalPath={url(bowls)}>
+    <div class="container" data-flag="cfb-game-records">
+        <h1 class="fs-3 m-0">{title}</h1>
+        <p class="m-0 mb-2 text-muted text-small" id="records-lead">Games between two FBS teams since {RECORDS_FIRST_SEASON}, the first season we hold. Older games can beat these.</p>
+        <select id="records-type" class="form-select form-select-sm w-auto mb-3" aria-label="Games" onchange={SELECT_NAV}>
+            <option value={url(false)} selected={!bowls}>Regular season and conference title games</option>
+            <option value={url(true)} selected={bowls}>Bowls and playoff</option>
+        </select>
+        {lists ? (
+            <Fragment>
+                {lists.map((l) => {
+                    const place = places(l.games);
+                    return (
+                        <section class="mb-4" aria-labelledby={`records-${l.key}-heading`}>
+                            <h2 class="fs-5" id={`records-${l.key}-heading`}>{WORDS[l.key].heading}</h2>
+                            <div class="table-responsive">
+                                <table class="table table-sm align-middle" id={`records-${l.key}`}>
+                                    <thead>
+                                        <tr>
+                                            <th scope="col" class="text-center">Rank</th>
+                                            <th scope="col" class="text-center">{WORDS[l.key].column}</th>
+                                            <th scope="col" class="text-left">Winner</th>
+                                            <th scope="col" class="text-left">Loser</th>
+                                            <th scope="col" class="text-center">Score</th>
+                                            <th scope="col" class="text-center">Season</th>
+                                            <th scope="col" class="text-left d-none d-md-table-cell">Stadium</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {l.games.map((g, i) => (
+                                            <tr>
+                                                <td class="text-center numeral">{place[i]}</td>
+                                                <td class="text-center numeral">{g.value.toLocaleString('en-US')}</td>
+                                                {[g.winner, g.loser].map((t) => (
+                                                    <td class="text-left text-nowrap"><TeamLink league="cfb" id={t.id} name={t.name} abbr={teamAbbr('cfb', t.id, t.name)} href={keep(footballTeamHref('cfb', t.id, g.season))} /></td>
+                                                ))}
+                                                <td class="text-center numeral text-nowrap">{g.season >= GAME_PAGES_FROM ? <a href={keep(`/game/${g.id}`)}>{g.winner.points}-{g.loser.points}</a> : `${g.winner.points}-${g.loser.points}`}</td>
+                                                <td class="text-center numeral">{g.season}</td>
+                                                <td class="text-left d-none d-md-table-cell">{g.venue}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </section>
+                    );
+                })}
+                <p class="text-muted text-small" id="records-note">
+                    A tie shares its rank, the newer game first. Crowds are the announced ones.
+                    {isFeatureEnabled('game-finder', Astro.locals) && <Fragment> For player and team box scores, use the <a href={keep('/games/find')}>game finder</a>.</Fragment>}
+                </p>
+            </Fragment>
+        ) : <p class="text-muted" id="records-unavailable">The records are unavailable right now. Try again in a minute.</p>}
+    </div>
+</GenericPage>

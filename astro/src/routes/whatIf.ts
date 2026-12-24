@@ -7,11 +7,12 @@
  */
 import type { AstroGlobal } from 'astro';
 import { retrieveLaterPlayoffs } from '../resources/cfpHistory';
-import { retrieveApRankings, retrieveCommitteeRankings, retrieveFbsStadiums, retrieveHomeCrowds, retrieveSeasonRatings, retrieveSeasonSchedule, retrieveStadiums, retrieveWeeklyRatings } from '../resources/whatIf';
+import { retrieveApRankings, retrieveCommitteeRankings, retrieveFbsStadiums, retrieveHomeCrowds, retrieveRecordGames, retrieveSeasonRatings, retrieveSeasonSchedule, retrieveStadiums, retrieveWeeklyRatings } from '../resources/whatIf';
 import { BOWL_FIRST_SEASON, NO_BOWL_RULE, bowlBoard, type BowlBoard } from '../utils/bowlEligibility';
 import { pickGames, type PickTeam, type Picks } from '../utils/bracketPick';
 import { CFP_FIRST_SEASON, CFP_LAST_KEPT, CFP_TWELVE_FROM, finishedGames, historyBracket, scheduleGames, winnerOf, type CfpGame } from '../utils/cfpHistory';
 import { METRIC_YEAR } from '../utils/constants';
+import { gameRecords, type RecordList } from '../utils/gameRecords';
 import { cleanTextForTeam } from '../utils/misc';
 import { FORMATS, FORMATS_FIRST_SEASON, newestRanking, playoffFormats, type Format, type PlayoffFormats } from '../utils/playoffFormats';
 import { RANK_FIRST_SEASON, rankBoard, type RankBoard } from '../utils/rankBuilder';
@@ -228,5 +229,23 @@ export async function prepareStadiums(Astro: AstroGlobal): Promise<StadiumProps>
         return { ...view, conference, conferences, list: sortStadiums(all.filter((s) => !conference || s.conference === conference), view.sort) };
     } catch (e) {
         return { ...view, conference: null, conferences: [], list: failed(Astro, 'the stadiums', e) };
+    }
+}
+
+export interface RecordProps {
+    bowls: boolean;
+    /** null: the read failed */
+    lists: RecordList[] | null;
+}
+export async function prepareRecords(Astro: AstroGlobal): Promise<RecordProps> {
+    Astro.locals.league = 'cfb';
+    const bowls = Astro.url.searchParams.get('type') === 'bowls';
+    try {
+        const rows = await retrieveRecordGames(bowls);
+        if (!rows.length) throw new Error('no game');
+        setCache(Astro, HOLD);
+        return { bowls, lists: gameRecords(rows) };
+    } catch (e) {
+        return { bowls, lists: failed(Astro, 'the game records', e) };
     }
 }

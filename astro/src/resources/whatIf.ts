@@ -1,4 +1,5 @@
 /** The reads behind the college what-if pages (utils/whatIf.ts): ratings frozen before the bowls, team names, polls and schedules. */
+import { CROWD_FLOOR, POINTS_FLOOR, type RecordRow } from '../utils/gameRecords';
 import type { HomeGameRow, StadiumRow } from '../utils/stadiums';
 import type { BowlScheduleRow } from '../utils/bowlEligibility';
 import type { CommitteeRow } from '../utils/playoffFormats';
@@ -59,3 +60,12 @@ export const retrieveFbsStadiums = (): Promise<StadiumRow[]> => readSeason<Stadi
 /** A season's games at FBS teams' homes, with the announced crowds. */
 export const retrieveHomeCrowds = (season: number): Promise<HomeGameRow[]> => readSeason<HomeGameRow>('schedule', season,
     'game_id,completed,neutral_site,home_id,venue_id,venue,attendance', { home_division: 'fbs' });
+
+const RECORDS = 'game_id,season,start_date,completed,neutral_site,home_id,home_team,home_points,away_id,away_team,away_points,attendance,venue';
+const BOTH_FBS = { home_division: 'fbs', away_division: 'fbs' };
+/** The games a record could come from: every bowl and playoff game, or the regular season's above utils/gameRecords.ts's floors. */
+export async function retrieveRecordGames(bowls: boolean): Promise<RecordRow[]> {
+    const read = (more: Record<string, string>) => readSeason<RecordRow>('schedule', null, RECORDS, { ...BOTH_FBS, season_type_id: bowls ? '3' : '2', ...more });
+    if (bowls) return read({});
+    return (await Promise.all([read({ home_points__gte: String(POINTS_FLOOR) }), read({ away_points__gte: String(POINTS_FLOOR) }), read({ attendance__gte: String(CROWD_FLOOR) })])).flat();
+}
