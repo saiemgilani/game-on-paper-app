@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { reserveRead } from '../src/resources/seasonReadReservation';
+import { PRO_BUCKET } from './helpers/memKV';
 import { ongoingSeason, saidStat, writeAnswer, type AnswerContext } from '../src/features/seasonFinder/answer';
 import { readFileSync } from 'node:fs';
 import { askSeasonFinder, numbersIn } from '../src/features/seasonFinder/ask';
@@ -18,7 +20,7 @@ const kv = () => ({
     get: async (k: string, type?: string) => { const v = h.kv.get(k); return v === undefined ? null : type === 'json' ? JSON.parse(v) : v; },
     put: async (k: string, v: string) => { h.kv.set(k, v); },
 });
-beforeEach(() => { h.kv.clear(); h.key = 'k'; h.said = []; h.sent = []; h.env = { GOP_ADMIN: kv(), SDV_API_CACHE: kv() }; });
+beforeEach(() => { h.kv.clear(); h.key = 'k'; h.said = []; h.sent = []; PRO_BUCKET.m.clear(); h.env = { GOP_ADMIN: kv(), SDV_API_CACHE: kv(), PRO_BUCKET }; });
 
 const context = async (query: string, kind: FinderKind = 'player', league: FinderLeague = 'cfb'): Promise<AnswerContext> => {
     const { options, current } = finderSetup(kind, league);
@@ -247,11 +249,136 @@ describe('POST /api/season-read', () => {
         } finally { vi.useRealTimers(); }
     });
 
-    test('same-isolate concurrent misses and retries after a lost write buy one read', async () => {
+    test('a missing, failing, malformed or stalled reservation fails closed before spending', async () => {
+        for (const bucket of [undefined, { get: async () => { throw new Error(); } },
+            { get: async () => ({ json: async () => [] }) }, { get: async () => null, put: async () => null }]) {
+            h.env.PRO_BUCKET = bucket;
+            expect((await post(QUESTION)).status).toBe(503);
+        }
+        vi.useFakeTimers();
+        try {
+            const start = Promise.withResolvers<void>();
+            h.env.PRO_BUCKET = { get: () => { start.resolve(); return new Promise(() => {}); } };
+            const pending = post(QUESTION);
+            await start.promise;
+            await vi.advanceTimersByTimeAsync(2001);
+            expect((await pending).status).toBe(503);
+        } finally { vi.useRealTimers(); }
+        expect(h.sent).toHaveLength(0);
+    });
+
+    test('acknowledgement loss keeps the claim, a successful KV hit needs no bucket', async () => {
+        h.env.PRO_BUCKET = { ...PRO_BUCKET, put: async (...args: Parameters<typeof PRO_BUCKET.put>) => {
+            await PRO_BUCKET.put(...args);
+            throw new Error('lost acknowledgement');
+        } };
+        expect((await post(QUESTION)).status).toBe(503);
+        h.env.PRO_BUCKET = PRO_BUCKET;
+        expect((await post(QUESTION)).status).toBe(503);
+        expect(h.sent).toHaveLength(0);
+        const other = { ...QUESTION, ask: 'a different question' };
+        h.said = [message(READ)];
+        expect((await post(other)).status).toBe(200);
+        h.env.PRO_BUCKET = undefined;
+        expect((await post(other)).body.usd).toBe(0);
+        expect(h.sent).toHaveLength(1);
+    });
+
+    test('throttled claims and unbilled releases re-read after one second', async () => {
+        vi.useFakeTimers();
+        try {
+            const id = '13'.repeat(32);
+            const put = vi.fn(PRO_BUCKET.put)
+                .mockRejectedValueOnce(Object.assign(new Error(), { status: 429 }))
+                .mockImplementationOnce(PRO_BUCKET.put)
+                .mockRejectedValueOnce(new Error('put: throttled (10058)'));
+            const get = vi.fn(PRO_BUCKET.get.bind(PRO_BUCKET));
+            const pending = reserveRead({ get, put } as unknown as R2Bucket, id, 660);
+            await vi.advanceTimersByTimeAsync(995);
+            expect(put).toHaveBeenCalledTimes(1);
+            await vi.advanceTimersByTimeAsync(100);
+            const release = await pending;
+            expect(release).toBeTypeOf('function');
+            const done = release!();
+            await vi.advanceTimersByTimeAsync(1100);
+            await done;
+            expect(get).toHaveBeenCalledTimes(4);
+            expect(put).toHaveBeenCalledTimes(4);
+            expect(PRO_BUCKET.m.get('quota/season-read/13.json')!.v).toBe('{}');
+        } finally { vi.useRealTimers(); }
+    });
+
+    test.each(['get', 'put'] as const)('a delayed spend %s cannot start a late provider call', async (op) => {
+        const clock = vi.spyOn(Date, 'now').mockReturnValue(1000);
+        const real = kv();
+        h.env.GOP_ADMIN = {
+            ...real,
+            [op]: async (key: string, value: string) => {
+                if (key.startsWith('claude:spend:')) clock.mockReturnValue(31_001);
+                return op === 'put' ? real.put(key, value) : real.get(key, value);
+            },
+        };
+        try {
+            expect((await post(QUESTION)).status).toBe(503);
+            expect(h.sent).toHaveLength(0);
+            expect([...PRO_BUCKET.m.values()].map(entry => entry.v)).toEqual(['{}']);
+        } finally { clock.mockRestore(); }
+    });
+
+    test('an unbilled provider status releases R2 even if the failure marker is lost', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        h.env.SDV_API_CACHE = { ...kv(), put: async () => { throw new Error('unavailable'); } };
+        h.said = [Object.assign(new h.APIError(), { status: 400 }), message(READ)];
+        expect((await post(QUESTION)).body.reason).toBe('failed');
+        expect((await post(QUESTION)).body.href).not.toBeNull();
+        expect(h.sent).toHaveLength(2);
+    });
+
+    test('storage failures report only the action, while duplicates stay quiet', async () => {
+        const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const id = 'af'.repeat(32);
+        const bucket = { ...PRO_BUCKET } as unknown as R2Bucket;
+        const release = await reserveRead(bucket, id, 660);
+        expect(await reserveRead(bucket, id, 660)).toBeNull();
+        expect(log).not.toHaveBeenCalled();
+        bucket.put = async () => { throw new Error('secret ' + id); };
+        await release!();
+        bucket.get = async () => { throw new Error('secret ' + id); };
+        expect(await reserveRead(bucket, id, 660)).toBeNull();
+        expect(log.mock.calls).toEqual([
+            ['season reservation: release storage failure'],
+            ['season reservation: claim storage failure'],
+        ]);
+        log.mockRestore();
+    });
+
+    test('conditional writes preserve neighbors and a late release cannot free a replacement', async () => {
+        const bucket = PRO_BUCKET as unknown as R2Bucket;
+        const a = 'ab'.repeat(32), b = 'ab' + 'cd'.repeat(31);
+        const now = vi.spyOn(Date, 'now').mockReturnValue(1000);
+        try {
+            const [one, two] = await Promise.all([reserveRead(bucket, a, 1), reserveRead(bucket, b, 10)]);
+            expect(one).toBeTypeOf('function');
+            expect(two).toBeTypeOf('function');
+            expect(PRO_BUCKET.m.size).toBe(1);
+            const state = () => JSON.parse(PRO_BUCKET.m.get('quota/season-read/ab.json')!.v);
+            expect(state()).toEqual({ [a]: 2000, [b]: 11000 });
+            now.mockReturnValue(2001);
+            const replacement = await reserveRead(bucket, a, 5);
+            await one!();
+            expect(state()).toEqual({ [a]: 7001, [b]: 11000 });
+            expect(await reserveRead(bucket, a, 5)).toBeNull();
+            await replacement!();
+            expect(state()).toEqual({ [b]: 11000 });
+        } finally { now.mockRestore(); }
+    });
+
+    test('concurrent misses and retries after a lost write buy one read', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         h.env.SDV_API_CACHE = { ...kv(), put: async () => { throw new Error('unavailable'); } };
         h.said = [message(READ)];
         const pair = await Promise.all([post(QUESTION), post(QUESTION)]);
+        h.env.SDV_API_CACHE = kv();
         expect(pair.map(r => r.status).sort()).toEqual([200, 503]);
         expect((await post(QUESTION)).status).toBe(503);
         expect(h.sent).toHaveLength(1);

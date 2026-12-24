@@ -53,6 +53,22 @@ rendered into pages), `VAPID_SUBJECT`, `PLUS_PRICE_MONTHLY`, `PLUS_PRICE_ANNUAL`
 route 404s unless it and `JOURNEY_KEY` are both set), `FLAG_REVIEW_EMAILS`, `NBA_CAP_EVIDENCE_FIXTURE`, `WEB_PUSH_SEND`,
 `SENTRY_ENVIRONMENT`. Bindings (`ASSETS`, `GOP_ADMIN`, `PRO_BUCKET`, the caches) are in `astro/wrangler.jsonc`.
 
+The admin season reader uses the existing private `PRO_BUCKET` after a KV miss. Up to 256 objects under
+`quota/season-read/` contain only SHA-256 cache-key digests and expiry times. Workers claim the digest
+with an R2 conditional write before asking the provider. Each claim lasts 11 minutes from acquisition
+(the 10-minute retry window plus one minute for the call and cache write). Expired entries are ignored
+and pruned on subsequent writes to that shard. They can remain at rest until then. Do not clear active
+claims to retry a request. A duplicate, missing binding or storage error returns 503 without another call.
+A cache hit needs no reservation. A skipped call or an HTTP rejection recorded as unbilled releases its claim
+early. A late spend write stops the provider call and leaves the conservative debit for reconciliation. This protects a
+bounded retry interval and does not make the monthly spend counter atomic across different questions.
+
+For first deployment, or rollback to a version without reservations, pause admin AI reads before the
+switch. Allow outstanding requests and the retry window to drain. Resume only after all traffic is on
+one compatible version for at least 11 minutes. Older Workers cannot participate in conditional claims.
+Ordinary finder searches do not need a pause. Check the fixed reservation error labels for binding,
+timeout, claim or release failures. Do not record prompts, digest keys or provider responses.
+
 ## API droplet `.env`, written by `deploy.yml`
 The deploy-api job writes these into the container's `.env` from Actions secrets on every deploy.
 

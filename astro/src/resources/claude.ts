@@ -30,7 +30,7 @@ export async function claudeSpend(now = new Date()): Promise<ClaudeSpend | null>
     } catch { return null; }
 }
 
-export type ClaudeAnswer = { ok: true; json: unknown; usd: number; model: ClaudeModel } | { ok: false; reason: 'unset' | 'ceiling' | 'failed'; detail?: string; usd: number };
+export type ClaudeAnswer = { ok: true; json: unknown; usd: number; model: ClaudeModel } | { ok: false; reason: 'unset' | 'ceiling' | 'failed' | 'unavailable'; unbilled?: true; detail?: string; usd: number };
 
 /** Room for the thinking these models always do, which bills as output. */
 const MAX_TOKENS = 4000;
@@ -42,11 +42,16 @@ export const claudeMost = (model: ClaudeModel, system: string, user: string, sch
  * One request for JSON in `schema`. Never throws. ponytail: the total is read, then written, so calls at the same moment can each
  * add to an old one; KV has no increment. A Durable Object counter before this is open to subscribers.
  */
-export async function askClaude({ model, system, user, schema }: { model: ClaudeModel; system: string; user: string; schema: Record<string, unknown> }): Promise<ClaudeAnswer> {
+export async function askClaude({ model, system, user, schema, startBy }: { startBy?: number; model: ClaudeModel; system: string; user: string; schema: Record<string, unknown> }): Promise<ClaudeAnswer> {
     const apiKey = getSecret('ANTHROPIC_API_KEY');
     if (!apiKey) return { ok: false, reason: 'unset', usd: 0 };
     const now = new Date();
+    // A delayed spend-store response must never start a provider call
+    // outside the reservation window. The offline evaluator has no lease.
+    const expired = () => startBy !== undefined && Date.now() >= startBy;
+    const stale = { ok: false, reason: 'unavailable', detail: 'reservation deadline', usd: 0 } as const;
     const spent = await claudeSpend(now);
+    if (expired()) return stale;
     if (!spent || spent.usd >= CLAUDE_MONTHLY_USD) return { ok: false, reason: 'ceiling', detail: spent ? undefined : 'the spend could not be read', usd: 0 };
     const price = CLAUDE_MODELS[model];
     // the most this call can cost is written down before it is made, and corrected after: a call that is cut off, or a correction
@@ -54,6 +59,9 @@ export async function askClaude({ model, system, user, schema }: { model: Claude
     const most = claudeMost(model, system, user, schema);
     const write = (usd: number) => env.GOP_ADMIN.put(spendKey(now), JSON.stringify({ usd: spent.usd + usd, calls: spent.calls + 1 }), { expirationTtl: 400 * 86_400 });
     try { await write(most); } catch { return { ok: false, reason: 'ceiling', detail: 'the spend could not be written', usd: 0 }; }
+    // If the provisional spend write took too long, keep the conservative
+    // debit. A stale refund could overwrite a newer spend total.
+    if (expired()) return stale;
     const record = async (usd: number) => { try { await write(usd); } catch (e) { console.error(`claude spend left at its most ($${most.toFixed(4)}, was $${usd.toFixed(4)}): ${e}`); } return usd; };
     let message: Anthropic.Message;
     try {
@@ -70,7 +78,7 @@ export async function askClaude({ model, system, user, schema }: { model: Claude
         const answered = e instanceof Anthropic.APIError && typeof e.status === 'number';
         const usd = answered ? await record(0) : most;
         // the SDK's message names the status and the error, never the key
-        return { ok: false, reason: 'failed', detail: answered ? `HTTP ${(e as InstanceType<typeof Anthropic.APIError>).status}` : 'no answer', usd };
+        return { ok: false, reason: 'failed', unbilled: answered ? true : undefined, detail: answered ? `HTTP ${(e as InstanceType<typeof Anthropic.APIError>).status}` : 'no answer', usd };
     }
     const u = message.usage;
     const usd = await record(((u.input_tokens + (u.cache_creation_input_tokens ?? 0) * 1.25) * price.in + (u.cache_read_input_tokens ?? 0) * price.read + u.output_tokens * price.out) / 1_000_000);
