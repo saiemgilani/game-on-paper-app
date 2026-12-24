@@ -32,11 +32,13 @@ function count<T>(v: T) { return groupCount(v, group); }
     <Fragment slot="rows">
         {
             players.map((p: any) => {
-                let compPct = parseInt(p.att) == 0 ? 0 : (parseFloat(p.comp) / parseFloat(p.att))
+                // the college `att` leaves interceptions out; `comppct_n` counts them in both leagues
+                const att = p.comppct_n ?? p.att;
+                let compPct = parseInt(att) == 0 ? 0 : (parseFloat(p.comp) / parseFloat(att))
                 return (
                     <tr>
                     <td style="text-align: left;">{ p.passer_player_name }</td>
-                    <td class="numeral" style="text-align: center;">{ count(p.comp) }/{ count(p.att) } ({roundNumber(compPct * 100, 2, 0)}% Comp)</td>
+                    <td class="numeral" style="text-align: center;">{ count(p.comp) }/{ count(att) } ({roundNumber(compPct * 100, 2, 0)}% Comp)</td>
                     <td class="numeral" style="text-align: center;">{ count(p.yards) }</td>
                     <td class="numeral" style="text-align: center;">{ count(p.passing_td) }</td>
                     <td class="numeral" style="text-align: center;">{ count(p.pass_int) }</td>

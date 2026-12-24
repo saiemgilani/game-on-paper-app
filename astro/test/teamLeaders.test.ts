@@ -33,12 +33,12 @@ describe('controls', () => {
         expect(parseTeamLeaders(params('season=2003'), 'nfl').view).toEqual({ kind: 'season', season: 2003 });
     });
 
-    test('the menu leaves out the six pass-play line stats the tables never fill, and nothing else the builder plots', () => {
+    test('the menu leaves out the rates that are 100% for everyone and the doubled opportunity rate, and nothing else the builder plots', () => {
         const menu = TEAM_LEADER_METRICS.flatMap((f) => f.metrics.map((m) => m.key));
         const builder = metricRail(undefined, true).flatMap((f) => f.metrics.map((m) => m.key));
         expect(builder.filter((k) => !menu.includes(k)).sort()).toEqual([
-            'line_yards_def_pass', 'line_yards_off_pass', 'opportunity_rate_def', 'opportunity_rate_def_pass', 'opportunity_rate_off', 'opportunity_rate_off_pass',
-            'passrate_def_pass', 'passrate_off_pass', 'play_stuffed_def_pass', 'play_stuffed_off_pass', 'rushrate_def_rush', 'rushrate_off_rush']);
+            'opportunity_rate_def', 'opportunity_rate_off', 'passrate_def_pass', 'passrate_off_pass', 'rushrate_def_rush', 'rushrate_off_rush']);
+        for (const k of ['line_yards_off_pass', 'play_stuffed_def_pass', 'opportunity_rate_off_pass']) expect(menu).not.toContain(k);
     });
 
     test('a total that is best low is ranked within a season only: over many, the shortest season would win', () => {

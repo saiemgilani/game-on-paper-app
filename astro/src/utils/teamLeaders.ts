@@ -21,10 +21,9 @@ export const PROGRAM_MIN_SEASONS = 3;
 /** Shown beside whichever stat is sorted. */
 export const TEAM_LEADERS_COMPANIONS = ['net_adj_epa', 'adj_off_epa', 'adj_def_epa', 'EPAplay_off', 'EPAplay_def'];
 
-/** Run-blocking stats have no pass-play value: the tables carry these columns empty (every CFB row, all but 5 of 893 NFL rows, 2026-12-22).
- *  The pass rate on pass plays (and rush on rush) is 100% for everyone,
+/** Beside the run-blocking stats on pass plays, which metricRail leaves out: the pass rate on pass plays (and rush on rush) is 100% for everyone,
  *  and the opportunity rate is the rush one under the same label. */
-const NO_VALUE = /^(play_stuffed|line_yards|opportunity_rate)_(off|def)_pass$|^(pass|rush)rate_(off|def)_\3$|^opportunity_rate_(off|def)$/;
+const NO_VALUE = /^(pass|rush)rate_(off|def)_\1$|^opportunity_rate_(off|def)$/;
 export const TEAM_LEADER_METRICS: RailFamily[] = metricRail(undefined, true)
     .map((f) => ({ ...f, metrics: f.metrics.filter((m) => !NO_VALUE.test(m.key)) }));
 
