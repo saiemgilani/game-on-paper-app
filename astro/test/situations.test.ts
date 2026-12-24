@@ -280,6 +280,7 @@ describe('SituationsTab', () => {
         const players = api(NBA, { family: 'clutch', split: 'clutch' }).players;
         expect(rowsOf(html, 'situations-players')).toBe(players.length);
         expect(cells(html, 'situations-players')[0]).toHaveLength(11);
+        expect(html.match(/>G<\/abbr>/g)).toHaveLength(3); // a season's games: team, players and units
         expect(html).toContain('Rudy Gobert');
         expect(html).toContain('Players with 10+ possessions in the situation, most first.');
         // 24 of Minnesota's gated fives played a clutch possession, 2 of them 25 or more: those are listed
@@ -355,6 +356,7 @@ describe('the player page (Q28: the control there too)', () => {
     };
     test("Edwards in transition: his row then All, the team table's 10 columns, the producer's numbers", async () => {
         const html = await renderPlayer('nba', PLAYER.nba.rows, 'transition');
+        expect(html).toContain('>G</abbr>');
         const own = PLAYER.nba.rows.find((r: any) => r.split === 'transition');
         expect(cells(html, 'situations-player')).toEqual([
             ['Transition', String(own.games), Math.round(own.minutes).toLocaleString('en-US'), own.poss.toLocaleString('en-US'), own.opp_poss.toLocaleString('en-US'), own.pts.toLocaleString('en-US'), own.opp_pts.toLocaleString('en-US'), own.off_rtg.toFixed(1), own.def_rtg.toFixed(1), (own.net_rtg >= 0 ? '+' : '') + own.net_rtg.toFixed(1), (own.plus_minus > 0 ? '+' : '') + own.plus_minus.toLocaleString('en-US')],

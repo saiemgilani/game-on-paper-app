@@ -1,17 +1,18 @@
 ---
 // src/components/nba/game/GameSituations.astro
 // BB-G25 review (Q27), behind 'bball-situational': the game page's Situations panel. The team section's control
-// (SituationSelect, a plain <select> of URLs) and columns over the producer's per-game rows (sdv-db
+// (SituationSelect, a plain <select> of URLs) and columns, less G (one game, always 1), over the producer's per-game rows (sdv-db
 // situational_team_games): each team's row in the situation, then its All row. Team rows only: the producer publishes no
 // per-game player or five-man rows, so the section's player and unit minimums have nothing to apply to here.
 import SituationSelect from '../SituationSelect.astro';
-import { SITUATION_COLS as COLS, teamRows, type GameSituationsTab } from '../../../utils/situations';
+import { SITUATION_COLS, teamRows, type GameSituationsTab } from '../../../utils/situations';
 import { gameHref, withParams } from '../../../nba/links';
 import { basketball } from '../../../basketball/config';
 import type { NbaGame } from '../../../resources/nbaGame';
 
 interface Props { game: NbaGame; data: GameSituationsTab }
 const { game, data } = Astro.props;
+const COLS = SITUATION_COLS.filter((c) => c.label !== 'G');
 const league = basketball(Astro.locals.league).league;
 const { situation, options, reads } = data;
 const href = (key: string) => `${withParams(gameHref(league, game.id), { situation: key }, { situation: 'all' })}#situations`;
