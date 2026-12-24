@@ -27,7 +27,7 @@ describeBballNav('mbb', {
         '  Coaches /mbb/coaches',
         'Season ▾',
         '  Tournaments /mbb/tournaments',
-        '  Best Games /mbb/best-games',
+        '  Conferences /mbb/conferences', '  Best Games /mbb/best-games',
         'Teams /mbb/teams',
         'Players /mbb/players',
         'Tools ▾',
@@ -99,6 +99,7 @@ describeBballNav('mbb', {
         'bball-all-time': [
             '  Career Leaders /mbb/all-time/players/pts',
         ],
+        'bball-conferences': ['  Conferences /mbb/conferences'],
         'game-finder': [
             '  Game Finder /mbb/games/find',
         ],

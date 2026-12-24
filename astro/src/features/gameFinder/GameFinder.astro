@@ -26,8 +26,11 @@ const plural = (n: number) => (n === 1 ? unit : unit === 'coach' ? 'coaches' : `
 const stats = finderStats(league, unit);
 // football's catalogs are long: the form groups them as the box does, and the table shows the groups a threshold touches
 const groups = [...new Set(stats.map(([, s]) => s.group ?? ''))];
-const touched = new Set(Object.keys(filter.stats).map((k) => stats.find(([key]) => key === k)?.[1].group ?? ''));
-const columns = bb ? stats : stats.filter(([, s]) => touched.has(s.group ?? ''));
+const touched = new Set([...Object.keys(filter.stats), ...(filter.sort ? [filter.sort.key] : [])].map((k) => stats.find(([key]) => key === k)?.[1].group ?? ''));
+// basketball's main stats always show; a stat from its folded group only when the search uses it
+const uses = (key: string) => key in filter.stats || filter.sort?.key === key;
+const columns = stats.filter(([key, s]) => (bb ? !s.group || uses(key) : touched.has(s.group ?? '')));
+const sortLabel = filter.sort && stats.find(([key]) => key === filter.sort!.key)![1].title.toLowerCase();
 const asked = thresholdLabel(league, filter);
 const seasonLabel = (s: number) => (bb ? seasonLabelFor(league as BasketballLeague, s) : String(s));
 const span = filter.from === filter.to ? seasonLabel(filter.from) : `${seasonLabel(filter.from)} to ${seasonLabel(filter.to)}`;
@@ -86,7 +89,7 @@ const countLink = (c: { id: number | string; stats_player_id?: string | null }) 
         ));
         // basketball's one short list stays inline; a football category folds, open when it holds a threshold (the first when none does)
         return g ? (
-          <details class="col-12" data-group={g} open={touched.has(g) || (touched.size === 0 && i === 0)}>
+          <details class="col-12" data-group={g} open={touched.has(g) || (!bb && touched.size === 0 && i === 0)}>
             <summary class="small fw-bold">{g}</summary>
             <div class="row g-2">{inputs}</div>
           </details>
@@ -145,22 +148,33 @@ const countLink = (c: { id: number | string; stats_player_id?: string | null }) 
         </select>
       </div>
       <div class="col-auto">
+        <label class="form-label small text-muted mb-0" for="game-finder-sort">Sort by</label>
+        <select id="game-finder-sort" name="sort" class="form-select form-select-sm">
+          <option value="" selected={filter.sort === null}>First stat set</option>
+          {([['Highest', ''], ['Lowest', '-low']] as const).map(([word, end]) => (
+            <optgroup label={word}>
+              {stats.map(([key, s]) => (<option value={`${key}${end}`} selected={filter.sort?.key === key && filter.sort.low === (end !== '')}>{word} {s.title.toLowerCase()}</option>))}
+            </optgroup>
+          ))}
+        </select>
+      </div>
+      <div class="col-auto">
         <button type="submit" class="btn btn-sm btn-primary">Find games</button>
         {body && (<a class="btn btn-sm btn-link" href={path} id="game-finder-clear">Clear</a>)}
       </div>
     </form>
 
     {!body && (
-      <p class="text-muted" id="game-finder-start">Set at least one stat to find the games that match it, for example <a href={example}>{exampleText}</a>. Every threshold is "at least".</p>
+      <p class="text-muted" id="game-finder-start">Set at least one stat to find the games that match it, for example <a href={example}>{exampleText}</a>, or sort by a stat to see its highest or lowest games. Every threshold is "at least".</p>
     )}
 
     {body && (
       <p id="game-finder-summary">
-        <span class="fw-bold numeral">{body.count.toLocaleString()}</span> {unit} {body.count === 1 ? 'game' : 'games'} with {asked}, {span}{scope ? ` (${scope})` : ''}{body.count > 0 && (<Fragment>, by <span class="numeral">{body.entities.toLocaleString()}</span> {plural(body.entities)}</Fragment>)}.
+        <span class="fw-bold numeral">{body.count.toLocaleString()}</span> {unit} {body.count === 1 ? 'game' : 'games'}{asked && ` with ${asked}`}, {span}{scope ? ` (${scope})` : ''}{body.count > 0 && (<Fragment>, by <span class="numeral">{body.entities.toLocaleString()}</span> {plural(body.entities)}</Fragment>)}.
       </p>
     )}
 
-    {body && body.counts.length > 0 && (
+    {body && asked && body.counts.length > 0 && (
       <section class="mb-4" id="game-finder-counts">
         <h2 class="fs-5">Most games with {asked}</h2>
         <table class="table table-sm align-middle w-auto">
@@ -202,7 +216,7 @@ const countLink = (c: { id: number | string; stats_player_id?: string | null }) 
                   <td class="text-center text-nowrap">
                     <a href={game(r.game_id)}>{r.team_score != null && r.team_score === r.opponent_team_score ? 'T' : r.team_winner === true ? 'W' : r.team_winner === false ? 'L' : ''} <span class="numeral">{r.team_score ?? '—'}-{r.opponent_team_score ?? '—'}</span> {opponent(r)} {cleanTextForTeam(r.opponent_team_abbreviation, r.opponent_team_id)}</a>
                   </td>
-                  {columns.map(([key]) => (<td class:list={['text-center', 'numeral', key in filter.stats && 'fw-bold']}>{cell(r[key], key)}</td>))}
+                  {columns.map(([key]) => (<td class:list={['text-center', 'numeral', uses(key) && 'fw-bold']}>{cell(r[key], key)}</td>))}
                 </tr>
               ))}
             </tbody>
@@ -212,14 +226,14 @@ const countLink = (c: { id: number | string; stats_player_id?: string | null }) 
     )}
 
     {body && body.count === 0 && (
-      <p class="text-muted" id="game-finder-none">No {unit} game matches {asked}, {span}{scope ? ` (${scope})` : ''}.</p>
+      <p class="text-muted" id="game-finder-none">No {unit} game matches{asked && ` ${asked}`}, {span}{scope ? ` (${scope})` : ''}.</p>
     )}
 
     <p class="small text-muted mt-3" id="game-finder-method">
       How this works: the search runs over the ESPN box scores, one row per {unit === 'player' ? 'player' : 'team'} per game, from the {seasonLabel(seasons[0])} season on.
       {bb ? " A player's game counts only when the player got in, and All-Star games and other exhibitions are left out." : ' Preseason and all-star games are left out.'}
       {unit === 'coach' && ` A coach's games are the team's games under the head coach of record; ${coachRule}`}
-      {" "}The totals and the most-games table cover every matching game; the list shows up to {FINDER_ROWS}, the highest first by the first stat set.
+      {" "}The totals and the most-games table cover every matching game; the list shows up to {FINDER_ROWS}, {filter.sort ? `the ${filter.sort.low ? 'lowest' : 'highest'} ${sortLabel} first` : 'the highest first by the first stat set'}, newer games first on a tie.
     </p>
   </div>
 </GenericPage>

@@ -1,0 +1,16 @@
+---
+// src/pages/wbb/conferences.astro: the conference board (ACC-2026-0506), behind 'bball-conferences'
+import ConferencesRoute from '../../components/routes/ConferencesRoute.astro';
+import { prepareConferences } from '../../routes/basketball/conferences';
+import { unavailable } from '../../routes/basketball/cache';
+
+const r = await prepareConferences(Astro, 'wbb');
+if ('unavailable' in r) {
+    return unavailable('wbb', 'The conferences are temporarily unavailable. Please try again shortly.');
+}
+if ('notFound' in r) {
+    return Astro.rewrite('/404');
+}
+---
+
+<ConferencesRoute data={r} />

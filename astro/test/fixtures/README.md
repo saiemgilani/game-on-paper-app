@@ -2934,3 +2934,34 @@ The league hub's last seven days (ACC-2026-0510), built 2026-12-24 with sportsda
 **Used by:** `test/basketball/hubTrending.test.ts`, with `hub-season-schedule.json.gz` for the scores.
 
 **To regenerate:** rerun the two functions and the release read for those days.
+
+## `matchup-priors-2025.json.gz`
+The producer's pregame rows behind the matchup projection (ACC-2026-0504): `nba_pregame_projections(2025)` from March 15, 2025 and
+`mbb_pregame_projections(2025)` from March 1 (sportsdataverse-py main 791c982a, run 2026-12-24), the functions sdv-db's `rated_priors`
+is built with. Rows are arrays in the order of `columns`; no edits.
+
+**Used by:** `test/matchupProjection.test.ts`.
+
+**To regenerate:** rerun the two functions and keep those dates and columns.
+
+## `conferences-mbb-2026.json.gz`
+The conference board's reads for the 2025-26 men's season (ACC-2026-0506), built 2026-12-24 with sportsdataverse-py main 791c982a: `team_strength`
+from `mbb_team_strength(2026)` (365 teams), `team_group_seasons` and `group_seasons` from the releases of those names, and
+`schedule` the 3,373 rows of the `espn_mbb_schedules` release with `conference_competition` true and `type_abbreviation` `STD`
+(arrays: game_id, home_id, away_id, home_score, away_score, status_type_completed). No edits.
+
+**Used by:** `test/conferences.test.ts`.
+
+**To regenerate:** rerun the function and the two loaders, and filter the schedule as above.
+
+## `player-roles-nba-2026.json.gz`
+The reads behind the player page's roles, matchups and similar players (ACC-2026-0502, 0503, 0464), built 2026-12-24 with
+sportsdataverse-py main 791c982a; no edits, rows as arrays in the order of `columns`:
+- `styles`: `nba_player_play_styles([2022..2026])`, every 2025-26 row and all of Jaylen Brown's (1627759).
+- `matchups`: his rows as the defender in `nba_stats_matchups` `leagueseasonmatchups_regular-season_totals_2026`.
+- `advanced`: the regular-season rows of `nba_stats_leaguedash` `player_stats_advanced_2026` (`min` is a game's).
+- `zones`: `nba_player_shot_zones(2026)`, one row a player and team.
+
+**Used by:** `test/playerRoles.test.ts`.
+
+**To regenerate:** rerun the two functions and the two release reads, and keep those rows and columns.
