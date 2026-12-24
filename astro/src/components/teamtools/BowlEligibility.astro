@@ -1,0 +1,102 @@
+---
+/**
+ * Bowl eligibility (/bowl-eligibility, 'cfb-bowl-eligibility'): after a week, the teams with six wins, the ones that can still get there and
+ * their chance, and the ones that can't. utils/bowlEligibility.ts computes; routes/whatIf.ts reads.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import TeamLink from './TeamLink.astro';
+import type { BowlProps } from '../../routes/whatIf';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { ELIGIBILITY_RECORD as R, FCS_CHANCE, WINS_NEEDED, type BowlTeam } from '../../utils/bowlEligibility';
+import { footballTeamHref } from '../../utils/league';
+import { pct } from '../../utils/playoff';
+import { keepPreviewSurface } from '../../utils/preview';
+import { teamAbbr } from '../../utils/teams';
+
+type Props = BowlProps;
+const { season, seasons, board } = Astro.props;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+const url = (over: { season?: number; week?: number | null }) => {
+    const to = { season, week: null as number | null, ...over };
+    const q = [to.season !== seasons[0] && `season=${to.season}`, to.week && `week=${to.week}`].filter(Boolean).join('&');
+    return `/bowl-eligibility${q ? `?${q}` : ''}`;
+};
+const latest = board?.weeks[0];
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const lists: { id: string; heading: string; note: string; teams: BowlTeam[]; alive: boolean }[] = !board ? [] : [
+    { id: 'bowls-alive', heading: 'Can still get there', note: "The chance of a sixth countable win from the games left, on each team's rating so far.", teams: board.alive, alive: true },
+    { id: 'bowls-in', heading: 'Six wins', note: 'These teams have the wins they need.', teams: board.inAlready, alive: false },
+    { id: 'bowls-out', heading: "Can't reach six", note: 'Too few games are left.', teams: board.out, alive: false },
+].filter((l) => l.teams.length > 0);
+// a finished week shows how it turned out only when there was something left to decide
+const settled = Boolean(board?.over && board.alive.length);
+const title = `${season} Bowl Eligibility`;
+const description = "Which college football teams have six wins, which can still get there, and each one's chance.";
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Bowl Eligibility', url: '/bowl-eligibility', active: true }];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/bowl-eligibility" breadcrumbs={breadcrumbs} canonicalPath={url({ season })}>
+    <div class="container" data-flag="cfb-bowl-eligibility">
+        <h1 class="fs-3 m-0">{title}</h1>
+        <p class="m-0 mb-2 text-muted text-small" id="bowls-lead">
+            A team needs {WINS_NEEDED} wins, and only one over an FCS team counts. Teams new to the FBS, academic waivers and 5-7 teams filling an open spot are not considered here.
+        </p>
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            <select id="bowls-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>
+                {seasons.map((s) => <option value={url({ season: s })} selected={s === season}>{s}</option>)}
+            </select>
+            {board && (
+                <select id="bowls-week" class="form-select form-select-sm w-auto" aria-label="After week" onchange={SELECT_NAV}>
+                    {board.weeks.map((w) => <option value={url({ week: w === latest ? null : w })} selected={w === board.week}>After Week {w}</option>)}
+                </select>
+            )}
+        </div>
+        {board ? (
+            <Fragment>
+                <p id="bowls-sentence">
+                    After Week {board.week}, {plural(board.inAlready.length, 'team has', 'teams have')} six countable wins{board.alive.length > 0 && `, ${plural(board.alive.length, 'team')} can still get there`} and {board.out.length} can't.
+                </p>
+                {lists.map((l) => (
+                    <section class="mb-4" aria-labelledby={`${l.id}-heading`}>
+                        <h2 class="fs-5" id={`${l.id}-heading`}>{l.heading}</h2>
+                        <p class="text-muted text-small mb-2">{l.note}</p>
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle" id={l.id}>
+                                <thead>
+                                    <tr>
+                                        <th scope="col" class="text-left">Team</th>
+                                        <th scope="col" class="text-left d-none d-md-table-cell">Conference</th>
+                                        <th scope="col" class="text-center" title="Wins and losses so far, conference title games left out">W-L</th>
+                                        <th scope="col" class="text-center" title="Wins that count toward six">Count</th>
+                                        <th scope="col" class="text-center" title="Regular-season games left">Left</th>
+                                        {l.alive && <th scope="col" class="text-center">Chance</th>}
+                                        {l.alive && settled && <th scope="col" class="text-center" title="Whether the team got to six">Made it</th>}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {l.teams.map((t) => (
+                                        <tr>
+                                            <td class="text-left text-nowrap"><TeamLink league="cfb" id={t.id} name={t.name} abbr={teamAbbr('cfb', t.id, t.name)} href={keep(footballTeamHref('cfb', t.id, season))} lazy /></td>
+                                            <td class="text-left text-nowrap d-none d-md-table-cell">{t.conference ?? ''}</td>
+                                            <td class="text-center numeral">{t.wins}-{t.losses}</td>
+                                            <td class="text-center numeral">{t.countable}</td>
+                                            <td class="text-center numeral">{t.left}</td>
+                                            {l.alive && <td class="text-center numeral">{pct(t.chance)}</td>}
+                                            {l.alive && settled && <td class="text-center">{t.made ? 'Yes' : 'No'}</td>}
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                ))}
+                <p class="text-muted text-small" id="bowls-note">
+                    Each game left is priced by the pregame model of our game pages, on ratings through the week shown. A game against an FCS team counts as {Math.round(FCS_CHANCE * 100)}%, the FBS record since 2004.
+                    High chances run a little too high: since 2004, of the {R.teams} teams given 80 to 90% after Week {R.week}, {Math.round(R.made * 100)}% got there.
+                </p>
+            </Fragment>
+        ) : board === null
+            ? <p class="text-muted" id="bowls-unavailable">The {season} schedules are unavailable right now. Try again in a minute.</p>
+            : <p class="text-muted" id="bowls-empty">The {season} table starts after Week 5.</p>}
+    </div>
+</GenericPage>

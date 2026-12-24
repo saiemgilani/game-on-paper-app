@@ -1,0 +1,9 @@
+---
+/** How the what-if pages (utils/whatIf.ts) price a game, and how that has done. */
+import { SELECTION_DAY_RECORD as R } from '../../utils/whatIf';
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+---
+<p class="text-muted text-small mt-3" id="what-if-note">
+    Each chance is the pregame model of our game pages on the two teams' opponent-adjusted net EPA per play, frozen before the bowls. It knows nothing about injuries, opt-outs or coaching changes.
+    On {R.games} bowl and playoff games since 2004 it gave its favorites {pct(R.expected)} on average, and they won {pct(R.right)}.
+</p>

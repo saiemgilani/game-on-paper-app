@@ -1,0 +1,105 @@
+---
+/**
+ * Schedule swap (/schedule-swap, 'cfb-schedule-swap'): two college teams with each other's regular season, game by game.
+ * utils/scheduleSwap.ts computes; routes/whatIf.ts reads.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import TeamLink from './TeamLink.astro';
+import WhatIfNote from './WhatIfNote.astro';
+import type { SwapProps } from '../../routes/whatIf';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { footballTeamHref } from '../../utils/league';
+import { cleanTextForTeam, formatNumber } from '../../utils/misc';
+import { pct } from '../../utils/playoff';
+import { keepPreviewSurface } from '../../utils/preview';
+import { teamAbbr } from '../../utils/teams';
+import { ordinal } from '../../utils/rankDisplay';
+
+type Props = SwapProps;
+const { season, seasons, team, other, teams, swap } = Astro.props;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+const url = (over: { season?: number; team?: string; other?: string }) => {
+    const to = { season, team, other, ...over };
+    return `/schedule-swap?team=${to.team}&opponent=${to.other}${to.season === seasons[0] ? '' : `&season=${to.season}`}`;
+};
+const name = (t: { id: string; name: string }) => cleanTextForTeam(t.name, t.id);
+const wins = (v: number) => formatNumber(v, 1, 1);
+const day = (iso: string) => new Date(/Z$|[+-]\d\d:?\d\d$/.test(iso) ? iso : `${iso}Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/New_York' });
+const title = swap ? `${name(swap.a)} and ${name(swap.b)} Swap ${season} Schedules` : 'Swap Two Schedules';
+const description = "Give two college football teams each other's schedule and see how many games each would be expected to win.";
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Schedule Swap', url: '/schedule-swap', active: true }];
+const selects = [{ id: 'swap-team', label: 'First team', value: team, to: (id: string) => url(id === other ? { team: id, other: team } : { team: id }) }, { id: 'swap-other', label: 'Second team', value: other, to: (id: string) => url(id === team ? { team: other, other: id } : { other: id }) }];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/schedule-swap" breadcrumbs={breadcrumbs} canonicalPath="/schedule-swap">
+    <div class="container" data-flag="cfb-schedule-swap">
+        <h1 class="fs-3 m-0">{title}</h1>
+        <p class="m-0 mb-2 text-muted text-small" id="swap-lead">
+            Each team plays the other's regular season, home games at home and road games on the road. Where a team would meet itself, it meets the other. Conference title games are left out.
+        </p>
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            {teams.length > 0 && selects.map((s) => (
+                <select id={s.id} class="form-select form-select-sm w-auto" aria-label={s.label} onchange={SELECT_NAV}>
+                    {teams.map((t) => <option value={s.to(t.id)} selected={t.id === s.value}>{name(t)}</option>)}
+                </select>
+            ))}
+            <select id="swap-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>
+                {seasons.map((s) => <option value={url({ season: s })} selected={s === season}>{s}</option>)}
+            </select>
+        </div>
+        {swap ? (
+            <Fragment>
+                {swap.halves.map((h) => (
+                    <section class="mb-4 swap-half" aria-labelledby={`swap-${h.owner.id}`}>
+                        <h2 class="fs-5" id={`swap-${h.owner.id}`}>{name(h.borrower)} with {name(h.owner)}'s schedule</h2>
+                        <p class="swap-sentence">
+                            {name(h.borrower)} would be expected to win {wins(h.borrowerSide.expected)} of {h.borrowerSide.games}, against {wins(h.ownerSide.expected)} for {name(h.owner)}.{' '}
+                            {h.record.wins + h.record.losses > 0 && `${name(h.owner)} ${h.match === null ? 'is' : 'went'} ${h.record.wins}-${h.record.losses} in them.`}{h.match !== null && ` ${name(h.borrower)} would do at least that well ${pct(h.match)} of the time.`}{' '}
+                            For {name(h.borrower)}, it is the {h.hardest.place === 1 ? '' : `${ordinal(h.hardest.place)} `}hardest of the {h.hardest.of} FBS schedules.
+                        </p>
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle">
+                                <thead>
+                                    <tr>
+                                        <th scope="col" class="text-left">Date</th>
+                                        <th scope="col" class="text-left">Opponent</th>
+                                        <th scope="col" class="text-center" title={`${name(h.borrower)}'s chance to win`}>{cleanTextForTeam(teamAbbr('cfb', h.borrower.id, h.borrower.name), h.borrower.id)}</th>
+                                        <th scope="col" class="text-center" title={`${name(h.owner)}'s chance to win`}>{cleanTextForTeam(teamAbbr('cfb', h.owner.id, h.owner.name), h.owner.id)}</th>
+                                        <th scope="col" class="text-center" title={`What ${name(h.owner)} did`}>Result</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {h.games.map((g, i) => {
+                                        const self = g.opponent.id === h.borrower.id;
+                                        return (
+                                            <tr>
+                                                <td class="text-left text-nowrap">{day(g.date)}</td>
+                                                <td class="text-left text-nowrap">
+                                                    <span class="text-muted me-1">{{ home: 'vs', away: 'at', neutral: 'vs' }[g.site]}</span><TeamLink league="cfb" id={g.opponent.id} name={g.opponent.name} abbr={teamAbbr('cfb', g.opponent.id, g.opponent.name)} href={h.ownerSide.chances[i] === null ? null : keep(footballTeamHref('cfb', g.opponent.id, season))} lazy />{g.site === 'neutral' && <span class="text-muted text-small ms-1">(neutral)</span>}{self && <span class="text-muted text-small ms-1">({name(h.owner)} instead)</span>}
+                                                </td>
+                                                {[h.borrowerSide, h.ownerSide].map((s) => s.chances[i] === null ? <td class="text-center text-muted" title="Not an FBS team, so there is no rating to compare">-</td> : <td class="text-center numeral">{pct(s.chances[i]!)}</td>)}
+                                                <td class="text-center text-nowrap numeral">{g.result ? <a href={keep(`/game/${g.gameId}`)}>{g.result.won ? 'W' : 'L'} {g.result.score}</a> : ''}</td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                                <tfoot>
+                                    <tr class="fw-bold">
+                                        <td class="text-left" colspan="2">Expected wins</td>
+                                        <td class="text-center numeral">{wins(h.borrowerSide.expected)}</td>
+                                        <td class="text-center numeral">{wins(h.ownerSide.expected)}</td>
+                                        <td></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </section>
+                ))}
+                <p class="text-muted text-small">A dash is a game against a team outside the FBS. It has no rating here, so it is not counted.</p>
+                <WhatIfNote />
+            </Fragment>
+        ) : swap === null
+            ? <p class="text-muted" id="swap-unavailable">The {season} schedules are unavailable right now. Try again in a minute.</p>
+            : <p class="text-muted" id="swap-empty">There are no games to swap for these teams in {season} yet.</p>}
+    </div>
+</GenericPage>

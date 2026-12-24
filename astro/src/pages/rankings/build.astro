@@ -1,0 +1,13 @@
+---
+/**
+ * Build your own college football ranking (/rankings/build), behind 'cfb-rank-builder': 404 with the flag off.
+ * components/teamtools/RankBuilder.astro renders; routes/whatIf.ts reads.
+ */
+import RankBuilder from '../../components/teamtools/RankBuilder.astro';
+import { prepareRankBuilder } from '../../routes/whatIf';
+import { isFeatureEnabled } from '../../utils/features';
+
+if (!isFeatureEnabled('cfb-rank-builder', Astro.locals)) return Astro.rewrite('/404');
+const props = await prepareRankBuilder(Astro);
+---
+<RankBuilder {...props} />

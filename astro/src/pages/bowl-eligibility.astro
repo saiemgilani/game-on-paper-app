@@ -1,0 +1,13 @@
+---
+/**
+ * Which college teams can still reach six wins (/bowl-eligibility), behind 'cfb-bowl-eligibility': 404 with the flag off.
+ * components/teamtools/BowlEligibility.astro renders; routes/whatIf.ts reads.
+ */
+import BowlEligibility from '../components/teamtools/BowlEligibility.astro';
+import { prepareBowls } from '../routes/whatIf';
+import { isFeatureEnabled } from '../utils/features';
+
+if (!isFeatureEnabled('cfb-bowl-eligibility', Astro.locals)) return Astro.rewrite('/404');
+const props = await prepareBowls(Astro);
+---
+<BowlEligibility {...props} />

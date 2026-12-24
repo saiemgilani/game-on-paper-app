@@ -371,6 +371,11 @@ export const football = {
     'cfb-unit-battles': { leagues: ['cfb'], routes: ['/battles', '/battles?week=8'], reads: ['cfb/matchup_line', 'cfb/adv_team_gamelog'], gates: ['owner-decision'], prs: [1032] },
     'cfb-season-review': { leagues: ['cfb'], routes: ['/team/61/review', '/team/61/review?season=2025'], reads: ['cfb/schedule', 'cfb/adv_team_gamelog', 'cfb/game_excitement', 'cfb/team_summaries', 'cfb/returning_production'], gates: ['owner-decision'], prs: [1032] },
     'cfb-playoff-history': { leagues: ['cfb'], routes: ['/playoff/history', '/playoff/history?season=2024'], reads: ['cfb/schedule'], gates: ['owner-decision'], prs: [1032] },
+    'cfb-bracket-picker': { leagues: ['cfb'], routes: ['/playoff/pick', '/playoff/pick?season=2024'], reads: ['cfb/schedule', 'cfb/ratings_weekly', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1032] },
+    'cfb-playoff-formats': { leagues: ['cfb'], routes: ['/playoff/formats', '/playoff/formats?format=24'], reads: ['cfb/poll_analytics', 'cfb/ratings_weekly', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1032] },
+    'cfb-schedule-swap': { leagues: ['cfb'], routes: ['/schedule-swap', '/schedule-swap?team=2005&opponent=333&season=2025'], reads: ['cfb/schedule', 'cfb/ratings_weekly', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1032] },
+    'cfb-bowl-eligibility': { leagues: ['cfb'], routes: ['/bowl-eligibility', '/bowl-eligibility?week=9'], reads: ['cfb/schedule', 'cfb/ratings_weekly', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1032] },
+    'cfb-rank-builder': { leagues: ['cfb'], routes: ['/rankings/build', '/rankings/build?season=2024'], reads: ['cfb/schedule', 'cfb/ratings_weekly', 'cfb/team_summaries', 'cfb/poll_analytics'], gates: ['owner-decision'], prs: [1032] },
     'cfb-poll-ratings': { leagues: ['cfb'], routes: ['/rankings?view=gop&poll=ap&season=2026'], reads: ['cfb/poll_analytics', 'cfb/ratings_weekly', 'cfb/fpi_weekly'], gates: ['owner-decision'], prs: [1032] },
     'cfb-portal-team': {
         leagues: ['cfb'], routes: ['/portal?season=2026&team=61'],

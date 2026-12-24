@@ -4,6 +4,7 @@
  * school, and every upset. utils/cfpHistory.ts computes; routes/cfpHistory.ts reads.
  */
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import DarkModeLogos from '../DarkModeLogos.astro';
 import PlayoffBracket from '../PlayoffBracket.astro';
 import TeamLink from './TeamLink.astro';
 import type { CfpHistoryProps } from '../../routes/cfpHistory';
@@ -36,6 +37,7 @@ const headed: { id: string; heading: string; first: string; lines: CfpLine[]; sc
 ];
 ---
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/playoff/history" breadcrumbs={breadcrumbs} canonicalPath={url(season)}>
+    <DarkModeLogos teamIds={bracket.field.map((t) => t.id)} />
     <div class="container" data-flag="cfb-playoff-history">
         <div class="row mb-3">
             <div class="col-12">
@@ -45,7 +47,7 @@ const headed: { id: string; heading: string; first: string; lines: CfpLine[]; sc
                 </p>
                 {missingAfter && <p class="alert alert-warning text-small py-2" role="status">Playoffs after {missingAfter} could not be loaded. Everything below stops there. Try again in a minute.</p>}
                 <select id="cfp-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>
-                    {seasons.map((s) => <option value={keep(url(s))} selected={s === season}>{s}</option>)}
+                    {seasons.map((s) => <option value={url(s)} selected={s === season}>{s}</option>)}
                 </select>
             </div>
         </div>

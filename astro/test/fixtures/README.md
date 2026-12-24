@@ -3046,6 +3046,14 @@ Boston's row in every `nba_stats_team_strength` release file, 1996-97 to 2026-27
 Boston's row of `nba_season_sim(2026, as_of_date=...)` on 14 days of 2025-26 (sportsdataverse-py main 791c982a, 2,000 simulations each, 2026-12-24), in the
 columns `season_sims` carries and the team page's outlook selects.
 
+### `cfb-what-if.json.gz`
+
+What the bracket picker, playoff formats, schedule swap, bowl eligibility and rank builder pages read, captured 2026-12-24 from the public `sportsdataverse-data` releases behind
+`cfb.ratings_weekly` (the last two rated weeks; Week 9 on in 2025), `cfb.team_summaries` (names and conferences) and `cfb.poll_analytics` (the
+committee's last two rankings and the AP's last before the bowls) for 2014, 2024, 2025 and 2026, and `cfb.schedule` (every game with an FBS team) for 2025 and 2026. `oracle` is a second
+calculation: every seed's title chance in each format for 2024 and 2026 by recursion over a tree of pairs, two schedule swaps, every
+team's bowl chance after Week 9 of 2025 and that season's evenly weighted ranking by table joins.
+
 ### `cfp-schedule-2026.json`
 
 All 52 postseason rows of 2026 (`season_type_id` 3: every bowl, the first round and the quarterfinals of the playoff, and the other

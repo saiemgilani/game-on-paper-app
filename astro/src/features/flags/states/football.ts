@@ -879,6 +879,20 @@ export const football = {
     // ACC-2026-0592: every College Football Playoff bracket since 2014 with its scores, records by seed, school and conference, and the
     // upsets (/playoff/history, utils/cfpHistory.ts), linked from /playoff. Off: a 404 and no link.
     'cfb-playoff-history': 'preview',
+    // ACC-2026-0597: weigh results, schedule, efficiency and margin to rank every FBS team, set beside the committee's order and graded on the
+    // season's bowls (/rankings/build, utils/rankBuilder.ts). Off: a 404.
+    'cfb-rank-builder': 'preview',
+    // ACC-2026-0588: after each week, the college teams with six countable wins, the ones that can still get there with their chance, and the
+    // ones that can't (/bowl-eligibility, utils/bowlEligibility.ts). Off: a 404.
+    'cfb-bowl-eligibility': 'preview',
+    // ACC-2026-0594: two college teams with each other's regular season, game by game (/schedule-swap, utils/scheduleSwap.ts). Off: a 404.
+    'cfb-schedule-swap': 'preview',
+    // ACC-2026-0591: each ranked team's title chance with a 4, 12, 16 or 24-team playoff, from the committee's own order (/playoff/formats,
+    // utils/playoffFormats.ts), linked from /playoff. Off: a 404 and no link.
+    'cfb-playoff-formats': 'preview',
+    // ACC-2026-0590: fill in a College Football Playoff bracket, see the chance that every pick comes true, and share it as a link
+    // (/playoff/pick, utils/bracketPick.ts), linked from /playoff. Off: a 404 and no link.
+    'cfb-bracket-picker': 'preview',
     // ACC-2026-0483: pick a team on /portal for its own losses and gains by position, linked from the team page's strip. Counts only and
     // free: the players stay on the Pro board. Off: the page without the team picker, and ?team= ignored. Preview: Saiem's decision.
     'cfb-portal-team': 'preview',
