@@ -1,12 +1,16 @@
 ---
 // src/pages/search/team-seasons.astro: the Team Season Finder (ACC-2026-0373), behind 'team-season-finder'; a Plus page while 'gop-plus' is on
 import SeasonFinder from "../../features/seasonFinder/SeasonFinder.astro";
-import { prepareSeasonFinder } from "../../features/seasonFinder/route";
+import { askRedirect, prepareSeasonFinder } from "../../features/seasonFinder/route";
 
 // the read and the cache policy run here, while the response headers are open
 const r = await prepareSeasonFinder(Astro, 'team', 'cfb');
 if ('notFound' in r) {
     return Astro.rewrite('/404');
+}
+// a question another finder answers
+if ('redirect' in r) {
+    return askRedirect(Astro.redirect(r.redirect, 302));
 }
 ---
 

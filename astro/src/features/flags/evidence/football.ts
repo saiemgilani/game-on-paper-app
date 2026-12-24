@@ -43,6 +43,13 @@ export const football = {
         viewer: 'plus', selector: '#season-finder-table:has(tbody tr td)',
         prs: [993], gates: ['owner-decision'],
     },
+    'season-finder-ask': {
+        leagues: ['cfb', 'nfl'], requires: ['stat-search', 'season-finder-v2', 'team-season-finder'],
+        routes: ['/search/seasons?ask=quarterbacks+with+4000+yards+since+2015', '/nfl/search/team-seasons?ask=best+defenses+since+2015'],
+        reads: ['cfb/player_seasons_wide', 'nfl/team_summaries'], sources: ['Data API GraphQL playerSeasons and teamSeasons (POST /v1/graphql)'],
+        viewer: 'plus', selector: '[data-flag="season-finder-ask"] ~ .table-responsive #season-finder-table tbody tr td',
+        prs: [1004], todo: 'the owner decides when it goes public; written answers above the table are a later step',
+    },
     'game-story-partial': {
         leagues: ['cfb'], routes: ['/game/302450005', '/game/272580024', '/game/401628333'], requires: ['game-story'],
         reads: ['cfb/game_story_summary'],

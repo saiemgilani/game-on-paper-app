@@ -20,6 +20,7 @@ export const FOOTBALL_DEC22_OFF: Record<string, boolean> = {
     'pregame-models': false,
     'season-finder-v2': false,
     'team-season-finder': false,
+    'season-finder-ask': false,
     'hide-columns': false,
 };
 
