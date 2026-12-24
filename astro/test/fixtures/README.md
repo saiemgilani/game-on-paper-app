@@ -3046,3 +3046,6 @@ Boston's row in every `nba_stats_team_strength` release file, 1996-97 to 2026-27
 Boston's row of `nba_season_sim(2026, as_of_date=...)` on 14 days of 2025-26 (sportsdataverse-py main 791c982a, 2,000 simulations each, 2026-12-24), in the
 columns `season_sims` carries and the team page's outlook selects.
 
+### `cfb-team-styles.json.gz`
+
+2025 rows of the `espn_cfb_team_tendencies`, `cfb_team_summaries` and `espn_cfb_schedules` releases (sportsdataverse-data): all 136 FBS teams and two others, the columns the page reads, with an `oracle` from a second calculation in Python (the pace model as one linear system, ranks, shares, closest teams).

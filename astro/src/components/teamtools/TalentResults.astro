@@ -13,6 +13,7 @@ import { assetUrl } from '../../utils/assetUrl';
 import { freshnessStamp } from '../../utils/freshness';
 import { cleanTextForTeam, formatNumber, generateColorRampValue } from '../../utils/misc';
 import { keepPreviewSurface } from '../../utils/preview';
+import { scatterLabels } from '../../utils/scatterLabels';
 import { TALENT_H, TALENT_W } from '../../utils/talentResults';
 import { teamAbbr } from '../../utils/teams';
 
@@ -27,12 +28,7 @@ const clean = (t: { id: number; name: string }) => cleanTextForTeam(t.name, t.id
 /** The teams furthest from the line carry their abbreviation on the chart. */
 const LABELS = 6;
 const far = board ? [...board.teams.slice(0, LABELS), ...board.teams.slice(-LABELS).reverse()] : [];
-/** Each label, with the ones a further team's label would sit on left out. */
-const labels = far.reduce<{ id: number; text: string; end: boolean; left: number; right: number; y: number }[]>((kept, t) => {
-    const text = abbr(t.id, t.name), end = t.x > (board?.right ?? 0) - 60, width = text.length * 10 + 16;
-    const l = { id: t.id, text, end, left: end ? t.x - width : t.x - 6, right: end ? t.x + 6 : t.x + width, y: t.y };
-    return kept.some((k) => l.left < k.right && k.left < l.right && Math.abs(k.y - l.y) < 14) ? kept : [...kept, l];
-}, []);
+const labels = scatterLabels(far.map((t) => ({ id: t.id, text: abbr(t.id, t.name), x: t.x, y: t.y })), board?.right ?? 0);
 const named = new Set(labels.map((l) => l.id));
 const title = `${season} College Football Talent and Results`;
 const description = 'Which college football teams play above or below their recruiting talent.';

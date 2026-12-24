@@ -1,6 +1,6 @@
 /**
  * The Data API reads behind talent against results ('cfb-talent-results'), hometowns ('cfb-hometowns'), role changes
- * ('cfb-role-changes') and transfer classes ('cfb-transfer-classes'): one season of a table at one URL, strict and timed (resources/playerScores.ts readSeason). A table without rows
+ * ('cfb-role-changes'), transfer classes ('cfb-transfer-classes') and offense styles ('cfb-team-styles'): one season of a table at one URL, strict and timed (resources/playerScores.ts readSeason). A table without rows
  * beside another with them is an outage; all of them empty, a season that has not started.
  */
 import type { CampusRow, HometownRow } from '../utils/hometowns';
@@ -8,6 +8,7 @@ import type { RoomTeamRow } from '../utils/positionRooms';
 import type { GameDateRow, UsageGameRow } from '../utils/roleChanges';
 import type { ResultTeamRow, TalentTeamRow } from '../utils/talentResults';
 import { METRIC_YEAR } from '../utils/constants';
+import { STYLE_COLUMNS, type StyleGameRow, type StyleTeamRow, type TendencyRow } from '../utils/teamStyles';
 import type { ClassRosterRow, ClassStatRow, ClassStats } from '../utils/transferClasses';
 import { readSeason, retrieveListTeams } from './playerScores';
 
@@ -73,4 +74,15 @@ export async function retrieveTransferClasses(season: number): Promise<{ before:
     if (!is || !teams.length) return null;
     if (!was || !before.length || !now.length || next?.length === 0) throw new Error(`a table beside the ${season} rosters answered without rows`);
     return { before, now, next, was, is, teams };
+}
+
+/** One row a team, every division; the schedule says who each defense faced. */
+export async function retrieveTeamStyles(season: number): Promise<{ rows: TendencyRow[]; teams: StyleTeamRow[]; games: StyleGameRow[] } | null> {
+    const [rows, teams, games] = await Promise.all([
+        readSeason<TendencyRow>('team_tendencies', season, STYLE_COLUMNS), retrieveListTeams(season),
+        readSeason<StyleGameRow>('schedule', season, 'start_date,home_id,away_id,completed'),
+    ]);
+    // the schedule and the team list are out before the season is
+    if (!rows.length && !teams.length) return null;
+    return whole(season, [rows, teams, games]) && { rows, teams, games };
 }

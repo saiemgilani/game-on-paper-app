@@ -1,15 +1,16 @@
 /**
- * Page-side step of four college football boards: talent against results (/talent, 'cfb-talent-results'), hometowns (/hometowns,
- * 'cfb-hometowns'), role changes (/roles, 'cfb-role-changes') and transfer classes (/transfers, 'cfb-transfer-classes'). The view from the URL, the reads and the cache policy run in the page
+ * Page-side step of five college football boards: talent against results (/talent, 'cfb-talent-results'), hometowns (/hometowns,
+ * 'cfb-hometowns'), role changes (/roles, 'cfb-role-changes'), transfer classes (/transfers, 'cfb-transfer-classes') and offense styles (/styles, 'cfb-team-styles'). The view from the URL, the reads and the cache policy run in the page
  * frontmatter while the response headers are open. A read that failed is `null` in the props: the page keeps its controls, answers 503
  * and is never cached.
  */
 import type { AstroGlobal } from 'astro';
-import { retrieveHometowns, retrieveRoleRows, retrieveTalentResults, retrieveTransferClasses } from '../resources/programBoards';
+import { retrieveHometowns, retrieveRoleRows, retrieveTalentResults, retrieveTeamStyles, retrieveTransferClasses } from '../resources/programBoards';
 import { METRIC_YEAR } from '../utils/constants';
 import { HOMETOWN_FIRST_SEASON, STATE_TILES, hometownSort, hometowns, type HometownSort, type HometownTeam, type Hometowns } from '../utils/hometowns';
 import { ROLE_FIRST_SEASON, roleChanges, roleKind, type RoleBoards, type RoleKind } from '../utils/roleChanges';
 import { TALENT_FIRST_SEASON, talentResults, type TalentResults } from '../utils/talentResults';
+import { STYLES_FIRST_SEASON, styleSort, styleView, teamStyles, type StyleSort, type StyleView, type TeamStyles } from '../utils/teamStyles';
 import { CLASS_FIRST_SEASON, classSort, classSorts, transferClasses, type ClassSort, type TransferClasses } from '../utils/transferClasses';
 import { setCache, uncacheable } from './basketball/cache';
 
@@ -109,5 +110,21 @@ export async function prepareTransferClasses(Astro: AstroGlobal): Promise<Transf
         return { ...view, board: held(Astro, read && transferClasses(season, teams, read, { before: read.was, now: read.is })) };
     } catch (e) {
         return { ...view, board: failed(Astro, `the ${season} transfer classes`, e) };
+    }
+}
+
+export interface StylesProps {
+    season: number; seasons: number[]; view: StyleView; sort: StyleSort;
+    /** null: the read failed. undefined: too few teams have played enough yet */
+    board: TeamStyles | null | undefined;
+}
+export async function prepareStyles(Astro: AstroGlobal): Promise<StylesProps> {
+    const picked = styleView(Astro.url.searchParams.get('view'));
+    const view = { ...seasonOf(Astro, STYLES_FIRST_SEASON), view: picked, sort: styleSort(picked, Astro.url.searchParams.get('sort')) };
+    try {
+        const read = await retrieveTeamStyles(view.season);
+        return { ...view, board: held(Astro, read && teamStyles(read.rows, read.teams, read.games)) };
+    } catch (e) {
+        return { ...view, board: failed(Astro, `the ${view.season} offense styles`, e) };
     }
 }

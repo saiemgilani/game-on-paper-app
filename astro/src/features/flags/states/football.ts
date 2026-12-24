@@ -862,6 +862,9 @@ export const football = {
     // Transfer classes (/transfers): how each season's transfers turned out, by team: their share of the touches, dropbacks and tackles,
     // who came back, and how often a big role survived a move (utils/transferClasses.ts). Totals only and free. Off: a 404.
     'cfb-transfer-classes': 'preview',
+    // Offense styles (/styles): each offense on its opening drives of a half against the rest of them, its pace in close games with the
+    // defenses it faced taken out, and its style in five numbers with the closest teams (utils/teamStyles.ts). Off: a 404.
+    'cfb-team-styles': 'preview',
     // ACC-2026-0483: pick a team on /portal for its own losses and gains by position, linked from the team page's strip. Counts only and
     // free: the players stay on the Pro board. Off: the page without the team picker, and ?team= ignored. Preview: Saiem's decision.
     'cfb-portal-team': 'preview',

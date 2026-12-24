@@ -367,6 +367,7 @@ export const football = {
     'cfb-hometowns': { leagues: ['cfb'], routes: ['/hometowns', '/hometowns?state=TX'], reads: ['cfb/rosters', 'cfb/team_info', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1032] },
     'cfb-role-changes': { leagues: ['cfb'], routes: ['/roles', '/roles?view=targets'], reads: ['cfb/adv_player_usage', 'cfb/schedule', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1032] },
     'cfb-transfer-classes': { leagues: ['cfb'], routes: ['/transfers', '/transfers?season=2025'], reads: ['cfb/rosters', 'cfb/usage_players', 'cfb/passing', 'cfb/usage_tackles', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1032] },
+    'cfb-team-styles': { leagues: ['cfb'], routes: ['/styles', '/styles?view=tempo', '/styles?view=style'], reads: ['cfb/team_tendencies', 'cfb/team_summaries', 'cfb/schedule'], gates: ['owner-decision'], prs: [1032] },
     'cfb-portal-team': {
         leagues: ['cfb'], routes: ['/portal?season=2026&team=61'],
         reads: ['cfb/portal_entries?source=247&in_latest=true&select=season&order=-season'], gates: ['owner-decision'], prs: [1032],

@@ -1,0 +1,13 @@
+---
+/**
+ * How college football offenses play (/styles), behind 'cfb-team-styles': 404 with the flag off.
+ * components/teamtools/TeamStyles.astro renders; routes/programBoards.ts reads.
+ */
+import TeamStyles from '../components/teamtools/TeamStyles.astro';
+import { prepareStyles } from '../routes/programBoards';
+import { isFeatureEnabled } from '../utils/features';
+
+if (!isFeatureEnabled('cfb-team-styles', Astro.locals)) return Astro.rewrite('/404');
+const props = await prepareStyles(Astro);
+---
+<TeamStyles {...props} />
