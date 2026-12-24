@@ -22,7 +22,7 @@ const { cleanNote, finals, longestWins, recordLines, recordOf, seasonLines, stre
 const { returningNote, rosterColumns, rosterRank, rosterSort, rosterTeams, sortRosterTeams } = await import('../src/utils/rosterBoard');
 const { bestOf, comparePath, parsePicks } = await import('../src/utils/teamCompare');
 const { prepareRosterBoard, prepareTeamCompare, prepareTeamDepth, prepareTeamHistory, prepareTeamSeries } = await import('../src/routes/teamTools');
-const { depthChart, roleOf } = await import('../src/utils/depthChart');
+const { depthChart, previousTeams, roleOf } = await import('../src/utils/depthChart');
 const { TEAM_GAMES_LIMIT } = await import('../src/resources/teamGames');
 const { default: RosterBoard } = await import('../src/components/teamtools/RosterBoard.astro');
 const { default: TeamCompare } = await import('../src/components/teamtools/TeamCompare.astro');
@@ -317,6 +317,36 @@ describe('roster and depth', () => {
         expect(group('QB').players[0]).toMatchObject({ size: "6'1\", 215", hometown: 'Tiger, GA', linked: true });
         expect(group('LB').players[0].linked).toBe(false);
     });
+    test('make-up: classes and home states add up from the rows, and one player came from another team', () => {
+        const { makeUp, groups } = depthChart(depth, '61');
+        const tally = (key: 'experience_abbreviation' | 'birth_place_state') => {
+            const out: Record<string, number> = {};
+            for (const p of depth.roster) if (p[key]) out[p[key]!] = (out[p[key]!] ?? 0) + 1;
+            return out;
+        };
+        expect(Object.fromEntries(makeUp.classes.map((c) => [c.key, c.n]))).toEqual(tally('experience_abbreviation'));
+        expect(makeUp.classes.map((c) => c.key)).toEqual(['FR', 'SO', 'JR', 'SR'].filter((k) => tally('experience_abbreviation')[k]));
+        const states = tally('birth_place_state');
+        expect(makeUp.states.map((s) => s.n)).toEqual(Object.values(states).sort((a, b) => b - a).slice(0, 3));
+        for (const s of makeUp.states) expect(s.n).toBe(states[s.state]);
+        expect(makeUp.transfers).toEqual({ n: 1, starters: 0 });
+        expect(groups.flatMap((g) => g.players).filter((p) => p.previous).map((p) => [p.name, p.previous])).toEqual([['Jake Bobo', { id: '2535', name: 'Samford' }]]);
+        // not read: unknown, never "none"
+        expect(depthChart({ ...depth, previous: null }, '61').makeUp.transfers).toBeNull();
+    });
+    test('a player listed on this team too, or on two others, is not called a transfer', () => {
+        const row = (athlete_id: number, team_id: number, team_location: string | null) => ({ athlete_id, team_id, team_location });
+        const got = previousTeams('61', [row(1, 2, 'Auburn'), row(2, 2, 'Auburn'), row(2, 61, 'Georgia'), row(3, 2, 'Auburn'), row(3, 30, 'USC'),
+            row(4, 61, 'Georgia'), row(5, 2, 'Auburn'), row(5, 2, 'Auburn'), row(6, 2, null)]);
+        expect([...got]).toEqual([['1', { id: '2', name: 'Auburn' }], ['5', { id: '2', name: 'Auburn' }]]);
+    });
+    test('games: starts, or games with a stat when that is more', () => {
+        for (const p of chart.groups.flatMap((g) => g.players)) expect(p.games).toBeGreaterThanOrEqual(p.starts);
+        const [stockton, puglisi] = group('QB').players;
+        expect(stockton.games).toBe(Math.max(11, ...depth.passing.filter((r) => String(r.player_id) === stockton.id).map((r) => r.games), ...depth.usage.filter((r) => String(r.player_id) === stockton.id).map((r) => r.games)));
+        expect(puglisi.games).toBeGreaterThan(0);
+        expect(group('OL').players.at(-1)!.games).toBe(0);
+    });
     const tables: Record<string, unknown[]> = { rosters: depth.roster, game_rosters: depth.starts, usage_players: depth.usage, passing: depth.passing, usage_tackles: depth.tackles, usage_st_kickers: depth.kicking, usage_st_punters: depth.punting };
     test('the page says how it orders, and an unknown season falls back to the latest', async () => {
         reads.mockImplementation(async (_s: unknown, table: string) => tables[table]);
@@ -347,6 +377,45 @@ describe('roster and depth', () => {
         expect(y26).not.toContain('shown from 2025');
         expect([y26, y23, y19].map((h) => (h.match(/>EPA\/Opp</g) ?? []).length)).toEqual([3, 0, 3]);
         expect(y23).toContain('>EPA/DB<');
+    });
+    test('last season is read once for every team; its players show where they came from', async () => {
+        reads.mockImplementation(async (_s: unknown, table: string, q: Record<string, string>) => (table === 'rosters' && q.season === '2025' ? depth.previous : tables[table]));
+        const { astro, cache } = fakeAstro('/team/61/roster', { id: '61' });
+        const props = await prepareTeamDepth(astro);
+        if ('notFound' in props) throw new Error('not found');
+        const page = await html(TeamDepth, props, astro);
+        const last = reads.mock.calls.map((c) => [c[1], c[2]] as [string, Record<string, string>]).filter(([t, q]) => t === 'rosters' && q.season === '2025');
+        expect(last.at(-1)![1]).not.toHaveProperty('team_id');
+        expect(page).toMatch(/data-player="5300518"[^>]*data-transfer="true"/);
+        expect(page.match(/data-transfer=/g)).toHaveLength(1);
+        expect(words(page)).toContain('Samford');
+        expect(page).toContain('>Transfers In</option>');
+        expect(page).toContain('id="depth-classes"');
+        expect(cache.at(-1)).toMatchObject({ tags: ['season', 'cfb'] });
+    });
+    test('last season failing or empty leaves the page up without transfers, and uncached', async () => {
+        for (const last of [() => { throw new Error('down'); }, () => []]) {
+            reads.mockImplementation(async (_s: unknown, table: string, q: Record<string, string>) => (table === 'rosters' && q.season === '2025' ? last() : tables[table]));
+            const { astro, cache } = fakeAstro('/team/61/roster', { id: '61' });
+            const props = await prepareTeamDepth(astro);
+            if ('notFound' in props) throw new Error('not found');
+            const page = await html(TeamDepth, props, astro);
+            expect(astro.response.status ?? 200).toBe(200);
+            expect(page).toContain('data-player="4685578"');
+            expect(page).not.toMatch(/Transfers In|Previous Team/);
+            expect(cache.at(-1)).toBe(false);
+        }
+    });
+    test('before rosters could show it, last season is not read and nothing says transfer', async () => {
+        reads.mockClear();
+        reads.mockImplementation(async (_s: unknown, table: string) => tables[table]);
+        const { astro, cache } = fakeAstro('/team/61/roster?season=2012', { id: '61' });
+        const props = await prepareTeamDepth(astro);
+        if ('notFound' in props) throw new Error('not found');
+        const page = await html(TeamDepth, props, astro);
+        expect(reads.mock.calls.filter((c) => c[1] === 'rosters')).toHaveLength(1);
+        expect(page).not.toMatch(/Transfers In|Previous Team|depth-classes|All Classes/);
+        expect(cache.at(-1)).toMatchObject({ tags: ['season', 'cfb'] });
     });
     test('one table failing fails the page: a chart missing a table would be in the wrong order', async () => {
         reads.mockImplementation(async (_s: unknown, table: string) => { if (table === 'usage_tackles') throw new Error('down'); return tables[table]; });

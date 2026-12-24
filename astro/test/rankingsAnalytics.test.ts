@@ -59,7 +59,8 @@ const ap = polls2025.filter((r) => r.poll === 'ap');
 const compare = (poll: PollRow['poll'], week: number) => R.comparePoll(polls2025, ratings2025, { poll, season_type: 2, week, through: week - 1 });
 /** the committee's rows as the producer files them */
 const committee = (year: number) => (str(FX.cfb.poll_analytics[year]) as PollRow[]).filter((r) => r.poll === 'cfp');
-const ON = { preview: true, flagOverrides: { 'gop-plus': false } };
+// 'cfb-poll-ratings' has its own tests (cfbPollRatings.test.ts); off, the GoP vs Polls view is as it was
+const ON = { preview: true, flagOverrides: { 'gop-plus': false, 'cfb-poll-ratings': false } };
 
 let container: AstroContainer;
 // the container registers no cache provider: this one keeps what each page asked for
@@ -633,7 +634,7 @@ describe('the pages', { timeout: 60_000 }, () => {
     });
 
     test('a reader without Plus gets the first five of each view, nobody past them, and the Plus card', async () => {
-        const teaser = { preview: true, plusTeaser: true, flagOverrides: { 'gop-plus': true, 'plus-teasers': true } };
+        const teaser = { preview: true, plusTeaser: true, flagOverrides: { 'gop-plus': true, 'plus-teasers': true, 'cfb-poll-ratings': false } };
         const dataset = (html: string) => jsonLd(html).find((x) => x['@type'] === 'Dataset');
         for (const [path, id] of [['/rankings?view=movement&season=2025&show=21-25', 'movement-table'], ['/rankings?view=volatility&season=2025', 'rankings-volatility'], ['/rankings?view=gop&season=2025', 'rankings-gop'], ['/nfl/rankings?season=2025', 'power-rankings']] as const) {
             const html = await render(path, teaser);
@@ -669,7 +670,7 @@ describe('the pages', { timeout: 60_000 }, () => {
 
     test('a view with few rows is never shown whole: at most half of them, three weeks of Volatility, and always the card', async () => {
         expect([[16, 3], [5, 3], [2, 3], [1, 3], [25, 5], [6, 5]].map(([rows, most]) => R.teaserRows(rows, most))).toEqual([3, 2, 1, 0, 5, 3]);
-        const teaser = { preview: true, plusTeaser: true, flagOverrides: { 'gop-plus': true, 'plus-teasers': true } };
+        const teaser = { preview: true, plusTeaser: true, flagOverrides: { 'gop-plus': true, 'plus-teasers': true, 'cfb-poll-ratings': false } };
         const card = (html: string) => html.includes('id="plus-teaser"');
         const cfp = '/rankings?view=volatility&poll=cfp&season=2020';
         expect(bodyRows(await render(cfp), 'rankings-volatility')).toHaveLength(5);
@@ -713,7 +714,7 @@ describe('the pages', { timeout: 60_000 }, () => {
             }
             return free.get(url)!;
         };
-        const teaser = { preview: true, flagOverrides: { 'gop-plus': true, 'plus-teasers': true } };
+        const teaser = { preview: true, flagOverrides: { 'gop-plus': true, 'plus-teasers': true, 'cfb-poll-ratings': false } };
         let checked = 0;
         const same = async (url: string, team: string, rank: string) => { checked++; expect((await freeTable(url)).get(team) ?? 'NR', `${url} ${team}`).toBe(rank); };
         for (const season of [2004, 2014, 2020, 2025]) for (const poll of R.POLL_KEYS) {

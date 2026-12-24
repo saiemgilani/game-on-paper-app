@@ -8,6 +8,8 @@ import { BOARD_SIZE, type Board } from '../utils/bestDeserving';
 import { retrievePlayoffProjection } from '../resources/playoff';
 import { buildBracket, oddsShade, pct } from '../utils/playoff';
 import { isFeatureEnabled } from '../utils/features';
+import { carryAdminParams } from '../utils/adminView';
+import { keepPreviewSurface } from '../utils/preview';
 import { footballTeamHref, teamLogoUrl } from '../utils/league';
 import { CURRENT_YEAR } from '../utils/constants';
 import { cleanTextForTeam, roundNumber } from '../utils/misc';
@@ -77,6 +79,15 @@ const record = (r: [number, number]) => `${r[0]}-${r[1]}`;
 const board = bestDeserving as Board;
 const showBoard = isFeatureEnabled('cfb-best-deserving', Astro.locals) && board.season === CURRENT_YEAR && board.teams.length > BOARD_SIZE;
 
+// the other playoff pages, each behind its own flag
+const tools = ([
+    ['cfb-bracket-picker', '/playoff/pick', 'Pick a bracket'],
+    ['cfb-playoff-formats', '/playoff/formats', '4, 12, 16 or 24 teams'],
+    ['cfb-playoff-history', '/playoff/history', 'Playoff history'],
+] as const).filter(([flag]) => isFeatureEnabled(flag, Astro.locals)).map(([flag, path, label]) => ({
+    flag, label, href: keepPreviewSurface(carryAdminParams(path, Astro.url.search), Astro.originPathname ?? Astro.url.pathname),
+}));
+
 const title = projection?.official ? `${CURRENT_YEAR} College Football Playoff Bracket` : `${CURRENT_YEAR} College Football Playoff Projection`;
 const subtitle = projection?.official
     ? "The 12-team bracket, with each team's chance to win every game and the title under Game on Paper's model."
@@ -95,6 +106,11 @@ const subtitle = projection?.official
 >
     <div class="container my-4">
         <h1 class="fs-3">{title}</h1>
+        {tools.length > 0 && (
+            <ul class="list-inline small mb-3" id="playoff-tools">
+                {tools.map((t) => <li class="list-inline-item me-3" data-flag={t.flag}><a href={t.href}>{t.label}</a></li>)}
+            </ul>
+        )}
         {!projection && (
             <p class="text-muted">The projection is unavailable right now. Try again in a few minutes.</p>
         )}

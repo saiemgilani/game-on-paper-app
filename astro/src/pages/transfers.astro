@@ -1,0 +1,13 @@
+---
+/**
+ * How each season's transfers turned out in college football (/transfers), behind 'cfb-transfer-classes': 404 with the flag off.
+ * components/teamtools/TransferClasses.astro renders; routes/programBoards.ts reads.
+ */
+import TransferClasses from '../components/teamtools/TransferClasses.astro';
+import { prepareTransferClasses } from '../routes/programBoards';
+import { isFeatureEnabled } from '../utils/features';
+
+if (!isFeatureEnabled('cfb-transfer-classes', Astro.locals)) return Astro.rewrite('/404');
+const props = await prepareTransferClasses(Astro);
+---
+<TransferClasses {...props} />

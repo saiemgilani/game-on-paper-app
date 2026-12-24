@@ -126,6 +126,15 @@ const bball = football ? null : (() => {
                             {/* 'cfb-position-rooms', 'cfb-movers' (ACC-2026-0554, 0562): college only, listed only once their flags are public */}
                             {league === 'cfb' && isFeaturePublic("cfb-position-rooms", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams("/rooms", Astro.url.search)} id="nav-rooms">Position Rooms</a></li>)}
                             {league === 'cfb' && isFeaturePublic("cfb-movers", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams("/movers", Astro.url.search)} id="nav-movers">Movers</a></li>)}
+                            {/* 'cfb-talent-results', 'cfb-hometowns', 'cfb-role-changes', 'cfb-transfer-classes' (ACC-2026-0565 on): college only, listed only once their flags are public */}
+                            {league === 'cfb' && isFeaturePublic("cfb-talent-results", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams("/talent", Astro.url.search)} id="nav-talent">Talent and Results</a></li>)}
+                            {league === 'cfb' && isFeaturePublic("cfb-hometowns", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams("/hometowns", Astro.url.search)} id="nav-hometowns">Hometowns</a></li>)}
+                            {league === 'cfb' && isFeaturePublic("cfb-role-changes", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams("/roles", Astro.url.search)} id="nav-roles">Role Changes</a></li>)}
+                            {league === 'cfb' && isFeaturePublic("cfb-transfer-classes", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams("/transfers", Astro.url.search)} id="nav-transfers">Transfer Classes</a></li>)}
+                            {/* 'cfb-unit-battles' (ACC-2026-0581): college only, listed only once the flag is public */}
+                            {league === 'cfb' && isFeaturePublic("cfb-unit-battles", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams("/battles", Astro.url.search)} id="nav-battles">Run and Pass Battles</a></li>)}
+                            {/* 'cfb-team-styles' (ACC-2026-0584 to 0586): college only, listed only once the flag is public */}
+                            {league === 'cfb' && isFeaturePublic("cfb-team-styles", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams("/styles", Astro.url.search)} id="nav-styles">Offense Styles</a></li>)}
                         </ul>
                     </li>
                     <li class="nav-item dropdown">

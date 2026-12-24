@@ -1,0 +1,13 @@
+---
+/**
+ * Role changes in college football (/roles), behind 'cfb-role-changes': 404 with the flag off. components/teamtools/RoleChanges.astro renders;
+ * routes/programBoards.ts reads.
+ */
+import RoleChanges from '../components/teamtools/RoleChanges.astro';
+import { prepareRoles } from '../routes/programBoards';
+import { isFeatureEnabled } from '../utils/features';
+
+if (!isFeatureEnabled('cfb-role-changes', Astro.locals)) return Astro.rewrite('/404');
+const props = await prepareRoles(Astro);
+---
+<RoleChanges {...props} />

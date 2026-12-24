@@ -1,0 +1,130 @@
+---
+/**
+ * Playoff history (/playoff/history, 'cfb-playoff-history'): a season's bracket with its scores, then records by seed, conference and
+ * school, and every upset. utils/cfpHistory.ts computes; routes/cfpHistory.ts reads.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import DarkModeLogos from '../DarkModeLogos.astro';
+import PlayoffBracket from '../PlayoffBracket.astro';
+import TeamLink from './TeamLink.astro';
+import type { CfpHistoryProps } from '../../routes/cfpHistory';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { CFP_FIRST_SEASON, CFP_TWELVE_FROM, gameName, type CfpLine, type CfpTeam } from '../../utils/cfpHistory';
+import { footballTeamHref } from '../../utils/league';
+import { cleanTextForTeam } from '../../utils/misc';
+import { keepPreviewSurface } from '../../utils/preview';
+import { teamAbbr } from '../../utils/teams';
+
+type Props = CfpHistoryProps;
+const { season, seasons, bracket, records, missingAfter } = Astro.props;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+const url = (s: number) => `/playoff/history${s === seasons[0] ? '' : `?season=${s}`}`;
+const clean = (t: { id: string; name: string }) => cleanTextForTeam(t.name, t.id);
+const abbr = (id: string, name: string) => cleanTextForTeam(teamAbbr('cfb', id, name), id);
+const names = Object.fromEntries(bracket.field.map((t) => [t.id, clean(t)]));
+const abbrs = Object.fromEntries(bracket.field.map((t) => [t.id, abbr(t.id, t.name)]));
+const teamHref = (id: string, s: number) => keep(footballTeamHref('cfb', id, s));
+const twelve = season >= CFP_TWELVE_FROM;
+const winner: CfpTeam | null = bracket.champion;
+const title = 'College Football Playoff History';
+const description = `Every College Football Playoff bracket since ${CFP_FIRST_SEASON}, with records by seed, school and conference, and every upset.`;
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Playoff', url: '/playoff', active: false }, { title: 'History', url: '/playoff/history', active: true }];
+const headed: { id: string; heading: string; first: string; lines: CfpLine[]; school: boolean; last: boolean }[] = [
+    { id: 'cfp-seeds', heading: 'By seed', first: 'Seed', lines: records.seeds, school: false, last: false },
+    { id: 'cfp-conferences', heading: 'By conference', first: 'Conference', lines: records.conferences, school: false, last: false },
+    { id: 'cfp-schools', heading: 'By school', first: 'School', lines: records.schools, school: true, last: true },
+];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/playoff/history" breadcrumbs={breadcrumbs} canonicalPath={url(season)}>
+    <DarkModeLogos teamIds={bracket.field.map((t) => t.id)} />
+    <div class="container" data-flag="cfb-playoff-history">
+        <div class="row mb-3">
+            <div class="col-12">
+                <h1 class="fs-3 m-0">{title}</h1>
+                <p class="m-0 mb-2 text-muted text-small" id="cfp-lead">
+                    The better seed has won {records.chalk} of {records.played} playoff games.{records.byes.wins + records.byes.losses > 0 && ` Teams that skipped the first round are ${records.byes.wins}-${records.byes.losses} in the quarterfinals.`}
+                </p>
+                {missingAfter && <p class="alert alert-warning text-small py-2" role="status">Playoffs after {missingAfter} could not be loaded. Everything below stops there. Try again in a minute.</p>}
+                <select id="cfp-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>
+                    {seasons.map((s) => <option value={url(s)} selected={s === season}>{s}</option>)}
+                </select>
+            </div>
+        </div>
+        <section class="mb-4" aria-labelledby="cfp-bracket-heading">
+            <h2 class="fs-5" id="cfp-bracket-heading">{season} bracket</h2>
+            <p class="text-muted text-small mb-2" id="cfp-result">
+                {winner
+                    ? <Fragment>No. {winner.seed} seed {clean(winner)} won the title.{twelve ? ' The top four seeds skipped the first round.' : ' The field was four teams.'}</Fragment>
+                    : <Fragment>The bracket is still being played. A slot with seeds in it is waiting on earlier games.</Fragment>}
+            </p>
+            <PlayoffBracket rounds={bracket.rounds} names={names} abbrs={abbrs} href={(id) => teamHref(id, season)} pctTitle="Points" label={`${season} College Football Playoff bracket`} />
+        </section>
+        <div class="row">
+            {headed.map((t) => (
+                <section class:list={['mb-4', t.school ? 'col-12' : 'col-12 col-lg-6']} aria-labelledby={`${t.id}-heading`}>
+                    <h2 class="fs-5" id={`${t.id}-heading`}>{t.heading}</h2>
+                    {t.id === 'cfp-conferences' && <p class="text-muted text-small mb-2">Each team counts for the conference it played in that season.</p>}
+                    {t.id === 'cfp-seeds' && <p class="text-muted text-small mb-2">Seeds 5 to 12 have been in the field since {CFP_TWELVE_FROM}.</p>}
+                    <div class="table-responsive">
+                        <table class="table table-sm table-responsive align-middle" id={t.id}>
+                            <thead>
+                                <tr>
+                                    <th scope="col" class="text-left">{t.first}</th>
+                                    <th scope="col" class="text-center" title="Times in the field">Fields</th>
+                                    <th scope="col" class="text-center" title="Wins and losses in playoff games">W-L</th>
+                                    <th scope="col" class="text-center" title="National championship games">Finals</th>
+                                    <th scope="col" class="text-center" title="National championships">Titles</th>
+                                    {t.last && <th scope="col" class="text-center" title="Last season in the field">Last</th>}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {t.lines.map((l) => (
+                                    <tr>
+                                        <td class="text-left text-nowrap">{t.school ? <TeamLink league="cfb" id={l.key} name={l.name} abbr={teamAbbr('cfb', l.key, l.name)} href={teamHref(l.key, l.last)} lazy /> : l.name}</td>
+                                        <td class="text-center numeral">{l.fields}</td>
+                                        <td class="text-center numeral">{l.wins}-{l.losses}</td>
+                                        <td class="text-center numeral">{l.finals}</td>
+                                        <td class="text-center numeral">{l.titles}</td>
+                                        {t.last && <td class="text-center numeral">{l.last}</td>}
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            ))}
+        </div>
+        <section class="mb-4" aria-labelledby="cfp-upsets-heading">
+            <h2 class="fs-5" id="cfp-upsets-heading">Upsets</h2>
+            <p class="text-muted text-small mb-2">Wins by the lower seed, the widest gap first.</p>
+            <div class="table-responsive">
+                <table class="table table-sm table-responsive align-middle" id="cfp-upsets">
+                    <thead>
+                        <tr>
+                            <th scope="col" class="text-left">Season</th>
+                            <th scope="col" class="text-left">Winner</th>
+                            <th scope="col" class="text-center">Score</th>
+                            <th scope="col" class="text-left">Loser</th>
+                            <th scope="col" class="text-left">Game</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {records.upsets.map(({ game, winner: w, loser: l }) => (
+                            <tr>
+                                <td class="text-left numeral">{game.season}</td>
+                                {[w, l].map((t, i) => (
+                                    <Fragment>
+                                        <td class="text-left text-nowrap"><span class="text-muted numeral me-1">{t.seed}</span><TeamLink league="cfb" id={t.id} name={t.name} abbr={teamAbbr('cfb', t.id, t.name)} href={teamHref(t.id, game.season)} lazy /></td>
+                                        {i === 0 && <td class="text-center text-nowrap numeral"><a href={keep(`/game/${game.gameId}`)}>{w.points}-{l.points}</a></td>}
+                                    </Fragment>
+                                ))}
+                                <td class="text-left text-nowrap">{gameName(game)}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</GenericPage>

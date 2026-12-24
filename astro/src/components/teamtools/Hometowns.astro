@@ -1,0 +1,150 @@
+---
+/**
+ * Where players come from (/hometowns, 'cfb-hometowns'): a tile map of the states FBS players grew up in, the teams that recruit the
+ * picked state, and every team by how close to home it recruits. utils/hometowns.ts counts; routes/programBoards.ts reads.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import FreshnessStamp from '../FreshnessStamp.astro';
+import TeamLink from './TeamLink.astro';
+import type { HometownProps } from '../../routes/programBoards';
+import { sdvIngestStamp } from '../../resources/sdv';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { freshnessStamp } from '../../utils/freshness';
+import { MILES_FIRST_SEASON, NEAR_MILES, STATE_TILES, ranked, sortHometowns, stateName, type HometownSort } from '../../utils/hometowns';
+import { cleanTextForTeam, formatNumber } from '../../utils/misc';
+import { keepPreviewSurface } from '../../utils/preview';
+import { teamAbbr } from '../../utils/teams';
+
+type Props = HometownProps;
+const { season, seasons, sort, state, team, towns } = Astro.props;
+const stamp = towns ? freshnessStamp(await sdvIngestStamp('cfb', 'rosters')) : null;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+/** This view with some of its picks changed; a default pick stays out of the address. */
+const url = (change: { season?: number; state?: string | null; team?: number | null; sort?: HometownSort }) => {
+    const v = { season, state, team: team?.id ?? null, sort, ...change };
+    const q = new URLSearchParams();
+    if (v.season !== seasons[0]) q.set('season', String(v.season));
+    if (v.team !== null) q.set('team', String(v.team));
+    if (v.state) q.set('state', v.state);
+    if (v.sort !== 'home') q.set('sort', v.sort);
+    return `/hometowns${q.size ? `?${q}` : ''}`;
+};
+const share = (v: number | null) => (v === null ? '—' : `${formatNumber(v * 100, 0, 0)}%`);
+const CELL = 50, W = 12 * CELL, H = 8 * CELL;
+const counts = towns ? (team ? towns.byTeam.get(team.id) ?? new Map<string, number>() : towns.byState) : null;
+const most = Math.max(1, ...(counts?.values() ?? []));
+const top = counts ? ranked(counts).slice(0, 10) : [];
+/** From the picked state: every team with a player, most first. */
+const from = towns && state ? towns.teams.flatMap((t) => { const n = towns.byTeam.get(t.id)?.get(state) ?? 0; return n ? [{ t, n }] : []; }).sort((a, b) => b.n - a.n || a.t.name.localeCompare(b.t.name)) : [];
+const teams = towns ? sortHometowns(towns.teams, sort) : [];
+const miles = season >= MILES_FIRST_SEASON;
+const SORTS: [HometownSort, string][] = [['home', 'In-state share'], ...(miles ? [['near', `Within ${NEAR_MILES} miles`] as [HometownSort, string]] : []), ['states', 'States recruited'], ['international', 'Outside the states']];
+const title = `Where ${season} College Football Players Come From`;
+const description = 'The home states of college football players, and how close to home each team recruits.';
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Hometowns', url: '/hometowns', active: true }];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/hometowns" breadcrumbs={breadcrumbs} canonicalPath="/hometowns">
+    <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+    <div class="container" data-flag="cfb-hometowns">
+        <div class="row mb-3">
+            <div class="col-12">
+                <h1 class="fs-3 m-0">{title}</h1>
+                <p class="m-0 mb-2 text-muted text-small">Every player listed on an FBS roster, by the state of his listed hometown.</p>
+                <FreshnessStamp stamp={stamp} />
+                <div class="d-flex flex-wrap gap-2">
+                    <select id="hometown-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>
+                        {seasons.map((s) => <option value={url({ season: s, ...(sort === 'near' && s < MILES_FIRST_SEASON ? { sort: 'home' } : {}) })} selected={s === season}>{s}</option>)}
+                    </select>
+                    {towns && <select id="hometown-team" class="form-select form-select-md w-auto" aria-label="Team" onchange={SELECT_NAV}>
+                        <option value={url({ team: null })} selected={!team}>All Teams</option>
+                        {towns.teams.toSorted((a, b) => a.name.localeCompare(b.name)).map((t) => <option value={url({ team: t.id, state: null })} selected={t.id === team?.id}>{cleanTextForTeam(t.name, t.id)}</option>)}
+                    </select>}
+                </div>
+            </div>
+        </div>
+        {towns === null && <p class="text-muted" id="hometowns-unavailable">The rosters are temporarily unavailable. Please try again shortly.</p>}
+        {towns === undefined && <p class="text-muted" id="hometowns-empty">There are no {season} rosters yet.</p>}
+        {towns && counts && (
+            <Fragment>
+                <div class="row mb-3">
+                    <div class="col-lg-8 mb-3">
+                        <h2 class="fs-5" id="hometown-map-title">{team ? `Players by State: ${cleanTextForTeam(team.name, team.id)}` : 'Players by State'}</h2>
+                        <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-labelledby="hometown-map-title" class="w-100 h-auto d-block" id="hometown-map">
+                            {Object.entries(STATE_TILES).map(([code, [name, col, row]]) => {
+                                const n = counts.get(code) ?? 0, x = (col - 1) * CELL, y = (row - 1) * CELL;
+                                return (
+                                    <a href={keep(url({ state: code === state ? null : code }))} class="text-reset text-decoration-none" aria-label={`${name}: ${n} ${n === 1 ? 'player' : 'players'}`} aria-current={code === state ? 'true' : undefined} data-state={code}>
+                                        <rect x={x + 1} y={y + 1} width={CELL - 2} height={CELL - 2} rx="3" fill="currentColor" fill-opacity={(n ? 0.05 + 0.3 * Math.sqrt(n / most) : 0.02).toFixed(3)} stroke="currentColor" stroke-width={code === state ? 3 : 0} />
+                                        <text x={x + CELL / 2} y={y + 22} text-anchor="middle" font-size="16" fill="currentColor">{code}</text>
+                                        <text x={x + CELL / 2} y={y + 40} text-anchor="middle" font-size="16" fill="currentColor">{n}</text>
+                                    </a>
+                                );
+                            })}
+                        </svg>
+                        {(team ? team.international : towns.international) > 0 && <p class="text-muted text-small mt-2 mb-0" id="hometown-abroad">{formatNumber(team ? team.international : towns.international, 0)} more grew up outside the 50 states and D.C.</p>}
+                    </div>
+                    <div class="col-lg-4 mb-3">
+                        {state ? (
+                            <Fragment>
+                                <h2 class="fs-5">Teams with {stateName(state)} Players</h2>
+                                {from.length === 0 ? <p class="text-muted" id="hometown-state-empty">None this season.</p> : (
+                                    <table class="table table-sm mb-2" id="hometown-state">
+                                        <thead><tr><th class="text-left">Team</th><th class="text-center">Players</th></tr></thead>
+                                        <tbody>{from.slice(0, 15).map(({ t, n }) => (
+                                            <tr data-team={t.id}><td class="text-left text-nowrap"><TeamLink league="cfb" id={t.id} name={t.name} abbr={teamAbbr('cfb', t.id, t.name)} href={keep(`/year/${season}/team/${t.id}`)} /></td><td class="text-center numeral">{n}</td></tr>
+                                        ))}</tbody>
+                                    </table>
+                                )}
+                                <p class="text-muted text-small mb-0">{from.length > 15 && `${from.length} teams have at least one. `}<a href={keep(url({ state: null }))}>Clear the state</a></p>
+                            </Fragment>
+                        ) : (
+                            <Fragment>
+                                <h2 class="fs-5">Most Players</h2>
+                                <table class="table table-sm mb-2" id="hometown-top">
+                                    <thead><tr><th class="text-left">State</th><th class="text-center">Players</th><th class="text-center">Share</th></tr></thead>
+                                    <tbody>{top.map(([code, n]) => (
+                                        <tr><td class="text-left"><a href={keep(url({ state: code }))}>{stateName(code)}</a></td><td class="text-center numeral">{formatNumber(n, 0)}</td><td class="text-center numeral">{share(n / (team ? team.players : towns.players))}</td></tr>
+                                    ))}</tbody>
+                                </table>
+                                <p class="text-muted text-small mb-0">Pick a state on the map for the teams that recruit there.</p>
+                            </Fragment>
+                        )}
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                    <h2 class="fs-5 m-0">How Close to Home Teams Recruit</h2>
+                    <select id="hometown-sort" class="form-select form-select-sm w-auto" aria-label="Sort by" onchange={SELECT_NAV}>
+                        {SORTS.map(([key, label]) => <option value={url({ sort: key })} selected={key === sort}>{label}</option>)}
+                    </select>
+                </div>
+                <div class="table-responsive" tabindex="0" role="region" aria-label="Teams by how close to home they recruit">
+                    <table class="table table-sm table-fix-first-col mb-2" id="hometown-teams">
+                        <thead><tr>
+                            <th class="text-left">Team</th>
+                            <th class="text-center"><abbr title="Players from the school's own state">In state</abbr></th>
+                            {miles && <th class="text-center"><abbr title={`Players from within ${NEAR_MILES} miles of the stadium, of those whose hometown is placed`}>{NEAR_MILES} mi.</abbr></th>}
+                            <th class="text-center">States</th>
+                            <th class="text-center"><abbr title="Players from outside the 50 states and D.C.">Outside</abbr></th>
+                            <th class="text-left"><abbr title="The other state with the most players">Top other state</abbr></th>
+                        </tr></thead>
+                        <tbody>
+                            {teams.map((t, i) => (
+                                <tr data-team={t.id}>
+                                    <td class="text-left text-nowrap"><TeamLink league="cfb" id={t.id} name={t.name} abbr={teamAbbr('cfb', t.id, t.name)} href={keep(`/year/${season}/team/${t.id}`)} lazy={i > 5} /></td>
+                                    <td class="text-center numeral text-nowrap">{share(t.homeShare)} <small style="opacity: 50%">{t.home}</small></td>
+                                    {miles && <td class="text-center numeral">{share(t.nearShare)}</td>}
+                                    <td class="text-center numeral">{t.states}</td>
+                                    <td class="text-center numeral">{t.international}</td>
+                                    <td class="text-left text-nowrap">{t.topAway ? <Fragment>{stateName(t.topAway.state)}{' '}<small style="opacity: 50%">{t.topAway.n}</small></Fragment> : '—'}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                <p class="text-muted text-small">Players with no listed hometown are left out.{miles && ' Distance is a straight line to the stadium. A dash means too few of the team\'s hometowns are placed.'}</p>
+            </Fragment>
+        )}
+    </div>
+</GenericPage>

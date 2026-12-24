@@ -4,6 +4,7 @@
  * resources/depthChart.ts reads the rows.
  */
 import { roundNumber } from './numberDisplay';
+import { ROSTER_PORTAL_FIRST_SEASON } from './rosterBoard';
 
 export interface RosterRow {
     athlete_id: number; full_name: string | null; jersey: string | null; position_abbreviation: string | null;
@@ -18,14 +19,23 @@ export interface TackleRow { player_id: number | string; tackles: number | null;
 export interface KickRow { player_id: number | string; fg_made: number | null; fg_attempts: number | null; fg_long: number | null; xp_made: number | null; xp_attempts: number | null; kickoffs: number | null; games: number | null }
 export interface PuntRow { player_id: number | string; punts: number | null; punt_avg: number | null; punt_inside_20: number | null; games: number | null }
 
+/** One roster spot the season before, any division. */
+export interface PreviousRow { athlete_id: number; team_id: number | string; team_location: string | null }
+
 export interface DepthRows {
     roster: RosterRow[]; starts: StartRow[]; usage: UsageRow[]; passing: PassingRow[]; tackles: TackleRow[]; kicking: KickRow[]; punting: PuntRow[];
+    /** null or left out: not read, so nobody is called a transfer */
+    previous?: PreviousRow[] | null;
 }
 
 export type Role = 'Starter' | 'Spot starter' | 'Played' | 'Reserve';
 export interface StatColumn { key: string; label: string; hover?: string; format: 'count' | 'percent' | 'rate' | 'epa' | 'text' }
 export interface DepthPlayer {
     id: string; name: string; jersey: string | null; position: string; year: string | null; size: string | null; hometown: string | null;
+    /** starts, or games with a stat in his position's tables when that is more */
+    games: number;
+    /** the other college team whose roster he was on the season before */
+    previous: { id: string; name: string } | null;
     starts: number; role: Role; stats: Record<string, number | string | null>;
     /** he has passing, rushing or receiving rows, so the site has a page for him */
     linked: boolean;
@@ -46,6 +56,8 @@ const DEFENSE: StatColumn[] = [
  * ones: a 2019 freshman reads as the senior he became. Hometown and name do not change, and position is shown as the source has it.
  */
 export const ROSTER_DETAIL_FIRST_SEASON = 2025;
+/** Rosters carry the ids that show a player on another team the year before from here on (as utils/rosterBoard.ts has it). */
+export const PREVIOUS_FIRST_SEASON = ROSTER_PORTAL_FIRST_SEASON;
 
 /** In the order a depth chart lists them; `use` orders players with the same number of starts. */
 export const GROUPS: { key: string; title: string; positions: string[]; columns: StatColumn[]; use: string }[] = [
@@ -97,9 +109,35 @@ export function statCells(group: string, row: { usage?: UsageRow; passing?: Pass
 export const statText = (c: Pick<StatColumn, 'format'>, v: number | string | null): string => (v === null || typeof v === 'string' ? v ?? '—'
     : c.format === 'percent' ? `${roundNumber(v * 100, 1, 1)}%` : c.format === 'epa' ? roundNumber(v, 2, 2) : c.format === 'rate' ? roundNumber(v, 1, 1) : roundNumber(v, 0, 0));
 
-export function depthChart(rows: DepthRows): { groups: DepthGroup[]; listedGames: number; players: number } {
+/** The roster in a few numbers, for the tiles above the tables. */
+export interface MakeUp {
+    /** FR to SR, only the classes on the roster; a player with none listed is left out */
+    classes: { key: string; label: string; n: number }[];
+    /** null when last season's rosters were not read */
+    transfers: { n: number; starters: number } | null;
+    starters: number;
+    /** the most common home states, most first */
+    states: { state: string; n: number }[];
+}
+const CLASSES = [['FR', 'Freshmen'], ['SO', 'Sophomores'], ['JR', 'Juniors'], ['SR', 'Seniors']] as const;
+/** Where each player was the season before, when it was one other team: a player listed on this team or on two others is not called a transfer. */
+export function previousTeams(teamId: string, rows: readonly PreviousRow[]): Map<string, { id: string; name: string }> {
+    const seen = new Map<string, Map<string, string>>();
+    for (const r of rows) {
+        const id = String(r.athlete_id);
+        if (!seen.has(id)) seen.set(id, new Map());
+        seen.get(id)!.set(String(r.team_id), r.team_location ?? '');
+    }
+    return new Map([...seen].flatMap(([id, teams]) => {
+        const [[from, name]] = teams;
+        return teams.size === 1 && from !== teamId && name ? [[id, { id: from, name }] as const] : [];
+    }));
+}
+
+export function depthChart(rows: DepthRows, teamId = ''): { groups: DepthGroup[]; listedGames: number; players: number; makeUp: MakeUp } {
     const by = <T extends { player_id: number | string }>(list: T[]) => new Map(list.map((r) => [String(r.player_id), r]));
     const usage = by(rows.usage), passing = by(rows.passing), tackles = by(rows.tackles), kicking = by(rows.kicking), punting = by(rows.punting);
+    const before = previousTeams(teamId, rows.previous ?? []);
     const games = new Set(rows.starts.map((r) => String(r.game_id)));
     const starts = new Map<string, Set<string>>();
     for (const r of rows.starts) {
@@ -122,13 +160,24 @@ export function depthChart(rows: DepthRows): { groups: DepthGroup[]; listedGames
             use: Number(all[slot.g.use] ?? 0),
             p: {
                 id, name: r.full_name ?? '', jersey: r.jersey || null, position: pos && pos !== '-' ? pos : '', year: r.experience_abbreviation, size: size || null, hometown: home || null,
+                games: Math.max(started, u?.games ?? 0, q?.games ?? 0, t?.games ?? 0, k?.games ?? 0, n?.games ?? 0), previous: before.get(id) ?? null,
                 starts: started, role: roleOf(started, games.size, used), linked: (u?.opportunities ?? 0) > 0 || (q?.dropbacks ?? 0) > 0,
                 stats: Object.fromEntries(slot.g.columns.map((c) => [c.key, all[c.key] ?? null])),
             },
         });
     }
     const ROLES: Role[] = ['Starter', 'Spot starter', 'Played', 'Reserve'];
+    const everyone = groups.flatMap((x) => x.players.map(({ p }) => p));
+    const moved = everyone.filter((p) => p.previous);
+    const states = new Map<string, number>();
+    for (const r of new Map(rows.roster.map((x) => [String(x.athlete_id), x])).values()) if (r.birth_place_state) states.set(r.birth_place_state, (states.get(r.birth_place_state) ?? 0) + 1);
     return {
+        makeUp: {
+            classes: CLASSES.map(([key, label]) => ({ key, label, n: everyone.filter((p) => p.year === key).length })).filter((c) => c.n > 0),
+            transfers: rows.previous ? { n: moved.length, starters: moved.filter((p) => p.role === 'Starter').length } : null,
+            starters: everyone.filter((p) => p.role === 'Starter').length,
+            states: [...states].map(([state, n]) => ({ state, n })).sort((a, b) => b.n - a.n || a.state.localeCompare(b.state)).slice(0, 3),
+        },
         listedGames: games.size,
         players: groups.reduce((n, x) => n + x.players.length, 0),
         groups: groups.filter((x) => x.players.length > 0).map(({ g, players }) => ({

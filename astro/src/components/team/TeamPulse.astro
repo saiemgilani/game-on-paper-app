@@ -1,0 +1,52 @@
+---
+/**
+ * The strip under a college team page's heading ('cfb-team-pulse'): next game, transfer portal count and the rating change since the week before its latest counted game.
+ * A part with nothing to show is left out; with none the strip is not drawn.
+ */
+import TeamLogoPicture from '../TeamLogoPicture.astro';
+import { isFeatureEnabled } from '../../utils/features';
+import { leaguePath } from '../../utils/league';
+import { cleanTextForTeam } from '../../utils/misc';
+import { keepPreviewSurface } from '../../utils/preview';
+import { fmtNet } from '../../utils/ratingTrajectory';
+import { kickoffText, type TeamPulse } from '../../utils/teamPulse';
+
+interface Props { pulse: TeamPulse; teamId: string | number }
+const { pulse: { game, portal, rating }, teamId } = Astro.props;
+const link = (path: string) => keepPreviewSurface(leaguePath('cfb', path), Astro.originPathname ?? Astro.url.pathname);
+const byPosition = isFeatureEnabled('cfb-portal-team', Astro.locals);
+const parts = [game, portal, rating].filter((p) => p !== null).length;
+const col = parts === 3 ? 'col-12 col-lg-4' : 'col-12 col-lg-6';
+const letter = game?.result ? (game.result.won === null ? 'T' : game.result.won ? 'W' : 'L') : '';
+const moved = rating?.fromRank != null ? rating.fromRank - rating.rank : null;
+const places = (n: number) => `${n} ${n === 1 ? 'place' : 'places'}`;
+---
+{parts > 0 && (
+<div class="container mb-3" id="team-pulse" data-flag="cfb-team-pulse">
+    <div class="row g-2">
+        {game && (
+        <div class={col} id="pulse-game">
+            <div class="card border rounded h-100"><div class="card-body p-2">
+                <h2 class="fs-6 text-muted mb-1">{game.result ? 'Last Game' : 'Next Game'}</h2>
+                <p class="mb-0">{game.side} <TeamLogoPicture league="cfb" id={game.opponentId} size={20} small class="mx-1" />{game.opponentRank && <small class="text-muted">#{game.opponentRank} </small>}<a href={link(`/game/${game.gameId}`)}>{cleanTextForTeam(game.opponent, game.opponentId)}</a>{game.result && <strong class="numeral ms-2">{letter} {game.result.pf}-{game.result.pa}</strong>}</p>
+                <p class="text-muted text-small mb-0">{kickoffText(game.kickoff, game.timeTbd)}{game.neutral && ', neutral site'}{game.note && <span class="d-block">{game.note}</span>}</p>
+            </div></div>
+        </div>)}
+        {portal && (
+        <div class={col} id="pulse-portal">
+            <div class="card border rounded h-100"><div class="card-body p-2">
+                <h2 class="fs-6 text-muted mb-1">{portal.season} Transfer Portal</h2>
+                <p class="mb-0"><strong class="numeral">{portal.losses}</strong> out, <strong class="numeral">{portal.gains}</strong> in</p>
+                <p class="text-muted text-small mb-0">{portal.open > 0 && `${portal.open} ${portal.open === 1 ? 'has' : 'have'} no team yet. `}{byPosition && <Fragment><a href={link(`/portal?season=${portal.season}&team=${teamId}`)}>By position</a>{' · '}</Fragment>}<a href={link(`/portal?season=${portal.season}`)}>All teams</a></p>
+            </div></div>
+        </div>)}
+        {rating && (
+        <div class={col} id="pulse-rating">
+            <div class="card border rounded h-100"><div class="card-body p-2">
+                <h2 class="fs-6 text-muted mb-1">Net Adj EPA/Play</h2>
+                <p class="mb-0"><strong class="numeral">#{rating.rank}</strong> nationally <span class="numeral text-muted">({fmtNet(rating.net)})</span></p>
+                <p class="text-muted text-small mb-0">{moved === null ? `After week ${rating.week}` : moved === 0 ? `No change from week ${rating.fromWeek} to week ${rating.week}` : `${moved > 0 ? 'Up' : 'Down'} ${places(Math.abs(moved))} from week ${rating.fromWeek} to week ${rating.week}`}. <a href={link(`/year/${rating.season}/team/${teamId}`)}>{rating.season} season</a></p>
+            </div></div>
+        </div>)}
+    </div>
+</div>)}

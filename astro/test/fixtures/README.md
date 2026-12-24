@@ -2949,6 +2949,31 @@ The league hub's last seven days (ACC-2026-0510), built 2026-12-24 with sportsda
 
 **To regenerate:** rerun the two functions and the release read for those days.
 
+### `cfb-program-boards.json.gz`
+
+Real 2026 rows for `test/cfbProgramBoards.test.ts`, stored as `{columns, rows}` a table. Read on 2026-12-24 from the `sportsdataverse-data`
+releases behind the Data API tables: `cfb_team_summaries` and `cfb_team_talent` (every team), `cfb_rosters`, `cfb_team_info` and
+`adv_player_usage` (12 teams: 8, 9, 30, 61, 62, 66, 130, 194, 251, 333, 2005, 2309), `cfb_schedules` (those teams' game dates; whole rows for 61
+and 9) and `cfb_ratings_weekly` (61 and 9). The roster file has no `home_latitude` or `home_longitude`, so both are null here.
+`oracle` holds each board worked out a second time, in Python over the same rows, from the rules in the headers of `src/utils/talentResults.ts`,
+`hometowns.ts` and `roleChanges.ts`: the line and every team's distance from it, in-state and within-350-mile counts, and both role lists.
+
+### `cfb-transfer-classes.json.gz`
+
+Real rows for `test/cfbTransferClasses.test.ts`, stored as `{columns, rows}` a table: ids and counts only, no names. Read on 2026-12-24 from the
+`sportsdataverse-data` releases behind the Data API tables, for the 2025 class of 12 teams (2, 41, 57, 61, 84, 99, 127, 130, 167, 249, 2509, 2572):
+`cfb_rosters` (their 2025 rows, and those players' 2024 and 2026 rows with any team), `usage_players`, `cfb_passing` and `usage_tackles` (those
+teams' 2025 rows and those players' 2024 rows) and `cfb_team_summaries`. `oracle` holds the board worked out a second time, in Python with
+joins over the same rows. The same script over every team agreed with the page for all 133 teams that took a transfer in 2025.
+
+### `cfb-lineup.json.gz`
+
+What the award ballot, all-time roster and conference history pages read, captured 2026-12-24 from the public `sportsdataverse-data` releases
+behind `cfb.passing`, `cfb.usage_players`, `cfb.usage_st_kickers`, `cfb.usage_st_punters` and `cfb.usage_tackles` (the leaders of 2025, and every
+Georgia season from 2014) and `cfb.team_summaries` (name, conference and rank of every team season, 2004 to 2026, wrong conferences included).
+`oracle` is a second calculation with polars: position leaders, Georgia's best passing seasons, and the conference changes counted from the
+schedule's own home and away conferences.
+
 ### `cfb-player-tools.json.gz`
 
 Real rows for `test/cfbPlayerTools.test.ts`, stored as `{columns, rows}` a table and rounded to five decimals. Read on 2026-12-24 from the
@@ -3029,6 +3054,56 @@ Boston's row in every `nba_stats_team_strength` release file, 1996-97 to 2026-27
 ## `odds-history-bos-2026.json`
 Boston's row of `nba_season_sim(2026, as_of_date=...)` on 14 days of 2025-26 (sportsdataverse-py main 791c982a, 2,000 simulations each, 2026-12-24), in the
 columns `season_sims` carries and the team page's outlook selects.
+
+### `cfb-what-if.json.gz`
+
+What the bracket picker, realignment, playoff formats, schedule swap, bowl eligibility and rank builder pages read, captured 2026-12-24 from the public `sportsdataverse-data` releases behind
+`cfb.ratings_weekly` (the last two rated weeks; Week 9 on in 2025), `cfb.team_summaries` (names and conferences) and `cfb.poll_analytics` (the
+committee's last two rankings and the AP's last before the bowls) for 2014, 2024, 2025 and 2026, and `cfb.schedule` (every game with an FBS team) for 2025 and 2026. `oracle` is a second
+calculation: every seed's title chance in each format for 2024 and 2026 by recursion over a tree of pairs, two schedule swaps, every
+team's bowl chance after Week 9 of 2025 and that season's evenly weighted ranking by table joins,
+and each league's size, distance and rating before and after three moves (`cfb.team_info` has the stadiums of 2026's 138 teams).
+
+### `cfp-schedule-2026.json`
+
+All 52 postseason rows of 2026 (`season_type_id` 3: every bowl, the first round and the quarterfinals of the playoff, and the other
+divisions' playoffs) with the columns /playoff/history reads, captured 2026-12-24 from the public `espn_cfb_schedules` release that feeds
+`cfb.schedule`. The four quarterfinals and most bowls were still to come. The finished playoffs the page also shows are
+`src/static/cfp-brackets.json`, built by `python/tools/build_cfp_history.py`.
+
+### `cfb-title-paths.json.gz`
+
+Every league game of the ACC, Big 12, Big Ten and SEC in 2024, 2025 and 2026, title games included, with the ratings after Weeks 10 to 13,
+captured 2026-12-24 from the public releases behind `cfb.schedule`, `cfb.ratings_weekly` and `cfb.team_summaries`. The 12 title games are the
+check on the tiebreaks.
+
+### `cfb-unit-battles.json.gz`
+
+Every game of 2024 and 2026 between two FBS teams, 1,547 in all, captured 2026-12-24 from the public `sportsdataverse-data` releases that
+feed `cfb.matchup_line` (only the columns /battles reads: no betting line, weather or pregame EPA) and `cfb.adv_team_gamelog` (all 7,492
+team games of 2023 to 2026, FCS opponents included). Game 401640992 of 2024 was never played and four bowls of 2026 were still to come.
+`oracle` is a second calculation of every chance, result and season record: each game is joined to all of its teams' earlier games at once with
+polars and scored with numpy from the weights in `src/static/unit-battles-model.json`, where the site walks the season in order.
+
+### `cfb-team-styles.json.gz`
+
+2025 rows of the `espn_cfb_team_tendencies`, `cfb_team_summaries` and `espn_cfb_schedules` releases (sportsdataverse-data): all 136 FBS teams and two others, the columns the page reads, with an `oracle` from a second calculation in Python (the pace model as one linear system, ranks, shares, closest teams).
+
+### `cfb-poll-ratings.json.gz`
+
+For `test/cfbPollRatings.test.ts`, beside `rankings-analytics.json.gz` (whose polls and GoP ratings it reuses). `fpi_weekly`: every row of the
+`cfb_fpi_weekly` release (sportsdataverse-data) for the 2014, 2020 and 2025 seasons, the columns the page reads. `snapshots`: for each FPI
+snapshot of 2005 to 2026, the weeks through which at least 97% of its teams' own win and loss totals agree with the `espn_cfb_schedules` release,
+the independent check on which week a snapshot belongs to. `oracle`: for every AP, Coaches and CFP poll week of 2004, 2014, 2020 and 2025, the FPI
+place, preseason place and move of each team shown and the teams both ratings have above or below the poll, computed in Python from the same rows
+without the site's code. Built 2026-12-24.
+
+### `cfb-season-review.json.gz`
+
+The rows behind the season review page (`test/cfbSeasonReview.test.ts`), from the public release files as published on 2026-12-23: every 2024 and 2025
+game with a 2025 FBS team, Georgia's 2026 games, the 2025 `adv_team_gamelog`, `game_excitement` and `team_summaries` (136 teams), and the 2026
+`returning_production`. The 2026 `team_summaries` rows only say which teams are FBS, except Georgia's. `oracle` holds each team's record, margins,
+streaks, best and worst games, ranks and returning-production rank, worked out in Python from the same rows by code that shares nothing with the page.
 
 
 ## `coach-staff-nba.json.gz`

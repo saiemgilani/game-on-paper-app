@@ -1,0 +1,31 @@
+---
+/** The kneel-out calculator's page (/kneel, 'football-kneel-out'): the island (KneelOut.svelte) and the chart of what can be kneeled away. Rules only, no reads. */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import KneelOut from './KneelOut.svelte';
+import { KNEEL_SECONDS, RUNOFF_SECONDS, clock, mostKneeled } from '../../utils/kneelOut';
+
+const title = 'Can They Kneel It Out?';
+const description = "Enter the clock, the down and the defense's timeouts to see whether the offense can kneel out a football game.";
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Kneel It Out', url: '/kneel', active: true }];
+const downs = [1, 2, 3, 4];
+const timeouts = [0, 1, 2, 3];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/kneel" breadcrumbs={breadcrumbs} canonicalPath="/kneel">
+    <div class="container" data-flag="football-kneel-out">
+        <h1 class="fs-3 m-0">{title}</h1>
+        <p class="m-0 mb-3 text-muted text-small" id="kneel-lead">The team with the ball is ahead. Can it kneel on every down it has left until the game is over?</p>
+        <KneelOut client:load />
+        <section class="mt-4" aria-labelledby="kneel-chart-heading">
+            <h2 class="fs-5" id="kneel-chart-heading">The most time that can be kneeled away</h2>
+            <p class="text-muted text-small mb-2">The clock stopped before the first snap, by down and by the timeouts the defense has left.</p>
+            <table class="table table-sm align-middle w-auto" id="kneel-chart">
+                <thead><tr><th scope="col" class="text-left">Down</th>{timeouts.map((t) => <th scope="col" class="text-center">{t} {t === 1 ? 'timeout' : 'timeouts'}</th>)}</tr></thead>
+                <tbody>{downs.map((d) => <tr><th scope="row" class="text-left fw-normal">{['1st', '2nd', '3rd', '4th'][d - 1]}</th>{timeouts.map((t) => <td class="text-center numeral">{clock(mostKneeled(d, t))}</td>)}</tr>)}</tbody>
+            </table>
+        </section>
+        <p class="text-muted text-small" id="kneel-note">
+            A kneel takes {KNEEL_SECONDS} seconds, and the offense lets {RUNOFF_SECONDS} more run before the next snap. The clock stops at 2:00, in the NFL and, since 2024, in college. The defense uses its timeouts as well as it can.
+            Penalties, injuries and fumbles are not considered, and a real offense that snaps early burns less.
+        </p>
+    </div>
+</GenericPage>

@@ -1,0 +1,46 @@
+---
+/** The rank builder's page (/rankings/build, 'cfb-rank-builder'): the season select and the island (RankBuilder.svelte). routes/whatIf.ts reads. */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import DarkModeLogos from '../DarkModeLogos.astro';
+import Builder from './RankBuilder.svelte';
+import type { RankProps } from '../../routes/whatIf';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { footballTeamHref } from '../../utils/league';
+import { cleanTextForTeam } from '../../utils/misc';
+import { keepPreviewSurface } from '../../utils/preview';
+import { MARGIN_CAP } from '../../utils/rankBuilder';
+import { teamAbbr } from '../../utils/teams';
+
+type Props = RankProps;
+const { season, seasons, board } = Astro.props;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+const url = (s: number) => `/rankings/build${s === seasons[0] ? '' : `?season=${s}`}`;
+const teams = board?.teams ?? [];
+const hrefs = Object.fromEntries(teams.map((t) => [t.id, keep(footballTeamHref('cfb', t.id, season))]));
+const abbrs = Object.fromEntries(teams.map((t) => [t.id, cleanTextForTeam(teamAbbr('cfb', t.id, t.name), t.id)]));
+const help = {
+    results: 'The share of its games a team won.', schedule: "Its FBS opponents' average net EPA per play.",
+    efficiency: 'Its own net EPA per play, adjusted for opponents.', margin: `Its average margin, no game past ${MARGIN_CAP} points.`,
+};
+const title = `Build Your Own ${season} Ranking`;
+const description = 'Weigh results, schedule, efficiency and margin, rank every college football team your way, and see how your order did in the bowls.';
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Rankings', url: '/rankings', active: false }, { title: 'Build Your Own', url: '/rankings/build', active: true }];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/rankings/build" breadcrumbs={breadcrumbs} canonicalPath={url(season)}>
+    <DarkModeLogos teamIds={teams.map((t) => t.id)} />
+    <div class="container" data-flag="cfb-rank-builder">
+        <h1 class="fs-3 m-0">{title}</h1>
+        <p class="m-0 mb-2 text-muted text-small" id="rank-lead">
+            Move a slider and the teams reorder. Each part is measured in standard deviations from the FBS average, through the regular season and conference title games. Your weights are saved in the link.
+        </p>
+        <select id="rank-season" class="form-select form-select-sm w-auto mb-3" aria-label="Season" onchange={SELECT_NAV}>
+            {seasons.map((s) => <option value={url(s)} selected={s === season}>{s}</option>)}
+        </select>
+        {board
+            ? <Builder client:load board={board} hrefs={hrefs} abbrs={abbrs} help={help} />
+            : board === null
+                ? <p class="text-muted" id="rank-unavailable">The {season} numbers are unavailable right now. Try again in a minute.</p>
+                : <p class="text-muted" id="rank-empty">There are too few {season} games to rank yet.</p>}
+    </div>
+</GenericPage>

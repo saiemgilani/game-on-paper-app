@@ -45,7 +45,7 @@ const summaries = cut(volatility?.summaries ?? []);
 const ranked = cut(gop?.comparison.ranked ?? []);
 const unranked = teaser ? [] : gop?.comparison.unranked ?? [];
 const entries: (CompareRow | null)[] = [...ranked, ...(unranked.length > 0 ? [null] : []), ...unranked];
-const teamIds = [...new Set([...changes.flatMap((c) => [...c.entered, ...c.exited]), ...ranked, ...unranked].map((t) => t.team_id))];
+const teamIds = [...new Set([...(teaser ? [] : [...(gop?.ratings?.higher ?? []), ...(gop?.ratings?.lower ?? [])]), ...changes.flatMap((c) => [...c.entered, ...c.exited]), ...ranked, ...unranked].map((t) => t.team_id))];
 
 const at = (patch: Partial<RankingsState>) => rankingsHref({ view, poll, season, show, week: gop ? weekSlug(gop.week) : undefined, ...patch });
 // every poll week named here links to its whole table, which is free
@@ -69,6 +69,12 @@ const nr = (rank: number | null | undefined) => rank ?? 'NR';
 const committee = " The committee starts midseason and usually ranks later in the week than the AP and Coaches polls.";
 const gamesNote = (range: [number, number] | null) => (range ? `, ${range[0] === range[1] ? range[0] : `${range[0]} to ${range[1]}`} a team here` : '');
 const unrated = ranked.some((r) => r.gop === null);
+// 'cfb-poll-ratings': the columns beside each shown row, and the disagreements, which rank the whole table and so are not in a teaser
+const ratings = gop?.ratings;
+const sides = ratings && !teaser ? [
+    { id: 'higher', title: `Ratings Higher Than the ${POLLS[poll].short}`, rows: ratings.higher },
+    { id: 'lower', title: `Ratings Lower Than the ${POLLS[poll].short}`, rows: ratings.lower },
+] : [];
 ---
 
 <GenericPage title={`${h1} | Game on Paper`} subtitle={copy.description} description={copy.description} slug="/rankings" breadcrumbs={breadcrumbs} jsonLd={[teaser ? plusTeaserJsonLd(dataset) : dataset]} canonicalPath="/rankings">
@@ -196,35 +202,69 @@ const unrated = ranked.some((r) => r.gop === null);
             <Fragment>
                 <p class="text-muted text-small mb-2" id="rankings-alignment">{isSelection(gop.week) ? `The committee's Selection ranking came out after the Week ${gop.week.through} games and before the bowls, so it is` : `The ${pollWeekName(gop.week)} polls came out before that week's games, so they are`} set against GoP ratings through Week {gop.week.through}: opponent-adjusted net EPA/play, from FBS vs FBS games only{!teaser && gamesNote(gop.comparison.games)}.{unrated && ' A team with no such game yet has a dash.'}{!isSelection(gop.week) && (poll === 'cfp' || gop.comparison.others.includes('cfp')) && " The CFP committee usually ranks later in the week than the AP and Coaches polls."}{gop.final && " The final poll counts the postseason, which these ratings do not, so it is left out."}</p>
                 <div class="row">
-                    <div class="col-lg-8 col-12">
+                    <div class={`col-lg-8 col-12${ratings ? ' table-responsive' : ''}`}>
                         <table class="table table-sm text-center align-middle" id="rankings-gop">
                             <thead>
                                 <tr>
                                     <th><a href={tableHref(gop.week)}>{POLLS[poll].short}</a></th>
+                                    {ratings && <th><abbr title={`Places moved since the ${POLLS[poll].short} before`}>Move</abbr></th>}
                                     <th class="text-start">Team</th>
                                     <th><abbr title={`Game on Paper's rank among ${gop.comparison.rated} FBS teams through Week ${gop.week.through}`}>GoP</abbr></th>
                                     <th><abbr title={`Places GoP has the team above (▲) or below (▼) the ${name}`}>Diff</abbr></th>
                                     {gop.comparison.others.map((p) => <th><a href={tableHref(gop.week, p)}>{POLLS[p].short}</a></th>)}
+                                    {ratings?.fpi && <th><abbr title={`ESPN's Football Power Index rank through Week ${gop.week.through}`}>FPI</abbr></th>}
+                                    {ratings?.preseason && <th><abbr title={`Place in the preseason ${POLLS[ratings.preseason].name}`}>Pre</abbr></th>}
                                 </tr>
                             </thead>
                             <tbody>
                                 {entries.map((r) => {
-                                    if (r === null) return <tr class="table-secondary"><td colspan={4 + gop.comparison.others.length} class="text-start text-muted small">GoP Top {POLL_DEPTH}, Unranked in the {name}</td></tr>;
-                                    const t = pollTeam(r.team_id), diff = places(r.diff);
+                                    if (r === null) return <tr class="table-secondary"><td colspan={4 + gop.comparison.others.length + (ratings ? 1 + Number(ratings.fpi) + Number(ratings.preseason !== null) : 0)} class="text-start text-muted small">GoP Top {POLL_DEPTH}, Unranked in the {name}</td></tr>;
+                                    const t = pollTeam(r.team_id), diff = places(r.diff), beside = ratings?.rows[r.team_id], move = places(beside?.move ?? null);
                                     return (
                                         <tr data-team={r.team_id}>
                                             <td class="numeral">{nr(r.rank)}</td>
+                                            {beside && (beside.turn ? <td class="text-muted small">{beside.turn === 'in' ? 'New' : 'Out'}</td> : <td class={`numeral text-nowrap ${move.class}`}>{move.label}</td>)}
                                             <td class="text-start text-nowrap"><a href={teamHref(r.team_id)}><img class={`team-logo-${r.team_id} me-2`} width="20" height="20" src={logo(r.team_id)} alt="" /><strong><span class="d-md-none">{t.abbr}</span><span class="d-none d-md-inline">{t.name}</span></strong></a></td>
                                             <td class="numeral">{r.gop ?? '—'}</td>
                                             <td class={`numeral text-nowrap ${diff.class}`}>{diff.label}</td>
                                             {gop.comparison.others.map((p) => <td class="numeral">{nr(r.others[p])}</td>)}
+                                            {ratings?.fpi && <td class="numeral">{beside?.fpi ?? '—'}</td>}
+                                            {ratings?.preseason && <td class="numeral">{nr(beside?.preseason)}</td>}
                                         </tr>
                                     );
                                 })}
                             </tbody>
                         </table>
                     </div>
+                    {sides.length > 0 && ratings?.fpi && (
+                        <div class="col-lg-4 col-12" id="rankings-disagreements" data-flag="cfb-poll-ratings">
+                            {sides.map((side) => (
+                                <Fragment>
+                                    <h2 class="fs-5">{side.title}</h2>
+                                    {side.rows.length === 0 ? <p class="text-muted text-small">No team this week.</p> : (
+                                        <table class="table table-sm text-center align-middle" id={`rankings-${side.id}`}>
+                                            <thead><tr><th class="text-start">Team</th><th>{POLLS[poll].short}</th><th>GoP</th><th>FPI</th></tr></thead>
+                                            <tbody>
+                                                {side.rows.map((d) => (
+                                                    <tr data-team={d.team_id}>
+                                                        <td class="text-start text-nowrap"><a href={teamHref(d.team_id)}><img class={`team-logo-${d.team_id} me-2`} width="20" height="20" src={logo(d.team_id)} alt="" /><strong>{pollTeam(d.team_id).abbr}</strong></a></td>
+                                                        <td class="numeral">{nr(d.rank)}</td>
+                                                        <td class="numeral">{d.gop}</td>
+                                                        <td class="numeral">{d.fpi}</td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    )}
+                                </Fragment>
+                            ))}
+                            <p class="text-muted text-small">Teams in the comparison that GoP and FPI both place on the same side of the {POLLS[poll].short}, by the gap to the average of the two. An unranked team counts as No. {POLL_DEPTH + 1}.</p>
+                        </div>
+                    )}
                 </div>
+                {ratings && !ratings.fpi && <p class="text-muted text-small" id="rankings-no-fpi">ESPN's FPI is not available as it stood after the Week {gop.week.through} games.</p>}
+                {ratings && !ratings.preseason && <p class="text-muted text-small" id="rankings-no-preseason">The {season} preseason polls are not available, so neither are preseason places.</p>}
+                {ratings?.preseason && ratings.preseason !== poll && <p class="text-muted text-small" id="rankings-preseason">Pre is the preseason {POLLS[ratings.preseason].name}, since the {name} had none.</p>}
             </Fragment>
         )}
     </div>

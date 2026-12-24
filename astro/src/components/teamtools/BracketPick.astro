@@ -1,0 +1,39 @@
+---
+/** The bracket picker's page (/playoff/pick, 'cfb-bracket-picker'): the season select and the island (BracketPicker.svelte). routes/whatIf.ts reads. */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import DarkModeLogos from '../DarkModeLogos.astro';
+import BracketPicker from './BracketPicker.svelte';
+import WhatIfNote from './WhatIfNote.astro';
+import type { PickProps } from '../../routes/whatIf';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { keepPreviewSurface } from '../../utils/preview';
+
+type Props = PickProps;
+const { season, seasons, board } = Astro.props;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+const url = (s: number) => `/playoff/pick${s === seasons[0] ? '' : `?season=${s}`}`;
+const title = `Pick the ${season} Playoff Bracket`;
+const description = 'Fill in a College Football Playoff bracket, see the chance that every pick comes true, and share it as a link.';
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Playoff', url: '/playoff', active: false }, { title: 'Pick a Bracket', url: '/playoff/pick', active: true }];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/playoff/pick" breadcrumbs={breadcrumbs} canonicalPath={url(season)}>
+    {board && <DarkModeLogos teamIds={board.teams.map((t) => t.id)} />}
+    <div class="container" data-flag="cfb-bracket-picker">
+        <h1 class="fs-3 m-0">{title}</h1>
+        <p class="m-0 mb-2 text-muted text-small" id="pick-lead">
+            Choose a winner in each game. The number beside a team is its chance to win that game{board?.teams.length === 12 ? ', with the better seed at home in the first round' : ''}. Your bracket is saved in the link.
+        </p>
+        <select id="pick-season" class="form-select form-select-sm w-auto mb-3" aria-label="Season" onchange={SELECT_NAV}>
+            {seasons.map((s) => <option value={url(s)} selected={s === season}>{s}</option>)}
+        </select>
+        {board ? (
+            <Fragment>
+                <BracketPicker client:load season={season} teams={board.teams} rounds={board.rounds} results={board.results} />
+                <WhatIfNote />
+            </Fragment>
+        ) : board === null
+            ? <p class="text-muted" id="pick-unavailable">The {season} bracket is unavailable right now. Try again in a minute.</p>
+            : <p class="text-muted" id="pick-empty">The {season} field is not set yet. Try a past season.</p>}
+    </div>
+</GenericPage>

@@ -1,0 +1,139 @@
+---
+/**
+ * How each season's transfers turned out (/transfers, 'cfb-transfer-classes'): the class in four numbers, how often a big role survived
+ * the move beside the players who stayed, and every team by what its transfers gave it. Totals only.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import FreshnessStamp from '../FreshnessStamp.astro';
+import TeamLink from './TeamLink.astro';
+import type { TransferClassProps } from '../../routes/programBoards';
+import { sdvIngestStamp } from '../../resources/sdv';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { freshnessStamp } from '../../utils/freshness';
+import { formatNumber } from '../../utils/misc';
+import { keepPreviewSurface } from '../../utils/preview';
+import { teamAbbr } from '../../utils/teams';
+import { TACKLES_FIRST_SEASON, backShare, sortClasses, type ClassSort, type Kept } from '../../utils/transferClasses';
+
+type Props = TransferClassProps;
+const { season, seasons, sort, sorts, board } = Astro.props;
+const stamp = board ? freshnessStamp(await sdvIngestStamp('cfb', 'usage_players')) : null;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+/** This view with some of its picks changed; a default pick stays out of the address. */
+const url = (change: { season?: number; sort?: ClassSort }) => {
+    const v = { season, sort, ...change };
+    const q = new URLSearchParams();
+    if (v.season !== seasons[0]) q.set('season', String(v.season));
+    if (v.sort !== 'players') q.set('sort', v.sort);
+    return `/transfers${q.size ? `?${q}` : ''}`;
+};
+const share = (v: number | null) => (v === null ? '—' : `${formatNumber(v * 100, 0, 0)}%`);
+const count = (n: number) => n.toLocaleString('en-US');
+const part = (k: Kept) => (k.of ? k.kept / k.of : null);
+const LABEL: Record<ClassSort, { option: string; head: string; title: string }> = {
+    players: { option: 'Transfers in', head: 'In', title: 'Players on the roster who were with another Division I team the season before' },
+    touches: { option: 'Share of touches', head: 'Touches', title: "Transfers' share of the team's carries and catches" },
+    dropbacks: { option: 'Share of dropbacks', head: 'Dropbacks', title: "Transfers' share of the team's dropbacks, in games between FBS teams" },
+    tackles: { option: 'Share of tackles', head: 'Tackles', title: "Transfers' share of the team's tackles, assists included" },
+    back: { option: 'Came back', head: 'Back', title: `Of the class, on the same roster in ${season + 1}` },
+};
+const teams = board ? sortClasses(board.teams, sort) : [];
+const title = `${season} College Football Transfer Classes`;
+const description = 'How each season\'s college football transfers turned out: what they gave their new team, and how many came back.';
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Transfer Classes', url: '/transfers', active: true }];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/transfers" breadcrumbs={breadcrumbs} canonicalPath="/transfers">
+    <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+    <div class="container" data-flag="cfb-transfer-classes">
+        <div class="row mb-3">
+            <div class="col-12">
+                <h1 class="fs-3 m-0">{title}</h1>
+                <p class="m-0 mb-2 text-muted text-small">Players on an FBS roster in {season} who were with another Division I team in {season - 1}, walk-ons included.</p>
+                <FreshnessStamp stamp={stamp} />
+                <select id="transfers-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>
+                    {seasons.map((s) => <option value={url({ season: s, sort: 'players' })} selected={s === season}>{s}</option>)}
+                </select>
+            </div>
+        </div>
+        {board === null && <p class="text-muted" id="transfers-unavailable">The transfer classes are temporarily unavailable. Please try again shortly.</p>}
+        {board === undefined && <p class="text-muted" id="transfers-empty">Transfer classes start once the {season} season does.</p>}
+        {board && (
+            <Fragment>
+                <div class="row g-2 mb-3" id="transfers-summary">
+                    <div class="col-6 col-lg-3"><div class="card border rounded h-100"><div class="card-body p-2">
+                        <h2 class="fs-6 m-0">Transfers</h2>
+                        <p class="m-0 numeral"><b>{count(board.players)}</b></p>
+                        <p class="m-0 text-muted text-small">{formatNumber(board.players / board.fbs, 1, 1)} a team</p>
+                    </div></div></div>
+                    <div class="col-6 col-lg-3"><div class="card border rounded h-100"><div class="card-body p-2">
+                        <h2 class="fs-6 m-0">Made the Stat Sheet</h2>
+                        <p class="m-0 numeral"><b>{share(board.used / board.players)}</b></p>
+                        <p class="m-0 text-muted text-small">had a touch, dropback or tackle</p>
+                    </div></div></div>
+                    {board.next && (
+                        <Fragment>
+                            <div class="col-6 col-lg-3"><div class="card border rounded h-100"><div class="card-body p-2">
+                                <h2 class="fs-6 m-0">Came Back in {season + 1}</h2>
+                                <p class="m-0 numeral"><b>{share(board.next.back / board.players)}</b></p>
+                                <p class="m-0 text-muted text-small">on the same roster</p>
+                            </div></div></div>
+                            <div class="col-6 col-lg-3"><div class="card border rounded h-100"><div class="card-body p-2">
+                                <h2 class="fs-6 m-0">Moved Again</h2>
+                                <p class="m-0 numeral"><b>{share(board.next.moved / board.players)}</b></p>
+                                <p class="m-0 text-muted text-small">{share(board.next.gone / board.players)} are on no Division I roster</p>
+                            </div></div></div>
+                        </Fragment>
+                    )}
+                </div>
+                <h2 class="fs-5">Keeping a Big Role</h2>
+                <div class="table-responsive" tabindex="0" role="region" aria-label="How often a big role lasted, for transfers and for players who stayed">
+                    <table class="table table-sm mb-2" id="transfers-roles">
+                        <thead><tr>
+                            <th class="text-left">{season - 1} Role</th>
+                            <th class="text-center"><abbr title={`Transfers with that role in ${season - 1} who had it again in ${season}`}>Transfers</abbr></th>
+                            <th class="text-center"><abbr title={`Players who stayed with their team and had the role in both seasons`}>Stayed</abbr></th>
+                        </tr></thead>
+                        <tbody>
+                            {board.roles.map((r) => (
+                                <tr>
+                                    <td class="text-left">{r.title}{' '}<small class="text-nowrap" style="opacity: 50%">{r.min}+ {r.unit}</small></td>
+                                    {[r.moved, r.stayed].map((k) => <td class="text-center numeral text-nowrap">{share(part(k))} <small style="opacity: 50%">{k.kept} of {k.of}</small></td>)}
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                <p class="text-muted text-small">The share who reached the same mark again in {season}. Players who left college football are not counted.{season === 2020 && ' Most teams played a short season in 2020.'}</p>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                    <h2 class="fs-5 m-0">What Transfers Gave Each Team</h2>
+                    <select id="transfers-sort" class="form-select form-select-sm w-auto" aria-label="Sort by" onchange={SELECT_NAV}>
+                        {sorts.map((s) => <option value={url({ sort: s })} selected={s === sort}>{LABEL[s].option}</option>)}
+                    </select>
+                </div>
+                <div class="table-responsive" tabindex="0" role="region" aria-label="Teams by what their transfers gave them">
+                    <table class="table table-sm table-fix-first-col mb-2" id="transfers-teams">
+                        <thead><tr>
+                            <th class="text-left">Team</th>
+                            {sorts.map((s) => <th class="text-center"><abbr title={LABEL[s].title}>{LABEL[s].head}</abbr></th>)}
+                        </tr></thead>
+                        <tbody>
+                            {teams.map((t, i) => (
+                                <tr data-team={t.id}>
+                                    <td class="text-left text-nowrap"><TeamLink league="cfb" id={t.id} name={t.name} abbr={teamAbbr('cfb', t.id, t.name)} href={keep(`/year/${season}/team/${t.id}`)} lazy={i > 5} /></td>
+                                    {sorts.map((s) => (
+                                        <td class="text-center numeral text-nowrap">
+                                            {s === 'players' ? t.players : s === 'back' ? <Fragment>{share(backShare(t))}{' '}<small style="opacity: 50%">{t.back}</small></Fragment> : share(t[s])}
+                                        </td>
+                                    ))}
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                <p class="text-muted text-small">Linemen and specialists count as transfers but have no share here.{season < TACKLES_FIRST_SEASON && ` Tackles are listed from ${TACKLES_FIRST_SEASON}: too many name nobody before it.`}{board.fbs > board.teams.length && ' A team without a transfer is not listed.'}</p>
+            </Fragment>
+        )}
+    </div>
+</GenericPage>

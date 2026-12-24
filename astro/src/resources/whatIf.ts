@@ -1,0 +1,53 @@
+/** The reads behind the college what-if pages (utils/whatIf.ts): ratings frozen before the bowls, team names, polls and schedules. */
+import type { BowlScheduleRow } from '../utils/bowlEligibility';
+import type { CommitteeRow } from '../utils/playoffFormats';
+import type { SwapScheduleRow } from '../utils/scheduleSwap';
+import type { PathScheduleRow } from '../utils/titlePaths';
+import type { RatedTeam } from '../utils/whatIf';
+import { readSeason } from './playerScores';
+
+export type SeasonScheduleRow = SwapScheduleRow & BowlScheduleRow & PathScheduleRow;
+interface WeeklyRow { team_id: number | string; adj_net: number | null; through_week: number }
+interface NameRow { team_id: number | string; pos_team: string; conference: string | null }
+
+/** Each FBS team's opponent-adjusted net EPA per play through every rated week of a season, by week. No week includes a bowl. */
+export async function retrieveWeeklyRatings(season: number): Promise<Map<number, RatedTeam[]> | null> {
+    const [weekly, names] = await Promise.all([
+        readSeason<WeeklyRow>('ratings_weekly', season, 'team_id,adj_net,through_week'),
+        readSeason<NameRow>('team_summaries', season, 'team_id,pos_team,conference'),
+    ]);
+    if (!weekly.length && !names.length) return null;
+    if (!weekly.length || !names.length) throw new Error(`one of the ${season} rating tables is empty`);
+    const byId = new Map(names.map((r) => [String(r.team_id), r]));
+    const weeks = new Map<number, RatedTeam[]>();
+    for (const r of weekly) {
+        const n = byId.get(String(r.team_id));
+        if (r.adj_net === null || !n) continue;
+        const week = Number(r.through_week);
+        weeks.set(week, [...(weeks.get(week) ?? []), { id: String(r.team_id), name: n.pos_team, conference: n.conference, rating: Number(r.adj_net) }]);
+    }
+    return weeks;
+}
+
+/** The newest of those weeks: a finished season's is the last before its bowls. */
+export async function retrieveSeasonRatings(season: number): Promise<{ teams: RatedTeam[]; through: number } | null> {
+    const weeks = await retrieveWeeklyRatings(season);
+    if (!weeks?.size) return null;
+    const through = Math.max(...weeks.keys());
+    return { teams: weeks.get(through)!, through };
+}
+
+/** Another poll's rankings of a season's regular season, every week. */
+export const retrieveApRankings = (season: number): Promise<CommitteeRow[]> =>
+    readSeason<CommitteeRow>('poll_analytics', season, 'season_type,week,team_id,rank', { poll: 'ap', season_type: '2' });
+
+/** The committee's rankings of a season, every week (utils/playoffFormats.ts takes the newest). */
+export const retrieveCommitteeRankings = (season: number): Promise<CommitteeRow[]> =>
+    readSeason<CommitteeRow>('poll_analytics', season, 'season_type,week,team_id,rank', { poll: 'cfp' });
+
+/** Every game of a season with an FBS team in it. */
+export const retrieveSeasonSchedule = (season: number): Promise<SeasonScheduleRow[]> => readSeason<SeasonScheduleRow>('schedule', season,
+    'game_id,week,season_type_id,start_date,completed,neutral_site,notes,conference_game,home_id,home_team,home_conference,home_points,away_id,away_team,away_conference,away_points', { fbs_participant: 'true' });
+
+/** Every team's home stadium. One row a team, no season. */
+export const retrieveStadiums = (): Promise<{ team_id: number | string; latitude: number | null; longitude: number | null }[]> => readSeason('team_info', null, 'team_id,latitude,longitude');

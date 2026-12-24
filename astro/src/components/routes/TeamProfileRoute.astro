@@ -15,6 +15,7 @@ import DarkModeLogos from "../../components/DarkModeLogos.astro";
 import FallbackSpinner from '../../components/FallbackSpinner.astro';
 import { leaguePath, teamCountOf } from "../../utils/league";
 import type { TeamProfileData } from "../../routes/teamProfile";
+import TeamPulse from "../team/TeamPulse.astro";
 import TeamPlayerTable from "../../components/team/tables/TeamPlayerTable.astro";
 import { isFeatureEnabled } from "../../utils/features";
 import { bestSeasons, coachEras, conferenceSpans, seasonsWithoutCoach } from "../../utils/teamHub";
@@ -23,11 +24,12 @@ import { formatSeasonSpan } from "../../utils/coaches";
 // Route component: routes/teamProfile.ts (per-league page) read ESPN + the
 // season tables and made the not-found decision; this renders.
 type Props = TeamProfileData;
-const { league, team, percentiles: allPctls, teamSummaries, seasonBands, coachSeasons } = Astro.props;
+const { league, team, percentiles: allPctls, teamSummaries, seasonBands, coachSeasons, pulse } = Astro.props;
 // the flag's prop reaches the island only for a viewer the flag admits, so the public island is unchanged
 const bandProps = seasonBands ? { seasonBands } : {};
 const timeline = keepPreviewSurface(leaguePath(league, `/charts/team-epa?team=${team.id}`), Astro.originPathname ?? Astro.url.pathname);
 const rosterPath = keepPreviewSurface(`/team/${team.id}/roster`, Astro.originPathname ?? Astro.url.pathname);
+const reviewPath = keepPreviewSurface(`/team/${team.id}/review`, Astro.originPathname ?? Astro.url.pathname);
 const historyPath = keepPreviewSurface(leaguePath(league, `/team/${team.id}/history`), Astro.originPathname ?? Astro.url.pathname);
 
 const breadcrumbs: PageBreadcrumb[] = [
@@ -110,6 +112,8 @@ const spans = hub && league === 'cfb' ? conferenceSpans(teamData) : [];
                     <a href={carryAdminParams(timeline, Astro.locals.adminAuthed === true ? Astro.url.search : "")}>Cumulative EPA by game</a>}
                 {isFeatureEnabled('team-history', Astro.locals) &&
                     <a class="d-block" href={carryAdminParams(historyPath, Astro.locals.adminAuthed === true ? Astro.url.search : "")}>Records and history</a>}
+                {league === 'cfb' && isFeatureEnabled('cfb-season-review', Astro.locals) &&
+                    <a class="d-block" href={carryAdminParams(reviewPath, Astro.locals.adminAuthed === true ? Astro.url.search : "")}>Season review</a>}
                 {league === 'cfb' && isFeatureEnabled('cfb-depth-chart', Astro.locals) &&
                     <a class="d-block" href={carryAdminParams(rosterPath, Astro.locals.adminAuthed === true ? Astro.url.search : "")}>Roster and depth</a>}
                 <!-- <p class="m-0 text-muted text-small game-context">Last updated: <abbr title="If this is more than one week out of date during the season, please let us know at @gameonpaper.com on BlueSky."><span class="game-date">{SummaryModel.last_updated}</span></abbr></p> -->
@@ -120,6 +124,7 @@ const spans = hub && league === 'cfb' ? conferenceSpans(teamData) : [];
             </div>
         </div>
     </div>
+    {pulse && <TeamPulse pulse={pulse} teamId={team.id} />}
     {/* the client:only charts render nothing on the server: each slot holds its island's final height (<style> below) */}
     {/* A metric switch can require LOESS even when the initial selection has percentile bands.
         Load before the client-only team chart hydrates. National Trends has no team series. */}

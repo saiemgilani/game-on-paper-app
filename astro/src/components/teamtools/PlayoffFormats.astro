@@ -1,0 +1,95 @@
+---
+/**
+ * Playoff formats (/playoff/formats, 'cfb-playoff-formats'): each ranked team's title chance with 4, 12, 16 and 24 teams, and one format's
+ * bracket. utils/playoffFormats.ts computes; routes/whatIf.ts reads.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import DarkModeLogos from '../DarkModeLogos.astro';
+import PlayoffBracket from '../PlayoffBracket.astro';
+import TeamLink from './TeamLink.astro';
+import WhatIfNote from './WhatIfNote.astro';
+import type { FormatsProps } from '../../routes/whatIf';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { footballTeamHref } from '../../utils/league';
+import { cleanTextForTeam } from '../../utils/misc';
+import { pct } from '../../utils/playoff';
+import { BYE_COUNT, FORMATS } from '../../utils/playoffFormats';
+import { keepPreviewSurface } from '../../utils/preview';
+import { teamAbbr } from '../../utils/teams';
+
+type Props = FormatsProps;
+const { season, seasons, format, board } = Astro.props;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+const url = (over: { season?: number; format?: number }) => {
+    const to = { season, format: format as number, ...over };
+    const q = [to.season !== seasons[0] && `season=${to.season}`, to.format !== 16 && `format=${to.format}`].filter(Boolean).join('&');
+    return `/playoff/formats${q ? `?${q}` : ''}`;
+};
+const href = (id: string) => keep(footballTeamHref('cfb', id, season));
+const teams = board?.teams ?? [];
+const names = Object.fromEntries(teams.map((t) => [t.id, cleanTextForTeam(t.name, t.id)]));
+const abbrs = Object.fromEntries(teams.map((t) => [t.id, cleanTextForTeam(teamAbbr('cfb', t.id, t.name), t.id)]));
+const shown = board?.brackets[format];
+const top = teams[0];
+const title = `${season} Playoff With 4, 12, 16 or 24 Teams`;
+const description = "Each college football team's title chance if the playoff had 4, 12, 16 or 24 teams, from the committee's own order.";
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Playoff', url: '/playoff', active: false }, { title: 'Formats', url: '/playoff/formats', active: true }];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/playoff/formats" breadcrumbs={breadcrumbs} canonicalPath={url({ format: 16 })}>
+    <DarkModeLogos teamIds={teams.map((t) => t.id)} />
+    <div class="container" data-flag="cfb-playoff-formats">
+        <h1 class="fs-3 m-0">{title}</h1>
+        <p class="m-0 mb-2 text-muted text-small" id="formats-lead">
+            Every field is the top of the committee's ranking, in its order. No conference gets a guaranteed place, so the 12-team field can differ from the real one.
+        </p>
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            <select id="formats-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>
+                {seasons.map((s) => <option value={url({ season: s })} selected={s === season}>{s}</option>)}
+            </select>
+            <select id="formats-teams" class="form-select form-select-sm w-auto" aria-label="Bracket shown" onchange={SELECT_NAV}>
+                {FORMATS.map((f) => <option value={url({ format: f })} selected={f === format}>{f} teams</option>)}
+            </select>
+        </div>
+        {board && shown ? (
+            <Fragment>
+                <p id="formats-sentence">
+                    No. 1 {names[top.id]} would win the title {pct(top.title[4]!)} of the time with 4 teams, {pct(top.title[12]!)} with 12, {pct(top.title[16]!)} with 16 and {pct(top.title[24]!)} with 24.
+                </p>
+                <section class="mb-4" aria-labelledby="formats-bracket-heading">
+                    <h2 class="fs-5" id="formats-bracket-heading">{format}-team bracket</h2>
+                    <p class="text-muted text-small mb-2">
+                        {BYE_COUNT[format] > 0 && `The top ${BYE_COUNT[format]} skip the first round. `}{format === 4 ? 'Every game is on a neutral field.' : 'The better seed is at home in the first round, and every later game is on a neutral field.'} The favorite moves on, and the champion's number is its title chance.
+                    </p>
+                    <PlayoffBracket rounds={shown.rounds} champion={shown.champion} names={names} abbrs={abbrs} href={href} label={`${season} playoff with ${format} teams`} field="this field" />
+                </section>
+                <section class="mb-4" aria-labelledby="formats-table-heading">
+                    <h2 class="fs-5" id="formats-table-heading">Title chance by format</h2>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle" id="formats-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col" class="text-center" title="The committee's ranking">Rank</th>
+                                    <th scope="col" class="text-left">Team</th>
+                                    {FORMATS.map((f) => <th scope="col" class="text-center">{f}<span class="d-none d-md-inline"> teams</span></th>)}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {teams.map((t) => (
+                                    <tr>
+                                        <td class="text-center numeral">{t.rank}</td>
+                                        <td class="text-left text-nowrap"><TeamLink league="cfb" id={t.id} name={t.name} abbr={teamAbbr('cfb', t.id, t.name)} href={href(t.id)} lazy /></td>
+                                        {FORMATS.map((f) => t.title[f] === null ? <td class="text-center text-muted" title="Not in the field">-</td> : <td class="text-center numeral">{pct(t.title[f]!)}</td>)}
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+                <WhatIfNote />
+            </Fragment>
+        ) : board === null
+            ? <p class="text-muted" id="formats-unavailable">The {season} ranking is unavailable right now. Try again in a minute.</p>
+            : <p class="text-muted" id="formats-empty">The committee has not ranked the {season} season yet.</p>}
+    </div>
+</GenericPage>
