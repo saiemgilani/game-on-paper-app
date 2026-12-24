@@ -3016,3 +3016,8 @@ columns `season_sims` carries and the team page's outlook selects.
 The NBA's staff lists behind ACC-2026-0540, from the public `nba_stats_coaches` release files (`coaches_1997` to `coaches_2027`, downloaded
 2026-12-24), the six columns the page reads: `staff2026`, all 267 rows of 2025-26 (28 of the 30 teams; the league's list misses two), and
 `coach2166`, one assistant's 24 seasons.
+
+## `rotation-stints-2026.json.gz`
+The stretches on the floor behind ACC-2026-0521, from sportsdataverse-py's `nba_game_stints([2026])` and `mbb_game_stints([2026])` (the functions
+that fill sdv-db's `game_stints`) on the public releases, 2026-12-24, the five columns the page reads: `nba`, all 4,181 of Boston's (82 regular-season
+games, 4 preseason, 7 playoff), and `mbb`, all 1,413 of Duke's in 38 games. The games' days and the names are `lineup-finder.json.gz`'s.

@@ -320,6 +320,9 @@ export const basketball = {
     // Coaching staffs (ACC-2026-0540), /{nba,wnba}/coaches/staff: every team's head coach and assistants by season, and ?coach= one coach's jobs
     // over the years (`coaches`, the leagues' own staff lists). The team page links it. Off: the site's 404 and no link.
     'bball-coach-staff': 'preview',
+    // Who plays when (ACC-2026-0521), /<league>/teams/rotation?team=: for each minute of the game, the share of a player's games spent on the
+    // floor then, over a season or the last 5, 10 or 20 games (game_stints). The team page links it. Off: the site's 404 and no link.
+    'bball-rotation-minutes': 'preview',
     // All meetings of two teams (ACC-2026-0524) on the team compare page (inside 'bball-team-compare'), when it holds exactly two: the
     // record, home and away splits, streak, biggest win and every game since 2001-02 (the league's `schedule`). Off: no read.
     'bball-series-history': 'preview',

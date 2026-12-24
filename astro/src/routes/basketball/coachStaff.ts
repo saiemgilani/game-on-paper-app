@@ -12,6 +12,8 @@ import { seasonCache, setCache, uncacheable } from './cache';
 const TTL = 6 * 60 * 60;
 /** About 300 people a season; a career is a few dozen rows. */
 const LIMIT = '1000';
+/** The lists' first season: the NBA's is one before the site's. */
+const FIRST_SEASON = 1997;
 const SELECT = 'team_id,season,coach_id,coach_name,coach_type,sub_sort_sequence';
 type ProLeague = 'nba' | 'wnba';
 
@@ -30,7 +32,7 @@ export async function prepareCoachStaff(Astro: AstroGlobal, league: ProLeague): 
         return { notFound: true };
     }
     if (Astro.url.search) Astro.response.headers.set('X-Robots-Tag', 'noindex');
-    const q = Astro.url.searchParams, module = BASKETBALL[league].teams, seasons = listedSeasons(league), asked = Number(q.get('season'));
+    const q = Astro.url.searchParams, module = BASKETBALL[league].teams, seasons = [...new Set([FIRST_SEASON, ...listedSeasons(league)])], asked = Number(q.get('season'));
     const season = seasons.includes(asked) ? asked : seasons.at(-1)!, coachId = q.get('coach') ?? '';
     // a mistyped id is no coach, and makes no read
     if (q.has('coach') && !/^\d{1,10}$/.test(coachId)) { uncacheable(Astro); return { notFound: true }; }

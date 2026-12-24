@@ -1,0 +1,75 @@
+---
+// src/components/nba/RotationMinutes.astro
+// /<league>/teams/rotation (ACC-2026-0521, behind 'bball-rotation-minutes'): when a team's players play. A row a player, a cell a minute of regulation:
+// the stronger the blue, the more of the games played were spent on the floor then. The numbers are utils/rotationMinutes.ts.
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import type { RotationParams } from '../../routes/basketball/rotationMinutes';
+import { seasonLabelFor } from '../../basketball/config';
+import { fmtDec, fmtInt, fmtPct } from '../../nba/format';
+import { teamHref, withParams } from '../../nba/links';
+import { carryAdminParams, SELECT_NAV } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { LEAGUES, leaguePath } from '../../utils/league';
+import { cleanName } from '../../utils/misc';
+import { ROTATION_GAMES } from '../../utils/rotationMinutes';
+
+interface Props { data: RotationParams }
+const { league, seasons, season, current, teams, team, last, periods, periodMinutes, rotation } = Astro.props.data;
+const path = leaguePath(league, '/teams/rotation'), label = seasonLabelFor(league, season);
+const state = { team: team ? String(team.team_id) : '', season: String(season), games: last };
+const url = (over: Partial<Record<keyof typeof state, string>>) => carryAdminParams(withParams(path, { ...state, ...over }, { team: '', season: String(current), games: 'all' }), Astro.url.search);
+const title = team ? `${cleanName(team)}, who plays when` : 'Who Plays When';
+const description = team ? `The minutes of the game each ${cleanName(team)} player is on the floor, ${label}.` : `The minutes of the game each player of any ${LEAGUES[league].name} team is on the floor.`;
+const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES[league].shortName, url: leaguePath(league, '/'), active: false }, { title: 'Teams', url: leaguePath(league, '/teams'), active: false }, { title: 'Who plays when', active: true }];
+const half = periods === 2, period = (i: number) => (half ? `${i === 0 ? '1st' : '2nd'} half` : `Q${i + 1}`);
+// a cell a minute, a gap between periods
+const CELL = 9, GAP = 6, H = 20, total = periods * periodMinutes, width = total * CELL + (periods - 1) * GAP;
+const x = (m: number) => m * CELL + Math.floor(m / periodMinutes) * GAP;
+---
+<GenericPage title={`${title} | ${LEAGUES[league].name} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={path}>
+  <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+  <div class="container my-4" id="rotation-minutes" data-flag="bball-rotation-minutes">
+    <h1 class="fs-3">{title}</h1>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <label class="visually-hidden" for="rotation-team">Team</label>
+      <select id="rotation-team" class="form-select w-auto mw-100" onchange={SELECT_NAV}>
+        {!team && (<option value={url({})} selected>Pick a team</option>)}
+        {teams.map((t) => (<option value={url({ team: String(t.team_id) })} selected={t.team_id === team?.team_id}>{cleanName(t)}</option>))}
+      </select>
+      <label class="visually-hidden" for="rotation-season">Season</label>
+      <select id="rotation-season" class="form-select w-auto" onchange={SELECT_NAV}>{[...seasons].reverse().map((s) => (<option value={url({ season: String(s) })} selected={s === season}>{seasonLabelFor(league, s)}</option>))}</select>
+      {team && (<Fragment>
+        <label class="visually-hidden" for="rotation-games">Games</label>
+        <select id="rotation-games" class="form-select w-auto" onchange={SELECT_NAV}>{ROTATION_GAMES.map((g) => (<option value={url({ games: g })} selected={g === last}>{g === 'all' ? 'All games' : `Last ${g}`}</option>))}</select>
+        <a href={carryAdminParams(teamHref(team.team_id, season === current ? '' : `?season=${season}`, league), Astro.url.search)}>Team page &rarr;</a>
+      </Fragment>)}
+    </div>
+    {!rotation ? (<p class="text-muted" id="rotation-pick">Pick a team to start.</p>) : rotation.players.length === 0 ? (<p class="text-muted" id="rotation-none">No minute-by-minute lineups for {cleanName(team!)} in {label}.</p>) : (<Fragment>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle table-fix-first-col mb-2" id="rotation-board">
+          <thead>
+            <tr>
+              <th scope="col">Player</th>
+              <th scope="col"><svg width={width} height="14" viewBox={`0 0 ${width} 14`} role="img" aria-label="Minutes of the game" class="d-block">{Array.from({ length: periods }, (_, i) => (<text x={x(i * periodMinutes)} y="11" font-size="12" fill="currentColor">{period(i)}</text>))}</svg></th>
+              <th scope="col" class="text-end"><abbr title="Games played">G</abbr></th><th scope="col" class="text-end"><abbr title="Games started">GS</abbr></th>
+              <th scope="col" class="text-end"><abbr title="Minutes per game played, overtime left out">Min.</abbr></th>
+              {Array.from({ length: periods }, (_, i) => (<th scope="col" class="text-end text-nowrap"><abbr title={`Minutes per game in the ${half ? period(i) : `${['first', 'second', 'third', 'fourth'][i]} quarter`}`}>{half ? `H${i + 1}` : period(i)}</abbr></th>))}
+            </tr>
+          </thead>
+          <tbody>
+            {rotation.players.map((p) => (
+              <tr data-player={p.id}>
+                <th scope="row" class="fw-normal text-nowrap">{p.name}</th>
+                <td><svg width={width} height={H} viewBox={`0 0 ${width} ${H}`} aria-hidden="true" class="d-block">
+                  {p.shares.map((s, m) => (<rect x={x(m)} y="0" width={CELL - 1} height={H} fill="var(--bs-blue)" fill-opacity={(0.05 + 0.95 * s).toFixed(2)}><title>{`${period(Math.floor(m / periodMinutes))}, minute ${(m % periodMinutes) + 1}: ${fmtPct(s, 0)}`}</title></rect>))}
+                </svg></td>
+                <td class="text-end numeral">{fmtInt(p.games)}</td><td class="text-end numeral">{fmtInt(p.starts)}</td><td class="text-end numeral">{fmtDec(p.minutes)}</td>
+                {p.byPeriod.map((v) => (<td class="text-end numeral">{fmtDec(v)}</td>))}
+              </tr>))}
+          </tbody>
+        </table>
+      </div>
+      <p class="small text-muted mb-0">{fmtInt(rotation.games)} {rotation.games === 1 ? 'game' : 'games'}{league === 'nba' || league === 'wnba' ? ' of the regular season' : ''}. A cell is a minute of the game: the stronger the blue, the more of the games a player appeared in had that player on the floor then.{rotation.more > 0 && ` ${rotation.more} more played less.`}</p>
+    </Fragment>)}
+  </div>
+</GenericPage>

@@ -88,6 +88,9 @@ describe('records against the spread', () => {
     });
 });
 
+/** A team's row as text, cell by cell, the name left out. */
+const cells = (html: string, team: number) => [...html.split(`data-team="${team}"`)[1].split('</tr>')[0].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').trim());
+
 describe('the pages', () => {
     test('range: 30 teams, the highest floor first, one read; the stat, the ends and the sort come from the address', async () => {
         sdv.rows.mockResolvedValue(season('nba:2025'));
@@ -96,6 +99,10 @@ describe('the pages', () => {
         expect(html.match(/data-team="/g)).toHaveLength(30);
         const worst = [...html.matchAll(/data-team="[\s\S]*?href="\/nba\/game\/\d+" title="[^"]+">([+-]?\d+)</g)].map((m) => Number(m[1]));
         expect(worst).toEqual([...worst].sort((a, b) => b - a));
+        // Oklahoma City's cells are its own games' (the fixture's, by hand: no helper of the page's)
+        const okc = season('nba:2025').filter((g) => g.season_type === 2 && g.type_abbreviation === 'STD' && [g.home_id, g.away_id].includes(25)).map((g) => (g.home_id === 25 ? 1 : -1) * (g.home_score - g.away_score)).sort((a, b) => a - b);
+        expect(cells(html, 1610612760).slice(0, 7)).toEqual([String(okc[0]), expect.any(String), `+${((okc[40] + okc[41]) / 2).toFixed(1)}`, expect.any(String), `+${okc[81]}`, expect.any(String), '82']);
+        expect(sdv.rows.mock.calls[0][2].select.split(',')).toEqual(expect.arrayContaining(['season_type', 'type_abbreviation', 'status_type_completed']));
         expect(withoutRoot(html)).not.toMatch(/NaN|undefined/);
         const allowed = await (await page('/nba/teams/range', '?season=2025&stat=allowed&trim=1&flags=coaches:on')).text();
         expect(allowed).toContain('>80</td>');
@@ -110,7 +117,9 @@ describe('the pages', () => {
     test('betting: the Nets\' line; no lines is said, not shown as 0-0; a failed read is a 503', async () => {
         sdv.rows.mockImplementation(async (_s: unknown, table: string) => (table === 'schedule' ? NETS_GAMES : [...CONTEXT.lines]));
         const html = await (await page('/nba/teams/betting', '?season=2026')).text();
-        expect(html).toContain('id="team-1610612751"');
+        const by = NETS_GAMES.map((g: any) => { const l = CONTEXT.lines.find((x: any) => x.game_id === g.id); return (g.home_id === 17 ? 1 : -1) * (g.home_score - g.away_score + l.spread_home_close); });
+        const w = by.filter((x: number) => x > 0).length, l = by.filter((x: number) => x < 0).length, margin = by.reduce((a: number, b: number) => a + b, 0) / 82;
+        expect(cells(html, 1610612751).slice(0, 3)).toEqual([`${w}-${l}-${82 - w - l}`, `${((100 * w) / (w + l)).toFixed(1)}%`, margin.toFixed(1)]);
         expect(withoutRoot(html)).not.toMatch(/NaN|undefined/);
         sdv.rows.mockImplementation(async (_s: unknown, table: string) => (table === 'schedule' ? NETS_GAMES : []));
         expect(await (await page('/nba/teams/betting', '?season=2026')).text()).toContain('id="team-bets-empty"');

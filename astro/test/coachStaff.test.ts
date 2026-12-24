@@ -35,12 +35,22 @@ test('the season lists every team, a name opens the coach, and a coach\'s page s
     const html = await (await page('?season=2026')).text();
     expect(html.match(/data-team="/g)).toHaveLength(staffs(FILE.staff2026).length);
     expect(html).toContain('href="/nba/coaches/staff?coach=2166"');
+    const row = (team: number) => html.split(`data-team="${team}"`)[1].split('</tr>')[0];
+    for (const r of FILE.staff2026.filter((x: any) => /Head Coach$|^Assistant Coach$/.test(x.coach_type))) expect(row(r.team_id), r.coach_name).toContain(`?coach=${r.coach_id}"`);
+    expect(row(1610612737)).toMatch(/Quin Snyder[\s\S]*Igor Kokoskov/);
     expect(html).toContain('Not listed'); // a team without a head coach on the list
     const coach = await (await page('?coach=2166')).text();
     expect(coach.match(/data-season="/g)).toHaveLength(24);
     expect(coach).toContain('Igor Kokoskov, coaching jobs');
     expect(coach).toContain('Phoenix Suns');
     for (const h of [html, coach]) expect(withoutRoot(h)).not.toMatch(/NaN|undefined/);
+});
+test('the NBA\'s first list, a season before the site\'s: on the page, with no link to a team page that would open the latest season', async () => {
+    sdv.rows.mockImplementation(async () => [{ team_id: 1610612760, season: 1997, coach_id: 1, coach_name: 'A Coach', coach_type: 'Head Coach', sub_sort_sequence: 1 }]);
+    const html = await (await page('?season=1997')).text();
+    expect(sdv.rows.mock.calls[0][2].season).toBe('1997');
+    expect(html).toContain('Seattle SuperSonics');
+    expect(html).not.toContain('/nba/team/1610612760');
 });
 test('an unknown or mistyped coach is a 404, the second without a read; a failed read is a 503; off, no read', async () => {
     // the container can't serve the rewrite target; that the page asks for /404 is the check

@@ -5,7 +5,7 @@
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import TeamLogoPicture from '../TeamLogoPicture.astro';
 import type { CoachStaffParams } from '../../routes/basketball/coachStaff';
-import { seasonLabelFor } from '../../basketball/config';
+import { listedSeasons, seasonLabelFor } from '../../basketball/config';
 import { teamHref, withParams } from '../../nba/links';
 import { carryAdminParams, SELECT_NAV } from '../../utils/adminView';
 import { extraTitle, type Coach } from '../../utils/coachStaff';
@@ -18,7 +18,9 @@ const { league, seasons, season, teams, coach } = Astro.props.data;
 const path = leaguePath(league, '/coaches/staff'), current = seasons.at(-1)!;
 const admin = (href: string) => carryAdminParams(href, Astro.url.search);
 const url = (s: number) => admin(withParams(path, { season: String(s) }, { season: String(current) }));
-const teamUrl = (t: Team, s: number) => admin(teamHref(t.team_id, s === current ? '' : `?season=${s}`, league));
+// the lists start a season before the site's team pages do
+const pages = new Set(listedSeasons(league));
+const teamUrl = (t: Team, s: number) => (pages.has(s) ? admin(teamHref(t.team_id, s === current ? '' : `?season=${s}`, league)) : undefined);
 const label = seasonLabelFor(league, season), name = LEAGUES[league].name;
 const title = coach ? `${coach.name}, coaching jobs` : 'Coaching Staffs';
 const description = coach ? `Every ${name} season ${coach.name} has coached: the team and the job.` : `Every ${name} team's head coach and assistant coaches in ${label}.`;
