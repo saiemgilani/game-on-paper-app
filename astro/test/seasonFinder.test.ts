@@ -2,7 +2,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
-import { FINDER_PAGE_ROWS, FINDER_READ_ROWS, runSeasonFinder } from '../src/features/seasonFinder/data';
+import { FINDER_PAGE_ROWS, runSeasonFinder } from '../src/features/seasonFinder/data';
 import { CONDITION_PARAMS, finderStats, isSearch, parseSeasonFinder, PLAYER_STATS, seasonFinderSearch, sortedBy, TEAM_STATS, type FinderKind, type FinderLeague } from '../src/features/seasonFinder/filters';
 import { finderSetup } from '../src/features/seasonFinder/route';
 import { keyedRequest } from '../src/utils/cacheKey';
@@ -18,7 +18,7 @@ vi.mock('../src/resources/plus', async (orig) => ({ ...(await orig<object>()), c
 
 const parse = (q: string, kind: FinderKind = 'player', league: FinderLeague = 'cfb') => parseSeasonFinder(new URLSearchParams(q), finderSetup(kind, league).options);
 const run = (q: string, kind: FinderKind = 'player', league: FinderLeague = 'cfb', limit?: number) =>
-    runSeasonFinder(parse(q, kind, league), { kind, league, current: finderSetup(kind, league).current }, limit);
+    runSeasonFinder(parse(q, kind, league), { kind, league, current: finderSetup(kind, league).current });
 beforeEach(() => { requests.length = 0; api.down = false; api.stale = false; h.env = {}; h.claim = 'ok'; h.refunds = 0; });
 
 const CFB_PASS = 'stat1=pass_yards&val1=5400';
@@ -92,23 +92,23 @@ describe('the read', () => {
 
     test('a position and conference search keeps only that season\'s members at that position', async () => {
         const r = await run(CFB_RB);
-        expect(requests.map((q) => /query (\w+)/.exec(q.document)![1])).toEqual(['SeasonFinderMembers', 'SeasonFinderPlayers']);
+        // one read: the API does the filtering, over every season there is
+        expect(requests).toHaveLength(1);
+        expect(requests[0].variables).toMatchObject({ first: FINDER_PAGE_ROWS, count: true, filter: { position: { eq: 'RB' }, conference: { in: ['Big Ten'] } } });
+        expect(requests[0].tables).toEqual([['cfb', 'player_seasons_wide'], ['cfb', 'rosters'], ['cfb', 'team_summaries']]);
         expect(r.rows.map((x) => x.name)).toEqual(['Kaleb Johnson', 'Kyle Monangai', 'Jordan James']);
         expect(r.total).toBe(r.rows.length);
-        expect(r.checked).toBeNull();
         for (const row of r.rows) {
             expect(row.position).toBe('RB');
             expect(row.season).toBe(2024);
             expect(row.values.rush_yards).toBeGreaterThanOrEqual(1200);
         }
-        expect(requests[1].cacheTTL).toBe(7 * 24 * 3600);
+        expect(requests[0].cacheTTL).toBe(7 * 24 * 3600);
     });
 
     test('a conference is the one the team was in that season', async () => {
         const r = await run(BIG12);
-        // Johnny Manziel's 2012 and 2013 were at Texas A&M, a Big 12 member to 2011: read with the others, then left out
-        const read = JSON.stringify(requests).includes('"245"');
-        expect(read).toBe(true);
+        // Johnny Manziel's 2012 and 2013 were at Texas A&M, a Big 12 member to 2011
         expect(r.rows.map((x) => x.name)).toContain('Ryan Tannehill');
         expect(r.rows.map((x) => x.name)).not.toContain('Johnny Manziel');
         for (const row of r.rows) if (row.teamId === 245 || row.teamId === 142) expect(row.season).toBeLessThan(2012);
@@ -306,7 +306,6 @@ describe('the download', () => {
         const at = head.indexOf('off_success_pct');
         for (const row of rows) { expect(row).toHaveLength(head.length); expect(Number(row[at])).toBeGreaterThanOrEqual(50); }
         expect(requests[0].variables.first).toBe(1000);
-        expect(FINDER_READ_ROWS).toBe(5000);
     });
 
     test('refused, over a limit, or empty: a reason, and the day\'s file comes back', async () => {
@@ -336,27 +335,44 @@ describe('the download', () => {
         expect((await get('player', 'cfb', CFB_PASS, { preview: true }, 'HEAD')).status).toBe(403);
     });
 
-    test('an earlier answer is not saved as a file; a part-checked one says so', async () => {
+    test('an earlier answer is not saved as a file', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
         api.stale = true;
         const old = await get('team', 'cfb', CFB_TEAMS);
-        expect([old.status, old.text]).toEqual([503, 'Search is busy right now. Try again in a minute.']);
+        expect([old.status, old.text]).toEqual([503, 'Search is unavailable right now. Try again in a minute.']);
         expect(h.refunds).toBe(1);
         api.stale = false;
-        vi.resetModules();
-        let cut: object = { total: null, checked: 5000 };
-        // the real reads, cut short: a recorded answer of 5,000 seasons is too big to keep
-        vi.doMock('../src/features/seasonFinder/data', async (orig) => {
-            const real = await orig<typeof import('../src/features/seasonFinder/data')>();
-            return { ...real, runSeasonFinder: async (...a: Parameters<typeof real.runSeasonFinder>) => ({ ...await real.runSeasonFinder(...a), ...cut }) };
+    });
+
+    test('every page of the answer is in the file; one that fails part way is a failed download', async () => {
+        const recorded = await import('./helpers/seasonFinderAnswers');
+        const real = recorded.answer;
+        // the recorded answer again on each page: thousands of seasons are too many to keep
+        let pages = 3, fail: 'no' | 'down' | 'stale' = 'no';
+        const cursors: unknown[] = [];
+        const paged = vi.spyOn(await import('../src/resources/sdv'), 'requestSDVGraphQL').mockImplementation(async (doc: string, vars: any, options: any) => {
+            cursors.push(vars.after);
+            const last = cursors.length === pages;
+            if (last && fail === 'down') throw new Error('HTTP 503');
+            const { data } = await real(doc, { ...vars, after: null }, options) as any;
+            return { data: { ...data, endCursor: last ? null : `c${cursors.length}` }, stale: last && fail === 'stale' } as any;
         });
         try {
-            expect((await get('team', 'cfb', CFB_TEAMS)).headers.get('content-disposition')).toBe('attachment; filename="gop-cfb-team-seasons-first-5000-checked.csv"');
-            cut = { total: 6000 };
-            expect((await get('team', 'cfb', CFB_TEAMS)).headers.get('content-disposition')).toMatch(/^attachment; filename="gop-cfb-team-seasons-first-\d+\.csv"$/);
-            cut = { total: null, checked: 5000 };
-            const none = await get('player', 'cfb', 'stat1=pass_yards&val1=9000');
-            expect([none.status, none.text]).toEqual([404, 'None of the first 5,000 seasons match. Set a stat or narrow the seasons to reach the rest.']);
-            expect(h.refunds).toBe(2);
-        } finally { vi.doUnmock('../src/features/seasonFinder/data'); vi.resetModules(); }
+            const r = await get('team', 'cfb', CFB_TEAMS);
+            const lines = r.text.trim().split('\r\n');
+            expect(cursors).toEqual([null, 'c1', 'c2']);
+            const one = (lines.length - 1) / 3;
+            expect(one).toBe(2);
+            expect(lines.filter((l) => l.startsWith('season,'))).toHaveLength(1);
+            expect(lines.slice(1, 3)).toEqual(lines.slice(3, 5));
+            expect(r.headers.get('content-disposition')).toBe('attachment; filename="gop-cfb-team-seasons.csv"');
+            expect(h.refunds).toBe(0);
+            vi.spyOn(console, 'error').mockImplementation(() => {});
+            for (const how of ['down', 'stale'] as const) {
+                fail = how; cursors.length = 0; h.refunds = 0;
+                await expect(get('team', 'cfb', CFB_TEAMS), how).rejects.toThrow();
+                expect(h.refunds, how).toBe(1);
+            }
+        } finally { paged.mockRestore(); }
     });
 });

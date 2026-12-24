@@ -9,7 +9,7 @@ import { ALL_PARAM, ANSWER_FLAG, FINDER_PATH, type SeasonFinderPrep } from './ro
 import { ASK_MAX, ASK_PARAM } from './ask';
 import { ongoingSeason, statText, writeAnswer } from './answer';
 import SeasonRead from './SeasonRead.astro';
-import { FINDER_PAGE_ROWS, FINDER_READ_ROWS } from './data';
+import { FINDER_PAGE_ROWS } from './data';
 import { conditionText, defaultSort, FINDER_CONDITIONS, finderColumns, finderConferences, finderStats, isSearch, POSITIONS, seasonFinderSearch, sortedBy, type FinderCondition } from './filters';
 import { LEAGUES, leaguePath, teamLogoUrl } from '../../utils/league';
 import { cleanTextForTeam } from '../../utils/misc';
@@ -74,8 +74,6 @@ const query = `${terms ? ` with ${terms}` : ''}, ${span}${scope ? ` (${scope})` 
 const rows = result?.rows ?? [];
 const count = (n: number) => n.toLocaleString('en-US');
 const plural = (n: number) => (n === 1 ? noun : `${noun}s`);
-// position and conference searches stop once the page is full, or at the read limit (data.ts)
-const capped = result?.checked != null && rows.length < FINDER_PAGE_ROWS;
 
 const example = (conditions: FinderCondition[], more: Partial<typeof filter> = {}) => {
     const f = { ...filter, conditions, from: seasons[0], to: seasons[seasons.length - 1], team: null, conference: null, position: null, ...more };
@@ -111,9 +109,10 @@ const wide = { player: 'max-width: 11rem', team: 'max-width: 14rem' }[kind];
     {ask && (
       <form id="season-finder-ask" method="get" action={action} class="mb-3" data-flag="season-finder-ask">
         {carried.map(([k, v]) => (<input type="hidden" name={k} value={v} />))}
-        <label class="form-label small text-muted mb-0" for="season-finder-question">Ask a question</label>
+        <label class="form-label small text-muted mb-0" for="season-finder-question">Ask a question{!ask.text && ' (Tab or Space fills in the example)'}</label>
         <div class="d-flex gap-1">
-          <input id="season-finder-question" type="search" name={ASK_PARAM} value={ask.text} maxlength={ASK_MAX} required placeholder={question} class="form-control form-control-sm" autocomplete="off" enterkeyhint="search" />
+          <input id="season-finder-question" type="search" name={ASK_PARAM} value={ask.text} maxlength={ASK_MAX} required placeholder={question} class="form-control form-control-sm" autocomplete="off" enterkeyhint="search"
+            onkeydown="if (event.key === 'Tab' && !this.value && !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey) { event.preventDefault(); this.value = this.placeholder; }" oninput="if (this.value === ' ') this.value = this.placeholder" />
           <button type="submit" class="btn btn-sm btn-primary">Ask</button>
         </div>
         {ask.read && !ask.read.understood && (
@@ -227,11 +226,9 @@ const wide = { player: 'max-width: 11rem', team: 'max-width: 14rem' }[kind];
       <div id="season-finder-summary">
         <p class="mb-1">
           {rows.length === 0 ? `No ${noun} matches${query}.`
-            : result.total !== null ? (<Fragment><span class="fw-bold numeral">{count(result.total)}</span> {plural(result.total)}{query}, {order}.{result.total > rows.length && ` Showing the first ${count(rows.length)}.`}</Fragment>)
-            : (<Fragment>The {capped ? '' : 'first '}<span class="fw-bold numeral">{count(rows.length)}</span> {plural(rows.length)} found{query}, {order}.</Fragment>)}
-          {Astro.locals.plus && rows.length > 0 && isSearch(filter, seasons) && (<Fragment> <a href={`/plus/export/${league}/${kind}-seasons.csv${search}`} id="season-finder-csv" download>{(result.total ?? 0) > FINDER_READ_ROWS ? `Download CSV (first ${count(FINDER_READ_ROWS)})` : result.checked !== null ? `Download CSV (checks the first ${count(FINDER_READ_ROWS)} seasons)` : 'Download CSV'}</a></Fragment>)}
+            : (<Fragment><span class="fw-bold numeral">{count(result.total)}</span> {plural(result.total)}{query}, {order}.{result.total > rows.length && ` Showing the first ${count(rows.length)}.`}</Fragment>)}
+          {Astro.locals.plus && rows.length > 0 && isSearch(filter, seasons) && (<Fragment> <a href={`/plus/export/${league}/${kind}-seasons.csv${search}`} id="season-finder-csv" download>Download CSV</a></Fragment>)}
         </p>
-        {capped && (<p class="small text-muted mb-1" id="season-finder-capped">Only the first {count(FINDER_READ_ROWS)} seasons in this order were checked. Set a stat or narrow the seasons to reach the rest.</p>)}
         {early && (<p class="small text-muted mb-1" id="season-finder-positions">College rosters list few positions before 2014, so most earlier players are missing from a search by position.</p>)}
         {result.stale && (<p class="small text-muted mb-1" id="season-finder-stale">Search is busy right now, so this is an earlier answer to the same search.</p>)}
       </div>

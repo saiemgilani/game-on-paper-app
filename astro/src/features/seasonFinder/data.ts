@@ -2,23 +2,19 @@
  * The season finders' reads: sdv-db's GraphQL `playerSeasons` and `teamSeasons` (resources/sdv requestSDVGraphQL), one fixed
  * document each, with the whitelisted variables filters.ts builds. Server-side only: the API key never reaches the page.
  *
- * `playerSeasons` has no position and no conference filter, so those two are applied here after the read: the position from
- * each player's latest roster entry (the API's `player` link; about 1 college player in 22 changed position group),
- * the conference from the league's team seasons (a team's conference that season, so 2023 Oregon is Pac-12 and 2024 Oregon is
- * Big Ten). Such a search reads up to FINDER_READ_ROWS seasons in the sort's order and stops once
- * the page is full; `checked` says how far it got when that was not to the end.
+ * The API does all the filtering. A position is the player's latest roster listing (about 1 college player in 22 changed position
+ * group), a conference the team's that season (2023 Oregon is Pac-12 and 2024 Oregon is Big Ten).
  */
 import { requestSDVGraphQL, type GraphQLResult } from '../../resources/sdv';
 import { InvalidPayload } from '../../resources/sdv/response';
 import { shortPosition } from '../../utils/compare';
-import { finderConferences, finderStats, finderVariables, positionGroup, type FinderKind, type FinderLeague, type SeasonFinderFilter } from './filters';
+import { finderStats, finderVariables, positionGroup, type FinderKind, type FinderLeague, type SeasonFinderFilter } from './filters';
 
-/** Rows on the page; a CSV holds up to FINDER_READ_ROWS. */
+/** Rows on the page; a CSV holds every season that matches. */
 export const FINDER_PAGE_ROWS = 200;
-/** The API's largest page, and the most rows one search reads. */
+/** The API's largest page. */
 const PAGE = 1000;
-export const FINDER_READ_ROWS = 5000;
-/** One search's budget over all its reads; the API gives up on a query at 30 s. */
+/** One read's budget; the API gives up on a query at 30 s. */
 const FINDER_TIMEOUT_MS = 20_000;
 const HOUR = 60 * 60;
 
@@ -37,10 +33,8 @@ export interface FinderRow {
 }
 export interface FinderResult {
     rows: FinderRow[];
-    /** how many seasons match; null when only part of them was checked (a position or conference search that filled the page) */
-    total: number | null;
-    /** the first N seasons in the sort's order were checked and more were left; null when all were */
-    checked: number | null;
+    /** how many seasons match (0 on a page that did not ask) */
+    total: number;
     /** the API did not answer: an earlier answer to the same search */
     stale: boolean;
 }
@@ -60,15 +54,8 @@ const TEAMS = `query SeasonFinderTeams($league: League!, $filter: TeamSeasonFilt
     totalCount @include(if: $count)
   }
 }`;
-/** A conference's teams, season by season: 23 seasons of 18 teams is 414 rows, so one page holds any of them. */
-const MEMBERS = `query SeasonFinderMembers($league: League!, $filter: TeamSeasonFilter!) {
-  teamSeasons(league: $league, filter: $filter, orderBy: SEASON_ASC, first: ${PAGE}) {
-    nodes { season teamId }
-    pageInfo { hasNextPage endCursor }
-  }
-}`;
 /** For the test that validates every document against the API's schema. */
-export const FINDER_DOCUMENTS = [PLAYERS, TEAMS, MEMBERS];
+export const FINDER_DOCUMENTS = [PLAYERS, TEAMS];
 
 type Json = Record<string, unknown>;
 const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -115,55 +102,28 @@ function toRow(n: Json, kind: FinderKind, league: FinderLeague, stats: ReturnTyp
 }
 
 /**
- * Runs one search, `limit` rows at most. Throws when the API gives no answer and never answered this search before.
+ * One search, a page of `first` rows at a time, to the end. Throws when the API gives no answer and never answered this before.
  * `current`: the season in progress, whose searches are held 6 hours; a finished span is held a week.
  */
-export async function runSeasonFinder(f: SeasonFinderFilter, { kind, league, current }: { kind: FinderKind; league: FinderLeague; current: number }, limit = FINDER_PAGE_ROWS): Promise<FinderResult> {
+export async function* seasonPages(f: SeasonFinderFilter, { kind, league, current }: { kind: FinderKind; league: FinderLeague; current: number }, first = PAGE, count = false): AsyncGenerator<FinderResult> {
     const stats = finderStats(kind, league);
-    const deadline = Date.now() + FINDER_TIMEOUT_MS;
     const connection = kind === 'team' ? 'teamSeasons' : 'playerSeasons';
     const { filter, orderBy } = finderVariables(f, kind, league);
     const teamTable: [string, string] = [league, 'team_summaries'];
-    const tables: [string, string][] = kind === 'team' ? [teamTable] : [[league, 'player_seasons_wide'], [league, league === 'nfl' ? 'espn_rosters' : 'rosters']];
-    const options = () => ({ cacheTTL: f.to >= current ? 6 * HOUR : 7 * 24 * HOUR, timeoutMs: Math.max(deadline - Date.now(), 1) });
-    const apiLeague = league.toUpperCase();
-    let stale = false;
-
-    const keep: ((n: Json) => boolean)[] = [];
-    if (kind === 'player' && f.position) {
-        keep.push((n) => positionGroup(isObject(n.player) ? text(n.player.position) : null) === f.position);
-    }
-    const conference = kind === 'player' ? finderConferences(league).find((c) => c.slug === f.conference) : undefined;
-    if (conference) {
-        const members = await requestSDVGraphQL(MEMBERS, {
-            league: apiLeague, filter: { season: { gte: f.from, lte: f.to }, [conference.field]: { in: conference.values }, ...(f.team !== null ? { teamId: { eq: String(f.team) } } : {}) },
-        }, { ...options(), tables: [teamTable], decode: decodePage('teamSeasons', false) });
-        stale ||= members.stale;
-        const pairs = new Set(members.data.nodes.map((n) => `${n.season}|${n.teamId}`));
-        const ids = [...new Set(members.data.nodes.map((n) => String(n.teamId)))];
-        if (ids.length === 0) return { rows: [], total: 0, checked: null, stale };
-        filter.teamId = { in: ids };
-        keep.push((n) => pairs.has(`${n.season}|${n.teamId}`));
-    }
-
-    const rows: FinderRow[] = [];
-    let after: string | null = null, total: number | null = null, read = 0;
+    const tables: [string, string][] = kind === 'team' ? [teamTable]
+        : [[league, 'player_seasons_wide'], [league, league === 'nfl' ? 'espn_rosters' : 'rosters'], ...(f.conference ? [teamTable] : [])];
+    let after: string | null = null;
     do {
-        const count: boolean = keep.length === 0 && after === null;
-        const { data: page, stale: old }: GraphQLResult<Page> = await requestSDVGraphQL(kind === 'team' ? TEAMS : PLAYERS, {
-            league: apiLeague, filter, orderBy, first: keep.length || limit > PAGE ? PAGE : limit, after, count,
-        }, { ...options(), tables, decode: decodePage(connection, count) });
-        stale ||= old;
-        if (count) total = page.total;
-        read += page.nodes.length;
-        for (const n of page.nodes) if (keep.every((k) => k(n))) rows.push(toRow(n, kind, league, stats));
+        const { data: page, stale }: GraphQLResult<Page> = await requestSDVGraphQL(kind === 'team' ? TEAMS : PLAYERS, {
+            league: league.toUpperCase(), filter, orderBy, first, after, count: count && after === null,
+        }, { cacheTTL: f.to >= current ? 6 * HOUR : 7 * 24 * HOUR, timeoutMs: FINDER_TIMEOUT_MS, tables, decode: decodePage(connection, count && after === null) });
+        yield { rows: page.nodes.map((n) => toRow(n, kind, league, stats)), total: page.total ?? 0, stale };
         after = page.endCursor;
-    } while (after !== null && rows.length < limit && read < FINDER_READ_ROWS);
+    } while (after !== null);
+}
 
-    return {
-        rows: rows.slice(0, limit),
-        total: keep.length ? (after === null ? rows.length : null) : total,
-        checked: keep.length && after !== null ? read : null,
-        stale,
-    };
+/** The page's own search: its first rows and how many seasons match in all. */
+export async function runSeasonFinder(f: SeasonFinderFilter, at: { kind: FinderKind; league: FinderLeague; current: number }): Promise<FinderResult> {
+    const { value } = await seasonPages(f, at, FINDER_PAGE_ROWS, true).next();
+    return value as FinderResult;
 }

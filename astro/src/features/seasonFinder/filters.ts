@@ -262,7 +262,8 @@ export function finderVariables(f: SeasonFinderFilter, kind: FinderKind, league:
     }
     if (f.team !== null) filter.teamId = { eq: String(f.team) };
     const conference = finderConferences(league).find((c) => c.slug === f.conference);
-    if (kind === 'team' && conference) filter[conference.field] = { in: conference.values };
+    if (conference) filter[conference.field] = { in: conference.values };
+    if (kind === 'player' && f.position) filter.position = { eq: f.position.toUpperCase() };
     return { filter, orderBy: `${f.sort === 'season' ? 'SEASON' : upperSnake(stats[f.sort].field)}_${f.dir.toUpperCase()}` };
 }
 

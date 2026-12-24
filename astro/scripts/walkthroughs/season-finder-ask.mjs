@@ -1,5 +1,5 @@
-// The question box on the season finders ('season-finder-ask'; the evidence build forces every 'preview' flag on): ask for college
-// quarterbacks, change a value in the form it filled in, ask about NFL teams from the college player page, then ask something it can't answer.
+// The question box on the season finders ('season-finder-ask'; the evidence build forces every 'preview' flag on): fill in the example
+// with Space and Tab, ask for college quarterbacks, change a value in the form it filled in, ask about NFL teams from the college player page, then ask something it can't answer.
 const ask = async (page, text, url) => {
   await page.fill('#season-finder-question', text);
   await page.waitForTimeout(800);
@@ -9,6 +9,16 @@ const ask = async (page, text, url) => {
 const rows = (page) => page.locator('#season-finder-table tbody tr').count();
 export default async (page, base) => {
   await page.goto(base + '/search/seasons', { waitUntil: 'networkidle', timeout: 90_000 });
+  // Tab or Space in the empty box fills in the example, and Tab then moves on as it always does
+  const box = page.locator('#season-finder-question'), example = await box.getAttribute('placeholder');
+  for (const key of ['Space', 'Tab']) {
+    await box.fill('');
+    await box.press(key);
+    if ((await box.inputValue()) !== example) throw new Error(`${key} did not fill in the example`);
+    await page.waitForTimeout(900);
+  }
+  await box.press('Tab');
+  if (await box.evaluate((e) => e === document.activeElement)) throw new Error('Tab stayed in the filled box');
   await ask(page, 'quarterbacks with 4,000 yards and under 10 interceptions since 2015', /ask=/);
   if (!(await rows(page))) throw new Error('the question found no seasons');
   if ((await page.inputValue('input[name="val1"]')) !== '4000') throw new Error('the form was not filled in');
