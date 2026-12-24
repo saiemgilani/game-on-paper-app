@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/mbb/scatter?season=2026": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ],
   "/mbb/scatter?season=2026&view=teams": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ],
   "/wbb/scatter?season=2026": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ]
  },
  "flag": "bball-college-impact-scatter",
- "generated_at": "2026-12-24T12:24:35.529Z",
+ "generated_at": "2026-12-24T17:34:18.384Z",
  "base": "https://gameonpaper.com",
- "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+ "commit": "85d477a951342045fd97448de9eae0ad82f1053f",
  "method": "production-preview",
  "summary": "BB-G10's views on /mbb/scatter and /wbb/scatter (ACC-2026-0366), inside each league's flag: the player view adds ncaa_rapm's league-wide O-, D- and net RAPM (joined to the page's ESPN ids through ncaa_player_crosswalk, season by season) to the shooting axes and opens on O-RAPM against D-RAPM; `?view=teams` plots team_strength's ratings and four factors. Both keep the conference filter. College has no SPM, so its impact axes are RAPM's three; a season with none yet opens on the shooting axes with a note, as the pros' do. Off: no read and the scatter page is today's, byte for byte.",
  "manifest": {
@@ -63,7 +63,7 @@
      "read": "mbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T22:30:18.856209+00:00",
+     "ingested_at": "2026-12-24T16:05:25.233051+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -87,7 +87,7 @@
      "read": "wbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T22:31:13.237548+00:00",
+     "ingested_at": "2026-12-24T16:12:13.857854+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -185,21 +185,21 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/mbb/scatter?season=2026: CLS 0.000, LCP 2621 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 3 routes",
    "routes": [
     {
      "route": "/mbb/scatter?season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2620.7170000000006,
+     "lcp_ms": 2323.9719999999998,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/mbb/scatter?season=2026&view=teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2335.0788499999994,
+     "lcp_ms": 2493.9735,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -207,7 +207,7 @@
     {
      "route": "/wbb/scatter?season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2179.0004000000004,
+     "lcp_ms": 2453.9460999999997,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -228,8 +228,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
+    "sha": "85d477a951342045fd97448de9eae0ad82f1053f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51634051689"
    }
   },
   "E6": {
@@ -240,7 +240,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T12:24:35.529Z"
+   "generated_at": "2026-12-24T17:34:18.384Z"
   },
   "E5": {
    "status": "n/a",
@@ -322,5 +322,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "989d37c733668df5d2cce68c72b2a79a16c2af2b66f53e597b350822aabb3d43"
+ "verdict_digest": "962c79a0443c63a367f26a342672c9bbfd1b1fbf50edbcb16eef50dc04cd4da6"
 }

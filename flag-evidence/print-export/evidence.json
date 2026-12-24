@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/year/2025/teams": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ],
   "/nfl/year/2025/team/12": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ],
   "/game/401856682": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ],
   "/mbb/game/401920536": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ]
  },
  "flag": "print-export",
- "generated_at": "2026-12-24T12:24:35.529Z",
+ "generated_at": "2026-12-24T17:34:18.384Z",
  "base": "https://gameonpaper.com",
- "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+ "commit": "85d477a951342045fd97448de9eae0ad82f1053f",
  "method": "production-preview",
  "summary": "ACC-2026-0297 (CFBE-9): print and image export on the football leaderboards (team, player, usage), the team pages (season and profile) and the Matchup Builder, both leagues. A print stylesheet (no header, breadcrumbs, footer or controls; tables unclipped with their header repeated; a page break between panels; black on white when the viewer's theme is dark), a Print button, and a Download PNG link under each chart panel that draws the panel's canvases with a title and the page URL (utils/chartExport.ts composeChartPng, the WP chart download's helper). Game pages too (football finals, live and pregame; the basketball leagues' live and final pages): the score prints, closed panels print open (All Plays only when opened), both teams' tables print, and a section cut by its menus says so. Promoting it: a final game page is cached for a year, so run purge-game-cache with tags=game-completed after. Off: components/PrintExport.astro renders nothing and every surface is byte-for-byte today's.",
  "manifest": {
@@ -124,36 +124,36 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/year/2025/team/12: CLS 0.000, LCP 2808 ms; /game/401856682: CLS 0.000, LCP 2924 ms; /mbb/game/401920536: CLS 0.000, LCP 3062 ms",
+   "reason": "/year/2025/teams: CLS 0.000, LCP 2963 ms; /nfl/year/2025/team/12: CLS 0.000, LCP 2806 ms; /game/401856682: CLS 0.000, LCP 2817 ms; /mbb/game/401920536: CLS 0.000, LCP 2943 ms",
    "routes": [
     {
      "route": "/year/2025/teams",
-     "cls": 0.009368525306648886,
-     "lcp_ms": 2212.84285,
+     "cls": 0.00001639793382020385,
+     "lcp_ms": 2963.2175500000003,
      "runs": 3,
-     "cls_observed": 0.015992719592785084,
-     "status": "pass"
+     "cls_observed": 0.000011705798300888258,
+     "status": "warn"
     },
     {
      "route": "/nfl/year/2025/team/12",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2807.762567696723,
+     "lcp_ms": 2806.223940113674,
      "runs": 3,
-     "cls_observed": 0.00003495665165070473,
+     "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/game/401856682",
-     "cls": 0,
-     "lcp_ms": 2924.191500000001,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2817.082825,
      "runs": 3,
-     "cls_observed": 0.0032989410716003226,
+     "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/mbb/game/401920536",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 3061.6991999999996,
+     "cls": 0,
+     "lcp_ms": 2942.5379000000003,
      "runs": 3,
      "cls_observed": 0.00033688523501441845,
      "status": "warn"
@@ -198,8 +198,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
+    "sha": "85d477a951342045fd97448de9eae0ad82f1053f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51634051689"
    }
   },
   "E6": {
@@ -212,7 +212,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T12:24:35.529Z"
+   "generated_at": "2026-12-24T17:34:18.384Z"
   },
   "E5": {
    "status": "n/a",

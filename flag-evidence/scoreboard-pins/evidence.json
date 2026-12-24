@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/year/2025/type/2/week/1": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ],
   "/nfl/year/2025/type/2/week/13": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ]
  },
  "flag": "scoreboard-pins",
- "generated_at": "2026-12-24T12:24:35.529Z",
+ "generated_at": "2026-12-24T17:34:18.384Z",
  "base": "https://gameonpaper.com",
- "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+ "commit": "85d477a951342045fd97448de9eae0ad82f1053f",
  "method": "production-preview",
  "summary": "#136. A browser-local shortlist above the football scoreboard. No account or cloud sync.",
  "manifest": {
@@ -90,15 +90,15 @@
     {
      "route": "/year/2025/type/2/week/1",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2289.8628,
+     "lcp_ms": 2066.278175,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.00033688523501441845,
      "status": "pass"
     },
     {
      "route": "/nfl/year/2025/type/2/week/13",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2271.86205,
+     "lcp_ms": 1852.95,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -119,8 +119,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
+    "sha": "85d477a951342045fd97448de9eae0ad82f1053f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51634051689"
    }
   },
   "E6": {
@@ -131,7 +131,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T12:24:35.529Z"
+   "generated_at": "2026-12-24T17:34:18.384Z"
   },
   "E5": {
    "status": "n/a",

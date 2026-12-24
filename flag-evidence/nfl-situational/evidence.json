@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nfl/year/2025/teams/situational": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ],
   "/nfl/year/2021/teams/situational": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ]
  },
  "flag": "nfl-situational",
- "generated_at": "2026-12-24T12:24:35.529Z",
+ "generated_at": "2026-12-24T17:34:18.384Z",
  "base": "https://gameonpaper.com",
- "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+ "commit": "85d477a951342045fd97448de9eae0ad82f1053f",
  "method": "production-preview",
  "summary": null,
  "manifest": {
@@ -88,12 +88,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/year/2025/teams/situational: CLS 0.000, LCP 2738 ms",
+   "reason": "/nfl/year/2025/teams/situational: CLS 0.000, LCP 2889 ms; /nfl/year/2021/teams/situational: CLS 0.000, LCP 2526 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/teams/situational",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2738.2530500000003,
+     "lcp_ms": 2889.1755874094997,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -101,10 +101,10 @@
     {
      "route": "/nfl/year/2021/teams/situational",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2480.9880000000003,
+     "lcp_ms": 2525.9170000000004,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
-     "status": "pass"
+     "status": "warn"
     }
    ]
   },
@@ -125,8 +125,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
+    "sha": "85d477a951342045fd97448de9eae0ad82f1053f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51634051689"
    }
   },
   "E6": {
@@ -137,7 +137,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T12:24:35.529Z"
+   "generated_at": "2026-12-24T17:34:18.384Z"
   },
   "E5": {
    "status": "n/a",

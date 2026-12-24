@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nfl/year/2025/ngs/passing": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ],
   "/nfl/year/2025/ngs/receiving": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ],
   "/nfl/year/2019/ngs/rushing": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ]
  },
  "flag": "nfl-ngs",
- "generated_at": "2026-12-24T12:24:35.529Z",
+ "generated_at": "2026-12-24T17:34:18.384Z",
  "base": "https://gameonpaper.com",
- "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+ "commit": "85d477a951342045fd97448de9eae0ad82f1053f",
  "method": "production-preview",
  "summary": "The NFL Next Gen Stats player boards (ACC-2026-0181, owner 2026-12-06): /nfl/year/<y>/ngs/<passing|receiving|rushing> from the Data API's nfl.ngs_passing / ngs_receiving / ngs_rushing, 2016 on (utils/ngs.ts). The season board is free; a week's board (?week=N) is a Plus page while 'gop-plus' is on (utils/plus.ts isPlusGatedPage). NGS is NFL-owned data: do not promote this with 'gop-plus' on before counsel answers whether Plus may show NGS-derived boards (ACC-2026-0185). Off: the routes 404 and the NFL player boards do not link them, as today.",
  "manifest": {
@@ -49,7 +49,7 @@
      "read": "nfl/ngs_passing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-23T15:11:59.425754+00:00",
+     "ingested_at": "2026-12-24T15:12:36.535704+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -57,7 +57,7 @@
      "read": "nfl/ngs_receiving",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-23T15:11:59.888429+00:00",
+     "ingested_at": "2026-12-24T15:12:37.033805+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -65,7 +65,7 @@
      "read": "nfl/ngs_rushing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-23T15:12:00.401173+00:00",
+     "ingested_at": "2026-12-24T15:12:37.584187+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -73,7 +73,7 @@
      "read": "nfl/team_info",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-24T01:01:15.269145+00:00",
+     "ingested_at": "2026-12-24T15:31:27.739447+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     }
@@ -141,7 +141,7 @@
     {
      "route": "/nfl/year/2025/ngs/passing",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2156.8285499999997,
+     "lcp_ms": 2162.1962999999996,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -149,7 +149,7 @@
     {
      "route": "/nfl/year/2025/ngs/receiving",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2327.2531,
+     "lcp_ms": 2192.5935,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -157,7 +157,7 @@
     {
      "route": "/nfl/year/2019/ngs/rushing",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2299.9140000000007,
+     "lcp_ms": 2189.2575,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -182,8 +182,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
+    "sha": "85d477a951342045fd97448de9eae0ad82f1053f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51634051689"
    }
   },
   "E6": {
@@ -194,7 +194,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T12:24:35.529Z"
+   "generated_at": "2026-12-24T17:34:18.384Z"
   },
   "E5": {
    "status": "n/a",

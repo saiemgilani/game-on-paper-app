@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/scoreboard": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ],
   "/mbb/scoreboard": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ]
  },
  "flag": "bball-my-teams",
- "generated_at": "2026-12-24T12:24:35.529Z",
+ "generated_at": "2026-12-24T17:34:18.384Z",
  "base": "https://gameonpaper.com",
- "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+ "commit": "85d477a951342045fd97448de9eae0ad82f1053f",
  "method": "production-preview",
  "summary": "ACC-2026-0360: Plus's \"My teams\" on the basketball scoreboards (nba/wnba/mbb/wbb), football's MyTeamsFilter: star teams, filter the day's cards to their games, and with Plus the list follows the account (/plus/api/teams, one KV key per league). Off: the scoreboards are today's, byte for byte.",
  "manifest": {
@@ -45,8 +45,8 @@
    "releases": []
   },
   "E2": {
-   "status": "pass",
-   "reason": "4 loads clean",
+   "status": "fail",
+   "reason": "/mbb/scoreboard @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i; /mbb/scoreboard @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i",
    "loads": [
     {
      "route": "/nba/scoreboard",
@@ -68,17 +68,25 @@
      "route": "/mbb/scoreboard",
      "device": "mobile",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i"
+     ],
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i"
+     ]
     },
     {
      "route": "/mbb/scoreboard",
      "device": "desktop",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i"
+     ],
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i"
+     ]
     }
    ]
   },
@@ -89,15 +97,15 @@
     {
      "route": "/nba/scoreboard",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2324.17835,
+     "lcp_ms": 2355.7419999999997,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/mbb/scoreboard",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2455.4221000000007,
+     "lcp_ms": 2316.2734499999997,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -119,8 +127,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
+    "sha": "85d477a951342045fd97448de9eae0ad82f1053f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51634051689"
    }
   },
   "E6": {
@@ -131,7 +139,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T12:24:35.529Z"
+   "generated_at": "2026-12-24T17:34:18.384Z"
   },
   "E5": {
    "status": "n/a",
@@ -188,6 +196,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "5df57ddac1b593c8b6f1b6098c86381a670c72acecb72766aa321698339b3adf"
+ "automated_state": "failing",
+ "verdict_digest": "bcfdc5120690bb4bff01b438fb428057287948a7a111054d6b6b4a2ff9cf62da"
 }

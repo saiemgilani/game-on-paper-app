@@ -1,0 +1,158 @@
+{
+ "servedVersions": {
+  "/movers": [
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
+  ]
+ },
+ "flag": "cfb-movers",
+ "generated_at": "2026-12-24T17:34:18.384Z",
+ "base": "https://gameonpaper.com",
+ "commit": "85d477a951342045fd97448de9eae0ad82f1053f",
+ "method": "production-preview",
+ "summary": "Movers (/movers): the teams and players that changed most since the week before (utils/movers.ts). The players are a Plus section once Plus launched. Off: a 404.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/movers"
+  ],
+  "reads": [
+   "cfb/ratings_weekly",
+   "cfb/rolling_windows",
+   "cfb/team_summaries"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1032
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "3 reads current",
+   "reads": [
+    {
+     "read": "cfb/ratings_weekly",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:03:11.772431+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/rolling_windows",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:03:16.437193+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:03:23.745766+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "2 loads clean",
+   "loads": [
+    {
+     "route": "/movers",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/movers",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/movers: CLS 0.000, LCP 2813 ms",
+   "routes": [
+    {
+     "route": "/movers",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2812.7502000000004,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/plusCard.test.ts"
+   ],
+   "naming": [
+    "astro/test/plusCard.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "85d477a951342045fd97448de9eae0ad82f1053f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51634051689"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1032
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-24T17:34:18.384Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/movers",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/movers/preview-mobile.jpg"
+    },
+    {
+     "route": "/movers",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/movers/preview-desktop.jpg"
+    },
+    {
+     "route": "/movers",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/movers/public-mobile.jpg"
+    },
+    {
+     "route": "/movers",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/movers/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "928a32ef6a8d25d72c6def2d4a38f7f67f7a8ec82f48dac26e98157934f150e1"
+}

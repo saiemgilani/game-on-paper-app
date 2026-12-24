@@ -1,0 +1,167 @@
+{
+ "servedVersions": {
+  "/players/4426338?season=2023": [
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
+  ]
+ },
+ "flag": "cfb-player-scores",
+ "generated_at": "2026-12-24T17:34:18.384Z",
+ "base": "https://gameonpaper.com",
+ "commit": "85d477a951342045fd97448de9eae0ad82f1053f",
+ "method": "production-preview",
+ "summary": "Player Score on a college player's page: his season's EPA above the position's average per game, on a scale whose 50 is the typical power conference starter (utils/playerScores.ts). What it is made of is a Plus section once Plus launched. Off: no panel.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/players/4426338?season=2023"
+  ],
+  "reads": [
+   "cfb/passing",
+   "cfb/usage_players"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1032
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "2 reads current",
+   "reads": [
+    {
+     "read": "cfb/passing",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:01:24.592426+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/usage_players",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:03:28.643080+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/players/4426338?season=2023 @ mobile: no [data-flag=\"cfb-player-scores\"]; /players/4426338?season=2023 @ desktop: no [data-flag=\"cfb-player-scores\"]",
+   "loads": [
+    {
+     "route": "/players/4426338?season=2023",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "root_retry": {
+      "missing": [
+       "cfb-similar-seasons",
+       "cfb-player-scores"
+      ],
+      "first_errors": 0
+     },
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"cfb-player-scores\"]"
+     ]
+    },
+    {
+     "route": "/players/4426338?season=2023",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "root_retry": {
+      "missing": [
+       "cfb-similar-seasons",
+       "cfb-player-scores"
+      ],
+      "first_errors": 0
+     },
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"cfb-player-scores\"]"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/players/4426338?season=2023: CLS 0.000, LCP 2550 ms",
+   "routes": [
+    {
+     "route": "/players/4426338?season=2023",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2550.010875,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/plusCard.test.ts"
+   ],
+   "naming": [
+    "astro/test/plusCard.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "85d477a951342045fd97448de9eae0ad82f1053f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51634051689"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1032
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-24T17:34:18.384Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/players/4426338?season=2023",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/players-4426338_season_2023/preview-mobile.jpg"
+    },
+    {
+     "route": "/players/4426338?season=2023",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/players-4426338_season_2023/preview-desktop.jpg"
+    },
+    {
+     "route": "/players/4426338?season=2023",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/players-4426338_season_2023/public-mobile.jpg"
+    },
+    {
+     "route": "/players/4426338?season=2023",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/players-4426338_season_2023/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "25f6df02e24dc02963adfa2dec26f719a4677d337b166ce2ef100a636f0bf0e6"
+}

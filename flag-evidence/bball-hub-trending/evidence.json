@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ],
   "/mbb": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ]
  },
  "flag": "bball-hub-trending",
- "generated_at": "2026-12-24T12:24:35.529Z",
+ "generated_at": "2026-12-24T17:34:18.384Z",
  "base": "https://gameonpaper.com",
- "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+ "commit": "85d477a951342045fd97448de9eae0ad82f1053f",
  "method": "production-preview",
  "summary": "\"Last seven days\" on that hub (ACC-2026-0510; again only where 'bball-hub' is on): the five results that beat the pregame projection by the most (`{league}.schedule` against `rated_priors`, the pregame card's margin) and the five best games by game score (`player_box`). Off: the hub is byte for byte what it was, with none of the three reads.",
  "manifest": {
@@ -54,7 +54,7 @@
      "read": "nba/schedule",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T15:08:21.585141+00:00",
+     "ingested_at": "2026-12-24T15:08:38.211943+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -62,7 +62,7 @@
      "read": "nba/rated_priors",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T16:02:16.071321+00:00",
+     "ingested_at": "2026-12-24T16:02:59.071542+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -70,7 +70,7 @@
      "read": "nba/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T15:08:07.819985+00:00",
+     "ingested_at": "2026-12-24T15:08:24.845975+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -86,7 +86,7 @@
      "read": "wnba/rated_priors",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-23T16:03:45.256418+00:00",
+     "ingested_at": "2026-12-24T16:04:56.324360+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -102,7 +102,7 @@
      "read": "mbb/schedule",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T15:07:09.741950+00:00",
+     "ingested_at": "2026-12-24T15:07:26.328332+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -110,7 +110,7 @@
      "read": "mbb/rated_priors",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T16:08:50.966407+00:00",
+     "ingested_at": "2026-12-24T16:11:03.892041+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -118,7 +118,7 @@
      "read": "mbb/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T15:06:35.806717+00:00",
+     "ingested_at": "2026-12-24T15:06:50.354263+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -134,7 +134,7 @@
      "read": "wbb/rated_priors",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T16:13:54.962261+00:00",
+     "ingested_at": "2026-12-24T16:17:18.496389+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -150,8 +150,8 @@
    "releases": []
   },
   "E2": {
-   "status": "pass",
-   "reason": "4 loads clean",
+   "status": "fail",
+   "reason": "/mbb @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i; /mbb @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i",
    "loads": [
     {
      "route": "/nba",
@@ -173,17 +173,25 @@
      "route": "/mbb",
      "device": "mobile",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i"
+     ],
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i"
+     ]
     },
     {
      "route": "/mbb",
      "device": "desktop",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i"
+     ],
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i"
+     ]
     }
    ]
   },
@@ -193,8 +201,8 @@
    "routes": [
     {
      "route": "/nba",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2453.4613,
+     "cls": 0,
+     "lcp_ms": 2334.5068499999998,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -202,7 +210,7 @@
     {
      "route": "/mbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2315.7981999999997,
+     "lcp_ms": 2331.164,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -224,8 +232,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
+    "sha": "85d477a951342045fd97448de9eae0ad82f1053f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51634051689"
    }
   },
   "E6": {
@@ -236,7 +244,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T12:24:35.529Z"
+   "generated_at": "2026-12-24T17:34:18.384Z"
   },
   "E5": {
    "status": "n/a",
@@ -293,6 +301,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "4dac8a17990ac393fd346299d9e642fa9cea842bcd3909d62331d402087f24f9"
+ "automated_state": "failing",
+ "verdict_digest": "05652535d6771b21db5d3b72c45cb2fce4298a33c52b40ddd60755a05dd2fda1"
 }

@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nfl/year/2025/teams/drive-efficiency": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ],
   "/nfl/year/2015/teams/drive-efficiency": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ]
  },
  "flag": "nfl-drive-efficiency",
- "generated_at": "2026-12-24T12:24:35.529Z",
+ "generated_at": "2026-12-24T17:34:18.384Z",
  "base": "https://gameonpaper.com",
- "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+ "commit": "85d477a951342045fd97448de9eae0ad82f1053f",
  "method": "production-preview",
  "summary": null,
  "manifest": {
@@ -97,12 +97,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/year/2025/teams/drive-efficiency: CLS 0.000, LCP 2525 ms; /nfl/year/2015/teams/drive-efficiency: CLS 0.000, LCP 3334 ms",
+   "reason": "/nfl/year/2025/teams/drive-efficiency: CLS 0.000, LCP 3030 ms; /nfl/year/2015/teams/drive-efficiency: CLS 0.000, LCP 2885 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/teams/drive-efficiency",
      "cls": 0.0000209847684552259,
-     "lcp_ms": 2525.0245000000004,
+     "lcp_ms": 3029.7803,
      "runs": 3,
      "cls_observed": 0.000014988605204458398,
      "status": "warn"
@@ -110,7 +110,7 @@
     {
      "route": "/nfl/year/2015/teams/drive-efficiency",
      "cls": 0.0000209847684552259,
-     "lcp_ms": 3333.9300000000003,
+     "lcp_ms": 2885.234000000001,
      "runs": 3,
      "cls_observed": 0.000014988605204458398,
      "status": "warn"
@@ -130,8 +130,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
+    "sha": "85d477a951342045fd97448de9eae0ad82f1053f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51634051689"
    }
   },
   "E6": {
@@ -142,7 +142,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T12:24:35.529Z"
+   "generated_at": "2026-12-24T17:34:18.384Z"
   },
   "E5": {
    "status": "n/a",

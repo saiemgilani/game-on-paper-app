@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/nba/lineups/build?ids=1629008,1628369,1627759,1628401": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ]
  },
  "flag": "bball-lineup-builder",
- "generated_at": "2026-12-24T12:24:35.529Z",
+ "generated_at": "2026-12-24T17:34:18.384Z",
  "base": "https://gameonpaper.com",
- "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+ "commit": "85d477a951342045fd97448de9eae0ad82f1053f",
  "method": "production-preview",
  "summary": "The lineup builder (ACC-2026-0513, 0514), /nba/lineups/build?ids=&team=: up to five players, their daily ratings added up as the five's projected offense, defense and net, the best fifths for four, and the five's own season together (current_impact, player_play_styles, lineup_seasons). The ratings are 'bball-current-impact' numbers: once Plus launches a viewer without it gets the Plus card. The Tools menu links it. Off: the route is the site's 404 and the menu has no link.",
  "manifest": {
@@ -39,7 +39,7 @@
      "read": "nba/current_impact",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T15:07:44.763183+00:00",
+     "ingested_at": "2026-12-24T15:08:02.005114+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -47,7 +47,7 @@
      "read": "nba/player_impact",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T15:08:10.051504+00:00",
+     "ingested_at": "2026-12-24T15:08:27.112802+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -55,7 +55,7 @@
      "read": "nba_stats/player_play_styles",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T16:01:12.546496+00:00",
+     "ingested_at": "2026-12-24T16:01:22.973198+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -63,7 +63,7 @@
      "read": "nba_stats/lineup_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T16:00:45.748286+00:00",
+     "ingested_at": "2026-12-24T16:00:47.646703+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -99,7 +99,7 @@
     {
      "route": "/nba/lineups/build?ids=1629008,1628369,1627759,1628401",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2305.9763,
+     "lcp_ms": 2308.1439,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -127,8 +127,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
+    "sha": "85d477a951342045fd97448de9eae0ad82f1053f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51634051689"
    }
   },
   "E6": {
@@ -139,7 +139,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T12:24:35.529Z"
+   "generated_at": "2026-12-24T17:34:18.384Z"
   },
   "E5": {
    "status": "n/a",

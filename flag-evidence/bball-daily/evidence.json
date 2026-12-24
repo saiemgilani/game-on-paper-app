@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/daily": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ],
   "/wnba/daily": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ]
  },
  "flag": "bball-daily",
- "generated_at": "2026-12-24T12:24:35.529Z",
+ "generated_at": "2026-12-24T17:34:18.384Z",
  "base": "https://gameonpaper.com",
- "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+ "commit": "85d477a951342045fd97448de9eae0ad82f1053f",
  "method": "production-preview",
  "summary": "The Daily (ACC-2026-0426): /nba/daily and /wnba/daily and their Header entry, inside each league's flag. The biggest rating moves in the latest update, split into box score and on-court results (the last two dates of `{lg}.current_impact`), then today's games with their market lines. The ratings half also needs 'bball-current-impact' ('wnba-current-impact' for the WNBA) and shows the Plus card without Plus once 'gop-plus' launches; the games half is free. Off: the page is the site's 404 and the Header is today's.",
  "manifest": {
@@ -43,7 +43,7 @@
      "read": "nba/current_impact",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T15:07:44.763183+00:00",
+     "ingested_at": "2026-12-24T15:08:02.005114+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -51,7 +51,7 @@
      "read": "nba/player_impact",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T15:08:10.051504+00:00",
+     "ingested_at": "2026-12-24T15:08:27.112802+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -59,7 +59,7 @@
      "read": "nba/game_lines",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T15:30:30.465410+00:00",
+     "ingested_at": "2026-12-24T15:31:33.507383+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -83,7 +83,7 @@
      "read": "wnba/game_lines",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-23T15:30:32.080472+00:00",
+     "ingested_at": "2026-12-24T15:31:34.939940+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -135,7 +135,7 @@
     {
      "route": "/nba/daily",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2381.9964,
+     "lcp_ms": 2462.9059999999995,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -143,7 +143,7 @@
     {
      "route": "/wnba/daily",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2306.0793999999996,
+     "lcp_ms": 2325.554,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -171,8 +171,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
+    "sha": "85d477a951342045fd97448de9eae0ad82f1053f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51634051689"
    }
   },
   "E6": {
@@ -183,7 +183,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T12:24:35.529Z"
+   "generated_at": "2026-12-24T17:34:18.384Z"
   },
   "E5": {
    "status": "n/a",

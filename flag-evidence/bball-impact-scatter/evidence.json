@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nba/scatter?season=2027": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ],
   "/nba/scatter?season=2027&view=teams": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ],
   "/wnba/scatter": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ]
  },
  "flag": "bball-impact-scatter",
- "generated_at": "2026-12-24T12:24:35.529Z",
+ "generated_at": "2026-12-24T17:34:18.384Z",
  "base": "https://gameonpaper.com",
- "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+ "commit": "85d477a951342045fd97448de9eae0ad82f1053f",
  "method": "production-preview",
  "summary": "The scatter's impact and team views (BB-G10) on /nba/scatter and /wnba/scatter, inside each league's flag: the player view adds player_impact's RAPM and SPM families (O- and D-RAPM, never the offset o_adj_rapm / d_adj_rapm) to the shooting axes and opens on O-RAPM against D-RAPM with the median crosshair; `?view=teams` plots team_strength's ratings and four factors. A season with nothing on the impact axes yet (no rows, or nobody at the possessions bar early in the season) opens on the shooting axes with a note saying which (routes/basketball/scatter.ts ImpactUnrated). Off: no read and the scatter page is today's, byte for byte. College has its own flag, next.",
  "manifest": {
@@ -48,7 +48,7 @@
      "read": "nba/player_impact",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T15:08:10.051504+00:00",
+     "ingested_at": "2026-12-24T15:08:27.112802+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -64,7 +64,7 @@
      "read": "nba_stats/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T16:00:15.942592+00:00",
+     "ingested_at": "2026-12-24T16:00:11.393601+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -72,7 +72,7 @@
      "read": "wnba_stats/team_strength",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-23T16:02:25.777830+00:00",
+     "ingested_at": "2026-12-24T16:03:11.995266+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -176,7 +176,7 @@
     {
      "route": "/nba/scatter?season=2027",
      "cls": 0.006737525470728563,
-     "lcp_ms": 2451.2181499999997,
+     "lcp_ms": 2339.7349999999997,
      "runs": 3,
      "cls_observed": 0.014295171638967265,
      "status": "pass"
@@ -184,7 +184,7 @@
     {
      "route": "/nba/scatter?season=2027&view=teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2459.1394999999998,
+     "lcp_ms": 2328.75405,
      "runs": 3,
      "cls_observed": 0.0022763930655887543,
      "status": "pass"
@@ -192,7 +192,7 @@
     {
      "route": "/wnba/scatter",
      "cls": 0.006737525470728563,
-     "lcp_ms": 2296.696,
+     "lcp_ms": 2327.5359,
      "runs": 3,
      "cls_observed": 0.014295171638967265,
      "status": "pass"
@@ -220,8 +220,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
+    "sha": "85d477a951342045fd97448de9eae0ad82f1053f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51634051689"
    }
   },
   "E6": {
@@ -235,7 +235,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T12:24:35.529Z"
+   "generated_at": "2026-12-24T17:34:18.384Z"
   },
   "E5": {
    "status": "n/a",

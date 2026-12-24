@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/year/2026/players/usage": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ],
   "/nfl/year/2026/players/usage": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ]
  },
  "flag": "usage-leaderboard",
- "generated_at": "2026-12-24T12:24:35.529Z",
+ "generated_at": "2026-12-24T17:34:18.384Z",
  "base": "https://gameonpaper.com",
- "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+ "commit": "85d477a951342045fd97448de9eae0ad82f1053f",
  "method": "production-preview",
  "summary": "USAGE-LB (NM-0151 keep list): a Usage category on the player boards (/year/[year]/players/usage, college and NFL): each player's share of his team's touches, targets and first downs, from sdv-py's season usage table (resources/sdv.ts retrieveUsageLeaders, utils/usageBoard.ts). The other season boards link it under their title. A Plus page once 'gop-plus' is on (owner 2026-12-12, \"Plus with a teaser\"): utils/plus.ts isUsageBoardPage, and a reader without Plus gets the 'plus-teasers' teaser. Off: a 404, and the other boards are today's.",
  "manifest": {
@@ -44,7 +44,7 @@
      "read": "cfb/usage_players",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-23T15:03:20.585530+00:00",
+     "ingested_at": "2026-12-24T15:03:28.643080+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -52,7 +52,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-23T15:03:15.912577+00:00",
+     "ingested_at": "2026-12-24T15:03:23.745766+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -137,12 +137,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/year/2026/players/usage: CLS 0.000, LCP 3341 ms; /nfl/year/2026/players/usage: CLS 0.000, LCP 3637 ms",
+   "reason": "/year/2026/players/usage: CLS 0.000, LCP 3335 ms; /nfl/year/2026/players/usage: CLS 0.000, LCP 3484 ms",
    "routes": [
     {
      "route": "/year/2026/players/usage",
      "cls": 0,
-     "lcp_ms": 3340.8264999999997,
+     "lcp_ms": 3335.3670000000006,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -150,7 +150,7 @@
     {
      "route": "/nfl/year/2026/players/usage",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3637.3970999999988,
+     "lcp_ms": 3483.793305630169,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -181,8 +181,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
+    "sha": "85d477a951342045fd97448de9eae0ad82f1053f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51634051689"
    }
   },
   "E6": {
@@ -194,7 +194,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T12:24:35.529Z"
+   "generated_at": "2026-12-24T17:34:18.384Z"
   },
   "E5": {
    "status": "n/a",

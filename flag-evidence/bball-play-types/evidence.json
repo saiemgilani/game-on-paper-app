@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/players/1629029?season=2027": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ],
   "/nba/players/1629008?season=2026": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ]
  },
  "flag": "bball-play-types",
- "generated_at": "2026-12-24T12:24:35.529Z",
+ "generated_at": "2026-12-24T17:34:18.384Z",
  "base": "https://gameonpaper.com",
- "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+ "commit": "85d477a951342045fd97448de9eae0ad82f1053f",
  "method": "production-preview",
  "summary": "The NBA player page's Play types and Defense panels (BB-G19), from 2015-16: his Synergy play types at both ends with stats.nba.com's frequency, PPP and percentile (sdv-db nba_stats.synergy), his hustle line (hustle_player) and, from 2017-18, his matchups by position and the players he guarded most (matchups_rollup, matchups). Off: no read and the player page is today's, byte for byte.",
  "manifest": {
@@ -43,7 +43,7 @@
      "read": "nba_stats/synergy",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T15:09:55.063957+00:00",
+     "ingested_at": "2026-12-24T15:10:15.627576+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -51,7 +51,7 @@
      "read": "nba_stats/hustle_player",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T15:08:49.890870+00:00",
+     "ingested_at": "2026-12-24T15:09:02.848858+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -59,7 +59,7 @@
      "read": "nba_stats/matchups_rollup",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T15:09:01.589981+00:00",
+     "ingested_at": "2026-12-24T15:09:43.760117+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -67,7 +67,7 @@
      "read": "nba_stats/matchups",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T15:09:00.891138+00:00",
+     "ingested_at": "2026-12-24T15:09:43.085404+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -138,20 +138,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/players/1629029?season=2027: CLS 0.000, LCP 3018 ms; /nba/players/1629008?season=2026: CLS 0.000, LCP 2645 ms",
+   "reason": "/nba/players/1629029?season=2027: CLS 0.000, LCP 2654 ms; /nba/players/1629008?season=2026: CLS 0.000, LCP 2962 ms",
    "routes": [
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3017.9576,
+     "lcp_ms": 2653.6999999999994,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/nba/players/1629008?season=2026",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2644.6749999999993,
+     "cls": 0,
+     "lcp_ms": 2962.116002096637,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -175,8 +175,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
+    "sha": "85d477a951342045fd97448de9eae0ad82f1053f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51634051689"
    }
   },
   "E6": {
@@ -189,7 +189,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T12:24:35.529Z"
+   "generated_at": "2026-12-24T17:34:18.384Z"
   },
   "E5": {
    "status": "n/a",

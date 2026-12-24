@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/coaches/efficiency?view=seasons": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ],
   "/coaches/splits": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ],
   "/year/2025/coaches/splits": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ],
   "/nfl/coaches/fourth-downs?view=seasons": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ]
  },
  "flag": "coach-all-time",
- "generated_at": "2026-12-24T12:24:35.529Z",
+ "generated_at": "2026-12-24T17:34:18.384Z",
  "base": "https://gameonpaper.com",
- "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+ "commit": "85d477a951342045fd97448de9eae0ad82f1053f",
  "method": "production-preview",
  "summary": "ACC-2026-0450: the coach boards' All-Time view (/coaches/<board>?view=seasons, single coach-seasons over every year) and the Run/Pass Splits board (utils/coaches.ts). Off: no All-Time option, ?view= is ignored, and the splits board 404s. The view is Plus, as above; careers and one season, the splits board's too, are free.",
  "manifest": {
@@ -53,7 +53,7 @@
      "read": "cfb/coach_tendencies",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-23T15:00:59.619675+00:00",
+     "ingested_at": "2026-12-24T15:01:02.175217+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -69,7 +69,7 @@
      "read": "cfb/coach_careers",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-23T15:00:58.868139+00:00",
+     "ingested_at": "2026-12-24T15:01:01.437715+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     },
@@ -156,36 +156,36 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/coaches/efficiency?view=seasons: CLS 0.000, LCP 2733 ms; /year/2025/coaches/splits: CLS 0.000, LCP 2810 ms; /nfl/coaches/fourth-downs?view=seasons: CLS 0.000, LCP 2738 ms",
+   "reason": "/coaches/efficiency?view=seasons: CLS 0.000, LCP 2574 ms; /year/2025/coaches/splits: CLS 0.012, LCP 2947 ms; /nfl/coaches/fourth-downs?view=seasons: CLS 0.000, LCP 2732 ms",
    "routes": [
     {
      "route": "/coaches/efficiency?view=seasons",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2732.559399999999,
+     "lcp_ms": 2573.7988999999993,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.0003227095699652541,
      "status": "warn"
     },
     {
      "route": "/coaches/splits",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2287.7842,
+     "lcp_ms": 2305.2066,
      "runs": 3,
-     "cls_observed": 0.004016530107118854,
+     "cls_observed": 0.011233445424811053,
      "status": "pass"
     },
     {
      "route": "/year/2025/coaches/splits",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2810.201925,
+     "cls": 0.01226870150622834,
+     "lcp_ms": 2947.0405,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.00033688523501441845,
      "status": "warn"
     },
     {
      "route": "/nfl/coaches/fourth-downs?view=seasons",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2738.2082499999997,
+     "lcp_ms": 2732.079,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -210,8 +210,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
+    "sha": "85d477a951342045fd97448de9eae0ad82f1053f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51634051689"
    }
   },
   "E6": {
@@ -223,7 +223,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T12:24:35.529Z"
+   "generated_at": "2026-12-24T17:34:18.384Z"
   },
   "E5": {
    "status": "n/a",

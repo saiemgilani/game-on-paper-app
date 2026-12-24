@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/team/61/history": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ],
   "/nfl/team/12/history": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ]
  },
  "flag": "team-history",
- "generated_at": "2026-12-24T12:24:35.529Z",
+ "generated_at": "2026-12-24T17:34:18.384Z",
  "base": "https://gameonpaper.com",
- "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+ "commit": "85d477a951342045fd97448de9eae0ad82f1053f",
  "method": "production-preview",
  "summary": "ACC-2026-0550: /team/<id>/history and the /nfl twin, one team's record by season and situation, its postseason games, and its biggest wins, worst losses and shutouts, from the same table. Linked from the team page. Off: the site's 404 and no link.",
  "manifest": {
@@ -42,7 +42,7 @@
      "read": "cfb/schedule",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-23T15:03:11.585986+00:00",
+     "ingested_at": "2026-12-24T15:03:19.241606+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -50,7 +50,7 @@
      "read": "nfl/espn_schedule",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-24T01:01:15.571406+00:00",
+     "ingested_at": "2026-12-24T15:31:28.043919+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -102,7 +102,7 @@
     {
      "route": "/team/61/history",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2161.9685,
+     "lcp_ms": 2323.0052,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -110,7 +110,7 @@
     {
      "route": "/nfl/team/12/history",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2157.5298,
+     "lcp_ms": 2163.93015,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -124,8 +124,8 @@
    "naming": [],
    "main": {
     "conclusion": "success",
-    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
+    "sha": "85d477a951342045fd97448de9eae0ad82f1053f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51634051689"
    }
   },
   "E6": {
@@ -136,7 +136,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T12:24:35.529Z"
+   "generated_at": "2026-12-24T17:34:18.384Z"
   },
   "E5": {
    "status": "n/a",

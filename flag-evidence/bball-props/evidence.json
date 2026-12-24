@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/game/401909088": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ],
   "/mbb/game/401920536": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ]
  },
  "flag": "bball-props",
- "generated_at": "2026-12-24T12:24:35.529Z",
+ "generated_at": "2026-12-24T17:34:18.384Z",
  "base": "https://gameonpaper.com",
- "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+ "commit": "85d477a951342045fd97448de9eae0ad82f1053f",
  "method": "production-preview",
  "summary": "BB-G44's player props panel on /<league>/game/[id] for a final or live nba/wnba/mbb game (women's college has no props upstream: no read, no panel): each player's closing line per stat with the no-vig over probability (sdv-db's player_props, BB-D33), beside the box score's count, O / U after the final and progress toward the line live. No panel when the game has no matched lines. Off: no read and the game page is today's, byte for byte. A Pro panel (BBALL_PRO_FLAGS, owner 2026-12-11): on, it still renders and reads only for a viewer whose entitlement opens /pro/odds, or a signed-in admin.",
  "manifest": {
@@ -42,7 +42,7 @@
      "read": "nba/player_props",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T15:30:30.846687+00:00",
+     "ingested_at": "2026-12-24T15:31:33.752450+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -50,7 +50,7 @@
      "read": "wnba/player_props",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-23T15:30:32.264194+00:00",
+     "ingested_at": "2026-12-24T15:31:35.085839+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -58,7 +58,7 @@
      "read": "mbb/player_props",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T15:30:36.816805+00:00",
+     "ingested_at": "2026-12-24T15:31:39.215164+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -112,20 +112,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/game/401909088: CLS 0.000, LCP 3102 ms; /mbb/game/401920536: CLS 0.000, LCP 3062 ms",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 2948 ms; /mbb/game/401920536: CLS 0.000, LCP 2943 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
      "cls": 0,
-     "lcp_ms": 3102.083549999999,
+     "lcp_ms": 2948.0514000000007,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
     },
     {
      "route": "/mbb/game/401920536",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 3061.6991999999996,
+     "cls": 0,
+     "lcp_ms": 2942.5379000000003,
      "runs": 3,
      "cls_observed": 0.00033688523501441845,
      "status": "warn"
@@ -152,8 +152,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
+    "sha": "85d477a951342045fd97448de9eae0ad82f1053f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51634051689"
    }
   },
   "E6": {
@@ -165,7 +165,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T12:24:35.529Z"
+   "generated_at": "2026-12-24T17:34:18.384Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/lineups/find?team=1610612738&season=2026&players=1628369,1627759": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ],
   "/mbb/lineups/find?team=150&season=2026": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ]
  },
  "flag": "bball-lineup-finder",
- "generated_at": "2026-12-24T12:24:35.529Z",
+ "generated_at": "2026-12-24T17:34:18.384Z",
  "base": "https://gameonpaper.com",
- "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+ "commit": "85d477a951342045fd97448de9eae0ad82f1053f",
  "method": "production-preview",
  "summary": "The lineup finder (ACC-2026-0463), /<league>/lineups/find?team=&players=: a team's ratings in every on and off combination of up to five of its players, by opponent third, result, site and last games, and the fives inside one (game_lineups_used, team_strength; the pros' shot_player_games and shot_season_players, college's ncaa_player_box). A Plus page like the Lineups tab (BBALL_PLUS_FLAGS): once Plus launches a viewer without it gets the Plus card. The Tools menu links it. Off: the route is the site's 404 and the menu has no link.",
  "manifest": {
@@ -53,7 +53,7 @@
      "read": "nba_stats/game_lineups_used",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T16:00:41.393235+00:00",
+     "ingested_at": "2026-12-24T16:00:40.333938+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -61,7 +61,7 @@
      "read": "nba_stats/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T16:00:15.942592+00:00",
+     "ingested_at": "2026-12-24T16:00:11.393601+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -69,7 +69,7 @@
      "read": "wnba_stats/game_lineups_used",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-23T16:02:33.368538+00:00",
+     "ingested_at": "2026-12-24T16:03:21.522916+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -77,7 +77,7 @@
      "read": "wnba_stats/team_strength",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-23T16:02:25.777830+00:00",
+     "ingested_at": "2026-12-24T16:03:11.995266+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -85,7 +85,7 @@
      "read": "mbb/game_lineups_used",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T16:04:52.869689+00:00",
+     "ingested_at": "2026-12-24T16:06:13.353660+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -93,7 +93,7 @@
      "read": "mbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T22:30:18.856209+00:00",
+     "ingested_at": "2026-12-24T16:05:25.233051+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -101,7 +101,7 @@
      "read": "wbb/game_lineups_used",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T16:10:27.320246+00:00",
+     "ingested_at": "2026-12-24T16:12:55.924010+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -109,7 +109,7 @@
      "read": "wbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T22:31:13.237548+00:00",
+     "ingested_at": "2026-12-24T16:12:13.857854+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -117,7 +117,7 @@
      "read": "nba_stats/shot_player_games",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T15:38:07.528268+00:00",
+     "ingested_at": "2026-12-24T15:38:57.868847+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -125,7 +125,7 @@
      "read": "nba_stats/shot_season_players",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T15:34:27.503526+00:00",
+     "ingested_at": "2026-12-24T15:35:22.570916+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -133,7 +133,7 @@
      "read": "wnba_stats/shot_player_games",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-23T15:48:40.881767+00:00",
+     "ingested_at": "2026-12-24T15:42:09.216511+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -141,7 +141,7 @@
      "read": "wnba_stats/shot_season_players",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-23T15:48:38.548667+00:00",
+     "ingested_at": "2026-12-24T15:42:06.819669+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -149,7 +149,7 @@
      "read": "mbb/ncaa_player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T15:04:48.807003+00:00",
+     "ingested_at": "2026-12-24T15:04:58.231615+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -157,7 +157,7 @@
      "read": "wbb/ncaa_player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T15:24:00.047758+00:00",
+     "ingested_at": "2026-12-24T15:23:45.419622+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -209,7 +209,7 @@
     {
      "route": "/nba/lineups/find?team=1610612738&season=2026&players=1628369,1627759",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2319.8851000000004,
+     "lcp_ms": 2346.523,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -217,7 +217,7 @@
     {
      "route": "/mbb/lineups/find?team=150&season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2457.8198500000003,
+     "lcp_ms": 2328.32835,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -255,8 +255,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
+    "sha": "85d477a951342045fd97448de9eae0ad82f1053f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51634051689"
    }
   },
   "E6": {
@@ -267,7 +267,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T12:24:35.529Z"
+   "generated_at": "2026-12-24T17:34:18.384Z"
   },
   "E5": {
    "status": "n/a",

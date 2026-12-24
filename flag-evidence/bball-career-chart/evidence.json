@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/nba/players/compare?ids=1629008,1641730&season=2026&career=ts&by=age": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ]
  },
  "flag": "bball-career-chart",
- "generated_at": "2026-12-24T12:24:35.529Z",
+ "generated_at": "2026-12-24T17:34:18.384Z",
  "base": "https://gameonpaper.com",
- "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+ "commit": "85d477a951342045fd97448de9eae0ad82f1053f",
  "method": "production-preview",
  "summary": "The career chart (ACC-2026-0518) under the NBA and WNBA player comparison (inside 'bball-compare'): one stat (?career=) over every season of the compared players, by season, age or year in the league (?by=), drawn on the server with its numbers in a table (player_stats_advanced and the stat's own table, by player). Off: no read and the page is byte for byte what it was.",
  "manifest": {
@@ -44,7 +44,7 @@
      "read": "nba_stats/player_stats_advanced",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T15:09:31.838829+00:00",
+     "ingested_at": "2026-12-24T15:09:56.496831+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -52,7 +52,7 @@
      "read": "nba_stats/player_stats_base",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T15:09:32.340474+00:00",
+     "ingested_at": "2026-12-24T15:09:56.953844+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -60,7 +60,7 @@
      "read": "nba_stats/player_shot_zones",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T16:01:51.929157+00:00",
+     "ingested_at": "2026-12-24T16:02:23.712863+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -84,7 +84,7 @@
      "read": "wnba_stats/player_shot_zones",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-23T16:03:18.688304+00:00",
+     "ingested_at": "2026-12-24T16:04:22.617974+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -92,7 +92,7 @@
      "read": "nba/player_impact",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T15:08:10.051504+00:00",
+     "ingested_at": "2026-12-24T15:08:27.112802+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -136,7 +136,7 @@
     {
      "route": "/nba/players/compare?ids=1629008,1641730&season=2026&career=ts&by=age",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2472.6240999999995,
+     "lcp_ms": 2407.1140000000005,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -152,8 +152,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
+    "sha": "85d477a951342045fd97448de9eae0ad82f1053f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51634051689"
    }
   },
   "E6": {
@@ -164,7 +164,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T12:24:35.529Z"
+   "generated_at": "2026-12-24T17:34:18.384Z"
   },
   "E5": {
    "status": "n/a",

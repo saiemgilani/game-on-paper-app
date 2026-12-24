@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/players/skills?season=2026": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ],
   "/nba/players/skills?season=2026&view=teams": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ]
  },
  "flag": "bball-skills",
- "generated_at": "2026-12-24T12:24:35.529Z",
+ "generated_at": "2026-12-24T17:34:18.384Z",
  "base": "https://gameonpaper.com",
- "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+ "commit": "85d477a951342045fd97448de9eae0ad82f1053f",
  "method": "production-preview",
  "summary": "Skill scores (ACC-2026-0511, badges 0533, team grades 0535), /nba/players/skills: ten skills a player from the tracking and hustle tables, small samples pulled toward average (utils/skills.ts), as percentiles, badges and team ranks. A Leaderboards menu entry for the NBA. Off: the site's 404 and no entry.",
  "manifest": {
@@ -45,7 +45,7 @@
      "read": "nba_stats/player_stats_base",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T15:09:32.340474+00:00",
+     "ingested_at": "2026-12-24T15:09:56.953844+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -53,7 +53,7 @@
      "read": "nba_stats/player_tracking_catchshoot",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T15:09:34.870085+00:00",
+     "ingested_at": "2026-12-24T15:09:59.362622+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -61,7 +61,7 @@
      "read": "nba_stats/player_tracking_pullupshot",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T15:09:39.380690+00:00",
+     "ingested_at": "2026-12-24T15:10:03.592276+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -69,7 +69,7 @@
      "read": "nba_stats/player_tracking_drives",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T15:09:35.816444+00:00",
+     "ingested_at": "2026-12-24T15:10:00.218028+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -77,7 +77,7 @@
      "read": "nba_stats/player_tracking_passing",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T15:09:37.728121+00:00",
+     "ingested_at": "2026-12-24T15:10:02.175801+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -85,7 +85,7 @@
      "read": "nba_stats/player_tracking_possessions",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T15:09:38.149839+00:00",
+     "ingested_at": "2026-12-24T15:10:02.692828+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -93,7 +93,7 @@
      "read": "nba_stats/player_tracking_defense",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T15:09:35.377971+00:00",
+     "ingested_at": "2026-12-24T15:09:59.776494+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -101,7 +101,7 @@
      "read": "nba_stats/player_tracking_rebounding",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T15:09:39.892003+00:00",
+     "ingested_at": "2026-12-24T15:10:04.066400+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -109,7 +109,7 @@
      "read": "nba_stats/hustle_player",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T15:08:49.890870+00:00",
+     "ingested_at": "2026-12-24T15:09:02.848858+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -160,8 +160,8 @@
    "routes": [
     {
      "route": "/nba/players/skills?season=2026",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2460.249,
+     "cls": 0,
+     "lcp_ms": 2462.6308,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -169,7 +169,7 @@
     {
      "route": "/nba/players/skills?season=2026&view=teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2297.0004,
+     "lcp_ms": 2320.6789000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -197,8 +197,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
+    "sha": "85d477a951342045fd97448de9eae0ad82f1053f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51634051689"
    }
   },
   "E6": {
@@ -209,7 +209,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T12:24:35.529Z"
+   "generated_at": "2026-12-24T17:34:18.384Z"
   },
   "E5": {
    "status": "n/a",

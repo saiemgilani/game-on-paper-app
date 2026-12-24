@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/nfl/year/2025/players/passing?week=1": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ],
   "/nfl/year/2025/players/rushing?week=13": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ],
   "/nfl/year/2012/players/receiving?week=9": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ],
   "/nfl/year/2025/type/2/week/13": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ]
  },
  "flag": "nfl-weekly-leaders",
- "generated_at": "2026-12-24T12:24:35.529Z",
+ "generated_at": "2026-12-24T17:34:18.384Z",
  "base": "https://gameonpaper.com",
- "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+ "commit": "85d477a951342045fd97448de9eae0ad82f1053f",
  "method": "production-preview",
  "summary": "N8 (parity Q3, owner 2026-12-10): 'weekly-leaders' for the NFL. A Week select on /nfl/year/N/players[/category] whose ?week=N board ranks that regular-season week's player games (per-game adv_passing / adv_rushing / adv_receiving, linked to ESPN athlete ids through the week's espn_player_box, or to the season tables' gsis ids where the rows carry nflverse short names, 2002-2013), and a Top performances list under the NFL scoreboard and week pages. A rusher's count is his rushes less kneel-downs, which the NFL box score counts and the EPA leaves out. Off: ?week= is never read on the NFL, the boards and the scoreboard are today's byte for byte (test/nflPlayerBoards.render.test.ts).",
  "manifest": {
@@ -88,7 +88,7 @@
      "read": "nfl/espn_schedule",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-24T01:01:15.571406+00:00",
+     "ingested_at": "2026-12-24T15:31:28.043919+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -191,36 +191,36 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/year/2025/players/passing?week=1: CLS 0.000, LCP 2881 ms; /nfl/year/2012/players/receiving?week=9: CLS 0.009, LCP 3507 ms",
+   "reason": "/nfl/year/2025/players/passing?week=1: CLS 0.000, LCP 2561 ms; /nfl/year/2025/players/rushing?week=13: CLS 0.000, LCP 2726 ms; /nfl/year/2012/players/receiving?week=9: CLS 0.004, LCP 3183 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/players/passing?week=1",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2880.7224000000006,
+     "lcp_ms": 2560.94215,
      "runs": 3,
-     "cls_observed": 0.0006445506314291901,
+     "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/nfl/year/2025/players/rushing?week=13",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2246.8714499999996,
+     "lcp_ms": 2726.270428901903,
      "runs": 3,
-     "cls_observed": 0.0014460701980202081,
-     "status": "pass"
+     "cls_observed": 0.000005140184493747981,
+     "status": "warn"
     },
     {
      "route": "/nfl/year/2012/players/receiving?week=9",
-     "cls": 0.0091723964682262,
-     "lcp_ms": 3506.705499999999,
+     "cls": 0.004463557743059198,
+     "lcp_ms": 3183.2915500000004,
      "runs": 3,
-     "cls_observed": 0.009476397720731328,
+     "cls_observed": 0.009501964784228878,
      "status": "warn"
     },
     {
      "route": "/nfl/year/2025/type/2/week/13",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2271.86205,
+     "lcp_ms": 1852.95,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -240,8 +240,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
+    "sha": "85d477a951342045fd97448de9eae0ad82f1053f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51634051689"
    }
   },
   "E6": {
@@ -252,7 +252,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T12:24:35.529Z"
+   "generated_at": "2026-12-24T17:34:18.384Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/mbb/coaches": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ],
   "/mbb/coaches?season=2025": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ],
   "/wbb/coaches?season=2025&board=four-factors": [
-   "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f-51583031919"
+   "85d477a951342045fd97448de9eae0ad82f1053f-51634051726"
   ]
  },
  "flag": "bball-college-coaches",
- "generated_at": "2026-12-24T12:24:35.529Z",
+ "generated_at": "2026-12-24T17:34:18.384Z",
  "base": "https://gameonpaper.com",
- "commit": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
+ "commit": "85d477a951342045fd97448de9eae0ad82f1053f",
  "method": "production-preview",
  "summary": "The same boards for college (NM-0408): /mbb/coaches and /wbb/coaches and their Header entry, inside each league's flag, on sdv-db's mbb / wbb coach_seasons / coach_careers (the stats.ncaa.org coach cards, 2014 on). The card names one head coach per team-season, credited with every game of it, postseason included. Off: the pages are the site's 404 and the Header is today's.",
  "manifest": {
@@ -132,32 +132,32 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 3 routes",
+   "status": "warn",
+   "reason": "/wbb/coaches?season=2025&board=four-factors: CLS 0.013, LCP 2517 ms",
    "routes": [
     {
      "route": "/mbb/coaches",
-     "cls": 0.004958029491074787,
-     "lcp_ms": 2461.69485,
+     "cls": 0.001442607085603106,
+     "lcp_ms": 2306.8769999999995,
      "runs": 3,
-     "cls_observed": 0.0014862217588617068,
+     "cls_observed": 0.002993467250257585,
      "status": "pass"
     },
     {
      "route": "/mbb/coaches?season=2025",
-     "cls": 0.001650361466936799,
-     "lcp_ms": 2213.422575,
+     "cls": 0.0032197402183135482,
+     "lcp_ms": 2268.2259999999997,
      "runs": 3,
-     "cls_observed": 0.004211250871725616,
+     "cls_observed": 0.004062651890562017,
      "status": "pass"
     },
     {
      "route": "/wbb/coaches?season=2025&board=four-factors",
-     "cls": 0.01566017372034158,
-     "lcp_ms": 2360.9629999999993,
+     "cls": 0.01291097823321924,
+     "lcp_ms": 2517.2039999999997,
      "runs": 3,
-     "cls_observed": 0.01907486171850838,
-     "status": "pass"
+     "cls_observed": 0.01344872017145179,
+     "status": "warn"
     }
    ]
   },
@@ -184,8 +184,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b959bc74beaa642f65c4e2beb1840bd82d2dfb0f",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51583031815"
+    "sha": "85d477a951342045fd97448de9eae0ad82f1053f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51634051689"
    }
   },
   "E6": {
@@ -197,7 +197,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T12:24:35.529Z"
+   "generated_at": "2026-12-24T17:34:18.384Z"
   },
   "E5": {
    "status": "n/a",
@@ -279,5 +279,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "efb8e5fb4a9812da70bf1cd85045c8305960cdd278172943ab0296768f12efc9"
+ "verdict_digest": "8d8e81483225c26dbfb890e930c49519a331345076179ca02e0af9b4fa78d5c7"
 }
