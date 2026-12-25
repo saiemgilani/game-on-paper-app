@@ -3,6 +3,7 @@
  * team history page ('team-history'): finals only, seen from one team's side, with the records both pages read off them.
  * Pure: resources/teamGames.ts reads the rows.
  */
+import { roundNumber } from './misc';
 import { formatRecord } from './resume';
 import type { League } from './league';
 
@@ -152,6 +153,22 @@ export function streak(games: readonly TeamGame[]): { result: Result; length: nu
     let i = games.length;
     while (i > 0 && games[i - 1].result === last.result) i--;
     return { result: last.result, length: games.length - i, since: games[i].season };
+}
+
+const COUNT_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+/** A count in a sentence: a word through nine, a numeral above it. */
+const countWord = (n: number) => COUNT_WORDS[n] ?? String(n);
+/** The sentences under a series' leader, from the first team's side, oldest game first: how many meetings and since when, who
+ * won the previous one or more, and the average score. One meeting has a score, not an average or a run. */
+export function seriesSummary(games: readonly TeamGame[], a: string, b: string): string {
+    const run = streak(games);
+    if (!run) return '';
+    const n = games.length, first = games[0].season, t = tally(games);
+    if (n === 1) return `One meeting, in ${first}. The score was ${a} ${t.pf}, ${b} ${t.pa}.`;
+    const count = countWord(n);
+    const previous = run.result === 'T' ? 'The previous game was a tie.'
+        : `${run.result === 'W' ? a : b} won the previous ${run.length === 1 ? 'game' : `${countWord(run.length)} games`}.`;
+    return `${count[0].toUpperCase()}${count.slice(1)} meetings since ${first}. ${previous} The average score is ${a} ${roundNumber(t.pf / n, 1, 1)}, ${b} ${roundNumber(t.pa / n, 1, 1)}.`;
 }
 
 /** The longest winning run, the latest of equal ones. */

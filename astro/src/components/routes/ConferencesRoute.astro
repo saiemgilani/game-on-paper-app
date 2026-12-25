@@ -34,10 +34,10 @@ const teamOf = (id: number) => { const t = cfg.teams.inSeason(id, season) ?? cfg
 const shade = (rank: number | null, of: number) => (rank === null ? null : generateColorRampValue(rankPercentile(rank, of), 100));
 const place = (key: 'top' | 'bottom', v: number) => 1 + board.filter((c) => c[key] > v).length;
 // one scale for every strip: the league's worst team to its best
-const nets = board.flatMap((c) => c.teams.map((t) => t.net));
-const min = Math.min(...nets), max = Math.max(...nets);
-const x = (v: number) => Math.round(((v - min) / (max - min)) * 1000) / 10;
-const rated = nets.length;
+const byNet = board.flatMap((c) => c.teams).sort((a, b) => a.net - b.net);
+const worst = byNet[0], best = byNet[byNet.length - 1];
+const x = (v: number) => Math.round(((v - worst.net) / (best.net - worst.net)) * 1000) / 10;
+const rated = byNet.length;
 const table = selected ? standings(selected) : [];
 ---
 <GenericPage title={`${title} | ${name} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={url({})}>
@@ -90,6 +90,7 @@ const table = selected ? standings(selected) : [];
     {board.length > 0 && (
       <section id="conference-board">
         {selected && (<h2 class="fs-5">Every conference</h2>)}
+        <p class="small text-muted mb-2 d-none d-md-block" id="conference-dots">Each dot is a team at its adjusted net rating, from the worst in Division I on the left to the best on the right.</p>
         <div class="table-responsive">
           <table class="table table-sm align-middle table-fix-first-col">
             <thead><tr>
@@ -100,7 +101,9 @@ const table = selected ? standings(selected) : [];
               <th scope="col" class="text-center"><abbr title="Average of the worst quarter of its teams">Bottom quarter</abbr></th>
               <th scope="col" class="text-center"><abbr title="Teams in the national top 50">Top 50</abbr></th>
               <th scope="col" class="text-center">Teams</th>
-              <th scope="col" class="w-50 d-none d-md-table-cell">Each team's rating</th>
+              <th scope="col" class="w-50 d-none d-md-table-cell">Each team's rating
+                <div class="d-flex justify-content-between gap-3 mx-1 small fw-normal numeral" id="conference-dot-ends">{[worst, best].map((t) => (<span class="text-nowrap"><span class="d-lg-none">{teamOf(t.id).tricode}</span><span class="d-none d-lg-inline">{teamOf(t.id).name}</span>: {net(t.net)}</span>))}</div>
+              </th>
             </tr></thead>
             <tbody>
               {board.map((c) => (
@@ -122,7 +125,7 @@ const table = selected ? standings(selected) : [];
             </tbody>
           </table>
         </div>
-        <p class="small text-muted">Ratings are adjusted net rating: points per 100 possessions against an average Division I team, every game counted. All the strips share one scale, {net(min)} to {net(max)}.</p>
+        <p class="small text-muted">Ratings are adjusted net rating: points per 100 possessions against an average Division I team, every game counted.<span class="d-none d-md-inline"> Every row of dots uses the same scale.</span></p>
       </section>
     )}
   </div>

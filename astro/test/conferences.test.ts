@@ -77,6 +77,15 @@ describe('/mbb/conferences', () => {
         expect(html.match(/data-conference="/g)).toHaveLength(31);
         expect(html.match(/rounded-circle p-1 bg-secondary/g)).toHaveLength(365);
         expect(html).not.toContain('id="conference-standings"');
+        // what a dot is, and the team at each end of the scale: the leftmost and the rightmost dot
+        expect(html).toContain('Each dot is a team at its adjusted net rating');
+        const at = (left: string) => html.match(new RegExp(`style="left: ${left}%" title="([^"]+)"`))![1];
+        // each end's text as read: the short name below lg, the full one from lg
+        const ends = [...html.split('id="conference-dot-ends"')[1].split('</div>')[0]
+            .matchAll(/<span class="text-nowrap"[^>]*><span class="d-lg-none"[^>]*>([^<]+)<\/span><span class="d-none d-lg-inline"[^>]*>([^<]+)<\/span>([^<]+)<\/span>/g)];
+        expect(ends.map((m) => m[2] + m[3])).toEqual([at('0'), at('100')]);
+        expect(ends.map((m) => m[1])).toEqual(['MVSU', 'MICH']);
+        expect(ends[1][3]).toMatch(/^: \+\d/);
         expect(sdv.from.mock.calls[0][2]).toMatchObject({ season: '2026', conference_competition: 'true', type_abbreviation: 'STD' });
     });
     test('?conference= adds its standings; one the season lacks is the board alone', async () => {
