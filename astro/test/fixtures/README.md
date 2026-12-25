@@ -3013,7 +3013,7 @@ from `mbb_team_strength(2026)` (365 teams), `team_group_seasons` and `group_seas
 **To regenerate:** rerun the function and the two loaders, and filter the schedule as above.
 
 ## `player-roles-nba-2026.json.gz`
-The reads behind the player page's roles, matchups and similar players (ACC-2026-0502, 0503, 0464), built 2026-12-24 with
+The reads behind the player page's roles and matchups (ACC-2026-0502, 0503), built 2026-12-24 with
 sportsdataverse-py main 791c982a; no edits, rows as arrays in the order of `columns`:
 - `styles`: `nba_player_play_styles([2022..2026])`, every 2025-26 row and all of Jaylen Brown's (1627759).
 - `matchups`: his rows as the defender in `nba_stats_matchups` `leagueseasonmatchups_regular-season_totals_2026`.

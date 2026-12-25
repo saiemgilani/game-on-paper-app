@@ -278,8 +278,8 @@ export const basketball = {
     'bball-lineup-builder': 'preview',
     // The lineup finder (ACC-2026-0463), /<league>/lineups/find?team=&players=: a team's ratings in every on and off combination of up to
     // five of its players, by opponent third, result, site and last games, and the fives inside one (game_lineups_used,
-    // team_strength; the pros' shot_player_games and shot_season_players, college's ncaa_player_box). By minutes left, score, who has
-    // the ball and, for the pros, without shooting luck, it counts possessions instead (possessions, college's ncaa_possessions).
+    // team_strength; the pros' shot_player_games and shot_season_players, college's ncaa_player_box). By period, minutes left,
+    // score, garbage time and, for the pros, average opponent shooting, it counts possessions instead (possessions, college's ncaa_possessions).
     // Two NBA or WNBA players also show how each one's shots change with the other on the floor (shot_lineups), and a grid rates every
     // pair of the team's eight most used players. A Plus page like the Lineups tab
     // (BBALL_PLUS_FLAGS): once Plus launches a viewer without it gets the Plus card. The Tools menu links it.
@@ -306,8 +306,9 @@ export const basketball = {
     // The career chart (ACC-2026-0518) under the player comparison (inside 'bball-compare'): one stat (?career=) over every season of the
     // compared players, by season, age or year in the league (?by=), drawn on the server with its numbers in a table
     // (player_stats_advanced and the stat's own table, by player; college's player_season_box_rates, player_value and
-    // shot_season_players). The pros also line up by career game or by date, a rolling average (player_game_logs, the NBA's missed games
-    // from team_game_logs, the WNBA's shots from shot_quality_game), and list the careers closest to one player's (current_impact for this season). Off: no read and the page is byte for byte what it was.
+    // shot_season_players). The pros also line up by career game or by date: a rolling average of player_game_logs, or Current impact
+    // (current_impact), over the games each one missed (team_game_logs, the WNBA's shot_quality_game), and ?near= lists the careers closest
+    // to one player's, by BPM and minutes (player_impact, player_stats_advanced). Off: no read and the page is byte for byte what it was.
     'bball-career-chart': 'preview',
     // Season outlook (ACC-2026-0529) on the team page: the season's daily simulations as lines, the projected wins (the pros' with their middle 80%)
     // and the odds (`season_sims`). College's odds need 'bball-bracketology-odds', as on the bracketology page. Off: no read.
