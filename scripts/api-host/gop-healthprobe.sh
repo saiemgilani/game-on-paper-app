@@ -184,18 +184,46 @@ fi
 # script diffs with that stamp stripped and skips the rewrite when Cloudflare
 # published no changes, so a healthy timer legitimately leaves the file
 # untouched for months. Reading the file's age flags that as an outage.
-cfrun=$(systemctl show refresh-cloudflare-ranges.service -p ExecMainStartTimestamp --value 2>/dev/null)
-cfexit=$(systemctl show refresh-cloudflare-ranges.service -p ExecMainStatus --value 2>/dev/null)
-if [[ -z "$cfrun" ]]; then
+#
+# systemd forgets the last run at every reboot, and the next one can be a week away. So each probe saves the last
+# finished run systemd reports, and reads its own copy when systemd has none (or a run is still going, whose exit
+# status isn't known yet). One `show` call, so the start and the exit status are always the same run's.
+CFREC="$STATE_DIR/cloudflare-refresh"   # one line: "<start, epoch seconds> <exit status>"
+cfload=""; cfstart=""; cfend=""; cfexit=""
+while IFS='=' read -r key value; do
+    case "$key" in
+        LoadState) cfload=$value ;;
+        ExecMainStartTimestamp) cfstart=$value ;;
+        ExecMainExitTimestamp) cfend=$value ;;
+        ExecMainStatus) cfexit=$value ;;
+    esac
+done < <(systemctl show refresh-cloudflare-ranges.service \
+    -p LoadState -p ExecMainStartTimestamp -p ExecMainExitTimestamp -p ExecMainStatus 2>/dev/null)
+cfepoch=""; cfnote=""; cfsave=""
+if [[ -n "$cfstart" && -n "$cfend" ]] && cfepoch=$(date -d "$cfstart" +%s 2>/dev/null); then
+    { printf '%s %s\n' "$cfepoch" "$cfexit" > "$CFREC.new" && mv -f "$CFREC.new" "$CFREC"; } 2>/dev/null \
+        || cfsave="failed"
+elif [[ -r "$CFREC" ]] && read -r cfepoch cfexit < "$CFREC" && [[ "$cfepoch $cfexit" =~ ^[0-9]+\ [0-9]+$ ]]; then
+    cfnote=" (saved record)"
+else
+    cfepoch=""
+fi
+if [[ "$cfload" != "loaded" ]]; then
+    fail "Cloudflare refresh unit is ${cfload:-unreadable} in systemd"
+elif [[ -z "$cfepoch" ]]; then
     fail "Cloudflare refresh has no recorded run"
 else
-    cfage=$(( ( $(date +%s) - $(date -d "$cfrun" +%s) ) / 86400 ))
-    if (( cfage > 10 )); then
-        fail "Cloudflare refresh last ran ${cfage}d ago (weekly timer stalled)"
+    cfage=$(( ( $(date +%s) - cfepoch ) / 86400 ))
+    if (( cfepoch > $(date +%s) + 300 )); then
+        fail "Cloudflare refresh start is in the future (clock changed?)$cfnote"
+    elif (( cfage > 10 )); then
+        fail "Cloudflare refresh last ran ${cfage}d ago (weekly timer stalled)$cfnote"
     elif [[ "$cfexit" != "0" ]]; then
-        fail "Cloudflare refresh last exited ${cfexit}"
+        fail "Cloudflare refresh last exited ${cfexit}$cfnote"
+    elif [[ -n "$cfsave" ]]; then
+        fail "Cloudflare refresh ran ${cfage}d ago, exit 0, but its record can't be saved to $CFREC"
     else
-        pass "Cloudflare refresh ran ${cfage}d ago, exit 0"
+        pass "Cloudflare refresh ran ${cfage}d ago, exit 0$cfnote"
     fi
 fi
 
