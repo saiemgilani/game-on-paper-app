@@ -459,15 +459,19 @@ ok "probe: edge check passes 200, fails a Cloudflare challenge (named), a plain 
 # --- gop-healthprobe.sh check 6 (Cloudflare refresh) against a stub systemctl, with the probe's saved record --------
 cat > "$T/bin/systemctl" <<'EOF'
 #!/usr/bin/env bash
-# show UNIT -p PROPERTY --value; after a reboot the start is empty and the status 0
-case "$*" in *ExecMainStartTimestamp*) echo "${STUB_CF_START:-}" ;; *ExecMainStatus*) echo "${STUB_CF_EXIT:-0}" ;; esac
+# show UNIT -p ...: KEY=VALUE lines in systemd's own order; after a reboot both timestamps are empty and the status 0
+[ "${STUB_CF_LOAD:-loaded}" = unreachable ] && exit 1
+printf '%s\n' "ExecMainStartTimestamp=${STUB_CF_START:-}" "ExecMainExitTimestamp=${STUB_CF_END:-}" \
+  "ExecMainStatus=${STUB_CF_EXIT:-0}" "LoadState=${STUB_CF_LOAD:-loaded}"
 EOF
 chmod +x "$T/bin/systemctl"
 mkdir -p "$T/state"
-# probe_6 START EXIT: check 6 alone; START is what systemd shows ("" after a reboot). The record stays in $T/state.
-# shellcheck disable=SC2034,SC2031,SC2329  # the eval'd block reads STATE_DIR and calls pass/fail
+# probe_6 START EXIT: check 6 alone; START is what systemd shows ("" after a reboot), and the run has ended unless
+# STUB_CF_RUNNING is set. The record stays in $CF_STATE.
+# shellcheck disable=SC2034,SC2030,SC2031,SC2329  # the eval'd block reads STATE_DIR and calls pass/fail
 probe_6() {
-  ( set +e; export STUB_CF_START=$1 STUB_CF_EXIT=$2; STATE_DIR=$T/state; DETAILS=(); FAILURES=()
+  ( set +e; export STUB_CF_START=$1 STUB_CF_EXIT=$2 STUB_CF_END=$1; [ -n "${STUB_CF_RUNNING:-}" ] && STUB_CF_END=""
+    STATE_DIR=$CF_STATE; DETAILS=(); FAILURES=()
     eval "$(grep -E '^(pass|fail|warn)\(\) \{' "$HERE/gop-healthprobe.sh")"
     eval "$(sed -n '/^# --- 6\./,/^# --- 7\./p' "$HERE/gop-healthprobe.sh")"
     printf '%s\n' "${DETAILS[@]}" "failures=${#FAILURES[@]}" )
@@ -476,22 +480,35 @@ expect_6() {  # NAME START EXIT EXPECTED
   local got; got=$(probe_6 "$2" "$3")
   [ "$got" = "$4" ] || fail "probe 6: $1: got $got"
 }
-cf_ago() { date -d "$1 days ago" '+%a %Y-%m-%d %H:%M:%S %Z'; }   # as systemd prints it
-saved=" (saved before the last reboot)"
+CF_STATE=$T/state
+cf_ago() { date -d "@$(( $(date +%s) - $1 * 86400 ))" '+%a %Y-%m-%d %H:%M:%S %Z'; }   # as systemd prints it
+saved=" (saved record)"
 expect_6 "never ran" "" 0 "[FAIL] Cloudflare refresh has no recorded run${nl}failures=1"
 [ ! -e "$T/state/cloudflare-refresh" ] || fail "probe 6: a missing run was saved"
 expect_6 "good run" "$(cf_ago 3)" 0 "[ok]   Cloudflare refresh ran 3d ago, exit 0${nl}failures=0"
 expect_6 "reboot after a good run" "" 0 "[ok]   Cloudflare refresh ran 3d ago, exit 0$saved${nl}failures=0"
+before=$(cat "$T/state/cloudflare-refresh")
+STUB_CF_RUNNING=1 expect_6 "a run still going" "$(cf_ago 0)" 0 "[ok]   Cloudflare refresh ran 3d ago, exit 0$saved${nl}failures=0"
+[ "$(cat "$T/state/cloudflare-refresh")" = "$before" ] || fail "probe 6: an unfinished run was saved"
+export STUB_CF_LOAD=not-found
+expect_6 "unit missing" "" 0 "[FAIL] Cloudflare refresh unit is not-found in systemd${nl}failures=1"
+export STUB_CF_LOAD=unreachable
+expect_6 "systemctl fails" "" 0 "[FAIL] Cloudflare refresh unit is unreadable in systemd${nl}failures=1"
+unset STUB_CF_LOAD
 expect_6 "failed run" "$(cf_ago 2)" 1 "[FAIL] Cloudflare refresh last exited 1${nl}failures=1"
 expect_6 "reboot after a failed run" "" 0 "[FAIL] Cloudflare refresh last exited 1$saved${nl}failures=1"
 expect_6 "stalled timer" "$(cf_ago 12)" 0 "[FAIL] Cloudflare refresh last ran 12d ago (weekly timer stalled)${nl}failures=1"
 expect_6 "stalled timer, then a reboot" "" 0 "[FAIL] Cloudflare refresh last ran 12d ago (weekly timer stalled)$saved${nl}failures=1"
+echo "$(( $(date +%s) + 86400 )) 0" > "$T/state/cloudflare-refresh"
+expect_6 "record from the future" "" 0 "[FAIL] Cloudflare refresh start is in the future (clock changed?)$saved${nl}failures=1"
 for bad in "" junk "123" "123 x"; do
   echo "$bad" > "$T/state/cloudflare-refresh"
   expect_6 "unreadable record '$bad'" "" 0 "[FAIL] Cloudflare refresh has no recorded run${nl}failures=1"
 done
+CF_STATE=$T/no-such-dir
+expect_6 "record can't be saved" "$(cf_ago 3)" 0 "[FAIL] Cloudflare refresh ran 3d ago, exit 0, but its record can't be saved to $CF_STATE/cloudflare-refresh${nl}failures=1"
 rm "$T/bin/systemctl"
-ok "probe: the Cloudflare refresh record survives a reboot; a failed, stalled or missing run still fails"
+ok "probe: the Cloudflare refresh record survives a reboot; a failed, stalled, missing or unsaved run still fails"
 
 # --- gop-api-smoke.sh (the deploy's API smoke check) against a stub curl ------------------------------------------
 cat > "$T/bin/curl" <<'STUBEOF'
