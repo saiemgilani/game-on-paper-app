@@ -1,0 +1,40 @@
+---
+// src/components/routes/BracketSimRoute.astro
+// /<mbb|wbb>/bracketology/pick (ACC-2026-0527, behind 'bball-bracket-picker'): a day's projected field to fill in or simulate. The island is
+// nba/BracketSim.svelte; routes/basketball/bracketPicker.ts reads.
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import BracketSim from '../nba/BracketSim.svelte';
+import DarkModeLogos from '../DarkModeLogos.astro';
+import { pickHref, type BracketPickerParams } from '../../routes/basketball/bracketPicker';
+import { carryAdminParams } from '../../utils/adminView';
+import { snapshotDay } from '../../utils/bracketology';
+import { LEAGUES, leaguePath } from '../../utils/league';
+import { keepPreviewSurface } from '../../utils/preview';
+
+interface Props { data: BracketPickerParams }
+const { league, snapshot, dated, board } = Astro.props.data;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+const path = pickHref(league, null);
+const title = `${LEAGUES[league].name} Bracket Simulator`;
+const description = 'Fill in the projected NCAA tournament bracket or simulate it, see the chance that every pick comes true, and share it as a link.';
+const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES[league].shortName, url: keep(leaguePath(league, '/')), active: false }, { title: 'Bracketology', url: keep(leaguePath(league, '/bracketology')), active: false }, { title: 'Simulator', active: true }];
+const day = snapshot ? snapshotDay(snapshot.as_of_date) : '';
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={path}>
+  {board && <DarkModeLogos teamIds={board.bracket.teams.map((t) => t.id)} />}
+  <div class="container my-4" data-flag="bball-bracket-picker">
+    <h1 class="fs-3 m-0">{title}</h1>
+    {board ? (
+      <Fragment>
+        <p class="text-muted mb-3" id="sim-lead">The projected field as of {day}. Choose winners, simulate the rest, and share the link. The number beside a team is its chance to win that game.{dated && (<Fragment> <a href={keep(path)}>Start from the latest field</a>.</Fragment>)}</p>
+        <BracketSim client:load league={league} day={snapshot!.as_of_date} bracket={board.bracket} model={board.model} />
+        <p class="small text-muted mt-3">
+          How this works: each game's margin comes from the two teams' ratings, the same ones behind the pregame projections, on a neutral floor. A simulation draws every open game from those chances. The field and seeds are a projection from each team's résumé, not the committee's bracket, and regions follow the S-curve.
+        </p>
+      </Fragment>
+    ) : (
+      <p class="text-muted" id="sim-empty">{snapshot ? `The ${day} projection does not have a full, rated field.` : 'There is no projected field yet.'} See <a href={keep(leaguePath(league, '/bracketology'))}>Bracketology</a>.</p>
+    )}
+  </div>
+</GenericPage>

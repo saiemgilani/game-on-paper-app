@@ -38,6 +38,18 @@ export function sideRating(rows: readonly PriorRow[], espnId: number, pro: boole
     return null;
 }
 
+/** A college team's rating on a day: the one its next game that day or later carries, else its last game's. `rows` are oldest first. */
+export function ratingOn(rows: readonly PriorRow[], espnId: number, day: string): number | null {
+    let last: number | null = null;
+    for (const r of rows) {
+        const rating = Number(r.home_team_id) === espnId ? r.home_rating : Number(r.away_team_id) === espnId ? r.away_rating : null;
+        if (rating == null) continue;
+        last = Number(rating);
+        if (r.game_date.slice(0, 10) >= day) break;
+    }
+    return last;
+}
+
 /** z with Phi(z) = p, for the site's own Phi. */
 function zOf(p: number): number {
     let lo = -8, hi = 8;

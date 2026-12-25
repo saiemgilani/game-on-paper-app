@@ -109,6 +109,12 @@ export async function retrieveSnapshot(league: BasketballLeague, { season, as_of
     return { sims, bracket, resume };
 }
 
+export type FieldTeam = Pick<BracketologyRow, 'team_id' | 'team' | 'resume_score' | 'auto_bid' | 'bid' | 'projected_seed' | 'bubble'>;
+/** The projected field alone on one snapshot day (the bracket simulator, ACC-2026-0527): 68 rows, or none that day. */
+export function retrieveField(league: BasketballLeague, { season, as_of_date }: Snapshot): Promise<FieldTeam[]> {
+    return retrieveRows<FieldTeam>(league, 'bracketology', { season: String(season), as_of_date, bid: 'true', select: 'team_id,team,resume_score,auto_bid,bid,projected_seed,bubble', limit: LIMIT }, TTL, true);
+}
+
 /** One team's latest team sheet of a season (the team page's resume, ACC-2026-0507); null with none yet. */
 export async function retrieveTeamResume(league: BasketballLeague, season: number, teamId: number): Promise<(TeamResumeRow & { as_of_date: string }) | null> {
     const rows = await retrieveRows<TeamResumeRow & { as_of_date: string }>(league, 'team_resume', { season: String(season), team_id: String(teamId), order: '-as_of_date', limit: '1' }, TTL, true);

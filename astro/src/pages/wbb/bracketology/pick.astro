@@ -1,0 +1,16 @@
+---
+// src/pages/wbb/bracketology/pick.astro: the bracket simulator (ACC-2026-0527), behind 'bball-bracket-picker'
+import BracketSimRoute from '../../../components/routes/BracketSimRoute.astro';
+import { prepareBracketPicker } from '../../../routes/basketball/bracketPicker';
+import { unavailable } from '../../../routes/basketball/cache';
+
+const r = await prepareBracketPicker(Astro, 'wbb');
+if ('unavailable' in r) {
+    return unavailable('wbb', 'The bracket simulator is temporarily unavailable. Please try again shortly.');
+}
+if ('notFound' in r) {
+    return Astro.rewrite('/404');
+}
+---
+
+<BracketSimRoute data={r} />
