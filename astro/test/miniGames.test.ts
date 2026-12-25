@@ -140,7 +140,9 @@ describe('playing', () => {
         expect(done.mystery).toBe('1/8');
         expect(done.overUnder).toBe('10/10');
         expect(done.grid).toBe(m.grid.length === GRID_GUESSES ? '9/9' : null);
-        expect(done.five).toMatch(new RegExp(`^\\d+ of ${g.five!.best}$`));
+        // the score worked out from the rosters: each pick against the best average in its stat on the five teams
+        const { teams, best: most } = g.five!, picked = STATS.map((s, i) => Math.round((100 * teams[i].players[0].stats[s]) / Math.max(...teams.flatMap((t) => t.players.map((p) => p.stats[s])))));
+        expect(done.five).toBe(`${picked.reduce((a, b) => a + b)} of ${most}`);
         expect(summaries(g, { ...noMoves(), overUnder: [1] })).toEqual({ mystery: null, overUnder: null, grid: null, five: null });
         expect(shareText('NBA', 'December 24, 2026', 'https://x', { ...done, grid: null })).toBe(`Game on Paper NBA mini games, December 24, 2026\nMystery player: 1/8\nOver or under: 10/10\nPerfect five: ${done.five}\nhttps://x`);
     });
@@ -168,10 +170,10 @@ describe('the page', () => {
         expect(await prepareMiniGames(astro('', false).Astro, 'nba', NOW)).toEqual({ notFound: true });
         expect(await prepareMiniGames(astro('?date=2026-12-25').Astro, 'nba', NOW)).toEqual({ notFound: true });
         vi.spyOn(resource, 'retrievePlayBios').mockResolvedValue([]);
-        const a = astro();
+        const a = astro(), log = vi.spyOn(console, 'error').mockImplementation(() => {});
         await prepareMiniGames(a.Astro, 'nba', NOW);
         expect(a.headers.get('Cache-Control')).toBe('no-store');
-        vi.spyOn(console, 'error').mockImplementation(() => {});
+        expect(log.mock.calls.at(-1)![0]).toContain('nothing for player_bio');
         vi.spyOn(resource, 'retrievePlaySeasons').mockRejectedValue(new Error('down'));
         expect(await prepareMiniGames(astro().Astro, 'nba', NOW)).toEqual({ unavailable: true });
     });

@@ -15,6 +15,7 @@
     let tab = $state<GameKey>('mystery');
     let ready = $state(false);
     let copied = $state<'no' | 'yes' | 'failed'>('no');
+    let unsaved = $state(false);
     const label = (season: number) => (league === 'nba' ? seasonLabel(season) : String(season));
     const done = $derived(summaries(games, moves));
     const share = $derived(shareText(league.toUpperCase(), dayLabel, url, done));
@@ -24,13 +25,17 @@
             moves = readMoves(games, localStorage.getItem(store));
             // yesterday's and older boards stay for the days that still open
             for (const k of Object.keys(localStorage)) if (k.startsWith(`gop-play-${league}-`) && k.slice(-10) < new Date(Date.now() - 45 * 864e5).toISOString().slice(0, 10)) localStorage.removeItem(k);
-        } catch { /* storage blocked: the games still play, unsaved */ }
+        } catch { unsaved = true; /* storage blocked: the games still play */ }
         ready = true;
+        // a move made in another tab on the same games
+        const other = (e: StorageEvent) => { if (e.key === store) moves = readMoves(games, e.newValue); };
+        window.addEventListener('storage', other);
+        return () => window.removeEventListener('storage', other);
     });
     function play(game: GameKey, move: number) {
         moves = { ...moves, [game]: [...moves[game], move] };
         copied = 'no';
-        try { localStorage.setItem(store, JSON.stringify(moves)); } catch { /* as above */ }
+        try { localStorage.setItem(store, JSON.stringify(moves)); } catch { unsaved = true; }
     }
     async function copy() {
         try { await navigator.clipboard.writeText(share); copied = 'yes'; } catch { copied = 'failed'; }
@@ -50,6 +55,7 @@
         {:else if tab === 'five' && games.five}<FiveGame game={games.five} {label} moves={moves.five} play={(m) => play('five', m)} />
         {:else}<p class="text-muted">This game isn't ready today.</p>{/if}
     </fieldset>
+    {#if unsaved}<p class="small text-muted" id="play-unsaved">This browser isn't saving your moves, so reloading the page starts the games over.</p>{/if}
     {#if Object.values(done).some((d) => d !== null)}
         <div class="border-top pt-3 mt-3" id="play-share">
             <button type="button" class="btn btn-sm btn-outline-secondary" onclick={copy}>{copied === 'yes' ? 'Copied' : 'Copy my results'}</button>

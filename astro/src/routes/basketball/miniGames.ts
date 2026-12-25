@@ -29,9 +29,12 @@ export async function prepareMiniGames(Astro: AstroGlobal, league: PlayLeague, n
         });
         const live = day === today(now);
         const { maxAge, tags } = seasonCache(league);
-        // a day some table was missing for is not a day without games
-        if (!games.mystery || !games.grid || !games.five || !games.overUnder.length || !bios.length) uncacheable(Astro);
-        else setCache(Astro, { maxAge: live ? Math.min(maxAge, secondsLeft(now)) : maxAge, swr: 0, tags });
+        // a day some table was missing for is not a day without games: what could be dealt is shown, said in the log and not kept
+        const missing = [!games.mystery && 'mystery', !games.grid && 'grid', !games.five && 'five', !games.overUnder.length && 'overUnder', !bios.length && 'player_bio'].filter(Boolean);
+        if (missing.length) {
+            console.error(`ERROR while dealing the ${league} mini games for ${day}: nothing for ${missing.join(', ')} from ${rows.length} rows`);
+            uncacheable(Astro);
+        } else setCache(Astro, { maxAge: live ? Math.min(maxAge, secondsLeft(now)) : maxAge, swr: 0, tags });
         return { league, day, live, games };
     } catch (e: any) {
         console.error(`ERROR while dealing the ${league} mini games for ${day}: ${e}, ${e?.stack}`);
