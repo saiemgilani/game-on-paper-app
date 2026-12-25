@@ -1,0 +1,65 @@
+{
+ "schema": 1,
+ "league": "mens",
+ "season": 2026,
+ "status": "final",
+ "rendered": "2026-12-25",
+ "accuracy": {
+  "first": 2012,
+  "last": 2026,
+  "seasons": 15,
+  "seasons_better": 14,
+  "teams": 5000,
+  "mae": 5.0,
+  "mae_mean_reversion": 5.5,
+  "pct_better": 9.1,
+  "p": 0.001,
+  "r": 0.5,
+  "verdict": "firm"
+ },
+ "limits": [
+  "Synthetic limit one.",
+  "Synthetic limit two."
+ ],
+ "teams": [
+  {
+   "team_id": "2305",
+   "team": "Kansas",
+   "conference": "Big 12",
+   "transfers_in": 3,
+   "transfers_out": 2,
+   "talent_in": 9.0,
+   "talent_out": 1.5,
+   "net_talent": 7.5,
+   "prior_em": 20.0,
+   "pred_change": -1.2,
+   "actual_change": 4.4
+  },
+  {
+   "team_id": "2509",
+   "team": "Purdue",
+   "conference": "Big Ten",
+   "transfers_in": 0,
+   "transfers_out": 1,
+   "talent_in": 0.0,
+   "talent_out": 2.5,
+   "net_talent": -2.5,
+   "prior_em": 25.0,
+   "pred_change": -6.3,
+   "actual_change": -3.1
+  },
+  {
+   "team_id": "61",
+   "team": "Georgia",
+   "conference": "SEC",
+   "transfers_in": 5,
+   "transfers_out": 4,
+   "talent_in": 4.0,
+   "talent_out": 6.0,
+   "net_talent": -2.0,
+   "prior_em": null,
+   "pred_change": null,
+   "actual_change": null
+  }
+ ]
+}

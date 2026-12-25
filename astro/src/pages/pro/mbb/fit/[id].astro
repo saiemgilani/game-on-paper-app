@@ -1,0 +1,145 @@
+---
+/**
+ * One player's transfer report ('pro-mbb'), a page that prints on one sheet: every school by how much the player would lift
+ * its forecast, with the reasons. Schools at least as strong as the player's own, unless ?level=any: every good player would
+ * help the weakest most. ?conference=, ?sort=, ?show=all.
+ */
+import GenericPage from '../../../../layouts/GenericPage.astro';
+import PrintExport from '../../../../components/PrintExport.astro';
+import ProNav from '../../../../components/pro/ProNav.astro';
+import DarkModeLogos from '../../../../components/DarkModeLogos.astro';
+import { cleanTextForTeam } from '../../../../utils/misc';
+import { teamLogoUrl } from '../../../../utils/league';
+import { mbbNum, mbbPageGate, mbbSeasonLabel, mbbSigned } from '../../../../utils/proMbb';
+import { builderHref, FIT_SORTS, fitRows, LIST_LENGTH, mayBeDone, moverTrust, PLUS_MINUS, positionOf, type FitSort } from '../../../../utils/proMbbBuilder';
+import { mbbBuilder } from '../../../../resources/pro';
+import { isFeatureEnabled } from '../../../../utils/features';
+
+const id = Astro.params.id ?? '';
+const gate = mbbPageGate(Astro.locals, `/pro/mbb/fit/${id}`);
+if (gate) return gate === '404' ? Astro.rewrite('/404') : Astro.redirect('/pricing', 302);
+if (isFeatureEnabled('mbb', Astro.locals)) Astro.locals.league = 'mbb'; // the basketball header, once its links open
+const doc = await mbbBuilder();
+// the file can't be read right now: the search says so. Only a player it doesn't hold is a 404.
+if (!doc) return Astro.redirect('/pro/mbb/fit', 302);
+const player = doc.players.find((p) => p.id === id);
+if (!player) return Astro.rewrite('/404');
+const params = Astro.url.searchParams;
+const conferences = [...new Set(doc.teams.flatMap((t) => t.conference ?? []))].sort();
+const asked = params.get('conference') ?? '';
+const conference = conferences.includes(asked) ? asked : '';
+const up = params.get('level') !== 'any';
+const sortParam = params.get('sort') ?? '';
+const sort = (FIT_SORTS as readonly string[]).includes(sortParam) ? sortParam as FitSort : 'gain';
+const all = params.get('show') === 'all';
+const every = fitRows(doc, player, sort);
+const stay = every.find((t) => t.own)!;
+const matching = every.filter((t) => !t.own && (!conference || t.conference === conference) && (!up || t.em >= stay.em));
+const rows = all ? matching : matching.slice(0, LIST_LENGTH);
+/** one sheet of paper */
+const PRINTED = 10;
+const href = (over: Record<string, string>) => {
+    const query = new URLSearchParams({ ...(conference && { conference }), ...(!up && { level: 'any' }), ...(sortParam && { sort }), ...(all && { show: 'all' }), ...over });
+    return `/pro/mbb/fit/${id}${query.size ? `?${query}` : ''}`;
+};
+
+const name = cleanTextForTeam(player.name, player.from_id);
+const school = cleanTextForTeam(stay.team, stay.id);
+const season = mbbSeasonLabel(doc.season);
+const tiles: [string, string, string][] = [
+    ['This season', mbbSigned(player.bpm), `box plus-minus, ${mbbNum(player.min, 0)} minutes`],
+    ['If staying', `${mbbNum(stay.minutes, 0)} min`, `a game next season, box plus-minus ${mbbSigned(stay.bpm)}`],
+    ['Worth there', mbbSigned(stay.gain), `points per 100 possessions to ${school}`],
+];
+const columns: [FitSort, string, string, string][] = [
+    ['gain', 'Adds', '', 'Change in the school\'s forecast margin, points per 100 possessions'],
+    ['minutes', 'Min', '', 'Forecast minutes a game for this player there'],
+    ['open', 'Open min', '', 'Minutes a game, of 200, that nobody returning is forecast to play'],
+    ['em', 'Level', 'd-none d-sm-table-cell', 'The school\'s adjusted margin this season'],
+];
+const filters = [conference, up && `${school} level or stronger`].filter(Boolean).join(', ');
+---
+<GenericPage title={`${name} Transfer Fit | Game on Paper Pro`} subtitle={`${season} transfer fit`} slug={`/pro/mbb/fit/${id}`}
+    breadcrumbs={[{ title: 'Pro', url: '/pro', active: false }, { title: 'College basketball', url: '/pro/mbb', active: false },
+        { title: 'Transfer fit', url: '/pro/mbb/fit', active: false }, { title: name, active: true }]}
+    heading={`${name} ${season} transfer fit`}>
+    <ProNav league="mbb" active="fit" />
+    <PrintExport />
+    <div class="container" data-flag="pro-mbb">
+        <DarkModeLogos teamIds={[player.from_id]} league="mbb" />
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <img class={`img img-fluid team-logo-${player.from_id}`} width="50px" src={teamLogoUrl('mbb', player.from_id, false)} alt={`${stay.team} logo`} />
+            <div>
+                <h1 class="fs-3 mb-0">{name}</h1>
+                <p class="mb-0 text-muted">{[school, player.pos, player.class, `${season} transfer fit`].filter(Boolean).join(', ')}</p>
+            </div>
+        </div>
+        {mayBeDone(player) && <p class="mb-2 fw-bold" id="pro-fit-eligibility">{`${player.class === 'Senior' ? 'Listed as a senior' : `In season ${player.seasons}`}: check that a season of eligibility is left.`}</p>}
+        <div class="row g-2 mb-3" id="pro-kpis">
+            {tiles.map(([title, val, note]) => (
+                <div class="col-4">
+                    <div class="border rounded p-2 h-100">
+                        <div class="text-muted text-small text-uppercase">{title}</div>
+                        <div class="fs-5 fw-bold numeral">{val}</div>
+                        <div class="text-muted text-small">{note}</div>
+                    </div>
+                </div>
+            ))}
+        </div>
+
+        <h2 class="fs-5">{`Best fits${filters && `: ${filters}`}`}</h2>
+        <form method="get" action={`/pro/mbb/fit/${id}`} class="d-flex flex-wrap align-items-end gap-2 mb-3 d-print-none">
+            <div>
+                <label class="form-label text-muted text-small mb-0" for="fit-conference">Conference</label>
+                <select class="form-select form-select-sm w-auto" id="fit-conference" name="conference">
+                    <option value="">All</option>
+                    {conferences.map((c) => <option value={c} selected={c === conference}>{c}</option>)}
+                </select>
+            </div>
+            <div>
+                <label class="form-label text-muted text-small mb-0" for="fit-level">Level</label>
+                <select class="form-select form-select-sm w-auto" id="fit-level" name="level">
+                    <option value="">{`${school} or stronger`}</option>
+                    <option value="any" selected={!up}>Any</option>
+                </select>
+            </div>
+            {sortParam && <input type="hidden" name="sort" value={sort} />}
+            <button class="btn btn-sm btn-outline-secondary" type="submit">Apply</button>
+        </form>
+        {rows.length === 0
+            ? <p class="text-muted" id="pro-no-hits">{up ? `No other school${conference && ` in the ${conference}`} is at least as strong as ${school}. ` : 'No other school matches.'}{up && <a href={href({ level: 'any' })}>Show any level</a>}</p>
+            : (
+            <div class="table-responsive">
+                <table class="table table-sm mb-2" id="pro-fit">
+                    <thead>
+                        <tr>
+                            <th class="text-left" colspan="1">School</th>
+                            {columns.map(([s, title, cls, tip]) => <th class={`text-center ${cls}`} colspan="1"><a href={href({ sort: s })} title={tip}>{title}</a></th>)}
+                            <th class="text-center" colspan="1" title="Players likely to be back at the same position">Same pos</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {rows.map((t, i) => (
+                            <tr class:list={[{ 'd-print-none': i >= PRINTED }]} data-team={t.id}>
+                                <td class="text-left" colspan="1"><a href={builderHref(t.id, { add: [id], drop: [] })}>{cleanTextForTeam(t.team, t.id)}</a>{t.conference && <span class="text-muted text-small ms-1 d-none d-md-inline">{t.conference}</span>}</td>
+                                <td class="text-center numeral" colspan="1"><strong>{mbbSigned(t.gain)}</strong></td>
+                                <td class="text-center numeral" colspan="1">{mbbNum(t.minutes, 0)}</td>
+                                <td class="text-center numeral" colspan="1">{mbbNum(t.open, 0)}</td>
+                                <td class="text-center numeral d-none d-sm-table-cell" colspan="1">{mbbSigned(t.em)}</td>
+                                <td class="text-center numeral" colspan="1">{t.same ?? '—'}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+            )}
+        {!all && matching.length > rows.length && <p class="d-print-none"><a href={href({ show: 'all' })} id="pro-fit-all">{`Show all ${matching.length} schools`}</a></p>}
+        <p class="text-muted text-small mb-1">"Adds" is the school's forecast with the player minus the same roster without. "Open min" is what nobody returning is forecast to play, of 200 a game. "Same pos" counts the player's position among those likely to be back. {PLUS_MINUS}</p>
+        <p class="text-small mb-2" id="pro-builder-trust">{moverTrust(doc.accuracy)}{doc.status === 'in_progress' && <span id="pro-builder-early">{' These are early: this season is still being played.'}</span>}</p>
+        <div class="alert alert-warning text-small p-2 mb-2" id="pro-caveats">
+            <p class="fw-bold mb-1">What this report can't tell you</p>
+            <ul class="mb-0 ps-3">{doc.limits.map((l) => <li>{l}</li>)}</ul>
+        </div>
+        <p class="text-muted text-small mb-0" id="pro-provenance">Rendered {doc.rendered}. How every number is made: <a href="/pro/methodology#mens-basketball">methodology</a>.</p>
+    </div>
+</GenericPage>
