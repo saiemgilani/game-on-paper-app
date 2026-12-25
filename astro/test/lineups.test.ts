@@ -326,10 +326,10 @@ describe('LineupsTab', () => {
         expect(units.length).toBeGreaterThan(0);
         const html = await render('nba', NBA, 5, 'per100', units, { gate: 'ranked' });
         expect(rowsOf(html)).toBe(units.length);
-        expect(html).toContain(`${units.length} 5-man units, each with enough possessions for a league rank.`);
+        expect(html).toContain(`${units.length} 5-man units, each with a league rank.`);
         expect(html.split('id="lineups-min"')[1].split('</select>')[0]).toMatch(/selected[^>]*>Ranked only</);
         const none = await render('mbb', MBB, 5, 'per100', api(MBB, 5, 'mbb', 'ranked'), { gate: 'ranked' });
-        expect(none).toContain('No Team 5-man unit has enough possessions for a league rank in 2024-25 yet.');
+        expect(none).toContain('No Team 5-man unit has a league rank in 2024-25 yet. A rank takes a large sample, and at least ten units in the league that reach it.');
     });
     test("college's shot-zone basis: the producer's zone shares and make rates, shaded by its percentiles; not offered in the pros", async () => {
         const html = await render('mbb', DUKE, 2, 'zones', DUKE.units);

@@ -308,7 +308,7 @@ describe('the boards', () => {
         expect(html).not.toMatch(/>#\d+/); // every player named
     });
     // the producer ranks a five past its rating gate only when ten fives of the season get there: no NBA five has a rank
-    test.each([['nba', 0, 85, 'at least 400 offensive plus defensive', 'Unshaded: too few units'], ['wnba', 11, 62, 'at least 200 offensive plus defensive', 'among the units with enough possessions for a rank']] as const)('%s fives: %i ranked by the producer, %i qualify', async (lg, ranked, qualified, sample, shade) => {
+    test.each([['nba', 0, 85, 'at least 400 offensive plus defensive', 'Unshaded: too few units'], ['wnba', 11, 62, 'at least 200 offensive plus defensive', 'among the units ranked on that measure']] as const)('%s fives: %i ranked by the producer, %i qualify', async (lg, ranked, qualified, sample, shade) => {
         const all = FIVES[lg];
         sdv.rows.mockImplementation(async (_: string, table: string, q: Record<string, string>) => {
             // the API answers with the asked columns only, so a gate the select leaves out would empty the board
@@ -321,6 +321,14 @@ describe('the boards', () => {
         expect(data.rows).toHaveLength(qualified);
         expect(data.rows!.map((r) => r.lineup_id).sort()).toEqual(all.filter((r) => r.poss + r.opp_poss >= LINEUP_QUALIFIED_POSS[lg]).map((r) => r.lineup_id).sort());
         expect(html).not.toContain('id="lb-empty"');
+        // a unit the producer left unranked is listed plain: no rank in its title, no shade
+        const net = colIndex(data, 'net');
+        const drawn = [...html.matchAll(/<tr[^>]*>\s*(<td[\s\S]*?)<\/tr>/g)].map((m) => [...m[1].matchAll(/<td([^>]*)>/g)][net][1]);
+        expect(drawn).toHaveLength(qualified);
+        data.rows!.forEach((r, i) => {
+            expect(drawn[i].includes('title="Rank ')).toBe(r.net_rtg_rank != null);
+            expect(drawn[i].match(/hulk-bg-level-\d+/)?.[0] ?? null).toBe(r.net_rtg_pct == null ? null : generateColorRampValue(r.net_rtg_pct as number, 100));
+        });
         const caption = html.match(/id="lb-caption"[^>]*>([\s\S]*?)<\/p>/)![1];
         expect(caption).toContain(sample);
         expect(caption).toContain(shade);

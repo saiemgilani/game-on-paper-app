@@ -97,8 +97,8 @@ const pointsOn = isFeatureEnabled('bball-factor-points', Astro.locals) && data.p
 const LEAD: Col[] = [col('minutes', 'Min', 'Minutes on the floor together', int, false), col('poss', 'Poss', 'Offensive possessions', int, false)];
 const cell = (u: LineupRow, key: string) => (u as Record<string, unknown>)[key] as number | null;
 const capped = units !== null && units.length >= UNIT_LIMIT;
-const gateText = ranked ? 'each with enough possessions for a league rank' : `each with at least ${gate} on offense`;
-const emptyText = ranked ? `No ${teamName} ${unit}-man unit has enough possessions for a league rank in ${label} yet.` : `No ${teamName} ${unit}-man unit has ${gate} possessions in ${label} yet.`;
+const gateText = ranked ? 'each with a league rank' : `each with at least ${gate} on offense`;
+const emptyText = ranked ? `No ${teamName} ${unit}-man unit has a league rank in ${label} yet. A rank takes a large sample, and at least ten units in the league that reach it.` : `No ${teamName} ${unit}-man unit has ${gate} possessions in ${label} yet.`;
 ---
 <section id="lineups" aria-label={`${label} lineups`} class="mb-4" data-flag="bball-lineups">
   <h2 class="h5">Lineups</h2>
@@ -119,7 +119,7 @@ const emptyText = ranked ? `No ${teamName} ${unit}-man unit has enough possessio
   {units === null ? (<p class="text-muted" id="lineups-unavailable">The {label} lineups are temporarily unavailable.</p>) : units.length === 0 ? (<p class="text-muted" id="lineups-empty">{emptyText}</p>) : (<Fragment>{isFeatureEnabled('bball-lineup-bubbles', Astro.locals) && (<LineupBubbles units={units} labels={labels} picked={Astro.url.searchParams.get('lplayer')} href={bubbleHref} teamName={teamName} />)}
     <div class="table-responsive">
       <table class="table table-sm align-middle mb-0" id="lineups-table">
-        <caption class="small text-muted">{capped ? `The ${fmtInt(UNIT_LIMIT)} ${unit}-man units with the most possessions` : `${fmtInt(units.length)} ${unit}-man units`}, {gateText}. {basis === 'points' ? 'Points per 100 possessions against the league average, by factor; the four add up to Net. Net is shaded by league percentile where the unit is ranked.' : basis === 'totals' ? 'Each possession counts for the unit on the floor when it starts.' : 'Shading by league percentile where the unit is ranked; a plain cell is below the rank gate.'} Sort by any column.</caption>
+        <caption class="small text-muted">{capped ? `The ${fmtInt(UNIT_LIMIT)} ${unit}-man units with the most possessions` : `${fmtInt(units.length)} ${unit}-man units`}, {gateText}. {basis === 'points' ? 'Points per 100 possessions against the league average, by factor; the four add up to Net. Net is shaded by league percentile where the unit is ranked.' : basis === 'totals' ? 'Each possession counts for the unit on the floor when it starts.' : 'Shading by league percentile where the unit is ranked; a plain cell has no rank.'} Sort by any column.</caption>
         <thead><tr>
           <th scope="col">Unit</th>
           {[...LEAD, ...COLS].map((c) => (
