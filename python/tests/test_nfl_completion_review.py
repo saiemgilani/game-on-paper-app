@@ -158,6 +158,16 @@ def test_proposed_credits_reconcile_both_team_lines_and_individuals():
             assert credit_replay(summary, team, review) is None
             section["totals"] = totals
         plays = {p["id"]: p for p in summary["plays"]}
+        assert result["passer"] == plays[event]["passer_player_id"]
+        passing, = [s for s in sections if s["name"] == "passing"]
+        passer, = [a for a in passing["athletes"] if a["athlete"]["id"] == str(result["passer"])]
+        # Preserve the team total while perturbing each individual count separately.
+        line = passer["stats"][0]
+        made, thrown = map(int, line.split("/"))
+        for invalid in (f"{made - 1}/{thrown}", f"{made}/{thrown + 1}"):
+            passer["stats"][0] = invalid
+            assert credit_replay(summary, team, review) is None
+        passer["stats"][0] = line
         if team == "22":
             # Both 1791 and 3351 gained four yards. Yardage alone is insufficient.
             assert result["following_play"] == 4018729583396

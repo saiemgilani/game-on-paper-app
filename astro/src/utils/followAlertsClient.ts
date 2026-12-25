@@ -43,7 +43,7 @@ export function browserPush(): PushBrowser {
     };
 }
 
-interface Answer { follows: { league: string; kind: string; id: string; on: string[] }[]; devices: string[]; key: string | null; sending: boolean }
+interface Answer { revision: string; follows: { league: string; kind: string; id: string; on: string[] }[]; devices: string[]; key: string | null; sending: boolean }
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
 /** An admin's per-request flags reach the API too; the server reads them only for an admin. */
@@ -61,7 +61,7 @@ export function initFollowAlerts(root: HTMLElement, push: PushBrowser, fetcher: 
     const plus = root.querySelector<HTMLElement>('[data-alerts-plus]');
     const say = (text: string) => { if (status) status.textContent = text; };
     let key: string | null = null, deviceOn = false, sub: PushSubscription | null = null;
-    let signedOut = false, deviceReady = false;
+    let locked = false, deviceReady = false;
     let subRead: Promise<void> | null = null;
 
     const boxes = (set: HTMLFieldSetElement) => [...set.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
@@ -102,15 +102,17 @@ export function initFollowAlerts(root: HTMLElement, push: PushBrowser, fetcher: 
     };
 
     const call = async (body?: Record<string, unknown>): Promise<Answer | null> => {
+        const revision = kept?.revision ?? '';
         const send = () => fetcher(url, body
-            ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(body) }
+            ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Alerts-Revision': revision }, credentials: 'same-origin', body: JSON.stringify(body) }
             : { credentials: 'same-origin' });
         let res = await send();
         // the account's record takes one write a second
         if (body && res.status === 503) { await new Promise((r) => setTimeout(r, 1200)); res = await send(); }
-        if (res.status === 401) {
+        const answer = res.ok ? await res.json() as Answer : null;
+        if (res.status === 401 || res.status === 412 || (res.ok && (!answer?.revision || (body && answer.revision !== revision)))) {
             // A queued edit must not be replayed after a change of account.
-            signedOut = true;
+            locked = true;
             kept = null;
             key = null;
             deviceOn = false;
@@ -118,16 +120,16 @@ export function initFollowAlerts(root: HTMLElement, push: PushBrowser, fetcher: 
                 set.disabled = true;
                 for (const box of boxes(set)) box.checked = false;
             }
-            plus?.classList.remove('d-none');
+            if (res.status === 401) plus?.classList.remove('d-none');
             device?.classList.add('d-none');
-            say('');
+            say(res.status === 401 ? '' : 'Reload this page to check your account before changing alerts.');
             return null;
         }
         if (!res.ok) {
             const why = await res.json().then((j: unknown) => (j as { error?: unknown } | null)?.error, () => null);
             throw new Error(res.status === 409 && typeof why === 'string' ? why : 'Not saved. Try again in a moment.');
         }
-        return await res.json() as Answer;
+        return answer;
     };
 
     // one request at a time, in the order the reader made the changes
@@ -135,7 +137,7 @@ export function initFollowAlerts(root: HTMLElement, push: PushBrowser, fetcher: 
     const run = (body?: Record<string, unknown>) => {
         waiting++;
         queue = queue.then(async () => {
-            if (signedOut) { waiting--; return; }
+            if (locked) { waiting--; return; }
             try {
                 const a = await call(body).finally(() => { waiting--; });
                 if (a) await show(a); else tick();
@@ -149,7 +151,7 @@ export function initFollowAlerts(root: HTMLElement, push: PushBrowser, fetcher: 
 
     let loaded = false;
     const load = () => {
-        if (loaded) return;
+        if (loaded || locked) return;
         loaded = true;
         subRead ??= push.current().then((s) => {
             sub = s;
@@ -176,7 +178,8 @@ export function initFollowAlerts(root: HTMLElement, push: PushBrowser, fetcher: 
         if (!key || !deviceReady || !push.supported || push.permission() === 'denied') return;
         // straight from the tap: Safari gives the permission prompt to nothing later
         device.disabled = true;
-        push.subscribe(key).then((s) => { sub = s; return run({ action: 'device', subscription: s.toJSON() }); }, (e) => {
+        push.subscribe(key).then((s) => { if (locked) return; sub = s; return run({ action: 'device', subscription: s.toJSON() }); }, (e) => {
+            if (locked) return;
             say(push.permission() === 'denied' ? 'Notifications are blocked for this site in your browser settings.' : 'This browser did not turn notifications on. Try again.');
             console.warn('alerts: subscribe', e);
         }).finally(() => { device.disabled = false; });

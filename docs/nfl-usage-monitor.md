@@ -135,7 +135,9 @@ Keep the release blocked pending gamebook adjudication and a new strict run.
 
 The inventory also reports a `hypothesis` when a single play explains the
 disputed receiver's catches and yards, team completions, attempts, receiving
-yards, carries and rushing yards. A proposed rush must also reconcile that
+yards, carries and rushing yards. The identified passer's individual C/ATT
+must also agree after the change, including in multi-passer games.
+A proposed rush must also reconcile that
 runner's carries and yards. The deltas apply to the captured play totals.
 The tool leaves the candidate and discrepancy counts unchanged. A null or
 absent hypothesis means no unique explanation passed these checks.

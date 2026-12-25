@@ -21,6 +21,18 @@ def _line(values: list[str]) -> tuple[int, int]:
     return int(count), int(yards)
 
 
+def _passer_matches(passing: Row, offense: list[Row], passer: int, delta: int) -> bool:
+    """A second passer can hide a misattribution in the team C/ATT total."""
+    if passer <= 0 or passing["labels"][0] != "C/ATT":
+        return False
+    stats, = [a["stats"] for a in passing["athletes"] if a["athlete"]["id"] == str(passer)]
+    if not isinstance(stats, list):
+        return False
+    attempts = [p for p in offense if p["pass_attempt"] and _integer(p["passer_player_id"]) == passer]
+    completions = sum(p["completion"] for p in attempts)
+    return stats[0] == f"{completions + delta}/{len(attempts) + delta}"
+
+
 def _explain(play: Row, following: Row | None, delta: int, yards: int) -> Row | None:
     if delta == 1:
         if (play["type.text"] == "Fumble Recovery (Own)" and play["scoringPlay"] is True
@@ -84,8 +96,10 @@ def credit_replay(summary: Row, team: str, review: Row) -> Row | None:
                 continue
             evidence = _explain(play, plays[i + 1] if i + 1 < len(plays) else None, delta, yards)
             if evidence:
-                options.append({"play": play["id"], **evidence})
+                options.append({"play": play["id"], "passer": _integer(play["passer_player_id"]), **evidence})
         option, = options
+        if not _passer_matches(passing, offense, option["passer"], delta):
+            return None
         rushes = [p for p in offense if p["rush"]]
         add_rush = int("rusher" in option)
         rushing_yards = sum(_integer(p["yds_rushed"]) for p in rushes)

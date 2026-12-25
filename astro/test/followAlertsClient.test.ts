@@ -7,15 +7,17 @@ import { subscriptionId } from '../src/utils/webPush';
 const ENDPOINT = 'https://fcm.googleapis.com/fcm/send/me';
 const sub = { endpoint: ENDPOINT, toJSON: () => ({ endpoint: ENDPOINT, keys: { p256dh: 'p', auth: 'a' } }) } as unknown as PushSubscription;
 let account: { follows: any[]; devices: string[]; key: string | null; sending: boolean }, answers: number[], calls: [string, any][];
+let revision: string;
 const fetcher = async (url: string, init?: RequestInit) => {
     const body = init?.body ? JSON.parse(String(init.body)) : null;
     calls.push([url, body]);
+    if (body && new Headers(init?.headers).get('X-Alerts-Revision') !== revision) return Response.json({ ok: false }, { status: 412 });
     const status = answers.shift() ?? 200;
     if (status !== 200) return Response.json({ ok: false, error: 'You can follow up to 50 teams and players.' }, { status });
     if (body?.action === 'follow') account.follows = [...account.follows.filter((f) => f.id !== body.id), ...(body.on.length ? [body] : [])];
     if (body?.action === 'device') account.devices = [await subscriptionId(body.subscription.endpoint)];
     if (body?.action === 'remove-device') account.devices = [];
-    return Response.json({ ok: true, ...account });
+    return Response.json({ ok: true, revision, ...account });
 };
 const push = (o: Partial<PushBrowser> & { held?: PushSubscription | null } = {}): PushBrowser =>
     ({ supported: true, permission: () => 'granted', current: async () => o.held ?? null, subscribe: async () => sub, ...o });
@@ -36,7 +38,7 @@ const start = async (b = push(), here = 'https://gameonpaper.com/nba/players/162
     return p;
 };
 const tick = (b: HTMLInputElement) => { b.checked = !b.checked; b.dispatchEvent(new Event('change', { bubbles: true })); };
-beforeEach(() => { account = { follows: [], devices: [], key: 'BKey', sending: true }; answers = []; calls = []; vi.useRealTimers(); });
+beforeEach(() => { account = { follows: [], devices: [], key: 'BKey', sending: true }; revision = 'first'; answers = []; calls = []; vi.useRealTimers(); });
 
 describe('opening it', () => {
     test('a page view asks for nothing until it is opened, then shows what is kept', async () => {
@@ -152,6 +154,23 @@ describe('changing it', () => {
         expect(p.button.classList.contains('d-none')).toBe(true);
         expect([p.box('status').checked, p.box('high').checked]).toEqual([false, false]);
         expect(calls).toHaveLength(2); // initial read and the refused edit
+    });
+    test('a valid second account during a busy retry cannot receive the edit or queued changes', async () => {
+        account.follows = [{ league: 'nba', kind: 'player', id: '1629008', on: ['high'] }];
+        const p = await start();
+        answers = [503];
+        tick(p.box('status'));
+        tick(p.box('high'));
+        await vi.waitFor(() => expect(calls).toHaveLength(2));
+        revision = 'second';
+        account.follows = [];
+        await vi.waitFor(() => expect(p.set.disabled).toBe(true), 3000);
+        expect(p.plus.classList.contains('d-none')).toBe(true);
+        expect(p.button.classList.contains('d-none')).toBe(true);
+        expect(p.status.textContent).toContain('Reload');
+        expect([p.box('status').checked, p.box('high').checked]).toEqual([false, false]);
+        expect(account.follows).toEqual([]);
+        expect(calls).toHaveLength(3); // read, busy write, refused retry
     });
     test.each(['denied', 'no-key'])('a registered device can still be removed with %s', async (condition) => {
         account.devices = [await subscriptionId(ENDPOINT)];

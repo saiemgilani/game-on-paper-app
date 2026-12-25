@@ -217,12 +217,18 @@ def _verify_repair(raw: bytes, digest: str, baseline: pl.DataFrame, corrected: p
     if release["season"].null_count() or not (release["season"] == 2026).all():
         raise ContractError("expected a 2026 repair")
     keys = ["game_id", "id"]
+    if release.select(keys).is_duplicated().any():
+        raise ContractError("duplicate game/play in proposed repair")
     missing = baseline.select(keys).join(release.select(keys), on=keys, how="anti")
     if missing.height:
         raise ContractError(f"repair lost {missing.height} frozen plays")
     actual = release.filter(pl.col("game_id").is_in(GAMES))
     if not actual.sort(keys).equals(corrected.select(COLUMNS).sort(keys)):
         raise ContractError("repair does not match all replay controls")
+    retained = baseline.filter(~pl.col("game_id").is_in(GAMES)).select(COLUMNS)
+    unchanged = release.join(retained.select(["game_id"]).unique(), on="game_id", how="semi")
+    if not unchanged.sort(keys).equals(retained.sort(keys)):
+        raise ContractError("repair changed a frozen game outside the replay controls")
     return {"repair_sha256": digest, "matched_plays": actual.height,
             "additional_plays": release.height - baseline.height,
             "release_rankings": extremes(release, _target(release)), "passed": True}
@@ -249,7 +255,7 @@ def candidate(path: Path, season_file: Path | None = None, *, served: tuple[str,
                         "rankings": result, "passed": True})
         if verify_repair:
             source, digest = verify_repair
-            baseline = pl.read_parquet(raw, columns=["game_id", "id"])
+            baseline = pl.read_parquet(raw, columns=COLUMNS)
             reports.append(_verify_repair(Path(source).read_bytes(), digest, baseline, replay))
     return reports
 

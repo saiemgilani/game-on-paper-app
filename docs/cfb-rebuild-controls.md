@@ -141,7 +141,9 @@ uv run --locked python -m tools.cfb_rebuild DIRECTORY --season-file BASELINE.par
 
 This checks that every frozen game/play pair is retained and all 546 replay
 rows match the proposal on every projected field, including score, possession
-and probability inputs. Additional plays enter the ranking. The final
+and probability inputs. All other frozen games must keep their exact rows
+and projected values. Only new games may add plays to the ranking. Duplicate
+game/play pairs anywhere in the proposal invalidate the comparison. The final
 `release_rankings` come directly from the proposed season after full
 probability, EPA and identity checks. The earlier `scenario_only` result
 remains the December 23 substitution experiment. The unrepaired December

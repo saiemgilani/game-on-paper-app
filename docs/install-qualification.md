@@ -68,6 +68,10 @@ They never register a real device or send a notification.
   load. The device control should reflect the saved endpoint once it arrives.
 - If Plus access ends during an edit, clear the visible choices, lock the
   controls and discard queued changes. Reload after signing in again.
+- Switch between two active Plus accounts during a busy retry. Each control
+  keeps an opaque revision from its initial read in memory. A mismatched
+  revision must return 412 before any edit, clear the choices and discard
+  the queue. Reload to start a new edit. Keep revisions out of logs.
 - When the browser still returns a saved subscription, confirm it can be
   removed from the account even after notification permission is denied or
   signing keys are unavailable. Removal must not request new permission.

@@ -46,6 +46,7 @@ test('a single complete schedule read confirms a matching final', async () => {
     expect(page.review?.held.size).toBe(0);
     expect(schedule).toHaveBeenCalledTimes(1);
     expect(schedule.mock.calls[0].slice(1, 3)).toMatchObject(['schedule', { season: '2027', status_type_completed: 'true', limit: '10000' }]);
+    expect(schedule.mock.calls[0][2].select.split(',')).toContain('season_type');
     expect(scorePredictions(page.records).scored).toBe(1);
 });
 
