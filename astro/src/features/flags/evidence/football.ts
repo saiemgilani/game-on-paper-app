@@ -86,7 +86,7 @@ export const football = {
     },
     'game-story-no-repeats': {
         leagues: ['nfl'], routes: ['/nfl/game/401873079', '/nfl/game/401772921'], requires: ['game-story'],
-        reads: ['nfl/game_story_edges'], selector: '#game-story-panel', prs: [1056], gates: ['owner-decision'],
+        reads: ['nfl/game_story_edges'], selector: '#game-story-panel', prs: [1057], gates: ['owner-decision'],
     },
     // ACC-2026-0367: the NFL game page's props panel, Pro's like the basketball market panels above (features.ts NFL_PRO_FLAGS)
     'nfl-props': {
