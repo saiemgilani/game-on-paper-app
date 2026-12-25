@@ -23,7 +23,7 @@ const FULL_SEASON_SHARE = 0.97;
 
 export interface WarRow { player_id: number | string | null; war: number | string | null }
 export interface CapIdPair { espn_athlete_id: number | string | null; nba_player_id: number | string | null }
-/** Two seasons' WAR rows (the last one's only when this one is too young) and this season's ids. */
+/** Two seasons' WAR rows (the last one's only when this one is too young) and the ids of each season read. */
 export interface CapValueReads { war: WarRow[]; priorWar: WarRow[] | null; ids: CapIdPair[] }
 
 export interface PlayerValue { /** dollars at this season's rate */ worth: number; /** wins above replacement over a full season */ wins: number }
@@ -34,6 +34,10 @@ export interface CapValue {
 }
 
 const leagueWar = (rows: readonly WarRow[]): number => rows.reduce((sum, r) => sum + (numberOrNull(r.war) ?? 0), 0);
+
+/** A season the league's total can be taken from: every row with a WAR, no player twice. A gap or a repeat would move everyone's worth. */
+export const wholeSeason = (rows: readonly WarRow[]): boolean =>
+    rows.every((r) => numberOrNull(r.war) !== null) && new Set(rows.map((r) => Number(r.player_id))).size === rows.length;
 
 /** Whether the season has too little WAR to go by yet, so the last one is read. */
 export const tooEarly = (rows: readonly WarRow[]): boolean => leagueWar(rows) < MIN_LEAGUE_WAR;

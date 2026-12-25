@@ -9,7 +9,7 @@ import { NBA_READ_TIMEOUT_MS } from './nbaGames';
 import { boardChecks } from './sdv/rowChecks';
 import { BASKETBALL } from '../basketball/config';
 import { leagueSource } from '../utils/league';
-import { tooEarly, type CapIdPair, type CapValueReads, type WarRow } from '../utils/nbaCapValue';
+import { tooEarly, wholeSeason, type CapIdPair, type CapValueReads, type WarRow } from '../utils/nbaCapValue';
 
 /** Both tables move once a day. */
 const TTL = 6 * 60 * 60;
@@ -22,7 +22,15 @@ export async function retrieveCapValue(season: number): Promise<CapValueReads> {
         if (rows.length >= PLAYER_LIMIT) throw new Error(`nba ${table} ${s} filled its ${PLAYER_LIMIT}-row limit`);
         return rows;
     };
-    const warOf = (s: number) => read<WarRow>(leagueSource('nba'), 'player_war', s, 'player_id,war', boardChecks.players);
-    const [war, ids] = await Promise.all([warOf(season), read<CapIdPair>(BASKETBALL.nba.gamesSource, 'player_crosswalk', season, 'espn_athlete_id,nba_player_id')]);
-    return { war, ids, priorWar: tooEarly(war) ? await warOf(season - 1) : null };
+    const warOf = async (s: number) => {
+        const rows = await read<WarRow>(leagueSource('nba'), 'player_war', s, 'player_id,war', boardChecks.players);
+        if (!wholeSeason(rows)) throw new Error(`nba player_war ${s} has a player without WAR, or twice`);
+        return rows;
+    };
+    const idsOf = (s: number) => read<CapIdPair>(BASKETBALL.nba.gamesSource, 'player_crosswalk', s, 'espn_athlete_id,nba_player_id');
+    const [war, ids] = await Promise.all([warOf(season), idsOf(season)]);
+    if (!tooEarly(war)) return { war, ids, priorWar: null };
+    // a player on this roster may have no row yet in this season's ids; this season's come last, so they win
+    const [priorWar, priorIds] = await Promise.all([warOf(season - 1), idsOf(season - 1)]);
+    return { war, ids: [...priorIds, ...ids], priorWar };
 }

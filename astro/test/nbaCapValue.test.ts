@@ -63,6 +63,8 @@ describe('the arithmetic', () => {
         expect(v.byAthlete.get(9000008)!.worth).toBe(0);
         expect(v.byAthlete.has(9000009)).toBe(false);
         expect(v.total!.wins).toBeCloseTo([...v.byAthlete.values()].reduce((a, p) => a + p.wins, 0), 9);
+        expect(v.total!.worth).toBeCloseTo([...v.byAthlete.values()].reduce((a, p) => a + p.worth, 0), 3);
+        expect(v.total!.worth).toBeLessThan([...v.byAthlete.values()].reduce((a, p) => a + Math.max(0, p.worth), 0));
         expect(capValue(nets(), { ...fixture(), ids: [] })!.total).toBeNull();
         expect(capValue(nets(), { ...fixture(), ids: [{ espn_athlete_id: null, nba_player_id: 1 }, { espn_athlete_id: 9000001, nba_player_id: null }] })!.byAthlete.size).toBe(0);
     });
@@ -78,7 +80,7 @@ describe('the arithmetic', () => {
 });
 
 describe('the reads', () => {
-    beforeEach(() => reads.rows.mockReset());
+    beforeEach(() => { reads.rows.mockReset(); });
     const serve = (war: Record<string, WarRow[]>) => reads.rows.mockImplementation(async (_src: unknown, table: string, q: Record<string, string>) =>
         (table === 'player_war' ? war[q.season] : [{ espn_athlete_id: 1, nba_player_id: 2 }]));
     test('strict reads of this season; the last one only while this one is young', async () => {
@@ -87,6 +89,19 @@ describe('the reads', () => {
         expect(reads.rows.mock.calls.map((c) => [c[1], c[2].season, c[4]])).toEqual([['player_war', '2027', true], ['player_crosswalk', '2027', true]]);
         serve({ 2027: [{ player_id: 1, war: 3 }], 2026: WAR_2026 });
         expect((await retrieveCapValue(2027)).priorWar).toHaveLength(WAR_2026.length);
+    });
+    test('a young season reads the last one\'s ids too, and this season\'s win', async () => {
+        reads.rows.mockImplementation(async (_src: unknown, table: string, q: Record<string, string>) => {
+            if (table === 'player_war') return q.season === '2027' ? [{ player_id: 1, war: 3 }] : WAR_2026;
+            return q.season === '2027' ? [{ espn_athlete_id: 9000001, nba_player_id: SGA }] : [{ espn_athlete_id: 9000001, nba_player_id: 1 }, { espn_athlete_id: 9000002, nba_player_id: SGA }];
+        });
+        const v = capValue(nets(), await retrieveCapValue(2027))!;
+        expect(v.byAthlete.has(9000002), 'only in the last season\'s ids').toBe(true);
+        expect(v.byAthlete.get(9000001)!.wins).toBe(v.byAthlete.get(9000002)!.wins);
+    });
+    test.each([['no WAR', { player_id: 7, war: null }], ['a second row', WAR_2026[0]]])('a player with %s: throws, since the league total would be wrong', async (_name, row) => {
+        serve({ 2027: [...WAR_2026, row] });
+        await expect(retrieveCapValue(2027)).rejects.toThrow(/without WAR, or twice/);
     });
     test('a read that fills its limit throws: a short league total would raise everyone', async () => {
         serve({ 2027: Array.from({ length: 1500 }, (_, i) => ({ player_id: i, war: 1 })) });
