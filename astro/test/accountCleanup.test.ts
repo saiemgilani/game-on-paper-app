@@ -85,10 +85,20 @@ describe('the switch', () => {
         await kv.put('pro:acct:c@example.com', '{}');
         const before = everything();
         const r = (await run('count'))!;
-        expect(r).toMatchObject({ addresses: 3, due: 1, deleted: 0, marked: 0 });
+        expect(r).toMatchObject({ addresses: 3, due: 1, deleted: 1, kept: 0, marked: 0 });
+        expect(cleanupLog(r)).toContain('1 would be deleted tonight');
         expect(cleanupLog(r)).not.toContain('@');
         expect(everything()).toBe(before);
-        expect(calls).toEqual([]);
+        expect(calls.every((c) => c.startsWith('GET '))).toBe(true);
+    });
+
+    test('"count" leaves out what a real run would keep', async () => {
+        for (const e of ['a@example.com', 'b@example.com', 'c@example.com']) await seed(e, 800);
+        await kv.put('bill:open:a@example.com', '["cs_1"]');
+        SUBS.sub_new = { id: 'sub_new', status: 'active', metadata: { gop_email: 'b@example.com' } };
+        const before = everything();
+        expect(await run('count')).toMatchObject({ due: 3, deleted: 1, kept: 2 });
+        expect(everything()).toBe(before);
     });
 });
 
@@ -115,6 +125,10 @@ describe('deleting', () => {
         const end = Date.UTC(2027, 0, 15, 4, 8);
         expect(pastKeep(end, NOW)).toBe(true);
         expect(pastKeep(end + 60_000, NOW)).toBe(false);
+        // February 29 ends its year on February 28, not March 1
+        const leap = Date.UTC(2028, 1, 29, 12);
+        expect(pastKeep(leap, Date.UTC(2029, 1, 28, 12))).toBe(true);
+        expect(pastKeep(leap, Date.UTC(2029, 1, 28, 11))).toBe(false);
     });
 
     test('at most ten a night, and ten that stay kept do not hold up the rest', async () => {
@@ -137,6 +151,13 @@ describe('kept', () => {
         expect(left('a@example.com')).toEqual(rows);
         expect(calls.every((c) => c.startsWith('GET '))).toBe(true);
         expect([...bucket.m.keys()].some((k) => k.startsWith('chg/lock/'))).toBe(false);   // the lock is dropped
+    });
+
+    test.each([[{}], [{ gop_email: 'other@example.com' }]])('the plan row\'s own subscription still bills but names %j: kept', async (metadata) => {
+        await seed('a@example.com', 800);
+        SUBS.sub_gone = { id: 'sub_gone', status: 'active', metadata };
+        expect(await run()).toMatchObject({ due: 1, deleted: 0, kept: 1 });
+        expect(left('a@example.com').length).toBeGreaterThan(7);
     });
 
     test.each([500, 401, 403])('Stripe answers %i: nothing is deleted and the run stops', async (status) => {
@@ -184,10 +205,33 @@ describe('kept', () => {
         const del = kv.delete.bind(kv);
         const spy = vi.spyOn(kv, 'delete').mockImplementation(async (k: string) => { if (k.startsWith('pro:filters:')) throw new Error('KV'); return del(k); });
         expect(await run()).toMatchObject({ deleted: 0, error: 'Error' });
-        expect(left('a@example.com')).toContain('pro:ent:a@example.com');   // when the plan ended is still on record
+        expect(left('a@example.com')).toContain('pro:noplan:a@example.com');   // when the plan ended is still on record
         spy.mockRestore();
         expect(await run('1', NOW + DAY)).toMatchObject({ deleted: 1 });
         expect(left('a@example.com')).toEqual([]);
+    });
+
+    test.each(['pro:since:', 'auth/deldone/'])('the rows are gone but %s could not be written: tried again, not forgotten', async (key) => {
+        const cookie = `${PRO_COOKIE}=${await mintProCookie('a@example.com', 'pro-secret', NOW / 1000 - 60)}`;
+        await seed('a@example.com', 800);
+        const store: { put: (...a: any[]) => Promise<any> } = key.startsWith('auth/') ? bucket : kv;
+        const put = store.put.bind(store);
+        const spy = vi.spyOn(store, 'put').mockImplementation(async (...a: any[]) => { if (a[0].startsWith(key)) throw new Error('down'); return put(...a); });
+        expect(await run()).toMatchObject({ deleted: 0, error: 'Error' });
+        expect(left('a@example.com')).toEqual(['pro:noplan:a@example.com']);
+        spy.mockRestore();
+        expect(await run('1', NOW + DAY)).toMatchObject({ due: 1, deleted: 1 });
+        expect(left('a@example.com')).toEqual([]);
+        expect(await proSessionEmail(cookie, 'pro-secret')).toBeNull();
+        expect(bucket.m.has(`auth/deldone/${await sha256Hex('a@example.com')}.json`)).toBe(true);
+    });
+
+    test('a plan row that will not go keeps its download counters', async () => {
+        await seed('a@example.com', 800);
+        const del = kv.delete.bind(kv);
+        vi.spyOn(kv, 'delete').mockImplementation(async (k: string) => { if (k.startsWith('pro:ent:')) throw new Error('KV'); return del(k); });
+        expect(await run()).toMatchObject({ deleted: 0, error: 'Error' });
+        expect(bucket.m.has(`quota/dl/${await sha256Hex('a@example.com')}.json`)).toBe(true);
     });
 });
 
@@ -202,6 +246,14 @@ describe('an account with no record of a plan', () => {
         expect(await run('1', NOW + 366 * DAY)).toMatchObject({ due: 1, deleted: 1 });
         expect(left('a@example.com')).toEqual([]);
         expect(left('b@example.com').length).toBe(2);
+    });
+
+    test('a mark that can not be written is counted and logged', async () => {
+        await kv.put('plus:teams:a@example.com:nfl', '["1"]');
+        vi.spyOn(kv, 'put').mockRejectedValue(new Error('KV'));
+        const r = (await run())!;
+        expect(r).toMatchObject({ marked: 0, markFailed: 1 });
+        expect(cleanupLog(r)).toContain('1 marks not written');
     });
 
     test('a plan that comes back clears the mark', async () => {

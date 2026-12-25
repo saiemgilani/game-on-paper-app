@@ -46,7 +46,9 @@ export function planEnd(ent: unknown, views: unknown, now: number): PlanEnd {
 /** Is an account whose plan ended (or was last seen) at `at` past its keep? */
 export function pastKeep(at: number, now: number): boolean {
     const d = new Date(at);
+    const day = d.getUTCDate();
     d.setUTCMonth(d.getUTCMonth() + ACCOUNT_KEEP_MONTHS);
+    if (d.getUTCDate() !== day) d.setUTCDate(0);   // February 29 has no such day a year on: the month's last
     return d.getTime() <= now;
 }
 
