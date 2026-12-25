@@ -488,6 +488,10 @@ Entitlements are still changed under Overview.
   months are pruned nightly (sdv-db `infra/postgresql/gop_prune.sql`). The tab asks the API host by address in a POST body, never a URL
   (`/gop/admin/customers`, `/gop/admin/customer`). Logs keep the hash: a signed-in customer's render failure or
   script error carries `customerKey` in `error_log.context`, and the detail asks for those by key.
+- **Accounts a year past their plan** (`resources/accountCleanup.ts`, 04:08 UTC): off until `ACCOUNT_CLEANUP` is `"1"`;
+  `"count"` only logs how many would go, so set that first. The 12 months are `ACCOUNT_KEEP_MONTHS`, which the privacy
+  policy quotes. It reads Stripe but never cancels anything, and keeps whatever it can't be sure of. A new row kept under an
+  address goes in both `ROWS` (`resources/account.ts`) and its `FAMILIES`.
 - **Ceiling:** the list reads every entitlement row on each load (`READ_CAP` in `pages/admin/api/customers.ts`),
   so it loads when the tab opens and on its own controls, never on the page's 45-second timer. One customer's events
   come from the first 3,000 `bill:evt:*` keys. An address change moves the sign-ins and first-seen date to the new
