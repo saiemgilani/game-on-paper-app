@@ -2,6 +2,7 @@
 // The Flags tab (spec ACC-2026-0134 §5): every 'preview' flag with its evidence card's verdicts, its gates, the
 // votes on it and the outcome. Admin-only like every /admin path (middleware.ts) and never cached. Evidence comes
 // from the nightly flag-evidence index (5-minute cache); gates, notes and votes from GOP_ADMIN (utils/flagVotes.ts).
+import { publicationHealth } from "../../../../scripts/lib/evidence-health.mjs";
 import GenericPage from "../../../layouts/GenericPage.astro";
 import { FLAGS } from "../../../utils/features";
 import { FLAG_EVIDENCE } from "../../../utils/flagEvidence";
@@ -43,6 +44,13 @@ const rows: Row[] = await Promise.all(flags.map(async (flag) => {
     commit: typeof entry?.commit === "string" ? entry.commit.slice(0, 8) : "",
     gatesTotal: gateNames.length, t, age: h === null ? "no card" : `${h} h` };
 }));
+// A newer index timestamp can come from a partial refresh. Reuse the release
+// check for build identity, then check the registry in this running Worker.
+const health = index && publicationHealth(index, deployed ?? "", now);
+const current = health?.status === "matches latest deploy" && Object.keys(index?.flags ?? {}).length === flags.length
+  && rows.every(r => !r.revision && FLAG_EVIDENCE[r.flag]?.routes.every(route => index?.flags?.[r.flag]?.routes?.includes(route)));
+const ageHours = health && Date.parse(health.timestamp) <= now ? hours(health.timestamp) : null;
+const shortBuild = (id?: string) => id && /^[a-f0-9]{40}-[0-9]+$/.test(id) ? id.slice(0, 10) + id.slice(40) : "unverified";
 const approved = rows.filter((r) => r.t.state === "approved");
 const leagues = [...new Set(rows.flatMap((r) => r.leagues))].sort();
 const STATES = ["incomplete", "failing", "ready for votes", "approved"] as const;
@@ -80,6 +88,15 @@ const voteLine = (t: Tally) => {
     <a href={EVIDENCE_WORKFLOW}>Evidence workflow</a> · {queue} · {rows.filter(r => r.revision === "Missing").length} missing cards.
     Production cards compare the served build with this deployment. Unverified cards lack input or build evidence.
   </p>
+  {health && (
+    <div class={`alert ${current ? "alert-info" : "alert-warning"} py-2 small`} role="status" id="fl-publication">
+      <strong>{current ? "Evidence matches this deployment." : health.stale ? "Production evidence is stale or undated." : "Awaiting verified evidence for this deployment."}</strong>
+      <div>{health.build === "unverified" ? "Evidence baseline, build" : "Last full production build"} <span class="font-monospace">{shortBuild(health.build)}</span>
+        {ageHours !== null && ` (about ${ageHours} h ago)`} · Running build <span class="font-monospace">{shortBuild(deployed)}</span>
+      </div>
+      {!current && <div>A newer deployment can interrupt measurement. Check the replacement run before promoting any flags.</div>}
+    </div>
+  )}
   {!index && <div class="alert alert-warning py-2 small" role="status">The evidence index could not be read, so every flag shows as incomplete. Run the <code>flag-evidence</code> workflow, or try again in a few minutes.</div>}
   {!kv && <div class="alert alert-warning py-2 small" role="status">Votes aren't set up yet: the GOP_ADMIN KV namespace is not bound.</div>}
   {storeError && <div class="alert alert-warning py-2 small" role="status">The vote store could not be read; votes and gates are missing from this view.</div>}
@@ -87,7 +104,7 @@ const voteLine = (t: Tally) => {
 
   {approved.length > 0 && (
     <div class="alert alert-success small" id="fl-approved">
-      <div class="fw-semibold mb-1">Approved, ready to promote ({approved.length})</div>
+      <div class="fw-semibold mb-1">{current ? "Approved, ready to promote" : "Approved on file, awaiting evidence"} ({approved.length})</div>
       <p class="mb-1">Promotion is a reviewed PR that changes each line <code>'&lt;flag&gt;': 'preview'</code> to <code>'on'</code> in <code>astro/src/features/flags/states/</code> and removes the matching evidence entry. Promotion requires owner approval. Nothing turns on from here.</p>
       <code class="d-block user-select-all">{approved.map((r) => r.flag).join(" ")}</code>
     </div>

@@ -13,6 +13,13 @@ const card = { generated_at, method, commit, routes: [route], servedVersions: { 
 const run = { generated_at, method, commit, flags: { nba: card }, previewFlags: ['nba'] };
 
 describe('published evidence age', () => {
+    test('empty or absent cards cannot certify a matching full stamp', () => {
+        const full = publicationIndex({}, run, false);
+        for (const flags of [undefined, null, {}]) {
+            const index = { ...full, previewFlags: [], flags };
+            expect(publicationHealth(index, build, time).status).toBe('awaiting full production evidence');
+        }
+    });
     test('a full run matches only the measured deployment and ages out with E10', () => {
         expect(maxAge).toBe(CARD_MAX_AGE_MS);
         const full = publicationIndex({}, run, false);
