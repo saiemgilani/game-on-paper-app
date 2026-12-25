@@ -79,8 +79,11 @@ def finite(value: Any) -> bool:
     return type(value) in (float, int) and math.isfinite(value)
 
 
+RANK_COLUMNS = ["season", "game_id", "id", "wpa", "EPA", "wp_before", "wp_after"]
+
+
 def ranking(season: int, game: int, play: int, read: Callable = rows) -> Row:
-    path = f"pbp?season={season}&select=season,game_id,id,wpa,EPA,wp_before,wp_after"
+    path = f"pbp?season={season}&select=" + ",".join(RANK_COLUMNS)
     (target,) = read(f"{path}&game_id={game}&id={play}")
     if int(target["id"]) != play or target["game_id"] != game or target["season"] != season:
         raise ContractError("target mismatch")
@@ -110,6 +113,8 @@ def ranking(season: int, game: int, play: int, read: Callable = rows) -> Row:
             # The rank can only worsen if every missing metric is filled
             # and the scored plays are otherwise unchanged.
             "worst_rank_if_missing_lower": len(lower) + 1 + len(missing),
+            "lower_controls": [{"game": r["game_id"], "play": key, "value": r[metric]}
+                               for key, r in sorted(lower.items()) if r["game_id"] in GAMES],
             "missing_plays": [{"game": r["game_id"], "play": key} for key, r in sorted(missing.items())],
             "missing": len(missing), "affected_games": sorted({r["game_id"] for r in missing.values()}),
         }
@@ -185,14 +190,22 @@ def stories(season: int, read: Callable = rows) -> Row:
             "passed": controls_ok and gaps == 0}
 
 
-def live_control(game: int, read: Callable = rows) -> Row:
+def control_path(game: int) -> str:
     cols = ",".join("period.number" if name == "period" else name for name in COLUMNS)
-    plays = read(f"pbp?season=2026&game_id={game}&select={cols}")
+    return f"pbp?season=2026&game_id={game}&select={cols}"
+
+
+def control_plays(game: int, read: Callable = rows) -> list[Row]:
+    plays = read(control_path(game))
     # The serving API serializes play IDs as strings. Validate before conversion.
     for identity, play in index(plays, "id").items():
         play["id"] = identity
         play["period"] = play.pop("period.number")
-    return play_control(game, pl.DataFrame(plays, infer_schema_length=None))
+    return plays
+
+
+def live_control(game: int, read: Callable = rows) -> Row:
+    return play_control(game, pl.DataFrame(control_plays(game, read), infer_schema_length=None))
 
 
 def revisions() -> dict[str, str]:

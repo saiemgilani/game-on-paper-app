@@ -79,6 +79,8 @@ describe('flag evidence checks', () => {
         expect(panelSelector('bball-props')).toBe('#player-props');
         expect(panelSelector('nfl-props')).toBe('#player-props');
         expect(panelSelector('nba-team-cap-sheet')).toBe('#nba-cap-grid');
+        expect(panelSelector('nba-cap-value')).toBe('#nba-cap-grid [data-flag="nba-cap-value"]');
+        expect(panelSessionPath('https://gameonpaper.com', 'nba-cap-value', 'plus', '/nba/team/1610612751/cap')).toBe('/preview/nba/team/1610612751/cap');
         const path = '/preview/nba/game/401909088';
         const cookie = panelCookie(path, 'test');
         expect(cookie).toMatchObject({ url: 'https://gameonpaper.com' + path, path, secure: true, httpOnly: true });

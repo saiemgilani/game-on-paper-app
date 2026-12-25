@@ -34,6 +34,13 @@ export interface PredictionRecord {
     final?: { home: number; away: number; at: number }
 }
 
+/** Scores are relative to the home and away slots at capture. Never infer a swap. */
+export function matchesPredictionTeams(record: PredictionRecord, home: unknown, away: unknown): boolean {
+    const matches = (id: unknown, expected?: string) =>
+        (typeof id === 'string' || Number.isSafeInteger(id)) && String(id) === expected && /^[1-9]\d*$/.test(String(id));
+    return matches(home, record.home?.id) && matches(away, record.away?.id) && record.home.id !== record.away.id;
+}
+
 /** Each league's first season with records: the tracker starts from its deploy, never earlier. A season is ESPN's
  * season year: basketball's END year (2027 is 2026-27), a WNBA season its own year (2026's ended before the deploy). */
 export const FIRST_TRACKED_SEASON: Record<PredictionLeague, number> = { cfb: 2026, nfl: 2026, nba: 2027, wnba: 2027, mbb: 2027, wbb: 2027 };

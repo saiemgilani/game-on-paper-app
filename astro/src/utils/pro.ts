@@ -86,7 +86,7 @@ function mbbRequirement(path: string): ReturnType<typeof proRequirement> {
         return /^players\/\d+\.pdf$/.test(file) ? null : CLOSED;
     }
     if (/^\/pro\/mbb\/portal\/?$/.test(path)) return { addon: 'portal' };
-    if (/^\/pro\/mbb\/rosters(\/[^/]*)?\/?$/.test(path)) return { tiers: ['pro', 'program'] };
+    if (/^\/pro\/mbb\/(staff|rosters(\/[^/]*)?)\/?$/.test(path)) return { tiers: ['pro', 'program'] };
     return /^\/pro\/mbb(\/players\/[^/]+)?\/?$/.test(path) ? null : CLOSED;
 }
 

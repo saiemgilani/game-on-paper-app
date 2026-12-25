@@ -219,6 +219,11 @@ export const basketball = {
     // gets the sheet, a preview viewer without Plus the Plus card; fields the file lists in admin_only_fields are removed
     // server-side for everyone but an admin. Every render is no-store. Stays preview (owner D5).
     'nba-team-cap-sheet': 'preview',
+    // Salary beside value on that sheet (ACC-2026-0474), inside 'nba-team-cap-sheet': a Worth column after this season's
+    // salaries, what each player's wins above replacement (nba_stats.player_war) would cost at the season's league rate
+    // (utils/nbaCapValue.ts), with a team total. Seen by whoever sees the sheet, and gone when admin_only_fields holds the
+    // salaries or the cap. Off: no read and the sheet is today's, byte for byte.
+    'nba-cap-value': 'preview',
     // WAR, VORP and EPV added (BB-G27) inside each league's flag: the player page's Value block, WAR always with its 90%
     // interval, from sdv-db's player_war (BB-D26) and, from 2021-22, epv_player_seasons (sdv-db #223); it closes the
     // Impact panel (a section of its own with 'bball-impact' off), whose own WAR then reads "Impact WAR". Off: no read and the player page is today's, byte for byte.
@@ -464,6 +469,11 @@ export const basketball = {
     // the older ones faded. No read: it is the page's own plays, and while live a script refetches the page every 30 s to
     // swap the strip in, stopping at the final. Off, or a final: the game page is today's, byte for byte.
     'bball-latest-strip': 'preview',
+    // ACC-2026-0495: "Match my broadcast" in that strip's panel (so it needs 'bball-latest-strip'): the page runs 15 to 120
+    // seconds behind, so it doesn't give away a play the reader's TV hasn't shown. The choice stays in the browser. Each
+    // refetched strip waits that long, and a page opened during the game, or up to 5 hours after tip-off, is covered that
+    // long with the score out of the tab's title (basketball/broadcastDelay.ts). Off: the game page is today's, byte for byte.
+    'bball-broadcast-delay': 'preview',
     // BB-G32's team stats grid on /<league>/game/[id], live or final: the four factors and the team box in one panel, two
     // columns at lg; the better side tinted with the gap printed, sdv-py's counted possessions (BB-D31, the processor
     // only) beside the box estimate, each team's season rates under its game's (sdv-db team_season_rates, split all) and

@@ -1,0 +1,73 @@
+---
+/** The staff workspace's postgame sheet: one finished game against the team's own season. */
+import type { PostgameData, TeamBlock } from '../../../routes/basketball/staffWorkspace';
+import { ordinal } from '../../../utils/misc';
+import { gameHref } from '../../../nba/links';
+import GameStory from '../../GameStory.astro';
+import Panel from '../../../layouts/panel/GenericPanel.astro';
+
+interface Props { us: TeamBlock; data: PostgameData }
+const { us, data } = Astro.props;
+const { game, lines, box, story, result } = data;
+const listed = game && us.games.find((g) => String(g.id) === game.gameId);
+const halves = lines ? [{ title: 'Offense', rows: lines.offense }, { title: 'Defense', rows: lines.defense }] : [];
+const made = (m: number | null, a: number | null) => `${m ?? 0}-${a ?? 0}`;
+const count = (v: number | null) => v ?? 0;
+---
+{game === null ? <p class="text-muted">{us.team.name} has no finished games this season.</p> : (<Fragment>
+    <p class="fs-5 mb-1" id="staff-result">{result}</p>
+    <p class="mb-3 d-print-none"><a href={gameHref('mbb', game.gameId)}>Game page</a></p>
+    <Panel id="staff-game-lines" title="Against the season" show={true} class="mb-3">
+        <Fragment slot="panel-body">
+            {halves.length === 0 ? <p class="m-0 text-muted">This game's rates are not in yet.</p> : (
+                <div class="row g-3">
+                    {halves.map((h) => (
+                        <div class="col-lg-6">
+                            <div class="table-responsive">
+                                <table class="table table-sm mb-0">
+                                    <thead><tr><th scope="col" class="text-left">{h.title}</th><th scope="col" class="text-center">Game</th><th scope="col" class="text-center">Season</th><th scope="col" class="text-center">Place</th></tr></thead>
+                                    <tbody>
+                                        {h.rows.map((l) => (
+                                            <tr>
+                                                <th scope="row" class="text-left fw-normal">{l.label}</th>
+                                                <td class="text-center numeral">{l.value}{l.better !== null && <span class="visually-hidden">{l.better ? ', better than usual' : ', worse than usual'}</span>}{l.better !== null && <span aria-hidden="true">{l.better ? ' ▲' : ' ▼'}</span>}</td>
+                                                <td class="text-center numeral">{l.season ?? '-'}</td>
+                                                <td class="text-center numeral text-nowrap">{l.place === null ? '-' : `${ordinal(l.place)} of ${l.of}`}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            )}
+        </Fragment>
+    </Panel>
+    {story && listed && (
+        <Panel id="staff-story" title="How it was won" show={true} class="mb-3">
+            <Fragment slot="panel-body"><GameStory view={story} homeId={Number(listed.home_id)} awayId={Number(listed.away_id)} abbr={{ [String(us.team.espn_id)]: us.team.tricode, [String(game.oppId)]: game.oppAbbr }} /></Fragment>
+        </Panel>
+    )}
+    <Panel id="staff-box" title={`${us.team.name} box score`} show={true} class="mb-3">
+        <Fragment slot="panel-body">
+            {box === null ? <p class="m-0 text-muted">The box score is temporarily unavailable.</p> : box.length === 0 ? <p class="m-0 text-muted">There is no box score for this game.</p> : (
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead><tr><th scope="col" class="text-left">Player</th>{['Min', 'Pts', 'FG', '3P', 'FT', 'Reb', 'Ast', 'Stl', 'Blk', 'TO', 'PF'].map((h) => <th scope="col" class="text-center">{h}</th>)}</tr></thead>
+                        <tbody>
+                            {box.map((p) => (
+                                <tr>
+                                    <th scope="row" class="text-left fw-normal text-nowrap">{`${p.athlete_display_name ?? p.athlete_short_name ?? ''}${p.started ? ' (S)' : ''}`}</th>
+                                    {[Math.round(p.min), count(p.points), made(p.field_goals_made, p.field_goals_attempted), made(p.three_point_field_goals_made, p.three_point_field_goals_attempted), made(p.free_throws_made, p.free_throws_attempted),
+                                        count(p.rebounds), count(p.assists), count(p.steals), count(p.blocks), count(p.turnovers), count(p.fouls)].map((v) => <td class="text-center numeral text-nowrap">{v}</td>)}
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            )}
+        </Fragment>
+    </Panel>
+    <p class="text-muted text-small">Place is this game among the team's own games this season, and 1st is its best. An arrow up is better than the season average. A dash means no place is kept for that number. (S) started.</p>
+</Fragment>)}

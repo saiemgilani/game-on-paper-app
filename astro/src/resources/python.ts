@@ -8,6 +8,7 @@ import { BASKETBALL_LEAGUES, type League } from "../utils/league"
 export type * from './footballBox';
 import { CARD_MAX_AGE, cardState, type CardState, type CardVariant } from "../utils/shareTags"
 import { decodeFootballGame } from './footballResponse'
+import { currentPaperIndex } from "../utils/paperIndex"
 import { NoPlaysError, ProcessorError } from "./processorErrors"
 import { isSettledFinal, processable } from "../utils/settledGame"
 import { liveCopyOn, sharedLiveCopy, type LiveRead } from "./liveCopy"
@@ -86,7 +87,7 @@ export async function retrieveProcessedGame(gameId: string | number, cacheTTL: n
     const stored = typeof read === 'string' ? read : null;
     if (stored !== null) {
         try {
-            return shapeProcessedGame(decodeFootballGame(stored, league, gameId));
+            return shapeProcessedGame(decodeFootballGame(stored, league, gameId), league);
         } catch (e) {
             // an unusable copy is processed again below, and the fresh payload replaces it
             console.warn(`settled-final ${key} unusable, processing again: ${e}`);
@@ -99,7 +100,7 @@ export async function retrieveProcessedGame(gameId: string | number, cacheTTL: n
         const got = await requestProcessLive(gameId, cacheTTL, league, source, fallbackOnRetired, notFoundTtl, live);
         content = got.text;
         answered = true;
-        pbp = shapeProcessedGame(got.game ?? decodeFootballGame(content, league, gameId));
+        pbp = shapeProcessedGame(got.game ?? decodeFootballGame(content, league, gameId), league);
         if (got.stale) {
             OLDER_COPY.set(pbp, cacheTTL);
             STALE_LIVE.add(pbp);
@@ -119,7 +120,7 @@ export async function retrieveProcessedGame(gameId: string | number, cacheTTL: n
             if (old === READ_FAILED) break;
             if (old === null) continue;
             try {
-                const fallback = shapeProcessedGame(decodeFootballGame(old, league, gameId));
+                const fallback = shapeProcessedGame(decodeFootballGame(old, league, gameId), league);
                 console.warn(`settled-final ${key} could not be processed again, serving ${previous}: ${e}`);
                 OLDER_COPY.set(fallback, olderCopyHold(answered, e));
                 fallbackInfo.set(fallback, {
@@ -139,9 +140,11 @@ export async function retrieveProcessedGame(gameId: string | number, cacheTTL: n
 
 // saved finals name a digest of the box scores as this leaves them (utils/leanGameHtml.ts): changing that needs a purge
 // (CLAUDE.md, Feature flags; test/leanGameHtml.test.ts pins it)
-function shapeProcessedGame(processed: ProcessedGame): ProcessedGame {
+function shapeProcessedGame(processed: ProcessedGame, league: League): ProcessedGame {
     const pbp: ProcessedGame = {
         ...processed,
+        // a copy kept before a refit is scored again with today's weights, so its page agrees with the season pages
+        ...(processed.paperIndex ? { paperIndex: currentPaperIndex(processed.paperIndex, league) } : {}),
         scoringPlays: processed.plays.filter((p: ProcessedPlay) => ("scoringPlay" in p) && (p.scoringPlay == true)),
     };
 
@@ -600,7 +603,7 @@ export async function retrieveSettledGame(league: League, gameId: string | numbe
     const text = await readSettled(key, R2_FIRST_WAIT_MS);
     if (typeof text !== 'string') return null;
     try {
-        const game = shapeProcessedGame(decodeFootballGame(text, league, gameId));
+        const game = shapeProcessedGame(decodeFootballGame(text, league, gameId), league);
         const comp = game.header?.competitions?.[0];
         return comp && isSettledFinal(comp) && processable(comp) ? game : null;
     } catch (e) {
@@ -678,7 +681,7 @@ export async function buildSettledPack(league: PackLeague, gameId: string, force
         // entry is keyed on processorVersion, so no stale answer. A bound per id: one stalled game fails alone.
         const content = await requestProcessor(`${league}/${gameId}/process`, 60 * 60 * 24 * 365, '', PACK_PROCESS_TIMEOUT_MS);
         const game = decodeFootballGame(content, league, gameId);
-        shapeProcessedGame(game); // kept only if it renders, as retrieveProcessedGame does
+        shapeProcessedGame(game, league); // kept only if it renders, as retrieveProcessedGame does
         // ESPN's word, by the page's own rule: a game still live, or final under two days, is never kept as settled
         if (!isSettledFinal(game.header?.competitions?.[0] ?? {})) {
             return { state: 'failed', processor, error: 'not a settled final (ESPN: not completed, or under two days)', ms: Date.now() - t0 };

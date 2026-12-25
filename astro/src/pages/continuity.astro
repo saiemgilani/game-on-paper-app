@@ -1,0 +1,13 @@
+---
+/**
+ * How much of each college roster came back (/continuity), behind 'cfb-roster-continuity': 404 with the flag off.
+ * components/teamtools/RosterContinuity.astro renders; routes/seasonTools.ts reads.
+ */
+import RosterContinuity from '../components/teamtools/RosterContinuity.astro';
+import { prepareContinuity } from '../routes/seasonTools';
+import { isFeatureEnabled } from '../utils/features';
+
+if (!isFeatureEnabled('cfb-roster-continuity', Astro.locals)) return Astro.rewrite('/404');
+const props = await prepareContinuity(Astro);
+---
+<RosterContinuity {...props} />
