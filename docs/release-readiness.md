@@ -40,6 +40,16 @@ The report is a read-only sample across independent services. Exit 0 means the a
 - **Cumulative EPA.** Check the six historical windows. If the independent calculation fails, rerun `node scripts/check-team-epa.mjs` to see the assertion. Leave [#147](https://github.com/saiemgilani/game-on-paper-app/issues/147) parked until the owner chooses retirement or a mobile and desktop review.
 - **Install and push.** The shell check compares three deployed text assets with this revision, normalizing CRLF. Confirm blocked reads in an ordinary browser. The device checklist stays unverified until an authorized tester with a consenting recipient records results separately for Android Chrome and iOS 16.4+ Home Screen. Use a non-admin session, open a saved final offline, exercise permission rejection and grant, follow a game, verify just one alert despite repeated polls, open its game link, unsubscribe and verify silence after revocation. The command never registers a subscription or sends a notification.
 
+For a score conflict, compare `inventory.regular.comparison` or its postseason counterpart.
+Both columns cover only the same settled, leak-free games with matching phases and
+complete schedule scores. The schedule column estimates the effect of a revision.
+It never updates a settlement or changes the calibration decision. A missing comparison
+can also indicate unverifiable evidence or a clock anomaly.
+
+A college action of `verify-coach-build` requires a working previous season, a
+current final and current RAPM. Check the coach producer for that season before
+any reload. Other sources and the producer coverage threshold remain independent.
+
 ## Interpreting qualification
 
 Run `node scripts/check-basketball-freshness.mjs` from Astro. The current season's

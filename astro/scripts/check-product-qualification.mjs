@@ -6,7 +6,7 @@ import { parseArgs, promisify } from 'node:util';
 import { PREDICTION_LEAGUES, predictionPrefix } from '../src/utils/predictionScores.ts';
 import { collegeRegularReport } from './lib/basketball-season-report.mjs';
 import { expectedSeason } from './lib/flag-evidence-checks.mjs';
-import { assetState, coachReport, finalSchedulePath, predictionReport, trackedSeason } from './lib/product-qualification.mjs';
+import { assetState, coachAction, coachReport, finalSchedulePath, predictionReport, trackedSeason } from './lib/product-qualification.mjs';
 
 const run = promisify(execFile);
 const cwd = fileURLToPath(new URL('../', import.meta.url));
@@ -69,16 +69,19 @@ async function college() {
     const meta = (await get('meta')).body?.datasets;
     for (const league of ['mbb', 'wbb']) {
         const current = expectedSeason(league, now);
+        const pair = [];
         for (const season of [current, current - 1]) {
             try {
                 const report = coachReport(await collegeRegularReport(league, season, current, meta, get));
-                out.college.push(report);
+                pair.push(report);
                 record(report.state);
             } catch {
-                out.college.push({ league, season, state: 'unavailable' });
+                pair.push({ league, season, state: 'unavailable' });
                 record('unavailable');
             }
         }
+        const [latest, prior] = pair;
+        out.college.push({ ...latest, action: coachAction(latest, prior), producerCoverage: 'unverified' }, prior);
     }
 }
 
