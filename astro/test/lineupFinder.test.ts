@@ -8,6 +8,8 @@ import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 
 const fixture = (name: string) => JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/${name}`, import.meta.url))).toString());
 const F = fixture('lineup-finder.json.gz');
+// the same team in sportsdataverse-py's on/off table: each player's days with it, and the team's totals without them
+const SPANS = JSON.parse(readFileSync(new URL('./fixtures/lineup-finder-spans.json', import.meta.url)).toString());
 // the same two teams' possessions, and sportsdataverse-py's own situational splits of them
 const LOG = fixture('lineup-finder-log.json.gz');
 const asRows = (t: { cols: string[]; rows: unknown[][] }) => t.rows.map((r) => Object.fromEntries(t.cols.map((c, i) => [c, r[i]])));
@@ -15,8 +17,8 @@ const MBB_STRENGTH = fixture('conferences-mbb-2026.json.gz').team_strength;
 const sdv = vi.hoisted(() => ({ rows: vi.fn(), season: vi.fn() }));
 vi.mock('../src/resources/sdv', async (orig) => ({ ...(await orig<typeof import('../src/resources/sdv')>()), retrieveRowsFrom: (...a: unknown[]) => sdv.rows(...a) }));
 vi.mock('../src/resources/nbaShots', async (orig) => ({ ...(await orig<typeof import('../src/resources/nbaShots')>()), retrieveSeasonPlayerRows: (...a: unknown[]) => sdv.season(...a) }));
-import { retrieveFinder } from '../src/resources/lineupFinder';
-import { finderBoard, gamesLeft, NO_FILTERS, parseFinderFilters, parsePicks, type FinderFilters } from '../src/utils/lineupFinder';
+import { retrieveFinder, retrieveSpans } from '../src/resources/lineupFinder';
+import { finderBoard, gamesLeft, NO_FILTERS, parseFinderFilters, parsePicks, together, type FinderFilters } from '../src/utils/lineupFinder';
 import { retrieveTeamLog } from '../src/resources/lineupFinder';
 import { regulationFor } from '../src/basketball/config';
 import { LOG_KEYS, NO_LOG_FILTERS, opponentRates, parseLogFilters, rowsFromLog, teamPossessions, type LogFilters } from '../src/utils/lineupFinderLog';
@@ -31,6 +33,7 @@ beforeEach(() => {
     sdv.season.mockReset().mockResolvedValue(F.nba.players);
     sdv.rows.mockReset().mockImplementation(async ({ namespace: league }: { namespace: string }, table: string, query: Record<string, string>) => {
         if (table === 'possessions') return asRows(query.offense_team_id ? LOG.nba.offense : LOG.nba.defense);
+        if (table === 'player_on_off') return SPANS;
         if (table === 'shot_lineups') return asRows(LOG.nba.shots);
         if (table === 'ncaa_possessions') return asRows(query.home_espn_team_id ? LOG.mbb.home : LOG.mbb.away);
         if (league === 'nba') return ({ game_lineups_used: F.nba.rows, team_strength: F.nba.strength, shot_player_games: F.nba.games } as any)[table];
@@ -147,6 +150,39 @@ describe('the sums', () => {
         expect(board.open).toBe('01');
         expect(board.fives.length).toBeGreaterThan(5);
         for (const f of board.fives) { expect(f.players).not.toContain('1627759'); expect(f.players).toContain('1628401'); }
+    });
+});
+
+describe('a player\'s days with the team', () => {
+    test('off the floor is the producer\'s own off line, for everyone Boston played', async () => {
+        const { rows, games, opponents } = await read(), spans = await retrieveSpans('nba', 2026, BOS);
+        expect(spans.size).toBe(21);
+        let cut = 0;
+        for (const p of SPANS) {
+            const id = String(p.player_id), days = together(rows, games, [id], spans);
+            if (days) cut++;
+            const left = gamesLeft(rows.filter((r) => !days?.out.has(r.game_id)), games, opponents, all());
+            expect(left.size, id).toBe(p.team_games_span);
+            const off = finderBoard(rows, [id], left, opponents, null).combos.find((c) => c.key === '0')!;
+            expect([off.poss, off.oppPoss, off.pts, off.oppPts], id).toEqual([p.poss_off, p.opp_poss_off, p.pts_off, p.opp_pts_off]);
+            expect(off.net!, id).toBeCloseTo(p.net_rtg_off, 6);
+        }
+        expect(cut).toBe(8);
+    });
+    test('hurt until March is still with the team: Tatum\'s 66 missed games stay in', async () => {
+        const { rows, games } = await read(), spans = await retrieveSpans('nba', 2026, BOS);
+        expect(together(rows, games, ['1628369'], spans)).toBeNull();
+        // two players: the days they share
+        const two = together(rows, games, ['1628369', '202696'], spans)!;
+        expect([two.from, two.to, 82 - two.out.size]).toEqual(['2026-02-04', '2026-04-12', 32]);
+        // never teammates: Simons was traded the day Vucevic came
+        const none = together(rows, games, ['1629014', '1630625'], spans)!;
+        expect(none.from > none.to).toBe(true);
+        expect(none.out.size).toBe(82);
+    });
+    test('college holds its roster all season: no read', async () => {
+        expect((await retrieveSpans('mbb', 2026, 150)).size).toBe(0);
+        expect(sdv.rows).not.toHaveBeenCalled();
     });
 });
 
@@ -269,6 +305,25 @@ describe('/<league>/lineups/find', () => {
         expect(withoutRoot(two)).not.toMatch(/>[^<]*(NaN|undefined)[^<]*</);
         for (const q of ['players=1627759', 'players=1627759,1628401,1628369', 'players=1627759,1628401&left=5']) expect(await (await page('nba', `?team=${BOS}&season=2026&${q}`)).text()).not.toContain('finder-shots');
         expect(asked()).toBe(1);
+    });
+    test('the days with the team come before the last ten games, and the page says so', async () => {
+        const text = async (q: string) => (await (await page('nba', `?team=${BOS}&season=2026&${q}`)).text()).replace(/\s+/g, ' ');
+        const asked = () => sdv.rows.mock.calls.filter((c) => c[1] === 'player_on_off').length;
+        expect(await text('')).not.toContain('Only games from');
+        expect(asked()).toBe(0);
+        expect(await text('players=1629014')).toMatch(/51 games\. Only games from Oct 22 to Feb 4 count, when [^<]* was on the team\./);
+        expect(asked()).toBe(1);
+        expect(await text('players=1629014&games=10')).toMatch(/10 games match\. Only games from Oct 22 to Feb 4 count/);
+        expect(await text('players=1627759')).toContain('82 games.</p>');
+        // Simons left the day Vucevic came: no row of dashes in the grid of pairs
+        const after = await text('players=202696');
+        expect(after.match(/data-pair="/g)).toHaveLength(56);
+        expect(after).not.toContain('1629014-');
+        const apart = await text('players=1629014,1630625');
+        expect(apart).toMatch(/0 games\. [^<]* and [^<]* were never on the team at the same time in 2025-26\./);
+        expect(apart).not.toContain('finder-combos');
+        expect(apart).not.toContain('finder-shots');
+        expect(withoutRoot(apart)).not.toMatch(/>[^<]*(NaN|undefined)[^<]*</);
     });
     test('the page stands without the shots', async () => {
         const real = sdv.rows.getMockImplementation()!;

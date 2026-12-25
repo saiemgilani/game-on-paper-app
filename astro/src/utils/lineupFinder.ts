@@ -32,6 +32,21 @@ export const parsePicks = (raw: string | null, roster: readonly string[]): strin
 
 export const fiveOf = (r: UsedRow): string[] => [r.player_1, r.player_2, r.player_3, r.player_4, r.player_5].filter((p) => p != null).map(String);
 
+/** A player's days with the team, first and last, as the on/off table counts them (sportsdataverse-py player_on_off): games missed in between are in. */
+export type Spans = ReadonlyMap<string, readonly [string, string]>;
+export interface Together { from: string; to: string; /** the team's games outside those days */ out: ReadonlySet<string> }
+
+/** The days every pick was with the team, so that a player's time off the floor is not another team's; null when no game falls outside them. */
+export function together(rows: readonly UsedRow[], games: readonly TeamGame[], picks: readonly string[], spans: Spans): Together | null {
+    const days = picks.map((p) => spans.get(p)).filter((d) => d !== undefined);
+    if (!days.length) return null;
+    const from = days.map((d) => d[0]).sort().at(-1)!, to = days.map((d) => d[1]).sort()[0];
+    // of the games counted: the list has the preseason and the playoffs too
+    const counted = new Set(rows.map((r) => r.game_id));
+    const out = new Set(games.filter((g) => counted.has(g.id) && (g.date < from || g.date > to)).map((g) => g.id));
+    return out.size ? { from, to, out } : null;
+}
+
 /** The games the filters leave: won or lost by the lineups' own points, an opponent by its place among the league's adjusted ratings (thirds). */
 export function gamesLeft(rows: readonly UsedRow[], games: readonly TeamGame[], opponents: readonly OpponentRating[], f: FinderFilters): Set<string> {
     const margin = new Map<string, number>(), foe = new Map<string, number>();

@@ -178,7 +178,7 @@ export const basketball = {
     },
     'bball-lineup-finder': {
         leagues: BB, routes: ['/nba/lineups/find?team=1610612738&season=2026&players=1628369,1627759', '/mbb/lineups/find?team=150&season=2026', '/nba/lineups/find?team=1610612738&season=2026&left=5&score=close'],
-        reads: [...stats(['game_lineups_used', 'team_strength']), ...stats(['shot_player_games', 'shot_season_players', 'possessions', 'shot_lineups'], PRO), ...stats(['ncaa_player_box', 'ncaa_possessions'], COLLEGE)], prs: [1029, 1074],
+        reads: [...stats(['game_lineups_used', 'team_strength']), ...stats(['shot_player_games', 'shot_season_players', 'possessions', 'shot_lineups', 'player_on_off'], PRO), ...stats(['ncaa_player_box', 'ncaa_possessions'], COLLEGE)], prs: [1029, 1074, 1092],
     },
     'bball-player-table': {
         leagues: ['nba', 'wnba'], routes: ['/nba/players/table?seasons=2026,2025&stats=pts,ts,usg,rim,bpm&show=pct&min=1000', '/wnba/players/table?seasons=2026'],
@@ -187,6 +187,10 @@ export const basketball = {
     'bball-team-tonight': {
         leagues: ['nba'], routes: ['/nba/teams/tonight'],
         reads: [...games(['current_impact', 'player_impact', 'espn_injuries', 'player_crosswalk'], ['nba']), ...stats(['player_stats_advanced'], ['nba'])], requires: ['bball-current-impact'], prs: [1029],
+    },
+    'bball-projected-box': {
+        leagues: ['nba'], routes: ['/nba/projections'],
+        reads: stats(['projected_box', 'projected_box_grades'], ['nba']), prs: [1092],
     },
     'bball-save-image': {
         leagues: BB, routes: ['/nba/teams/compare?ids=1610612751,1610612738&season=2026', '/mbb/teams/compare?ids=150,153&season=2026', '/nba/game/401909088'],
@@ -237,8 +241,8 @@ export const basketball = {
         leagues: PRO, routes: ['/nba/players/203999?season=2026', '/wnba/players/1628932?season=2026'], reads: stats(['player_stats_base'], PRO), prs: [1034],
     },
     'bball-lineup-sum': {
-        leagues: ['nba'], routes: ['/nba/lineups/find?team=1610612738&season=2026', '/nba/team/1610612738?season=2026'],
-        reads: [...stats(['lineup_seasons', 'game_lineups_used'], ['nba']), ...games(['current_impact'], ['nba'])], requires: ['bball-current-impact', 'bball-lineups', 'bball-lineup-finder'], prs: [1034],
+        leagues: PRO, routes: ['/nba/lineups/find?team=1610612738&season=2026', '/nba/team/1610612738?season=2026', '/nba/leaderboards?board=lineups&season=2026', '/wnba/leaderboards?board=lineups&season=2026'],
+        reads: [...stats(['lineup_seasons', 'game_lineups_used'], PRO), ...games(['current_impact'], PRO)], requires: ['bball-current-impact', 'wnba-current-impact', 'bball-lineups', 'bball-lineup-finder', 'bball-leaderboards-v2'], prs: [1034, 1092],
     },
     'bball-series-history': {
         leagues: BB, routes: ['/nba/teams/compare?ids=1610612738,1610612752&season=2026', '/mbb/teams/compare?ids=150,153&season=2026'],

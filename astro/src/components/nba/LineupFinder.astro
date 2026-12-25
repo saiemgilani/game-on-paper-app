@@ -7,7 +7,7 @@ import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astr
 import type { LineupFinderParams } from '../../routes/basketball/lineupFinder';
 import { regulationFor, seasonLabelFor } from '../../basketball/config';
 import { isNcaaDashboards } from '../../basketball/dashboards';
-import { fmtDec, fmtInt, fmtPct } from '../../nba/format';
+import { fmtDate, fmtDec, fmtInt, fmtPct } from '../../nba/format';
 import { withParams } from '../../nba/links';
 import { carryAdminParams, SELECT_NAV } from '../../utils/adminView';
 import { assetUrl } from '../../utils/assetUrl';
@@ -23,7 +23,7 @@ import { SUM_HOVER, SUM_LABEL, sumNote, sumOfFive } from '../../utils/lineupSum'
 
 interface Props { /** null: the page is Plus's */ data: LineupFinderParams | null; league: BasketballLeague }
 const { data, league } = Astro.props;
-const { season, seasons, current, teams, team, filters, log, roster, picks, board } = data ?? { season: 0, seasons: [], current: 0, teams: [], team: null, filters: NO_FILTERS, log: NO_LOG_FILTERS, roster: [], picks: [], board: null };
+const { season, seasons, current, teams, team, filters, log, roster, picks, window, board } = data ?? { season: 0, seasons: [], current: 0, teams: [], team: null, filters: NO_FILTERS, log: NO_LOG_FILTERS, roster: [], picks: [], window: null, board: null };
 const ratings = data?.ratings, pairs = data?.pairs ?? [], shots = data?.shots ?? null;
 const path = leaguePath(league, '/lineups/find');
 const label = seasonLabelFor(league, season);
@@ -64,6 +64,9 @@ const HEAD: [string, string][] = [['Min.', 'Minutes'], ['Poss.', "The team's pos
     ['±', 'One standard error of the net rating: about two times in three the true figure is within this much'], ['Adj. net', pros ? 'Net plus the average rating of the teams it came against' : 'Net in games against Division I teams, plus those teams\' average rating']];
 const cells = (l: Line) => [fmtInt(l.minutes), fmtInt(l.poss), rtg(l.off), rtg(l.def), net(l.net), rtg(l.error), net(l.adjusted)];
 const pct = (v: number | null | undefined) => (v == null ? dash : fmtPct(v));
+const picked = new Intl.ListFormat('en').format(picks.map((id) => nameOf.get(id) ?? id));
+const windowNote = !window ? null : window.from > window.to ? `${picked} were never on the team at the same time in ${label}.`
+    : `Only games from ${fmtDate(window.from)} to ${fmtDate(window.to)} count, when ${picked} ${picks.length === 1 ? 'was' : 'were'} on the team.`;
 const comboLabel = (key: string) => (key.includes('1') ? `With ${picks.filter((_, i) => key[i] === '1').map(surname).join(', ').replace(/, ([^,]*)$/, ' and $1')}` : 'With none of them');
 ---
 <GenericPage title={`${title} | ${LEAGUES[league].name} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={path}>
@@ -101,7 +104,7 @@ const comboLabel = (key: string) => (key.includes('1') ? `With ${picks.filter((_
           </select>
         </Fragment>)}
       </div>
-      <p class="text-muted small" id="finder-games">{fmtInt(board.games)} {board.games === 1 ? 'game' : 'games'}{filtered ? ' match' : ''}{filtered && board.games === 1 ? 'es' : ''}.</p>
+      <p class="text-muted small" id="finder-games">{fmtInt(board.games)} {board.games === 1 ? 'game' : 'games'}{filtered ? ' match' : ''}{filtered && board.games === 1 ? 'es' : ''}.{windowNote && ` ${windowNote}`}</p>
       {inGame && board.combos.length === 0 && (<p class="text-muted" id="finder-no-log">No possessions match these filters.</p>)}
       {board.combos.length > 0 && (
         <section class="mb-4">
@@ -187,7 +190,7 @@ const comboLabel = (key: string) => (key.includes('1') ? `With ${picks.filter((_
           {board.more > 0 && (<p class="small text-muted">{fmtInt(board.more)} more {board.more === 1 ? 'lineup' : 'lineups'} played less.</p>)}
         </section>
       )}
-      <p class="small text-muted mt-3">{`${pros ? 'Regular season' : 'Every game with play-by-play'}${inGame ? '.' : ', every possession counted.'}`} Ratings are per 100 possessions. Opponent thirds go by adjusted net rating in {label}. Most fives play too little to judge: read the net with its ±.{ratings && ` ${sumNote(snapshotDay(ratings.asOf))}`}</p>
+      <p class="small text-muted mt-3">{`${pros ? 'Regular season' : 'Every game with play-by-play'}${inGame ? '.' : ', every possession counted.'}`} Ratings are per 100 possessions. Opponent thirds go by adjusted net rating in {label}. Most fives play too little to judge: read the net with its ±.{ratings && ` ${sumNote(snapshotDay(ratings.asOf), ratings)}`}</p>
       {inGame && (<p class="small text-muted" id="finder-log-note">{logNote}</p>)}
     </Fragment>)}
     </Fragment>)}

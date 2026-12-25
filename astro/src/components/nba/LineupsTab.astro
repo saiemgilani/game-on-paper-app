@@ -136,6 +136,6 @@ const emptyText = ranked ? `No ${teamName} ${unit}-man unit has the ${fmtInt(RAN
           ))}
         </tbody>
       </table>
-    </div>{ratings && (<p class="small text-muted mt-2 mb-0">{sumNote(snapshotDay(ratings.asOf))}</p>)}</Fragment>
+    </div>{ratings && (<p class="small text-muted mt-2 mb-0">{sumNote(snapshotDay(ratings.asOf), ratings)}</p>)}</Fragment>
   )}
 </section>

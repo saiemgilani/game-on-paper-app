@@ -9,7 +9,7 @@ import { retrieveRowsFrom } from './sdv';
 import { isNcaaDashboards } from '../basketball/dashboards';
 import { leagueSource, type BasketballLeague } from '../utils/league';
 import { playerNames } from '../utils/lineups';
-import type { OpponentRating, TeamGame, UsedRow } from '../utils/lineupFinder';
+import type { OpponentRating, Spans, TeamGame, UsedRow } from '../utils/lineupFinder';
 import type { LogRow } from '../utils/lineupFinderLog';
 import type { TeammateShot } from '../utils/teammateShots';
 import { inches, type Build } from '../utils/positionMinutes';
@@ -86,6 +86,13 @@ export async function retrieveFinder(league: BasketballLeague, season: number, t
         retrievePeople(league, season, teamId),
     ]);
     return { rows: counted(rows, isNcaaDashboards(league)), opponents, ...who };
+}
+
+/** Each player's days with the team, from the on/off table: the pros only, since a college roster holds all season. A player without a span has no entry. */
+export async function retrieveSpans(league: BasketballLeague, season: number, teamId: number): Promise<Spans> {
+    if (isNcaaDashboards(league)) return new Map();
+    const rows = await reader(league, season, teamId)<{ player_id: string | number; span_first_date: string | null; span_last_date: string | null }>('player_on_off', { team_id: String(teamId), select: 'player_id,span_first_date,span_last_date' });
+    return new Map(rows.flatMap((r) => (r.span_first_date && r.span_last_date ? [[String(r.player_id), [r.span_first_date.slice(0, 10), r.span_last_date.slice(0, 10)] as const] as const] : [])));
 }
 
 const five = (side: string, tail = '') => [1, 2, 3, 4, 5].map((i) => `${side}_${i}${tail}`);

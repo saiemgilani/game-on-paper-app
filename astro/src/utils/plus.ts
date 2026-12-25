@@ -308,16 +308,18 @@ export const BBALL_PLUS_PARTS: Record<string, string[]> = {
     'play types': ['bball-play-types', 'bball-play-styles', 'wnba-play-styles', 'bball-situational'],
     'the shot finder': ['bball-shot-filters', 'bball-league-shots'],
     'build-your-own player tables': ['bball-player-table'],
+    'projected box scores': ['bball-projected-box'],
     'tournament odds': ['bball-bracketology-odds'],
     'three-year playoff numbers': ['bball-playoff-scorers'],
     'draft picks’ college seasons': ['bball-draft-board'],
 };
 
 /** A part that renders only on one page, so the card names it only with that page live: the tournament odds are on the college
- *  bracketology view, the three-year playoff numbers on the NBA's playoff scorers, the draft picks' seasons on the college draft pages. */
+ *  bracketology view, the three-year playoff numbers on the NBA's playoff scorers, the projected box scores on an NBA page, the draft picks' seasons on the college draft pages. */
 const BBALL_PART_PAGE: Record<string, (enabled: (flag: string) => boolean) => boolean> = {
     'tournament odds': (enabled) => enabled('bball-bracketology') && (enabled('mbb') || enabled('wbb')),
     'three-year playoff numbers': (enabled) => enabled('nba'),
+    'projected box scores': (enabled) => enabled('nba'),
     'draft picks’ college seasons': (enabled) => enabled('mbb') || enabled('wbb'),
 };
 

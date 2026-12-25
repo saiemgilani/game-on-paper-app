@@ -39,6 +39,7 @@ import NbaLeadersRoute from '../src/components/routes/NbaLeadersRoute.astro';
 import type { NbaLeadersParams } from '../src/routes/nba/leaders';
 import { BASES, BOARDS, TEAM_GROUPS, boardSpec, cellOf, IMPACT_QUALIFIED_POSS, isQualified, ncaaName, offeredBases, parseControls, shown, sortRows, srcFor, type Basis, type View } from '../src/utils/leaderboards';
 import { FLAGS } from '../src/utils/features';
+import { fiveRatings, sumNote, sumOfFive } from '../src/utils/lineupSum';
 import { generateColorRampValue, generateMarginalString } from '../src/utils/misc';
 import type { BasketballLeague } from '../src/utils/league';
 
@@ -640,5 +641,44 @@ describe("'bball-starred-players' (ACC-2026-0509): a star on each row that links
     });
     test.each([['nba', '?season=2026&board=teams'], ['mbb', '?season=2026&board=teams']] as const)('%s%s: no players, no stars', async (lg, search) => {
         expect((await render(lg, search, true)).html).not.toMatch(/data-star|starred-players/);
+    });
+});
+
+describe("the fives' Players column ('bball-lineup-sum')", () => {
+    const I = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/leaderboards-current-impact-2026.json.gz', import.meta.url))).toString());
+    const rated = () => sdv.from.mockImplementation(async (src: { schema: string }, table: string, q: Record<string, string>) => (table === 'current_impact' ? (q.as_of ? I.currentRows : I.latest) : serve(sourceLeague(src), table, q)));
+    const asked = () => sdv.from.mock.calls.filter((c) => c[1] === 'current_impact').length;
+    test('every five the ratings cover has the sum after its net, and it sorts by what it shows', async () => {
+        rated();
+        const { data, html } = await board('nba', '?season=2026&board=lineups&sort=players&qualified=all');
+        const fives = FX.nbaLineups.filter((r) => r.n_players === 5);
+        expect(data.rows).toHaveLength(fives.length);
+        const ratings = fiveRatings('2026-04-07', I.currentRows), sums = data.rows!.map((r) => r.players_sum as number);
+        for (const r of data.rows!) expect(r.players_sum).toBe(sumOfFive(ratings, [1, 2, 3, 4, 5].map((i) => r[`player_${i}`] as number)));
+        expect(sums.every((v) => typeof v === 'number')).toBe(true);
+        expect(sums).toEqual([...sums].sort((a, b) => b - a));
+        expect(data.spec.cols.map((c) => c.key).join(' ')).toContain('net players ');
+        expect(html).toContain('data-col="players"');
+        expect(html).toContain('daily ratings of April 7, 2026');
+        expect(html).toContain(generateMarginalString(sums[0], 1, 1));
+    });
+    test('not on pairs, totals, percentiles, another league\'s board or with a locked rating; a failed read leaves the board without it', async () => {
+        rated();
+        for (const q of ['&unit=2', '&basis=totals', '&view=percentiles']) expect((await board('nba', `?season=2026&board=lineups${q}`)).html, q).not.toContain('data-col="players"');
+        sdv.from.mockClear();
+        expect((await board('mbb', '?season=2026&board=lineups')).html).not.toContain('data-col="players"');
+        expect(asked()).toBe(0);
+        sdv.from.mockRejectedValue(new Error('503'));
+        const { data, html } = await board('nba', '?season=2026&board=lineups&sort=players');
+        expect(data.rows!.length).toBeGreaterThan(0);
+        expect(data.controls.sort).toBe('net');
+        expect(html).not.toContain('data-col="players"');
+    });
+    test('the WNBA\'s is 85% of the sum, and the note says so', () => {
+        const ids = I.currentRows.slice(0, 5).map((r: any) => r.player_id);
+        const w = fiveRatings('2026-09-01', I.currentRows, 'wnba');
+        expect(sumOfFive(w, ids)).toBeCloseTo(0.85 * sumOfFive(fiveRatings('2026-09-01', I.currentRows), ids)!, 9);
+        expect(sumNote('September 1, 2026', w)).toContain('takes 85% of it');
+        expect(sumNote('April 7, 2026', fiveRatings('2026-04-07', I.currentRows))).not.toContain('%');
     });
 });

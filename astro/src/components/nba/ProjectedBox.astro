@@ -1,0 +1,108 @@
+---
+// src/components/nba/ProjectedBox.astro
+// /nba/projections (ACC-2026-0426, behind 'bball-projected-box'): a day's games with each team's projected points, one game's projected box
+// score, and how far the season's projections have been off. The numbers are sportsdataverse-py's (utils/projectedBox.ts). `data` 'locked': Plus's.
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import TeamLogoPicture from '../TeamLogoPicture.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
+import type { ProjectedBoxParams } from '../../routes/basketball/projectedBox';
+import { seasonLabelFor } from '../../basketball/config';
+import { fmtDate, fmtDec, fmtInt, fmtPct } from '../../nba/format';
+import { teamById } from '../../nba/data/teams';
+import { playerHref, teamHref, withParams } from '../../nba/links';
+import { carryAdminParams } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { snapshotDay } from '../../utils/bracketology';
+import { LEAGUES, leaguePath } from '../../utils/league';
+import { easternClock, type Grade, type ProjectedTeam } from '../../utils/projectedBox';
+
+interface Props { data: ProjectedBoxParams | 'locked' | 'none' }
+const { data } = Astro.props;
+const page = typeof data === 'string' ? null : data;
+const path = leaguePath('nba', '/projections');
+const title = 'Projected Box Scores';
+const description = "Every NBA player's projected minutes, points, rebounds, assists and chance of playing in the next game.";
+const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES.nba.shortName, url: leaguePath('nba', '/'), active: false }, { title, active: true }];
+const url = (date: string, team = '') => carryAdminParams(withParams(path, { date, team }, { date: '', team: '' }), Astro.url.search);
+const dash = '—';
+const teamOf = (id: number) => { const t = teamById(id); return { espn: t?.espn_id ?? null, name: t?.name ?? `Team ${id}`, tricode: t?.tricode ?? String(id), href: teamHref(id, '', 'nba') }; };
+const num = (v: number | null) => (v === null ? dash : fmtDec(v));
+/** nobody is certain to play: 99.7% is not written as 100% */
+const chance = (v: number | null) => (v === null ? dash : v > 0.99 ? '99%+' : fmtPct(v, 0));
+const HEAD: [string, string][] = [['Plays', 'Chance of playing'], ['Min.', 'Minutes'], ['Pts', 'Points'], ['Reb', 'Rebounds'], ['Ast', 'Assists'], ['3PM', 'Threes made'], ['Stl', 'Steals'], ['TO', 'Turnovers']];
+const NAMES: Record<string, string> = { min: 'Minutes', pts: 'Points', reb: 'Rebounds', ast: 'Assists', fg3m: 'Threes made', stl: 'Steals', tov: 'Turnovers' };
+const game = page?.game ?? null, grades = page?.grades ?? null;
+const sides: ProjectedTeam[] = game ? [game.away, game.home] : [];
+const box = (grades?.lines ?? []).filter((l): l is Grade & { average: number } => l.average !== null), play = grades?.lines.find((l) => l.stat === 'play');
+// two decimals: the misses on threes and steals differ from the average's in the second
+const miss = (v: number) => fmtDec(v, 2);
+const when = (at: string) => `${fmtDate(at.slice(0, 10))}, ${easternClock(at)}`;
+---
+<GenericPage title={`${title} | NBA | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={path}>
+  <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+  <div class="container my-4" id="projected-box" data-flag="bball-projected-box">
+    <h1 class="fs-3">{title}</h1>
+    {data === 'locked' && (<PlusTeaser inPanel rest="every player's projected minutes and box score before the game" />)}
+    {data === 'none' && (<p class="text-muted" id="projected-none">No projections yet. They start with each team's fourth game of the season.</p>)}
+    {page && (<Fragment>
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        {page.previous && (<a class="btn btn-sm btn-outline-secondary" href={url(page.previous)} rel="prev">{fmtDate(page.previous)}</a>)}
+        <h2 class="fs-5 m-0" id="projected-day">{snapshotDay(page.day)}</h2>
+        {page.next && (<a class="btn btn-sm btn-outline-secondary" href={url(page.next)} rel="next">{fmtDate(page.next)}</a>)}
+      </div>
+      {!game && (<p class="text-muted" id="projected-empty">No projected games on this day.</p>)}
+      {page.games.length > 0 && (
+        <div class="table-responsive mb-4">
+          <table class="table table-sm align-middle" id="projected-games">
+            <thead><tr><th scope="col">Game</th><th scope="col">Tip-off</th><th scope="col" class="text-end">Projected score</th></tr></thead>
+            <tbody>
+              {page.games.map((g) => { const [a, h] = [teamOf(g.away.id), teamOf(g.home.id)]; return (
+                <tr data-game={g.id} class:list={[g.id === game?.id && 'table-active']}>
+                  <th scope="row" class="fw-normal text-nowrap"><a href={`${url(page.day, String(g.home.id))}#projected-teams`}>{[a, h].map((t, i) => (<Fragment>{i === 1 && ' at '}{t.espn && (<TeamLogoPicture league="nba" id={t.espn} class="me-1" size={18} lazy small />)}<span class="d-md-none">{t.tricode}</span><span class="d-none d-md-inline">{t.name}</span></Fragment>))}</a></th>
+                  <td class="text-nowrap">{easternClock(g.tip) ?? dash}</td>
+                  <td class="text-end numeral text-nowrap">{num(g.away.points)}<span class="d-md-none">{` – ${num(g.home.points)}`}</span><span class="d-none d-md-inline">{` ${a.tricode}, ${num(g.home.points)} ${h.tricode}`}</span></td>
+                </tr>); })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {game && (
+        <section id="projected-teams">
+          {sides.map((side) => { const t = teamOf(side.id); return (
+            <div class="mb-4" data-team={side.id}>
+              <h2 class="fs-5"><a class="text-reset" href={t.href}>{t.name}</a>{side.points !== null && ` ${num(side.points)}`}</h2>
+              <div class="table-responsive">
+                <table class="table table-sm align-middle table-fix-first-col">
+                  <thead><tr><th scope="col">Player</th>{HEAD.map(([text, hover]) => (<th scope="col" class="text-center"><abbr title={hover}>{text}</abbr></th>))}</tr></thead>
+                  <tbody>
+                    {side.players.map((p) => (
+                      <tr data-player={p.id} class:list={[p.minutes === null && 'text-muted']}>
+                        <th scope="row" class="fw-normal text-nowrap"><a href={playerHref(p.id, '', 'nba')}>{p.name}</a>{p.status && p.status !== 'Available' && (<span class="small text-muted d-block">{p.status}</span>)}</th>
+                        <td class="text-center numeral">{chance(p.chance)}</td>
+                        <td class="text-center numeral">{num(p.minutes)}</td>
+                        {p.stats.map((v) => (<td class="text-center numeral">{num(v)}</td>))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>); })}
+          <p class="small text-muted" id="projected-report">{game.report ? `Injury report of ${when(game.report)}.` : 'No injury report yet.'}{!game.filed && ' Not every team had filed for this game.'} {game.ahead ? `Projected ${when(game.built)}. It stops changing at tip-off.` : 'Projected after the game, from what was known before tip-off.'}</p>
+          <p class="small text-muted">Minutes and stats are for a game the player plays. Times each player's chance of playing, the minutes add up to 240 and the points to the team's total. Blocks are left out: projecting them did no better than a player's season average. A team's first three games and a player's first game with a team have no projection.</p>
+        </section>
+      )}
+      {grades && box.length > 0 && (
+        <section class="mt-4" id="projected-grades">
+          <h2 class="fs-5">How close they have been</h2>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle w-auto">
+              <thead><tr><th scope="col">{seasonLabelFor('nba', page.season)}</th><th scope="col" class="text-center"><abbr title="Average miss, over every player who played">Projection</abbr></th><th scope="col" class="text-center"><abbr title="Average miss when each player's season average so far is the guess">Season average</abbr></th></tr></thead>
+              <tbody>{box.map((l) => (<tr data-stat={l.stat}><th scope="row" class="fw-normal">{NAMES[l.stat]}</th><td class="text-center numeral">{miss(l.error)}</td><td class="text-center numeral">{miss(l.average)}</td></tr>))}</tbody>
+            </table>
+          </div>
+          <p class="small text-muted">Average miss per player over {fmtInt(box[0].n)} player games on {fmtInt(grades.days)} {grades.days === 1 ? 'day' : 'days'}.{play && ` The chance of playing has a Brier score of ${fmtDec(play.error, 3)} (0 is perfect).`} {grades.ahead ? 'Only projections made before tip-off count.' : 'These were projected after the games, from what was known before each tip-off.'}</p>
+        </section>
+      )}
+    </Fragment>)}
+  </div>
+</GenericPage>
