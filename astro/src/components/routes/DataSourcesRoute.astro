@@ -3,10 +3,12 @@
 // (/nba/data-sources, behind 'bball-site-pages'): its sources name the league's ESPN feeds, and a football league's
 // data-status rows read its tables (routes/dataSources.ts). The reader keeps their league's header (ACC-2026-0390).
 import GenericPage from '../../layouts/GenericPage.astro';
+import DataChecks from '../DataChecks.astro';
 import DataStatusTable from '../DataStatusTable.astro';
 import { CURRENT_YEAR } from '../../utils/constants';
 import { isFeaturePublic } from '../../utils/features';
 import { LEAGUES, leaguePath } from '../../utils/league';
+import type { DataChecks as Checks } from '../../utils/dataChecks';
 import type { DataSourcesLeague, DataStatusRow } from '../../routes/dataSources';
 
 interface Props {
@@ -14,9 +16,11 @@ interface Props {
     /** 'data-status' on: the rows (prepareDataSources, which also set the page's cache policy) */
     showStatus: boolean
     status: DataStatusRow[]
+    /** 'data-checks' on: the play-by-play checks' results; null when there are none to show */
+    checks?: Checks | null
 }
 
-const { league, showStatus, status } = Astro.props;
+const { league, showStatus, status, checks = null } = Astro.props;
 // each league's ESPN feeds; the college names read in lower case ("college football", "men's college basketball")
 const { name, espnPath, sport } = LEAGUES[league];
 const feedName = name.includes('College') ? name.toLowerCase() : name;
@@ -60,6 +64,7 @@ const feedName = name.includes('College') ? name.toLowerCase() : name;
                     <li><strong>Season metrics and percentiles</strong>: updated as the underlying SportsDataverse datasets refresh, typically within a day of games completing.</li>
                 </ul>
                 {showStatus && <DataStatusTable rows={status} season={CURRENT_YEAR} />}
+                {checks && <DataChecks checks={checks} leagueName={feedName} />}
 
                 <h2 class="fs-4 mt-4">Known limitations</h2>
                 <ul>
