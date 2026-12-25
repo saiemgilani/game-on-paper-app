@@ -136,6 +136,7 @@ export async function detectEvents(state: AlertState, follows: Follow[], now: nu
 async function subscribers(env: unknown): Promise<{ email: string; doc: AlertDoc }[]> {
     const kv = session(env);
     const emails = (await listKeys(kv, ALERTS_PREFIX, MAX_ACCOUNTS)).map((k) => k.name.slice(ALERTS_PREFIX.length));
+    if (emails.length === MAX_ACCOUNTS) console.error(`follow alerts: only the first ${MAX_ACCOUNTS} accounts are read; raise the limit`);
     const [docs, ents] = await Promise.all([getMany(kv, emails.map(alertsKey)), getMany(kv, emails.map((e) => `pro:ent:${e}`))]);
     return emails.filter((e) => hasPlus(activeStoredEntitlement(ents.get(`pro:ent:${e}`) ?? null)))
         .map((email) => ({ email, doc: parseAlerts(docs.get(alertsKey(email))) }));
@@ -152,6 +153,7 @@ export async function runFollowCron(env: Env, now = Date.now()): Promise<AlertRu
             read: () => e.ESPN_API_CACHE.get(ALERT_STATE_KEY, 'json'),
             write: (state) => e.ESPN_API_CACHE.put(ALERT_STATE_KEY, JSON.stringify(state)),
         },
+        now,
         subscribers: () => subscribers(env),
         detect: (state, follows) => detectEvents(state, follows, now),
         teamPath: (lg, id) => (isBasketball(lg) ? teamHrefFromEspn({ id }, lg) : null),

@@ -14,7 +14,7 @@ vi.mock('../src/resources/rankings', async (orig) => ({ ...await orig<object>(),
 
 import { detectEvents } from '../src/resources/followAlerts';
 import {
-    alertsFor, alertTypes, ALERT_LEAGUES, emptyState, followPath, followSendingOn, highEvent, MAX_ALERT_FOLLOWS, MAX_DEVICES, parseAlerts, parseFollow, parseState,
+    alertsFor, alertTypes, ALERT_LEAGUES, emptyState, followPath, followSendingOn, highEvent, MAX_ALERT_FOLLOWS, MAX_DEVICES, parseAlerts, parseFollow, parseState, PENDING_MAX_MS,
     ratingEvents, runFollowAlerts, seasonHighs, statusEvents, withDevice, withFollow, withoutDevice,
     type AlertDoc, type AlertEvents, type AlertState, type Follow, type InjuryRow, type RankRow,
 } from '../src/utils/followAlerts';
@@ -179,7 +179,7 @@ describe('the pass', () => {
     const events: AlertEvents = { 'nba:player:1:status': 'Now out', 'nba:player:1:high': 'New season high: 41 points', 'nba:player:2:status': 'Now out' };
     const doc = (ids: string[], devices = 1): AlertDoc =>
         ({ follows: ids.map((id) => follow({ id, on: ['status', 'high'] })), devices: Array.from({ length: devices }, (_, i) => device(`${ids.join()}-${i}`)) });
-    const setup = (accounts: { email: string; doc: AlertDoc }[], o: { max?: number; status?: (url: string) => number; found?: AlertEvents } = {}) => {
+    const setup = (accounts: { email: string; doc: AlertDoc }[], o: { max?: number; now?: () => number; status?: (url: string) => number; found?: AlertEvents } = {}) => {
         let kept: unknown = null;
         const log = { posts: [] as string[], dropped: [] as string[], detects: 0, order: [] as string[] };
         const run = () => runFollowAlerts({
@@ -189,7 +189,7 @@ describe('the pass', () => {
             teamPath: () => null, auth: async () => 'vapid x',
             post: async (url) => { log.order.push('post'); log.posts.push(url); const s = o.status?.(url) ?? 201; if (!s) throw new Error('timeout'); return new Response(null, { status: s }); },
             dropDevice: async (email, endpoint) => { log.dropped.push(`${email} ${endpoint}`); },
-            maxSends: o.max,
+            now: o.now?.() ?? 1_000, maxSends: o.max,
         });
         return { run, log, state: () => parseState(kept) };
     };
@@ -208,6 +208,17 @@ describe('the pass', () => {
         expect(log.detects).toBe(1);
         expect(log.posts.map((u) => u.at(-1))).toEqual(['a', 'a', 'b', 'b', 'c', 'c']);
         expect(state().pending).toBeNull();
+    });
+    test('changes that waited six hours are dropped and the next look is a new one', async () => {
+        const all = ['a', 'b'].map((n) => ({ email: `${n}@x.com`, doc: doc(['1']) }));
+        let now = 1_000;
+        const { run, log, state } = setup(all, { max: 1, now: () => now });
+        await run();
+        expect(state().pending).toMatchObject({ after: 'a@x.com', at: 1_000 });
+        now += PENDING_MAX_MS;
+        await run();
+        expect(log.detects).toBe(2);
+        expect(state().pending).toMatchObject({ after: 'a@x.com', at: now });
     });
     test('an account larger than the cap still goes', async () => {
         const { run } = setup([{ email: 'a@x.com', doc: doc(['1', '2'], 3) }], { max: 2 });

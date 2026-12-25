@@ -670,7 +670,8 @@ player page (`components/FollowAlerts.astro`) or on `/plus`; `/plus/api/alerts` 
   `TYPES` lists what each league can alert on. Portal entries (source terms) and college injuries (stale table) are left out.
 - **Sending needs all of**: the flag not off, `pushSendingOn` (so `WEB_PUSH_SEND`), and `FOLLOW_ALERTS_SEND` set to `"1"`.
 - **State** is one document, `push:follow-state` in `ESPN_API_CACHE`, written once before the first send. A missing one is a
-  first look: it records and sends nothing. Accounts past the cap (100 sends) wait in its `pending` for the next hour.
+  first look: it records and sends nothing. Accounts past the cap (100 sends) wait in its `pending` for the next hour,
+  six hours at most.
 - A device's endpoint is a secret of that browser's: never log it or return it. The API answers with a hash.
 
 ## Metric pages and guides (`'metric-pages'`, `'guides'`)

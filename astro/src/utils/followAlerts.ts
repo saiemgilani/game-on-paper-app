@@ -214,16 +214,19 @@ export interface AlertState {
     highs: Record<string, Highs>;
     /** the last player looked at for a season high, so a long list is read a part at a time */
     highAt?: string;
-    pending?: { events: AlertEvents; after: string } | null;
+    /** `at`: when the changes were found, in ms */
+    pending?: { events: AlertEvents; after: string; at: number } | null;
 }
 export const emptyState = (): AlertState => ({ reports: {}, weeks: {}, highs: {} });
 export const ALERT_STATE_KEY = 'push:follow-state';
+/** How long a change may wait for its turn. After that it is old news, dropped so the next look isn't held up. */
+export const PENDING_MAX_MS = 6 * 3_600_000;
 
 /** Any stored value to a state: a missing or broken one is a first look, which records and sends nothing. */
 export function parseState(raw: unknown): AlertState {
     const s = raw && typeof raw === 'object' ? raw as Partial<AlertState> : {};
     const obj = <T extends object>(v: T | undefined) => (v && typeof v === 'object' ? v : {} as T);
-    const pending = s.pending && typeof s.pending.after === 'string' && s.pending.events && typeof s.pending.events === 'object' ? s.pending : null;
+    const pending = s.pending && typeof s.pending.after === 'string' && typeof s.pending.at === 'number' && s.pending.events && typeof s.pending.events === 'object' ? s.pending : null;
     return { reports: { ...obj(s.reports) }, weeks: { ...obj(s.weeks) }, highs: { ...obj(s.highs) }, ...(s.highAt ? { highAt: String(s.highAt) } : {}), pending };
 }
 
@@ -238,6 +241,7 @@ export interface AlertDeps {
     post(endpoint: string, init: RequestInit): Promise<Response>;
     /** a browser that can't be reached any more: off the account */
     dropDevice(email: string, endpoint: string): Promise<void>;
+    now: number;
     maxSends?: number;
 }
 export interface AlertRun { accounts: number; events: number; sent: number; failed: number; gone: number; left: boolean }
@@ -263,7 +267,8 @@ export async function runFollowAlerts(deps: AlertDeps): Promise<AlertRun> {
     run.accounts = accounts.length;
     if (!accounts.length) return run;
     const state = parseState(await deps.state.read());
-    const pending = state.pending ?? { events: await deps.detect(state, accounts.flatMap((a) => a.doc.follows)), after: '' };
+    const waiting = state.pending && deps.now - state.pending.at < PENDING_MAX_MS ? state.pending : null;
+    const pending = waiting ?? { events: await deps.detect(state, accounts.flatMap((a) => a.doc.follows)), after: '', at: deps.now };
     run.events = Object.keys(pending.events).length;
     const batch: { email: string; device: Subscription; alerts: PushAlert[] }[] = [];
     let sends = 0, after = pending.after;
@@ -276,7 +281,7 @@ export async function runFollowAlerts(deps: AlertDeps): Promise<AlertRun> {
         after = email;
         if (alerts.length) batch.push(...doc.devices.map((device) => ({ email, device, alerts })));
     }
-    await deps.state.write({ ...state, pending: run.left ? { events: pending.events, after } : null });
+    await deps.state.write({ ...state, pending: run.left ? { ...pending, after } : null });
     for (const { email, device, alerts } of batch) {
         for (const alert of alerts) {
             const status = await send(deps, device, alert);
