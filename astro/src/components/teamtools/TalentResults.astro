@@ -5,6 +5,7 @@
  */
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import FreshnessStamp from '../FreshnessStamp.astro';
+import TalentViews from './TalentViews.astro';
 import TeamLink from './TeamLink.astro';
 import type { TalentProps } from '../../routes/programBoards';
 import { sdvIngestStamp } from '../../resources/sdv';
@@ -17,8 +18,9 @@ import { scatterLabels } from '../../utils/scatterLabels';
 import { TALENT_H, TALENT_W } from '../../utils/talentResults';
 import { teamAbbr } from '../../utils/teams';
 
-type Props = TalentProps;
-const { season, seasons, board, missing } = Astro.props;
+/** `picks`: players drafted the next spring, by team id; null leaves the column out (routes/coachTalent.ts). */
+type Props = TalentProps & { picks?: ReadonlyMap<number, number> | null };
+const { season, seasons, board, missing, picks = null } = Astro.props;
 const stamp = board ? freshnessStamp(await sdvIngestStamp('cfb', 'team_summaries')) : null;
 const here = Astro.originPathname ?? Astro.url.pathname;
 const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
@@ -42,6 +44,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Talent and Results', url: '/tal
                 <h1 class="fs-3 m-0">{title}</h1>
                 <p data-intro class="m-0 mb-2 text-muted text-small">Talent is the roster's recruiting composite. The result is opponent-adjusted net EPA a play. The line is the average result at each talent level that season.</p>
                 <FreshnessStamp stamp={stamp} />
+                <TalentViews view="team" />
                 <select id="talent-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>
                     {seasons.map((s) => <option value={s === seasons[0] ? '/talent' : `/talent?season=${s}`} selected={s === season}>{s}</option>)}
                 </select>
@@ -83,6 +86,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Talent and Results', url: '/tal
                             <th class="text-center">Talent</th>
                             <th class="text-center"><abbr title="Opponent-adjusted net EPA a play">Net EPA</abbr></th>
                             <th class="text-center"><abbr title="Net EPA a play the line gives a team of that talent">Expected</abbr></th>
+                            {picks && <th class="text-center"><abbr title={`Players drafted in the ${season + 1} NFL Draft`}>NFL picks</abbr></th>}
                         </tr></thead>
                         <tbody>
                             {board.teams.map((t, i) => (
@@ -92,6 +96,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Talent and Results', url: '/tal
                                     <td class="text-center numeral text-nowrap">{formatNumber(t.talent, 0, 0)} <small style="opacity: 50%">#{t.talentRank}</small></td>
                                     <td class="text-center numeral text-nowrap">{signed(t.net)} <small style="opacity: 50%">#{t.netRank}</small></td>
                                     <td class="text-center numeral">{signed(t.expected)}</td>
+                                    {picks && <td class="text-center numeral">{picks.get(t.id) ?? 0}</td>}
                                 </tr>
                             ))}
                         </tbody>

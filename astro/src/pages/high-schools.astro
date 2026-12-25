@@ -1,0 +1,13 @@
+---
+/**
+ * Which high schools send players to college football (/high-schools), behind 'cfb-high-schools': 404 with the flag off.
+ * components/teamtools/HighSchools.astro renders; routes/highSchools.ts reads.
+ */
+import HighSchools from '../components/teamtools/HighSchools.astro';
+import { prepareHighSchools } from '../routes/highSchools';
+import { isFeatureEnabled } from '../utils/features';
+
+if (!isFeatureEnabled('cfb-high-schools', Astro.locals)) return Astro.rewrite('/404');
+const view = await prepareHighSchools(Astro);
+---
+<HighSchools view={view} />

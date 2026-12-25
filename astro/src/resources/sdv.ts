@@ -15,7 +15,7 @@ export { SDVRequestError } from './sdv/response';
 export {
     SDV_META_TIMEOUT_MS, SDV_RETRY_503_MS, SDV_RETRY_JITTER_MS, SDV_RETRY_MIN_LEFT_MS,
     PAYLOAD_MEMO_MAX_CHARS, PAYLOAD_MEMO_MAX_ENTRIES, clearPayloadMemo, payloadMemoStats,
-    sdvIngestStamp, sdvPurgeTarget, endpointStamp, sdvPin, type SdvPin,
+    sdvIngestStamp, ingestStamp, sdvPurgeTarget, endpointStamp, sdvPin, type SdvPin,
     retrieveRowsFrom, retrieveRows, retrieveBodyFrom, requestSDVGraphQL, type GraphQLResult,
 } from './sdv/transport';
 import { NFL_NO_PRESEASON } from './sdv/teamPanels';
