@@ -28,6 +28,8 @@ export const FOOTBALL_DEC22_OFF: Record<string, boolean> = {
     'print-export': false,
     'cfb-portal-totals': false,
     'compact-view': false, // a button at the foot of every football page
+    'data-error-report': false, // a line in every page's footer
+    'chart-embeds': false, // a copy button under the game page's charts
     'cfb-follow-conferences': false, // a panel over the college scoreboard and standings
 };
 

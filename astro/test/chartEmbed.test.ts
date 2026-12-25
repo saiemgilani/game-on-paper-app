@@ -34,7 +34,7 @@ vi.mock('../src/routes/game', async (orig) => ({
     ...(await orig<typeof import('../src/routes/game')>()),
     loadGameRoute: async (Astro: { params: { id: string } }, league: 'cfb' | 'nfl') => {
         const { retrieveProcessedGame } = await import('../src/resources/python');
-        const game = await retrieveProcessedGame(Number(Astro.params.id), undefined, league);
+        const game = await retrieveProcessedGame(Number(Astro.params.id), 60, league);
         return { league, id: Astro.params.id, espnGame: null, pregameState: false, gameRenderable: true, game, ...route.over };
     },
 }));
@@ -107,6 +107,11 @@ describe('the pages', () => {
         expect(pre.html).not.toContain('<astro-island');
         route.over = { game: null, gameRenderable: false };
         expect((await render('cfb', CFB, 'win-probability')).html).toContain('This game could not be found.');
+        // ESPN's page for an id it does not know has no header
+        route.over = { game: null, gameRenderable: false, espnGame: { gamepackageJSON: {} } };
+        const unknown = await render('cfb', CFB, 'win-probability');
+        expect(unknown.res.status).toBe(200);
+        expect(unknown.html).toContain('This game could not be found.');
         route.over = {};
         for (const [id, chart] of [[CFB, 'other'], ['x', 'win-probability']] as const) expect((await render('cfb', id, chart).catch((e) => ({ html: String(e) }))).html).not.toContain('data-flag="chart-embeds"');
     });
@@ -114,7 +119,7 @@ describe('the pages', () => {
         const { default: GamePage } = await import('../src/components/game/GamePage.astro');
         const { retrieveProcessedGame } = await import('../src/resources/python');
         const game = async (preview: boolean) => container.renderToString(GamePage, {
-            props: { id: String(CFB), game: await retrieveProcessedGame(CFB, undefined, 'cfb'), percentiles: [], season: 2025 },
+            props: { id: String(CFB), game: await retrieveProcessedGame(CFB, 60, 'cfb'), percentiles: [], season: 2025 },
             locals: { league: 'cfb', preview } as App.Locals,
         });
         const on = await game(true);

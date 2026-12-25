@@ -26,5 +26,5 @@ export const isChartEmbedPath = (pathname: string) => {
 export function chartEmbedCode(league: League, id: string | number, chart: EmbedChart, matchup: string): string {
     const src = new URL(chartEmbedPath(league, id, chart), 'https://gameonpaper.com').href;
     const title = escapeHtml(`${matchup}: ${EMBED_CHARTS[chart]} from Game on Paper`);
-    return `<iframe src="${src}" title="${title}" width="640" height="427" loading="lazy" style="width:100%;max-width:640px;height:auto;aspect-ratio:3/2;min-height:270px;border:0"></iframe>`;
+    return `<iframe src="${src}" title="${title}" width="640" height="427" loading="lazy" style="width:100%;max-width:640px;height:auto;aspect-ratio:3/2;min-height:280px;border:0"></iframe>`;
 }

@@ -50,7 +50,7 @@ const anyLive = cards.some((c) => c.live);
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug={path} breadcrumbs={breadcrumbs} canonicalPath={path}>
     <div class="container" data-flag="football-game-watch">
         <h1 class="fs-3 m-0">{title}</h1>
-        <p data-intro class="m-0 mb-3 text-muted text-small" id="watch-lead">{picked.length > 0 ? 'The teams you picked.' : conference ? `${conference.name} games, the closest first.` : 'The closest games right now.'}</p>
+        <p data-intro class="m-0 mb-3 text-muted text-small" id="watch-lead">{picked.length > 0 ? 'The teams you picked.' : conference ? `${conference.name} games${anyLive ? ', the closest first' : ''}.` : anyLive ? 'The closest games right now.' : 'The next kickoffs, then the latest finals.'}</p>
         {board === null && <p class="text-muted" id="watch-unavailable">The games are unavailable right now. Try again in a minute.</p>}
         {board && board.teams.length > 0 && (
             <div class="d-flex flex-wrap gap-3 mb-3" id="watch-pick">

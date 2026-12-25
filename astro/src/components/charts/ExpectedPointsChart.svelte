@@ -187,11 +187,11 @@ if (document.readyState !== 'loading') {
 </script>
 
 <div class="row">
-    {#if !staticHead}
     <div>
+        {#if !staticHead}
         <h2 class="mb-0">Expected Points</h2>
         <p class="text-small"><a id="ep-download" download={`game-ep-${id}.png`} href="#epChart" inert>Download Chart</a></p>
+        {/if}
     </div>
-    {/if}
     <div class="w-100"  width="900" height="380" id="ep_container"><canvas id="epChart" style="display: block; box-sizing: border-box; width: 100%; height: auto; aspect-ratio: 2 / 1;"></canvas></div>
 </div>

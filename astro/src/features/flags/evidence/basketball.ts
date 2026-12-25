@@ -186,7 +186,7 @@ export const basketball = {
     },
     'bball-save-image': {
         leagues: BB, routes: ['/nba/teams/compare?ids=1610612751,1610612738&season=2026', '/mbb/teams/compare?ids=150,153&season=2026', '/nba/game/401909088'],
-        reads: [], sources: ['the page it is on, redrawn in the browser'], prs: [1029, 1061],
+        reads: [], sources: ['the page it is on, redrawn in the browser'], prs: [1029, 1071],
     },
     'bball-career-chart': {
         leagues: ['nba', 'wnba'], routes: ['/nba/players/compare?ids=1629008,1641730&season=2026&career=ts&by=age'],

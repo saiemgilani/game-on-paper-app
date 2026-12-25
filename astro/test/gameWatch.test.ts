@@ -128,6 +128,7 @@ describe('the page', () => {
         const { html, main, games } = await render('cfb');
         expect(games).toHaveLength(6);
         expect(games[0]).toBe('401874410');
+        expect(main).toContain('The closest games right now.');
         expect(reads.asked).toEqual(['cfb 401874410']);
         expect(main).toMatch(/Win chance:<\/strong> [A-Z]+ <span class="numeral">95%/);
         expect(main).toMatch(/Last big play:<\/strong> [^<]*Maverick McIvor/);
@@ -152,6 +153,10 @@ describe('the page', () => {
         expect(main).toContain('aria-label="Remove Chiefs"');
         expect(main).toMatch(/href="\/nfl\/watch\?team=9"[^>]*aria-label="Remove Chiefs"/);
         expect(main).toContain('id="watch-none-live"');
+        expect(main).toContain('The teams you picked.');
+        expect((await render('nfl', '?conference=afc')).main).toMatch(/id="watch-lead">AFC games\.</);
+        const open = (await render('nfl')).main;
+        expect(open).toContain('The next kickoffs, then the latest finals.');
         expect(html).not.toContain('auto-update');
         expect(reads.asked).toEqual([]);
     });

@@ -23,7 +23,7 @@ if (game) salvageGame(game);
 
 const site = 'https://gameonpaper.com';
 const chartTitle = EMBED_CHARTS[chart];
-const comp = (game?.header ?? espnGame?.gamepackageJSON.header)?.competitions[0];
+const comp = (game?.header ?? espnGame?.gamepackageJSON?.header)?.competitions?.[0];
 const home = comp?.competitors[0];
 const away = comp?.competitors[1];
 const status = comp && footballStatusDetail(comp.status, game?.plays?.at(-1)?.period);

@@ -54,7 +54,7 @@ export const platform = {
     'data-error-report': {
         leagues: ['site'], routes: ['/report-error', '/teams'], reads: [],
         sources: ['a form post to the feedback forum (DISCORD_INBOX_WEBHOOK_URL) and the feedback tracker (KV GOP_ADMIN); reads nothing'],
-        gates: ['owner-decision'], prs: [1061],
+        gates: ['owner-decision'], prs: [1071],
         todo: 'before promotion: both Turnstile keys set, and a line in the privacy page saying what the form keeps',
     },
     'coach-sort-dir': {
