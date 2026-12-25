@@ -14,7 +14,7 @@ for (const p of execSync(`grep -rlE '${LIVE}' src`).toString().trim().split('\n'
 const f = 'src/utils/printPage.ts';
 const t = readFileSync(f, 'utf8')
     .replace('export async function printPage(): Promise<void> {', `const beat = (m: string) => { new Image().src = 'http://127.0.0.1:5177/beat?' + m + '&t=' + Math.round(performance.now()) + '&state=' + document.readyState + '&active=' + (navigator as any).userActivation?.isActive; };
-for (const e of ['beforeprint', 'afterprint', 'pagehide', 'load']) window.addEventListener(e, () => beat(e));
+for (const e of ['beforeprint', 'afterprint', 'pagehide', 'load']) window.addEventListener(e, () => beat(e + '=' + location.pathname));
 window.addEventListener('error', (e) => beat('error=' + encodeURIComponent(e.message)));
 export async function printPage(): Promise<void> {
     beat('click=' + location.pathname);`)

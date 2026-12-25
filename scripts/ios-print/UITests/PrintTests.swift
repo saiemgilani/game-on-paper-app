@@ -20,9 +20,31 @@ final class PrintTests: XCTestCase {
         for id in ["xmark.circle.fill"] where safari.buttons[id].firstMatch.exists { safari.buttons[id].firstMatch.tap(); note("dismissed a Safari tip"); sleep(1) }
     }
 
+    func log() -> String { (try? String(contentsOfFile: "\(out)/mock.log", encoding: .utf8)) ?? "" }
+    func loads(_ path: String) -> Int { log().components(separatedBy: "/beat?load=\(path)&").count - 1 }
+
+    /// Waits for the page's own load report (patch.mjs) and then for its requests to stop, without looking at the screen: each
+    /// look makes Safari describe the whole page, and on a phone that has only just started that slows the load itself until
+    /// XCTest gives up with "Timed out while evaluating UI query" (2 of 3 runs, always the first page, before Print was tapped)
+    func waitForLoad(_ path: String, after before: Int) {
+        let t = Date()
+        while loads(path) == before && Date().timeIntervalSince(t) < 180 { sleep(1) }
+        let loaded = loads(path) > before, at = Date().timeIntervalSince(t)
+        var size = -1, still = 0
+        while still < 10 && Date().timeIntervalSince(t) < 240 {
+            let now = log().utf8.count
+            still = now == size ? still + 1 : 0
+            size = now
+            sleep(1)
+        }
+        note("\(path): \(loaded ? "loaded in \(Int(at)) s" : "no load report in 180 s")")
+    }
+
     func safariPrint(_ name: String, _ path: String, rounds: Int = 1, pages: Int = 0) {
         safari.launch()
+        let before = loads(path)
         XCUIDevice.shared.system.open(URL(string: base + path)!)
+        waitForLoad(path, after: before)
         let button = safari.webViews.buttons["Print"].firstMatch
         XCTAssertTrue(button.waitForExistence(timeout: 60), "no Print button on \(path)")
         // loaded: the toolbar's stop button is reload again
