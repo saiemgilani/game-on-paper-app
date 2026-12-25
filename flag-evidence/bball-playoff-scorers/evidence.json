@@ -1,0 +1,219 @@
+{
+ "servedVersions": {
+  "/nba/series/scorers?season=2026": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ],
+  "/nba/series/scorers?view=windows&season=2026": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ]
+ },
+ "flag": "bball-playoff-scorers",
+ "generated_at": "2026-12-25T14:04:41.821Z",
+ "base": "https://gameonpaper.com",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "method": "production-preview",
+ "summary": "Playoff scorers (ACC-2026-0475): /nba/series/scorers, one postseason's scorers (2002 on) with points and true shooting against what each opponent allowed, and ?view=windows, the same over three postseasons with percentiles since 2002, a Plus page once Plus launches (utils/plus.ts). From playoff_series_players and team_season_rates. The playoff series page links it ('bball-series'). Off: the route is the site's 404 and that page has no link.",
+ "manifest": {
+  "leagues": [
+   "nba"
+  ],
+  "routes": [
+   "/nba/series/scorers?season=2026",
+   "/nba/series/scorers?view=windows&season=2026"
+  ],
+  "reads": [
+   "nba/playoff_series_players",
+   "nba/player_crosswalk",
+   "nba_stats/team_season_rates"
+  ],
+  "prs": [
+   1048
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "warn",
+   "reason": "nba/playoff_series_players: newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)",
+   "reads": [
+    {
+     "read": "nba/playoff_series_players",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-15T01:16:24.101877+00:00",
+     "status": "warn",
+     "reason": "newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)"
+    },
+    {
+     "read": "nba/player_crosswalk",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-24T15:08:26.187498+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/team_season_rates",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-24T16:00:10.058773+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/nba/series/scorers?season=2026",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/series/scorers?season=2026",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/series/scorers?view=windows&season=2026",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/series/scorers?view=windows&season=2026",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/nba/series/scorers?season=2026",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2342.3334,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/nba/series/scorers?view=windows&season=2026",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2402.1299999999997,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "4 tests turn it on",
+   "covering": [
+    "astro/test/playoffScorers.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/plusCard.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/playoffScorers.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/plusCard.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1048
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-25T14:04:41.821Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/series/scorers?season=2026",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-series-scorers_season_2026/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/series/scorers?season=2026",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-series-scorers_season_2026/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/series/scorers?season=2026",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-series-scorers_season_2026/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/series/scorers?season=2026",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-series-scorers_season_2026/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/series/scorers?view=windows&season=2026",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-series-scorers_view_windows_season_2026/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/series/scorers?view=windows&season=2026",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-series-scorers_view_windows_season_2026/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/series/scorers?view=windows&season=2026",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-series-scorers_view_windows_season_2026/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/series/scorers?view=windows&season=2026",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-series-scorers_view_windows_season_2026/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "4d552821fd88920ee95f4211e29d6ee568e79e15da2f69589ccdf00fc237f5f4"
+}

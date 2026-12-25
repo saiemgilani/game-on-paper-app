@@ -1,0 +1,166 @@
+{
+ "servedVersions": {
+  "/nba/team/1610612751/cap": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ]
+ },
+ "flag": "nba-cap-value",
+ "generated_at": "2026-12-25T14:04:41.821Z",
+ "base": "https://gameonpaper.com",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "method": "production-preview",
+ "summary": "Salary beside value on that sheet (ACC-2026-0474), inside 'nba-team-cap-sheet': a Worth column after this season's salaries, what each player's wins above replacement (nba_stats.player_war) would cost at the season's league rate (utils/nbaCapValue.ts), with a team total. Seen by whoever sees the sheet, and gone when admin_only_fields holds the salaries or the cap. Off: no read and the sheet is today's, byte for byte.",
+ "manifest": {
+  "leagues": [
+   "nba"
+  ],
+  "routes": [
+   "/nba/team/1610612751/cap"
+  ],
+  "reads": [
+   "nba_stats/player_war",
+   "nba/player_crosswalk"
+  ],
+  "requires": [
+   "nba-team-cap-sheet"
+  ],
+  "prs": [
+   1064
+  ],
+  "todo": "opens with 'nba-team-cap-sheet': confirm the Worth column beside the 2026-27 salaries with the entitled test customer"
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "2 reads current",
+   "reads": [
+    {
+     "read": "nba_stats/player_war",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-24T16:01:59.918188+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba/player_crosswalk",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-24T15:08:26.187498+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/nba/team/1610612751/cap @ mobile: HTTP 404, verify NBA_CAP_DATA_TOKEN access, the current release and the requested team, 1 console errors: Failed to load resource: the server responded with a status of 404 () https://gameonpaper.com/preview/nba/team/1610612751/cap; /nba/team/1610612751/cap @ desktop: HTTP 404, verify NBA_CAP_DATA_TOKEN access, the current release and the requested team, 1 console errors: Failed to load resource: the server responded with a status of 404 () https://gameonpaper.com/preview/nba/team/1610612751/cap",
+   "loads": [
+    {
+     "route": "/nba/team/1610612751/cap",
+     "device": "mobile",
+     "http": 404,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 404 () https://gameonpaper.com/preview/nba/team/1610612751/cap"
+     ],
+     "ok": false,
+     "problems": [
+      "HTTP 404",
+      "verify NBA_CAP_DATA_TOKEN access, the current release and the requested team",
+      "1 console errors: Failed to load resource: the server responded with a status of 404 () https://gameonpaper.com/preview/nba/team/1610612751/cap"
+     ]
+    },
+    {
+     "route": "/nba/team/1610612751/cap",
+     "device": "desktop",
+     "http": 404,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 404 () https://gameonpaper.com/preview/nba/team/1610612751/cap"
+     ],
+     "ok": false,
+     "problems": [
+      "HTTP 404",
+      "verify NBA_CAP_DATA_TOKEN access, the current release and the requested team",
+      "1 console errors: Failed to load resource: the server responded with a status of 404 () https://gameonpaper.com/preview/nba/team/1610612751/cap"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/nba/team/1610612751/cap: Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 404)",
+   "routes": [
+    {
+     "route": "/nba/team/1610612751/cap",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "failed_cls": null,
+     "failed_lcp": null,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "fail",
+     "error": "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 404)"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/nbaCapValue.test.ts"
+   ],
+   "naming": [
+    "astro/test/nbaCapValue.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1064
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-25T14:04:41.821Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/team/1610612751/cap",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-team-1610612751-cap/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/team/1610612751/cap",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-team-1610612751-cap/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/team/1610612751/cap",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-team-1610612751-cap/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/team/1610612751/cap",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-team-1610612751-cap/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "9b3806b26aad73722298ba2adf22928a01e626d3b92f5db1da9393b4de01cbed"
+}

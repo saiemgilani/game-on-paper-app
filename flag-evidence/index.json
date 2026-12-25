@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-25T13:42:04.385Z",
+ "generated_at": "2026-12-25T14:04:41.821Z",
  "base": "https://gameonpaper.com",
  "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "previewFlags": [
@@ -8226,6 +8226,178 @@
     "E5": "n/a"
    },
    "verdict_digest": "89fe7e9f50aa5d89da63f89fa3bd60b0d8dcbd08a6c102482ef2225386bf4705"
+  },
+  "bball-draft-board": {
+   "servedVersions": {
+    "/mbb/draft?season=2025": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/mbb/draft?view=board": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/mbb/draft?view=seasons&season=2025": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/wbb/draft?season=2025": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T14:04:41.821Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "2dde78109bd10e32995e53f5845c4c5efa8a7030d7b3583ebc0566ef0472ea0e",
+   "method": "production-preview",
+   "summary": "Draft page (ACC-2026-0465) inside each college league's flag: /<mbb|wbb>/draft, a draft class (NBA 2006 on, WNBA 2018 on) with each pick's last college season; ?view=board, the reader's own order of a past class or of the next one, kept in their browser; and ?view=seasons, each pick's college seasons, a Plus page once Plus launches (utils/plus.ts). From nba / wnba draft and mbb / wbb player_value. The college players page links it. Off: both routes are the site's 404 and that page has no link.",
+   "routes": [
+    "/mbb/draft?season=2025",
+    "/mbb/draft?view=board",
+    "/mbb/draft?view=seasons&season=2025",
+    "/wbb/draft?season=2025"
+   ],
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "warn",
+    "E2": "pass",
+    "E3": "warn",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "8e78b2592aa4964d39ecc12ecb80b5ec97403b5d74fb5fca3feea9bcc572cfa8"
+  },
+  "bball-broadcast-delay": {
+   "servedVersions": {
+    "/nba/game/401909088": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T14:04:41.821Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "ffde656eae54e9b6284b6e0a6929d51c609db8c877f6f61a06c2d01f87f7ada2",
+   "method": "production-preview",
+   "summary": "ACC-2026-0495: \"Match my broadcast\" in that strip's panel (so it needs 'bball-latest-strip'): the page runs 15 to 120 seconds behind, so it doesn't give away a play the reader's TV hasn't shown. The choice stays in the browser. Each refetched strip waits that long, and a page opened during the game, or up to 5 hours after tip-off, is covered that long with the score out of the tab's title (basketball/broadcastDelay.ts). Off: the game page is today's, byte for byte.",
+   "routes": [
+    "/nba/game/401909088"
+   ],
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "n/a",
+    "E2": "pass",
+    "E3": "warn",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "23b9d4eb22813aee12c319789359cf3f7af292e1a5c09d3c00cd72501e9a29c2"
+  },
+  "nba-cap-value": {
+   "servedVersions": {
+    "/nba/team/1610612751/cap": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T14:04:41.821Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "dee1ff234fa7f3fe3b09e5ebe441b7d88e50f8e226c8cfde48b00084ac4734ca",
+   "method": "production-preview",
+   "summary": "Salary beside value on that sheet (ACC-2026-0474), inside 'nba-team-cap-sheet': a Worth column after this season's salaries, what each player's wins above replacement (nba_stats.player_war) would cost at the season's league rate (utils/nbaCapValue.ts), with a team total. Seen by whoever sees the sheet, and gone when admin_only_fields holds the salaries or the cap. Off: no read and the sheet is today's, byte for byte.",
+   "routes": [
+    "/nba/team/1610612751/cap"
+   ],
+   "automated_state": "failing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "fail",
+    "E3": "fail",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "9b3806b26aad73722298ba2adf22928a01e626d3b92f5db1da9393b4de01cbed"
+  },
+  "pro-mbb-staff": {
+   "servedVersions": {
+    "/pro/mbb/staff": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T14:04:41.821Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "91bdc91fefc37086ad851ae8c2e8af8c9c721aadc0638350e57b01c345dc0c63",
+   "method": "production-preview",
+   "summary": "ACC-2026-0541: /pro/mbb/staff, a college staff's sheets for one game: a scouting report on the opponent, a pregame sheet, a postgame sheet and a rotation builder, all from the tables the free pages read. Pro and Program tiers, inside 'pro-mbb' and 'mbb'. Off: the path is the site's 404 and ProNav's row is as before.",
+   "routes": [
+    "/pro/mbb/staff"
+   ],
+   "automated_state": "incomplete",
+   "statuses": {
+    "E1": "pass",
+    "E2": null,
+    "E3": null,
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "4467e42817d7461976ac476c4ab00de386991cdaafc2c9f318bf54cbc5b38999"
+  },
+  "pro-wbb-staff": {
+   "servedVersions": {
+    "/pro/wbb/staff": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T14:04:41.821Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "ac93f5259fdcd4fd5350f08f6212a858f38718f28a733a0a13b76f0d12275222",
+   "method": "production-preview",
+   "summary": "The same workspace on the women's tables, /pro/wbb/staff: Pro and Program, inside 'pro' and 'wbb' (not 'pro-mbb', the men's section). Off: everything under /pro/wbb is the site's 404 and ProNav's league row is as before.",
+   "routes": [
+    "/pro/wbb/staff"
+   ],
+   "automated_state": "incomplete",
+   "statuses": {
+    "E1": "pass",
+    "E2": null,
+    "E3": null,
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "218c5c8e80d51362464b203f2aca38ffbf1ebe3bd0a65384976a1b1a8fad2990"
+  },
+  "bball-playoff-scorers": {
+   "servedVersions": {
+    "/nba/series/scorers?season=2026": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/nba/series/scorers?view=windows&season=2026": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T14:04:41.821Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "174c1cf3a43b793e6c37ebfbce0405925af5ec30c612949ceb863dcfa9e7c731",
+   "method": "production-preview",
+   "summary": "Playoff scorers (ACC-2026-0475): /nba/series/scorers, one postseason's scorers (2002 on) with points and true shooting against what each opponent allowed, and ?view=windows, the same over three postseasons with percentiles since 2002, a Plus page once Plus launches (utils/plus.ts). From playoff_series_players and team_season_rates. The playoff series page links it ('bball-series'). Off: the route is the site's 404 and that page has no link.",
+   "routes": [
+    "/nba/series/scorers?season=2026",
+    "/nba/series/scorers?view=windows&season=2026"
+   ],
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "warn",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "4d552821fd88920ee95f4211e29d6ee568e79e15da2f69589ccdf00fc237f5f4"
   }
  },
  "lastFullProduction": {
