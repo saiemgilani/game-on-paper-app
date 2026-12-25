@@ -78,11 +78,13 @@ export const nameWords = (name: string): string[] =>
     foldText(name).replace(/[.'’‘`]/g, '').replace(/[^a-z]+/g, ' ').split(' ').filter((w) => w && !SUFFIX.has(w));
 const uidOf = (uid: string | null) => /a:(\d+)$/.exec(uid ?? '')?.[1] ?? null;
 
-/** Whether a year's draft is over: a pick is named in the last round the draft before it had. ESPN lists the order before any pick, and a draft can take two days. */
+/** Whether a year's draft is over: a pick is named in the last round the draft before it had. ESPN lists the order before any pick,
+ *  a draft can take two days, and asked for a year it has no draft of, ESPN answers the last one: picks that repeat the year before are that copy. */
 export function draftHeld(rows: readonly DraftRow[], year: number): boolean {
     const named = rows.filter((r) => r.athlete_full_name);
-    const rounds = Math.max(1, ...named.filter((r) => r.season === year - 1).map((r) => r.round));
-    return named.some((r) => r.season === year && r.round >= rounds);
+    const before = named.filter((r) => r.season === year - 1), rounds = Math.max(1, ...before.map((r) => r.round));
+    const taken = new Set(before.map((r) => r.athlete_uid ?? r.athlete_full_name));
+    return named.some((r) => r.season === year && r.round >= rounds && !taken.has(r.athlete_uid ?? r.athlete_full_name));
 }
 
 /** Every player's seasons, newest first; a season listed twice (a transfer's leftovers) keeps the row with more minutes. */

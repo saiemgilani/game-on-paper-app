@@ -53,11 +53,14 @@ describe('the class', () => {
         expect([id('Cody Martin'), id('Caleb Martin'), id('C. Martin')]).toEqual(['3138161', '3138160', null]);
     });
     test('a draft is held once its last round has a named pick', () => {
-        const year = (season: number, keep = (_: DraftRow) => true) => DRAFT.wbb.filter((r) => r.season === 2026 && keep(r)).map((r) => ({ ...r, season }));
+        // 2026's own class, and the one of 2019 standing in for 2027's
+        const year = (season: number, keep = (_: DraftRow) => true, from = season === 2026 ? 2026 : 2019) => DRAFT.wbb.filter((r) => r.season === from && keep(r)).map((r) => ({ ...r, season }));
         expect(draftHeld([...year(2026), ...year(2027)], 2027)).toBe(true);
         expect(draftHeld([...year(2026), ...year(2027, (r) => r.round < 3)], 2027)).toBe(false);
         expect(draftHeld([...year(2026), ...year(2027).map((r) => ({ ...r, athlete_full_name: null }))], 2027)).toBe(false);
         expect(draftHeld(year(2026), 2027)).toBe(false);
+        // asked for a draft still to come, ESPN sends the last one again
+        expect(draftHeld([...year(2026), ...year(2027, () => true, 2026)], 2027)).toBe(false);
     });
     test('a season listed twice keeps the row with more minutes', () => {
         const row = VALUES.mbb.find((v) => String(v.player_id) === FLAGG)!;
@@ -119,19 +122,19 @@ describe("the reader's board", () => {
 
 describe("the page, 'bball-draft-board'", () => {
     let container: Awaited<ReturnType<typeof AstroContainer.create>>;
-    let down = '', held: number[] = [], through = 9; // the newest class's last round listed
+    let down = '', held: number[] = [], through = 9, repeated = false; // the newest class's last round listed; whether it is the one before again
     beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
     beforeEach(() => {
-        [down, held, through] = ['', [], 9];
+        [down, held, through, repeated] = ['', [], 9, false];
         vi.spyOn(console, 'error').mockImplementation(() => {});
         sdv.from.mockReset();
         sdv.from.mockImplementation(async ({ schema }: { schema: string }, table: string, p: Record<string, string>) => {
             if (table === down) throw new Error(`${table} is down`);
             if (table === 'draft') {
                 const league = schema === 'wnba' ? 'wbb' : 'mbb';
-                // the newest class held is a real one moved to the asked years
-                const last = Math.max(...DRAFT[league].map((r) => r.season));
-                return [...DRAFT[league], ...held.flatMap((y) => DRAFT[league].filter((r) => r.season === last && (y !== Math.max(...held) || r.round <= through)).map((r) => ({ ...r, season: y })))].filter((r) => r.season >= Number(p.season__gte) && r.season <= Number(p.season__lte));
+                // the classes held are real ones moved to the asked years, the newest to the newest
+                const real = [...new Set(DRAFT[league].map((r) => r.season))].sort((a, b) => b - a), newest = Math.max(...held);
+                return [...DRAFT[league], ...held.flatMap((y) => DRAFT[league].filter((r) => r.season === real[repeated ? 0 : newest - y] && (y !== newest || r.round <= through)).map((r) => ({ ...r, season: y })))].filter((r) => r.season >= Number(p.season__gte) && r.season <= Number(p.season__lte));
             }
             if (table === 'player_value') return VALUES[schema as DraftLeague].filter((v) => v.season === Number(p.season) && v.min >= Number(p.min__gte));
             return [];
@@ -200,7 +203,13 @@ describe("the page, 'bball-draft-board'", () => {
         // after the first round the board is still the reader's own; with the last one, a bare board is that class
         [held, through] = [[current - 1, current], 1];
         expect((await get('/mbb/draft?view=board')).html).toContain('id="draft-add"');
-        through = 9;
+        // a copy of the last class under the next year is not that draft
+        [through, repeated] = [9, true];
+        const copy = await get('/mbb/draft?view=board');
+        expect(copy.html).toContain('id="draft-add"');
+        expect(copy.html).not.toContain('<tr data-key');
+        expect((await get('/mbb/draft')).html).toContain('2026 NBA draft');
+        repeated = false;
         held = [current - 1, current];
         const drafted = await get('/mbb/draft?view=board');
         expect(drafted.html).toContain('<tr data-key');
