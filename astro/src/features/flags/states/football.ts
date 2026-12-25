@@ -807,6 +807,11 @@ export const football = {
     // punt returns (?view=), all-time or one season (?season=), from usage_st_* (utils/specialTeams.ts). Listed in the
     // Leaderboards menu and the sitemap only once public. Off: both pages are the site's 404. All-time is Plus, as above.
     'special-teams-leaders': 'preview',
+    // ACC-2026-0493: every team's special teams on one sortable board, /year/<y>/teams/special-teams (2014 on) and the /nfl
+    // twin: the total per game, punts, kickoffs and both returns per kick, and field goals over expected, from the
+    // special_teams_phase the season team pages' Special Teams table reads (resources/sdv/teamBoards.ts
+    // retrieveSpecialTeamsBoard). Free: not in utils/plus.ts. Off: both pages 404 and the category menu does not offer them.
+    'special-teams-board': 'preview',
     // ACC-2026-0450: the coach boards' All-Time view (/coaches/<board>?view=seasons, single coach-seasons over every year) and
     // the Run/Pass Splits board (utils/coaches.ts). Off: no All-Time option, ?view= is ignored, and the splits board 404s.
     // The view is Plus, as above; careers and one season, the splits board's too, are free.

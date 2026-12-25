@@ -5,7 +5,8 @@
  * The class is ESPN's, from the season rosters the Data API already serves (`/v1/{mbb,wbb,cfb}/rosters`,
  * `experience_years` 1-4: Freshman to Senior; text in basketball, a double in CFB, null when ESPN lists none). ESPN has
  * no redshirt flag and no fifth year, so a fifth-year senior is a senior and there are only these four classes. A player
- * whose class is unknown is left off a class board and is never dropped from an unfiltered one.
+ * whose class is unknown is left off a class board and is never dropped from an unfiltered one. CFB rosters hold each
+ * season's own class from ROSTER_DETAIL_FIRST_SEASON (utils/depthChart.ts) on; earlier CFB boards have no class filter.
  */
 
 export type PlayerClass = 'fr' | 'so' | 'jr' | 'sr';
