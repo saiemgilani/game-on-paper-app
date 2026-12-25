@@ -36,6 +36,11 @@ export const subscriptions = {
     // board. Read from gop-pro match.py's pro/<season>/portal/match/. Inside 'pro' and the Portal add-on. Off: the page
     // is the site's 404 and ProNav and /pro/methodology are as before. Promote after the owner's yes (ACC-2026-0273).
     'pro-portal-match': 'preview',
+    // The football roster budget (/pro/budget, ACC-2026-0476): an amount split by position beside the usual shares of school
+    // pay, how many players it covers, and what strong rooms have been worth. Read from gop-pro budget.py's
+    // pro/<season>/budget.json. Pro and Program tiers, inside 'pro'. Off: the page is the site's 404 and ProNav and
+    // /pro/methodology are as before. Promote after the owner's yes and counsel's answer on pay figures (NM-0116).
+    'pro-budget': 'preview',
     // Game on Paper Plus, the consumer tier (utils/plus.ts, resources/plus.ts): /plus/** (the subscriber page, the
     // game page's CSV exports, the saved-teams API and the fourth-down decision history), the Plus card on /pricing,
     // the game header's "Download CSV" line, and "My teams" on the CFB and NFL scoreboards (localStorage, synced to KV
