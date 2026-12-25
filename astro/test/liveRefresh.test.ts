@@ -171,19 +171,22 @@ describe('a render taken in place', () => {
 
 describe('the reader’s place, in a browser without scroll anchoring (Safari)', () => {
     /** a page whose element at the middle of the screen sits `y` down the page */
-    function screen(anchors: boolean) {
-        const el = { isConnected: true, getBoundingClientRect: () => ({ top: win.y - win.scrollY }) };
+    function screen(anchors: boolean, dialog = false) {
+        const el = { isConnected: true, closest: () => (dialog ? {} : null), getBoundingClientRect: () => ({ top: win.y - win.scrollY }) };
         const frames: (() => void)[] = [];
+        const inputs = new Map<string, () => void>();
         const win = {
+            addEventListener: (name: string, f: () => void) => { inputs.set(name, f); },
+            removeEventListener: (name: string) => { inputs.delete(name); },
             y: 1400, scrollY: 1000, innerWidth: 390, innerHeight: 844, now: 0,
             CSS: { supports: () => anchors }, document: { elementFromPoint: () => el }, performance: { now: () => win.now },
             scrollBy: ({ top }: { top: number }) => { win.scrollY += top; }, requestAnimationFrame: (f: () => void) => frames.push(f),
         };
         const frame = () => { win.now += 16; frames.splice(0).forEach((f) => f()); };
-        return { win, frame, keep: (change: () => void) => keepPlace(win as unknown as Window & typeof globalThis, change) };
+        return { win, frame, inputs, keep: (change: () => void) => keepPlace(win as unknown as Window & typeof globalThis, change) };
     }
     test('rows that come in above move the scroll with them, also while the page settles', () => {
-        const { win, frame, keep } = screen(false);
+        const { win, frame, inputs, keep } = screen(false);
         keep(() => { win.y += 300; });
         expect(win.scrollY).toBe(1300);
         win.y -= 80; // a chart above redraws
@@ -194,8 +197,18 @@ describe('the reader’s place, in a browser without scroll anchoring (Safari)',
         win.y += 50;
         frame();
         expect(win.scrollY).toBe(1220);
+        expect(inputs.size).toBe(0);
     });
-    test('it lets go once the reader scrolls, and leaves a browser that anchors, or a page at its top, alone', () => {
+    test('a slow drag, a pixel at a time, is the reader’s too', () => {
+        const { win, frame, inputs, keep } = screen(false);
+        keep(() => { win.y += 300; });
+        inputs.get('touchmove')!();
+        win.scrollY += 1;
+        frame();
+        expect(win.scrollY).toBe(1301);
+        expect(inputs.size).toBe(0);
+    });
+    test('it lets go once the reader scrolls, and leaves a browser that anchors, a page at its top, or an open dialog, alone', () => {
         const { win, frame, keep } = screen(false);
         keep(() => { win.y += 300; });
         win.scrollY = 1500;
@@ -205,6 +218,10 @@ describe('the reader’s place, in a browser without scroll anchoring (Safari)',
         const anchored = screen(true);
         anchored.keep(() => { anchored.win.y += 300; });
         expect(anchored.win.scrollY).toBe(1000);
+        const inDialog = screen(false, true);
+        inDialog.keep(() => { inDialog.win.y += 300; });
+        inDialog.frame();
+        expect(inDialog.win.scrollY).toBe(1000);
         const top = screen(false);
         top.win.scrollY = 0;
         top.keep(() => { top.win.y += 300; });
