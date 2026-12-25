@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { collegeRegularReport, seasonContext } from '../scripts/lib/basketball-season-report.mjs';
-import { assetState, coachAction, coachReport, compareSettlements, finalSchedulePath, predictionReport, predictionReview, readSchedule, trackedSeason } from '../scripts/lib/product-qualification.mjs';
+import { assetState, coachAction, coachReport, compareSettlements, deploymentTimestamp, finalSchedulePath, predictionReport, predictionReview, readSchedule, trackedSeason } from '../scripts/lib/product-qualification.mjs';
 import { finalRequests } from '../scripts/lib/settlement-review.mjs';
 import { predictionKey } from '../src/utils/predictionScores';
 
@@ -15,6 +15,17 @@ const key = { name: predictionKey(row.league, row.season, row.gameId), metadata:
 const report = (keys: unknown) => predictionReport(keys, row.league, row.season);
 
 describe('read-only qualification', () => {
+    test('only unambiguous UTC deployment instants can anchor the season', () => {
+        const now = new Date('2026-12-25T08:17:50.000Z');
+        for (const stamp of ['2026-12-25T08:02:47Z', '2026-12-25T08:02:47.0+00:00', '2026-12-25T08:02:47.000Z']) {
+            expect(deploymentTimestamp(stamp, now)?.toISOString()).toBe('2026-12-25T08:02:47.000Z');
+        }
+        for (const stamp of [undefined, '2026-08-20', '2026-08-20T00:00:00', '2026-02-29T02:00:00Z',
+            '2026-12-25T08:17:51Z', '2026-08-20T00:00:00-04:00', '2026-13-01T02:00:00Z']) {
+            expect(deploymentTimestamp(stamp, now)).toBeNull();
+        }
+    });
+
     test('the deployment controls the football season and basketball follows the tracker calendar', () => {
         const build = new Date('2027-08-19');
         const now = new Date('2027-09-01');
@@ -129,22 +140,12 @@ test('NBA and college cadence needs a complete prior season and valid sources', 
     expect(seasonContext({ ...college, postseason: control.postseason }, control)).toMatchObject({ coaches: 'verify-season-build' });
 });
 
-test('advisory phase sizes keep regular games, postseason games and clock issues distinct', () => {
+test('missing schedule data cannot establish a shortfall or calibration', () => {
     const score = report([{ ...key, metadata: { ...row, final: { home: 75, away: 67, at: Date.parse(row.kickoff) + 7200000 } } }]);
-    const review = score.calibrationReview;
-    expect(review.regular).toMatchObject({ decisions: 1, shortfall: 249, state: 'investigate' });
-    expect(review.regular.bins[0].interval[0]).toBeCloseTo(0.20655, 4);
-    expect(review.regular.bins[0].interval[1]).toBeCloseTo(1);
-    expect(review.postseason).toMatchObject({ shortfall: 20, weightedAbsoluteGap: null });
-    const reversed = report([{ ...key, metadata: { ...row, margin: 4, pHome: 0.4,
-        final: { home: 75, away: 67, at: Date.parse(row.kickoff) + 7200000 } } }]);
-    expect(reversed.calibrationReview.regular).toMatchObject({ decisions: 1, binned: 0,
-        noDecision: 0, unbinned: 1, weightedAbsoluteGap: null, state: 'investigate' });
-    const regular = { ...score, scored: 100 };
-    const postseason = { ...score, scored: 19 };
-    expect(predictionReview('nfl', regular, postseason, 0).regular.state).toBe('review');
-    expect(predictionReview('cfb', regular, postseason, 0).postseason.shortfall).toBe(1);
-    expect(predictionReview('nfl', regular, postseason, 1).regular.state).toBe('investigate');
+    expect(score.regular.scored).toBe(1);
+    for (const review of [score.calibrationReview.regular, score.calibrationReview.postseason]) {
+        expect(review).toMatchObject({ verified: null, shortfall: null, bins: [], schedule: null, state: 'investigate' });
+    }
 });
 
 describe('independent final inventory', () => {
@@ -167,6 +168,92 @@ describe('independent final inventory', () => {
         compareSettlements([record], 'mbb', 2027, page, async () => next,
             [{ input: 1, gameId: row.gameId, header: event }], async () => again);
 
+    test('advisory counts and intervals use the same matched sample', () => {
+        const review = check(stamped).calibrationReview;
+        expect(review.regular).toMatchObject({ decisions: 1, verified: 1, shortfall: 249, state: 'collect' });
+        expect(review.regular.bins[0].interval[0]).toBeCloseTo(0.20655, 4);
+        expect(review.regular.bins[0].interval[1]).toBeCloseTo(1);
+        expect(review.postseason).toMatchObject({ verified: 0, shortfall: 20, weightedAbsoluteGap: null });
+        const contrary = { ...settled, metadata: { ...settled.metadata, margin: 4, pHome: 0.4 } };
+        const result = predictionReport([contrary], 'mbb', 2027, stamped);
+        expect(result.calibrationReview.regular).toMatchObject({ decisions: 1, binned: 0,
+            noDecision: 0, unbinned: 1, weightedAbsoluteGap: null, state: 'investigate' });
+        const anomalous = { ...settled, metadata: { ...settled.metadata, final: { ...settled.metadata.final, at: row.at } } };
+        expect(predictionReport([anomalous], 'mbb', 2027, stamped).calibrationReview.regular)
+            .toMatchObject({ state: 'investigate', verified: null, shortfall: null, bins: [] });
+
+        // At the CFB postseason cutoff only 18 of 20 stored finals were verified.
+        const matched = check(stamped).inventory.regular?.matchedSample;
+        const regular = { state: 'checked', matchedSample: { ...matched, scored: 100 }, finals: 100 };
+        const postseason = { state: 'mismatch', matchedSample: { ...matched, scored: 18 }, finals: 18 };
+        const scores = { scored: 20, excluded: 0 };
+        const inventory = { regular, postseason };
+        expect(predictionReview('nfl', scores, scores, inventory).regular.state).toBe('review');
+        expect(predictionReview('cfb', scores, scores, inventory).postseason)
+            .toMatchObject({ shortfall: 2, verified: 18, state: 'investigate' });
+        expect(predictionReview('nfl', { ...scores, excluded: 1 }, scores, inventory).regular.state).toBe('investigate');
+    });
+
+    test('failed schedule and optional prior reads preserve independent evidence', async () => {
+        const read = (withSchedule: boolean) => readSchedule(async (path: string) => {
+            if (withSchedule && path.startsWith('mbb/schedule?')) return stamped;
+            throw new Error('request failed');
+        }, 'mbb', 2027);
+        for (const available of [true, false]) {
+            const result = await compareSettlements([settled], 'mbb', 2027, await read(available),
+                () => read(available), [], async () => [settled]);
+            expect(result.regular.scored).toBe(1);
+            expect(result.inventory.state).toBe(available ? 'checked' : 'unavailable');
+            expect(result.calibrationReview.regular.verified).toBe(available ? 1 : null);
+        }
+    });
+
+    test('college prior comparisons are aggregate only and suppressed on unstable or invalid data', async () => {
+        // SDV mbb.rated_priors, 401909524. Mutate team order and neutral flag to exercise reversal checks.
+        const neutral = { ...settled, metadata: { ...settled.metadata, neutral: true } };
+        const reversed = schedule([{ ...game, home_id: 269, away_id: 130 }]);
+        const prior = { season: 2027, game_id: game.id, home_team_id: 130, away_team_id: 269, neutral_site: true };
+        const page = async (rows: unknown[]) => readSchedule(async (path: string) => {
+            if (path.startsWith('mbb/schedule?')) return reversed;
+            expect(path).toBe('mbb/rated_priors?season=2027&select=season,game_id,home_team_id,away_team_id,neutral_site&limit=10000');
+            return schedule(rows);
+        }, 'mbb', 2027);
+        async function compare(rows: unknown[], repeat = rows) {
+            const result = await compareSettlements([neutral], 'mbb', 2027, await page(rows), () => page(repeat), [], async () => [neutral]);
+            expect(result.calibrationReview.regular).toMatchObject({ verified: 0, shortfall: 250, bins: [], state: 'investigate' });
+            expect(result.inventory.regular?.teamConflict).toBe(1);
+            expect(JSON.stringify(result)).not.toContain(String(game.id));
+            return result.inventory.regular?.reversalSources;
+        }
+        const tbd = { ...prior, game_id: 401940162, home_team_id: -1, away_team_id: -2 };
+        expect(await compare([prior, tbd], [tbd, prior]))
+            .toMatchObject({ forecastOrder: 1, neutralForecastOrder: 1, scheduleOrder: 0 });
+        const strings = { ...prior, game_id: String(prior.game_id), home_team_id: '130', away_team_id: '269' };
+        expect(await compare([strings], [prior])).toMatchObject({ forecastOrder: 1 });
+        expect(await compare([prior, strings])).toBeNull();
+        for (const home_team_id of ['0130', ' 130', '13e1', '9007199254740993', '269']) {
+            expect(await compare([{ ...prior, home_team_id }])).toBeNull();
+        }
+        const first = await page([prior]);
+        expect(predictionReport([neutral], 'mbb', 2027, first).inventory.regular?.reversalSources).toBeNull();
+        const anomaly = { ...neutral, metadata: { ...neutral.metadata, final: { ...neutral.metadata.final, at: row.at } } };
+        for (const result of [
+            await compareSettlements([neutral], 'mbb', 2027, first, async () => null),
+            await compareSettlements([neutral], 'mbb', 2027, first, async () => first, [], async () => []),
+            await compareSettlements([anomaly], 'mbb', 2027, first, async () => first, [], async () => [anomaly]),
+        ]) {
+            expect(result.inventory.regular?.reversalSources).toBeNull();
+        }
+        expect(await compare([tbd, tbd, prior])).toBeNull();
+        expect(await compare([{ ...tbd, game_id: game.id }])).toMatchObject({ missing: 1 });
+        expect(await compare([{ ...prior, away_team_id: 130, home_team_id: 269 }])).toMatchObject({ scheduleOrder: 1 });
+        expect(await compare([{ ...prior, game_id: 401929098 }])).toMatchObject({ missing: 1 });
+        expect(await compare([prior], [{ ...prior, neutral_site: false }])).toBeNull();
+        for (const invalid of [[], [prior, prior], [{ ...prior, season: 2026 }], [{ ...prior, away_team_id: 130 }]]) {
+            expect(await compare(invalid)).toBeNull();
+        }
+    });
+
     test('computes a separate matched calibration sample without grading reversed or disputed results', async () => {
         const matched = (await verify()).inventory.regular?.matchedSample;
         expect(matched).toMatchObject({ scored: 1, decisions: 1, accuracy: 1, binned: 1 });
@@ -185,9 +272,21 @@ describe('independent final inventory', () => {
         }
     });
 
+    test('an empty first cut needs stable reads to establish a full shortfall', async () => {
+        const empty = { ...schedule([]), priors: new Map() };
+        const compare = (next: unknown, latest: unknown[] = []) =>
+            compareSettlements([], 'mbb', 2027, empty, async () => next, [], async () => latest);
+        expect((await compare(empty)).calibrationReview.regular).toMatchObject({ verified: 0, shortfall: 250 });
+        for (const result of [await compare(null), await compare(stamped), await compare(empty, [settled])]) {
+            expect(result.inventory.state).toBe('unavailable');
+            expect(result.calibrationReview.regular).toMatchObject({ verified: null, shortfall: null });
+        }
+    });
+
     test('suppresses paired results when an unrequested final moves or the second read fails', async () => {
         for (const next of [[], null, [{ ...settled, metadata: { ...settled.metadata, margin: 1 } }]]) {
             const result = await compareSettlements([settled], 'mbb', 2027, stamped, async () => stamped, [], async () => next);
+            expect(result.calibrationReview.regular).toMatchObject({ shortfall: null, verified: null, bins: [] });
             expect(result.inventory).toMatchObject({
                 state: 'unavailable', regular: { state: 'unavailable', matchedSample: null }, postseason: { matchedSample: null },
             });
