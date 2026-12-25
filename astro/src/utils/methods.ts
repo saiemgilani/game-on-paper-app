@@ -7,7 +7,7 @@ import { LEAGUES, type BasketballLeague } from './league';
 export interface Method {
     id: string; name: string; leagues: readonly BasketballLeague[];
     what: string; how: string;
-    /** how it did on games it had not seen */
+    /** how it did on what it had not seen: games, possessions, shots or a next season, whichever the test counts (the text says which) */
     test: Partial<Record<BasketballLeague, string>> & { all?: string };
     fails: string; source: string;
 }
