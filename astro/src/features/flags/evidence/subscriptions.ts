@@ -90,6 +90,14 @@ export const subscriptions = {
         todo: 'before promotion: the portal source terms (ACC-2026-0273), the first publish of portal/match/ and a walkthrough with a '
             + 'Pro entitlement holding the Portal add-on; the preview cookie alone is redirected to /pricing',
     },
+    'pro-budget': {
+        // paid numbers: never on an Evidence routes line, whose screenshots are public
+        leagues: ['cfb'], routes: ['/pro/budget'], reads: [],
+        sources: ['R2: pro/<season>/budget.json (gop-pro budget.py)', 'KV: pro:ent'],
+        requires: ['pro'], gates: ['owner-decision'], privateShots: true, prs: [1087],
+        todo: 'before promotion: counsel on pay figures (NM-0116), the first publish of budget.json and a walkthrough with a Pro '
+            + 'entitlement; the preview cookie alone is redirected to /pricing',
+    },
     'gop-plus': {
         // Check the leaderboard itself on both boards. Guests see five rows with a teaser, subscribers see the full table.
         // (one board stands for the three college and two NFL boards; a card names at most 4 routes)

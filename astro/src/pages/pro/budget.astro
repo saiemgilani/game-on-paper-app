@@ -1,0 +1,209 @@
+---
+/**
+ * Roster Budget ('pro-budget', ACC-2026-0476): an amount split by position. ?team= and ?amount= are both optional; ?qb= to
+ * ?db= are percentages, the usual split when none are given; ?against= picks whose spending to compare with (the team's
+ * own level by default). Prints the viewer's dollars, the usual shares, how many players the money covers, and what a strong
+ * room has been worth on the field. No script of its own; the form is a GET.
+ */
+import GenericPage from '../../layouts/GenericPage.astro';
+import PrintExport from '../../components/PrintExport.astro';
+import ProNav from '../../components/pro/ProNav.astro';
+import DarkModeLogos from '../../components/DarkModeLogos.astro';
+import { adminParams, carryAdminParams } from '../../utils/adminView';
+import { cleanTextForTeam } from '../../utils/misc';
+import { ordinal } from '../../utils/rankDisplay';
+import { teamLogoUrl } from '../../utils/league';
+import { isFeatureEnabled } from '../../utils/features';
+import { proAllows } from '../../utils/pro';
+import { GROUP_LABELS, sharePct } from '../../utils/proPortalMatch';
+import {
+    BUDGET_GROUPS, BUDGET_ROOMS, budgetRows, parseAmount, readSplit, shareRange, signedPoints, TIER_LABELS, TIER_NAMES, TIERS, usd,
+    type BudgetTier,
+} from '../../utils/proBudget';
+import { budgetDoc } from '../../resources/pro';
+
+// the middleware has already asked both; the page asks again so it is safe alone
+if (!isFeatureEnabled('pro-budget', Astro.locals)) return Astro.rewrite('/404');
+const viewer = Astro.locals.pro;
+if (!viewer || !proAllows(viewer, '/pro/budget')) return Astro.redirect('/pricing', 302);
+
+const doc = await budgetDoc();
+const params = Astro.url.searchParams;
+const picked = doc?.teams.find((t) => String(t.team_id) === params.get('team')) ?? null;
+const team = picked ? cleanTextForTeam(picked.team, picked.team_id) : '';
+const against = params.get('against');
+const tier: BudgetTier = against === 'power' || against === 'other' ? against : picked && !picked.power ? 'other' : 'power';
+const asked = params.get('amount')?.trim() ?? '';
+const amount = parseAmount(asked);
+const split = doc && readSplit(Object.fromEntries(BUDGET_GROUPS.map((g) => [g, params.get(g.toLowerCase())])), doc, tier);
+const rows = doc && split ? budgetRows(doc, tier, split, amount) : [];
+const reset = new URLSearchParams([
+    ...(picked ? [['team', String(picked.team_id)]] : []), ...(amount ? [['amount', String(amount)]] : []), ...(against === tier ? [['against', tier]] : []),
+]);
+const shareOf = (groups: readonly string[]) => rows.filter((r) => groups.includes(r.group)).reduce((t, r) => t + r.share, 0);
+const count = (n: number) => (n > 99 ? '99+' : String(n));
+const lasts = doc ? BUDGET_ROOMS.filter((r) => r.room && doc.adds[r.room]?.lasts != null) : [];
+---
+<GenericPage title={`${team ? `${team} ` : ''}Roster Budget | Game on Paper Pro`} subtitle="Split a roster budget by position" slug="/pro/budget"
+    breadcrumbs={[{ title: 'Pro', url: '/pro', active: false }, { title: 'Roster Budget', active: true }]} heading={team ? `${team} roster budget` : 'Roster budget'}>
+    <ProNav active="budget" />
+    {doc && <PrintExport />}
+    <div class="container" data-flag="pro-budget">
+        {picked && <DarkModeLogos teamIds={[picked.team_id]} league="cfb" />}
+        <div class="d-flex align-items-center gap-2 mb-2">
+            {picked && <img class={`img img-fluid team-logo-${picked.team_id}`} width="50" src={teamLogoUrl('cfb', picked.team_id, false)} alt={`${team} logo`} />}
+            <div>
+                <h1 class="fs-3 mb-0">{team ? `${team} roster budget` : 'Roster budget'}</h1>
+                <p class="mb-0 text-muted">Split school pay by position and see what it covers</p>
+            </div>
+        </div>
+        {!doc && <p class="text-muted" id="pro-budget-unavailable">The roster budget is unavailable right now.</p>}
+
+        {doc && split && (
+        <Fragment>
+        <form method="get" action="/pro/budget" id="pro-budget-form">
+            {adminParams(Astro.url.search).map(([k, v]) => <input type="hidden" name={k} value={v} />)}
+            <div class="d-flex flex-wrap align-items-end gap-2 mb-2 d-print-none">
+                <div>
+                    <label class="form-label text-muted text-small mb-0" for="budget-team">Team</label>
+                    <select class="form-select form-select-sm w-auto" id="budget-team" name="team">
+                        <option value="">Any team</option>
+                        {doc.teams.map((t) => <option value={String(t.team_id)} selected={t.team_id === picked?.team_id}>{cleanTextForTeam(t.team, t.team_id)}</option>)}
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label text-muted text-small mb-0" for="budget-amount">Amount</label>
+                    <input class="form-control form-control-sm" id="budget-amount" name="amount" type="text" size="12" maxlength="16" placeholder="10,000,000" autocomplete="off"
+                        value={amount ? amount.toLocaleString('en-US') : asked} aria-describedby={asked && !amount ? 'pro-budget-bad-amount' : undefined} />
+                </div>
+                <div>
+                    <label class="form-label text-muted text-small mb-0" for="budget-against">Compare with</label>
+                    <select class="form-select form-select-sm w-auto" id="budget-against" name="against">
+                        <option value="">{picked ? `${team}'s level` : 'Power conferences'}</option>
+                        {TIERS.filter((t) => picked || t === 'other').map((t) => <option value={t} selected={against === t}>{TIER_LABELS[t]}</option>)}
+                    </select>
+                </div>
+                <button class="btn btn-sm btn-outline-secondary" type="submit">Update</button>
+                {split.custom && <a class="btn btn-sm btn-link" id="pro-budget-reset" href={carryAdminParams(`/pro/budget${reset.size ? `?${reset}` : ''}`, Astro.url.search)}>Usual split</a>}
+            </div>
+            {asked && !amount && <p class="text-danger text-small mb-2" id="pro-budget-bad-amount">Type an amount from $10,000 to $100 million, like 10,000,000 or 10m.</p>}
+            {split.typed !== null && <p class="text-small mb-2" id="pro-budget-scaled">{`Your percentages added up to ${Math.round(split.typed)}, so each was scaled to make 100.`}</p>}
+
+            <h2 class="fs-5">By position</h2>
+            <div class="table-responsive">
+                <table class="table table-sm mb-1" id="pro-budget">
+                    <thead>
+                        {amount && <tr><th colspan="3"></th><th class="text-center" colspan="3">Players it covers at</th><th class="d-none d-sm-table-cell" colspan="1"></th></tr>}
+                        <tr>
+                            <th class="text-left" colspan="1">Position</th>
+                            <th class="text-center" colspan="1">Your %</th>
+                            {amount && <th class="text-center" colspan="1">Dollars</th>}
+                            {amount && <th class="text-center" colspan="1" title="Whole players covered if each gets the middle pay for the position">Middle pay</th>}
+                            {amount && <th class="text-center" colspan="1" title="Whole players covered if each is paid more than three in four at the position">Top quarter</th>}
+                            {amount && <th class="text-center" colspan="1" title="Whole players covered if each is paid more than nine in ten at the position">Top tenth</th>}
+                            <th class="text-center d-none d-sm-table-cell" colspan="1" title="Paid players at this position at an average school">Usually paid</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {rows.map((r) => (
+                            <tr data-group={r.group}>
+                                <td class="text-left" colspan="1"><label for={`budget-${r.group}`} class="mb-0">{GROUP_LABELS[r.group]}</label></td>
+                                <td class="text-center" colspan="1">
+                                    <input class="form-control form-control-sm numeral text-center mx-auto d-print-none" style="width: 4.5rem" id={`budget-${r.group}`} name={r.group.toLowerCase()} type="number"
+                                        min="0" max="100" step="0.1" inputmode="decimal" value={(r.share * 100).toFixed(1)} />
+                                    <span class="numeral d-none d-print-inline">{(r.share * 100).toFixed(1)}%</span>
+                                    <div class="text-muted text-small">{`usual ${shareRange(r.lo, r.hi)}`}</div>
+                                </td>
+                                {r.dollars !== null && <td class="text-center numeral" colspan="1"><strong>{usd(r.dollars)}</strong></td>}
+                                {r.buys && [r.buys.middle, r.buys.quarter, r.buys.tenth].map((n) => <td class="text-center numeral" colspan="1">{count(n)}</td>)}
+                                <td class="text-center numeral d-none d-sm-table-cell" colspan="1">{r.paid.toFixed(1)}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+            <div class="text-muted text-small mb-3" id="pro-budget-notes">
+                <p class="mb-1">{`Usual is the share of school pay at ${TIER_NAMES[tier]}, from the College Sports Commission's table of agreements as of ${doc.pay.as_of}. The table doesn't show the very highest pay, so some shares are a range. Quarterbacks have the widest one.`}</p>
+                <p class="mb-1">School pay only: deals with outside companies are not in it. Kickers and long snappers are left out.</p>
+                {amount
+                    ? <p class="mb-0">Each count spends the whole amount for the position on players at that pay. Zero means the amount doesn't reach one.</p>
+                    : <p class="mb-0" id="pro-budget-no-amount">Add an amount to see dollars and how many players they cover.</p>}
+            </div>
+        </form>
+
+        <h2 class="fs-5">What a strong room has been worth</h2>
+        <div class="table-responsive">
+            <table class="table table-sm mb-1" id="pro-budget-rooms">
+                <thead>
+                    <tr>
+                        <th class="text-left" colspan="1">Room</th>
+                        <th class="text-center" colspan="1">Your %</th>
+                        <th class="text-center" colspan="1" title="Expected points a game: a room better than three in four, over the middle one">Top quarter</th>
+                        <th class="text-center" colspan="1" title="Expected points a game: a room better than nine in ten, over the middle one">Top tenth</th>
+                        <th class="text-center" colspan="1" title="How much of a room's edge was still there a season later">Lasted</th>
+                        {picked && <th class="text-center" colspan="1" title={`Expected points a game over the average FBS room in ${doc.season}, and its rank among FBS teams`}>{`${doc.season} room`}</th>}
+                    </tr>
+                </thead>
+                <tbody>
+                    {BUDGET_ROOMS.map(({ room, label, groups }) => {
+                        const add = room ? doc.adds[room] : undefined;
+                        const own = room ? picked?.rooms[room] : undefined;
+                        return (
+                        <tr data-room={room ?? 'OL'}>
+                            <td class="text-left" colspan="1">{label}</td>
+                            <td class="text-center numeral" colspan="1">{sharePct(shareOf(groups))}</td>
+                            <td class="text-center numeral" colspan="1">{add ? signedPoints(add.quarter) : '—'}</td>
+                            <td class="text-center numeral" colspan="1">{add ? signedPoints(add.tenth) : '—'}</td>
+                            <td class="text-center" colspan="1">{!add ? '—' : add.lasts === null ? <span class="text-muted text-small">not shown</span>
+                                : <Fragment><span class="numeral">{sharePct(add.lasts)}</span>{add.range && <div class="text-muted text-small text-nowrap">{shareRange(add.range[0], add.range[1])}</div>}</Fragment>}</td>
+                            {picked && <td class="text-center numeral" colspan="1">{own ? signedPoints(own.points) : '—'}{own && <div class="text-muted text-small text-nowrap">{ordinal(own.rank)}</div>}</td>}
+                        </tr>
+                        );
+                    })}
+                </tbody>
+            </table>
+        </div>
+        <div class="text-muted text-small mb-3" id="pro-budget-room-notes">
+            <p class="mb-1">Expected points a game that a power-conference room added over the middle one. These describe past rooms. They don't say that paying more gets you one: no public table joins pay by position to results.</p>
+            <p class="mb-1">{`Lasted is how much of a room's edge was still there the next season, in seasons the estimate had not seen.${lasts.length ? '' : ' No room passed that test.'} "Not shown" means the test found no reliable carryover.`}</p>
+            <p class="mb-0">A completed pass counts for the passer and the receiver, so rooms don't add up. The defensive line, linebackers and backs share one number. Plays don't name blockers, so the offensive line has none.</p>
+        </div>
+
+        {picked && (
+        <Fragment>
+        <h2 class="fs-5">{`${team}'s open spots`}</h2>
+        <div class="table-responsive">
+            <table class="table table-sm mb-1" id="pro-budget-open">
+                <thead>
+                    <tr>
+                        <th class="text-left" colspan="1">Position</th>
+                        <th class="text-center" colspan="1" title={`Players on the ${doc.season} roster`}>Players</th>
+                        <th class="text-center" colspan="1" title="The share of last season's plays by players who may be leaving">Open</th>
+                        <th class="text-center" colspan="1" title="The middle team's share at this position">Usual</th>
+                        <th class="text-center" colspan="1">Your %</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {rows.map((r) => {
+                        const need = picked.groups[r.group];
+                        return (
+                        <tr data-group={r.group}>
+                            <td class="text-left" colspan="1">{GROUP_LABELS[r.group]}</td>
+                            <td class="text-center numeral" colspan="1">{need?.players ?? '—'}</td>
+                            <td class="text-center numeral" colspan="1">{need ? <strong>{sharePct(need.open)}</strong> : '—'}</td>
+                            <td class="text-center numeral" colspan="1">{need ? sharePct(need.usual) : '—'}</td>
+                            <td class="text-center numeral" colspan="1">{sharePct(r.share)}</td>
+                        </tr>
+                        );
+                    })}
+                </tbody>
+            </table>
+        </div>
+        <p class="text-muted text-small mb-3" id="pro-budget-open-notes">{`Open is the share of ${doc.season} plays by players ${doc.portal ? 'in the portal or ' : ''}listed on college rosters for four seasons or more, who may still have a season left. The offensive line is counted in players.${doc.portal ? '' : ' Players who entered the portal are not counted yet.'}`}</p>
+        </Fragment>
+        )}
+        <p class="text-muted text-small mb-0" id="pro-provenance">{`Numbers made ${doc.rendered}. `}How every number is made: <a href="/pro/methodology#roster-budget">methodology</a>.</p>
+        </Fragment>
+        )}
+    </div>
+</GenericPage>

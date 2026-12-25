@@ -39,6 +39,7 @@ import {
 } from '../utils/pro';
 import { featureEvent, gopStorage } from '../utils/telemetry';
 import type { EntitlementRow } from '../utils/entitlements';
+import { isBudgetDoc, type BudgetDoc } from '../utils/proBudget';
 import { isMatchTeams, isTeamMatch } from '../utils/proPortalMatch';
 import type { ImpactIndex, ImpactLeague, ImpactMoves, ImpactSeason } from '../utils/proMbbImpact';
 import { readBuilder, type BuilderDoc, type BuilderFile, type BuilderIndex } from '../utils/proMbbBuilder';
@@ -639,14 +640,19 @@ export async function latestBoard(season = PRO_SEASON): Promise<{ season: number
 }
 
 /** The teams of one board's match files and one team's file (gop-pro match.py), both of the board's own season. */
-export const matchTeams = (season: number) => matchFile(`pro/${season}/portal/match/teams.json`, isMatchTeams);
-export const teamMatch = (season: number, teamId: number) => matchFile(`pro/${season}/portal/match/${teamId}.json`, isTeamMatch);
+export const matchTeams = (season: number) => shapedFile(`pro/${season}/portal/match/teams.json`, isMatchTeams);
+export const teamMatch = (season: number, teamId: number) => shapedFile(`pro/${season}/portal/match/${teamId}.json`, isTeamMatch);
 
-/** One of them, or null (logged) when it parses but isn't the shape its page reads. */
-async function matchFile<T>(key: string, is: (raw: unknown) => raw is T): Promise<T | null> {
+/** The roster budget (gop-pro budget.py), of the newest season that has one. */
+export async function budgetDoc(season = PRO_SEASON): Promise<BudgetDoc | null> {
+    return await shapedFile(`pro/${season}/budget.json`, isBudgetDoc) ?? await shapedFile(`pro/${season - 1}/budget.json`, isBudgetDoc);
+}
+
+/** One JSON file, or null (logged) when it parses but isn't the shape its page reads. */
+async function shapedFile<T>(key: string, is: (raw: unknown) => raw is T): Promise<T | null> {
     const raw = await proObject(key);
     if (raw === null || is(raw)) return raw;
-    console.error(`[pro] ${key} is not a match file`);
+    console.error(`[pro] ${key} is not the shape its page reads`);
     return null;
 }
 
