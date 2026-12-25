@@ -92,8 +92,12 @@ def ranking(season: int, game: int, play: int, read: Callable = rows) -> Row:
     report: Row = {"season": season, "game": game, "play": play, "passed": True}
     for metric in ("wpa", "EPA"):
         value = target[metric]
+        # Bracket the scored query. A backfill can precede the revision marker.
+        missing_path = f"{path}&{metric}__isnull=true"
+        missing = index(read(missing_path), "id")
         lower = index(read(f"{path}&{metric}__lt={value}"), "id")
-        missing = index(read(f"{path}&{metric}__isnull=true"), "id")
+        if missing != index(read(missing_path), "id"):
+            raise ContractError("missing plays changed during rank check")
         if any(r["season"] != season or not finite(r[metric]) or r[metric] >= value for r in lower.values()):
             raise ContractError("invalid comparison row")
         if any(r["season"] != season or r[metric] is not None for r in missing.values()):

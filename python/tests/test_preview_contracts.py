@@ -79,9 +79,19 @@ def test_live_rank_is_independent_of_page_order_and_rejects_missing_values():
     next(r for r in plays if r is not target)["wpa"] = None
     incomplete = ranking(2026, 401874295, 401874295199, read)
     assert not incomplete["passed"]
-    assert incomplete["wpa"]["worst_rank_if_missing_lower"] == incomplete["wpa"]["rank_among_scored"] + 1
-    assert len(incomplete["wpa"]["missing_plays"]) == 1
+    assert incomplete["wpa"]["rank_among_scored"] == 37
+    assert incomplete["wpa"]["worst_rank_if_missing_lower"] == 38
+    assert incomplete["wpa"]["missing_plays"] == [{"game": 401856634, "play": 401856634101889101}]
     assert incomplete["EPA"]["worst_rank_if_missing_lower"] == 7
+
+    def backfill(path):
+        result = read(path)
+        if "wpa__lt" in path:
+            next(r for r in plays if r["wpa"] is None)["wpa"] = -0.9
+        return result
+
+    with pytest.raises(ContractError, match="missing plays changed"):
+        ranking(2026, 401874295, 401874295199, backfill)
 
 
 def test_moving_cut_discards_the_entire_report(monkeypatch, capsys):

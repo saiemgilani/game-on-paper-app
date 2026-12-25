@@ -36,6 +36,7 @@ def credit(row: Row, field: str, summary: Row) -> Row:
         return dict(result, state="exact")
     if category == "rushing":
         kneels = [p.get("yds_rushed") for p in summary["plays"] if p.get("kneel_down") is True
+                  and str(p.get("pos_team")) == str(row["pos_team_id"])
                   and str(p.get("rusher_player_id")) == str(pid)]
         if kneels and all(type(y) is int for y in kneels) and (
             [observed[0] + len(kneels), observed[1] + sum(kneels)] == expected
@@ -56,15 +57,30 @@ def diagnose(year: int, before: Path, after: Path, summaries: Path) -> Row:
     old, new = [game_index(pl.read_parquet(blob).to_dicts(), "usage_players", year, set(files))
                 for blob in blobs]
     edits: dict[str, list[tuple[Row, str]]] = defaultdict(list)
-    denominators = set()
+    phases: dict[str, set[int]] = defaultdict(set)
+    totals: list[dict[tuple[str, str], int]] = []
+    for cut in (old, new):
+        teams: dict[tuple[str, str], int] = {}
+        for key, row in cut.items():
+            phases[key[0]].add(row["season_type"])
+            team = (key[0], str(row["pos_team_id"]))
+            touches = row["team_touches"]
+            if type(touches) is not int or touches < 0 or teams.setdefault(team, touches) != touches:
+                raise ContractError("invalid team touches")
+        totals.append(teams)
+    left, right = totals
+    denominators = [{"game": g, "team": t, "before": left.get((g, t)), "after": right.get((g, t))}
+                    for g, t in sorted(left.keys() | right.keys()) if left.get((g, t)) != right.get((g, t))]
+    type_changes = []
     for key, row in new.items():
         prior = old.get(key)
         if prior and prior["season_type"] != row["season_type"]:
             raise ContractError("season phase changed between cuts")
-        if prior and prior["team_touches"] != row["team_touches"]:
-            denominators.add((key[0], row["pos_team_id"]))
         for field, (_, _, count) in YARDS.items():
-            if (row[count], row[field]) != ((prior[count], prior[field]) if prior else (0, 0)):
+            drift = [k for k in (count, field) if prior and type(row[k]) is not type(prior[k])]
+            if drift:
+                type_changes.append({"identity": key, "fields": drift})
+            if drift or (row[count], row[field]) != ((prior[count], prior[field]) if prior else (0, 0)):
                 edits[key[0]].append((row, field))
     lines = []
     overlaps = []
@@ -75,9 +91,11 @@ def diagnose(year: int, before: Path, after: Path, summaries: Path) -> Row:
                 or header["season"]["type"] not in (1, 2, 3)
                 or header["competitions"][0]["status"]["type"]["completed"] is not True):
             raise ContractError("wrong or incomplete game")
+        if phases[game] != {header["season"]["type"]}:
+            raise ContractError("season phase mismatch")
+        if not isinstance(summary["plays"], list) or not all(isinstance(p, dict) for p in summary["plays"]):
+            raise ContractError("invalid play")
         for row, field in edits[game]:
-            if row["season_type"] != header["season"]["type"]:
-                raise ContractError("season phase mismatch")
             lines.append(credit(row, field, summary))
         for play in summary["plays"]:
             if play.get("sack") is True and play.get("pass_attempt") is True:
@@ -87,6 +105,8 @@ def diagnose(year: int, before: Path, after: Path, summaries: Path) -> Row:
         raise ContractError("input changed during triage")
     return {"diagnostic_only": True, "season": year, "games": len(files),
             "added": len(new.keys() - old.keys()), "removed": len(old.keys() - new.keys()),
+            "added_keys": sorted(new.keys() - old.keys()), "removed_keys": sorted(old.keys() - new.keys()),
+            "team_touch_edits": denominators, "type_changes": type_changes,
             "team_touch_changes": len(denominators), "sack_attempts": overlaps,
             "credits": dict(Counter(line["state"] for line in lines)),
             "review": [line for line in lines if line["state"] != "exact"],
