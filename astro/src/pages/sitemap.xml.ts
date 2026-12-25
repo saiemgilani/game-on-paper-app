@@ -207,6 +207,10 @@ function buildEntries(): SitemapEntry[] {
         if (league === 'cfb' && FLAGS['cfb-draft-pipeline'] === 'on') out.push({ loc: '/draft', lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (league === 'cfb' && FLAGS['cfb-high-schools'] === 'on') out.push({ loc: '/high-schools', lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (league === 'cfb' && FLAGS['cfb-honors'] === 'on') out.push({ loc: '/honors', lastmod: today, changefreq: 'weekly', priority: '0.5' });
+        if (league === 'cfb' && FLAGS['cfb-coach-wins'] === 'on') out.push({ loc: '/head-coaches', lastmod: today, changefreq: 'weekly', priority: '0.5' });
+        if (league === 'cfb' && FLAGS['cfb-coach-records'] === 'on') out.push({ loc: '/head-coaches/records', lastmod: today, changefreq: 'weekly', priority: '0.5' });
+        if (league === 'cfb' && FLAGS['cfb-coach-recent'] === 'on') out.push({ loc: '/head-coaches/recent', lastmod: today, changefreq: 'weekly', priority: '0.5' });
+        if (league === 'cfb' && FLAGS['cfb-travel'] === 'on') out.push({ loc: '/travel', lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (league === 'cfb' && FLAGS['cfb-player-lists'] === 'on') out.push(...PLAYER_LISTS.map((l) => ({ loc: `/players/positions/${l.key}`, lastmod: today, changefreq: 'weekly', priority: '0.5' })));
         if (FLAGS['team-compare'] === 'on') out.push({ loc: lp('/teams/compare'), lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (FLAGS['team-series'] === 'on') out.push({ loc: lp('/series'), lastmod: today, changefreq: 'weekly', priority: '0.5' });

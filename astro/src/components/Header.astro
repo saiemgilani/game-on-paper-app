@@ -100,6 +100,10 @@ const bball = football ? null : (() => {
                                     <li><a class="dropdown-item" href={lp(`/coaches/pace`)}>Careers</a></li>
                                 </Fragment>
                             )}
+                            {/* 'cfb-coach-wins', 'cfb-coach-records' (ACC-2026-0573, 0574): college only, listed only once their flags are public; the other coach pages are tabs on these */}
+                            {league === 'cfb' && isFeaturePublic("cfb-coach-wins", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams("/head-coaches", Astro.url.search)} id="nav-coach-wins">Wins Above Expected</a></li>)}
+                            {league === 'cfb' && isFeaturePublic("cfb-coach-records", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams("/head-coaches/records", Astro.url.search)} id="nav-coach-records">Coach Records</a></li>)}
+                            {league === 'cfb' && isFeaturePublic("cfb-travel", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams("/travel", Astro.url.search)} id="nav-travel">Travel and Rest</a></li>)}
                             {/* 'form' (S1): listed only once the flag is public, so preview renders stay main's bytes; in preview the
                                 page is reached by URL */}
                             {isFeaturePublic("form", Astro.locals) && (

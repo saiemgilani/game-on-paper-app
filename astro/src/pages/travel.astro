@@ -1,0 +1,13 @@
+---
+/**
+ * College football travel, rest and time zones (/travel), behind 'cfb-travel': 404 with the flag off.
+ * components/teamtools/Travel.astro renders; routes/travel.ts reads.
+ */
+import Travel from '../components/teamtools/Travel.astro';
+import { prepareTravel } from '../routes/travel';
+import { isFeatureEnabled } from '../utils/features';
+
+if (!isFeatureEnabled('cfb-travel', Astro.locals)) return Astro.rewrite('/404');
+const props = await prepareTravel(Astro);
+---
+<Travel {...props} />

@@ -1,0 +1,97 @@
+---
+/**
+ * Head coaches' records (/head-coaches/records, 'cfb-coach-records'): the most wins or the best win rate in a span of seasons, every coach or
+ * those coaching now. A plain GET form, so it works without a script. utils/headCoaches.ts counts; routes/headCoaches.ts reads.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import FreshnessStamp from '../FreshnessStamp.astro';
+import HeadCoachName from './HeadCoachName.astro';
+import HeadCoachStops from './HeadCoachStops.astro';
+import HeadCoachViews from './HeadCoachViews.astro';
+import type { CoachRecordsProps } from '../../routes/headCoaches';
+import { sdvIngestStamp } from '../../resources/sdv';
+import { SELECT_NAV, adminParams } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { freshnessStamp } from '../../utils/freshness';
+import { COACH_FIRST_SEASON, rateFloor, record, seasonSpan, winRate, type Tally } from '../../utils/headCoaches';
+import { formatNumber, generateColorRampValue } from '../../utils/misc';
+import { keepPreviewSurface } from '../../utils/preview';
+
+type Props = CoachRecordsProps;
+const { filter, seasons, names, rows, total } = Astro.props;
+const stamp = rows ? freshnessStamp(await sdvIngestStamp('cfb', 'head_coach_stints')) : null;
+const action = keepPreviewSurface('/head-coaches/records', Astro.originPathname ?? Astro.url.pathname);
+const pct = (t: Tally) => (t.wins + t.losses ? `${formatNumber(winRate(t) * 100, 1, 1)}%` : '—');
+const none = (t: Tally) => (t.wins + t.losses ? record(t) : '—');
+const title = 'College Football Head Coach Records';
+const description = `Head coaches by wins and win rate since ${COACH_FIRST_SEASON}, with records against ranked teams and in bowls.`;
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Head Coaches', url: '/head-coaches', active: false }, { title: 'Records', url: '/head-coaches/records', active: true }];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/head-coaches/records" breadcrumbs={breadcrumbs} canonicalPath="/head-coaches/records">
+    <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+    <div class="container" data-flag="cfb-coach-records">
+        <h1 class="fs-3 m-0">{title}</h1>
+        <p data-intro class="m-0 mb-2 text-muted text-small">{description}</p>
+        <FreshnessStamp stamp={stamp} />
+        <HeadCoachViews view="records" />
+        {rows && (
+            <Fragment>
+                <form method="get" action={action} class="row g-2 mb-2 align-items-end" id="coach-records-form">
+                    <label class="col-auto text-small">From
+                        <select name="from" class="form-select form-select-sm">{[...seasons].reverse().map((s) => <option value={s} selected={s === filter.from}>{s}</option>)}</select>
+                    </label>
+                    <label class="col-auto text-small">To
+                        <select name="to" class="form-select form-select-sm">{seasons.map((s) => <option value={s} selected={s === filter.to}>{s}</option>)}</select>
+                    </label>
+                    <label class="col-auto text-small">Coaches
+                        <select name="active" class="form-select form-select-sm"><option value="">All</option><option value="1" selected={filter.active}>Coaching now</option></select>
+                    </label>
+                    <label class="col-auto text-small">Order
+                        <select name="sort" class="form-select form-select-sm"><option value="wins">Wins</option><option value="rate" selected={filter.sort === 'rate'}>Win rate</option></select>
+                    </label>
+                    {adminParams(Astro.url.search).map(([k, v]) => <input type="hidden" name={k} value={v} />)}
+                    <div class="col-auto"><button type="submit" class="btn btn-sm btn-outline-secondary">Show</button></div>
+                </form>
+                <select id="coach-pick" class="form-select form-select-sm w-auto mb-3" aria-label="Open a coach's career" onchange={SELECT_NAV}>
+                    <option value="/head-coaches/records">Open a coach's career</option>
+                    {names.map((n) => <option value={`/head-coaches/${n.slug}`}>{n.coach}</option>)}
+                </select>
+            </Fragment>
+        )}
+        {rows === null && <p class="text-muted" id="coach-records-unavailable">The coaches are temporarily unavailable. Please try again shortly.</p>}
+        {rows?.length === 0 && <p class="text-muted" id="coach-records-empty">No coach fits these choices.</p>}
+        {rows && rows.length > 0 && (
+            <Fragment>
+                <div class="table-responsive" tabindex="0" role="region" aria-label="Head coach records">
+                    <table class="table table-sm table-fix-first-col mb-2" id="coach-records-table">
+                        <thead><tr>
+                            <th class="text-left">Coach</th>
+                            <th class="text-center">Wins</th>
+                            <th class="text-center">Losses</th>
+                            <th class="text-center">Win rate</th>
+                            <th class="text-center">Seasons</th>
+                            <th class="text-center"><abbr title="Record against teams ranked that week. In the playoff since 2024 the seeds count as ranks.">Vs. ranked</abbr></th>
+                            <th class="text-center"><abbr title="Record in bowls and playoff games">Bowls</abbr></th>
+                            <th class="text-left">Teams</th>
+                        </tr></thead>
+                        <tbody>{rows.map((r, i) => (
+                            <tr>
+                                <td class="text-left text-nowrap"><small class="me-2" style="opacity: 50%">{i + 1}</small><HeadCoachName coach={r.coach} slug={r.slug} /></td>
+                                <td class:list={['text-center numeral', filter.sort === 'wins' && generateColorRampValue(i + 1, rows.length, true)]}>{r.all.wins}</td>
+                                <td class="text-center numeral">{r.all.losses}</td>
+                                <td class:list={['text-center numeral', filter.sort === 'rate' && generateColorRampValue(i + 1, rows.length, true)]}>{pct(r.all)}</td>
+                                <td class="text-center numeral">{r.seasons}</td>
+                                <td class="text-center numeral text-nowrap">{none(r.ranked)}</td>
+                                <td class="text-center numeral text-nowrap">{none(r.bowls)}</td>
+                                <td class="text-left text-nowrap"><HeadCoachStops stops={r.stops} /></td>
+                            </tr>
+                        ))}</tbody>
+                    </table>
+                </div>
+                <p class="text-muted text-small" id="coach-records-note">
+                    {`${rows.length < total ? `The first ${rows.length} of ${total}` : total} coaches, ${seasonSpan(filter.from, filter.to)}, with an FBS team. Games before ${COACH_FIRST_SEASON} are not counted, so longer careers have more wins than shown.${filter.sort === 'rate' ? ` The win rate needs ${rateFloor(filter)} games.` : ''} Games as an interim count. A coach away for a few games keeps them. Wins a school later vacated still count.`}
+                </p>
+            </Fragment>
+        )}
+    </div>
+</GenericPage>

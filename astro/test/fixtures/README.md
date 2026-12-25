@@ -3108,6 +3108,26 @@ divisions' playoffs) with the columns /playoff/history reads, captured 2026-12-2
 `cfb.schedule`. The four quarterfinals and most bowls were still to come. The finished playoffs the page also shows are
 `src/static/cfp-brackets.json`, built by `python/tools/build_cfp_history.py`.
 
+### `cfb-head-coaches.json`
+
+Real rows for `test/cfbHeadCoaches.test.ts`, stored as `{columns, rows}` a table. Read on 2026-12-25: `head_coach_stints` and `careers`
+(`coach_careers`) as the Data API holds them, and the `cfb_schedules`, `cfb_team_talent` and `espn_cfb_team_summaries` releases behind
+`cfb.schedule`, `team_talent` and `team_summaries`. Seasons 2024 and 2025 for four teams (Indiana 84, Ole Miss 145, North Carolina 153, Penn State 213:
+two coaching changes, two interims); talent and net EPA cover every team with results, because both are standardized within the season.
+
+`expected` is a second calculation of each game's chance, `[game_id, team_id, chance, won]`, by `python/tools/fit_coach_expected_wins.py` with the
+weights in `static/coach-expected-wins.json`: a refit has to write it again.
+
+**Used by:** `test/cfbHeadCoaches.test.ts`
+
+### `cfb-travel-2025.json`
+
+Real rows for `test/cfbTravel.test.ts`, stored the same way: every 2025 game of Hawai'i (62) and Sam Houston (2534), from the `game_locations` and
+`cfb_schedules` releases, with the opponents' rows and each team's time zone from `cfb_team_info`. Read on 2026-12-25; distances are rounded to a
+meter. The season holds trips of five time zones, home games moved to another city and kickoffs listed at 11:59 PM.
+
+**Used by:** `test/cfbTravel.test.ts`
+
 ### `cfb-pipeline.json.gz`
 
 Real rows for `test/cfbRecruitingDraft.test.ts`, stored as `{columns, rows}` a table. Read on 2026-12-25 from the public releases behind the

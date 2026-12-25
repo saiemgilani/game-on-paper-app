@@ -1,0 +1,124 @@
+---
+/**
+ * Two to four head coaches side by side (/head-coaches/compare, 'cfb-coach-compare'): records, wins above expected, style and fourth downs, then every
+ * season lined up by calendar year or by year on the job. A plain GET form with typed names. routes/headCoaches.ts reads.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import FreshnessStamp from '../FreshnessStamp.astro';
+import HeadCoachName from './HeadCoachName.astro';
+import HeadCoachStops from './HeadCoachStops.astro';
+import HeadCoachViews from './HeadCoachViews.astro';
+import type { CoachCompareProps, ComparedCoach } from '../../routes/headCoaches';
+import { sdvIngestStamp } from '../../resources/sdv';
+import { adminParams } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { isFeatureEnabled } from '../../utils/features';
+import { freshnessStamp } from '../../utils/freshness';
+import { COACH_FIRST_SEASON, COMPARE_MAX, record, signed, winRate, type Measure, type Tally } from '../../utils/headCoaches';
+import { cleanTextForTeam, formatNumber, numberOrNull } from '../../utils/misc';
+import { keepPreviewSurface } from '../../utils/preview';
+
+type Props = CoachCompareProps;
+const { by, names, coaches, lines, dropped, styles } = Astro.props;
+const shown = coaches ?? [];
+const stamp = shown.length ? freshnessStamp(await sdvIngestStamp('cfb', 'head_coach_stints')) : null;
+const action = keepPreviewSurface('/head-coaches/compare', Astro.originPathname ?? Astro.url.pathname);
+const wins = isFeatureEnabled('cfb-coach-wins', Astro.locals);
+
+interface Line { label: string; hover?: string; value: (c: ComparedCoach) => number | null; text: (c: ComparedCoach, v: number) => string; best?: 'high' | 'low' }
+const tally = (label: string, of: (c: ComparedCoach) => Tally, hover?: string): Line => ({ label, hover, value: (c) => (of(c).wins + of(c).losses ? winRate(of(c)) : null), text: (c) => record(of(c)), best: 'high' });
+const above = (label: string, of: (c: ComparedCoach) => Measure | null, key: 'above' | 'per12', hover: string): Line => ({ label, hover, value: (c) => of(c)?.[key] ?? null, text: (_, v) => signed(v), best: 'high' });
+const style = (label: string, key: string, text: (v: number) => string, hover: string, best?: 'high' | 'low'): Line => ({ label, hover, value: (c) => numberOrNull(c.style?.[key]), text: (_, v) => text(v), best });
+const share = (v: number) => `${formatNumber(v * 100, 1, 1)}%`, one = (v: number) => formatNumber(v, 1, 1);
+const sections: { title: string; lines: Line[] }[] = [
+    { title: 'Record', lines: [
+        tally('All games', (c) => c.career.all), { label: 'Win rate', value: (c) => winRate(c.career.all), text: (_, v) => share(v), best: 'high' },
+        tally('Home', (c) => c.career.home), tally('Away', (c) => c.career.away),
+        tally('Vs. ranked', (c) => c.career.ranked, 'Teams ranked that week. In the playoff since 2024 the seeds count as ranks.'), tally('Bowls', (c) => c.career.bowls, 'Bowls and playoff games'),
+    ] },
+    ...(wins ? [{ title: 'Wins above expected', lines: [
+        above('Total', (c) => c.career.measure, 'above', 'Wins less those an average coach would have with the same talent and schedule'),
+        above('Per 12 games', (c) => c.career.measure, 'per12', 'Wins above expected for each 12 games'),
+        above('With more talent', (c) => c.career.more, 'per12', "Per 12 games, when the roster had more talent than the opponent's"),
+        above('With less talent', (c) => c.career.less, 'per12', "Per 12 games, when the roster had less talent than the opponent's"),
+    ] }] : []),
+    ...(styles && shown.some((c) => c.style) ? [{ title: 'Style', lines: [
+        style('Plays a game', 'plays_per_game', one, 'Offensive plays a game'),
+        style('Neutral seconds a play', 'sec_per_play_neutral', one, 'Seconds of game clock an offensive play while the game is close'),
+        style('Neutral pass rate', 'pass_rate_neutral', share, 'Passes a play while the game is close'),
+    ] }, { title: 'Fourth downs', lines: [
+        { label: 'Go rate', hover: 'Share of fourth-down decisions where the offense went for it', value: (c) => { const n = numberOrNull(c.style?.fourth_decisions), went = numberOrNull(c.style?.fourth_went); return n && went !== null ? went / n : null; }, text: (_, v) => share(v) },
+        style('Model agreement', 'fourth_agreement_rate', share, "Share of fourth-down decisions matching the model's call: go, field goal or punt", 'high'),
+        style('Conversion rate', 'fourth_conversion_rate', share, 'Share of fourth-down attempts converted', 'high'),
+        style('Win probability left', 'fourth_wp_left_per_decision', (v) => `${formatNumber(v, 2, 2)} pts`, 'Percentage points of win probability left on the field a decision; lower is better', 'low'),
+    ] }] satisfies { title: string; lines: Line[] }[] : []),
+];
+const bestOf = (values: (number | null)[], way: Line['best']) => { const own = values.filter((v) => v !== null); return way && own.length > 1 ? (way === 'low' ? Math.min(...own) : Math.max(...own)) : null; };
+const title = shown.length ? `${shown.map((c) => c.coach).join(' vs. ')}: Coach Comparison` : 'College Football Coach Comparison';
+const query = new URLSearchParams([...shown.map((c) => ['coach', c.slug]), ...(by === 'year' ? [['by', by]] : [])]).toString();
+const path = `/head-coaches/compare${query && `?${query}`}`;
+const description = `Compare up to ${COMPARE_MAX} college football head coaches side by side: records, wins above expected, style and fourth downs, season by season.`;
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Head Coaches', url: '/head-coaches', active: false }, { title: 'Compare', url: path, active: true }];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug={path} canonicalPath={path} breadcrumbs={breadcrumbs}>
+    <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+    <div class="container" data-flag="cfb-coach-compare">
+        <h1 class="fs-3 m-0">Head Coach Compare</h1>
+        <p data-intro class="m-0 mb-2 text-muted text-small">{description}</p>
+        <FreshnessStamp stamp={stamp} />
+        <HeadCoachViews view="compare" />
+        {coaches === null && <p class="text-muted" id="coach-compare-unavailable">The comparison is temporarily unavailable. Please try again shortly.</p>}
+        {coaches !== null && (
+            <form method="get" action={action} class="row g-2 mb-3" id="coach-compare-form">
+                {Array.from({ length: COMPARE_MAX }, (_, i) => (
+                    <div class="col-6 col-lg-3"><input type="text" name="coach" list="coach-names" autocomplete="off" class="form-control form-control-sm" placeholder={i < 2 ? 'Type a coach' : 'Add a coach'} aria-label={`Coach ${i + 1}`} value={shown[i]?.coach ?? ''} /></div>
+                ))}
+                <datalist id="coach-names">{names.map((n) => <option value={n}></option>)}</datalist>
+                <div class="col-auto"><select name="by" class="form-select form-select-sm" aria-label="Line up seasons by">
+                    <option value="season">By calendar year</option>
+                    <option value="year" selected={by === 'year'}>By year on the job</option>
+                </select></div>
+                {adminParams(Astro.url.search).map(([k, v]) => <input type="hidden" name={k} value={v} />)}
+                <div class="col-auto"><button type="submit" class="btn btn-sm btn-outline-secondary">Compare</button></div>
+            </form>
+        )}
+        {dropped > 0 && <p class="text-muted text-small" id="coach-compare-dropped">{`${dropped === 1 ? 'One name is' : `${dropped} names are`} not shown: no FBS head coach since ${COACH_FIRST_SEASON} has the name, or there were more than ${COMPARE_MAX}.`}</p>}
+        {coaches !== null && shown.length === 0 && <p class="text-muted" id="coach-compare-empty">Pick two to four coaches.</p>}
+        {shown.length > 0 && (
+            <Fragment>
+                <div class="table-responsive mb-2" tabindex="0" role="region" aria-label="Head coach comparison">
+                    <table class="table table-sm table-fix-first-col mb-0" id="coach-compare-table">
+                        <thead><tr>
+                            <th scope="col"><span class="visually-hidden">Number</span></th>
+                            {shown.map((c) => <th scope="col" class="text-center align-top fw-normal"><span class="d-block fw-bold"><HeadCoachName coach={c.coach} slug={c.slug} /></span><span class="text-small"><HeadCoachStops stops={c.career.schools} /></span></th>)}
+                        </tr></thead>
+                        {sections.map((s) => (
+                            <tbody>
+                                <tr><th scope="rowgroup" class="text-left pt-3">{s.title}</th><td colspan={shown.length}></td></tr>
+                                {s.lines.map((l) => {
+                                    const values = shown.map(l.value), best = bestOf(values, l.best);
+                                    return (
+                                        <tr>
+                                            <th scope="row" class="text-left fw-normal">{l.hover ? <abbr title={l.hover}>{l.label}</abbr> : l.label}</th>
+                                            {shown.map((c, i) => { const v = values[i]; return <td class:list={['text-center text-nowrap numeral', best !== null && v === best && 'fw-bold']}>{v === null ? '—' : l.text(c, v)}</td>; })}
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        ))}
+                        <tbody id="coach-compare-seasons">
+                            <tr><th scope="rowgroup" class="text-left pt-3">{by === 'year' ? 'Year on the job' : 'Season'}</th><td colspan={shown.length}></td></tr>
+                            {lines.map((l) => (
+                                <tr>
+                                    <th scope="row" class="text-left fw-normal">{by === 'year' ? `Year ${l.key}` : l.key}</th>
+                                    {l.cells.map((c) => <td class="text-center text-nowrap">{c === null ? '—' : <Fragment><span class="numeral">{record(c.all)}</span>{wins && c.measure && <span class="numeral text-muted">{` (${signed(c.measure.above)})`}</span>}<small class="d-block" style="opacity: 50%">{`${by === 'year' ? `${c.season} ` : ''}${c.schools.map((s) => cleanTextForTeam(s.name, s.team)).join(', ')}`}</small></Fragment>}</td>)}
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                <p class="text-muted text-small" id="coach-compare-note">{`Games as head coach of an FBS team since ${COACH_FIRST_SEASON}: a coach already on the job then starts from ${COACH_FIRST_SEASON}, so that is year 1 here. ${by === 'year' ? 'Seasons only as an interim are left out of the years. ' : ''}${wins ? 'The number beside a record is the wins above expected. ' : ''}The best number in a row is bold where more or less is better.${styles ? '' : ' Style and fourth downs are temporarily unavailable.'}`}</p>
+            </Fragment>
+        )}
+    </div>
+</GenericPage>

@@ -1,0 +1,33 @@
+/**
+ * The Data API reads behind the head coach pages (/head-coaches, 'cfb-coach-wins' and its neighbors): every season's coaches, games, roster talent
+ * and team results. Every page asks for the same URLs, so they share the cached copies.
+ */
+import {
+    COACH_FIRST_SEASON, COACH_SCHEDULE_COLUMNS, STINT_COLUMNS, coachGames, type CoachGame, type CoachScheduleRow, type CoachTeamNetRow, type CoachTeamTalentRow, type StintRow,
+} from '../utils/headCoaches';
+import { readSeason } from './playerScores';
+import { retrieveCoachCareers, type SDVCoachCareer } from './sdv/tendencies';
+
+/** One read of every season's schedule would come near the API's row limit: about 7,000 rows each. */
+const SPANS: readonly (readonly [from: number, to: number])[] = [[COACH_FIRST_SEASON, 2011], [2012, 2019], [2020, 9999]];
+
+export async function retrieveCoachGames(): Promise<CoachGame[]> {
+    const [stints, talent, net, ...spans] = await Promise.all([
+        readSeason<StintRow>('head_coach_stints', null, STINT_COLUMNS),
+        readSeason<CoachTeamTalentRow>('team_talent', null, 'season,team_id,talent_composite'),
+        readSeason<CoachTeamNetRow>('team_summaries', null, 'season,team_id,net_adj_epa'),
+        ...SPANS.map(([from, to]) => readSeason<CoachScheduleRow>('schedule', null, COACH_SCHEDULE_COLUMNS, { season__gte: String(from), season__lte: String(to), fbs_participant: 'true', completed: 'true' })),
+    ]);
+    for (const [what, rows] of Object.entries({ stints, talent, net, ...Object.fromEntries(spans.map((s, i) => [`schedule from ${SPANS[i][0]}`, s])) })) if (!rows.length) throw new Error(`the ${what} read answered without rows`);
+    const games = coachGames({ stints, talent, net, games: spans.flat() });
+    if (!games.length) throw new Error('no game has a head coach');
+    return games;
+}
+
+/** Career pace and fourth-down habits, for the side-by-side page. */
+export const STYLE_COLUMNS = ['plays_per_game', 'sec_per_play_neutral', 'pass_rate_neutral', 'fourth_decisions', 'fourth_went', 'fourth_agreement_rate', 'fourth_conversion_rate', 'fourth_wp_left_per_decision'] as const;
+export async function retrieveCoachStyles(): Promise<Map<string, SDVCoachCareer>> {
+    const rows = await retrieveCoachCareers({ columns: [...STYLE_COLUMNS] });
+    if (!rows.length) throw new Error('the coach careers answered without rows');
+    return new Map(rows.map((r) => [r.coach, r]));
+}
