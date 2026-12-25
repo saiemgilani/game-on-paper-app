@@ -196,6 +196,14 @@ export const isGsisId = (id: string): boolean => /^\d{2}-\d{7}$/.test(id);
 /** An ESPN athlete id: digits only. Anything else never reaches the API. */
 export const isEspnAthleteId = (id: string): boolean => /^\d{1,12}$/.test(id);
 
+/**
+ * The ids a league's season tables carry, which are wider than the ids a player page takes. ESPN files a play it credits to
+ * no player (a kneel-down, a spike) under "TEAM" with a negative id (`-7088`), and nflverse gives a player with no gsis id
+ * an `XX` one (`XX-0000001`, the 1999 Browns). Both are real rows with real counts; neither gets a link or a headshot.
+ */
+export const isSeasonRowId = (id: unknown, league: League): boolean =>
+    (league === 'nfl' ? /^(\d{2}|XX)-\d{7}$/ : /^-?\d{1,12}$/).test(String(id));
+
 /** the first season the team page's leaders card shows ESPN headshots and player links; earlier seasons show the no-photo image */
 export const LEADER_HEADSHOT_FIRST_SEASON = 2014;
 
