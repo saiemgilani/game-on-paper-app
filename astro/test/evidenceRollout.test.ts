@@ -1,0 +1,34 @@
+import { expect, test, vi } from 'vitest';
+import { resolveDeployments } from '../scripts/lib/live-publication.mjs';
+import { waitForRollout } from '../scripts/lib/evidence-rollout.mjs';
+import captured from './fixtures/flag-evidence/deploy-completions-2026-12-22.json';
+
+const [current, previous] = resolveDeployments(captured.map(c => c.run),
+    (run: { id: number }) => captured.find(c => c.run.id === run.id)!.jobs, 2);
+const expected = { build: previous.build, attempt: String(previous.attempt) };
+
+test('an idle queue does not wait, but the requested deployment may already have been replaced', async () => {
+    const pause = vi.fn(), active = () => false;
+    expect(await waitForRollout(expected, { active, latest: () => previous, pause })).toBeNull();
+    expect(await waitForRollout(expected, { active, latest: () => current, pause })).toEqual(current);
+    expect(pause).not.toHaveBeenCalled();
+});
+
+test('only a verified replacement suppresses the earlier measurement', async () => {
+    const active = vi.fn().mockReturnValueOnce(true).mockReturnValueOnce(true).mockReturnValue(false);
+    const pause = vi.fn();
+    expect(await waitForRollout(expected, { active, latest: () => current, pause })).toEqual(current);
+    expect(pause).toHaveBeenCalledTimes(2);
+    const retry = { ...previous, attempt: previous.attempt + 1 };
+    expect(await waitForRollout(expected, { active: () => true, latest: () => retry, pause }, 1)).toEqual(retry);
+});
+
+test('a stalled or cancelled successor never causes the current rollout to be skipped', async () => {
+    const pause = vi.fn();
+    expect(await waitForRollout(expected, { active: () => true, latest: () => previous, pause })).toBeNull();
+    expect(pause).toHaveBeenCalledTimes(20);
+    expect(await waitForRollout(expected, {
+        active: vi.fn().mockReturnValueOnce(true).mockReturnValue(false),
+        latest: () => previous, pause,
+    })).toBeNull();
+});

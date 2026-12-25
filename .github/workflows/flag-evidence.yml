@@ -112,7 +112,7 @@ jobs:
             for id in $candidates; do
               overlap="$(gh api "repos/$REPO/actions/runs/$id/jobs" |
                 jq -r --arg start "$START" 'any(.jobs[]; .name == "Publication / retained" or .name == "Publication / overtaken" or
-                  ((.name == "evidence" or (.name | startswith("lighthouse-"))) and .conclusion != "skipped" and
+                  ((.name == "settle" or .name == "evidence" or (.name | startswith("lighthouse-"))) and .conclusion != "skipped" and
                   (.completed_at == null or .completed_at >= $start or .conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out")))')"
               if [ "$overlap" = true ]; then
                 echo "Replacing interrupted evidence run $id for deploy $DEPLOY_ID" >> "$GITHUB_STEP_SUMMARY"
@@ -128,17 +128,20 @@ jobs:
           echo "Deploy $SHA-$DEPLOY_ID. Latest successful deploy $latest. Queue measurement = $run." >> "$GITHUB_STEP_SUMMARY"
 
   evidence:
-    needs: [gate, lighthouse]
+    needs: [gate, settle, lighthouse]
     outputs:
       publication: ${{ steps.health.outputs.publication }}
     if: >-
       !cancelled() && needs.gate.result == 'success' && needs.gate.outputs.run == 'true' &&
+      needs.settle.result == 'success' &&
       ((needs.gate.outputs.shard == 'true' && needs.lighthouse.result == 'success') ||
-       (needs.gate.outputs.shard != 'true' && needs.lighthouse.result == 'skipped'))
+       ((needs.gate.outputs.shard != 'true' || needs.settle.outputs.replacement != '') && needs.lighthouse.result == 'skipped'))
     # GitHub keeps the active job and replaces an older pending job with the latest pending one.
     concurrency:
-      # A partial dispatch must never displace a queued full replacement.
-      group: ${{ github.event_name == 'workflow_dispatch' && inputs.flags != '' && 'flag-evidence-partial' || 'flag-evidence' }}
+      # A partial refresh or a delayed retention report must never displace the current build.
+      group: >-
+        ${{ needs.settle.outputs.replacement != '' && format('flag-evidence-retained-{0}', github.run_id) ||
+            github.event_name == 'workflow_dispatch' && inputs.flags != '' && 'flag-evidence-partial' || 'flag-evidence' }}
       cancel-in-progress: false
     runs-on: ubuntu-latest
     # a production attempt that falls back late, then the whole run again on a local build
@@ -171,13 +174,18 @@ jobs:
       # another hour of measurements for a build that cannot be published.
       - name: Recheck the queued deployment
         id: queued
-        if: needs.gate.outputs.shard == 'true'
+        if: needs.gate.outputs.shard == 'true' || needs.settle.outputs.replacement != ''
         env:
+          REPLACEMENT: ${{ needs.settle.outputs.replacement }}
           GH_TOKEN: ${{ github.token }}
           EXPECTED_BUILD: ${{ github.event.workflow_run.head_sha }}-${{ github.event.workflow_run.id }}
           EXPECTED_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
         run: |
-          latest="$(node astro/scripts/deployed-build.mjs)"
+          if [[ -n "$REPLACEMENT" ]]; then
+            latest="$(jq -er '[.build, .attempt] | @tsv' <<< "$REPLACEMENT")"
+          else
+            latest="$(node astro/scripts/deployed-build.mjs)"
+          fi
           read -r build attempt _ <<< "$latest"
           if [[ "$build" != "$EXPECTED_BUILD" || "$attempt" != "$EXPECTED_ATTEMPT" ]]; then
             mkdir -p "$RUNNER_TEMP/flag-evidence"
@@ -372,6 +380,7 @@ jobs:
           if [ -f "$src/superseded.json" ]; then
             if [ "$(jq -r .reason "$src/superseded.json")" = unexpected-build ]; then
               echo 'result=superseded during measurement' >> "$GITHUB_OUTPUT"
+              jq -r '"Superseded during " + (.phase // "measurement") + ". Builds " + ((.versions // []) | join(" → "))' "$src/superseded.json" >> "$GITHUB_STEP_SUMMARY"
             else
               echo 'result=unverified production response' >> "$GITHUB_OUTPUT"
             fi
@@ -512,10 +521,35 @@ jobs:
           echo "Publication — ${RESULT:-unverified}. Measurement — $MEASUREMENT." >> "$GITHUB_STEP_SUMMARY"
           [[ "$MEASUREMENT" == success && -n "$RESULT" && "$RESULT" != unverified ]]
 
+  # Run only after a positive gate. A newer deploy must also replace a
+  # measurement waiting here, even when the newer diff is unrelated.
+  settle:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      replacement: ${{ steps.wait.outputs.replacement }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'workflow_run'
+        with:
+          persist-credentials: false
+          sparse-checkout: astro/scripts
+      - id: wait
+        if: github.event_name == 'workflow_run'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_BUILD: ${{ github.event.workflow_run.head_sha }}-${{ github.event.workflow_run.id }}
+          EXPECTED_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: node astro/scripts/evidence-rollout.mjs
+      - if: github.event_name != 'workflow_run'
+        run: echo "Scheduled and manual measurements start immediately."
+
   lighthouse:
     name: lighthouse-${{ matrix.index }}
-    needs: gate
-    if: needs.gate.outputs.run == 'true' && needs.gate.outputs.shard == 'true'
+    needs: [gate, settle]
+    if: needs.settle.outputs.replacement == '' && needs.gate.outputs.shard == 'true'
     strategy:
       matrix:
         index: [0, 1, 2, 3]
