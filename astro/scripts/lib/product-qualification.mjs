@@ -229,6 +229,7 @@ export function coachReport({ league, season, regular, control, sources, incompl
 
 // The prior season distinguishes a specific missing build from a broken
 // source. A row count is never the producer's eligible-team denominator.
+/** @param {unknown} [repeat] Independently observed report for the same season. */
 export function coachAction(current, prior, repeat = null) {
     if (current.control !== false || current.state === 'unavailable' || prior?.control !== true
         || current.league !== prior.league || prior.season !== current.season - 1
