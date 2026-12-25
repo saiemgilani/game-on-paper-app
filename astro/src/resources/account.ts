@@ -5,6 +5,7 @@
 //   pro:acct:<email>   AccountRecord                 display name, and the date each sign-in method last signed in
 //   pro:chg:<hex>      {from, to, started?}, 15 min   an email change waiting on the link mailed to the new address
 //   pro:chgn:<email>:<day>  count, 2 days            account links mailed today: change, delete (claimChangeSend)
+//   pro:noplan:<email> ISO time                     when the clean-up first saw the address with no record of a plan (accountCleanup.ts)
 //   pro:del:<hex>      {email, subs?}, 15 min        a deletion waiting on the link mailed to the address; 7 days once
 //                      started (subs: the ids it cancels, also in R2 del/<sha256(token)>.json, read strongly)
 
@@ -188,7 +189,7 @@ export async function claimChangeSend(email: string, now = new Date()): Promise<
 /** The KV rows kept under an address, copied to the new one when it changes (the entitlement row is merged; open
  * checkouts, bill:open, are expired instead). */
 const ROWS = (e: string) => [`pro:cust:${e}`, `bill:subs:${e}`, `pro:acct:${e}`, `pro:board:${e}`, `pro:board-mbb:${e}`,
-    `pro:filters:${e}`, ...SAVED_TEAM_LEAGUES.map((lg) => `plus:teams:${e}:${lg}`),
+    `pro:filters:${e}`, `pro:noplan:${e}`, ...SAVED_TEAM_LEAGUES.map((lg) => `plus:teams:${e}:${lg}`),
     ...STAR_LEAGUES.map((lg) => `plus:players:${e}:${lg}`), alertsKey(e)];
 /** The download and export counters (R2, keyed by a hash of the address): moved too, so a new address is no new quota. */
 const QUOTAS = async (e: string) => { const h = await sha256Hex(e); return [`quota/dl/${h}.json`, `quota/plus/${h}.json`]; };
@@ -204,7 +205,7 @@ const lockKey = async (from: string) => `chg/lock/${await sha256Hex(from)}.json`
  * token is gone is taken over.
  * No bucket (dev): always 'new'.
  */
-async function lockChange(address: string, token: string): Promise<'mine' | 'new' | 'busy'> {
+export async function lockChange(address: string, token: string): Promise<'mine' | 'new' | 'busy'> {
     const b = bucket();
     if (!b) return 'new';
     const k = await lockKey(address);
@@ -231,9 +232,10 @@ const SUB_ID = /^sub_\w+$/;
 /** The address's subscriptions not yet ended, read fresh: its plan row's own (Stripe's search lags up to a minute),
  * the search's (a second purchase, a part past its grace), and `cleared` (ids a deletion's first try recorded).
  * Left out: a stale row's ended subscription, one Stripe no longer has, and one naming another address by now (an
- * email change moved it, and search still lists it here) unless it names `alsoNaming`, or nothing and is `cleared`. */
-async function liveSubscriptions(email: string, ent: unknown, opts: { alsoNaming?: string; cleared?: string[] } = {}): Promise<AccountSubscription[]> {
-    const { alsoNaming, cleared = [] } = opts;
+ * email change moved it, and search still lists it here) unless it names `alsoNaming`, or nothing and is `cleared`.
+ * `anyOwner` leaves none of those last out: the clean-up keeps an account whose plan row's subscription still bills. */
+export async function liveSubscriptions(email: string, ent: unknown, opts: { alsoNaming?: string; cleared?: string[]; anyOwner?: boolean } = {}): Promise<AccountSubscription[]> {
+    const { alsoNaming, cleared = [], anyOwner = false } = opts;
     const parts = entitlementParts(ent);
     const ids = new Set([parts.pro?.sub, parts.plus?.sub, ...cleared].filter((s): s is string => !!s && SUB_ID.test(s)));
     for (const who of alsoNaming ? [email, alsoNaming] : [email]) {
@@ -241,7 +243,7 @@ async function liveSubscriptions(email: string, ent: unknown, opts: { alsoNaming
     }
     const mine = (s: AccountSubscription) => {
         const e = subscriptionState(s).email ?? '';
-        return e === email || (!!alsoNaming && e === alsoNaming) || (e === '' && cleared.includes(s.id));
+        return anyOwner || e === email || (!!alsoNaming && e === alsoNaming) || (e === '' && cleared.includes(s.id));
     };
     // one id Stripe no longer knows (another mode's, a typo from /admin) is gone, not a reason to fail every retry
     const requested = [...ids];
@@ -509,6 +511,39 @@ export async function deletionEmail(token: string): Promise<string | null> {
     return typeof t?.email === 'string' ? t.email : null;
 }
 
+/** When an address (its hash) was last deleted; under auth/, so the daily sweep removes it. */
+const deletedKey = (hash: string) => `auth/deldone/${hash}.json`;
+
+/** Drop `token`'s lock on the address, if it holds it. */
+export async function unlockChange(address: string, token: string): Promise<void> {
+    const b = bucket();
+    const k = await lockKey(address);
+    if (b && (await (await b.get(k))?.text()) === token) await b.delete(k);
+}
+
+/** Everything kept under an address, removed (step 2 of finishDeletion, and the clean-up). The caller holds the
+ * address's lock as `token` and has checked its subscriptions. Throws part-way; safe to repeat. `except`: a row the
+ * caller removes itself. */
+export async function removeAddress(email: string, token: string, except?: string): Promise<void> {
+    const b = bucket();
+    const h = await sha256Hex(email);
+    await Promise.all([`pro:ent:${email}`, ...ROWS(email)].filter((k) => k !== except).map((k) => kv().delete(k)));
+    // the counters (after the plan row: a failure above must not leave a plan with fresh ones) and today's change-link
+    // marks (older ones the daily sweep took)
+    if (b) {
+        const day = new Date().toISOString().slice(0, 10);
+        await b.delete([...(await QUOTAS(email)), ...Array.from({ length: CHANGE_SENDS_PER_DAY }, (_, i) => `auth/chgn/${h}/${day}/${i}.json`)]);
+    }
+    forgetPlusViewer(email);
+    await forgetSignIns(email);  // the address's sign-in log rows (never throws)
+    // a second past now: a cookie minted earlier in this same second is refused too
+    await signOutEverywhere(email, Math.floor(Date.now() / 1000) + 1);
+    await unlockChange(email, token);
+    // last: a retry after a failure above must not find its own link spent
+    if (b) await b.put(deletedKey(h), String(Date.now()));
+    else await kv().put(`pro:deldone:${email}`, String(Date.now()), { expirationTtl: 86_400 });
+}
+
 /**
  * Delete the account the link was mailed for, from the browser signed in as it.
  * 0. The address's change lock is taken (lockChange): an email change part-way through answers 'busy' (its link
@@ -538,8 +573,7 @@ export async function finishDeletion(token: string, signedIn: string | null): Pr
     const email = t.email;
     const b = bucket();
     const at = typeof t.at === 'number' ? t.at : 0;
-    const doneKey = `auth/deldone/${await sha256Hex(email)}.json`;   // under auth/: the daily sweep removes it
-    const lock = await lockKey(email);
+    const doneKey = deletedKey(await sha256Hex(email));
     const started = `del/${await sha256Hex(token)}.json`;
     let doneAt = 0;
     let recorded: unknown = null;
@@ -575,21 +609,7 @@ export async function finishDeletion(token: string, signedIn: string | null): Pr
         return 'failed';
     }
     try {
-        await Promise.all([`pro:ent:${email}`, ...ROWS(email)].map((k) => kv().delete(k)));
-        forgetPlusViewer(email);
-        await forgetSignIns(email);  // the address's sign-in log rows (never throws)
-        // a second past now: a cookie minted earlier in this same second is refused too
-        await signOutEverywhere(email, Math.floor(Date.now() / 1000) + 1);
-        // the counters, a stale email-change lock, and today's change-link marks (older ones the daily sweep took)
-        if (b) {
-            const h = await sha256Hex(email);
-            const day = new Date().toISOString().slice(0, 10);
-            const mine = (await (await b.get(lock))?.text()) === token;
-            await b.delete([...(await QUOTAS(email)), ...(mine ? [lock] : []), ...Array.from({ length: CHANGE_SENDS_PER_DAY }, (_, i) => `auth/chgn/${h}/${day}/${i}.json`)]);
-        }
-        // last: a retry after a failure above must not find its own link spent
-        if (b) await b.put(doneKey, String(Date.now()));
-        else await kv().put(`pro:deldone:${email}`, String(Date.now()), { expirationTtl: 86_400 });
+        await removeAddress(email, token);
     } catch (err) {
         console.warn(`[account] delete: rows not removed (${(err as Error)?.name ?? 'error'})`);
         return 'failed';

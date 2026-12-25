@@ -7,7 +7,7 @@ import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/containe
 import { beforeAll, beforeEach, expect, test, vi } from 'vitest';
 
 const gz = (f: string) => JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/${f}`, import.meta.url))).toString());
-const STINTS = gz('rotation-stints-2026.json.gz'), FINDER = gz('lineup-finder.json.gz');
+const STINTS = gz('rotation-stints-2026.json.gz'), FINDER = gz('lineup-finder.json.gz'), BUILDS = gz('position-builds-2026.json.gz');
 const sdv = vi.hoisted(() => ({ rows: vi.fn(), players: vi.fn() }));
 vi.mock('../src/resources/sdv', async (orig) => ({ ...(await orig<typeof import('../src/resources/sdv')>()), retrieveRowsFrom: (...a: unknown[]) => sdv.rows(...a) }));
 vi.mock('../src/resources/nbaShots', async (orig) => ({ ...(await orig<typeof import('../src/resources/nbaShots')>()), retrieveSeasonPlayerRows: (...a: unknown[]) => sdv.players(...a) }));
@@ -76,6 +76,29 @@ test('the pages: a row a player, a cell a minute, quarters for the NBA and halve
     expect(shares).toHaveLength(48);
     expect(shares.reduce((a, b) => a + b, 0) / 100).toBeCloseTo(34.1, 0);
     for (const h of [html, college]) expect(withoutRoot(h)).not.toMatch(/NaN|undefined/);
+});
+test('minutes by position under the drawing: five shares a row, not on one player\'s page; a failed read says so and is not cached', async () => {
+    const real = sdv.rows.getMockImplementation()!;
+    const withBuilds = async (src: { schema: string }, table: string, ...rest: unknown[]) => {
+        const own = BUILDS[/mbb/.test(src.schema) ? 'mbb' : 'nba'][table];
+        // the college box is read twice: the names and games, then the assists
+        return own && !(table === 'ncaa_player_box' && !String((rest[0] as any)?.select).startsWith('player_id,ast')) ? own : real(src, table, ...rest);
+    };
+    sdv.rows.mockImplementation(withBuilds);
+    const board = (html: string) => html.split('id="rotation-positions"')[1].split('</section>')[0];
+    const nba = await (await page('nba', '?team=1610612738&season=2026')).text(), queta = board(nba).split('Neemias Queta</a>')[1].split('</tr>')[0];
+    expect(queta.match(/<td /g)).toHaveLength(6);
+    expect(Number(/(\d+)%<\/td><td [^>]*>[\d.]+<\/td>\s*$/.exec(queta)![1])).toBeGreaterThan(40);
+    const duke = await (await page('mbb', '?team=150&season=2026')).text();
+    expect(board(duke)).toContain('Caleb Foster');
+    expect(await (await page('nba', '?team=1610612738&season=2026&player=1627759')).text()).not.toContain('id="rotation-positions"');
+    for (const h of [nba, duke]) expect(withoutRoot(h)).not.toMatch(/NaN|undefined/);
+    sdv.rows.mockImplementation(async (src: { schema: string }, table: string, ...rest: unknown[]) => { if (table === 'player_bio') throw new Error('503'); return withBuilds(src, table, ...rest); });
+    const failed = await page('nba', '?team=1610612738&season=2026'), html = await failed.text();
+    expect(failed.status).toBe(200);
+    expect(failed.headers.get('cache-control') ?? '').toMatch(/no-store|no-cache|^$/);
+    expect(html).toContain('id="rotation-positions-unavailable"');
+    expect(html.match(/data-player="/g)).toHaveLength(ROTATION_ROWS);
 });
 test('one player\'s season: every team game a row, the minutes are the league box\'s, and a bar for every stretch', async () => {
     const BROWN = '1627759', games = pickGames(NBA, DAYS, 'all'), days = FINDER.nba.games.map((g: any) => ({ id: g.game_id, date: g.game_date, home: g.venue === 'home', opponent: g.opponent, win: g.win }));

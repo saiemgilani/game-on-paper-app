@@ -1,0 +1,28 @@
+---
+// src/components/nba/ChanceBars.astro
+// A bar a possible outcome, as tall as its chance, the likeliest one solid ('bball-odds-history', ACC-2026-0529). Every value is in the bar's title and in
+// the table under the drawing.
+import { fmtPct } from '../../nba/format';
+import { likeliest, type Chance } from '../../utils/winSpread';
+
+interface Props { id: string; bars: Chance[]; /** what the drawing shows, for a screen reader */ label: string; head: string; name: (at: number) => string; /** an axis label every so many bars */ every?: number }
+const { id, bars, label, head, name, every = 1 } = Astro.props;
+const W = 440, H = 170, LEFT = 4, FLOOR = H - 28, TOP = 22, step = (W - 2 * LEFT) / bars.length, width = Math.min(step * 0.8, 44);
+const best = likeliest(bars), y = (p: number) => FLOOR - (p / best.p) * (FLOOR - TOP);
+const at = (i: number) => LEFT + step * (i + 0.5);
+const pct = (p: number) => (p > 0 && p < 0.005 ? '<1%' : fmtPct(p, 0));
+---
+<svg id={id} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} class="d-block w-100" style="max-width: 36rem">
+  <line x1={LEFT} x2={W - LEFT} y1={FLOOR} y2={FLOOR} stroke="currentColor" stroke-opacity="0.25" />
+  {bars.map((b, i) => (<g data-at={b.at}>
+    <rect x={(at(i) - width / 2).toFixed(1)} width={width.toFixed(1)} y={y(b.p).toFixed(1)} height={(FLOOR - y(b.p)).toFixed(1)} fill="var(--bs-blue)" fill-opacity={b === best ? 1 : 0.45}><title>{`${name(b.at)}: ${pct(b.p)}`}</title></rect>
+    {b === best && (<text x={at(i).toFixed(1)} y={(y(b.p) - 6).toFixed(1)} text-anchor="middle" font-size="13" fill="currentColor">{pct(b.p)}</text>)}
+    {b.at % every === 0 && (<text x={at(i).toFixed(1)} y={H - 10} text-anchor="middle" font-size="13" fill="currentColor" fill-opacity="0.75">{b.at}</text>)}
+  </g>))}
+</svg>
+<details class="small mb-2"><summary>The numbers</summary>
+  <div class="table-responsive"><table class="table table-sm w-auto mb-0">
+    <thead><tr><th scope="col">{head}</th><th scope="col" class="text-end">Chance</th></tr></thead>
+    <tbody>{bars.map((b) => (<tr><th scope="row" class="fw-normal">{name(b.at)}</th><td class="text-end numeral">{pct(b.p)}</td></tr>))}</tbody>
+  </table></div>
+</details>

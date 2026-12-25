@@ -278,8 +278,8 @@ export const basketball = {
     // producer's ranks and percentiles. Off: the route is the site's 404.
     'bball-team-compare': 'preview',
     // The lineup builder (ACC-2026-0513, 0514), /nba/lineups/build?ids=&team=: up to five players, their daily ratings added up as the
-    // five's projected offense, defense and net, the best fifths for four, and the five's own season together (current_impact,
-    // player_play_styles, lineup_seasons). The ratings are 'bball-current-impact' numbers: once Plus launches a viewer without it
+    // five's projected offense, defense and net, a team's best fives around fewer than four, the best fifths for four (by rating or, with
+    // 'bball-skills', by one skill), and the five's own season together (current_impact, player_play_styles, lineup_seasons). The ratings are 'bball-current-impact' numbers: once Plus launches a viewer without it
     // gets the Plus card. The Tools menu links it. Off: the route is the site's 404 and the menu has no link.
     'bball-lineup-builder': 'preview',
     // The lineup finder (ACC-2026-0463), /<league>/lineups/find?team=&players=: a team's ratings in every on and off combination of up to
@@ -311,7 +311,7 @@ export const basketball = {
     // (player_stats_advanced and the stat's own table, by player). Off: no read and the page is byte for byte what it was.
     'bball-career-chart': 'preview',
     // Season outlook (ACC-2026-0529) on the team page: the season's daily simulations as lines, the projected wins (the pros' with their middle 80%)
-    // and the odds (`season_sims`). College's odds need 'bball-bracketology-odds', as on the bracketology page. Off: no read.
+    // and the odds (`season_sims`), and for the pros the latest day's chance of every win total and finishing place. College's odds need 'bball-bracketology-odds', as on the bracketology page. Off: no read.
     'bball-odds-history': 'preview',
     // Method pages (ACC-2026-0468), /<league>/methods: what each rating measures, how it is made, how it tested, where it fails, and the dated
     // changes to published numbers (utils/methods.ts, no read). The Impact panel, Teams Tonight and the lineup builder link it.
@@ -341,7 +341,7 @@ export const basketball = {
     // over the years (`coaches`, the leagues' own staff lists). The team page links it. Off: the site's 404 and no link.
     'bball-coach-staff': 'preview',
     // Who plays when (ACC-2026-0521), /<league>/teams/rotation?team=: for each minute of the game, the share of a player's games spent on the
-    // floor then, over a season or the last 5, 10 or 20 games (game_stints), and ?player= one player's shifts, a row a game. The team page links it. Off: the site's 404 and no link.
+    // floor then, over a season or the last 5, 10 or 20 games (game_stints), who plays each position's minutes (an estimate from listed position, height and assists), and ?player= one player's shifts, a row a game. The team page links it. Off: the site's 404 and no link.
     'bball-rotation-minutes': 'preview',
     // Skill scores (ACC-2026-0511, badges 0533, team grades 0535), /nba/players/skills: ten skills a player from the tracking and hustle tables, small
     // samples pulled toward average (utils/skills.ts), as percentiles, badges and team ranks. A Leaderboards menu entry for the NBA. Off: the site's 404

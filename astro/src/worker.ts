@@ -18,6 +18,7 @@ import { runUptimeProbe } from './resources/uptime';
 import { recordCronFailure, runDailyDigest, runStripeCheck } from './resources/dailyDigest';
 import { runForgets } from './resources/signinLog';
 import { runFollowCron } from './resources/followAlerts';
+import { cleanupLog, runAccountCleanup } from './resources/accountCleanup';
 import { runPushCron } from './resources/webPush';
 import { followSendingOn } from './utils/followAlerts';
 import { pushRunLog, pushSendingOn } from './utils/webPush';
@@ -35,6 +36,7 @@ type WorkerEnv = Env & {
     ADMIN_ACCOUNTS?: string;
     FLAG_REVIEW_EMAILS?: string;
     PRO_DIGEST_ENABLED?: string;
+    ACCOUNT_CLEANUP?: string;
 };
 
 // Clear the summary-backed pages once per Data API ingest (utils/pagePurge.ts).
@@ -174,6 +176,13 @@ export default withSentry((env: WorkerEnv) => sentryOptions(env), {
             ctx.waitUntil(sweepLoginMarkers()
                 .then((n) => console.info(`Pro sign-in markers swept: ${n}`))
                 .catch(failed('the Pro sign-in marker sweep')));
+        }
+        // Accounts a year past their plan's end (resources/accountCleanup.ts), at 04:08 UTC, a minute no other daily task
+        // shares. Off until ACCOUNT_CLEANUP is "1"; "count" only logs how many would go.
+        if (at.getUTCHours() === 4 && at.getUTCMinutes() === 8) {
+            ctx.waitUntil(runAccountCleanup(env.ACCOUNT_CLEANUP, controller.scheduledTime)
+                .then((r) => { if (r) (r.error ? console.warn : console.info)(cleanupLog(r)); })
+                .catch(failed('the account clean-up')));
         }
         // "Ready to proof" emails (resources/flagReadyNotify.ts), at :25 past each hour: a passing evidence card for a
         // 'preview' flag nobody has voted on and no block stands on, once per reviewer per verdict digest. Nothing is sent until the owner sets an
