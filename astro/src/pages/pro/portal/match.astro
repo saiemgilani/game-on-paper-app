@@ -1,0 +1,234 @@
+---
+/**
+ * Portal Match ('pro-portal-match', ACC-2026-0480): one team's view of the Portal Board. ?team= picks the team: its open
+ * spots by position, then the available players at one position (?pos=, the most open one first), in the order they are most
+ * likely to pick this team, with their expected plays there. ?sort=, ?show=all. Saving a player uses the same My Board as
+ * the Portal Board, shown here with this team's numbers. No script; every view is a link.
+ */
+import GenericPage from '../../../layouts/GenericPage.astro';
+import PrintExport from '../../../components/PrintExport.astro';
+import ProNav from '../../../components/pro/ProNav.astro';
+import DarkModeLogos from '../../../components/DarkModeLogos.astro';
+import { cleanTextForTeam } from '../../../utils/misc';
+import { teamLogoUrl } from '../../../utils/league';
+import { isFeatureEnabled } from '../../../utils/features';
+import { entrantKey, proAllows, type BoardEntrant } from '../../../utils/pro';
+import {
+    availablePlayers, GROUP_LABELS, isAvailable, MATCH_LIST, matchHref, matchPlayer, matchSort, matchTrust, needsFirst, sharePct,
+    sortMatches, type MatchPlayer, type MatchSort,
+} from '../../../utils/proPortalMatch';
+import { latestBoard, matchTeams, readBoard, teamMatch } from '../../../resources/pro';
+
+// the middleware has already asked both; the page asks again so it is safe alone
+if (!isFeatureEnabled('pro-portal-match', Astro.locals)) return Astro.rewrite('/404');
+const viewer = Astro.locals.pro;
+if (!viewer || !proAllows(viewer, '/pro/portal/match')) return Astro.redirect('/pricing', 302);
+
+const latest = await latestBoard();
+const index = latest && await matchTeams(latest.season);
+const params = Astro.url.searchParams;
+const picked = index?.teams.find((t) => String(t.team_id) === params.get('team')) ?? null;
+const [file, saved] = await Promise.all([
+    picked && latest ? teamMatch(latest.season, picked.team_id) : null,
+    // the lists don't need My Board, so a failed read costs only that section
+    readBoard(viewer.email).catch((err) => { console.error(`[pro] read My Board: ${err}`); return null; }),
+]);
+const entrants = latest?.board.entrants ?? [];
+const savedSet = new Set(saved ?? []);
+const here = Astro.url.pathname + Astro.url.search;
+
+const team = picked ? cleanTextForTeam(picked.team, picked.team_id) : '';
+const needs = file ? needsFirst(file.needs) : [];
+const { players, missing } = file ? availablePlayers(file, entrants) : { players: [], missing: 0 };
+const counts = new Map<string, number>();
+for (const p of players) counts.set(p.group, (counts.get(p.group) ?? 0) + 1);
+const groups = [...needs.map((n) => n.group), ...(counts.has('ATH') ? ['ATH'] : [])];
+const pos = groups.includes(params.get('pos') ?? '') ? params.get('pos')! : groups[0] ?? '';
+const askedSort = params.get('sort');
+const sort: MatchSort = file ? matchSort(file, askedSort) : 'match';
+const all = params.get('show') === 'all';
+const atPos = sortMatches(players.filter((p) => p.group === pos), sort);
+const rows = all ? atPos : atPos.slice(0, MATCH_LIST);
+const need = needs.find((n) => n.group === pos);
+const label = GROUP_LABELS[pos] ?? pos;
+const trust = file ? matchTrust(file.accuracy) : null;
+const mine = file ? entrants.filter((e) => savedSet.has(entrantKey(e))) : [];
+const own = new Set(file?.own ?? []);
+const keep = (over: { pos?: string; sort?: MatchSort; show?: 'all' }) =>
+    matchHref(picked!.team_id, { pos, ...(askedSort && { sort }), ...(all && { show: 'all' as const }), ...over });
+/** a position with no play count (the offensive line) has neither plays column */
+const counted = atPos.some((p) => p.plays !== null || p.last !== null);
+const unit = need && need.plays !== null ? need.unit : 'plays';
+const num = (v: number | null) => (v === null ? '—' : v.toLocaleString('en-US'));
+const columns: [MatchSort, string, string, string][] = [
+    ['name', 'Player', 'text-left', ''],
+    ...(file?.ordered ? [['match', 'Match', 'text-center', `How likely this player is to pick ${team}, against an average school`] as [MatchSort, string, string, string]] : []),
+    ...(counted ? [
+        ['last', 'Last season', 'text-center d-none d-sm-table-cell', `${unit} last season`],
+        ['plays', 'Expected', 'text-center', `${unit} next season at ${team}, with the range that held 80% of past transfers`],
+    ] as [MatchSort, string, string, string][] : []),
+];
+const ORDER: Record<MatchSort, string> = {
+    match: 'best match first', plays: 'most expected plays first', last: 'most plays last season first', name: 'by name',
+};
+---
+<GenericPage title={`${team ? `${team} ` : ''}Portal Match | Game on Paper Pro`} subtitle="Available transfers for a team's open spots" slug="/pro/portal/match"
+    breadcrumbs={[{ title: 'Pro', url: '/pro', active: false }, { title: 'Portal Board', url: '/pro/portal', active: false },
+        { title: 'Portal Match', active: true }]} heading={team ? `${team} portal match` : 'Portal match'}>
+    <ProNav active="match" />
+    {file && <PrintExport />}
+    <div class="container" data-flag="pro-portal-match">
+        {picked && <DarkModeLogos teamIds={[picked.team_id]} league="cfb" />}
+        <div class="d-flex align-items-center gap-2 mb-2">
+            {picked && <img class={`img img-fluid team-logo-${picked.team_id}`} width="50" src={teamLogoUrl('cfb', picked.team_id, false)} alt={`${team} logo`} />}
+            <div>
+                <h1 class="fs-3 mb-0">{team ? `${team} portal match` : 'Portal match'}</h1>
+                <p class="mb-0 text-muted">Available transfers for a team's open spots{index && `, for the ${index.landing} season`}</p>
+            </div>
+        </div>
+        {!index
+            ? <p class="text-muted" id="pro-match-unavailable">Portal match is unavailable right now.</p>
+            : (
+            <form method="get" action="/pro/portal/match" class="d-flex flex-wrap align-items-end gap-2 mb-3 d-print-none" id="pro-match-team">
+                <div>
+                    <label class="form-label text-muted text-small mb-0" for="match-team">Team</label>
+                    <select class="form-select form-select-sm w-auto" id="match-team" name="team" required>
+                        <option value="">Pick a team</option>
+                        {index.teams.map((t) => <option value={String(t.team_id)} selected={t.team_id === picked?.team_id}>{cleanTextForTeam(t.team, t.team_id)}</option>)}
+                    </select>
+                </div>
+                <button class="btn btn-sm btn-outline-secondary" type="submit">Show</button>
+            </form>
+            )}
+        {index && !picked && <p id="pro-match-intro">Pick a team to see how much of each position may be leaving, and which players in the portal are most likely to come.</p>}
+        {picked && !file && <p class="text-muted" id="pro-match-no-file">{`${team}'s list is unavailable right now.`}</p>}
+
+        {file && picked && (
+        <Fragment>
+        <h2 class="fs-5">Open spots</h2>
+        <div class="table-responsive">
+            <table class="table table-sm mb-1" id="pro-match-needs">
+                <thead>
+                    <tr>
+                        <th class="text-left" colspan="1">Position</th>
+                        <th class="text-center" colspan="1" title="The share of last season's plays by players in the portal or with four seasons or more">Open</th>
+                        <th class="text-center" colspan="1" title="The middle team's share at this position">Usual</th>
+                        <th class="text-center d-none d-sm-table-cell" colspan="1" title="The part by players now in the portal">In portal</th>
+                        <th class="text-center d-none d-sm-table-cell" colspan="1" title="The part by players listed for four seasons or more">Veterans</th>
+                        <th class="text-center" colspan="1" title="Players still available at this position">Available</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {needs.map((n) => (
+                        <tr class:list={[{ 'table-active': n.group === pos }]} data-group={n.group}>
+                            <td class="text-left" colspan="1"><a href={matchHref(picked.team_id, { pos: n.group })} aria-current={n.group === pos ? 'true' : undefined}>{GROUP_LABELS[n.group] ?? n.group}</a></td>
+                            <td class="text-center numeral" colspan="1"><strong>{sharePct(n.open)}</strong></td>
+                            <td class="text-center numeral" colspan="1">{sharePct(n.usual)}</td>
+                            <td class="text-center numeral d-none d-sm-table-cell" colspan="1">{sharePct(n.entered)}</td>
+                            <td class="text-center numeral d-none d-sm-table-cell" colspan="1">{sharePct(n.veterans)}</td>
+                            <td class="text-center numeral" colspan="1">{counts.get(n.group) ?? 0}</td>
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
+        <p class="text-muted text-small mb-3">The share of last season's plays at each position by players who are in the portal or have been on college rosters four seasons or more, the most open first compared with the usual team. A position without a play count is counted in players. A veteran may still have a season left.{counts.has('ATH') && <Fragment>{' '}<a href={matchHref(picked.team_id, { pos: 'ATH' })}>{`${counts.get('ATH')} listed as athletes`}</a> are apart from these.</Fragment>}</p>
+
+        <h2 class="fs-5" id="players">{`${label}: ${ORDER[sort]}`}</h2>
+        {counted && rows.length > 0 && <p class="text-muted text-small mb-1" id="pro-match-unit">{`Expected is ${unit} next season at ${team}, with the range that held 80% of past transfers below it. A dash means there is no full count.`}</p>}
+        {rows.length === 0
+            ? <p class="text-muted" id="pro-no-hits">Nobody available at this position.</p>
+            : (
+            <div class="table-responsive">
+                <table class="table table-sm mb-2" id="pro-match">
+                    <thead>
+                        <tr>
+                            <th class="text-center" colspan="1">#</th>
+                            {columns.map(([s, title, cls, tip]) => <th class={cls} colspan="1" aria-sort={s === sort ? (s === 'name' ? 'ascending' : 'descending') : undefined}><a href={keep({ sort: s })} title={tip || undefined}>{title}</a></th>)}
+                            <th class="text-center d-print-none" colspan="1"><span class="visually-hidden">Save</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {rows.map((p, i) => {
+                            const e: BoardEntrant = p.entrant;
+                            const key = entrantKey(e);
+                            return (
+                            <tr data-key={key}>
+                                <td class="text-center numeral text-muted" colspan="1">{i + 1}</td>
+                                <td class="text-left" colspan="1">
+                                    {e.has_profile ? <a href={`/pro/players/${e.espn_id}`}><strong>{e.name}</strong></a> : <strong>{e.name}</strong>}
+                                    <div class="text-muted text-small">{e.position}, {e.from_team}</div>
+                                </td>
+                                {file.ordered && <td class="text-center numeral" colspan="1"><strong>{`${p.times.toFixed(1)}×`}</strong><div class="text-muted text-small text-nowrap">{`${p.place} of ${file.schools}`}</div></td>}
+                                {counted && <td class="text-center numeral d-none d-sm-table-cell" colspan="1">{num(p.last)}</td>}
+                                {counted && <td class="text-center numeral" colspan="1">{num(p.plays)}{p.plays !== null && <div class="text-muted text-small text-nowrap">{`${num(p.lo)} to ${num(p.hi)}`}</div>}</td>}
+                                <td class="text-center d-print-none" colspan="1">
+                                    <form method="post" action="/pro/board" class="mb-0">
+                                        <input type="hidden" name="key" value={key} />
+                                        <input type="hidden" name="back" value={here} />
+                                        <button class="btn btn-sm btn-outline-secondary text-nowrap" type="submit" name="action"
+                                            value={savedSet.has(key) ? 'remove' : 'add'} aria-label={`${savedSet.has(key) ? 'Remove' : 'Save'} ${e.name}`}>{savedSet.has(key) ? 'Saved' : 'Save'}</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            );
+                        })}
+                    </tbody>
+                </table>
+            </div>
+            )}
+        {!all && atPos.length > rows.length && <p class="d-print-none"><a href={keep({ show: 'all' })} id="pro-match-all">{`Show all ${atPos.length}`}</a></p>}
+        <div class="text-small mb-3" id="pro-match-notes">
+            {file.ordered && <p class="mb-1">{`Match is how likely a player is to pick ${team} against an average school: 2.0× is twice as likely. Below it is where ${team} ranks among the ${file.schools} schools for that player. It finds players likely to come, not the best ones.`}</p>}
+            {trust ? <p class="mb-1" id="pro-match-trust">{trust}</p> : <p class="mb-1" id="pro-match-untested">Our match order did not pass its test, so players are not ranked by match.</p>}
+            {missing > 0 && <p class="mb-0" id="pro-match-missing">{`${missing} more available ${missing === 1 ? 'player is' : 'players are'} on the Portal Board but not here: we have no roster record from last season to work from.`}</p>}
+        </div>
+
+        <h2 class="fs-5">My Board</h2>
+        {saved === null
+            ? <p class="text-muted text-small" id="pro-my-board-unavailable">Your saved players can't be loaded right now.</p>
+            : mine.length === 0
+            ? <p class="text-muted text-small" id="pro-my-board-empty">Nothing saved yet. Save a player above to keep them here and on the Portal Board.</p>
+            : (
+            <div class="table-responsive">
+                <table class="table table-sm mb-2" id="pro-my-board">
+                    <thead>
+                        <tr>
+                            <th class="text-left" colspan="1">Player</th>
+                            <th class="text-center" colspan="1">Status</th>
+                            {file.ordered && <th class="text-center" colspan="1">Match</th>}
+                            <th class="text-center" colspan="1">Expected</th>
+                            <th class="text-center d-print-none" colspan="1"><span class="visually-hidden">Remove</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {mine.map((e) => {
+                            const p: MatchPlayer | null = matchPlayer(file, e);
+                            return (
+                            <tr data-key={entrantKey(e)}>
+                                <td class="text-left" colspan="1">
+                                    {e.has_profile && e.espn_id != null ? <a href={`/pro/players/${e.espn_id}`}><strong>{e.name}</strong></a> : <strong>{e.name}</strong>}
+                                    <div class="text-muted text-small">{e.position}, {e.from_team}</div>
+                                </td>
+                                <td class="text-center" colspan="1">{isAvailable(e) ? 'Available' : e.status}{e.espn_id != null && own.has(e.espn_id) && <div class="text-muted text-small">leaving this team</div>}</td>
+                                {file.ordered && <td class="text-center numeral" colspan="1">{p ? `${p.times.toFixed(1)}×` : '—'}</td>}
+                                <td class="text-center numeral" colspan="1">{num(p?.plays ?? null)}{p?.plays != null && <div class="text-muted text-small">{file.needs.find((n) => n.group === p.group)?.unit}</div>}</td>
+                                <td class="text-center d-print-none" colspan="1">
+                                    <form method="post" action="/pro/board" class="mb-0">
+                                        <input type="hidden" name="key" value={entrantKey(e)} />
+                                        <input type="hidden" name="back" value={here} />
+                                        <button class="btn btn-sm btn-outline-secondary" type="submit" name="action" value="remove" aria-label={`Remove ${e.name}`}>Remove</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            );
+                        })}
+                    </tbody>
+                </table>
+            </div>
+            )}
+        </Fragment>
+        )}
+        {index && <p class="text-muted text-small mb-0" id="pro-provenance">{file && latest && `Portal Board updated ${latest.board.rendered}. Numbers made ${file.rendered}. `}How every number is made: <a href="/pro/methodology#portal-match">methodology</a>.</p>}
+    </div>
+</GenericPage>

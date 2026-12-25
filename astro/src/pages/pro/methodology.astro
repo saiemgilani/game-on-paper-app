@@ -167,6 +167,20 @@ const hasGrades = playersIndex?.grades !== false;
                 <p>Every fitted number is in the <a href={`/pro/file/pro/${PRO_SEASON}/valuation/valuation.pdf`}>valuation methodology PDF</a>.</p>
                 </Fragment>)}
 
+                {isFeatureEnabled('pro-portal-match', Astro.locals) && (<Fragment>
+                <h2 class="fs-4 mt-4" id="portal-match" data-flag="pro-portal-match">Portal match</h2>
+                <ul>
+                    <li><strong>Open spots</strong>: the share of last season's plays at a position by players now in the portal, and by
+                        players listed on college rosters for four seasons or more. A veteran may still have a season left. The offensive
+                        line has no play count, so it is counted in players.</li>
+                    <li><strong>Match</strong>: how likely a player is to pick this school, against an average school. It is fitted on where past
+                        transfers went, from distance to home and to the old school, the levels of both schools, openings and
+                        numbers at the position, the transfers the school has taken lately and earlier moves between the two. It says who is likely to come, not who is best.</li>
+                    <li><strong>Expected plays</strong>: fitted on what past transfers played the next season at their new school. The range
+                        is the one that held 80% of them.</li>
+                </ul>
+                </Fragment>)}
+
                 {isFeatureEnabled('pro-mbb', Astro.locals) && (<Fragment>
                 <h2 class="fs-4 mt-4" id="mens-basketball" data-flag="pro-mbb">Men's college basketball</h2>
                 <p>The basketball board, profiles and roster reports rank players on wins above replacement. They carry no dollar values.</p>
