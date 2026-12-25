@@ -226,8 +226,8 @@ export const WNBA_HOSTED_LOGOS: Record<string, string> = {
 export function teamLogoUrl(league: League | undefined, teamId: string | number, dark: boolean, season?: number | null): string {
     const logoLeague = espnLogoLeague(league);
     const id = String(teamId);
-    // Central Baptist and Our Lady of the Lake have no light or dark numeric MBB file.
-    if (league === 'mbb' && (id === '3079' || id === '3158')) return 'https://a.espncdn.com/i/teamlogos/default-team-logo-500.png';
+    // Central Baptist, Our Lady of the Lake and McDaniel have no light or dark numeric MBB file.
+    if (league === 'mbb' && (id === '3079' || id === '3158' || id === '14632')) return 'https://a.espncdn.com/i/teamlogos/default-team-logo-500.png';
     // Justice Lions. ESPN's MBB team record supplies GUID logos only (both numeric files return 404).
     if (league === 'mbb' && id === '130183') {
         return `https://a.espncdn.com/guid/593f7eb2-a40e-34c5-9f07-a4e8d4da61b7/logos/default${dark ? '-dark' : ''}.png`;
