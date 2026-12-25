@@ -1,8 +1,36 @@
+import { throttled } from './seasonReadReservation';
 import { readerKV } from './seasonReaderKV';
 
 // Opt-in only. The owner seeds a new month after draining the previous
 // deployment. Never recreate a missing counter or fall back to stale KV.
 export async function monthlyBudget(bucket: R2Bucket, date: Date) {
+    const initial = await readBudget(bucket, date);
+    return {
+        calls: initial.calls,
+        usd: initial.usd,
+        async reserve(estimate: number, limit: number, startBy: number) {
+            let snapshot = initial;
+            let delayed = false;
+            for (let attempt = 0; attempt < 3 && Date.now() < startBy; attempt++) {
+                if (attempt) snapshot = await readBudget(bucket, date);
+                if (Date.now() >= startBy) return false;
+                try {
+                    const result = await snapshot.write(estimate, limit);
+                    if (result !== null) return result;
+                } catch (error) {
+                    // Only a definite rejection is safe to retry. A lost
+                    // acknowledgement may already have consumed the budget.
+                    if (!throttled(error) || delayed || attempt === 2 || Date.now() + 1050 >= startBy) throw error;
+                    delayed = true;
+                    await new Promise(resolve => setTimeout(resolve, 1050));
+                }
+            }
+            return false;
+        },
+    };
+}
+
+async function readBudget(bucket: R2Bucket, date: Date) {
     const month = date.toISOString().slice(0, 7);
     const path = 'quota/season-budget/' + month + '.json';
     const current = await readerKV(bucket.get(path));
@@ -13,7 +41,7 @@ export async function monthlyBudget(bucket: R2Bucket, date: Date) {
     return {
         calls: state.calls,
         usd: state.microUsd / 1e6,
-        async reserve(estimate: number, limit: number) {
+        async write(estimate: number, limit: number) {
             const microUsd = state.microUsd + Math.ceil(estimate * 1e6);
             const calls = state.calls + 1;
             if (!(estimate > 0) || !Number.isSafeInteger(microUsd) || !Number.isSafeInteger(calls)
@@ -22,7 +50,7 @@ export async function monthlyBudget(bucket: R2Bucket, date: Date) {
             // overwrite a later reservation made by another Worker.
             const written = await readerKV(bucket.put(path, JSON.stringify({ month, microUsd, calls }),
                 { onlyIf: { etagMatches: current.etag } }));
-            return !!written?.etag;
+            return written === null ? null : !!written?.etag;
         },
     };
 }

@@ -8,7 +8,7 @@ type Claims = Record<string, number>;
 
 // The binding can surface the HTTP status in a field or the error text.
 // Never forward the text, object key, or request digest to logs.
-function throttled(error: unknown): boolean {
+export function throttled(error: unknown): boolean {
     if (!error || typeof error !== 'object') return false;
     return ('status' in error && error.status === 429) || ('code' in error && error.code === 429) ||
         (error instanceof Error && /\(10058\)\s*$|\b429\b|too many requests|rate.?limit/i.test(error.message));

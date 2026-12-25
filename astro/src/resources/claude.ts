@@ -96,7 +96,7 @@ async function requestClaude({ model, system, user, schema, startBy }: ClaudeReq
     const write = (usd: number) => readerKV(env.GOP_ADMIN.put(spendKey(now), JSON.stringify({ usd: spent.usd + usd, calls: spent.calls + 1 }), { expirationTtl: 400 * 86_400 }));
     try {
         if (budget) {
-            if (!await budget.reserve(most, CLAUDE_MONTHLY_USD)) return { ok: false, reason: 'ceiling', usd: 0 };
+            if (startBy === undefined || !await budget.reserve(most, CLAUDE_MONTHLY_USD, startBy)) return { ok: false, reason: 'ceiling', usd: 0 };
         } else await write(most);
     } catch { return { ok: false, reason: 'ceiling', detail: 'the spend could not be written', usd: 0 }; }
     // If the provisional spend write took too long, keep the conservative

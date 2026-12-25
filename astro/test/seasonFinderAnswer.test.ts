@@ -397,21 +397,42 @@ describe('POST /api/season-read', () => {
         expect(h.sent).toHaveLength(257);
     });
 
-    test('different workers racing the last monthly reservation cannot both spend', async () => {
+    test('different workers racing the last monthly reservation cannot both spend', async ({ onTestFinished }) => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-12-24T17:00:00Z'));
+        onTestFinished(() => { vi.useRealTimers(); });
         const now = new Date();
         const month = now.toISOString().slice(0, 7);
         const path = 'quota/season-budget/' + month + '.json';
         await PRO_BUCKET.put(path, JSON.stringify({ month, calls: 8, microUsd: 49_990_000 }));
         const read = () => monthlyBudget(PRO_BUCKET as unknown as R2Bucket, now);
         const [a, b] = await Promise.all([read(), read()]);
-        expect(await a.reserve(0.0100001, 50)).toBe(false);
-        const held = await Promise.all([a.reserve(0.01, 50), b.reserve(0.01, 50)]);
+        expect(await a.reserve(0.0100001, 50, Date.now() + 5000)).toBe(false);
+        const held = await Promise.all([a.reserve(0.01, 50, Date.now() + 5000), b.reserve(0.01, 50, Date.now() + 5000)]);
         expect(held.filter(Boolean)).toHaveLength(1);
         expect(JSON.parse(PRO_BUCKET.m.get(path)!.v)).toEqual({ month, calls: 9, microUsd: 50_000_000 });
-        expect(await (await read()).reserve(0.000001, 50)).toBe(false);
+        expect(await (await read()).reserve(0.000001, 50, Date.now() + 5000)).toBe(false);
     });
 
-    test('shared mode requires a seeded counter, keeps the estimate and never falls back to KV', async () => {
+    test('a stale snapshot can reserve the remaining balance only after a fresh read', async ({ onTestFinished }) => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-12-24T17:00:00Z'));
+        onTestFinished(() => { vi.useRealTimers(); });
+        const path = 'quota/season-budget/2026-12.json';
+        await PRO_BUCKET.put(path, JSON.stringify({ month: '2026-12', calls: 2, microUsd: 0 }));
+        const budget = await monthlyBudget(PRO_BUCKET as unknown as R2Bucket, new Date());
+        await PRO_BUCKET.put(path, JSON.stringify({ month: '2026-12', calls: 3, microUsd: 10 }));
+        expect(await budget.reserve(0.01, 50, Date.now() + 5000)).toBe(true);
+        expect(JSON.parse(PRO_BUCKET.m.get(path)!.v)).toEqual({ month: '2026-12', calls: 4, microUsd: 10_010 });
+        expect(await budget.reserve(0.01, 50, Date.now())).toBe(false);
+        vi.setSystemTime(new Date('2027-01-01T00:00:00Z'));
+        expect(await budget.reserve(0.01, 50, Date.now() + 5000)).toBe(false);
+    });
+
+    test('shared mode requires a seeded counter, keeps the estimate and never falls back to KV', async ({ onTestFinished }) => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-12-24T17:00:00Z'));
+        onTestFinished(() => { vi.useRealTimers(); });
         const { claudeSpend } = await import('../src/resources/claude');
         const month = new Date().toISOString().slice(0, 7);
         const path = 'quota/season-budget/' + month + '.json';
