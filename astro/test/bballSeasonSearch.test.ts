@@ -223,7 +223,9 @@ describe('the page', () => {
         const unnamed = fx.wbb.rows.filter((r: any) => !Object.values(fx.wbb.teams).flat().some((t: any) => String(t.athlete_id) === String(r.athlete_id) && t.athlete_display_name));
         expect(unnamed).toHaveLength(1);
         expect(html.match(/ESPN athlete \d+/g)).toEqual([`ESPN athlete ${unnamed[0].athlete_id}`]);
-        expect(html).toContain('https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/');
+        for (const row of bodyRows(html)) {
+            expect(row).toMatch(/src="https:\/\/a\.espncdn\.com\/combiner\/i\?img=\/i\/teamlogos\/ncaa\/500\/\d+\.png&amp;w=100&amp;h=100"/);
+        }
     }, 60_000);
 
     test('wnba: a folded franchise and a relocated one show that season\'s team and logo, never a broken ESPN id', async () => {

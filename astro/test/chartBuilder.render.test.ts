@@ -100,6 +100,12 @@ async function islandMarkup(league: 'cfb' | 'nfl', query: string, locals?: App.L
     }
 }
 
+test('legacy canvas fits a narrow column before Chart.js measures it', async () => {
+    const html = await islandMarkup('nfl', QUERY.nfl, renderLocals({ flagOverrides: { 'chart-builder-v2': false } }));
+    expect(html).not.toContain('id="builder-controls"');
+    expect(html).toMatch(/<canvas id="metric_chart_canvas"[^>]+max-width:\s*100%[^>]+height:\s*auto/);
+});
+
 describe('chart-builder-v2 on: the public builder is what main renders', () => {
     test.each(['cfb', 'nfl'] as const)('%s: v2, highlight and mode reach the island; the read is unchanged', async (league) => {
         const props = island(await render(league, `${QUERY[league]}&hl=SEC&mode=dots`));

@@ -695,7 +695,7 @@
 <p class="visually-hidden" id="chart-summary">{summary}</p>
 {:else}
 <div class="container mb-3" id="chart_container">
-    <canvas id="metric_chart_canvas" class="mb-3" style="display: block; box-sizing: border-box; height: 1200px; width: 800px;"  width="1200" height="800"></canvas>
+    <canvas id="metric_chart_canvas" class="mb-3" style="display:block;box-sizing:border-box;width:800px;max-width:100%;height:auto" width="1200" height="800"></canvas>
 </div>
 {/if}
 {#if league === 'cfb' || cat}

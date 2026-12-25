@@ -178,7 +178,7 @@ function generateMetricRow(team: SDVTeamSummary): string {
     // which already scrolls inside .table-responsive, scrolls a little further, with the sorted metric's copy still beside it.
     // The logo is not img-fluid: its max-width: 100% drops it from the column's minimum width, and names ran into the next column.
     const name = cleanField(team, "pos_team");
-    const logo = Astro.locals.league === 'nfl' && (accessibleBoard || category === 'position-defense')
+    const logo = Astro.locals.league === 'nfl'
         ? smallTeamLogo('nfl', team.team_id).replaceAll('&', '&amp;')
         : teamLogoUrl(Astro.locals.league, team.team_id, false);
     // The visible name is the link label. A failed logo must never turn into a second, wider column of text.
