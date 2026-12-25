@@ -101,6 +101,17 @@ def _rankings(season: pl.DataFrame, corrected: pl.DataFrame) -> Row:
             raise ContractError(f"non-finite baseline {field}")
         rankings[field]["baseline_missing"] = season.height - len(scored)
         rankings[field]["baseline_rank_among_scored"] = 1 + (scored < rankings[field]["target"]).sum()
+    # Distinguish restored values from reranking caused by previously priced
+    # plays. Only compare controls after exact identity and possession checks.
+    previous = season.filter(mask).sort(keys)
+    current = corrected.sort(keys)
+    changes = []
+    for left, right in zip(previous.to_dicts(), current.to_dicts(), strict=True):
+        changed = {name: [left[name], right[name]] for name in ("homeScore", "awayScore", "type.text", "wpa", "EPA")
+                   if left[name] != right[name]}
+        if changed:
+            changes.append({"game": left["game_id"], "play": left["id"], "changes": changed})
+    rankings["control_changes"] = changes
     return rankings
 
 

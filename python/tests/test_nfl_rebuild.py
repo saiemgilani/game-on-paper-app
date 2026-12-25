@@ -184,7 +184,19 @@ def test_diagnostic_checks_both_cuts_even_without_yardage_edits(tmp_path):
     assert run(dict(row, rush_yards=2), [])["type_changes"][0]["fields"] == ["rush_yards"]
     result = run(dict(row, player_id="999", team_touches=60), [])
     assert result["added_keys"] and result["removed_keys"]
-    assert result["team_touch_edits"] == [{"game": GAME, "team": "8", "before": 59, "after": 60}]
+    change, = result["team_touch_edits"]
+    assert (change["game"], change["team"], change["before"], change["after"]) == (GAME, "8", 59, 60)
+    assert change["player_delta"] == 0 and change["unexplained_delta"] == 1
+    assert result["touch_fields"] == ["rushes", "receptions", "touches"]
+    assert change["players"] == [
+        {"identity": (GAME, "8", "3046779"), "before": (2, 0, 2), "after": None},
+        {"identity": (GAME, "8", "999"), "before": None, "after": (2, 0, 2)},
+    ]
+    added, = run(dict(row, receptions=1, touches=3, team_touches=60), [])["team_touch_edits"]
+    assert added["unexplained_delta"] == 0 and added["player_delta"] == 1
+    assert added["players"] == [{"identity": (GAME, "8", "3046779"), "before": (2, 0, 2), "after": (2, 1, 3)}]
+    with pytest.raises(ContractError, match="invalid player touches"):
+        run(dict(row, touches=3), [])
     with pytest.raises(ContractError, match="invalid play"):
         run(row, [None])
     header["season"]["type"] = 3
