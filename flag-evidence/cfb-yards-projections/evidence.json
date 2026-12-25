@@ -1,0 +1,273 @@
+{
+ "servedVersions": {
+  "/yards": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ],
+  "/yards?view=passers": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ],
+  "/yards?season=2025&week=9&view=receivers": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ]
+ },
+ "flag": "cfb-yards-projections",
+ "generated_at": "2026-12-25T13:16:04.077Z",
+ "base": "https://gameonpaper.com",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "method": "production-preview",
+ "summary": "ACC-2026-0582: each week's projected passing and rushing yards for college teams, and for their main passers, runners and receivers (Plus), with an 80% range and what happened (/yards, utils/yardsProjection.ts). No touchdowns, fantasy points or betting lines. Off: a 404.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/yards",
+   "/yards?view=passers",
+   "/yards?season=2025&week=9&view=receivers"
+  ],
+  "reads": [
+   "cfb/schedule",
+   "cfb/ratings_weekly",
+   "cfb/player_box"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1085
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "3 reads current",
+   "reads": [
+    {
+     "read": "cfb/schedule",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:03:19.241606+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/ratings_weekly",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:03:11.772431+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/player_box",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:03:08.520127+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean",
+   "loads": [
+    {
+     "route": "/yards",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/yards",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/yards?view=passers",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/yards?view=passers",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/yards?season=2025&week=9&view=receivers",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/yards?season=2025&week=9&view=receivers",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 3 routes",
+   "routes": [
+    {
+     "route": "/yards",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2429.3537499999998,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/yards?view=passers",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2323.841,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/yards?season=2025&week=9&view=receivers",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2463.5819,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/cfbYardsProjections.test.ts",
+    "astro/test/plusCard.test.ts"
+   ],
+   "naming": [
+    "astro/test/cfbYardsProjections.test.ts",
+    "astro/test/plusCard.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1085
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-25T13:16:04.077Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/yards",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/yards/preview-mobile.jpg"
+    },
+    {
+     "route": "/yards",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/yards/preview-desktop.jpg"
+    },
+    {
+     "route": "/yards",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/yards/public-mobile.jpg"
+    },
+    {
+     "route": "/yards",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/yards/public-desktop.jpg"
+    },
+    {
+     "route": "/yards?view=passers",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/yards_view_passers/preview-mobile.jpg"
+    },
+    {
+     "route": "/yards?view=passers",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/yards_view_passers/preview-desktop.jpg"
+    },
+    {
+     "route": "/yards?view=passers",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/yards_view_passers/public-mobile.jpg"
+    },
+    {
+     "route": "/yards?view=passers",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/yards_view_passers/public-desktop.jpg"
+    },
+    {
+     "route": "/yards?season=2025&week=9&view=receivers",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/yards_season_2025_week_9_view_receivers/preview-mobile.jpg"
+    },
+    {
+     "route": "/yards?season=2025&week=9&view=receivers",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/yards_season_2025_week_9_view_receivers/preview-desktop.jpg"
+    },
+    {
+     "route": "/yards?season=2025&week=9&view=receivers",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/yards_season_2025_week_9_view_receivers/public-mobile.jpg"
+    },
+    {
+     "route": "/yards?season=2025&week=9&view=receivers",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/yards_season_2025_week_9_view_receivers/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "27f0dff5a0c16449481885d0a9afa7312c844ace1e8191259e3a3829d1be110a"
+}

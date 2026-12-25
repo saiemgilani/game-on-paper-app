@@ -1,0 +1,262 @@
+{
+ "servedVersions": {
+  "/field-matchup": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ],
+  "/field-matchup?team=333&opponent=2&season=2025": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ]
+ },
+ "flag": "cfb-field-matchup",
+ "generated_at": "2026-12-25T13:16:04.077Z",
+ "base": "https://gameonpaper.com",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "method": "production-preview",
+ "summary": "ACC-2026-0583: two college teams' usual starters across from each other on a field, by position group with its rank (/field-matchup, utils/fieldMatchup.ts). Off: a 404.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/field-matchup",
+   "/field-matchup?team=333&opponent=2&season=2025"
+  ],
+  "reads": [
+   "cfb/rosters",
+   "cfb/game_rosters",
+   "cfb/usage_players",
+   "cfb/passing",
+   "cfb/usage_tackles",
+   "cfb/usage_st_kickers",
+   "cfb/usage_st_punters",
+   "cfb/team_summaries"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1066
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "8 reads current",
+   "reads": [
+    {
+     "read": "cfb/rosters",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:03:18.393380+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/game_rosters",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:01:15.090746+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/usage_players",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:03:28.643080+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/passing",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:01:24.592426+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/usage_tackles",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:03:32.365536+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/usage_st_kickers",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:03:30.460338+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/usage_st_punters",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:03:30.920274+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:03:23.745766+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/field-matchup",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/field-matchup",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/field-matchup?team=333&opponent=2&season=2025",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/field-matchup?team=333&opponent=2&season=2025",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/field-matchup",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2463.453200000001,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/field-matchup?team=333&opponent=2&season=2025",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2313.9328,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/cfbSeasonTools.test.ts"
+   ],
+   "naming": [
+    "astro/test/cfbSeasonTools.test.ts",
+    "astro/test/explicitRoutes.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1066
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-25T13:16:04.077Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/field-matchup",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/field-matchup/preview-mobile.jpg"
+    },
+    {
+     "route": "/field-matchup",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/field-matchup/preview-desktop.jpg"
+    },
+    {
+     "route": "/field-matchup",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/field-matchup/public-mobile.jpg"
+    },
+    {
+     "route": "/field-matchup",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/field-matchup/public-desktop.jpg"
+    },
+    {
+     "route": "/field-matchup?team=333&opponent=2&season=2025",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/field-matchup_team_333_opponent_2_season_2025/preview-mobile.jpg"
+    },
+    {
+     "route": "/field-matchup?team=333&opponent=2&season=2025",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/field-matchup_team_333_opponent_2_season_2025/preview-desktop.jpg"
+    },
+    {
+     "route": "/field-matchup?team=333&opponent=2&season=2025",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/field-matchup_team_333_opponent_2_season_2025/public-mobile.jpg"
+    },
+    {
+     "route": "/field-matchup?team=333&opponent=2&season=2025",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/field-matchup_team_333_opponent_2_season_2025/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "a601f3297635fbaa803ee7dfb1cc56b2b5b1e00720258ce79ce938d9f4137c0b"
+}

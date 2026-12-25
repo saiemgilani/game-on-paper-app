@@ -1,0 +1,281 @@
+{
+ "servedVersions": {
+  "/year/2025/teams/special-teams": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ],
+  "/nfl/year/2025/teams/special-teams": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ],
+  "/year/2025/teams/special-teams?sort=punt_epa_edge": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ]
+ },
+ "flag": "special-teams-board",
+ "generated_at": "2026-12-25T13:16:04.077Z",
+ "base": "https://gameonpaper.com",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "method": "production-preview",
+ "summary": "ACC-2026-0493: every team's special teams on one sortable board, /year/<y>/teams/special-teams (2014 on) and the /nfl twin: the total per game, punts, kickoffs and both returns per kick, and field goals over expected, from the special_teams_phase the season team pages' Special Teams table reads (resources/sdv/teamBoards.ts retrieveSpecialTeamsBoard). Free: not in utils/plus.ts. Off: both pages 404 and the category menu does not offer them.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/year/2025/teams/special-teams",
+   "/nfl/year/2025/teams/special-teams",
+   "/year/2025/teams/special-teams?sort=punt_epa_edge"
+  ],
+  "reads": [
+   "cfb/special_teams_phase",
+   "nfl/special_teams_phase",
+   "cfb/team_summaries",
+   "nfl/team_summaries"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1058
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "4 reads current",
+   "reads": [
+    {
+     "read": "cfb/special_teams_phase",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:03:20.105730+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/special_teams_phase",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-25T01:01:09.420440+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:03:23.745766+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-25T01:00:21.367992+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean",
+   "loads": [
+    {
+     "route": "/year/2025/teams/special-teams",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/year/2025/teams/special-teams",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/year/2025/teams/special-teams",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/year/2025/teams/special-teams",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/year/2025/teams/special-teams?sort=punt_epa_edge",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/year/2025/teams/special-teams?sort=punt_epa_edge",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/year/2025/teams/special-teams: CLS 0.008, LCP 3100 ms; /year/2025/teams/special-teams?sort=punt_epa_edge: CLS 0.007, LCP 3477 ms",
+   "routes": [
+    {
+     "route": "/year/2025/teams/special-teams",
+     "cls": 0.0076812294064562865,
+     "lcp_ms": 3100.2729999999992,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.010538067642128262,
+     "status": "warn"
+    },
+    {
+     "route": "/nfl/year/2025/teams/special-teams",
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 2319.48255,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.000005140184493747981,
+     "status": "pass"
+    },
+    {
+     "route": "/year/2025/teams/special-teams?sort=punt_epa_edge",
+     "cls": 0.007444072978377361,
+     "lcp_ms": 3477.3214,
+     "runs": 3,
+     "failed_runs": 1,
+     "failed_cls": 0,
+     "failed_lcp": 1,
+     "cls_observed": 0.008528036831257677,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/specialTeamsBoard.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/specialTeamsBoard.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1058
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-25T13:16:04.077Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/year/2025/teams/special-teams",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/year-2025-teams-special-teams/preview-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/teams/special-teams",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/year-2025-teams-special-teams/preview-desktop.jpg"
+    },
+    {
+     "route": "/year/2025/teams/special-teams",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/year-2025-teams-special-teams/public-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/teams/special-teams",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/year-2025-teams-special-teams/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/teams/special-teams",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-teams-special-teams/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/teams/special-teams",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-teams-special-teams/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/teams/special-teams",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-teams-special-teams/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/teams/special-teams",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-teams-special-teams/public-desktop.jpg"
+    },
+    {
+     "route": "/year/2025/teams/special-teams?sort=punt_epa_edge",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/year-2025-teams-special-teams_sort_punt_epa_edge/preview-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/teams/special-teams?sort=punt_epa_edge",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/year-2025-teams-special-teams_sort_punt_epa_edge/preview-desktop.jpg"
+    },
+    {
+     "route": "/year/2025/teams/special-teams?sort=punt_epa_edge",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/year-2025-teams-special-teams_sort_punt_epa_edge/public-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/teams/special-teams?sort=punt_epa_edge",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/year-2025-teams-special-teams_sort_punt_epa_edge/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "630044b0e470b47b698bb4053a22fe5a1899d70af669e31151bd4a634e8d2592"
+}

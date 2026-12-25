@@ -1,0 +1,246 @@
+{
+ "servedVersions": {
+  "/game/401856682": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ],
+  "/embed/game/401856682/win-probability": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ],
+  "/nfl/embed/game/401873094/expected-points": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ]
+ },
+ "flag": "chart-embeds",
+ "generated_at": "2026-12-25T13:16:04.077Z",
+ "base": "https://gameonpaper.com",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "method": "production-preview",
+ "summary": "ACC-2026-0608: a football game's win probability and expected points charts on pages of their own, which other sites may show in a frame (/embed/game/<id>/<chart> and the /nfl twin, with our name and a link back), and the code to paste under each chart on the game page (utils/chartEmbed.ts). Free, both leagues. Off: the pages are the site's 404 and the game page is byte-for-byte today's.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/game/401856682",
+   "/embed/game/401856682/win-probability",
+   "/nfl/embed/game/401873094/expected-points"
+  ],
+  "reads": [],
+  "sources": [
+   "the game page's own payload (its plays, teams and score)"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1071
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (the game page's own payload (its plays, teams and score))",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean",
+   "loads": [
+    {
+     "route": "/game/401856682",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/game/401856682",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/embed/game/401856682/win-probability",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/embed/game/401856682/win-probability",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/embed/game/401873094/expected-points",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/embed/game/401873094/expected-points",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/game/401856682: CLS 0.000, LCP 2918 ms",
+   "routes": [
+    {
+     "route": "/game/401856682",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2917.6770000000006,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/embed/game/401856682/win-probability",
+     "cls": 0,
+     "lcp_ms": 1701.60105,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0,
+     "status": "pass"
+    },
+    {
+     "route": "/nfl/embed/game/401873094/expected-points",
+     "cls": 0,
+     "lcp_ms": 1705.9040999999997,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/chartEmbed.test.ts"
+   ],
+   "naming": [
+    "astro/test/chartEmbed.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1071
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-25T13:16:04.077Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/game/401856682",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/game-401856682/preview-mobile.jpg"
+    },
+    {
+     "route": "/game/401856682",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/game-401856682/preview-desktop.jpg"
+    },
+    {
+     "route": "/game/401856682",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/game-401856682/public-mobile.jpg"
+    },
+    {
+     "route": "/game/401856682",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/game-401856682/public-desktop.jpg"
+    },
+    {
+     "route": "/embed/game/401856682/win-probability",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/embed-game-401856682-win-probability/preview-mobile.jpg"
+    },
+    {
+     "route": "/embed/game/401856682/win-probability",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/embed-game-401856682-win-probability/preview-desktop.jpg"
+    },
+    {
+     "route": "/embed/game/401856682/win-probability",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/embed-game-401856682-win-probability/public-mobile.jpg"
+    },
+    {
+     "route": "/embed/game/401856682/win-probability",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/embed-game-401856682-win-probability/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/embed/game/401873094/expected-points",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-embed-game-401873094-expected-points/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/embed/game/401873094/expected-points",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-embed-game-401873094-expected-points/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/embed/game/401873094/expected-points",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-embed-game-401873094-expected-points/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/embed/game/401873094/expected-points",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-embed-game-401873094-expected-points/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "2c3e4f5b9a2147791e720f3edb3030e34a6945095a71cdd820e0076ce86757c4"
+}

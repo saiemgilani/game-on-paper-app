@@ -1,0 +1,221 @@
+{
+ "servedVersions": {
+  "/head-coaches/records": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ],
+  "/head-coaches/nick-saban": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ]
+ },
+ "flag": "cfb-coach-records",
+ "generated_at": "2026-12-25T13:16:04.077Z",
+ "base": "https://gameonpaper.com",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "method": "production-preview",
+ "summary": "ACC-2026-0574: college head coaches by wins or win rate in a span of seasons, and each coach's career by school and season (/head-coaches/records, /head-coaches/<coach>, utils/headCoaches.ts). Off: a 404, and coaches' names are not links.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/head-coaches/records",
+   "/head-coaches/nick-saban"
+  ],
+  "reads": [
+   "cfb/head_coach_stints",
+   "cfb/schedule",
+   "cfb/team_talent",
+   "cfb/team_summaries"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1082
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "4 reads current",
+   "reads": [
+    {
+     "read": "cfb/head_coach_stints",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:01:15.714443+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/schedule",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:03:19.241606+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/team_talent",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:03:26.238270+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:03:23.745766+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/head-coaches/records",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/head-coaches/records",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/head-coaches/nick-saban",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/head-coaches/nick-saban",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/head-coaches/records",
+     "cls": 0,
+     "lcp_ms": 2293.2961,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/head-coaches/nick-saban",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2456.1207999999997,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "warn",
+   "reason": "no test names it",
+   "covering": [],
+   "naming": [],
+   "main": {
+    "conclusion": "success",
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1082
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-25T13:16:04.077Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/head-coaches/records",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/head-coaches-records/preview-mobile.jpg"
+    },
+    {
+     "route": "/head-coaches/records",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/head-coaches-records/preview-desktop.jpg"
+    },
+    {
+     "route": "/head-coaches/records",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/head-coaches-records/public-mobile.jpg"
+    },
+    {
+     "route": "/head-coaches/records",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/head-coaches-records/public-desktop.jpg"
+    },
+    {
+     "route": "/head-coaches/nick-saban",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/head-coaches-nick-saban/preview-mobile.jpg"
+    },
+    {
+     "route": "/head-coaches/nick-saban",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/head-coaches-nick-saban/preview-desktop.jpg"
+    },
+    {
+     "route": "/head-coaches/nick-saban",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/head-coaches-nick-saban/public-mobile.jpg"
+    },
+    {
+     "route": "/head-coaches/nick-saban",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/head-coaches-nick-saban/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "ce7af978c263fcfd95d51bbc9190d7bee8c207016868073025b1a8971542cc50"
+}
