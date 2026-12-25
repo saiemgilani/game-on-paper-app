@@ -1,5 +1,6 @@
 ---
 import NavScroller, { type ScrollerItem } from '../../components/NavScroller.astro';
+import PanelToggleAll from '../../components/PanelToggleAll.astro';
 import { olderCopyMaxAge, type ProcessedGame } from '../../resources/python';
 import { GAME_PAGE_MANIFEST, evaluateManifest, salvageGame } from '../../utils/manifest';
 import { gopStorage } from '../../utils/telemetry';
@@ -453,7 +454,7 @@ if (wpGeiExtras?.boardHref) wpGeiExtras.boardHref = carryAdminParams(wpGeiExtras
             while the PARENT is in view; inside the small header container the
             nav released after a single scroll (CodeRabbit, #208). At body
             level it sticks for the whole page. */}
-        <div class="game-nav-sticky py-1 mb-3 border-top border-bottom"><NavScroller items={scrollerItems} /></div>
+        <div class="game-nav-sticky py-1 mb-3 border-top border-bottom"><NavScroller items={scrollerItems} />{isFeatureEnabled('panel-toggle-all', Astro.locals) && <PanelToggleAll />}</div>
         {spanFilter && game.plays.length > 0 && <GameSpanBar href={carryAdminParams(leaguePath(league, `/game/${id}`), Astro.url.search)} choices={spanChoices(game.plays)} span={span} empty={emptySpan} hasBox={boxSpan !== null} />}
         <div class="container-fluid">
             {latestPlays.length > 0 && (

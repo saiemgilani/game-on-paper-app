@@ -475,4 +475,5 @@ export const football = {
         sources: ["ESPN's scoreboard (KV: the scoreboard page's copy)", 'the shared live game copies (R2)'], gates: ['owner-decision'], prs: [1071],
     },
     'cfb-stay-or-go': { leagues: ['cfb'], routes: ['/stay-or-go', '/stay-or-go?picks=20-5'], reads: ['nfl/contracts', 'nfl/players'], gates: ['owner-decision'], prs: [1064] },
+    'similar-team-seasons': { leagues: ['cfb', 'nfl'], routes: ['/year/2025/team/61', '/nfl/year/2025/team/12'], reads: ['cfb/team_summaries', 'nfl/team_summaries'], gates: ['owner-decision'], prs: [1102] },
 } satisfies Partial<Record<FlagName, FlagEvidence>>;

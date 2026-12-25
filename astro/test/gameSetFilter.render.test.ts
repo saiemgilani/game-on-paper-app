@@ -147,7 +147,8 @@ describe('cache policy (flag on)', () => {
         const headers = new Headers();
         const { loadSeasonTeam } = await import('../src/routes/seasonTeam');
         await loadSeasonTeam({
-            params: { year: '2025', id: '333' }, locals: { preview: true } as App.Locals,
+            // Similar Seasons off: this file doesn't mock its read, and a failed one sets no-store
+            params: { year: '2025', id: '333' }, locals: { preview: true, flagOverrides: { 'similar-team-seasons': false } } as unknown as App.Locals,
             url: new URL('https://gameonpaper.com/year/2025/team/333'), cache: { set }, response: { headers },
         } as any, 'cfb');
         spy?.mockRestore();

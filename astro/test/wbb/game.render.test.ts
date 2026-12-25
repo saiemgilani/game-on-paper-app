@@ -64,7 +64,7 @@ const islandProps = (h: string, component: string) => [...h.matchAll(/<astro-isl
     .map((t) => unser([0, JSON.parse((t.match(/ props="([^"]*)"/)?.[1] ?? '{}').replace(/&quot;/g, '"').replace(/&amp;/g, '&'))]));
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
-const render = (id: string) => container.renderToString(Page, { request: new Request(`https://gameonpaper.com/wbb/game/${id}`), params: { id }, locals: { preview: true, league: 'wbb', flagOverrides: { 'pwa': false, 'data-error-report': false, 'plus-gold-logo': false, 'bball-pregame-projection': false, 'bball-team-grid': false, 'bball-player-box-views': false, 'bball-save-image': false, 'bball-share-builder': false, 'print-export': false } } as unknown as App.Locals });
+const render = (id: string) => container.renderToString(Page, { request: new Request(`https://gameonpaper.com/wbb/game/${id}`), params: { id }, locals: { preview: true, league: 'wbb', flagOverrides: { 'panel-toggle-all': false, 'pwa': false, 'data-error-report': false, 'plus-gold-logo': false, 'bball-pregame-projection': false, 'bball-team-grid': false, 'bball-player-box-views': false, 'bball-save-image': false, 'bball-share-builder': false, 'print-export': false } } as unknown as App.Locals });
 
 /** Every distinct team-page link on the page, sorted. */
 const teamLinks = (h: string) => [...new Set([...h.matchAll(/href="(\/wbb\/team\/[^"]*)"/g)].map((m) => m[1]))].sort();

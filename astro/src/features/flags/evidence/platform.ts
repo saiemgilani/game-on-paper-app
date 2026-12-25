@@ -73,4 +73,8 @@ export const platform = {
         todo: 'before promotion: the owner adds a reviewer, signs in as them through the first-sign-in password change, '
             + 'resets and removes them, and checks each step in the Audit tab; then the README calls admin-accounts.ps1 break-glass only',
     },
+    'panel-toggle-all': {
+        leagues: ['cfb', 'nfl', 'nba', 'wnba', 'mbb', 'wbb'], routes: ['/game/401628333', '/nba/game/401811022', '/year/2025/team/61', '/nfl/year/2025/team/12'],
+        reads: [], sources: ['the page itself'], gates: ['owner-decision'], prs: [1102],
+    },
 } satisfies Partial<Record<FlagName, FlagEvidence>>;
