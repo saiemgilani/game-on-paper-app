@@ -1,5 +1,6 @@
 ---
 /** The staff workspace's pregame sheet: the projection, each offense against the other defense, the keys and past meetings. */
+import type { StaffLeague } from '../../../utils/proStaff';
 import type { PregameData, TeamBlock } from '../../../routes/basketball/staffWorkspace';
 import { FACTOR, factorMatchups, lastGames } from '../../../utils/staffReport';
 import { ordinal } from '../../../utils/misc';
@@ -9,8 +10,8 @@ import Panel from '../../../layouts/panel/GenericPanel.astro';
 import StaffGames from './StaffGames.astro';
 
 /** `href`: this sheet's URL without its venue */
-interface Props { us: TeamBlock; them: TeamBlock; data: PregameData; label: string; href: string }
-const { us, them, data, label, href } = Astro.props;
+interface Props { league: StaffLeague; us: TeamBlock; them: TeamBlock; data: PregameData; label: string; href: string }
+const { league, us, them, data, label, href } = Astro.props;
 const teams = [us.team, them.team];
 const ends = us.rates && them.rates ? [
     { id: 'staff-our-offense', off: us.team, def: them.team, lines: factorMatchups(us.rates, them.rates) },
@@ -54,7 +55,7 @@ const cell = (key: keyof typeof FACTOR, c: { value: number | null; rank: number 
     </div>
 )}
 <div class="row">
-    {[us, them].map((b, i) => <div class="col-lg-6"><StaffGames id={i === 0 ? 'staff-our-last' : 'staff-their-last'} team={b.team} rows={lastGames(b.rows)} /></div>)}
+    {[us, them].map((b, i) => <div class="col-lg-6"><StaffGames league={league} id={i === 0 ? 'staff-our-last' : 'staff-their-last'} team={b.team} rows={lastGames(b.rows)} /></div>)}
 </div>
 <SeriesHistory data={data.series} teams={teams} />
 <p class="text-muted text-small">Ranks are among Division I teams, and 1st is the best. A key is a factor where one side's rank is at least a quarter of Division I better than the other's.</p>

@@ -1,109 +1,14 @@
 ---
-/**
- * The men's college basketball staff workspace ('pro-mbb-staff', ACC-2026-0541): a scouting report on an opponent, a pregame
- * sheet, a postgame sheet and a rotation builder for one team. Every view is a link (?sheet=&us=&them=&season=&venue=&game=) and
- * prints. The figures are the free pages' own; nothing here is a dollar figure.
- */
-import GenericPage from '../../../layouts/GenericPage.astro';
-import ProNav from '../../../components/pro/ProNav.astro';
-import DarkModeLogos from '../../../components/DarkModeLogos.astro';
-import PrintExport from '../../../components/PrintExport.astro';
-import Panel from '../../../layouts/panel/GenericPanel.astro';
-import StaffScout from '../../../components/pro/staff/StaffScout.astro';
-import StaffPregame from '../../../components/pro/staff/StaffPregame.astro';
-import StaffPostgame from '../../../components/pro/staff/StaffPostgame.astro';
-import StaffRotation from '../../../components/pro/staff/StaffRotation.svelte';
-import { seasonLabelFor } from '../../../basketball/config';
+/** The men's college basketball staff workspace ('pro-mbb-staff', ACC-2026-0541): components/pro/staff/StaffWorkspace.astro. */
+import StaffWorkspace from '../../../components/pro/staff/StaffWorkspace.astro';
 import { unavailable } from '../../../routes/basketball/cache';
-import { prepareStaffWorkspace, staffHref } from '../../../routes/basketball/staffWorkspace';
-import { isFeatureEnabled } from '../../../utils/features';
-import { teamLogoUrl } from '../../../utils/league';
-import { mbbPageGate } from '../../../utils/proMbb';
-import { SHEET_LABEL, SHEETS } from '../../../utils/staffReport';
+import { prepareStaffWorkspace } from '../../../routes/basketball/staffWorkspace';
+import { staffPageGate } from '../../../utils/proStaff';
 
-const PATH = '/pro/mbb/staff';
-// every number here comes from the college basketball tables, which open with 'mbb'
-if (!isFeatureEnabled('pro-mbb-staff', Astro.locals) || !isFeatureEnabled('mbb', Astro.locals)) return Astro.rewrite('/404');
-const gate = mbbPageGate(Astro.locals, PATH);
+const gate = staffPageGate('mbb', Astro.locals);
 if (gate) return gate === '404' ? Astro.rewrite('/404') : Astro.redirect('/pricing', 302);
 Astro.locals.league = 'mbb';
-const p = await prepareStaffWorkspace(Astro);
+const p = await prepareStaffWorkspace(Astro, 'mbb');
 if ('unavailable' in p) return unavailable('mbb', 'The staff workspace is temporarily unavailable. Please try again in a few minutes.');
-const { sheet, season, current, venue, teams, us, them } = p;
-const label = seasonLabelFor('mbb', season);
-const ids = { us: us?.team.espn_id, them: them?.team.espn_id };
-const href = (s: typeof sheet) => staffHref({ sheet: s, ...ids, season, current, venue });
-const pickers = [{ key: 'us', text: 'Your team', team: us?.team }, { key: 'them', text: 'Opponent', team: them?.team }];
-const shown = [sheet === 'scout' ? them : us, sheet === 'pregame' ? them : null].flatMap((b) => (b ? [b.team] : []));
-const need = sheet === 'scout' ? (them ? null : 'Pick an opponent to scout.') : !us ? 'Pick your team to start.' : sheet === 'pregame' && !them ? 'Pick an opponent to prepare for.' : null;
-const heading = need ? 'Staff workspace' : `${SHEET_LABEL[sheet]}: ${shown.map((t) => t.name).join(' vs. ')}`;
 ---
-<GenericPage title={`${heading} | Game on Paper Pro`} subtitle={`Men's college basketball staff workspace, ${label}`} slug={PATH}
-    breadcrumbs={[{ title: 'Pro', url: '/pro', active: false }, { title: "Men's college basketball", url: '/pro/mbb', active: false }, { title: 'Staff', active: true }]}
-    heading={heading}>
-    <ProNav league="mbb" active="staff" />
-    <div class="container mb-4" data-flag="pro-mbb-staff">
-        <DarkModeLogos teamIds={shown.map((t) => t.espn_id)} league="mbb" />
-        <ul class="nav nav-pills mb-3 d-print-none" aria-label="Sheets">
-            {SHEETS.map((s) => <li class="nav-item"><a class:list={['nav-link', s === sheet && 'active']} aria-current={s === sheet ? 'page' : undefined} href={href(s)}>{SHEET_LABEL[s]}</a></li>)}
-        </ul>
-        <form method="get" action={PATH} class="row g-2 align-items-end mb-3 d-print-none" id="staff-form">
-            <input type="hidden" name="sheet" value={sheet} />
-            {pickers.map((k) => (
-                <div class="col-md-4 col-12">
-                    <label class="form-label mb-0" for={`staff-${k.key}`}>{k.text}</label>
-                    <select class="form-select form-select-sm" id={`staff-${k.key}`} name={k.key}>
-                        <option value="">Pick a team</option>
-                        {teams.map((t) => <option value={t.espn_id} selected={t.espn_id === k.team?.espn_id}>{t.name}</option>)}
-                    </select>
-                </div>
-            ))}
-            <div class="col-md-2 col-6">
-                <label class="form-label mb-0" for="staff-season">Season</label>
-                <select class="form-select form-select-sm" id="staff-season" name="season">
-                    {p.seasons.map((s) => <option value={s} selected={s === season}>{seasonLabelFor('mbb', s)}</option>)}
-                </select>
-            </div>
-            {(sheet === 'pregame' || sheet === 'rotation') && (
-                <div class="col-md-2 col-6">
-                    <label class="form-label mb-0" for="staff-venue">Venue</label>
-                    <select class="form-select form-select-sm" id="staff-venue" name="venue">
-                        {([['home', 'Your court'], ['neutral', 'Neutral'], ['away', 'Their court']] as const).map(([v, t]) => <option value={v} selected={v === venue}>{t}</option>)}
-                    </select>
-                </div>
-            )}
-            {p.postgame?.game && (
-                <div class="col-md-4 col-12">
-                    <label class="form-label mb-0" for="staff-game">Game</label>
-                    <select class="form-select form-select-sm" id="staff-game" name="game">
-                        {p.postgame.games.map((g) => <option value={g.gameId} selected={g.gameId === p.postgame!.game!.gameId}>{`${{ home: 'vs.', away: 'at', neutral: 'vs.' }[g.venue]} ${g.oppName}, ${g.teamScore}-${g.oppScore}`}</option>)}
-                    </select>
-                </div>
-            )}
-            <div class="col-auto"><button type="submit" class="btn btn-sm btn-primary">Show</button></div>
-        </form>
-        <div class="d-flex align-items-center gap-2 mb-3">
-            {shown.map((t) => <img class={`img img-fluid team-logo-${t.espn_id}`} width="50px" src={teamLogoUrl('mbb', t.espn_id, false)} alt={`${t.name} logo`} />)}
-            <div>
-                <h1 class="fs-3 mb-0">{heading}</h1>
-                <p class="mb-0 text-muted">{label}</p>
-            </div>
-        </div>
-        {need ? <p class="text-muted" id="staff-empty">{need}</p> : <PrintExport />}
-        {p.scout && them && <StaffScout block={them} data={p.scout} />}
-        {p.pregame && us && them && <StaffPregame us={us} them={them} data={p.pregame} label={label} href={staffHref({ sheet, ...ids, season, current })} />}
-        {p.postgame && us && <StaffPostgame us={us} data={p.postgame} />}
-        {p.plan !== undefined && us && (
-            <Panel id="staff-plan" title="Rotation" show={true} class="mb-3">
-                <Fragment slot="panel-body">
-                    {p.plan === null ? <p class="m-0 text-muted">Box scores or player ratings are temporarily unavailable.</p>
-                        : p.plan.players.length === 0 ? <p class="m-0 text-muted">There are no box scores for {us.team.name} yet.</p> : (<Fragment>
-                            <StaffRotation client:load data={p.plan} team={us.team.name} opponent={them?.team.name ?? null} />
-                            {them && !p.plan.base && <p class="mt-2 mb-0 text-muted">There is no projection for this game.</p>}
-                            <p class="mt-2 mb-0 text-muted text-small">The change is each player's box plus/minus over the minutes added or taken away, times 0.7: how much of it showed up in the score when rotations changed in 11,497 games of 2024-25 and 2025-26. A player with no BPM (-) counts as average. A star marks a player short of the minutes for a ranked BPM. It does not see matchups, fouls or fatigue.</p>
-                        </Fragment>)}
-                </Fragment>
-            </Panel>
-        )}
-    </div>
-</GenericPage>
+<StaffWorkspace p={p} />

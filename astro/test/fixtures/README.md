@@ -3233,3 +3233,16 @@ sportsdataverse-py functions that fill sdv-db's tables, run over those files. Th
 
 **To regenerate:** read each table from `/v1/mbb/<table>` with `season=2026` and the two teams' ids, and keep the columns in
 `routes/basketball/staffWorkspace.ts`. The expected numbers in both tests are this season's final ones.
+
+## `staff-workspace-wbb-2026.json.gz`
+The women's half of the same tests (`'pro-wbb-staff'`): the rows the four sheets of `/pro/wbb/staff` read for South Carolina
+(2579) and LSU (99) in 2025-26, and the pair's earlier meetings on file, in the same shape. The player rows (`player_box`,
+`player_value`, `lineup_seasons`, the lineups' names) are LSU's, plus both boxes of South Carolina's last game (401856590).
+
+**Provenance:** as the men's file: public sportsdataverse-data release files, downloaded 2026-12-25, with the producer tables
+built from them by the sportsdataverse-py functions that fill sdv-db's. The lineups' names are from the `ncaa_wbb_player_box`
+release and sportsdataverse-py's `load_wbb_player_aliases()`. No value was typed in; decimals are cut to five places.
+
+**Used by:** `test/staffWorkspace.render.test.ts`.
+
+**To regenerate:** as the men's, from `/v1/wbb/<table>`.

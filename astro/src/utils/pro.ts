@@ -49,6 +49,8 @@ export interface StoredEntitlement { tier: EntitlementTier; expires: string; tea
  */
 function proRequirement(path: string): { tiers?: readonly ProTier[]; addon?: ProAddon } | null {
     if (isProMbbPath(path)) return mbbRequirement(path);
+    // women's college basketball has one page, the staff workspace, on the men's terms; closed unless named here, as the men's is
+    if (isProWbbPath(path)) return /^\/pro\/wbb\/staff\/?$/.test(path) ? { tiers: ['pro', 'program'] } : CLOSED;
     // the PFF report: the one file with raw PFF grades and charting stats (owner NQ1, 2026-12-07)
     if (/^\/pro\/file\/pro\/\d{4}\/players\/\d+\.pff\.pdf$/.test(path)) return { tiers: [...PFF_REPORT_TIERS] };
     if (/^\/pro\/(portal|board)(\/|$)/.test(path) || /^\/pro\/file\/pro\/\d{4}\/portal\//.test(path)) return { addon: 'portal' };
@@ -233,6 +235,11 @@ export function isProPath(path: string): boolean {
 /** Men's college basketball's pages and files ('pro-mbb'). */
 export function isProMbbPath(path: string): boolean {
     return /^\/pro\/(?:file\/pro\/)?mbb(\/|$)/.test(path);
+}
+
+/** Women's college basketball's: the staff workspace ('pro-wbb-staff'); there are no files. */
+export function isProWbbPath(path: string): boolean {
+    return /^\/pro\/(?:file\/pro\/)?wbb(\/|$)/.test(path);
 }
 
 /**

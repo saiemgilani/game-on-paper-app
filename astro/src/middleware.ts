@@ -10,7 +10,8 @@ import {
   PREVIEW_COOKIE, PREVIEW_LINK_PARAM, PREVIEW_PATH_PREFIX, isPrerenderedPath, keepPreviewSurface, previewSetCookie,
   readCookie, verifyPreviewCookie, verifyPreviewLink,
 } from './utils/preview';
-import { customerKey, hasProPanels, isOpenProPath, isProMbbPath, isProPath, proAllows } from './utils/pro';
+import { customerKey, hasProPanels, isOpenProPath, isProMbbPath, isProPath, isProWbbPath, proAllows } from './utils/pro';
+import { staffOn } from './utils/proStaff';
 import { plusViewer, proOddsViewer, proSessionEmail, readEntitlement } from './resources/pro';
 import { isBasketballPath, isPlusApiPath, isPlusGatedPage, isPlusPath, isPlusPlayerPath, isSharedSignInPath, plusNextCookie, plusNextValue, plusTeaserDefault, plusTeaserPage } from './utils/plus';
 import { ADMIN_COOKIE } from './utils/adminSession';
@@ -323,6 +324,9 @@ const handleRequest = (async (context, next) => {
     previewRewrite = '/404';
   } else if (isProMbbPath(effectivePath) && !isFeatureEnabled('pro-mbb', context.locals)) {
     // men's college basketball inside Pro (pages and files): its own flag, asked before the entitlement
+    previewRewrite = '/404';
+  } else if (isProWbbPath(effectivePath) && !staffOn('wbb', context.locals)) {
+    // women's: the staff workspace is all there is, so its flag is the section's
     previewRewrite = '/404';
   } else if (proPath) {
     const email = await proSessionEmail(context.request.headers.get('cookie'), getSecret('PRO_COOKIE_SECRET'));
