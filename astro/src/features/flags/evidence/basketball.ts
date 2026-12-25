@@ -174,7 +174,7 @@ export const basketball = {
     },
     'bball-lineup-finder': {
         leagues: BB, routes: ['/nba/lineups/find?team=1610612738&season=2026&players=1628369,1627759', '/mbb/lineups/find?team=150&season=2026', '/nba/lineups/find?team=1610612738&season=2026&left=5&score=close'],
-        reads: [...stats(['game_lineups_used', 'team_strength']), ...stats(['shot_player_games', 'shot_season_players', 'possessions', 'shot_lineups'], PRO), ...stats(['ncaa_player_box', 'ncaa_possessions'], COLLEGE)], prs: [1029],
+        reads: [...stats(['game_lineups_used', 'team_strength']), ...stats(['shot_player_games', 'shot_season_players', 'possessions', 'shot_lineups'], PRO), ...stats(['ncaa_player_box', 'ncaa_possessions'], COLLEGE)], prs: [1029, 1074],
     },
     'bball-player-table': {
         leagues: ['nba', 'wnba'], routes: ['/nba/players/table?seasons=2026,2025&stats=pts,ts,usg,rim,bpm&show=pct&min=1000', '/wnba/players/table?seasons=2026'],
@@ -191,7 +191,7 @@ export const basketball = {
     'bball-career-chart': {
         leagues: BB, routes: ['/nba/players/compare?ids=2544,201939&season=2026&career=pts&by=game', '/nba/players/compare?ids=1629008,1641730&season=2026&career=ts&by=age', '/mbb/players/compare?ids=4600663,4432180&season=2023&career=usg&by=season'],
         reads: [...stats(['player_stats_advanced', 'player_stats_base', 'player_shot_zones', 'player_game_logs'], PRO), ...games(['player_impact', 'current_impact'], PRO),
-            ...stats(['team_game_logs'], ['nba']), ...stats(['shot_quality_game'], ['wnba']), ...stats(['player_season_box_rates', 'shot_season_players', 'player_value'], COLLEGE)], requires: ['bball-compare'], prs: [1031],
+            ...stats(['team_game_logs'], ['nba']), ...stats(['shot_quality_game'], ['wnba']), ...stats(['player_season_box_rates', 'shot_season_players', 'player_value'], COLLEGE)], requires: ['bball-compare'], prs: [1031, 1074],
     },
     'bball-team-history': {
         leagues: BB, routes: ['/nba/teams/history?team=1610612738', '/mbb/teams/history?team=150&show=rank'],
@@ -462,7 +462,7 @@ export const basketball = {
         prs: [1022],
     },
     'bball-similar-players': {
-        leagues: PRO, routes: [NBA_PLAYER_2026, `${NBA_PLAYER_2026}&pool=all`], reads: stats(['player_stats_advanced', 'player_stats_base', 'player_shot_zones'], PRO), prs: [1022],
+        leagues: PRO, routes: [NBA_PLAYER_2026, `${NBA_PLAYER_2026}&pool=all`], reads: stats(['player_stats_advanced', 'player_stats_base', 'player_shot_zones'], PRO), prs: [1022, 1074],
     },
     'bball-starred-players': {
         // College stars need ESPN-linked rows. The default college board lacks those IDs.
