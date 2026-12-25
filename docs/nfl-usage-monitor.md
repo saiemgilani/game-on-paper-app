@@ -132,3 +132,23 @@ receiver's `box_receptions` with the number of `completion_ids`. Review
 nullified touchdown. A null diagnostic means receiver evidence was missing
 or inconsistent. Agreement with the play feed alone cannot settle a dispute.
 Keep the release blocked pending gamebook adjudication and a new strict run.
+
+The inventory also reports a `hypothesis` when a single play explains the
+disputed receiver's catches and yards, team completions, attempts, receiving
+yards, carries and rushing yards. The identified passer's individual C/ATT
+must also agree after the change, including in multi-passer games.
+A proposed rush must also reconcile that
+runner's carries and yards. The deltas apply to the captured play totals.
+The tool leaves the candidate and discrepancy counts unchanged. A null or
+absent hypothesis means no unique explanation passed these checks.
+
+The 273-game 2026 cut produced three hypotheses for gamebook review.
+
+| Play | Evidence | Proposed usage change |
+| --- | --- | --- |
+| 4018729553001 | The scoring description records a pass to Saubert. He also recovered his own fumble. | Add one attempt, one catch and 13 receiving yards. Preserve the fumble. |
+| 4018729583351 | At 0:00 the catch would advance Arizona to the SF 22. Play 4018729583396 instead repeats second-and-eight at the SF 26 to open the fourth. | Remove one attempt and Love's four-yard catch. His 21 carries for 90 yards already match. Check the clock before changing credit. |
+| 4018730753980 | Mendoza gained a yard before throwing the illegal forward pass. The touchdown was nullified. | Remove one attempt and Nailor's one-yard catch. Add a one-yard rush for Mendoza, retaining the penalty. |
+
+These checks use a single provider. Confirm the official scoring and review
+each affected play's EPA, touches and board impact before rebuilding.

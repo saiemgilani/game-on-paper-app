@@ -3,7 +3,7 @@ import { NFL_PROP_COLUMNS } from '../../../resources/sdv/footballChecks';
 import { breakdownColumns } from '../../../utils/adjustedBreakdowns';
 import { SPECIAL_TEAMS_COLUMNS } from '../../../utils/specialTeamsColumns';
 import { LEAGUES } from '../../../utils/league';
-import { BB, games, FINDER_PROBE, FINDER_COACH_PROBE, NBA_FINAL, CFB_FINAL, GOP_INBOX_PR, type FlagEvidence } from './shared';
+import { BB, COLLEGE, games, FINDER_PROBE, FINDER_COACH_PROBE, NBA_FINAL, CFB_FINAL, GOP_INBOX_PR, type FlagEvidence } from './shared';
 
 // The historical replay includes two score-incomplete stories and a full overtime game.
 const storySample = (season: number, game_id: number, storyPeriods: number) => ({
@@ -288,9 +288,11 @@ export const football = {
         todo: "a /plus page: not measured until the JOURNEY_KEY secret gives the evidence job the test customer's Plus session; promoting it opens nothing until 'gop-plus' is on",
     },
     'prediction-tracker': {
-        leagues: ['cfb', 'nfl', ...BB], routes: ['/predictions', '/nfl/predictions', '/nba/predictions', '/mbb/predictions'],
-        reads: ['cfb/team_summaries', 'nfl/team_summaries', ...games(['rated_priors'])], sources: ['KV: pred:v1: (the 30-minute pregame snapshot)'],
-        gates: ['enough-settled-games'], prs: [542],
+        // The dependent bball-prediction-log already measures /nba/predictions.
+        leagues: ['cfb', 'nfl', ...BB], routes: ['/predictions', '/nfl/predictions', '/mbb/predictions', '/wbb/predictions'],
+        reads: ['cfb/team_summaries', 'nfl/team_summaries', ...games(['rated_priors']), ...games(['schedule'], COLLEGE)],
+        sources: ['KV: pred:v1: (the 30-minute pregame snapshot)'],
+        gates: ['enough-settled-games'], prs: [542, 1096],
     },
     'source-switch': {
         leagues: ['cfb', 'nfl', ...BB], routes: [CFB_FINAL, NBA_FINAL], reads: [],
@@ -468,7 +470,8 @@ export const football = {
         sources: ["the game page's own payload (its plays, teams and score)"], gates: ['owner-decision'], prs: [1071],
     },
     'football-game-watch': {
-        leagues: ['cfb', 'nfl'], routes: ['/watch', '/nfl/watch'], reads: [],
+        // a Plus page without a teaser: a guest is sent to /pricing
+        leagues: ['cfb', 'nfl'], routes: ['/watch', '/nfl/watch'], reads: [], viewer: 'plus',
         sources: ["ESPN's scoreboard (KV: the scoreboard page's copy)", 'the shared live game copies (R2)'], gates: ['owner-decision'], prs: [1071],
     },
     'cfb-stay-or-go': { leagues: ['cfb'], routes: ['/stay-or-go', '/stay-or-go?picks=20-5'], reads: ['nfl/contracts', 'nfl/players'], gates: ['owner-decision'], prs: [1064] },

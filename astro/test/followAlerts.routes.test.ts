@@ -19,6 +19,7 @@ const kv = () => (memEnv as any).SESSION as KVNamespace;
 let browser: { sub: { endpoint: string; keys: { p256dh: string; auth: string } }; pair: CryptoKeyPair };
 
 beforeAll(async () => {
+    secrets.PRO_COOKIE_SECRET = crypto.randomUUID();
     const vapid = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']) as CryptoKeyPair;
     secrets.VAPID_PUBLIC_KEY = bytesToB64url(new Uint8Array(await crypto.subtle.exportKey('raw', vapid.publicKey) as ArrayBuffer));
     secrets.VAPID_PRIVATE_KEY = (await crypto.subtle.exportKey('jwk', vapid.privateKey)).d;
@@ -30,12 +31,36 @@ beforeEach(async () => { await kv().delete(`plus:alerts:${EMAIL}`); });
 
 const route = () => import('../src/pages/plus/api/alerts');
 const get = async (l = locals()) => ((await route()).GET as any)({ locals: l }) as Promise<Response>;
-const post = async (body: unknown, l = locals(), origin = 'https://gameonpaper.com') => ((await route()).POST as any)({
-    locals: l, request: new Request('https://gameonpaper.com/plus/api/alerts', { method: 'POST', headers: { 'content-type': 'application/json', origin }, body: JSON.stringify(body) }),
+const origin = 'https://gameonpaper.com';
+let revision: string;
+const postPayload = async (body: unknown, l = locals(), from = origin, token: string | null = revision) => ((await route()).POST as any)({
+    locals: l, request: new Request('https://gameonpaper.com/plus/api/alerts', { method: 'POST',
+        headers: { 'content-type': 'application/json', origin: from, ...(token ? { 'X-Alerts-Revision': token } : {}) }, body: JSON.stringify(body) }),
 }) as Promise<Response>;
+const post = (edit: unknown, l = locals(), from = origin, token: string | null = revision) =>
+    postPayload({ edit }, l, from, token);
 const porter = { action: 'follow', league: 'nba', kind: 'player', id: '1629008', name: 'Michael Porter Jr.', on: ['status'] };
 
 describe('/plus/api/alerts', () => {
+    beforeEach(async () => {
+        revision = (await (await get()).json() as { revision: string }).revision;
+    });
+    test('edits belong to the account that opened the control, even when the next account also has Plus', async () => {
+        const other = 'second@example.com';
+        expect(revision).toMatch(/^[0-9a-f-]{36}\.[0-9a-f]{64}$/);
+        expect((await postPayload(porter, locals(), origin, null)).status).toBe(412);
+        expect((await postPayload(porter)).status).toBe(400);
+        expect((await post(porter, locals(), origin, null)).status).toBe(412);
+        const modified = revision.slice(0, -1) + (revision.endsWith('0') ? '1' : '0');
+        expect((await post(porter, locals(), origin, modified)).status).toBe(412);
+        for (const body of [porter, { action: 'device', subscription: browser.sub }, { action: 'remove-device', endpoint: browser.sub.endpoint }]) {
+            const response = await post(body, locals(ON, other));
+            expect(response.status).toBe(412);
+            expect(await response.json()).toEqual({ ok: false, error: 'reload alerts' });
+        }
+        expect(await kv().get(`plus:alerts:${EMAIL}`)).toBeNull();
+        expect(await kv().get(`plus:alerts:${other}`)).toBeNull();
+    });
     test('needs Plus and every flag it stands on', async () => {
         expect((await get(locals(ON, null))).status).toBe(401);
         expect((await post(porter, locals(ON, null))).status).toBe(401);
@@ -44,10 +69,12 @@ describe('/plus/api/alerts', () => {
         expect(await kv().get(`plus:alerts:${EMAIL}`)).toBeNull();
     });
     test('follows and browsers are kept, changed and removed, and an endpoint never comes back', async () => {
-        expect(await (await get()).json()).toEqual({ ok: true, follows: [], devices: [], key: secrets.VAPID_PUBLIC_KEY, sending: false });
+        const read = await (await get()).json() as { revision: string };
+        expect(read).toEqual({ ok: true, revision: expect.any(String), follows: [], devices: [], key: secrets.VAPID_PUBLIC_KEY, sending: false });
+        expect(read.revision).not.toBe(revision);
         const res = await post(porter);
         expect(res.headers.get('cache-control')).toBe('no-store');
-        expect((await res.json() as any).follows).toEqual([{ league: 'nba', kind: 'player', id: '1629008', name: 'Michael Porter Jr.', on: ['status'] }]);
+        expect(await res.json()).toMatchObject({ revision, follows: [{ league: 'nba', kind: 'player', id: '1629008', name: 'Michael Porter Jr.', on: ['status'] }] });
         const text = await (await post({ action: 'device', subscription: browser.sub })).text();
         expect(JSON.parse(text).devices).toEqual([await subscriptionId(browser.sub.endpoint)]);
         expect(text).not.toContain('fcm.googleapis.com');

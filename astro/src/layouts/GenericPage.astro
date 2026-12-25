@@ -74,13 +74,15 @@ function generateBreadcrumbsListHtml(): string {
     }
 
     const breadcrumbsComposite = breadcrumbs.map(generateBreadcrumbHtml).join("")
-    return `
-    <div class="container mt-3">
-        <nav aria-label="breadcrumb">
-            <ol class="breadcrumb">
+    const nav = `<nav aria-label="breadcrumb">
+            <ol class="breadcrumb${savesImages ? ' mb-0' : ''}">
             ${breadcrumbsComposite}
             </ol>
-        </nav>
+        </nav>`;
+    if (savesImages) return nav;
+    return `
+    <div class="container mt-3">
+        ${nav}
     </div>
     `;
 }
@@ -134,7 +136,12 @@ function generateBreadcrumbsListHtml(): string {
     </head>
     <body>
         <Header />
-        <Fragment set:html={generateBreadcrumbsListHtml()} />{savesImages && (<SaveImageTools />)}
+        {savesImages ? (
+            <div class="container my-3 d-flex flex-wrap align-items-center gap-2">
+                <Fragment set:html={generateBreadcrumbsListHtml()} />
+                <SaveImageTools />
+            </div>
+        ) : <Fragment set:html={generateBreadcrumbsListHtml()} />}
         {heading && <h1 class="visually-hidden">{heading}</h1>}
         <slot />{compactView && (<CompactView />)}
         <Footer />

@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { resolveDeployments } from '../scripts/lib/live-publication.mjs';
+import { deployments, githubReadUntil, resolveDeployments } from '../scripts/lib/live-publication.mjs';
 import { hasActiveRollout, waitForRollout } from '../scripts/lib/evidence-rollout.mjs';
 import captured from './fixtures/flag-evidence/deploy-completions-2026-12-22.json';
 
@@ -28,6 +28,47 @@ test('only a verified replacement suppresses the earlier measurement', async () 
     expect(pause).toHaveBeenCalledTimes(2);
     const retry = { ...previous, attempt: previous.attempt + 1 };
     expect(await waitForRollout(expected, { active: () => true, latest: () => retry, pause }, 1)).toEqual(retry);
+});
+
+test('a rollout starting during history pagination is verified before the browsers launch', async () => {
+    // Actions run 51768972333. Deploy 51769067516 started 2s into the 20s
+    // settle step. GitHub reported it complete at 10:26:08 UTC.
+    let time = Date.parse('2026-12-25T10:16:26Z');
+    const start = Date.parse('2026-12-25T10:16:28Z');
+    const end = Date.parse('2026-12-25T10:26:08Z');
+    const active = () => time >= start && time < end;
+    const latest = vi.fn(() => {
+        time += 20_000;
+        return time < end ? previous : current;
+    });
+    const pause = vi.fn(() => { time += 60_000; });
+    expect(await waitForRollout(expected, { active, latest, pause })).toEqual(current);
+    expect(latest).toHaveBeenCalledTimes(2);
+    expect(pause).toHaveBeenCalledTimes(10);
+});
+
+test('a late queue entry shares the original budget and cannot displace a verified build', async () => {
+    const active = vi.fn().mockReturnValueOnce(true).mockReturnValueOnce(false).mockReturnValue(true);
+    const pause = vi.fn(), latest = vi.fn(() => previous);
+    expect(await waitForRollout(expected, { active, latest, pause }, 3)).toBeNull();
+    expect(pause).toHaveBeenCalledTimes(3);
+    expect(latest).toHaveBeenCalledTimes(2);
+});
+
+test('the advisory deadline covers individual job lookups on a second history scan', async () => {
+    let elapsed = 110_000; // First history scan.
+    const exec = vi.fn(() => {
+        elapsed += 110_000;
+        return JSON.stringify(captured[0].run);
+    });
+    const read = githubReadUntil(25 * 60_000, () => elapsed, exec);
+    const active = vi.fn().mockReturnValueOnce(false).mockReturnValue(true);
+    const latest = vi.fn().mockReturnValueOnce(previous).mockImplementation(() => deployments(1, read)[0]);
+    await expect(waitForRollout(expected, {
+        active, latest, pause: () => { elapsed += 60_000; },
+    })).rejects.toThrow('Rollout lookup budget exhausted');
+    expect(exec).toHaveBeenCalledTimes(1);
+    expect(elapsed).toBeLessThan(25 * 60_000);
 });
 
 test('a stalled or cancelled successor never causes the current rollout to be skipped', async () => {

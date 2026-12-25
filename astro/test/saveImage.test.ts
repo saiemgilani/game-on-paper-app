@@ -3,6 +3,7 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
+import { JSDOM } from 'jsdom';
 import { expect, test } from 'vitest';
 import { imageFooter, imageTitle } from '../src/utils/saveImage';
 import { bballOnly } from './helpers/flags';
@@ -24,7 +25,13 @@ test('off, not a byte; on, one button on a basketball page and none on a footbal
     const page = (league: string, flagOverrides: Record<string, boolean>, path = '/nba/x') => container.renderToString(GenericPage, {
         props: { title: 'T | NBA | Game on Paper', subtitle: 'S', slug: '/nba', breadcrumbs: [{ title: 'NBA', url: '/nba', active: false }] },
         request: new Request(`https://gameonpaper.com${path}`), locals: { league, preview: true, flagOverrides } as any });
-    expect((await page('nba', bballOnly('bball-save-image'))).match(/id="save-image"/g)).toHaveLength(1);
+    const enabled = await page('nba', bballOnly('bball-save-image'));
+    expect(enabled.match(/id="save-image"/g)).toHaveLength(1);
+    const { document } = new JSDOM(enabled).window;
+    const save = document.querySelector('#save-image')!;
+    expect(save.parentElement?.matches('.d-flex.flex-wrap')).toBe(true);
+    expect(save.previousElementSibling?.matches('nav[aria-label="breadcrumb"]')).toBe(true);
+    expect(save.classList.contains('position-absolute')).toBe(false);
     expect((await page('nba', bballOnly('bball-save-image'), '/nba/game/401766458')).match(/id="save-image"/g)).toHaveLength(1);
     expect(await page('nba', bballOnly())).not.toContain('save-image');
     expect(await page('cfb', bballOnly('bball-save-image'))).not.toContain('save-image');

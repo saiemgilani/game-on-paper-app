@@ -233,6 +233,7 @@ describe('independent final inventory', () => {
             expect(result.calibrationReview.regular).toMatchObject({ verified: 0, shortfall: 250, bins: [], state: 'investigate' });
             expect(result.inventory.regular?.teamConflict).toBe(1);
             expect(JSON.stringify(result)).not.toContain(String(game.id));
+            expect(result.collegePage).toEqual({ held: 1, scored: 0, correct: 0, decided: 0 });
             return result.inventory.regular?.reversalSources;
         }
         const { home, away } = neutral.metadata.final;

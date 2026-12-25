@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from tools.nfl_completion_review import box_completions, completion_inventory, receiver_review
+from tools.nfl_credit_replay import credit_replay
 from tools.nfl_rebuild import Rows, summary_hash
 from tools.nfl_usage import ContractError
 
@@ -118,6 +119,7 @@ def test_receiver_disputes_from_frozen_2026_summaries(tmp_path):
             review, = report["review"]
             assert review["state"] == "neither_matches"
             assert review["receivers"] == result
+            assert review["hypothesis"] is None
         if team == "13":
             assert 4018730753980 in diff["completion_ids"]
         assert receiver_review({**summary, "plays": plays * 2}, team, participants, *row["totals"]) is None
@@ -128,3 +130,72 @@ def test_receiver_disputes_from_frozen_2026_summaries(tmp_path):
         athletes.append(athletes[0])
         assert receiver_review(summary, team, participants, *row["totals"]) is None
     assert disputes == [("401872955", "2975863", 1, 0), ("401872958", "4870808", 5, 6), ("401873075", "4382466", 1, 2)]
+
+
+@pytest.mark.parametrize("yards", [0, -2])
+def test_repeated_down_can_nullify_a_catch_without_a_gain(yards):
+    # Mutate the frozen Arizona snap while preserving the official box and the repeated down.
+    data = Path(__file__).with_name("fixtures").joinpath("nfl_credit_replay.json.gz").read_bytes()
+    summary = json.loads(gzip.decompress(data))["401872958"]
+    snap = next(p for p in summary["plays"] if p["id"] == 4018729583351)
+    snap["yds_receiving"] = yards
+    snap["end.yardsToEndzone"] = snap["start.yardsToEndzone"] - yards
+    review = receiver_review(summary, "22", {"22", "25"}, 38, 39)
+    assert review
+    result = credit_replay(summary, "22", review)
+    assert result and result["play"] == snap["id"] and result["receiving_yards_delta"] == -yards
+    assert result["completions_delta"] == -1
+    snap["end.yardsToEndzone"] += 1
+    assert credit_replay(summary, "22", review) is None
+
+
+def test_proposed_credits_reconcile_both_team_lines_and_individuals():
+    # ESPN 2026 captures projected to the count, yardage and disputed-snap fields.
+    data = Path(__file__).with_name("fixtures").joinpath("nfl_credit_replay.json.gz").read_bytes()
+    summaries = json.loads(gzip.decompress(data))
+    for game, team, opp, expected, actual, event, yards in [
+        ("401872955", "26", "28", 32, 31, 4018729553001, 13),
+        ("401872958", "22", "25", 38, 39, 4018729583351, -4),
+        ("401873075", "13", "7", 18, 19, 4018730753980, -1),
+    ]:
+        summary = summaries[game]
+        review = receiver_review(summary, team, {team, opp}, expected, actual)
+        assert review and review["agrees_with_candidate"]
+        result = credit_replay(summary, team, review)
+        assert result and result["play"] == event and result["receiving_yards_delta"] == yards
+        assert result["attempts_delta"] == result["completions_delta"] == expected - actual
+        assert result["carries_delta"] == result["rush_yards_delta"] == int(team == "13")
+        summary["plays"].reverse()
+        assert credit_replay(summary, team, review) == result
+        assert credit_replay(summary, team, {**review, "agrees_with_candidate": False}) is None
+        sections = summary["boxscore"]["players"][0]["statistics"]
+        for section in sections:
+            totals = section["totals"]
+            section["totals"] = ["0", "0"]
+            assert credit_replay(summary, team, review) is None
+            section["totals"] = totals
+        plays = {p["id"]: p for p in summary["plays"]}
+        assert result["passer"] == plays[event]["passer_player_id"]
+        passing, = [s for s in sections if s["name"] == "passing"]
+        passer, = [a for a in passing["athletes"] if a["athlete"]["id"] == str(result["passer"])]
+        # Preserve the team total while perturbing each individual count separately.
+        line = passer["stats"][0]
+        made, thrown = map(int, line.split("/"))
+        for invalid in (f"{made - 1}/{thrown}", f"{made}/{thrown + 1}"):
+            passer["stats"][0] = invalid
+            assert credit_replay(summary, team, review) is None
+        passer["stats"][0] = line
+        if team == "22":
+            # Both 1791 and 3351 gained four yards. Yardage alone is insufficient.
+            assert result["following_play"] == 4018729583396
+            plays[result["following_play"]]["start.down"] = 3
+        elif team == "13":
+            assert result["rusher"] == 4837248
+            text = plays[event]["text"]
+            plays[event]["text"] += " - No Play."
+            assert credit_replay(summary, team, review) is None
+            plays[event]["text"] = text
+            plays[event]["yds_penalty"] = 0
+        else:
+            plays[event]["scoringPlay"] = False
+        assert credit_replay(summary, team, review) is None
