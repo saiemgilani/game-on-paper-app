@@ -87,9 +87,9 @@ function mbbRequirement(path: string): ReturnType<typeof proRequirement> {
         if (/^rosters\/\d+\.pdf$/.test(file)) return { tiers: ['pro', 'program'] };
         return /^players\/\d+\.pdf$/.test(file) ? null : CLOSED;
     }
-    // transfer impact, men and women, the roster builder and transfer fit are portal analysis: same add-on, and their files
+    // portal classes, transfer impact, men and women, the roster builder and transfer fit are portal analysis: same add-on, and their files
     // have no download (ACC-2026-0461, ACC-2026-0466)
-    if (/^\/pro\/mbb\/(portal|(impact|builder|fit)(\/\d+)?)\/?$/.test(path)) return { addon: 'portal' };
+    if (/^\/pro\/mbb\/(portal|classes|(impact|builder|fit)(\/\d+)?)\/?$/.test(path)) return { addon: 'portal' };
     if (/^\/pro\/mbb\/(staff|rosters(\/[^/]*)?)\/?$/.test(path)) return { tiers: ['pro', 'program'] };
     return /^\/pro\/mbb(\/players\/[^/]+)?\/?$/.test(path) ? null : CLOSED;
 }
@@ -236,6 +236,9 @@ export function isProPath(path: string): boolean {
 export function isProMbbPath(path: string): boolean {
     return /^\/pro\/(?:file\/pro\/)?mbb(\/|$)/.test(path);
 }
+
+/** The men's portal by school ('pro-mbb-portal-views'), behind its own flag inside 'pro-mbb'. */
+export const isProMbbClassesPath = (path: string): boolean => /^\/pro\/mbb\/classes(\/|$)/.test(path);
 
 /** Women's college basketball's: the staff workspace ('pro-wbb-staff'); there are no files. */
 export function isProWbbPath(path: string): boolean {
