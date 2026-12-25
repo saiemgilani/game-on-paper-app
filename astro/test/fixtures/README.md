@@ -3179,3 +3179,17 @@ Behind ACC-2026-0542, `nba` and `wnba`: `rows`, every regular season of 20 games
 selects from `player_stats_base` (totals, minutes to one decimal), and `bios`, the last two seasons' heights and draft years from `player_bio`, both from the
 public `nba_stats_leaguedash` and `wnba_stats_leaguedash` release files, downloaded 2026-12-24. `expected`, worked out apart from the site in Python: for
 each team id and mark, who averaged it for the team and the first season they did (the 2000 to 2002 Portland Fire is `1611661327 old`).
+
+## `win-spread-sims.json.gz`
+Behind ACC-2026-0529: every team on four dates (NBA 2025-10-20, 2026-02-01 and 2026-03-25, WNBA 2026-06-10) from `nba_season_sim(2026, as_of_date=...)`
+(sportsdataverse-py main 862429f1, 10,000 simulations each, 2026-12-25), in the columns `season_sims` carries. `seasons` is how many of the 10,000 ended with
+each win total, from the wins so far to winning out, taken from the same run.
+
+## `position-builds-2026.json.gz`
+Who the players in `rotation-stints-2026.json.gz` are, for ACC-2026-0521, no edits, 2026-12-25: `nba`, Boston's ESPN positions (the public player crosswalk) and
+heights and assist rates (`nba_stats_leaguedash`, `player_bio`, regular season); `mbb`, Duke's ESPN roster, the ids that join it (`mbb_player_aliases`) and
+its assists and minutes in every game (`ncaa_mbb_player_box`).
+
+## `lineup-builder-styles-2027.json.gz`
+The two role names of every player `nba_player_play_styles([2027])` places (sportsdataverse-py main 862429f1 on the public releases, 2026-12-25), for
+ACC-2026-0514.

@@ -32,7 +32,8 @@ import type { BbScheduleEffect } from '../../utils/bballScheduleEffect';
 import { retrieveLeagueGameRates } from '../../resources/teamSeason';
 import { winProfile, type WinProfile } from '../../utils/winProfile';
 import { oddsLines, winColumns, type SimDay } from '../../utils/oddsHistory';
-import { retrieveTeamResume, retrieveTeamSims, type TeamResumeRow } from '../../resources/bracketology';
+import { spreadColumns } from '../../utils/winSpread';
+import { retrieveLatestSim, retrieveTeamResume, retrieveTeamSims, type TeamResumeRow } from '../../resources/bracketology';
 import { retrieveLeagueBreakdown, retrieveSituational } from '../../resources/situational';
 import { possessionBreakdown, type PossessionBreakdown } from '../../utils/possessionBreakdown';
 import { hasTwoForOne, retrieveTwoForOneSeason } from '../../resources/twoForOne';
@@ -97,7 +98,7 @@ export interface BasketballTeamParams {
     /** ACC-2026-0507, college only, with 'bball-team-resume' on: the latest team sheet; null when the read failed, 'none' before the season's first */
     resume?: (TeamResumeRow & { as_of_date: string }) | 'none' | null;
     /** ACC-2026-0529, with 'bball-odds-history' on and the season simulated: a row a day, and whether this viewer gets the odds; rows null when the read failed */
-    oddsHistory?: { rows: SimDay[] | null; odds: boolean };
+    oddsHistory?: { rows: SimDay[] | null; odds: boolean; /** the pros: the latest day's win totals and places; null when that read failed */ today?: SimDay | null };
     /** ACC-2026-0505, only with 'bball-possession-breakdown' on: null when the read failed, 'none' with no row for the team */
     breakdown?: PossessionBreakdown | 'none' | null;
     /** BB-G15, only with 'bball-poe' on: the team-season's shot quality rows (team and shooters); null when the read failed */
@@ -225,7 +226,7 @@ export async function prepareBasketballTeam(Astro: AstroGlobal, league: Basketba
     const itgP = isFeatureEnabled('bball-inside-the-game', Astro.locals) && hasTeamItg(league, season) ? retrieveTeamItg(league, season, teamId) : undefined;
     const twoForOneOn = hasTwoForOne(league) && isFeatureEnabled('bball-two-for-one', Astro.locals); // BB-G62
     const effectOn = isNcaaDashboards(league) && isFeatureEnabled('bball-schedule-effect', Astro.locals); // B1.3
-    const [seasonBlock, lineups, onOff, situations, poe, shotZones, playStyles, depthLadder, trend, twoForOne, scheduleEffect, breakdown, resume, outlook] = await Promise.all([
+    const [seasonBlock, lineups, onOff, situations, poe, shotZones, playStyles, depthLadder, trend, twoForOne, scheduleEffect, breakdown, resume, outlook, today] = await Promise.all([
         flagged ? readSeasonBlock(league, season, teamId) : undefined,
         lineupsOn ? readLineups(Astro, league, season, teamId, rows) : undefined,
         onOffOn ? readOnOff(Astro, league, season, teamId, rows) : undefined,
@@ -240,9 +241,10 @@ export async function prepareBasketballTeam(Astro: AstroGlobal, league: Basketba
         breakdownOn ? readBreakdown(league, season, teamId) : undefined,
         resumeOn ? readResume(league, season, teamId) : undefined,
         outlookOn ? readOutlook(league, season, teamId, oddsOn) : undefined,
+        outlookOn && spreadColumns(league).length ? readToday(league, season, teamId) : undefined,
     ]);
     // the block and the tabs are decorative: a failed read renders the rest of the page, never cached
-    if (seasonBlock === null || lineups?.units === null || lineups?.sumFailed || onOff?.players === null || situations?.reads === null || breakdown === null || resume === null || outlook === null || poe === null || shotZones === null || playStyles === null || depthLadder === null || depthLadder === 'pending' || trend === null || twoForOne === null || scheduleEffect === null || scheduleEffect === 'pending') uncacheable(Astro);
+    if (seasonBlock === null || lineups?.units === null || lineups?.sumFailed || onOff?.players === null || situations?.reads === null || breakdown === null || resume === null || outlook === null || today === null || poe === null || shotZones === null || playStyles === null || depthLadder === null || depthLadder === 'pending' || trend === null || twoForOne === null || scheduleEffect === null || scheduleEffect === 'pending') uncacheable(Astro);
     const neighbors = await neighborsP;
     if (neighbors === null) uncacheable(Astro);
     const itg = await itgP;
@@ -263,7 +265,7 @@ export async function prepareBasketballTeam(Astro: AstroGlobal, league: Basketba
     // ACC-2026-0516 rides on the block's schedule and rates, plus the season's game rates for the opponents'
     const profile = seasonBlock && isFeatureEnabled('bball-win-profile', Astro.locals) ? await readWinProfile(league, season, espnIdOf(league, season, teamId), seasonBlock) : undefined;
     if (profile === null) uncacheable(Astro);
-    const block = { ...(itg ? { itg } : {}), ...(flagged ? { seasonBlock, ...(gameSet ? { gameSet } : {}), ...(gameSetCounts !== undefined ? { gameSetCounts } : {}), ...(teamFlow !== undefined ? { teamFlow } : {}), ...(scheduleContext ? { scheduleContext } : {}), ...(trend ? { trend } : {}) } : {}), ...(lineupsOn ? { lineups } : {}), ...(onOffOn ? { onOff } : {}), ...(situationsOn ? { situations } : {}), ...(profile !== undefined ? { winProfile: profile } : {}), ...(breakdown !== undefined ? { breakdown } : {}), ...(resume !== undefined ? { resume } : {}), ...(outlook === null || outlook?.length ? { oddsHistory: { rows: outlook, odds: oddsOn } } : {}), ...(poeOn ? { poe } : {}), ...(zonesOn ? { shotZones } : {}), ...(stylesOn ? { playStyles } : {}), ...(nearby ? { neighbors } : {}), ...(depthLadder !== undefined && depthLadder !== 'none' && depthLadder !== 'pending' ? { depthLadder, ...(ladderView ? { depthLadderView: ladderView } : {}) } : {}), ...(twoForOne !== undefined ? { twoForOne } : {}), ...(scheduleEffect !== undefined && scheduleEffect !== 'none' && scheduleEffect !== 'pending' ? { scheduleEffect } : {}) };
+    const block = { ...(itg ? { itg } : {}), ...(flagged ? { seasonBlock, ...(gameSet ? { gameSet } : {}), ...(gameSetCounts !== undefined ? { gameSetCounts } : {}), ...(teamFlow !== undefined ? { teamFlow } : {}), ...(scheduleContext ? { scheduleContext } : {}), ...(trend ? { trend } : {}) } : {}), ...(lineupsOn ? { lineups } : {}), ...(onOffOn ? { onOff } : {}), ...(situationsOn ? { situations } : {}), ...(profile !== undefined ? { winProfile: profile } : {}), ...(breakdown !== undefined ? { breakdown } : {}), ...(resume !== undefined ? { resume } : {}), ...(outlook === null || outlook?.length ? { oddsHistory: { rows: outlook, odds: oddsOn, ...(today !== undefined && today !== 'none' ? { today } : {}) } } : {}), ...(poeOn ? { poe } : {}), ...(zonesOn ? { shotZones } : {}), ...(stylesOn ? { playStyles } : {}), ...(nearby ? { neighbors } : {}), ...(depthLadder !== undefined && depthLadder !== 'none' && depthLadder !== 'pending' ? { depthLadder, ...(ladderView ? { depthLadderView: ladderView } : {}) } : {}), ...(twoForOne !== undefined ? { twoForOne } : {}), ...(scheduleEffect !== undefined && scheduleEffect !== 'none' && scheduleEffect !== 'pending' ? { scheduleEffect } : {}) };
     // the picker lists only the franchise's seasons (Golden State: 2025-2026), so no option is a 404; the NBA's: all of them;
     // college: the team's member seasons (R-P11), already filtered from resolved.seasons
     const members = memberSeasonsOf(league, teamId, season, resolved.seasons);
@@ -434,6 +436,16 @@ async function readOutlook(league: BasketballLeague, season: number, teamId: num
         return await retrieveTeamSims(league, season, teamId, [...winColumns(league), ...(odds ? oddsLines(league).map((o) => o.key) : [])]);
     } catch (e) {
         console.error(`ERROR while loading the ${league} ${season} simulations for team ${teamId}: ${teamReadError(e)}`);
+        return null;
+    }
+}
+
+/** The latest simulation's win totals and finishing places (ACC-2026-0529); null when the read failed. */
+async function readToday(league: BasketballLeague, season: number, teamId: number): Promise<SimDay | 'none' | null> {
+    try {
+        return (await retrieveLatestSim(league, season, teamId, spreadColumns(league))) ?? 'none';
+    } catch (e) {
+        console.error(`ERROR while loading the ${league} ${season} win totals for team ${teamId}: ${teamReadError(e)}`);
         return null;
     }
 }

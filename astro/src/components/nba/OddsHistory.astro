@@ -2,15 +2,19 @@
 // src/components/nba/OddsHistory.astro
 // ACC-2026-0529, behind 'bball-odds-history' on the team page: how the season's daily simulations have moved, the projected wins (with the middle 80% for
 // the pros) and the odds. The rows are sdv-db's season_sims (utils/oddsHistory.ts). `data` null: a failed read; an empty list: no simulation yet.
+// The pros also get `today`: the latest simulation's chance of every win total and finishing place (utils/winSpread.ts).
 import type { BasketballLeague } from '../../utils/league';
+import ChanceBars from './ChanceBars.astro';
 import { fmtDec, fmtPct } from '../../nba/format';
 import { careerPlot } from '../../utils/careerChart';
 import { snapshotDay } from '../../utils/bracketology';
 import { dayOf, monthTicks, oddsLines, series, type SimDay } from '../../utils/oddsHistory';
+import { ordinal } from '../../utils/misc';
+import { atLeast, likeliest, places, shown, winSpread } from '../../utils/winSpread';
 
 /** `odds`: this viewer gets the odds (college's are 'bball-bracketology-odds'); the projected wins are for everyone */
-interface Props { data: SimDay[] | null; league: BasketballLeague; label: string; teamName: string; odds: boolean }
-const { data, league, label, teamName, odds } = Astro.props;
+interface Props { data: SimDay[] | null; league: BasketballLeague; label: string; teamName: string; odds: boolean; /** null: that read failed */ today?: SimDay | null }
+const { data, league, label, teamName, odds, today } = Astro.props;
 const INK = ['var(--bs-blue)', 'var(--bs-orange)', 'var(--bs-green)'], DASH = [undefined, '7 3', '2 3'];
 const days = data ?? [];
 const wins = series(days, 'proj_wins'), low = series(days, 'proj_wins_p10'), high = series(days, 'proj_wins_p90');
@@ -20,6 +24,11 @@ const oddsPlot = lines.length ? careerPlot([...lines, { points: [{ x: lines[0].p
 const months = winPlot ? monthTicks(wins[0].x, wins.at(-1)!.x) : [];
 const month = (n: number) => new Date(`${dayOf(n)}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' });
 const path = (points: { x: number; value: number }[], p: NonNullable<typeof winPlot>) => points.map((d) => `${p.x(d.x).toFixed(1)},${p.y(d.value).toFixed(1)}`).join(' ');
+// a season over, or a team whose place is settled, has one bar: nothing to draw
+const spread = today ? winSpread(today) : null, totals = spread && spread.length > 1 ? shown(spread) : [], finish = today ? places(today) : null, open = finish && likeliest(finish).p < 0.995 ? shown(finish) : [];
+// the chance of the next round number of wins above the likeliest total
+const mark = totals.length ? Math.ceil((likeliest(totals).at + 1) / 5) * 5 : 0;
+const where = league === 'nba' && typeof today?.conference === 'string' ? `the ${today.conference}` : 'the league';
 const last = <T,>(l: T[]) => l[l.length - 1];
 ---
 <section id="odds-history" class="mb-4" data-flag="bball-odds-history">
@@ -43,6 +52,15 @@ const last = <T,>(l: T[]) => l[l.length - 1];
         {lines.map((l, i) => (<polyline data-odds={l.key} points={path(l.points, oddsPlot)} fill="none" stroke={INK[i]} stroke-width="2" stroke-linejoin="round" stroke-dasharray={DASH[i]} />))}
       </svg></div>
     </Fragment>)}
-    <p class="small text-muted mb-0">From each day's simulation of the rest of the season, latest {snapshotDay(last(days).as_of_date.slice(0, 10))}.{low.length > 0 && ' The shaded band is the middle 80% of the simulated win totals.'}</p>
+    {today === null && (<p class="text-muted mt-2" id="win-spread-unavailable">The chance of each win total is temporarily unavailable.</p>)}
+    {totals.length > 1 && (<div id="win-spread" class="mt-3">
+      <h3 class="h6 mb-1">Chance of each win total: {likeliest(totals).at} is the likeliest{atLeast(spread!, mark) >= 0.005 && `, ${mark} or more ${fmtPct(atLeast(spread!, mark), 0)}`}</h3>
+      <ChanceBars id="win-spread-bars" bars={totals} label={`${teamName}, chance of each win total, ${label}`} head="Wins" name={(n) => `${n} ${n === 1 ? 'win' : 'wins'}`} every={totals.length > 24 ? 5 : totals.length > 14 ? 2 : 1} />
+    </div>)}
+    {open.length > 1 && (<div id="place-spread" class="mt-3">
+      <h3 class="h6 mb-1">Chance of each place in {where}: {ordinal(likeliest(open).at)} is the likeliest</h3>
+      <ChanceBars id="place-spread-bars" bars={open} label={`${teamName}, chance of each place in ${where}, ${label}`} head="Place" name={ordinal} />
+    </div>)}
+    <p class="small text-muted mb-0">From each day's simulation of the rest of the season, latest {snapshotDay(last(days).as_of_date.slice(0, 10))}.{low.length > 0 && ' The shaded band is the middle 80% of the simulated win totals.'}{totals.length > 1 && " The chance of each total is worked out from the simulated seasons' average and spread."}</p>
   </Fragment>)}
 </section>
