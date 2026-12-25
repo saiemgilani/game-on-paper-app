@@ -94,9 +94,10 @@ describe('the other orders', () => {
         expect(games.find((g) => g.gameId === '401760373')).toMatchObject({ leadChanges: 0 });
         expect(games).toHaveLength(board('cfb').filter((g) => g.maxSwingPts !== null).length);
     });
-    test('a swing from certain loss to certain win with no lead change is a bad play, and left out of that order only', () => {
+    test('a big swing in a game won by more than a score, with no lead change, is a bad play, and left out of that order only', () => {
         const [g] = board('cfb');
-        const bad = { ...g, gameId: 'x', maxSwingPts: 99.8, leadChanges: 0 }, fine = { ...g, gameId: 'y', maxSwingPts: 47.7, leadChanges: 0 };
+        const rout = { ...g, home: { ...g.home, score: 45 }, away: { ...g.away, score: 31 }, leadChanges: 0 };
+        const bad = { ...rout, gameId: 'x', maxSwingPts: 99.8 }, fine = { ...rout, gameId: 'y', maxSwingPts: 47.7 };
         expect(sortBestGames([bad, fine], 'swing').map((x) => x.gameId)).toEqual(['y']);
         expect(sortBestGames([bad, fine], 'leads')).toHaveLength(2);
         expect(sortBestGames([bad, fine], 'gei')).toHaveLength(2);
