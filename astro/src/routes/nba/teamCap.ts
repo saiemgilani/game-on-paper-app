@@ -6,15 +6,18 @@ import type { AstroGlobal } from 'astro';
 import { getSecret } from 'astro:env/server';
 import { readCapFile } from '../../resources/nbaCap';
 import { teamById, type Team } from '../../nba/data/teams';
-import { hasPlusView } from '../../utils/features';
+import { retrieveCapValue } from '../../resources/nbaCapValue';
+import { hasPlusView, isFeatureEnabled } from '../../utils/features';
 import { sheetFor, stripAdminOnly, unknownAdminFields, type CapFile, type CapSheet } from '../../utils/nbaCap';
+import { capValue, capValueAllowed, type CapValue, type CapValueReads } from '../../utils/nbaCapValue';
 import { uncacheable } from './cache';
 
 export type NbaTeamCapPrep =
     | { notFound: true }
     | { team: Team; notice: string }
-    | { team: Team; teaser: true }
-    | { team: Team; sheet: CapSheet };
+    | { team: Team; teaser: true; valueTeaser?: boolean }
+    /** `value` ('nba-cap-value'): the column's numbers, null when they can't be had; absent with the flag off */
+    | { team: Team; sheet: CapSheet; value?: CapValue | null };
 
 export const CAP_UNCONFIGURED = 'Cap data is not configured: the NBA_CAP_DATA_TOKEN secret is not set on this deploy.';
 export const CAP_UNAVAILABLE = 'Cap data is unavailable: the read of gop_team_cap.json from sportsdataverse/nba-cap-data failed. See the Worker log for the cause.';
@@ -49,7 +52,23 @@ export async function prepareNbaTeamCap(Astro: Pick<AstroGlobal, 'params' | 'loc
     if (unknown.length) return admin ? { team, notice: `gop_team_cap.json lists admin_only_fields this page cannot strip: ${unknown.join(', ')}. Add them to ADMIN_FIELD_PATHS (utils/nbaCap.ts).` } : { notFound: true };
     const sheet = sheetFor(read.file, team.espn_id, team.tricode);
     if (!sheet) return admin ? { team, notice: `gop_team_cap.json has no sheet for ${team.tricode} (ESPN id ${team.espn_id}).` } : { notFound: true };
-    if (!evidence && !hasPlusView(Astro.locals)) return { team, teaser: true };
+    const withValue = isFeatureEnabled('nba-cap-value', Astro.locals);
+    if (!evidence && !hasPlusView(Astro.locals)) return { team, teaser: true, ...(withValue && { valueTeaser: true }) };
     // an admin outside ?admin_view=live (middleware sets adminPlus): live renders what everyone else gets
-    return { team, sheet: Astro.locals.adminPlus === true ? sheet : stripAdminOnly(sheet, read.file.admin_only_fields) };
+    const shown = Astro.locals.adminPlus === true ? sheet : stripAdminOnly(sheet, read.file.admin_only_fields);
+    // asked of the stripped sheet: a cap or salaries the reader may not see take the column with them, and its reads
+    if (!withValue || !capValueAllowed(shown)) return { team, sheet: shown };
+    return { team, sheet: shown, value: await readCapValue(shown, evidence) };
+}
+
+/** The column's numbers, or null: a failed read costs the column, never the sheet. */
+async function readCapValue(sheet: CapSheet, evidence: boolean): Promise<CapValue | null> {
+    try {
+        return capValue(sheet, evidence
+            ? (await import('../../../test/fixtures/nba-cap-value.json')).default as CapValueReads
+            : await retrieveCapValue(sheet.season));
+    } catch (err) {
+        console.error('nba cap value: the read failed', err);
+        return null;
+    }
 }
