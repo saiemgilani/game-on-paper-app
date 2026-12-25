@@ -412,4 +412,5 @@ export const football = {
     'cfb-team-pulse': { leagues: ['cfb'], routes: ['/team/61'], reads: ['cfb/schedule', 'cfb/ratings_weekly', 'cfb/portal_entries'], gates: ['owner-decision'], prs: [1036] },
     'compact-view': { leagues: ['cfb', 'nfl'], routes: ['/kneel', '/charts/trends', '/nfl/charts/trends'], reads: [], sources: ['static (the choice is localStorage in the browser)'], gates: ['owner-decision'], prs: [1039] },
     'cfb-follow-conferences': { leagues: ['cfb'], routes: ['/', '/standings', '/rivalries'], reads: [], sources: ["the page's own ESPN scoreboard and standings, and static/cfb-rivalries.json"], gates: ['owner-decision'], prs: [1039] },
+    'cfb-stay-or-go': { leagues: ['cfb'], routes: ['/stay-or-go', '/stay-or-go?picks=20-5'], reads: ['nfl/contracts', 'nfl/players'], gates: ['owner-decision'], prs: [1064] },
 } satisfies Partial<Record<FlagName, FlagEvidence>>;
