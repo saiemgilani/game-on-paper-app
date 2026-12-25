@@ -1,0 +1,301 @@
+{
+ "servedVersions": {
+  "/guides/rules": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ],
+  "/guides/playoff": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ],
+  "/nfl/guides/formations": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ],
+  "/nfl/guides/playoff": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ]
+ },
+ "flag": "guides",
+ "generated_at": "2026-12-25T13:42:04.385Z",
+ "base": "https://gameonpaper.com",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "method": "production-preview",
+ "summary": "Guides (/guides and /nfl/guides, utils/guides.ts): the rules, the positions, the formations and the playoff in plain words, linked to our numbers and rewritten each season. Free. Off: a 404.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/guides/rules",
+   "/guides/playoff",
+   "/nfl/guides/formations",
+   "/nfl/guides/playoff"
+  ],
+  "reads": [],
+  "sources": [
+   "rules only: nothing is read"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1073
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (rules only: nothing is read)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "8 loads clean",
+   "loads": [
+    {
+     "route": "/guides/rules",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/guides/rules",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/guides/playoff",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/guides/playoff",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/guides/formations",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/guides/formations",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/guides/playoff",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/guides/playoff",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 4 routes",
+   "routes": [
+    {
+     "route": "/guides/rules",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2170.396200000001,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/guides/playoff",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2203.0472,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0,
+     "status": "pass"
+    },
+    {
+     "route": "/nfl/guides/formations",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2165.1924,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0,
+     "status": "pass"
+    },
+    {
+     "route": "/nfl/guides/playoff",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2038.3609999999996,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/guides.test.ts"
+   ],
+   "naming": [
+    "astro/test/guides.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1073
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-25T13:42:04.385Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/guides/rules",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/guides-rules/preview-mobile.jpg"
+    },
+    {
+     "route": "/guides/rules",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/guides-rules/preview-desktop.jpg"
+    },
+    {
+     "route": "/guides/rules",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/guides-rules/public-mobile.jpg"
+    },
+    {
+     "route": "/guides/rules",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/guides-rules/public-desktop.jpg"
+    },
+    {
+     "route": "/guides/playoff",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/guides-playoff/preview-mobile.jpg"
+    },
+    {
+     "route": "/guides/playoff",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/guides-playoff/preview-desktop.jpg"
+    },
+    {
+     "route": "/guides/playoff",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/guides-playoff/public-mobile.jpg"
+    },
+    {
+     "route": "/guides/playoff",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/guides-playoff/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/guides/formations",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-guides-formations/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/guides/formations",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-guides-formations/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/guides/formations",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-guides-formations/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/guides/formations",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-guides-formations/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/guides/playoff",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-guides-playoff/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/guides/playoff",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-guides-playoff/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/guides/playoff",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-guides-playoff/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/guides/playoff",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-guides-playoff/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "76e46196a65061847d7a1d87999a25d79b6c0f0cbd90f258144e280ed9ce755b"
+}

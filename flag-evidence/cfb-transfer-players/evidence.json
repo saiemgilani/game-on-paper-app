@@ -1,0 +1,245 @@
+{
+ "servedVersions": {
+  "/transfers?team=61": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ],
+  "/transfers?season=2025&team=84": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ]
+ },
+ "flag": "cfb-transfer-players",
+ "generated_at": "2026-12-25T13:42:04.385Z",
+ "base": "https://gameonpaper.com",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "method": "production-preview",
+ "summary": "ACC-2026-0565: one team's transfers by name on /transfers, in and out, with what each did before and after (utils/transferMoves.ts). A Plus section; it needs 'cfb-transfer-classes'. Off: the page without the section, and ?team= ignored.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/transfers?team=61",
+   "/transfers?season=2025&team=84"
+  ],
+  "reads": [
+   "cfb/rosters",
+   "cfb/usage_players",
+   "cfb/passing",
+   "cfb/usage_tackles",
+   "cfb/team_summaries",
+   "cfb/team_info"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1066
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "6 reads current",
+   "reads": [
+    {
+     "read": "cfb/rosters",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:03:18.393380+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/usage_players",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:03:28.643080+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/passing",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:01:24.592426+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/usage_tackles",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:03:32.365536+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:03:23.745766+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/team_info",
+     "http": 200,
+     "newest_season": null,
+     "ingested_at": "2026-12-15T15:02:09.753394+00:00",
+     "status": "pass",
+     "reason": "rows present (no season column)"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/transfers?team=61",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/transfers?team=61",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/transfers?season=2025&team=84",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/transfers?season=2025&team=84",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/transfers?team=61",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2314.0911000000006,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/transfers?season=2025&team=84",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2252.5319999999992,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/cfbSeasonTools.test.ts",
+    "astro/test/plusCard.test.ts"
+   ],
+   "naming": [
+    "astro/test/cfbSeasonTools.test.ts",
+    "astro/test/plusCard.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1066
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-25T13:42:04.385Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/transfers?team=61",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/transfers_team_61/preview-mobile.jpg"
+    },
+    {
+     "route": "/transfers?team=61",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/transfers_team_61/preview-desktop.jpg"
+    },
+    {
+     "route": "/transfers?team=61",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/transfers_team_61/public-mobile.jpg"
+    },
+    {
+     "route": "/transfers?team=61",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/transfers_team_61/public-desktop.jpg"
+    },
+    {
+     "route": "/transfers?season=2025&team=84",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/transfers_season_2025_team_84/preview-mobile.jpg"
+    },
+    {
+     "route": "/transfers?season=2025&team=84",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/transfers_season_2025_team_84/preview-desktop.jpg"
+    },
+    {
+     "route": "/transfers?season=2025&team=84",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/transfers_season_2025_team_84/public-mobile.jpg"
+    },
+    {
+     "route": "/transfers?season=2025&team=84",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/transfers_season_2025_team_84/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "a601f3297635fbaa803ee7dfb1cc56b2b5b1e00720258ce79ce938d9f4137c0b"
+}

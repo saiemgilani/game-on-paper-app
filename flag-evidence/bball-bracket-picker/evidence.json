@@ -1,0 +1,248 @@
+{
+ "servedVersions": {
+  "/mbb/bracketology/pick": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ],
+  "/wbb/bracketology/pick": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ]
+ },
+ "flag": "bball-bracket-picker",
+ "generated_at": "2026-12-25T13:42:04.385Z",
+ "base": "https://gameonpaper.com",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "method": "production-preview",
+ "summary": "Bracket simulator (ACC-2026-0527), inside 'bball-bracketology': /<mbb|wbb>/bracketology/pick, the projected field to fill in or simulate, with each game's margin and chance from the rated_priors ratings; the picks live in the link. The bracketology page links it. Off: both routes are the site's 404 and that page has no link.",
+ "manifest": {
+  "leagues": [
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/mbb/bracketology/pick",
+   "/wbb/bracketology/pick"
+  ],
+  "reads": [
+   "mbb/season_sims",
+   "mbb/bracketology",
+   "wbb/season_sims",
+   "wbb/bracketology",
+   "mbb/rated_priors",
+   "wbb/rated_priors"
+  ],
+  "requires": [
+   "bball-bracketology"
+  ],
+  "prs": [
+   1050
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "6 reads current",
+   "reads": [
+    {
+     "read": "mbb/season_sims",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-24T16:05:49.236716+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/bracketology",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-24T16:05:49.312684+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/season_sims",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-24T16:12:37.342436+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/bracketology",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-24T16:12:37.403806+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/rated_priors",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-24T16:11:03.892041+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/rated_priors",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-24T16:17:18.496389+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/mbb/bracketology/pick",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/mbb/bracketology/pick",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/wbb/bracketology/pick",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/wbb/bracketology/pick",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/mbb/bracketology/pick: CLS 0.000, LCP 3341 ms; /wbb/bracketology/pick: CLS 0.000, LCP 3334 ms",
+   "routes": [
+    {
+     "route": "/mbb/bracketology/pick",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3340.6493000000005,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/wbb/bracketology/pick",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3333.9735499999997,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "3 tests turn it on",
+   "covering": [
+    "astro/test/bracketSim.test.ts",
+    "astro/test/pregameProjectionOff.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/bracketSim.test.ts",
+    "astro/test/pregameProjectionOff.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1050
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-25T13:42:04.385Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/mbb/bracketology/pick",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-bracketology-pick/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/bracketology/pick",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-bracketology-pick/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/bracketology/pick",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-bracketology-pick/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/bracketology/pick",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-bracketology-pick/public-desktop.jpg"
+    },
+    {
+     "route": "/wbb/bracketology/pick",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wbb-bracketology-pick/preview-mobile.jpg"
+    },
+    {
+     "route": "/wbb/bracketology/pick",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wbb-bracketology-pick/preview-desktop.jpg"
+    },
+    {
+     "route": "/wbb/bracketology/pick",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wbb-bracketology-pick/public-mobile.jpg"
+    },
+    {
+     "route": "/wbb/bracketology/pick",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wbb-bracketology-pick/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "aae5bad819fc517026928feabf2d3fe99f6a0dbe8c51163cbcd67d49748d365a"
+}

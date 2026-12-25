@@ -1,0 +1,343 @@
+{
+ "servedVersions": {
+  "/team/228": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ],
+  "/nfl/team/21": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ],
+  "/nba/teams/BOS": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ],
+  "/nba/players/1629008": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ]
+ },
+ "flag": "follow-alerts",
+ "generated_at": "2026-12-25T13:42:04.385Z",
+ "base": "https://gameonpaper.com",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "method": "production-preview",
+ "summary": "Alerts for a followed team or player, a Plus feature (utils/followAlerts.ts, ACC-2026-0612): injury status changes, big moves in our ratings and new season highs, each ticked by the reader on a team or player page and listed on /plus. Off, the pages and the hourly check do nothing. On or in preview, nothing is sent until FOLLOW_ALERTS_SEND is \"1\".",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl",
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/team/228",
+   "/nfl/team/21",
+   "/nba/teams/BOS",
+   "/nba/players/1629008"
+  ],
+  "reads": [],
+  "sources": [
+   "SESSION KV plus:alerts:<email> (Plus viewers)",
+   "KV: ESPN_API_CACHE push:follow-state (what the last check saw)",
+   "the hourly check: espn_injuries, player_crosswalk, ratings_weekly, player games and player_box",
+   "secrets: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY; FOLLOW_ALERTS_SEND (go-live switch)"
+  ],
+  "requires": [
+   "gop-plus",
+   "web-push",
+   "pwa"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1073
+  ],
+  "todo": "before promotion: signed into Plus on a phone, follow a team and a player, set FOLLOW_ALERTS_SEND=1 with WEB_PUSH_SEND=1, and see an injury status change arrive once; the Plus card names the alerts, so the switch goes on with the flag"
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (SESSION KV plus:alerts:<email> (Plus viewers); KV: ESPN_API_CACHE push:follow-state (what the last check saw); the hourly check: espn_injuries, player_crosswalk, ratings_weekly, player games and player_box; secrets: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY; FOLLOW_ALERTS_SEND (go-live switch))",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/nba/teams/BOS @ mobile: HTTP 404, 1 console errors: Failed to load resource: the server responded with a status of 404 () https://gameonpaper.com/preview/nba/teams/BOS, no [data-flag=\"follow-alerts\"]; /nba/teams/BOS @ desktop: HTTP 404, 1 console errors: Failed to load resource: the server responded with a status of 404 () https://gameonpaper.com/preview/nba/teams/BOS, no [data-flag=\"follow-alerts\"]",
+   "loads": [
+    {
+     "route": "/team/228",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/team/228",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/team/21",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/team/21",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/teams/BOS",
+     "device": "mobile",
+     "http": 404,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 404 () https://gameonpaper.com/preview/nba/teams/BOS"
+     ],
+     "ok": false,
+     "problems": [
+      "HTTP 404",
+      "1 console errors: Failed to load resource: the server responded with a status of 404 () https://gameonpaper.com/preview/nba/teams/BOS",
+      "no [data-flag=\"follow-alerts\"]"
+     ]
+    },
+    {
+     "route": "/nba/teams/BOS",
+     "device": "desktop",
+     "http": 404,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 404 () https://gameonpaper.com/preview/nba/teams/BOS"
+     ],
+     "ok": false,
+     "problems": [
+      "HTTP 404",
+      "1 console errors: Failed to load resource: the server responded with a status of 404 () https://gameonpaper.com/preview/nba/teams/BOS",
+      "no [data-flag=\"follow-alerts\"]"
+     ]
+    },
+    {
+     "route": "/nba/players/1629008",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/players/1629008",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/team/228: CLS 0.000, LCP 2592 ms; /nfl/team/21: CLS 0.000, LCP 3100 ms; /nba/teams/BOS: Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 404); /nba/players/1629008: CLS 0.000, LCP 3109 ms",
+   "routes": [
+    {
+     "route": "/team/228",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2592.32405,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/nfl/team/21",
+     "cls": 0,
+     "lcp_ms": 3099.796499999999,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/nba/teams/BOS",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "failed_cls": null,
+     "failed_lcp": null,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "fail",
+     "error": "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 404)"
+    },
+    {
+     "route": "/nba/players/1629008",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3108.8587499999994,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/followAlerts.routes.test.ts",
+    "astro/test/plusCard.test.ts"
+   ],
+   "naming": [
+    "astro/test/followAlerts.routes.test.ts",
+    "astro/test/followAlerts.test.ts",
+    "astro/test/followAlertsClient.test.ts",
+    "astro/test/plusCard.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1073
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-25T13:42:04.385Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/team/228",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/team-228/preview-mobile.jpg"
+    },
+    {
+     "route": "/team/228",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/team-228/preview-desktop.jpg"
+    },
+    {
+     "route": "/team/228",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/team-228/public-mobile.jpg"
+    },
+    {
+     "route": "/team/228",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/team-228/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/team/21",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-team-21/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/team/21",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-team-21/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/team/21",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-team-21/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/team/21",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-team-21/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/teams/BOS",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-teams-BOS/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/teams/BOS",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-teams-BOS/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/teams/BOS",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-teams-BOS/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/teams/BOS",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-teams-BOS/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/1629008",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-players-1629008/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/1629008",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-players-1629008/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/1629008",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-players-1629008/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/1629008",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-players-1629008/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "dbf7cdedd4387b035a4fdad3bdea72d1fccfb3526f2e87109915c32ed7d8ca48"
+}

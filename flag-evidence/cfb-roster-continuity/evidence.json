@@ -1,0 +1,217 @@
+{
+ "servedVersions": {
+  "/continuity": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ],
+  "/continuity?season=2025&team=61": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ]
+ },
+ "flag": "cfb-roster-continuity",
+ "generated_at": "2026-12-25T13:42:04.385Z",
+ "base": "https://gameonpaper.com",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "method": "production-preview",
+ "summary": "ACC-2026-0552: how much of each FBS roster came back, as one number since 2015, and what it has been worth (/continuity, utils/rosterContinuity.ts). Off: a 404.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/continuity",
+   "/continuity?season=2025&team=61"
+  ],
+  "reads": [
+   "cfb/team_summaries",
+   "cfb/returning_production",
+   "cfb/team_portal"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1066
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "3 reads current",
+   "reads": [
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:03:23.745766+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/returning_production",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-22T15:03:25.796143+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/team_portal",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-20T15:02:54.572991+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/continuity",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/continuity",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/continuity?season=2025&team=61",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/continuity?season=2025&team=61",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/continuity",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2414.6380500000005,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/continuity?season=2025&team=61",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2311.1755999999996,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/cfbSeasonTools.test.ts"
+   ],
+   "naming": [
+    "astro/test/cfbSeasonTools.test.ts",
+    "astro/test/explicitRoutes.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1066
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-25T13:42:04.385Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/continuity",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/continuity/preview-mobile.jpg"
+    },
+    {
+     "route": "/continuity",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/continuity/preview-desktop.jpg"
+    },
+    {
+     "route": "/continuity",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/continuity/public-mobile.jpg"
+    },
+    {
+     "route": "/continuity",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/continuity/public-desktop.jpg"
+    },
+    {
+     "route": "/continuity?season=2025&team=61",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/continuity_season_2025_team_61/preview-mobile.jpg"
+    },
+    {
+     "route": "/continuity?season=2025&team=61",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/continuity_season_2025_team_61/preview-desktop.jpg"
+    },
+    {
+     "route": "/continuity?season=2025&team=61",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/continuity_season_2025_team_61/public-mobile.jpg"
+    },
+    {
+     "route": "/continuity?season=2025&team=61",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/continuity_season_2025_team_61/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "a601f3297635fbaa803ee7dfb1cc56b2b5b1e00720258ce79ce938d9f4137c0b"
+}

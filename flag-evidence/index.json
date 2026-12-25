@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-25T13:16:04.077Z",
+ "generated_at": "2026-12-25T13:42:04.385Z",
  "base": "https://gameonpaper.com",
  "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "previewFlags": [
@@ -7842,6 +7842,390 @@
     "E5": "n/a"
    },
    "verdict_digest": "2d3e8b8e836561872e7a90017f2cd939dd455f3f6c6d8ea2863f31ec69649400"
+  },
+  "guides": {
+   "servedVersions": {
+    "/guides/rules": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/guides/playoff": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/nfl/guides/formations": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/nfl/guides/playoff": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T13:42:04.385Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "b7ecda6c804c84bc32bcb1b2c52130c9f93fd5867c587a380071dd195d0d785f",
+   "method": "production-preview",
+   "summary": "Guides (/guides and /nfl/guides, utils/guides.ts): the rules, the positions, the formations and the playoff in plain words, linked to our numbers and rewritten each season. Free. Off: a 404.",
+   "routes": [
+    "/guides/rules",
+    "/guides/playoff",
+    "/nfl/guides/formations",
+    "/nfl/guides/playoff"
+   ],
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "n/a",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "76e46196a65061847d7a1d87999a25d79b6c0f0cbd90f258144e280ed9ce755b"
+  },
+  "cfb-roster-continuity": {
+   "servedVersions": {
+    "/continuity": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/continuity?season=2025&team=61": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T13:42:04.385Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "71a160ec85e020e1551bc2f98f50d2e1d2dcb393b5219b8054699ec8e32827dd",
+   "method": "production-preview",
+   "summary": "ACC-2026-0552: how much of each FBS roster came back, as one number since 2015, and what it has been worth (/continuity, utils/rosterContinuity.ts). Off: a 404.",
+   "routes": [
+    "/continuity",
+    "/continuity?season=2025&team=61"
+   ],
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "a601f3297635fbaa803ee7dfb1cc56b2b5b1e00720258ce79ce938d9f4137c0b"
+  },
+  "cfb-transfer-players": {
+   "servedVersions": {
+    "/transfers?team=61": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/transfers?season=2025&team=84": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T13:42:04.385Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "f93d27601ae7ce519b2664aa387fd57ccbb1196d2be16c1f666409e8d5fe245c",
+   "method": "production-preview",
+   "summary": "ACC-2026-0565: one team's transfers by name on /transfers, in and out, with what each did before and after (utils/transferMoves.ts). A Plus section; it needs 'cfb-transfer-classes'. Off: the page without the section, and ?team= ignored.",
+   "routes": [
+    "/transfers?team=61",
+    "/transfers?season=2025&team=84"
+   ],
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "a601f3297635fbaa803ee7dfb1cc56b2b5b1e00720258ce79ce938d9f4137c0b"
+  },
+  "bball-mini-games": {
+   "servedVersions": {
+    "/nba/play": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/wnba/play": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T13:42:04.385Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "9043fd36bf9ba985f2d02f63335c6d22f02016e37f46f05397b6c1931bdfade1",
+   "method": "production-preview",
+   "summary": "The daily mini games (ACC-2026-0542): /nba/play and /wnba/play, four games a day a league (mystery player, over or under, fill the grid, perfect five), the same for everyone, dealt from finished seasons' averages (player_stats_base, player_bio). ?date= opens one of the last 30 days. Moves stay in the browser. Free. The Season menu links it. Off: the routes are the site's 404 and the menu has no link.",
+   "routes": [
+    "/nba/play",
+    "/wnba/play"
+   ],
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "3297ef322a386690b073f3382e5a43e0c416182c3923ebfd8f46bbc7d73b6508"
+  },
+  "bball-shot-views": {
+   "servedVersions": {
+    "/nba/players/1629008?season=2026&shot_view=hexes": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/nba/team/1610612751?season=2026&shot_garbage=out": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/mbb/team/150?season=2026&shot_view=density": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/nba/game/401909088": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T13:42:04.385Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "fbf6dc1c92dbc24d1dc9d4eed137288a86f2e03a67c483f099a942eb1ba0a8ee",
+   "method": "production-preview",
+   "summary": "ACC-2026-0531: one set of shot chart controls on /<league>/players/[id], /<league>/team/[id] and its lineup shot chart: the view (squares, hexes, zones, density, makes and misses), the bin size, the league or the full season to compare with, the opponent's published rank (team_strength) and garbage time (the producer's is_garbage_time on the pros' possessions; college's shots have no clock, so no menu there), kept in the URL (`?shot_view=` and the rest). A game's shot filters ('bball-shot-filters') gain the density and zone views and the garbage-time menu. Off: no read, the shot reads are today's and so is every page, byte for byte.",
+   "routes": [
+    "/nba/players/1629008?season=2026&shot_view=hexes",
+    "/nba/team/1610612751?season=2026&shot_garbage=out",
+    "/mbb/team/150?season=2026&shot_view=density",
+    "/nba/game/401909088"
+   ],
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "warn",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "4238f538ebff8fa88c019d8c67aa4b054294c5eac077b673bd71dbc2c04bddf1"
+  },
+  "bball-bracket-picker": {
+   "servedVersions": {
+    "/mbb/bracketology/pick": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/wbb/bracketology/pick": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T13:42:04.385Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "ae9bd7d0aaa54566a5ff22b1973165ddc673a353e3e97d542e40e0c89a9406c4",
+   "method": "production-preview",
+   "summary": "Bracket simulator (ACC-2026-0527), inside 'bball-bracketology': /<mbb|wbb>/bracketology/pick, the projected field to fill in or simulate, with each game's margin and chance from the rated_priors ratings; the picks live in the link. The bracketology page links it. Off: both routes are the site's 404 and that page has no link.",
+   "routes": [
+    "/mbb/bracketology/pick",
+    "/wbb/bracketology/pick"
+   ],
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "warn",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "aae5bad819fc517026928feabf2d3fe99f6a0dbe8c51163cbcd67d49748d365a"
+  },
+  "bball-early-events": {
+   "servedVersions": {
+    "/mbb/tournaments/early?season=2026": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/mbb/tournaments/early/2026-southwest-maui-invitational": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T13:42:04.385Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "300a085a2773f75dbd23570af5e17c86dd12d3730be72b4591491dfa749769bf",
+   "method": "production-preview",
+   "summary": "Early-season tournaments (ACC-2026-0526) inside each college league's flag: /<mbb|wbb>/tournaments/early lists a season's events with their fields and winners, and /tournaments/early/<season>-<event> shows one event's brackets by round, each game against its projection, and the standings. From the schedule's notes, rated_priors and team_strength. The Tournaments page links it ('bball-series'). Off: both routes are the site's 404 and that page has no link.",
+   "routes": [
+    "/mbb/tournaments/early?season=2026",
+    "/mbb/tournaments/early/2026-southwest-maui-invitational"
+   ],
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "warn",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "4238f538ebff8fa88c019d8c67aa4b054294c5eac077b673bd71dbc2c04bddf1"
+  },
+  "football-game-watch": {
+   "servedVersions": {
+    "/watch": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/nfl/watch": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T13:42:04.385Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "148e68f677fe8d9c5b8548ac00320564ffe6d926c125f7691abe3e8e9fb7ff7c",
+   "method": "production-preview",
+   "summary": "ACC-2026-0606: up to six games on one page (/watch and /nfl/watch) with the score, ESPN's win chance and the last play that moved the win chance ten points: chosen teams, a conference, or the closest games (utils/gameWatch.ts). A Plus page while 'gop-plus' is on. Reads the scoreboard and the shared live copies, never the processor. Off: a 404, and no link.",
+   "routes": [
+    "/watch",
+    "/nfl/watch"
+   ],
+   "automated_state": "failing",
+   "statuses": {
+    "E1": "n/a",
+    "E2": "fail",
+    "E3": "fail",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "85b13a1ca10904b00c200d9e0d9c55d6cbef1f637383ef972e149daf54066985"
+  },
+  "game-live-refresh": {
+   "servedVersions": {
+    "/game/401856682": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/nfl/game/401873094": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T13:42:04.385Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "dede0fc1f9d58aac7280c082622aa56be46c784ffb8a7427fdde6cad535916ce",
+   "method": "production-preview",
+   "summary": "ACC-2026-0495 on a live football game page (/game/<id>, /nfl/game/<id>): each minute the page takes its new render in place, changing only what the server changed, so open panels, filters, sorts and the scroll stay (utils/liveRefresh.ts); a final, or a render with a script the page never ran, still reloads. Off: today's reload.",
+   "routes": [
+    "/game/401856682",
+    "/nfl/game/401873094"
+   ],
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "n/a",
+    "E2": "pass",
+    "E3": "warn",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "2ae2b4b34a5ff3ba56e73a52f451c03faed0afb683cea2eb5debe4ce05238c8c"
+  },
+  "game-broadcast-delay": {
+   "servedVersions": {
+    "/game/401856682": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/nfl/game/401873094": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T13:42:04.385Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "3e747ba542ec20238685557598fb79b67acea8c4f8005ded806f7dc25aa38d7f",
+   "method": "production-preview",
+   "summary": "The same row's \"Match my broadcast\": the Latest panel's picker holds each of those renders 15 to 120 seconds, and a page opened during the game, or up to 5 hours after kickoff, is covered that long (basketball/broadcastDelay.ts). Needs 'game-live-refresh'. Off: no picker and no cover.",
+   "routes": [
+    "/game/401856682",
+    "/nfl/game/401873094"
+   ],
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "n/a",
+    "E2": "pass",
+    "E3": "warn",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "2ae2b4b34a5ff3ba56e73a52f451c03faed0afb683cea2eb5debe4ce05238c8c"
+  },
+  "follow-alerts": {
+   "servedVersions": {
+    "/team/228": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/nfl/team/21": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/nba/teams/BOS": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/nba/players/1629008": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T13:42:04.385Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "4d77164a70246e334fadfb2e3ce39d90cd92a9c6925934f6fe8813fcc92c493a",
+   "method": "production-preview",
+   "summary": "Alerts for a followed team or player, a Plus feature (utils/followAlerts.ts, ACC-2026-0612): injury status changes, big moves in our ratings and new season highs, each ticked by the reader on a team or player page and listed on /plus. Off, the pages and the hourly check do nothing. On or in preview, nothing is sent until FOLLOW_ALERTS_SEND is \"1\".",
+   "routes": [
+    "/team/228",
+    "/nfl/team/21",
+    "/nba/teams/BOS",
+    "/nba/players/1629008"
+   ],
+   "automated_state": "failing",
+   "statuses": {
+    "E1": "n/a",
+    "E2": "fail",
+    "E3": "fail",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "dbf7cdedd4387b035a4fdad3bdea72d1fccfb3526f2e87109915c32ed7d8ca48"
+  },
+  "starred-players-sync": {
+   "servedVersions": {
+    "/nba/players": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/nba/players/1629008": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T13:42:04.385Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "88b3d7468fa5b76fc83570c8cb67915376538564de06e6740b83c4141461eaa2",
+   "method": "production-preview",
+   "summary": "Starred basketball players kept on a Plus account, so they show in every browser the reader signs in on (/plus/api/players/<league>, ACC-2026-0509). Off, stars stay in the browser they were made in.",
+   "routes": [
+    "/nba/players",
+    "/nba/players/1629008"
+   ],
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "n/a",
+    "E2": "pass",
+    "E3": "warn",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "89fe7e9f50aa5d89da63f89fa3bd60b0d8dcbd08a6c102482ef2225386bf4705"
   }
  },
  "lastFullProduction": {
