@@ -1,0 +1,119 @@
+// @vitest-environment jsdom
+// The browser half of 'follow-alerts' (utils/followAlertsClient.ts) against a stand-in for /plus/api/alerts.
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { initFollowAlerts, type PushBrowser } from '../src/utils/followAlertsClient';
+import { subscriptionId } from '../src/utils/webPush';
+
+const ENDPOINT = 'https://fcm.googleapis.com/fcm/send/me';
+const sub = { endpoint: ENDPOINT, toJSON: () => ({ endpoint: ENDPOINT, keys: { p256dh: 'p', auth: 'a' } }) } as unknown as PushSubscription;
+let account: { follows: any[]; devices: string[]; key: string | null; sending: boolean }, answers: number[], calls: [string, any][];
+const fetcher = async (url: string, init?: RequestInit) => {
+    const body = init?.body ? JSON.parse(String(init.body)) : null;
+    calls.push([url, body]);
+    const status = answers.shift() ?? 200;
+    if (status !== 200) return Response.json({ ok: false, error: 'You can follow up to 50 teams and players.' }, { status });
+    if (body?.action === 'follow') account.follows = [...account.follows.filter((f) => f.id !== body.id), ...(body.on.length ? [body] : [])];
+    if (body?.action === 'device') account.devices = [await subscriptionId(body.subscription.endpoint)];
+    if (body?.action === 'remove-device') account.devices = [];
+    return Response.json({ ok: true, ...account });
+};
+const push = (o: Partial<PushBrowser> & { held?: PushSubscription | null } = {}): PushBrowser =>
+    ({ supported: true, permission: () => 'granted', current: async () => o.held ?? null, subscribe: async () => sub, ...o });
+const page = () => {
+    document.body.innerHTML = `<details data-alerts><summary>Alerts</summary><div>
+        <fieldset disabled data-alert-follow data-league="nba" data-kind="player" data-id="1629008" data-name="Michael Porter Jr.">
+            <input type="checkbox" value="status"><input type="checkbox" value="high"></fieldset>
+        <button data-alerts-device class="d-none"></button><p data-alerts-status></p><p data-alerts-plus class="d-none">Plus</p></div></details>`;
+    const root = document.querySelector('details')!;
+    const box = (v: string) => root.querySelector<HTMLInputElement>(`[value="${v}"]`)!;
+    return { root, box, set: root.querySelector('fieldset')!, button: root.querySelector('button')!, status: root.querySelector('[data-alerts-status]')!, plus: root.querySelector('[data-alerts-plus]')! };
+};
+const start = async (b = push(), here = 'https://gameonpaper.com/nba/players/1629008') => {
+    const p = page();
+    initFollowAlerts(p.root, b, fetcher, here);
+    p.root.open = true;  // jsdom fires `toggle` itself
+    await vi.waitFor(() => expect(p.set.disabled && p.plus.classList.contains('d-none') && !p.status.textContent).toBe(false));
+    return p;
+};
+const tick = (b: HTMLInputElement) => { b.checked = !b.checked; b.dispatchEvent(new Event('change', { bubbles: true })); };
+beforeEach(() => { account = { follows: [], devices: [], key: 'BKey', sending: true }; answers = []; calls = []; vi.useRealTimers(); });
+
+describe('opening it', () => {
+    test('a page view asks for nothing until it is opened, then shows what is kept', async () => {
+        account.follows = [{ league: 'nba', kind: 'player', id: '1629008', on: ['high'] }];
+        const p = page();
+        initFollowAlerts(p.root, push(), fetcher, 'https://gameonpaper.com/x');
+        await Promise.resolve();
+        expect(calls).toEqual([]);
+        p.root.open = true;
+        await vi.waitFor(() => expect(p.set.disabled).toBe(false));
+        expect([p.box('status').checked, p.box('high').checked]).toEqual([false, true]);
+        await vi.waitFor(() => expect(p.status.textContent).toBe('One more step: get alerts in this browser.'));
+        expect(p.button.classList.contains('d-none')).toBe(false);
+    });
+    test('a reader without Plus sees what it takes, with the boxes still locked', async () => {
+        answers = [401];
+        const p = await start();
+        expect(p.plus.classList.contains('d-none')).toBe(false);
+        expect(p.set.disabled).toBe(true);
+        expect(p.button.classList.contains('d-none')).toBe(true);
+    });
+    test('a failed read says so and is tried again on the next open', async () => {
+        answers = [500];
+        const p = await start();
+        expect(p.status.textContent).toContain('could not be read');
+        p.root.dispatchEvent(new Event('toggle'));
+        await vi.waitFor(() => expect(p.set.disabled).toBe(false));
+    });
+    test('while sending is off it says so, and an admin\'s flags go with the request', async () => {
+        account.sending = false;
+        const p = await start(push(), 'https://gameonpaper.com/nba/players/1?flags=follow-alerts&admin_view=1&season=2');
+        await vi.waitFor(() => expect(p.status.textContent).toContain('not being sent yet'));
+        expect(calls[0][0]).toBe('/plus/api/alerts?admin_view=1&flags=follow-alerts');
+    });
+    test('a browser that can\'t get a push has no button', async () => {
+        const p = await start(push({ supported: false, permission: () => 'denied' }));
+        await vi.waitFor(() => expect(p.status.textContent).toContain('can’t get alerts'));
+        expect(p.button.classList.contains('d-none')).toBe(true);
+    });
+});
+
+describe('changing it', () => {
+    test('a box is kept at once with everything ticked, in order', async () => {
+        const p = await start();
+        tick(p.box('status')); tick(p.box('high')); tick(p.box('status'));
+        await vi.waitFor(() => expect(calls).toHaveLength(4));
+        expect(calls.slice(1).map(([, b]) => b.on)).toEqual([['status'], ['status', 'high'], ['high']]);  // no answer put a box back mid-way
+        expect(calls.at(-1)![1]).toEqual({ action: 'follow', league: 'nba', kind: 'player', id: '1629008', name: 'Michael Porter Jr.', on: ['high'] });
+        await vi.waitFor(() => expect(account.follows).toHaveLength(1));
+        expect([p.box('status').checked, p.box('high').checked]).toEqual([false, true]);
+    });
+    test('a busy account is asked once more; a full one gives its reason and puts the box back', async () => {
+        const p = await start();
+        answers = [503];
+        tick(p.box('status'));
+        await vi.waitFor(() => expect(account.follows).toHaveLength(1), 3000);
+        answers = [409];
+        tick(p.box('high'));
+        await vi.waitFor(() => expect(p.status.textContent).toContain('up to 50'));
+        expect(p.box('high').checked).toBe(false);
+    });
+    test('the button turns this browser on, then off', async () => {
+        const p = await start();
+        p.button.click();
+        await vi.waitFor(() => expect(p.button.textContent).toBe('Stop alerts in this browser'));
+        expect(calls.at(-1)![1]).toEqual({ action: 'device', subscription: { endpoint: ENDPOINT, keys: { p256dh: 'p', auth: 'a' } } });
+        expect(p.status.textContent).toBe('Alerts come to this browser.');
+        p.button.click();
+        await vi.waitFor(() => expect(p.button.textContent).toBe('Get alerts in this browser'));
+        expect(account.devices).toEqual([]);
+    });
+    test('a refused permission is said, not saved', async () => {
+        let permission: NotificationPermission = 'default';
+        const p = await start(push({ permission: () => permission, subscribe: async () => { permission = 'denied'; throw new DOMException('no', 'NotAllowedError'); } }));
+        p.button.click();
+        await vi.waitFor(() => expect(p.status.textContent).toContain('blocked'));
+        expect(calls).toHaveLength(1);
+        expect(p.button.disabled).toBe(false);
+    });
+});

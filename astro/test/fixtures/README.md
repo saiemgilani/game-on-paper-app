@@ -3247,6 +3247,12 @@ selects from `player_stats_base` (totals, minutes to one decimal), and `bios`, t
 public `nba_stats_leaguedash` and `wnba_stats_leaguedash` release files, downloaded 2026-12-24. `expected`, worked out apart from the site in Python: for
 each team id and mark, who averaged it for the team and the first season they did (the 2000 to 2002 Portland Fire is `1611661327 old`).
 
+## `follow-alerts.json.gz`
+Behind ACC-2026-0612: `nba`, `nfl` (December 24 and 25, 2026) and `wnba` (December 20 and 21, 2026), two days of the public ESPN injury report release
+files with the columns the check selects, and `cfb`, every team's net rank through weeks 8 and 9 of 2025 from the weekly college ratings, all read
+2026-12-25. `expected`, worked out apart from the site in Python (polars): whose status changed, how many teams that touches, and the college teams that moved 15
+places or more.
+
 ## `win-spread-sims.json.gz`
 Behind ACC-2026-0529: every team on four dates (NBA 2025-10-20, 2026-02-01 and 2026-03-25, WNBA 2026-06-10) from `nba_season_sim(2026, as_of_date=...)`
 (sportsdataverse-py main 862429f1, 10,000 simulations each, 2026-12-25), in the columns `season_sims` carries. `seasons` is how many of the 10,000 ended with

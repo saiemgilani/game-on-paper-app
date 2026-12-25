@@ -388,6 +388,14 @@ export const football = {
         leagues: ['cfb'], routes: ['/rooms', '/rooms?season=2025&room=qb', '/rooms?season=2025&view=starters'],
         reads: ['cfb/team_summaries', 'cfb/passing', 'cfb/usage_players', 'cfb/usage_st_kickers', 'cfb/usage_st_punters'], gates: ['owner-decision'], prs: [1032],
     },
+    'metric-pages': {
+        leagues: ['cfb', 'nfl'], routes: ['/metrics/offense-epa-per-play', '/metrics/passing-epa/2025/sec', '/nfl/metrics/offense-epa-per-play', '/nfl/metrics'],
+        reads: ['cfb/team_summaries', 'cfb/passing', 'nfl/team_summaries'], gates: ['owner-decision'], prs: [1073],
+    },
+    'guides': {
+        leagues: ['cfb', 'nfl'], routes: ['/guides/rules', '/guides/playoff', '/nfl/guides/formations', '/nfl/guides/playoff'],
+        reads: [], sources: ['rules only: nothing is read'], gates: ['owner-decision'], prs: [1073],
+    },
     'cfb-movers': { leagues: ['cfb'], routes: ['/movers'], reads: ['cfb/ratings_weekly', 'cfb/rolling_windows', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1032] },
     'cfb-talent-results': { leagues: ['cfb'], routes: ['/talent', '/talent?view=coach'], reads: ['cfb/team_talent', 'cfb/team_summaries', 'cfb/coach_tendencies', 'nfl/players', 'cfb/team_info'], gates: ['owner-decision'], prs: [1036, 1072] },
     'cfb-hometowns': { leagues: ['cfb'], routes: ['/hometowns', '/hometowns?state=TX'], reads: ['cfb/rosters', 'cfb/team_info', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1036] },

@@ -31,6 +31,7 @@
  * CANNOT degrade is the identity, which the route turns into the site's 404 on
  * a miss, so nothing below ever renders a shell.
  */
+import FollowAlerts from '../FollowAlerts.astro';
 import { SELECT_NAV } from '../../utils/adminView';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import Panel from '../../layouts/panel/GenericPanel.astro';
@@ -214,6 +215,7 @@ const teamContextColumns: [(t: Record<string, any>) => string, string][] = [
                                     <p class="mb-0 text-muted">
                                         {[player.position, player.jersey ? `#${player.jersey}` : null, teamName].filter(Boolean).join(' / ')}
                                     </p>
+                                    <FollowAlerts follow={{ league, kind: 'player', id: player.espn_id, name }} />
                                 </div>
                             </div>
                             {headerTeamId && (

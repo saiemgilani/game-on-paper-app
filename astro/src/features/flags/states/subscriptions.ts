@@ -63,6 +63,13 @@ export const subscriptions = {
     // on for the request too: without it every viewer gets the same page (the swap script). Off: the Header is byte for byte today's. Promoting it changes every page's Header: after that
     // deploy, purge with tags=league-flip, or cached pages keep the blue shield with no swap until they expire.
     'plus-gold-logo': 'preview',
+    // Starred basketball players kept on a Plus account, so they show in every browser the reader signs in on
+    // (/plus/api/players/<league>, ACC-2026-0509). Off, stars stay in the browser they were made in.
+    'starred-players-sync': 'preview',
+    // Alerts for a followed team or player, a Plus feature (utils/followAlerts.ts, ACC-2026-0612): injury status changes, big
+    // moves in our ratings and new season highs, each ticked by the reader on a team or player page and listed on /plus. Off,
+    // the pages and the hourly check do nothing. On or in preview, nothing is sent until FOLLOW_ALERTS_SEND is "1".
+    'follow-alerts': 'preview',
     // The NFL's copy of /pricing (/nfl/pricing, ACC-2026-0390): on, the NFL's Plus links and the Plus gate send an NFL
     // reader there, under the NFL header. Off: /nfl/pricing is the site's 404 and those links go to /pricing. The
     // owner held the pricing pages back (2026-12-14); the NFL's glossary and about copies are live.

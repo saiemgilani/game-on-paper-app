@@ -876,6 +876,12 @@ export const football = {
     // Position rooms (/rooms): every FBS team's rooms ranked by what they produced, one room in detail, and each team's starters
     // above the typical one (utils/positionRooms.ts). The numbers behind a rank are a Plus section once Plus launched. Off: a 404.
     'cfb-position-rooms': 'preview',
+    // Metric pages (/metrics and /nfl/metrics, utils/metricPages.ts): each stat of the season leaderboards at an address of its own,
+    // with what it means, its season and conference boards and the five best seasons. Free. Off: a 404.
+    'metric-pages': 'preview',
+    // Guides (/guides and /nfl/guides, utils/guides.ts): the rules, the positions, the formations and the playoff in plain words,
+    // linked to our numbers and rewritten each season. Free. Off: a 404.
+    'guides': 'preview',
     // Movers (/movers): the teams and players that changed most since the week before (utils/movers.ts). The players are a Plus
     // section once Plus launched. Off: a 404.
     'cfb-movers': 'preview',
