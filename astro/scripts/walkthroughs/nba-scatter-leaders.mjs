@@ -1,4 +1,4 @@
-// The league scatter: switch the Y axis, show faces, find a player, reset the zoom; then the
+// The league scatter: switch the Y axis (a shooting one, then BPM), show faces, find a player, reset the zoom; then the
 // leaders: the 5-game window and the Most improved board. Behind the 'nba' preview flag: pass
 // WALKTHROUGH_COOKIE (see README.md) or run against a tree with the flag forced on.
 export default async (page, base) => {
@@ -10,6 +10,8 @@ export default async (page, base) => {
   await svg.scrollIntoViewIfNeeded();
   await page.waitForTimeout(1500);
   await page.locator('select[name="y"]').selectOption('fgPct');
+  await page.waitForTimeout(1200);
+  await page.locator('select[name="y"]').selectOption('bpm');
   await page.waitForTimeout(1200);
   await page.getByRole('button', { name: 'Faces', exact: true }).click();
   await page.waitForTimeout(1500);
@@ -27,6 +29,10 @@ export default async (page, base) => {
   await page.waitForTimeout(1200);
   await page.getByRole('button', { name: '5 games', exact: true }).click();
   await page.waitForTimeout(1200);
-  await page.getByRole('button', { name: 'Most improved', exact: true }).click();
+  // one menu picks the board while 'bball-rolling-movers' is on, a row of buttons otherwise
+  const menu = page.locator('#leaders-board');
+  if (await menu.count()) await menu.selectOption({ label: 'Most improved' });
+  else await page.getByRole('button', { name: 'Most improved', exact: true }).click();
+  await page.getByRole('columnheader', { name: 'eFG% gain', exact: true }).first().waitFor({ timeout: 10_000 });
   await page.waitForTimeout(1500);
 };
