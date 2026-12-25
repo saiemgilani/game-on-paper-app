@@ -334,9 +334,9 @@ export const basketball = {
     // Among the league leaders (ACC-2026-0530) on the NBA and WNBA player page: every season's place in the top 20 (WNBA 10) of a counting stat, from
     // the ranks in the league's season totals (player_stats_base). Off: no read and not a byte.
     'bball-player-ranks': 'preview',
-    // The sum of a five's daily ratings beside its own net (ACC-2026-0462), a Players column on the NBA lineup finder's fives and the team page's
-    // Lineups table (fives per 100 possessions): `current_impact` on its latest day, zero at the league average. The ratings are
-    // 'bball-current-impact' numbers, so a viewer that flag is locked for gets no column. Off: no read and not a byte.
+    // The sum of a five's daily ratings beside its own net (ACC-2026-0462), a Players column on the NBA and WNBA lineup finder's fives, the team
+    // page's Lineups table (fives per 100 possessions) and the league's Lineups board, the WNBA's at 85% (utils/lineupSum.ts): `current_impact` on its latest day, zero at the league average. The ratings are
+    // 'bball-current-impact' ('wnba-current-impact') numbers, so a viewer that flag is locked for gets no column. Off: no read and not a byte.
     'bball-lineup-sum': 'preview',
     // Team history (ACC-2026-0528), /<league>/teams/history?team=: up to three of a team's season numbers over every season we have, a chart
     // each, as values or ranks (team_season_rates split `all`, team_strength). The team page links it. Off: the site's 404 and no link.

@@ -11,10 +11,12 @@ import { BOARD_CAP, CLASS_CAP, retrieveBoard, retrieveNcaaPlayerTeams, type Boar
 import { retrieveConferenceRows } from '../../resources/nbaShots';
 import { retrieveClassIds } from '../../resources/playerClass';
 import { inClass, parseClass, type PlayerClass } from '../../utils/classFilter';
-import { boardsFor, boardSpec, hasPercentiles, isQualified, parseControls, sortRows, type Board, type BoardSpec, type Controls } from '../../utils/leaderboards';
+import { boardsFor, boardSpec, hasPercentiles, isQualified, parseControls, sortRows, SUM_COL, SUM_KEY, withSum, type Board, type BoardSpec, type Controls } from '../../utils/leaderboards';
 import { isFeatureEnabled, hasPlusView, isFlagLive, isPlusLaunched } from '../../utils/features';
 import type { BasketballLeague } from '../../utils/league';
+import { sumOfFive, type FiveRatings } from '../../utils/lineupSum';
 import { seasonCache, setCache, uncacheable } from './cache';
+import { readLineupSum } from './lineupSum';
 import { resolveBasketballSeason } from './season';
 
 export interface LeaderboardsParams {
@@ -58,6 +60,8 @@ export interface LeaderboardsParams {
     conference?: { options: ConferenceOption[]; selected: string };
     /** a conference was asked for but the season's conference read failed: every conference is shown, and the page says so */
     conferenceFailed?: true;
+    /** the fives' Players column per 100 possessions ('bball-lineup-sum'): the ratings it adds up; absent: off, not that board, or the read failed */
+    ratings?: FiveRatings;
 }
 
 /** The college player boards a class filter applies to, and the column holding the id its roster read returns. */
@@ -97,6 +101,7 @@ export async function prepareLeaderboards(Astro: AstroGlobal, league: Basketball
     let conference: LeaderboardsParams['conference'];
     let confTeams: Set<number> | undefined;
     let confFailed = false;
+    let sum: FiveRatings | null | undefined;
     if (confP) {
         try {
             const c = await confP;
@@ -114,12 +119,15 @@ export async function prepareLeaderboards(Astro: AstroGlobal, league: Basketball
     // their low-usage players (an unknown slug or a failed conference read filters nothing, so it keeps BOARD_CAP)
     const cap = playerClass || confTeams ? CLASS_CAP : BOARD_CAP;
     try {
-        const [read, ids, playerTeams] = await Promise.all([
+        const [read, ids, playerTeams, ratings] = await Promise.all([
             retrieveBoard(league, season, asked.board, asked.group, asked.unit, asked.impact, cap),
             playerClass ? retrieveClassIds(league, season, playerClass, asked.board === 'impact') : undefined,
             confTeams && asked.board === 'impact' ? retrieveNcaaPlayerTeams(league, season) : undefined,
+            asked.board === 'lineups' && asked.unit === 5 && asked.basis === 'per100' ? readLineupSum(Astro, league, season) : undefined,
         ]);
+        sum = ratings;
         ({ rows, names, asOf, currentFailed } = read);
+        if (sum) { const added = sum; rows = rows.map((r) => ({ ...r, [SUM_COL.src as string]: sumOfFive(added, [r.player_1, r.player_2, r.player_3, r.player_4, r.player_5] as (string | number | null)[]) })); }
         pool = rows;
         if (ids) {
             classMissing = ids.size === 0;
@@ -136,10 +144,12 @@ export async function prepareLeaderboards(Astro: AstroGlobal, league: Basketball
     // a failed read keeps every basis: the page says the board is unavailable, not that a basis is
     const read = pool ?? [];
     const controls = parseControls(sp, league, (spec, basis) => hasPercentiles(read, spec, basis), war, pool ?? undefined, bpmOnly, wnbaCurrent);
-    const spec = boardSpec(controls.board, league, controls.group, controls.impact, bpmOnly);
+    const board = boardSpec(controls.board, league, controls.group, controls.impact, bpmOnly), summed = sum && controls.view === 'values';
+    const spec = summed ? withSum(board) : board;
+    if (summed && sp.get('sort') === SUM_KEY) controls.sort = SUM_KEY;
     const sortCol = spec.cols.find((c) => c.key === controls.sort)!;
     const kept = controls.qualified ? all.filter((r) => isQualified(r, spec, league)) : all;
-    if (rows && rows.length > 0 && !currentFailed && !confFailed) setCache(Astro, seasonCache(league));
+    if (rows && rows.length > 0 && !currentFailed && !confFailed && sum !== null) setCache(Astro, seasonCache(league));
     else uncacheable(Astro);
     return {
         league, season, seasons, current, controls, spec,
@@ -159,6 +169,7 @@ export async function prepareLeaderboards(Astro: AstroGlobal, league: Basketball
         ...(cap !== BOARD_CAP ? { cap } : {}),
         ...(classMissing ? { classMissing: true as const } : {}),
         ...(conference ? { conference } : {}),
+        ...(summed ? { ratings: sum! } : {}),
         ...(confFailed && confFiltered ? { conferenceFailed: true as const } : {}),
     };
 }

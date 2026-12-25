@@ -190,7 +190,7 @@ const comboLabel = (key: string) => (key.includes('1') ? `With ${picks.filter((_
           {board.more > 0 && (<p class="small text-muted">{fmtInt(board.more)} more {board.more === 1 ? 'lineup' : 'lineups'} played less.</p>)}
         </section>
       )}
-      <p class="small text-muted mt-3">{`${pros ? 'Regular season' : 'Every game with play-by-play'}${inGame ? '.' : ', every possession counted.'}`} Ratings are per 100 possessions. Opponent thirds go by adjusted net rating in {label}. Most fives play too little to judge: read the net with its ±.{ratings && ` ${sumNote(snapshotDay(ratings.asOf))}`}</p>
+      <p class="small text-muted mt-3">{`${pros ? 'Regular season' : 'Every game with play-by-play'}${inGame ? '.' : ', every possession counted.'}`} Ratings are per 100 possessions. Opponent thirds go by adjusted net rating in {label}. Most fives play too little to judge: read the net with its ±.{ratings && ` ${sumNote(snapshotDay(ratings.asOf), ratings)}`}</p>
       {inGame && (<p class="small text-muted" id="finder-log-note">{logNote}</p>)}
     </Fragment>)}
     </Fragment>)}

@@ -28,11 +28,13 @@ import { BASKETBALL, seasonLabelFor } from '../../basketball/config';
 import { LEAGUES, PRO_LEAGUES, leaguePath } from '../../utils/league';
 import { isFeatureEnabled } from '../../utils/features';
 import { plusMark } from '../../utils/plus';
+import { snapshotDay } from '../../utils/bracketology';
+import { sumNote } from '../../utils/lineupSum';
 import { basketballHelpKey, metricHelpButton, metricHelpPopovers } from '../../utils/metricHelp';
 import { assetUrl } from '../../utils/assetUrl';
 
 interface Props { data: LeaderboardsParams }
-const { league, season, seasons, current, controls, spec, rows, pool, read, capped, pctAvailable, names, boards, asOf, currentFailed, classOffered, playerClass, cap, classMissing, conference, conferenceFailed, bpmOnly = false } = Astro.props.data;
+const { league, season, seasons, current, controls, spec, rows, pool, read, capped, pctAvailable, names, boards, asOf, currentFailed, classOffered, playerClass, cap, classMissing, conference, conferenceFailed, ratings, bpmOnly = false } = Astro.props.data;
 const { board, group, unit, impact, bases, basis, view, qualified, sort, basisFallback, viewFallback } = controls;
 const vsCurrent = board === 'impact' && impact === 'current';
 // 'bball-metric-help': a "?" beside each column with a glossary entry, its definition in a popover on tap (the column
@@ -301,6 +303,7 @@ const currentNote = !vsCurrent ? '' : `Season impact is the regular season’s p
             </tbody>
           </table>
         </div>
+        {ratings && (<p class="small text-muted" id="lb-sum-note" data-flag="bball-lineup-sum">{sumNote(snapshotDay(ratings.asOf), ratings)}</p>)}
         {help && <Fragment set:html={metricHelpPopovers(spec.cols.map((c) => basketballHelpKey(c.key, basis, board)), 'basketball', league)} />}
       </Fragment>
     )}

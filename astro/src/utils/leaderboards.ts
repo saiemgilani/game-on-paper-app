@@ -12,6 +12,7 @@
  * The producer ships one column per basis, so GOP never converts: a basis with no column for a metric is a dash.
  */
 import type { BasketballLeague } from './league';
+import { SUM_HOVER, SUM_LABEL } from './lineupSum';
 import { numberOrNull } from './misc';
 
 export const BOARDS = ['impact', 'teams', 'lineups', 'value', 'poe'] as const;
@@ -215,6 +216,12 @@ const LINEUPS: readonly Col[] = [
     pctCol('opp_orb_pct', 'ORB%', 'Opponents’ offensive rebounds over chances', 'Defense', true),
     pctCol('opp_ft_rate', 'FTr', 'Opponents’ free-throw attempts per field-goal attempt', 'Defense', true),
 ];
+
+/** The fives' Players column ('bball-lineup-sum', utils/lineupSum.ts): added up on the page, so it has no producer rank or shade, and only as values. */
+export const SUM_KEY = 'players';
+export const SUM_COL: Col = C(SUM_KEY, SUM_LABEL, SUM_HOVER, 'players_sum', 'signed1', { group: 'Scoring', noShade: true });
+/** The lineup board with that column after the net. */
+export const withSum = (spec: BoardSpec): BoardSpec => ({ ...spec, cols: spec.cols.flatMap((c) => (c.key === 'net' ? [c, SUM_COL] : [c])) });
 
 const TEAM_SPECS: Record<TeamGroup, BoardSpec> = {
     ratings: { cols: RATINGS, defaultSort: 'net', defaultBasis: 'per100', qualifiedBy: 'net_rtg_rank' },
