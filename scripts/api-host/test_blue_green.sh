@@ -465,7 +465,7 @@ EOF
 chmod +x "$T/bin/systemctl"
 mkdir -p "$T/state"
 # probe_6 START EXIT: check 6 alone; START is what systemd shows ("" after a reboot). The record stays in $T/state.
-# shellcheck disable=SC2034,SC2329  # the eval'd block reads STATE_DIR and calls pass/fail
+# shellcheck disable=SC2034,SC2031,SC2329  # the eval'd block reads STATE_DIR and calls pass/fail
 probe_6() {
   ( set +e; export STUB_CF_START=$1 STUB_CF_EXIT=$2; STATE_DIR=$T/state; DETAILS=(); FAILURES=()
     eval "$(grep -E '^(pass|fail|warn)\(\) \{' "$HERE/gop-healthprobe.sh")"
