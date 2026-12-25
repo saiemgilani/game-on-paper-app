@@ -287,8 +287,8 @@ export const basketball = {
     // espn_injuries, player_crosswalk). The ratings are 'bball-current-impact' numbers: once Plus launches a viewer without it gets
     // the Plus card. The Season menu links it. Off: the route is the site's 404 and the menu has no link.
     'bball-team-tonight': 'preview',
-    // Save image (ACC-2026-0517): a button on the breadcrumb's line of the basketball pages (layouts/GenericPage.astro; the game pages have
-    // 'print-export') that saves a table or drawn chart as a PNG with the page's title, address and day (utils/saveImage.ts). Client-side
+    // Save image (ACC-2026-0517): a button on the breadcrumb's line of the basketball pages (layouts/GenericPage.astro; on the game pages
+    // 'print-export' has the canvas charts, this the rest) that saves a table or drawn chart as a PNG with the page's title, address and day (utils/saveImage.ts). Client-side
     // only: no read, nothing sent, no library. Tables stop at 50 rows and say so; team logos are left out. Off: not a byte.
     'bball-save-image': 'preview',
     // The projection of any two teams at either home or a neutral site (ACC-2026-0504) on the team compare page (inside

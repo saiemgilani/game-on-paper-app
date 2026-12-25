@@ -297,6 +297,15 @@ async function claimDailySlot(b: R2Bucket, key: string, limit: number, now: numb
     return false;
 }
 
+/** Reports a day from the public data error form ('data-error-report', routes/dataReport.ts), whatever the number of addresses. */
+export const DATA_REPORTS_PER_DAY = 40;
+/** One of today's report slots: false = spent (or R2 can't answer), so nothing is posted. No bucket: as claimMailBudget. */
+export async function claimDataReportSlot(now = Date.now()): Promise<boolean> {
+    const b = bucket();
+    if (!b) return LOCAL;
+    return claimDailySlot(b, 'auth/budget/data-report.json', DATA_REPORTS_PER_DAY, now);
+}
+
 /** One message from today's `kind` budget (MAIL_BUDGETS): false = spent, so don't send. No bucket: no budget locally,
  * none granted in production. */
 export async function claimMailBudget(kind: keyof typeof MAIL_BUDGETS, now = Date.now()): Promise<boolean> {

@@ -35,7 +35,7 @@ const buttons = (h: string) => [...h.matchAll(/<button[^>]*>([\s\S]*?)<\/button>
 const linescoreHeads = (h: string) => [...(h.match(/aria-label="Linescore">[\s\S]*?<\/thead>/)?.[0] ?? '').matchAll(/<th[^>]*>([\s\S]*?)<\/th>/g)].map((m) => plain(m[1]));
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
-const render = (id: string) => container.renderToString(Page, { request: new Request(`https://gameonpaper.com/mbb/game/${id}`), params: { id }, locals: { preview: true, league: 'mbb', flagOverrides: { 'pwa': false, 'plus-gold-logo': false, 'bball-pregame-projection': false, 'bball-share-builder': false, 'print-export': false } } as unknown as App.Locals });
+const render = (id: string) => container.renderToString(Page, { request: new Request(`https://gameonpaper.com/mbb/game/${id}`), params: { id }, locals: { preview: true, league: 'mbb', flagOverrides: { 'pwa': false, 'data-error-report': false, 'plus-gold-logo': false, 'bball-pregame-projection': false, 'bball-share-builder': false, 'print-export': false } } as unknown as App.Locals });
 
 function common(html: string) {
     expect(html.match(/<h1[\s>]/g)).toHaveLength(1);

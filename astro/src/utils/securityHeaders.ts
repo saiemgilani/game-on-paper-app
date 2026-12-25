@@ -45,7 +45,10 @@ const CSP_DIRECTIVES: Array<[string, string[]]> = [
     ['report-uri', [CSP_REPORT_PATH]],
 ];
 
-export const CSP_POLICY = CSP_DIRECTIVES.map(([k, v]) => `${k} ${v.join(' ')}`).join('; ');
+const policy = (directives: Array<[string, string[]]>) => directives.map(([k, v]) => `${k} ${v.join(' ')}`).join('; ');
+export const CSP_POLICY = policy(CSP_DIRECTIVES);
+/** The same policy for the pages made to be framed by other sites (utils/chartEmbed.ts): any page may frame them. */
+export const EMBED_CSP_POLICY = policy(CSP_DIRECTIVES.map(([k, v]) => [k, k === 'frame-ancestors' ? ['*'] : v]));
 
 const ENFORCE = 'Content-Security-Policy';
 const REPORT_ONLY = 'Content-Security-Policy-Report-Only';
@@ -77,12 +80,17 @@ export const SECURITY_HEADERS: Record<string, string> = {
  * A copy of the response with the security headers added; a header the route already set (e.g. /pro/auth's
  * Referrer-Policy: no-referrer, or /admin/access's stricter policy for a page sample) is kept. The policy goes on HTML
  * only: it means nothing on other types.
+ *
+ * `framable` (a chart's own page, utils/chartEmbed.ts isChartEmbedPath): another site may show it in a frame, so
+ * X-Frame-Options is left out and the policy says so. Decided here, by the URL and after the cache, so nothing framable is
+ * kept with a page; the site's 404 at such a URL (the flag off, no such chart) stays as closed as any page.
  */
-export function withSecurityHeaders(res: Response): Response {
+export function withSecurityHeaders(res: Response, framable = false): Response {
     if (res.status === 101) return res; // a WebSocket upgrade can't be copied (and is not a page)
     // a Response from another entrypoint (or a fetch) has immutable headers, so always copy
     const out = new Response(res.body, res);
-    for (const [k, v] of Object.entries(SECURITY_HEADERS)) if (!out.headers.has(k)) out.headers.set(k, v);
-    if (isHtml(out) && !out.headers.has(ENFORCE) && !out.headers.has(REPORT_ONLY)) out.headers.set(cspHeader(), CSP_POLICY);
+    const open = framable && out.status !== 404;
+    for (const [k, v] of Object.entries(SECURITY_HEADERS)) if (!out.headers.has(k) && !(open && k === 'X-Frame-Options')) out.headers.set(k, v);
+    if (isHtml(out) && !out.headers.has(ENFORCE) && !out.headers.has(REPORT_ONLY)) out.headers.set(cspHeader(), open ? EMBED_CSP_POLICY : CSP_POLICY);
     return out;
 }

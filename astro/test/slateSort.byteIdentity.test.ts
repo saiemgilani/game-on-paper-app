@@ -57,7 +57,7 @@ async function scoreboard(league: 'cfb' | 'nfl', games: any[], path: string, loc
 // 'cfb-conference-ladder' is public and adds a Conferences entry to the college header, and 'championship-gold-contrast'
 // (on) marks the title games' gold, and 'image-fallback' (on) adds the Footer's script, so main's page turns all three off
 // by override
-const MAIN = { flagOverrides: { 'cfb-conference-ladder': false, 'championship-gold-contrast': false, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF } };
+const MAIN = { flagOverrides: { 'cfb-conference-ladder': false, 'championship-gold-contrast': false, 'image-fallback': false, 'pwa': false, 'data-error-report': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF } };
 describe('slate-sorts off: ?sort= is never read and the scoreboards are main\'s, byte for byte, apart from the refreshes noted above', () => {
     test('[cfb] pregame slate, no parameter', async () => {
         await expect(await scoreboard('cfb', CFB, '/', MAIN)).toMatchFileSnapshot('./__slate_sort_byte_identity__/cfb-pre.html');
@@ -69,6 +69,6 @@ describe('slate-sorts off: ?sort= is never read and the scoreboards are main\'s,
         await expect(await scoreboard('cfb', CFB_LIVE, '/?sort=wp', MAIN)).toMatchFileSnapshot('./__slate_sort_byte_identity__/cfb-live.html');
     });
     test('[nfl] week 13 finals, ?sort=margin is never read', async () => {
-        await expect(await scoreboard('nfl', NFL, '/nfl?sort=margin', { flagOverrides: { 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF } })).toMatchFileSnapshot('./__slate_sort_byte_identity__/nfl.html');
+        await expect(await scoreboard('nfl', NFL, '/nfl?sort=margin', { flagOverrides: { 'image-fallback': false, 'pwa': false, 'data-error-report': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF } })).toMatchFileSnapshot('./__slate_sort_byte_identity__/nfl.html');
     });
 });

@@ -51,6 +51,12 @@ export const platform = {
         leagues: ['cfb', 'nfl'], routes: ['/data-sources', '/nfl/data-sources'], reads: [], requires: ['data-status'],
         sources: ['sportsdataverse-data releases: espn_cfb_qa and espn_nfl_qa, the season summary file'], gates: ['owner-decision'], prs: [1060],
     },
+    'data-error-report': {
+        leagues: ['site'], routes: ['/report-error', '/teams'], reads: [],
+        sources: ['a form post to the feedback forum (DISCORD_INBOX_WEBHOOK_URL) and the feedback tracker (KV GOP_ADMIN); reads nothing'],
+        gates: ['owner-decision'], prs: [1061],
+        todo: 'before promotion: both Turnstile keys set, and a line in the privacy page saying what the form keeps',
+    },
     'coach-sort-dir': {
         leagues: ['cfb', 'nfl', 'nba', 'mbb'], routes: ['/year/2025/coaches/fourth-downs?sort=go_rate_when_model_says_kick', '/nfl/coaches/efficiency?dir=asc', '/nba/coaches?sort=def_rtg&dir=desc'],
         reads: ['cfb/coach_tendencies', 'nfl/coach_careers', 'nba/coach_careers'], gates: ['owner-decision'], prs: [1057],

@@ -412,4 +412,12 @@ export const football = {
     'cfb-team-pulse': { leagues: ['cfb'], routes: ['/team/61'], reads: ['cfb/schedule', 'cfb/ratings_weekly', 'cfb/portal_entries'], gates: ['owner-decision'], prs: [1036] },
     'compact-view': { leagues: ['cfb', 'nfl'], routes: ['/kneel', '/charts/trends', '/nfl/charts/trends'], reads: [], sources: ['static (the choice is localStorage in the browser)'], gates: ['owner-decision'], prs: [1039] },
     'cfb-follow-conferences': { leagues: ['cfb'], routes: ['/', '/standings', '/rivalries'], reads: [], sources: ["the page's own ESPN scoreboard and standings, and static/cfb-rivalries.json"], gates: ['owner-decision'], prs: [1039] },
+    'chart-embeds': {
+        leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, `/embed${CFB_FINAL}/win-probability`, '/nfl/embed/game/401873094/expected-points'], reads: [],
+        sources: ["the game page's own payload (its plays, teams and score)"], gates: ['owner-decision'], prs: [1061],
+    },
+    'football-game-watch': {
+        leagues: ['cfb', 'nfl'], routes: ['/watch', '/nfl/watch'], reads: [],
+        sources: ["ESPN's scoreboard (KV: the scoreboard page's copy)", 'the shared live game copies (R2)'], gates: ['owner-decision'], prs: [1061],
+    },
 } satisfies Partial<Record<FlagName, FlagEvidence>>;

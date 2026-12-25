@@ -10,6 +10,7 @@ import { runFlagReadyNotify } from './resources/flagReadyNotify';
 import { flagNotifyDue, flagNotifyLog } from './utils/flagReadyNotify';
 import { keyedRequest, rendersForPlus, rendersForPro, skipsCache } from './utils/cacheKey';
 import { withSecurityHeaders } from './utils/securityHeaders';
+import { isChartEmbedPath } from './utils/chartEmbed';
 import { FLAGS } from './utils/features';
 import { PREDICTION_LEAGUES, pregameShown, shouldSnapshot } from './utils/predictions';
 import { runPredictionSnapshot } from './resources/predictions';
@@ -81,8 +82,9 @@ export default withSentry((env: WorkerEnv) => sentryOptions(env), {
         const isPlus = (cookie: string) => plusViewer(cookie, env.PRO_COOKIE_SECRET).then((v) => !!v, (err) => { captureException(err); return false; });
         // ...and a Pro viewer's basketball or NFL game page, whose render carries the Pro panels (utils/cacheKey.ts rendersForPro)
         const isPro = (cookie: string) => proOddsViewer(cookie, env.PRO_COOKIE_SECRET).then((v) => !!v, (err) => { captureException(err); return false; });
-        if (skipsCache(request) || await rendersForPlus(request, isPlus) || await rendersForPro(request, isPro)) return withSecurityHeaders(await handle(keyedRequest(request), env, ctx));
-        return withSecurityHeaders(await ctx.exports.Site.fetch(keyedRequest(request)));
+        const framable = isChartEmbedPath(new URL(request.url).pathname); // a chart's own page: other sites may frame it
+        if (skipsCache(request) || await rendersForPlus(request, isPlus) || await rendersForPro(request, isPro)) return withSecurityHeaders(await handle(keyedRequest(request), env, ctx), framable);
+        return withSecurityHeaders(await ctx.exports.Site.fetch(keyedRequest(request)), framable);
     },
     async scheduled(controller, env, ctx) {
         // cron fires every minute.
