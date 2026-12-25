@@ -361,7 +361,7 @@ export const basketball = {
     'nba-cap-value': {
         leagues: ['nba'], routes: ['/nba/team/1610612751/cap'],
         reads: [...stats(['player_war'], ['nba']), ...games(['player_crosswalk'], ['nba'])],
-        requires: ['nba-team-cap-sheet'], prs: [9999],
+        requires: ['nba-team-cap-sheet'], prs: [1064],
         todo: "opens with 'nba-team-cap-sheet': confirm the Worth column beside the 2026-27 salaries with the entitled test customer",
     },
     'bball-poe': {
