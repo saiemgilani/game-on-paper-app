@@ -1,0 +1,36 @@
+---
+// src/components/routes/MiniGamesRoute.astro
+// /<nba|wnba>/play (ACC-2026-0542, behind 'bball-mini-games'): a day's four mini games. The island is nba/MiniGames.svelte;
+// routes/basketball/miniGames.ts reads and utils/miniGames.ts deals.
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import MiniGames from '../nba/MiniGames.svelte';
+import DarkModeLogos from '../DarkModeLogos.astro';
+import { playHref, type MiniGamesParams } from '../../routes/basketball/miniGames';
+import { carryAdminParams } from '../../utils/adminView';
+import { snapshotDay } from '../../utils/bracketology';
+import { LEAGUES, leaguePath } from '../../utils/league';
+import { addDays } from '../../utils/miniGames';
+import { keepPreviewSurface } from '../../utils/preview';
+
+interface Props { data: MiniGamesParams }
+const { league, day, live, games } = Astro.props.data;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+const path = playHref(league, null);
+const title = `${LEAGUES[league].name} Mini Games`;
+const description = `Four ${LEAGUES[league].name} games a day: name the mystery player, call ten averages over or under, fill the grid, and pick a perfect five.`;
+const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES[league].shortName, url: keep(leaguePath(league, '/')), active: false }, { title: 'Mini Games', active: true }];
+const dayLabel = snapshotDay(day);
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={path}>
+  {games.grid && <DarkModeLogos teamIds={games.grid.teams.map((t) => t.key)} />}
+  <div class="container my-4" data-flag="bball-mini-games">
+    <h1 class="fs-3 m-0">{title}</h1>
+    <p class="text-muted mb-3" id="play-day">
+      {live ? `Games for ${dayLabel}. New ones come at midnight Eastern.` : `Games for ${dayLabel}.`}{' '}
+      {live ? (<a href={keep(playHref(league, addDays(day, -1)))}>Play yesterday's</a>) : (<a href={keep(path)}>Play today's</a>)}
+    </p>
+    <MiniGames client:load league={league} day={day} dayLabel={dayLabel} url={`https://gameonpaper.com${playHref(league, day)}`} games={games} />
+    <p class="small text-muted mt-3">Regular seasons only, from {league === 'nba' ? '1996-97' : '1997'} on. A traded player's season counts for the team they finished it with. Your moves are saved in this browser only.</p>
+  </div>
+</GenericPage>

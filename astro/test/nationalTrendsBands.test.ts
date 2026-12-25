@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { JSDOM } from 'jsdom';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
@@ -45,7 +46,7 @@ async function render(sort: string, preview: boolean) {
     const points = (props.percentiles[1] as [number, Record<string, [number, number]>][]).map(([, p]) => ({ season: p.season[1], pctile: p.pctile[1], value: p.value[1] }));
     // the dropdown is server-rendered (client:idle): its options, value -> label
     const options = [...html.matchAll(/<option value="([^"-][^"]*)"[^>]*>([^<]+)<\/option>/g)].map(m => [m[1], m[2]]);
-    return { points, freshness: props.freshness?.[1], metricTitle: props.metricTitle?.[1], invertY: props.invertY?.[1], options };
+    return { html, points, freshness: props.freshness?.[1], metricTitle: props.metricTitle?.[1], invertY: props.invertY?.[1], options };
 }
 const at2024 = (points: { season: number, value: number }[]) => points.filter(p => p.season === 2024).map(p => p.value);
 const bandRead = () => net.seen.filter(u => u.endsWith('/v1/nfl/team_summaries/percentiles'));
@@ -77,6 +78,16 @@ describe('National Trends titles', () => {
         const { invertY } = await render('havoc', true);
         expect(invertY).toBe(false);
     }, 60_000);
+});
+
+test('the loading chart reserves the same 3:2 space and margin as the mounted canvas', async () => {
+    const { html } = await render('EPAplay', true);
+    const page = JSDOM.fragment(html);
+    const slot = page.querySelector<HTMLElement>('astro-island[component-url*="/TrendsChart.svelte"] > .container > .mb-3');
+    expect(slot?.style.aspectRatio).toMatch(/^3\s*\/\s*2$/);
+    const spinner = slot?.querySelector('[role="status"]');
+    expect(spinner?.textContent).toContain('Loading');
+    expect(spinner?.closest('.mb-5')).toBeNull();
 });
 
 describe('National Trends with team-season-bands', () => {

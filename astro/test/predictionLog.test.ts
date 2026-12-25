@@ -52,6 +52,16 @@ describe('predictionLog', () => {
         const { season } = predictionLog([a, b, { ...c, at: Date.parse(c.kickoff) + 1 }, { ...d, final: undefined }], new Map([[a.gameId, SPREADS.get(a.gameId)!]]));
         expect([season.all.games, season.ours.games, season.line.games]).toEqual([2, 1, 1]);
     });
+    test('the line saved before the start is used over the closing one; one read at or after it is not', () => {
+        const [a, b] = RECORDS;
+        const start = Date.parse(a.kickoff);
+        const saved = (at: number) => ({ ...a, line: { spread: SPREADS.get(a.gameId)! - 4, book: 'DraftKings', at } });
+        const miss = (r: PredictionRecord) => predictionLog([r], SPREADS).season.line.miss;
+        expect(miss(saved(start - 1))).toBeCloseTo(Math.abs(LINES[0].spread_home_close - 4 + LINES[0].home_margin), 10);
+        expect(miss(saved(start))).toBe(miss(a));
+        // no closing lines at all: the game with its own line still counts
+        expect(predictionLog([saved(start - 1), b], new Map()).season.line.games).toBe(1);
+    });
     test('an even line names no winner but still has a miss', () => {
         const { season } = predictionLog([RECORDS[0]], new Map([[RECORDS[0].gameId, 0]]));
         expect(season.line).toEqual({ games: 1, correct: 0, decided: 0, miss: Math.abs(LINES[0].home_margin) });
@@ -86,4 +96,7 @@ test('the table: a season row over the days; without lines the line columns go, 
     expect(none).not.toContain('Games with a line');
     expect(none).not.toContain('unavailable');
     expect(await html(null)).toContain('The market lines are temporarily unavailable.');
+    const saved = await container.renderToString(PredictionLog, { props: { records: [{ ...RECORDS[0], line: { spread: -3, book: 'DraftKings', at: RECORDS[0].at } }, RECORDS[1]], spreads: null } });
+    expect(saved).toContain('Games with a line');
+    expect(saved).toContain('Some market lines are temporarily unavailable.');
 });
