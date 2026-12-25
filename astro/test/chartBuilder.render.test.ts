@@ -141,6 +141,8 @@ describe('chart-builder-v2 on: the public builder is what main renders', () => {
         }
         expect(html).not.toContain('Adj EPA/Play accounts for home-field advantage');
         expect(page).toContain(`<strong>Available Seasons:</strong> ${seasons[0]} to ${seasons[seasons.length - 1]}`);
+        // Before Chart.js measures the canvas, fit its 3:2 backing size to the phone column.
+        expect(html).toMatch(/<canvas id="metric_chart_canvas"[^>]+max-width:\s*100%[^>]+height:\s*auto/);
         // the canvas is described by a visually hidden summary (filled in when the chart draws)
         expect(html).toMatch(/<div role="img"[^>]*aria-describedby="chart-summary">\s*<canvas id="metric_chart_canvas"/);
         expect(html).toContain('<p class="visually-hidden" id="chart-summary">');

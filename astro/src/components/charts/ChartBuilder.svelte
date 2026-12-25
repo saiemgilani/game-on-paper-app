@@ -689,7 +689,7 @@
 </div>
 <div class="container mb-3" id="chart_container">
     <div role="img" aria-label={titleFor(selectedMetricX, selectedMetricY, selectedSeason, filtered)} aria-describedby="chart-summary">
-        <canvas id="metric_chart_canvas" class="mb-3" width="1200" height="800"></canvas>
+        <canvas id="metric_chart_canvas" class="mb-3" style="display:block;max-width:100%;height:auto" width="1200" height="800"></canvas>
     </div>
 </div>
 <p class="visually-hidden" id="chart-summary">{summary}</p>

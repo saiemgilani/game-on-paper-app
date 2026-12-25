@@ -208,7 +208,7 @@ describe('the page', () => {
         expect(rows).toHaveLength(4);
         expect(rows[0]).toContain('James Harden');
         expect(rows[0]).toContain('2018-19');
-        expect(rows[0]).toContain('https://a.espncdn.com/i/teamlogos/nba/500/hou.png');
+        expect(rows[0]).toContain('https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500/hou.png&amp;w=100&amp;h=100');
         expect(html).toContain('4 player-seasons, sorted by Pts.');
         expect(html).toMatch(/name="pts"[^>]*value="2400"/);
         expect(html).toMatch(/name="ast"[^>]*value="500"/);
@@ -223,7 +223,7 @@ describe('the page', () => {
         const unnamed = fx.wbb.rows.filter((r: any) => !Object.values(fx.wbb.teams).flat().some((t: any) => String(t.athlete_id) === String(r.athlete_id) && t.athlete_display_name));
         expect(unnamed).toHaveLength(1);
         expect(html.match(/ESPN athlete \d+/g)).toEqual([`ESPN athlete ${unnamed[0].athlete_id}`]);
-        expect(html).toContain('https://a.espncdn.com/i/teamlogos/ncaa/500/');
+        expect(html).toContain('https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/');
     }, 60_000);
 
     test('wnba: a folded franchise and a relocated one show that season\'s team and logo, never a broken ESPN id', async () => {

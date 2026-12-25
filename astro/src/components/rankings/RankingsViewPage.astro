@@ -12,7 +12,7 @@ import PlusTeaser from "../plus/PlusTeaser.astro";
 import { here, type RankingsParams } from "../../routes/rankings";
 import { SELECT_NAV, carryAdminParams } from "../../utils/adminView";
 import { assetUrl } from "../../utils/assetUrl";
-import { teamLogoUrl } from "../../utils/league";
+import { smallTeamLogo } from "../../utils/league";
 import { roundNumber } from "../../utils/misc";
 import { FLIPPED_NOTE } from "../../utils/multiples";
 import { PLUS_TEASER_ROWS, plusMark } from "../../utils/plus";
@@ -64,7 +64,7 @@ const breadcrumbs: PageBreadcrumb[] = [
     { title: RANKINGS_VIEWS[view], active: true },
 ];
 const teamHref = (id: string) => carryAdminParams(`/year/${season}/team/${id}`, Astro.url.search);
-const logo = (id: string) => teamLogoUrl('cfb', id, false);
+const logo = (id: string) => smallTeamLogo('cfb', id);
 const nr = (rank: number | null | undefined) => rank ?? 'NR';
 const committee = " The committee starts midseason and usually ranks later in the week than the AP and Coaches polls.";
 const gamesNote = (range: [number, number] | null) => (range ? `, ${range[0] === range[1] ? range[0] : `${range[0]} to ${range[1]}`} a team here` : '');
@@ -203,7 +203,7 @@ const sides = ratings && !teaser ? [
                 <p class="text-muted text-small mb-2" id="rankings-alignment">{isSelection(gop.week) ? `The committee's Selection ranking came out after the Week ${gop.week.through} games and before the bowls, so it is` : `The ${pollWeekName(gop.week)} polls came out before that week's games, so they are`} set against GoP ratings through Week {gop.week.through}: opponent-adjusted net EPA/play, from FBS vs FBS games only{!teaser && gamesNote(gop.comparison.games)}.{unrated && ' A team with no such game yet has a dash.'}{!isSelection(gop.week) && (poll === 'cfp' || gop.comparison.others.includes('cfp')) && " The CFP committee usually ranks later in the week than the AP and Coaches polls."}{gop.final && " The final poll counts the postseason, which these ratings do not, so it is left out."}</p>
                 <div class="row">
                     <div class={`col-lg-8 col-12${ratings ? ' table-responsive' : ''}`}>
-                        <table class="table table-sm text-center align-middle" id="rankings-gop">
+                        <table class="table table-sm text-center align-middle" id="rankings-gop" data-flag={ratings ? "cfb-poll-ratings" : undefined}>
                             <thead>
                                 <tr>
                                     <th><a href={tableHref(gop.week)}>{POLLS[poll].short}</a></th>
@@ -237,7 +237,7 @@ const sides = ratings && !teaser ? [
                         </table>
                     </div>
                     {sides.length > 0 && ratings?.fpi && (
-                        <div class="col-lg-4 col-12" id="rankings-disagreements" data-flag="cfb-poll-ratings">
+                        <div class="col-lg-4 col-12" id="rankings-disagreements">
                             {sides.map((side) => (
                                 <Fragment>
                                     <h2 class="fs-5">{side.title}</h2>

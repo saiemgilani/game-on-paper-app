@@ -8,7 +8,7 @@ import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astr
 import DarkModeLogos from "../DarkModeLogos.astro";
 import type { BballSeasonRow } from "../../resources/bballSeasonSearch";
 import { seasonLabelFor } from "../../basketball/config";
-import { teamLogoUrl, type BasketballLeague } from "../../utils/league";
+import { smallTeamLogo, type BasketballLeague } from "../../utils/league";
 import { bballDarkLogoIds, bballLogoClass, bballTeamAbbr, wnbaDarkLogoCss } from "../../utils/bballTeamCell";
 import { roundNumber } from "../../utils/misc";
 import { BBALL_STAT_FILTERS } from "../../utils/bballSeasonSearch";
@@ -101,7 +101,7 @@ const cell = (v: unknown) => (v === null || v === undefined ? "-" : roundNumber(
                                             <td class="text-left text-nowrap" colspan="1"><strong>{r.name ?? `ESPN athlete ${r.athlete_id}`}</strong></td>
                                             <td class="text-center numeral text-nowrap" colspan="1">{seasonLabelFor(league, r.season)}</td>
                                             <td class="text-left text-nowrap" colspan="1">{r.team_id === null ? "-" : (
-                                                <Fragment><img class={bballLogoClass(league, r.team_id, r.season)} width="20" height="20" loading="lazy" src={teamLogoUrl(league, r.team_id, false, r.season)} alt={`ESPN team id ${r.team_id} ${abbr(r.team_id, r.season) ?? ""}`} title={abbr(r.team_id, r.season) ?? undefined} /><span>{abbr(r.team_id, r.season) ?? `ESPN team ${r.team_id}`}</span></Fragment>
+                                                <Fragment><img class={bballLogoClass(league, r.team_id, r.season)} width="20" height="20" loading="lazy" src={smallTeamLogo(league, r.team_id, r.season)} alt={`ESPN team id ${r.team_id} ${abbr(r.team_id, r.season) ?? ""}`} title={abbr(r.team_id, r.season) ?? undefined} /><span>{abbr(r.team_id, r.season) ?? `ESPN team ${r.team_id}`}</span></Fragment>
                                             )}</td>
                                             {Object.keys(BBALL_STAT_FILTERS).map((k) => (
                                                 <td class="text-center numeral" colspan="1" data-stat={k}>{cell(r[k])}</td>
