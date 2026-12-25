@@ -178,13 +178,21 @@ test('the owner queue preserves gates and groups both missing props probes witho
 });
 
 test('owner tasks preserve independent source and access gaps without exposing raw messages', () => {
-    const checks = { E1: { status: 'fail' }, E2: { loads: [{ ok: null, http: 404 }] },
+    const checks = { E1: { status: 'fail' }, E2: { loads: [{ ok: false, http: 404 },
+        { ok: null, problems: ['not measured: needs a verified pro test session'] }] },
         E5: { complete: false, shots: [{ error: 'not taken: this page requires private visual review' }] } };
     expect(verificationNeeds({ flag: 'nfl-props', checks })).toEqual([
         'private visual review', 'entitled test session', 'NFL props publisher',
     ]);
     expect(verificationNeeds({ flag: 'nba-team-cap-sheet', checks })).toContain('cap token, release and team mapping');
-    expect(verificationNeeds({ flag: 'admin-access', checks })).toContain('owner login');
+    const task = (flag: string, reason: string) => verificationNeeds({ flag, checks: {
+        E1: { status: 'pass' }, E2: { loads: [{ ok: null, problems: ['not measured: ' + reason] }] },
+    } });
+    expect(task('admin-access', 'preview redirects to admin login by design; owner verification required')).toEqual(['owner login']);
+    for (const flag of ['game-finder', 'season-finder-v2', 'admin-access', 'bball-latest-strip', 'nfl-props']) {
+        expect(task(flag, 'Cloudflare answered HTTP 403')).toEqual([]);
+        expect(task(flag, 'needs an entitlement the job does not hold (redirected to /pricing)')).toEqual(['entitled test session']);
+    }
     expect(verificationNeeds({ flag: 'bball-latest-strip', checks: { ...checks,
         E2: { reason: 'not measured: no live NBA game on the schedule, only the final control was checked', loads: [{ ok: true }] },
     } })).toContain('live game');

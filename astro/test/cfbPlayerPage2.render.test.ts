@@ -68,12 +68,17 @@ test('Bo Nix’s 2023 full roster position selects the same preview panels as QB
         rank: 2, count: 236, player: { id: '4426338', name: 'Bo Nix', teamId: 2483, position: 'QB', plays: 496,
             epa: 234.3048394843936, value: 14.576415263155571, error: 2.811120772930256, power: true, score: 100, band: 11.253869144842028 },
     });
-    const flags = { ...ON, 'cfb-player-scores': true };
+    const flags = { ...ON, 'cfb-player-scores': true, 'gop-plus': false };
     const full = await page(2023, flags, {}, 'Quarterback');
     const short = await page(2023, flags);
     for (const name of ['cfb-similar-seasons', 'cfb-player-scores']) {
         expect(full).toContain(`data-flag="${name}"`);
         expect(short).toContain(`data-flag="${name}"`);
+    }
+    for (const html of [full, short]) {
+        const table = html.split('id="similar-seasons"')[1].split('</table>')[0];
+        expect(table.match(/<tr/g)).toHaveLength(12);
+        expect(table).toContain('C.J. Stroud');
     }
     expect(score).toHaveBeenCalledWith('QB', '4426338', 2023);
     expect(full).toContain('Quarterback');

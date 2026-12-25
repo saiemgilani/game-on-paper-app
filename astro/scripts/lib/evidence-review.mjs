@@ -81,11 +81,12 @@ export function verificationNeeds({ flag, checks }) {
     }
     const loads = checks.E2.loads;
     if (flag === 'bball-latest-strip' && checks.E2.reason?.includes('no live NBA game')) needs.add('live game');
-    if (loads.some(l => l.ok === null)) {
-        if (flag === 'bball-latest-strip') needs.add('live game');
-        else if (flag.startsWith('admin-')) needs.add('owner login');
-        else if (['pro-odds', 'pro-mbb', 'bball-props', 'bball-lines', 'nfl-props', 'gop-plus'].includes(flag)) {
-            needs.add('entitled test session');
+    for (const load of loads) {
+        if (load.ok !== null) continue;
+        for (const reason of load.problems ?? []) {
+            if (reason.startsWith('not measured: preview redirects to admin login by design;')) needs.add('owner login');
+            if (reason.startsWith('not measured: needs an entitlement the job does not hold') ||
+                /^not measured: needs a verified (plus|pro) test session$/i.test(reason)) needs.add('entitled test session');
         }
     }
     if (flag === 'nba-team-cap-sheet' && loads.some(l => l.http === 404)) {
