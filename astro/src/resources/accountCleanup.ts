@@ -6,13 +6,17 @@
 
 import { env } from 'cloudflare:workers';
 import { cleanupMode, noPlanSince, pastKeep, planEnd } from '../utils/accountCleanup';
+import { ALERTS_PREFIX } from '../utils/followAlerts';
 import { getMany, inChunks, listKeys } from '../utils/kvList';
 import { isEmail } from '../utils/pro';
 import { StripeError } from './billing';
 import { liveSubscriptions, lockChange, removeAddress, startDeletion, unlockChange } from './account';
 
 /** Every family of rows a deletion removes (ROWS in resources/account.ts): an address is found by any one of them. */
-const FAMILIES = ['pro:ent:', 'pro:cust:', 'bill:subs:', 'pro:acct:', 'pro:board:', 'pro:board-mbb:', 'pro:filters:', 'pro:noplan:', 'plus:teams:'];
+const FAMILIES = ['pro:ent:', 'pro:cust:', 'bill:subs:', 'pro:acct:', 'pro:board:', 'pro:board-mbb:', 'pro:filters:', 'pro:noplan:', 'plus:teams:',
+    'plus:players:', ALERTS_PREFIX];
+/** The families keyed <email>:<league>. */
+const BY_LEAGUE = new Set(['plus:teams:', 'plus:players:']);
 // One night's work, inside the cron minute's 1,000 operations: about 50 to list, 200 to read, 200 marks, and some 30 to
 // an account deleted.
 // ponytail: past MAX_ADDRESSES the rest wait and the log line says "partial"; page through by day if that is ever reached
@@ -38,7 +42,7 @@ async function addresses(kv: KVNamespace): Promise<{ emails: string[]; partial: 
     const lists = await Promise.all(FAMILIES.map((prefix) => listKeys(kv, prefix, MAX_ADDRESSES + 1)));
     const all = new Set(lists.flatMap((keys, i) => keys.map(({ name }) => {
         const rest = name.slice(FAMILIES[i].length);
-        return FAMILIES[i] === 'plus:teams:' ? rest.slice(0, Math.max(0, rest.lastIndexOf(':'))) : rest;   // <email>:<league>
+        return BY_LEAGUE.has(FAMILIES[i]) ? rest.slice(0, Math.max(0, rest.lastIndexOf(':'))) : rest;   // <email>:<league>
     })).filter(isEmail));
     const emails = [...all].sort();
     return { emails: emails.slice(0, MAX_ADDRESSES), partial: emails.length > MAX_ADDRESSES || lists.some((l) => l.length > MAX_ADDRESSES) };

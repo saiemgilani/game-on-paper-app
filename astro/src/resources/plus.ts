@@ -4,12 +4,15 @@
 //
 //   plus:teams:<email>:<league>   ["<ESPN team id>", ...]   one key per league, so a save of one league never writes
 //                                                          another's (KV reads can lag writes by up to 60 s elsewhere)
+//   plus:players:<email>:<league> ["<player page id>", ...] starred basketball players ('starred-players-sync'), the same way
+//   plus:alerts:<email>           {follows, devices}          alerts for followed teams and players (resources/followAlerts.ts)
 //
 // The daily export counter lives in R2 (PRO_BUCKET quota/plus/<sha256(email)>.json), not KV: it needs an atomic
 // increment (claimExport). Anonymous viewers keep the saved list in localStorage only; nothing here sees them.
 
 import { env } from 'cloudflare:workers';
 import { parseSavedTeams, SAVED_TEAM_LEAGUES, type SavedState, type SavedTeamLeague, type SavedTeams } from '../utils/plus';
+import { changeStars, cleanStars, type StarChange, type StarLeague } from '../utils/starredPlayers';
 
 const kv = (): KVNamespace => (env as any).SESSION;
 const teamsKey = (email: string, league: SavedTeamLeague) => `plus:teams:${email}:${league}`;
@@ -51,6 +54,22 @@ export async function writeSavedTeams(email: string, patch: unknown): Promise<Sa
     for (const lg of written) state.teams[lg] = cleaned[lg];
     state.set = SAVED_TEAM_LEAGUES.filter((l) => written.has(l) || state.set.includes(l));
     return state;
+}
+
+const starsRow = (email: string, league: StarLeague) => `plus:players:${email}:${league}`;
+
+/** A viewer's starred players in one league; `saved` is false when none was ever kept (an empty saved list is a cleared one). */
+export async function readSavedStars(email: string, league: StarLeague): Promise<{ ids: string[]; saved: boolean }> {
+    const raw = email ? await kv().get(starsRow(email, league), 'json') : null;
+    return { ids: cleanStars(raw), saved: raw !== null };
+}
+
+/** Adds and drops starred players in one league's list; answers what was stored, never what was sent.
+ * ponytail: read-modify-write, so two devices starring in the same second can lose one star (KV has no compare-and-swap). */
+export async function changeSavedStars(email: string, league: StarLeague, change: StarChange): Promise<{ ids: string[]; saved: boolean }> {
+    const clean = changeStars((await readSavedStars(email, league)).ids, change);
+    await kv().put(starsRow(email, league), JSON.stringify(clean));
+    return { ids: clean, saved: true };
 }
 
 /** CSV exports per subscriber per UTC day. Each one can cost a full processor run, so a subscription is not a way to

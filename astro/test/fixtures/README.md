@@ -2228,9 +2228,10 @@ the same releases.
 BB-G57's game finder reads (`features/gameFinder/route.ts`: one `/v1/<league>/game_finder` answer per search), as
 `{<case>: {query, body}}`. Each body is sdv-db's own `find_games` (BB-D41, `python/src/sdv_db/api/game_finder_routes.py`)
 run on 2026-11-25 over the whole 2025 WNBA release season (sdv-db's `tests/fixtures/game_finder`: the `load_wnba_*`
-player box, team box and schedule releases), the route's SQL on SQLite. Three searches: 30+ point player games
+player box, team box and schedule releases), the route's SQL on SQLite. Four searches: 30+ point player games
 (`player_pts30`), 20-and-10 playoff player games (`player_pts20_reb10_playoffs`) and 100+ point home wins by a team
-(`team_pts100_home_w`), each with the page's caps (100 rows, 25 counts). Nothing is edited.
+(`team_pts100_home_w`), and 20+ point player games of the Finals (`player_pts20_finals`, run 2026-12-25 with the `round`
+filter), each with the page's caps (100 rows, 25 counts). Nothing is edited.
 
 **Used by:** `test/gameFinder.test.ts`.
 
@@ -3026,7 +3027,7 @@ from `mbb_team_strength(2026)` (365 teams), `team_group_seasons` and `group_seas
 **To regenerate:** rerun the function and the two loaders, and filter the schedule as above.
 
 ## `player-roles-nba-2026.json.gz`
-The reads behind the player page's roles, matchups and similar players (ACC-2026-0502, 0503, 0464), built 2026-12-24 with
+The reads behind the player page's roles and matchups (ACC-2026-0502, 0503), built 2026-12-24 with
 sportsdataverse-py main 791c982a; no edits, rows as arrays in the order of `columns`:
 - `styles`: `nba_player_play_styles([2022..2026])`, every 2025-26 row and all of Jaylen Brown's (1627759).
 - `matchups`: his rows as the defender in `nba_stats_matchups` `leagueseasonmatchups_regular-season_totals_2026`.
@@ -3036,6 +3037,14 @@ sportsdataverse-py main 791c982a; no edits, rows as arrays in the order of `colu
 **Used by:** `test/playerRoles.test.ts`.
 
 **To regenerate:** rerun the two functions and the two release reads, and keep those rows and columns.
+
+## `similar-players-nba.json.gz`
+The reads behind the similar players (ACC-2026-0464) for the 1997-98, 2007-08 and 2025-26 regular seasons, every player, built 2026-12-25, no edits, rows as
+arrays in the order of `columns`: `advanced` and `base` from the `nba_stats_leaguedash` release (`min` is a game's), `zones` from `nba_player_shot_zones`
+(sportsdataverse-py main 0a8cec7b), one row a player and team. `oracle`: Jaylen Brown's ten nearest by style (`[id, season, distance]`) and the pool's size, among 2025-26, all
+three seasons, and all three within two years of his age, worked out in polars and numpy from the same rows.
+
+**Used by:** `test/playerRoles.test.ts`.
 
 ## `win-profile-opponents-nba-2026.json.gz` and `impact-factors-nba-2026.json.gz`
 Real release data, no edits.
@@ -3061,6 +3070,17 @@ The reads behind `/<league>/lineups/find` (`'bball-lineup-finder'`), 2025-26, bu
   The opponent and the result were added from the same release for the rotation page's shifts.
 - `mbb` (Duke, 150): `rows` = `mbb_game_lineups_used(2026)`; `box` = the team's rows of the `ncaa_mbb_player_box` release. The ratings are `conferences-mbb-2026.json.gz`'s.
 
+## `lineup-finder-log.json.gz`
+The possessions and shots behind the lineup finder's in-game filters and its teammate card, 2025-26, cut 2026-12-25 from the public release files the Data API
+loads, no edits.
+- `nba` (Boston, 1610612738): `offense` and `defense` = its possessions in `nba_stats_possessions`; `fives` and `team` = points and possessions by five and by situation, counted
+  in polars apart from the page's code; `published` = the team's own splits in the league's tables, which `team` is checked against; `shots` = `pro_shot_lineups` (sportsdataverse-py
+  main 0a8cec7b) over the `nba_stats_shots` and `nba_stats_possessions` releases; `shotOracle` = two pairs' shot counts from the raw shots and possessions, matched and
+  zoned by a separate loop.
+- `mbb` (Duke, 150): the same from the `ncaa_mbb_possessions` release (`home` and `away` rows).
+
+**Used by:** `test/lineupFinder.test.ts`.
+
 ## `player-table-nba.json.gz`
 The season tables behind `/nba/players/table` (`'bball-player-table'`), 2024-25 and 2025-26 regular seasons, built 2026-12-24, floats to six places, only the
 columns the test's stats read: `advanced`, `base` and `bio` from the `nba_stats_leaguedash` release, `impact` from `nba_player_impact`, `zones` (2025-26, one
@@ -3073,6 +3093,12 @@ York (`nba`, 119) and Duke and North Carolina (`mbb`, 60), cut 2026-12-24: the c
 ## `career-chart-nba.json.gz`
 Every regular season of LeBron James (2544), Stephen Curry (201939) and Nikola Jokić (203999), 2003-04 to 2025-26, cut 2026-12-24 from the public release
 files the Data API loads, no edits: `advanced` and `base` from `nba_stats_leaguedash`, `impact` from `nba_player_impact`, with `season` set from the file's name.
+Added 2026-12-25, from the same releases:
+- `log` and `teamGames`: every `nba_stats_player_game_logs` game of the three, and the games their teams played meanwhile (the ones they missed).
+- `current`: the three's dated `nba_current_impact` rows, every season the release has.
+- `league`: every regular's `advanced` and `impact` rows the closest careers are picked from.
+- `oracle`: games missed, rolling averages and closest careers, worked out in polars apart from the page's code.
+- `mbb`: two college players' `player_season_box_rates` and `player_value` rows.
 
 ## `team-history-bos.json`
 Boston's row in every `nba_stats_team_strength` release file, 1996-97 to 2026-27, cut 2026-12-24: the season, the id and six numbers with their ranks, no edits.
@@ -3246,6 +3272,12 @@ Behind ACC-2026-0542, `nba` and `wnba`: `rows`, every regular season of 20 games
 selects from `player_stats_base` (totals, minutes to one decimal), and `bios`, the last two seasons' heights and draft years from `player_bio`, both from the
 public `nba_stats_leaguedash` and `wnba_stats_leaguedash` release files, downloaded 2026-12-24. `expected`, worked out apart from the site in Python: for
 each team id and mark, who averaged it for the team and the first season they did (the 2000 to 2002 Portland Fire is `1611661327 old`).
+
+## `follow-alerts.json.gz`
+Behind ACC-2026-0612: `nba`, `nfl` (December 24 and 25, 2026) and `wnba` (December 20 and 21, 2026), two days of the public ESPN injury report release
+files with the columns the check selects, and `cfb`, every team's net rank through weeks 8 and 9 of 2025 from the weekly college ratings, all read
+2026-12-25. `expected`, worked out apart from the site in Python (polars): whose status changed, how many teams that touches, and the college teams that moved 15
+places or more.
 
 ## `win-spread-sims.json.gz`
 Behind ACC-2026-0529: every team on four dates (NBA 2025-10-20, 2026-02-01 and 2026-03-25, WNBA 2026-06-10) from `nba_season_sim(2026, as_of_date=...)`

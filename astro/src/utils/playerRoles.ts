@@ -16,7 +16,7 @@ export function roleHistory(rows: readonly PlayStyleRow[], college: boolean): Ro
 
 export interface MatchupRow { off_player_id: number | string; off_player_name: string | null; partial_poss: number | null; player_pts: number | null; matchup_fgm: number | null; matchup_fga: number | null }
 /** One player's season line from player_stats_advanced: `min` is a game's, whatever the table's per_mode says. */
-export interface AdvancedRow { player_id: number | string; player_name: string; gp: number | null; min: number | null; usg_pct: number | null; ast_pct: number | null; oreb_pct: number | null; dreb_pct: number | null; tm_tov_pct: number | null }
+export interface AdvancedRow { season?: number | string; age?: number | null; player_id: number | string; player_name: string; gp: number | null; min: number | null; usg_pct: number | null; ast_pct: number | null; oreb_pct: number | null; dreb_pct: number | null; tm_tov_pct: number | null }
 
 export interface GuardedLine { label: string; poss: number; share: number; fgm: number; fga: number }
 export interface GuardedPlayer extends Omit<GuardedLine, 'share'> { id: number; pts: number }
