@@ -7,6 +7,7 @@ import { BBALL_PLUS_FLAGS, FLAGS } from '../src/utils/features';
 import { CFB_FLAGGED_TEAM_CATEGORIES, NFL_FLAGGED_TEAM_CATEGORIES } from '../src/utils/constants';
 import { turnoverLuckGated } from '../src/utils/fiveFactors';
 import { BBALL_EXPORT_FLAG, BBALL_MY_TEAMS_FLAG, BBALL_PLUS_PARTS, isPlusGatedPage, isPlusPlayerPath, PLUS_EXPORT_LEAGUES, PLUS_LEAGUE_NAMES, PLUS_NFL_TEAM_BOARD_NAMES, PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS, plusCardItems, SAVED_TEAM_LEAGUES } from '../src/utils/plus';
+import { STAR_LEAGUES } from '../src/utils/starredPlayers';
 
 /** Every flag on (Plus launched included) except `off`. */
 const flagsBut = (off: readonly string[]) => Object.fromEntries(Object.keys(FLAGS).map((f) => [f, !off.includes(f)]));
@@ -34,6 +35,8 @@ const SURFACES: { what: string; base?: string[]; plus: (off: readonly string[]) 
     // per league: college football always, the NFL with its site, a basketball league with its site and the piece's own flag
     ...PLUS_EXPORT_LEAGUES.map((l) => ({ what: `CSV export, ${l}`, ...pieceOff(l, BBALL_EXPORT_FLAG), words: new RegExp(`^CSV export.*\\b${PLUS_LEAGUE_NAMES[l]}\\b.*game pages, for personal use$`) })),
     ...SAVED_TEAM_LEAGUES.map((l) => ({ what: `My teams sync, ${l}`, ...pieceOff(l, BBALL_MY_TEAMS_FLAG), words: new RegExp(`^My teams.*\\b${PLUS_LEAGUE_NAMES[l]}\\b.*synced`) })),
+    ...STAR_LEAGUES.map((l) => ({ what: `starred players sync, ${l}`, ...(() => { const off = [l, 'bball-starred-players', 'starred-players-sync']; return { plus: (o: readonly string[]) => !off.some((f) => o.includes(f)), off }; })(), words: new RegExp(`^starred.*\\b${PLUS_LEAGUE_NAMES[l]}\\b.*synced`) })),
+    { what: 'alerts', plus: (o) => !o.includes('follow-alerts'), off: ['follow-alerts'], words: /^alerts for the teams and players you follow/ },
     { what: 'fourth-down history, college', plus: always, off: [], words: /^the searchable fourth-down decision history for college football/ },
     // the free college Fourth Downs board off: the FBS season board is Plus's alone (with it on, see the test below)
     { what: 'fourth-down history, FBS season board', base: ['cfb-fourth-downs'], plus: (off) => !off.includes('cfb-plus-fourth-downs'), off: ['cfb-plus-fourth-downs'], words: /fourth-down.*every FBS team/ },
@@ -44,6 +47,7 @@ const SURFACES: { what: string; base?: string[]; plus: (off: readonly string[]) 
     { what: 'season turnover rows, college', plus: (off) => turnoverLuckGated('cfb', 2025, { flagOverrides: flagsBut(off) }), off: ['cfb-turnover-luck'], words: /turnover luck, which leave the free college/ },
     { what: 'season turnover rows, NFL', plus: (off) => turnoverLuckGated('nfl', 2025, { flagOverrides: flagsBut(off) }), off: ['nfl-turnover-luck'], words: /turnover luck, which leave the free (college and )?NFL team pages/ },
     { what: 'NGS weekly boards', plus: page('/nfl/year/2025/ngs/passing?week=1'), off: ['nfl-ngs'], words: /weekly NFL Next Gen Stats/ },
+    { what: 'live games', plus: page('/watch', '/nfl/watch'), off: ['football-game-watch'], words: /^the live games page$/ },
     { what: 'game finder', plus: page('/games/find', '/nfl/games/find', '/nba/games/find', '/wbb/games/find'), off: ['game-finder'], words: /^the game finder$/ },
     // one page under one of two names: 'season-finder-v2' makes Season Search the Season Finder
     { what: 'Season Search', base: ['season-finder-v2'], plus: page('/search/seasons'), off: ['stat-search'], words: /^Season Search$/ },
@@ -124,7 +128,7 @@ describe('the Plus card (plusCardItems)', () => {
             // every other flag on: the part's name drops out with its own flags
             expect(card(flags).filter((l) => l.startsWith('basketball')).join(' | '), name).not.toMatch(new RegExp(`(basketball |, | and )${name.replace(/[/()]/g, '\\$&')}(,| and|$)`));
         }
-        expect(card([...BBALL_PLUS_FLAGS, 'bball-leaderboards-v2', 'bball-playoff-scorers']).some((l) => l.startsWith('basketball'))).toBe(false);
+        expect(card([...BBALL_PLUS_FLAGS, 'bball-leaderboards-v2', 'bball-playoff-scorers', 'bball-draft-board']).some((l) => l.startsWith('basketball'))).toBe(false);
     });
 
     test('the NFL drops out of the football lines with the NFL site off', () => {

@@ -1,0 +1,14 @@
+---
+/**
+ * Several live college games on one page (/watch), behind 'football-game-watch': 404 with the flag off. A Plus page while 'gop-plus' is on.
+ * components/schedule/GameWatch.astro renders; routes/gameWatch.ts reads.
+ */
+import GameWatch from '../components/schedule/GameWatch.astro';
+import { prepareWatch } from '../routes/gameWatch';
+import { isFeatureEnabled } from '../utils/features';
+import { GAME_WATCH_FLAG } from '../utils/gameWatchFlag';
+
+if (!isFeatureEnabled(GAME_WATCH_FLAG, Astro.locals)) return Astro.rewrite('/404');
+const props = await prepareWatch(Astro, 'cfb');
+---
+<GameWatch {...props} />

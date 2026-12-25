@@ -36,7 +36,7 @@ const buttons = (h: string) => [...h.matchAll(/<button[^>]*>([\s\S]*?)<\/button>
 const linescoreHeads = (h: string) => [...(h.match(/aria-label="Linescore">[\s\S]*?<\/thead>/)?.[0] ?? '').matchAll(/<th[^>]*>([\s\S]*?)<\/th>/g)].map((m) => plain(m[1]));
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
-const render = (id: string) => container.renderToString(Page, { request: new Request(`https://gameonpaper.com/wnba/game/${id}`), params: { id }, locals: renderLocals({ preview: true, league: 'wnba', flagOverrides: { 'pwa': false, 'plus-gold-logo': false, 'bball-share-builder': false, 'print-export': false } }) });
+const render = (id: string) => container.renderToString(Page, { request: new Request(`https://gameonpaper.com/wnba/game/${id}`), params: { id }, locals: renderLocals({ preview: true, league: 'wnba', flagOverrides: { 'pwa': false, 'data-error-report': false, 'plus-gold-logo': false, 'bball-save-image': false, 'bball-share-builder': false, 'print-export': false } }) });
 
 function common(html: string) {
     expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
@@ -51,6 +51,17 @@ function common(html: string) {
 }
 
 describe('/wnba/game/[id] render (real captures)', () => {
+    test('250603003 started from our own rating: the header says so, and never home court (ACC-2026-0229)', async () => {
+        // the captured rows, with the two columns sdv-db writes once the game starts from its rated_priors row (0.7184, sdv-py's rating of it)
+        const rows = read('game_250603003_api');
+        rows.play_wp = rows.play_wp.map((r: object) => ({ ...r, prior_source: 'rated', pregame_home_prob: 0.7184208231830165 }));
+        const game = fromDataApi(rows, 'wnba')!;
+        expect(game.prior).toMatchObject({ source: 'rated', homeWinProb: 0.7184208231830165, gameSpreadAvailable: false });
+        prep.mockResolvedValueOnce({ game });
+        const html = await render('250603003');
+        expect(plain(html)).toContain('pregame prior DET 72% (from our team ratings)');
+        expect(html).not.toContain('home-court advantage');
+    });
     test('250603003, 2005: two halves and an overtime, labelled as halves everywhere (D14, Review Focus 1)', async () => {
         const game = fromProcessor(read('game_250603003_processor'), 'wnba');
         prep.mockResolvedValueOnce({ game });
@@ -123,7 +134,7 @@ describe('/wnba/game/[id] render (real captures)', () => {
     });
     test('the processor-unavailable answer is a 503 naming the game', async () => {
         prep.mockResolvedValueOnce({ unavailable: true });
-        const res = await container.renderToResponse(Page, { request: new Request('https://gameonpaper.com/wnba/game/401736287'), params: { id: '401736287' }, locals: renderLocals({ preview: true, league: 'wnba', flagOverrides: { 'bball-share-builder': false, 'print-export': false } }) });
+        const res = await container.renderToResponse(Page, { request: new Request('https://gameonpaper.com/wnba/game/401736287'), params: { id: '401736287' }, locals: renderLocals({ preview: true, league: 'wnba', flagOverrides: { 'bball-save-image': false, 'bball-share-builder': false, 'print-export': false } }) });
         expect([res.status, res.headers.get('Cache-Control'), await res.text()]).toEqual([503, 'no-store', 'This game is temporarily unavailable. Please try again shortly.']);
     });
 });

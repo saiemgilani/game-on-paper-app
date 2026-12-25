@@ -60,6 +60,8 @@ export interface Line {
     error: number | null;
 }
 
+const ratingsOf = (opponents: readonly OpponentRating[]) => new Map(opponents.filter((o) => o.adj_net_rtg != null).map((o) => [Number(o.team_id), o.adj_net_rtg!]));
+
 function lineOf(rows: readonly UsedRow[], rating: Map<number, number>): Line {
     const add = (some: readonly UsedRow[]) => {
         const t = { seconds: 0, poss: 0, oppPoss: 0, pts: 0, oppPts: 0, foes: 0 };
@@ -76,14 +78,37 @@ function lineOf(rows: readonly UsedRow[], rating: Map<number, number>): Line {
     return { minutes: seconds / 60, poss, oppPoss, pts, oppPts, off, def, net, adjusted: rated.net === null ? null : rated.net + rated.foes / (rated.poss + rated.oppPoss), error: net === null ? null : 100 * SPREAD * Math.sqrt(1 / poss + 1 / oppPoss) };
 }
 
+/** The grid of pairs takes the players with the most minutes: a row more is a row of small samples, and eight fit a phone's scroll. */
+export const GRID_PLAYERS = 8;
+/** A pair under this many possessions together, both ends added, is written and not coloured. */
+export const GRID_POSS = 200;
+export interface PairCell { a: string; b: string; line: Line; /** its net's place among the grid's coloured pairs, 0 to 100 */ place: number | null }
+
+/** Every two of the players together on the floor, over the games and possessions the filters leave; a player with himself is his own time on it. */
+export function pairGrid(rows: readonly UsedRow[], players: readonly string[], left: ReadonlySet<string>, opponents: readonly OpponentRating[]): PairCell[][] {
+    const rating = ratingsOf(opponents), groups = new Map<string, UsedRow[]>();
+    for (const r of rows) {
+        if (!left.has(r.game_id)) continue;
+        const on = fiveOf(r).filter((p) => players.includes(p));
+        for (const a of on) for (const b of on) {
+            const key = `${a}|${b}`, group = groups.get(key);
+            if (group) group.push(r); else groups.set(key, [r]);
+        }
+    }
+    const cells = players.map((a) => players.map((b): PairCell => ({ a, b, line: lineOf(groups.get(`${a}|${b}`) ?? [], rating), place: null })));
+    const judged = (c: PairCell) => c.a !== c.b && c.line.net !== null && c.line.poss + c.line.oppPoss >= GRID_POSS;
+    const nets = cells.flat().filter(judged).map((c) => c.line.net!);
+    for (const c of cells.flat()) if (judged(c)) c.place = nets.length > 2 ? (100 * nets.filter((n) => n < c.line.net!).length) / (nets.length - 2) : null;
+    return cells;
+}
+
 export interface Combo extends Line { /** '1' a pick on the floor, '0' off, in the picks' order */ key: string }
 export interface Five extends Line { id: string; players: string[] }
 export interface FinderBoard { games: number; combos: Combo[]; /** the combination whose fives are listed */ open: string; fives: Five[]; more: number }
 
 /** Every on/off combination of the picks that played, most of them on first, and the fives inside one (?with=; all on, else the most played). */
 export function finderBoard(rows: readonly UsedRow[], picks: readonly string[], left: ReadonlySet<string>, opponents: readonly OpponentRating[], open: string | null): FinderBoard {
-    const rating = new Map(opponents.filter((o) => o.adj_net_rtg != null).map((o) => [Number(o.team_id), o.adj_net_rtg!]));
-    const groups = new Map<string, UsedRow[]>();
+    const rating = ratingsOf(opponents), groups = new Map<string, UsedRow[]>();
     for (const r of rows) {
         if (!left.has(r.game_id)) continue;
         const five = fiveOf(r);
@@ -97,4 +122,11 @@ export function finderBoard(rows: readonly UsedRow[], picks: readonly string[], 
     for (const r of groups.get(shown) ?? []) units.set(r.lineup_id, [...(units.get(r.lineup_id) ?? []), r]);
     const fives = [...units].map(([id, g]) => ({ id, players: fiveOf(g[0]), ...lineOf(g, rating) })).filter((u) => u.poss + u.oppPoss > 0).sort((a, b) => b.poss + b.oppPoss - a.poss - a.oppPoss || a.id.localeCompare(b.id));
     return { games: left.size, combos, open: shown, fives: fives.slice(0, FIVES_SHOWN), more: Math.max(0, fives.length - FIVES_SHOWN) };
+}
+
+/** What the tables call each player: the surname, with an initial when a teammate shares it (J. Brown), or the whole name when the initial is shared too. */
+export function shortNames(roster: readonly { id: string; name: string }[]): Map<string, string> {
+    const parts = roster.map(({ id, name }) => { const [first, ...rest] = name.split(' '); const last = rest.join(' '); return { id, name, last: last || name, initial: last ? `${first[0]}. ${last}` : name }; });
+    const alone = (key: 'last' | 'initial', value: string) => parts.filter((p) => p[key] === value).length === 1;
+    return new Map(parts.map((p) => [p.id, alone('last', p.last) ? p.last : alone('initial', p.initial) ? p.initial : p.name]));
 }

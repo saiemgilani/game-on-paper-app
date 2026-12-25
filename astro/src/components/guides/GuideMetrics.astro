@@ -1,0 +1,14 @@
+---
+/** "Numbers: Passing EPA per Dropback, ...": the metrics a guide points at, each linked (utils/guides.ts guideMetric). */
+import { carryAdminParams } from "../../utils/adminView";
+import { isFeatureEnabled } from "../../utils/features";
+import { guideMetric } from "../../utils/guides";
+import { keepPreviewSurface } from "../../utils/preview";
+import type { FootballLeague } from "../../utils/teamLeaders";
+
+interface Props { league: FootballLeague; slugs: string[]; label?: string }
+const { league, slugs, label = "Numbers" } = Astro.props;
+const links = slugs.map((slug) => guideMetric(league, slug, isFeatureEnabled("metric-pages", Astro.locals)));
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), Astro.originPathname ?? Astro.url.pathname);
+---
+<p class="text-small mb-0">{`${label}: `}{links.map((l, i) => <Fragment>{i > 0 && ", "}<a href={keep(l.href)}>{l.name}</a></Fragment>)}</p>

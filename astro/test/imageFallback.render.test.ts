@@ -36,7 +36,7 @@ async function scoreboard(league: 'cfb' | 'nfl', locals: Record<string, unknown>
 }
 const ESPN_DEFAULT = 'https://a.espncdn.com/combiner/i?img=/i/teamlogos/default-team-logo-500.png&amp;h=80&amp;w=80';
 const SCRIPT = /<script data-flag="image-fallback">[\s\S]*?<\/script>/;
-const OFF = { flagOverrides: { 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false } };
+const OFF = { flagOverrides: { 'image-fallback': false, 'pwa': false, 'data-error-report': false, 'plus-gold-logo': false } };
 
 describe.each(['cfb', 'nfl'] as const)('%s scoreboard with a TBD game', (league) => {
     test('off: no script, no art; the TBD rows keep ESPN\'s default shield and their team-logo class', async () => {

@@ -113,6 +113,7 @@ export const samples: Sample[] = [
     policy('Men\'s college basketball profile PDF', '/pro/file/pro/mbb/2027/players/5044426.pdf', 'pro-mbb'),
     policy('Portal board', '/pro/portal'),
     policy('Portal match', '/pro/portal/match', 'pro-portal-match'),
+    policy('Roster budget', '/pro/budget', 'pro-budget'),
     policy('Saved board', '/pro/board'),
     policy('Player export', '/pro/export'),
     policy('Program report', '/pro/roles/team/333'),

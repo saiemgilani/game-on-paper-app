@@ -3,7 +3,7 @@ import NavScroller, { type ScrollerItem } from '../../components/NavScroller.ast
 import { olderCopyMaxAge, type ProcessedGame } from '../../resources/python';
 import { GAME_PAGE_MANIFEST, evaluateManifest, salvageGame } from '../../utils/manifest';
 import { gopStorage } from '../../utils/telemetry';
-import { cleanAbbreviation, cleanLocation, roundNumber, isChampionshipEvent, deduplicateByKey, pickGameColors, pickNflGameColors, footballStatusDetail } from '../../utils/misc';
+import { cleanAbbreviation, cleanLocation, roundNumber, isChampionshipEvent, deduplicateByKey, footballStatusDetail } from '../../utils/misc';
 import { isFeatureEnabled } from '../../utils/features';
 import { METHOD_NOTES } from '../../utils/methodNotes';
 import Panel from '../../layouts/panel/GenericPanel.astro';
@@ -43,6 +43,10 @@ import { latestDriveSubtitle } from '../../utils/latestDrive';
 import GameHeader from './GameHeader.astro';
 import PrintExport from '../PrintExport.astro';
 import GameUpdatedStamp from './GameUpdatedStamp.astro';
+import LiveRefresh from './LiveRefresh.astro';
+import BroadcastDelayPicker from '../BroadcastDelayPicker.astro';
+import BroadcastHold from '../nba/game/BroadcastHold.astro';
+import { mayHold } from '../../basketball/broadcastDelay';
 import { LEAGUES, leaguePath, leagueSource, type League } from '../../utils/league';
 import SituationalSection from './metrics/SituationalSection.svelte';
 import DecisionSummary from './metrics/DecisionSummary.astro';
@@ -55,6 +59,10 @@ import { adminParams, carryAdminParams, SOURCE_PARAM } from '../../utils/adminVi
 import PenaltyBreakdown from './PenaltyBreakdown.astro';
 import { officialTeamBox } from '../../utils/officialBox';
 import { wpExportTitle, type WpExportMeta } from '../../utils/chartExport';
+import { epChartPlays, gameChartColors, wpChartPlays } from '../../utils/gameCharts';
+import { CHART_EMBED_FLAG } from '../../utils/chartEmbed';
+import { gameTitleText } from '../../utils/gameTitle';
+import ChartEmbedCode from './ChartEmbedCode.astro';
 import { footballWpLenses } from '../../utils/wpLenses';
 import { driveSummaryLines } from '../../utils/driveSummary';
 import DriveSummary from './drives/DriveSummary.astro';
@@ -123,8 +131,7 @@ const gameStatus = game.header.competitions[0].status;
 // pair, and every chart paints the one for the theme in effect. Off, each chart
 // keeps its own legacy colours and the islands' props are exactly what they
 // were (no `colors` key at all).
-// 'nfl-team-colors': the NFL picks of ACC-2026-0378 (Denver orange, Philadelphia kelly, two darks further apart)
-const gameColors = isFeatureEnabled('game-colours', Astro.locals) ? (league === 'nfl' && isFeatureEnabled('nfl-team-colors', Astro.locals) ? pickNflGameColors : pickGameColors)(game.teamInfo.home, game.teamInfo.away) : undefined;
+const gameColors = gameChartColors(game, league, Astro.locals);
 const colorProps = gameColors ? { colors: gameColors } : {};
 
 // Title/description/JSON-LD say what the page is (final, week, "EPA per play",
@@ -176,6 +183,14 @@ const previewUrlParams = new URLSearchParams({
 // Live and halftime only: once the game is final the whole page is the recap,
 // and a "Latest" strip repeating the last five plays is noise.
 const latestPlays = gameStatus.type.completed === true ? [] : fullGamePlays.slice(-5).toReversed();
+// 'game-live-refresh' (preview, ACC-2026-0495): a live page takes each new render in place (LiveRefresh.astro); off, it reloads
+// every minute (auto-update.js). 'game-broadcast-delay' (preview, same row) holds those renders for the reader's delay, so it
+// needs the first; its cover hides a page opened during the game, or up to 5 hours after kickoff, for that long.
+const refreshes = game.plays.length > 0 && gameStatus.type.completed != true;
+const inPlace = isFeatureEnabled('game-live-refresh', Astro.locals);
+const delayOn = inPlace && isFeatureEnabled('game-broadcast-delay', Astro.locals);
+const kickoff = game.header.competitions[0].date;
+const holds = delayOn && game.plays.length > 0 && mayHold(gameStatus.type.completed != true, kickoff, Date.now());
 // Quarters actually played, so overtime only offers a button when it happened.
 // 'game-span-filter' (preview, ACC-2026-0275): ?span= limits the play lists, drives, fourth downs and the team and player
 // boxes to one quarter, half, overtime or clock range; the bar is GameSpanBar.astro. Off, or without a span: the full game.
@@ -338,22 +353,10 @@ const shownDrives = span ? drivesInSpan(gameDrives, game.plays, span) : gameDriv
 const scoringPlays = span ? game.scoringPlays.filter(span.test) : game.scoringPlays;
 // "in this game", or where in it
 const within = span ? spanPhrase(span) : 'in this game';
-const epPlays = fullGamePlays.filter(p => (p.scrimmage_play == true)).map(p => {
-    return {
-        pos_team: p.pos_team, 
-        expectedPoints: p.expectedPoints
-    }
-});
+const epPlays = epChartPlays(fullGamePlays);
 // the chart stays the full game with the span shaded: a quarter of a win probability line alone misleads
 const wpShade = span ? spanShade(fullGamePlays.filter(p => (p.scrimmage_play == true)), span) : null;
-const wpPlays = fullGamePlays.filter(p => (p.scrimmage_play == true)).map(p => {
-    return {
-        pos_team: p.pos_team,
-        period: p.period,
-        winProbability: p.winProbability,
-        gameSpreadAvailable: p.gameSpreadAvailable
-    }
-});
+const wpPlays = wpChartPlays(fullGamePlays);
 // E2, 'cfb-wp-naive-lens' / 'nfl-wp-naive-lens' (on, one flag per league): the WP chart switches between our
 // market-aware model and the same model without the spread, from the same charted plays. Off (or any play without a
 // spread-free value): no lenses, the chart is today's.
@@ -377,6 +380,8 @@ const wpLine = [
     'Download Chart',
 ].filter(Boolean).join(' | ');
 const wpNoSpreadNote = wpPlays.length > 0 && !wpPlays[wpPlays.length - 1].gameSpreadAvailable;
+// 'chart-embeds' (ACC-2026-0608): each chart's code for another site, under it
+const embedMatchup = isFeatureEnabled(CHART_EMBED_FLAG, Astro.locals) ? gameTitleText(awayTeam, homeTeam) : null;
 const wpPercentiles = percentiles.map(({ GEI }) => ({ GEI }));
 // 'static-wp-line': a game's (not live) Win Probability heading and GEI / odds / Download line render with the
 // page (WinProbabilityHead.astro), so the phone LCP text paints before the chart's script runs; the chart gets
@@ -440,7 +445,7 @@ if (wpGeiExtras?.boardHref) wpGeiExtras.boardHref = carryAdminParams(wpGeiExtras
         {phoneLayout && <GamePhoneStyles />}
     </head>
     <body class={goldAA ? 'gold-aa' : undefined} data-flag={goldAA ? 'championship-gold-contrast' : undefined}>
-        <PlayMarkSprite />
+        {holds && <BroadcastHold football live={gameStatus.type.completed != true} tip={kickoff} title={gameTitleText(awayTeam, homeTeam)} />}<PlayMarkSprite />
         <div class="container-fluid">
             <GameHeader game={game} /><PrintExport game />
         </div>
@@ -456,7 +461,7 @@ if (wpGeiExtras?.boardHref) wpGeiExtras.boardHref = carryAdminParams(wpGeiExtras
                     <div class="col-md-12 ms-sm-auto col-lg-12 px-md-4">
                         <Panel id="latest" title="Latest" show={true}>
                             <GameUpdatedStamp slot="panel-subtitle" status={gameStatus} updatedAt={game.updatedAt} />
-                            <p class="text-small" slot="panel-subtitle">{latestSubtitle}</p>
+                            <p class="text-small" slot="panel-subtitle">{latestSubtitle}</p>{delayOn && <BroadcastDelayPicker slot="panel-body" flag="game-broadcast-delay" pages="football" />}
                             <div class="row" slot="panel-body">
                                 <PlaysTable plays={latestPlays} prefix="latest" expandable={false} />
                             </div>
@@ -490,6 +495,7 @@ if (wpGeiExtras?.boardHref) wpGeiExtras.boardHref = carryAdminParams(wpGeiExtras
                             <div class="w-100"><div class="d-flex align-items-center justify-content-center" style="aspect-ratio: 2 / 1;"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div></div></div>
                         </div>
                     </WinProbabilityChart>
+                    {embedMatchup && <ChartEmbedCode league={league} id={id} chart="win-probability" matchup={embedMatchup} />}
                 </div>
                 <div id="ep-section" class="col-lg-6 ms-sm-auto px-md-4">
                     <ExpectedPointsChart client:only id={id} plays={epPlays} homeTeam={game.teamInfo.home} awayTeam={game.teamInfo.away} {...colorProps}>
@@ -501,6 +507,7 @@ if (wpGeiExtras?.boardHref) wpGeiExtras.boardHref = carryAdminParams(wpGeiExtras
                             <div class="w-100"><div class="d-flex align-items-center justify-content-center" style="aspect-ratio: 2 / 1;"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div></div></div>
                         </div>
                     </ExpectedPointsChart>
+                    {embedMatchup && <ChartEmbedCode league={league} id={id} chart="expected-points" matchup={embedMatchup} />}
                 </div>
             </div>
             {
@@ -669,9 +676,7 @@ if (wpGeiExtras?.boardHref) wpGeiExtras.boardHref = carryAdminParams(wpGeiExtras
         <Footer />
         <Scripts />
         {
-            (game.plays.length > 0) && (gameStatus.type.completed != true) && (
-                <script is:inline src={assetUrl('/assets/js/auto-update.js')} />
-            )
+            refreshes && (inPlace ? <LiveRefresh /> : <script is:inline src={assetUrl('/assets/js/auto-update.js')} />)
         }
     </body>
 </html>

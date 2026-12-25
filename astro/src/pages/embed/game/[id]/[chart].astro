@@ -1,0 +1,15 @@
+---
+/** One chart of a game for another site to show in a frame (/embed/game/<id>/win-probability or expected-points), behind 'chart-embeds'. */
+import ChartEmbed from '../../../../components/game/ChartEmbed.astro';
+import { loadGameRoute } from '../../../../routes/game';
+import { CHART_EMBED_FLAG, isEmbedChart } from '../../../../utils/chartEmbed';
+import { isFeatureEnabled } from '../../../../utils/features';
+import { setNoindex } from '../../../../utils/seo';
+
+const { id, chart } = Astro.params;
+if (!isFeatureEnabled(CHART_EMBED_FLAG, Astro.locals) || !/^\d+$/.test(id ?? '') || !isEmbedChart(chart)) return Astro.rewrite('/404');
+const r = await loadGameRoute(Astro, 'cfb');
+if ('redirect' in r) return Astro.redirect(r.redirect);
+setNoindex(Astro);
+---
+<ChartEmbed {...r} chart={chart} />

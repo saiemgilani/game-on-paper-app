@@ -1,0 +1,147 @@
+---
+/**
+ * The metric pages ('metric-pages', ACC-2026-0610): the list of metrics, a metric's front page and its season and conference
+ * boards. utils/metricPages.ts has the catalog; routes/metricPages.ts reads.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import FreshnessStamp from '../FreshnessStamp.astro';
+import MetricTable from './MetricTable.astro';
+import type { MetricPageLoad } from '../../routes/metricPages';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { isFeatureEnabled } from '../../utils/features';
+import { leaguePath } from '../../utils/league';
+import { allTimeFloor, METRIC_GROUPS, METRIC_PAGES, lowIsBest, metricAverage, metricBoardCopy, metricHubCopy, metricIndexCopy, metricPagePath, metricText, targetNote } from '../../utils/metricPages';
+import { metricHelp } from '../../utils/metricHelp';
+import { adjustedNote, seasonNote } from '../../utils/methodNotes';
+import { PLAYER_STAT_MINIMUMS } from '../../utils/players';
+import { keepPreviewSurface } from '../../utils/preview';
+import { datasetJsonLd } from '../../utils/seo';
+import { teamLeadersPath } from '../../utils/teamLeaders';
+
+type Props = MetricPageLoad;
+/** routes/leaderboards.ts readPlayerRows' limit */
+const PLAYER_ROWS = 150;
+const load = Astro.props;
+const { league } = load;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+const pool = league === 'nfl' ? 'NFL' : 'FBS';
+
+const board = load.view === 'board' ? load : null;
+const hub = load.view === 'hub' ? load : null;
+const page = load.view === 'index' ? null : load.page;
+const conference = board?.conference ?? null;
+const season = load.view === 'index' ? null : load.season;
+
+const copy = !page || season === null ? metricIndexCopy(league) : board ? metricBoardCopy(page, league, season, conference) : metricHubCopy(page, league);
+const path = metricPagePath(league, page?.slug, board?.season, conference);
+const crumbs: PageBreadcrumb[] = [
+    { title: 'Metrics', url: metricPagePath(league), active: !page },
+    ...(page ? [{ title: page.name, url: metricPagePath(league, page.slug), active: !board }] : []),
+    ...(page && board ? [{ title: String(board.season), url: metricPagePath(league, page.slug, board.season), active: !conference }] : []),
+    ...(page && board && conference ? [{ title: conference.name, url: path, active: true }] : []),
+];
+
+const help = page && metricHelp(page.metric, 'football', league);
+const adjusted = page?.metric.includes('adj_') && page.metric !== 'sack_adj_yards';
+const note = adjusted ? adjustedNote(league) : seasonNote(league);
+const minimum = page?.kind === 'player' ? PLAYER_STAT_MINIMUMS[page.category] : null;
+const floor = page && allTimeFloor(page);
+const capped = page?.kind === 'player' && (board?.rows?.length ?? 0) >= PLAYER_ROWS;
+const noun = page?.kind === 'team' ? 'teams' : 'players';
+// the season leaderboard the metric is a column of, and the full all-time board
+const leaderboard = page && season !== null ? leaguePath(league, `/year/${season}/${noun}/${page.category}?sort=${page.metric}`) : null;
+const allTimeBoard = !page ? null
+    : page.kind === 'team' ? (isFeatureEnabled('team-leaders', Astro.locals) ? teamLeadersPath(league, page.metric, { kind: 'all-time' }) : null)
+        : isFeatureEnabled('all-time-leaderboards', Astro.locals) ? leaguePath(league, `/all-time/players/${page.category}?sort=${page.metric}`) : null;
+const missing = page && targetNote(page, league, board?.season ?? null);
+const average = board && page ? metricAverage(page, board.all) : null;
+const conferenceAverage = board?.rows && conference && page ? metricAverage(page, board.rows) : null;
+const jsonLd = page && board?.rows?.length ? [datasetJsonLd({ name: copy.h1, description: copy.description, url: path, season: board.season, league, variables: [page.name] })] : undefined;
+const other = page ? METRIC_PAGES.filter((m) => m.group === page.group) : [];
+---
+<GenericPage title={copy.title} subtitle={copy.description} description={copy.description} slug={path} breadcrumbs={crumbs} canonicalPath={path} jsonLd={jsonLd}>
+    <div class="container" data-flag="metric-pages">
+        {!page && (
+            <Fragment>
+                <h1 class="fs-3 m-0">{copy.h1}</h1>
+                <p data-intro class="m-0 mb-3 text-muted text-small">What each number means, who leads it now and its ranking in every season.</p>
+                <div class="row">
+                    {METRIC_GROUPS.map((g) => (
+                        <section class="col-lg-6 mb-3" id={`metrics-${g.id}`}>
+                            <h2 class="fs-5">{g.title}</h2>
+                            <ul class="list-unstyled mb-0">
+                                {METRIC_PAGES.filter((m) => m.group === g.id).map((m) => (
+                                    <li class="mb-2"><a href={keep(metricPagePath(league, m.slug))}><strong>{m.name}</strong></a><div class="text-muted text-small">{m.about}</div></li>
+                                ))}
+                            </ul>
+                        </section>
+                    ))}
+                </div>
+            </Fragment>
+        )}
+        {page && season !== null && load.view !== 'index' && (
+            <Fragment>
+                <h1 class="fs-3 m-0">{copy.h1}</h1>
+                <p data-intro class="m-0 mb-2 text-muted text-small">{page.about}{lowIsBest(page) ? ' Lower is better.' : ''}{help?.href && <Fragment>{' '}<a href={keep(help.href)}>More in the glossary</a></Fragment>}</p>
+                <FreshnessStamp stamp={load.stamp} />
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <select id="metric-page-metric" class="form-select form-select-md w-auto" aria-label="Metric" onchange={SELECT_NAV}>
+                        {other.map((m) => <option value={keep(metricPagePath(league, m.slug, board?.season, conference))} selected={m === page}>{m.name}</option>)}
+                    </select>
+                    <select id="metric-page-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>
+                        {hub && <option value={keep(path)} selected>Pick a season</option>}
+                        {load.seasons.map((s) => <option value={keep(metricPagePath(league, page.slug, s, conference))} selected={s === board?.season}>{s}</option>)}
+                    </select>
+                    {board && board.conferences.length > 0 && (
+                        <select id="metric-page-conference" class="form-select form-select-md w-auto" aria-label={league === 'nfl' ? 'Conference or division' : 'Conference'} onchange={SELECT_NAV}>
+                            <option value={keep(metricPagePath(league, page.slug, board.season))} selected={!conference}>All {pool}</option>
+                            {board.conferences.map((c) => <option value={keep(metricPagePath(league, page.slug, board.season, c))} selected={c === conference}>{c.name}</option>)}
+                        </select>
+                    )}
+                </div>
+            </Fragment>
+        )}
+        {page && hub && (
+            <div class="row">
+                <section class="col-lg-6 mb-3" id="metric-now">
+                    <h2 class="fs-5">{hub.season} Leaders</h2>
+                    {hub.rows ? <MetricTable league={league} page={page} rows={hub.rows} teams={hub.teams} label={`${hub.season} leaders`} />
+                        : <p class="text-muted">The {hub.season} numbers are temporarily unavailable. Please try again shortly.</p>}
+                    <p class="mt-2 mb-0"><a href={keep(metricPagePath(league, page.slug, hub.season))}>The full {hub.season} rankings</a></p>
+                </section>
+                {(hub.best === null || hub.best.length > 0) && (
+                    <section class="col-lg-6 mb-3" id="metric-all-time">
+                        <h2 class="fs-5">Best Seasons Since {hub.seasons.at(-1)}</h2>
+                        {hub.best ? <MetricTable league={league} page={page} rows={hub.best} allTime label="Best seasons" />
+                            : <p class="text-muted">The best seasons are temporarily unavailable. Please try again shortly.</p>}
+                        {allTimeBoard && <p class="mt-2 mb-0"><a href={keep(allTimeBoard)}>The full all-time board</a></p>}
+                    </section>
+                )}
+            </div>
+        )}
+        {page && hub && (
+            <section class="mb-3" id="metric-seasons">
+                <h2 class="fs-5">Every Season</h2>
+                <p class="numeral mb-0">{hub.seasons.map((s) => <Fragment><a class="d-inline-block me-3 mb-2" href={keep(metricPagePath(league, page.slug, s))}>{s}</a>{' '}</Fragment>)}</p>
+            </section>
+        )}
+        {page && board && (
+            <section class="mb-3" id="metric-board">
+                {board.rows === null && <p class="text-muted" id="metric-unavailable">The {board.season} numbers are temporarily unavailable. Please try again shortly.</p>}
+                {board.rows?.length === 0 && <p class="text-muted" id="metric-empty">No {conference?.name} {page.kind} qualified in {board.season}.</p>}
+                {board.rows && board.rows.length > 0 && <Fragment>
+                    {average !== null && <p class="mb-2 text-small" id="metric-average">{pool} average: <span class="numeral">{metricText(page, average)}</span>{conference && conferenceAverage !== null && <Fragment>. {conference.name} average: <span class="numeral">{metricText(page, conferenceAverage)}</span></Fragment>}.</p>}
+                    <MetricTable league={league} page={page} rows={board.rows} teams={board.teams} overall={conference ? pool : undefined} label={copy.h1} />
+                </Fragment>}
+            </section>
+        )}
+        {page && board && board.conferences.length > 0 && (
+            <p class="mb-3 text-small" id="metric-conferences">{board.season} by {league === 'nfl' ? 'conference and division' : 'conference'}: {board.conferences.map((c) => <Fragment><a class="d-inline-block me-2" href={keep(metricPagePath(league, page.slug, board.season, c))}>{c.name}</a>{' '}</Fragment>)}</p>
+        )}
+        {missing && <p class="mb-2 text-muted text-small" id="metric-targets">{missing}</p>}
+        {page && (
+            <p class="text-muted text-small" id="metric-note">{note}{minimum && ` Ranked players: ${minimum}.`}{hub?.best?.length && floor ? ` Best seasons need ${floor}.` : ''}{capped && ` The top ${PLAYER_ROWS} are listed.`}{' '}{leaderboard && <a href={keep(leaderboard)}>All {page.category} numbers for {season}</a>}</p>
+        )}
+    </div>
+</GenericPage>

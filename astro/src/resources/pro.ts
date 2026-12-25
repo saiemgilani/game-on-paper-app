@@ -8,6 +8,8 @@
 //   pro:ent:<email>      {tier, expires, team?, ...}  written from /admin and the Stripe webhook through
 //                                                     updateEntitlement (utils/entitlements.ts; tier `plus` = Plus only)
 //   plus:teams:<email>:<league>  [id...]              a Plus viewer's saved teams, one key per SAVED_TEAM_LEAGUES league (resources/plus.ts)
+//   plus:players:<email>:<league>  [id...]            their starred basketball players, one key per STAR_LEAGUES league
+//   plus:alerts:<email>            {follows, devices}  their followed teams and players and the browsers alerts go to
 //   pro:tok:<hex>        <email>, 15-minute TTL       one magic link (spent by its R2 marker)
 //   pro:board:<email>    ["<entrantKey>", ...]        "Save to my board"
 //   pro:board-mbb:<email>  the same, for the men's college basketball board ('pro-mbb')
@@ -37,6 +39,7 @@ import {
 } from '../utils/pro';
 import { featureEvent, gopStorage } from '../utils/telemetry';
 import type { EntitlementRow } from '../utils/entitlements';
+import { isBudgetDoc, type BudgetDoc } from '../utils/proBudget';
 import { isMatchTeams, isTeamMatch } from '../utils/proPortalMatch';
 import type { ImpactIndex, ImpactLeague, ImpactMoves, ImpactSeason } from '../utils/proMbbImpact';
 import { readBuilder, type BuilderDoc, type BuilderFile, type BuilderIndex } from '../utils/proMbbBuilder';
@@ -252,7 +255,7 @@ export async function claimLoginSend(email: string, now = Date.now()): Promise<b
             console.warn(`[pro email] sign-in cooldown unavailable, not sent: ${e}`);
             return false;
         }
-        return await claimDailySlot(b, `auth/day/${await sha256Hex(email)}.json`, LOGIN_LINKS_PER_DAY, now) && await claimMailBudget('signin', now);
+        return await claimDailySlot(b, `auth/day/${await sha256Hex(email)}.json`, LOGIN_LINKS_PER_DAY, now) === 'taken' && await claimMailBudget('signin', now);
     }
     if (!LOCAL) return false;
     const key = `pro:cool:${email}`;
@@ -274,30 +277,48 @@ export const LOGIN_LINKS_PER_DAY = 5;
 export const MAIL_BUDGETS = { signin: 30, pricing: 5 } as const;
 
 /**
- * Take one of today's (UTC) `limit` slots in the counter at `key`: true = taken. Pro's claimDownload pattern: R2
+ * Take one of today's (UTC) `limit` slots in the counter at `key`. Pro's claimDownload pattern: R2
  * commits `etagMatches` / `etagDoesNotMatch: '*'` atomically, so a burst from many IPs takes no more than are left.
- * Under `auth/`, so sweepLoginMarkers drops a counter a day after its last write. Lost the race five times, or an R2
- * error: false (fails closed, never throws).
+ * Under `auth/`, so sweepLoginMarkers drops a counter a day after its last write. 'spent' =
+ * none left today; 'busy' = nobody can say (lost the race five times, an R2 error or an unreadable counter). Both are a
+ * refusal: it fails closed and never throws.
+ * `step` -1 gives a slot back.
  * ponytail: one key per counter, and R2 takes one write a second per key; shard the budget if sends ever near that.
  */
-async function claimDailySlot(b: R2Bucket, key: string, limit: number, now: number): Promise<boolean> {
+type SlotClaim = 'taken' | 'spent' | 'busy';
+async function claimDailySlot(b: R2Bucket, key: string, limit: number, now: number, step: 1 | -1 = 1): Promise<SlotClaim> {
     const day = new Date(now).toISOString().slice(0, 10);
     for (let attempt = 0; attempt < 5; attempt++) {
         if (attempt) await new Promise((r) => setTimeout(r, 100 + Math.random() * 200 * attempt));  // spread the retries
         try {
             const cur = await b.get(key);
             const q = (cur ? await cur.json().catch(() => null) : {}) as { day?: string; n?: number } | null;
-            if (!q) return false;  // unreadable: refuse rather than start a fresh count (the daily sweep clears it)
-            if (q.day && q.day > day) return false;  // a claim from before midnight never overwrites the new day's count
+            if (!q) return 'busy';  // unreadable: refuse rather than start a fresh count (the daily sweep clears it)
+            if (q.day && q.day > day) return 'busy';  // a claim from before midnight never overwrites the new day's count
             const n = q.day === day ? Number(q.n) || 0 : 0;
-            if (n >= limit) return false;
-            if (await b.put(key, JSON.stringify({ day, n: n + 1 }), { onlyIf: cur ? { etagMatches: cur.etag } : { etagDoesNotMatch: '*' } })) return true;
+            if (step > 0 ? n >= limit : n <= 0) return 'spent';
+            if (await b.put(key, JSON.stringify({ day, n: n + step }), { onlyIf: cur ? { etagMatches: cur.etag } : { etagDoesNotMatch: '*' } })) return 'taken';
         } catch (e) {
             // R2 answers 429 past one write a second per key: a lost race, so try again
             console.warn(`[pro email] counter ${key}, try ${attempt + 1}: ${e}`);
         }
     }
-    return false;
+    return 'busy';
+}
+
+/** Reports a day from the public data error form ('data-error-report', routes/dataReport.ts), whatever the number of addresses. */
+export const DATA_REPORTS_PER_DAY = 40;
+const DATA_REPORT_COUNTER = 'auth/budget/data-report.json';
+/** One of today's report slots: anything but 'taken' and nothing is posted. No bucket: as claimMailBudget. */
+export async function claimDataReportSlot(now = Date.now()): Promise<SlotClaim> {
+    const b = bucket();
+    if (!b) return LOCAL ? 'taken' : 'busy';
+    return claimDailySlot(b, DATA_REPORT_COUNTER, DATA_REPORTS_PER_DAY, now);
+}
+/** Give back the slot of a report Discord refused, so an outage doesn't use up the day. */
+export async function releaseDataReportSlot(now = Date.now()): Promise<void> {
+    const b = bucket();
+    if (b) await claimDailySlot(b, DATA_REPORT_COUNTER, DATA_REPORTS_PER_DAY, now, -1);
 }
 
 /** One message from today's `kind` budget (MAIL_BUDGETS): false = spent, so don't send. No bucket: no budget locally,
@@ -309,7 +330,7 @@ export async function claimMailBudget(kind: keyof typeof MAIL_BUDGETS, now = Dat
     const raw = String(mailBindings()[name] ?? '').trim();
     if (raw && !/^\d+$/.test(raw)) console.warn(`[pro email] ${name} is not a whole number, using ${MAIL_BUDGETS[kind]}`);
     const limit = /^\d+$/.test(raw) ? Number(raw) : MAIL_BUDGETS[kind];
-    if (await claimDailySlot(b, `auth/budget/${kind}.json`, limit, now)) return true;
+    if (await claimDailySlot(b, `auth/budget/${kind}.json`, limit, now) === 'taken') return true;
     console.warn(`[pro email] the day's ${kind} mail budget (${limit}) is spent: not sent`);
     return false;
 }
@@ -619,14 +640,19 @@ export async function latestBoard(season = PRO_SEASON): Promise<{ season: number
 }
 
 /** The teams of one board's match files and one team's file (gop-pro match.py), both of the board's own season. */
-export const matchTeams = (season: number) => matchFile(`pro/${season}/portal/match/teams.json`, isMatchTeams);
-export const teamMatch = (season: number, teamId: number) => matchFile(`pro/${season}/portal/match/${teamId}.json`, isTeamMatch);
+export const matchTeams = (season: number) => shapedFile(`pro/${season}/portal/match/teams.json`, isMatchTeams);
+export const teamMatch = (season: number, teamId: number) => shapedFile(`pro/${season}/portal/match/${teamId}.json`, isTeamMatch);
 
-/** One of them, or null (logged) when it parses but isn't the shape its page reads. */
-async function matchFile<T>(key: string, is: (raw: unknown) => raw is T): Promise<T | null> {
+/** The roster budget (gop-pro budget.py), of the newest season that has one. */
+export async function budgetDoc(season = PRO_SEASON): Promise<BudgetDoc | null> {
+    return await shapedFile(`pro/${season}/budget.json`, isBudgetDoc) ?? await shapedFile(`pro/${season - 1}/budget.json`, isBudgetDoc);
+}
+
+/** One JSON file, or null (logged) when it parses but isn't the shape its page reads. */
+async function shapedFile<T>(key: string, is: (raw: unknown) => raw is T): Promise<T | null> {
     const raw = await proObject(key);
     if (raw === null || is(raw)) return raw;
-    console.error(`[pro] ${key} is not a match file`);
+    console.error(`[pro] ${key} is not the shape its page reads`);
     return null;
 }
 

@@ -35,7 +35,7 @@ export const football = {
         viewer: 'plus', selector: '#game-finder-table tbody tr[data-game-id]',
         reads: [...(['cfb', 'nfl'] as const).map((l) => `${LEAGUES[l].sdvSchema}/game_finder`), ...games(['game_finder'])]
             .flatMap((r) => [`${r}?${FINDER_PROBE}`, `${r}?${FINDER_COACH_PROBE}`]),
-        prs: [507, 746, 994], evidence: [746],
+        prs: [507, 746, 994, 1074], evidence: [746],
     },
 
     // both are Plus pages while 'gop-plus' is on (see 'game-finder' above). The rows come through POST /v1/graphql, which the job
@@ -189,6 +189,16 @@ export const football = {
         gates: ['owner-decision'], prs: [1078],
         selector: '[data-flag="nfl-team-tendencies"]',
         todo: 'Check the 2026 table after a game day, when FTN has not charted the last game yet, and one Rams season (LA also matches the Chargers in the charting read).',
+    },
+    'game-live-refresh': {
+        leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401873094'], reads: [], sources: ['the page itself, fetched again each minute'], prs: [1090],
+        selectors: { [CFB_FINAL]: 'body:not(:has([data-flag="game-live-refresh"])) #all-plays-panel', '/nfl/game/401873094': 'body:not(:has([data-flag="game-live-refresh"])) #all-plays-panel' },
+        gates: ['live-game-check'], todo: 'During a live game, open All Plays and sort the drives: a new play must arrive with both still as left. A final checks absence only.',
+    },
+    'game-broadcast-delay': {
+        leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401873094'], reads: [], sources: ["the viewer's own localStorage", 'the page itself, fetched again each minute'], prs: [1090],
+        selectors: { [CFB_FINAL]: 'body:not(:has([data-flag="game-broadcast-delay"])) #all-plays-panel', '/nfl/game/401873094': 'body:not(:has([data-flag="game-broadcast-delay"])) #all-plays-panel' },
+        gates: ['live-game-check'], todo: 'Pick a delay during a live game and check that a play shows that much later. A final checks absence only.',
     },
     'nfl-team-breakdowns': {
         leagues: ['nfl'], routes: ['/nfl/year/2025/team/12', '/nfl/year/2026/team/26', '/nfl/year/1999/team/12'], reads: ['nfl/adjusted_breakdowns'],
@@ -388,6 +398,14 @@ export const football = {
         leagues: ['cfb'], routes: ['/rooms', '/rooms?season=2025&room=qb', '/rooms?season=2025&view=starters'],
         reads: ['cfb/team_summaries', 'cfb/passing', 'cfb/usage_players', 'cfb/usage_st_kickers', 'cfb/usage_st_punters'], gates: ['owner-decision'], prs: [1032],
     },
+    'metric-pages': {
+        leagues: ['cfb', 'nfl'], routes: ['/metrics/offense-epa-per-play', '/metrics/passing-epa/2025/sec', '/nfl/metrics/offense-epa-per-play', '/nfl/metrics'],
+        reads: ['cfb/team_summaries', 'cfb/passing', 'nfl/team_summaries'], gates: ['owner-decision'], prs: [1073],
+    },
+    'guides': {
+        leagues: ['cfb', 'nfl'], routes: ['/guides/rules', '/guides/playoff', '/nfl/guides/formations', '/nfl/guides/playoff'],
+        reads: [], sources: ['rules only: nothing is read'], gates: ['owner-decision'], prs: [1073],
+    },
     'cfb-movers': { leagues: ['cfb'], routes: ['/movers'], reads: ['cfb/ratings_weekly', 'cfb/rolling_windows', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1032] },
     'cfb-talent-results': { leagues: ['cfb'], routes: ['/talent', '/talent?view=coach'], reads: ['cfb/team_talent', 'cfb/team_summaries', 'cfb/coach_tendencies', 'nfl/players', 'cfb/team_info'], gates: ['owner-decision'], prs: [1036, 1072] },
     'cfb-hometowns': { leagues: ['cfb'], routes: ['/hometowns', '/hometowns?state=TX'], reads: ['cfb/rosters', 'cfb/team_info', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1036] },
@@ -425,6 +443,11 @@ export const football = {
     'cfb-draft-pipeline': { leagues: ['cfb'], routes: ['/draft', '/draft?draft=all&school=333'], reads: ['nfl/players', 'cfb/team_info', 'cfb/rosters'], gates: ['owner-decision'], prs: [1072] },
     'cfb-high-schools': { leagues: ['cfb'], routes: ['/high-schools', '/high-schools?state=TX'], reads: ['ncaa_mfb/rosters', 'cfb/team_info', 'nfl/players'], gates: ['owner-decision'], prs: [1072] },
     'cfb-honors': { leagues: ['cfb'], routes: ['/honors', '/honors?award=all-america'], reads: [], sources: ['static/cfb-honors.json'], gates: ['owner-decision'], prs: [1072] },
+    'cfb-coach-wins': { leagues: ['cfb'], routes: ['/head-coaches', '/head-coaches?season=2025'], reads: ['cfb/head_coach_stints', 'cfb/schedule', 'cfb/team_talent', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1082] },
+    'cfb-coach-records': { leagues: ['cfb'], routes: ['/head-coaches/records', '/head-coaches/nick-saban'], reads: ['cfb/head_coach_stints', 'cfb/schedule', 'cfb/team_talent', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1082] },
+    'cfb-coach-compare': { leagues: ['cfb'], routes: ['/head-coaches/compare?coach=nick-saban&coach=dabo-swinney&by=year'], reads: ['cfb/head_coach_stints', 'cfb/schedule', 'cfb/team_talent', 'cfb/team_summaries', 'cfb/coach_careers'], gates: ['owner-decision'], prs: [1082] },
+    'cfb-coach-recent': { leagues: ['cfb'], routes: ['/head-coaches/recent'], reads: ['cfb/head_coach_stints', 'cfb/schedule', 'cfb/team_talent', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1082] },
+    'cfb-travel': { leagues: ['cfb'], routes: ['/travel', '/travel?season=2025&team=62'], reads: ['cfb/game_locations', 'cfb/schedule', 'cfb/team_info'], gates: ['owner-decision'], prs: [1082], todo: 'before promotion: cfb.game_locations has to be loaded into the database; until then the page answers 503' },
     'cfb-poll-ratings': { leagues: ['cfb'], routes: ['/rankings?view=gop&poll=ap&season=2026'], reads: ['cfb/poll_analytics', 'cfb/ratings_weekly', 'cfb/fpi_weekly'], gates: ['owner-decision'], prs: [1036] },
     'cfb-portal-team': {
         leagues: ['cfb'], routes: ['/portal?season=2026&team=61'],
@@ -437,6 +460,14 @@ export const football = {
         sources: ["the page's own ESPN scoreboard and standings, and static/cfb-rivalries.json"],
         selectors: { '/rivalries': 'tr[data-follow-rivalry] input[data-follow^="r:"]:enabled' },
         gates: ['owner-decision'], prs: [1039],
+    },
+    'chart-embeds': {
+        leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, `/embed${CFB_FINAL}/win-probability`, '/nfl/embed/game/401873094/expected-points'], reads: [],
+        sources: ["the game page's own payload (its plays, teams and score)"], gates: ['owner-decision'], prs: [1071],
+    },
+    'football-game-watch': {
+        leagues: ['cfb', 'nfl'], routes: ['/watch', '/nfl/watch'], reads: [],
+        sources: ["ESPN's scoreboard (KV: the scoreboard page's copy)", 'the shared live game copies (R2)'], gates: ['owner-decision'], prs: [1071],
     },
     'cfb-stay-or-go': { leagues: ['cfb'], routes: ['/stay-or-go', '/stay-or-go?picks=20-5'], reads: ['nfl/contracts', 'nfl/players'], gates: ['owner-decision'], prs: [1064] },
 } satisfies Partial<Record<FlagName, FlagEvidence>>;

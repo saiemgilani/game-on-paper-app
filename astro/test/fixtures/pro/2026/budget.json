@@ -1,0 +1,360 @@
+{
+ "season": 2026,
+ "rendered": "2026-12-20",
+ "portal": false,
+ "pay": {
+  "as_of": "2026-11-30",
+  "tiers": {
+   "power": {
+    "schools": 10,
+    "groups": [
+     {
+      "group": "QB",
+      "paid": 20,
+      "share": 0.2,
+      "lo": 0.16,
+      "hi": 0.24,
+      "marks": {
+       "p50": 50000,
+       "p75": 200000,
+       "p90": 500000
+      }
+     },
+     {
+      "group": "RB",
+      "paid": 30,
+      "share": 0.1,
+      "lo": 0.1,
+      "hi": 0.1,
+      "marks": {
+       "p50": 50000,
+       "p75": 200000,
+       "p90": 500000
+      }
+     },
+     {
+      "group": "WR",
+      "paid": 40,
+      "share": 0.1,
+      "lo": 0.1,
+      "hi": 0.1,
+      "marks": {
+       "p50": 50000,
+       "p75": 200000,
+       "p90": 500000
+      }
+     },
+     {
+      "group": "TE",
+      "paid": 50,
+      "share": 0.05,
+      "lo": 0.05,
+      "hi": 0.05,
+      "marks": {
+       "p50": 50000,
+       "p75": 200000,
+       "p90": 500000
+      }
+     },
+     {
+      "group": "OL",
+      "paid": 60,
+      "share": 0.25,
+      "lo": 0.25,
+      "hi": 0.25,
+      "marks": {
+       "p50": 50000,
+       "p75": 200000,
+       "p90": 500000
+      }
+     },
+     {
+      "group": "DL",
+      "paid": 70,
+      "share": 0.1,
+      "lo": 0.1,
+      "hi": 0.1,
+      "marks": {
+       "p50": 50000,
+       "p75": 200000,
+       "p90": 500000
+      }
+     },
+     {
+      "group": "LB",
+      "paid": 80,
+      "share": 0.1,
+      "lo": 0.1,
+      "hi": 0.1,
+      "marks": {
+       "p50": 50000,
+       "p75": 200000,
+       "p90": 500000
+      }
+     },
+     {
+      "group": "DB",
+      "paid": 90,
+      "share": 0.1,
+      "lo": 0.1,
+      "hi": 0.1,
+      "marks": {
+       "p50": 50000,
+       "p75": 200000,
+       "p90": 500000
+      }
+     }
+    ]
+   },
+   "other": {
+    "schools": 20,
+    "groups": [
+     {
+      "group": "QB",
+      "paid": 40,
+      "share": 0.1,
+      "lo": 0.06,
+      "hi": 0.14,
+      "marks": {
+       "p50": 5000,
+       "p75": 20000,
+       "p90": 50000
+      }
+     },
+     {
+      "group": "RB",
+      "paid": 60,
+      "share": 0.1,
+      "lo": 0.1,
+      "hi": 0.1,
+      "marks": {
+       "p50": 5000,
+       "p75": 20000,
+       "p90": 50000
+      }
+     },
+     {
+      "group": "WR",
+      "paid": 80,
+      "share": 0.15,
+      "lo": 0.15,
+      "hi": 0.15,
+      "marks": {
+       "p50": 5000,
+       "p75": 20000,
+       "p90": 50000
+      }
+     },
+     {
+      "group": "TE",
+      "paid": 100,
+      "share": 0.05,
+      "lo": 0.05,
+      "hi": 0.05,
+      "marks": {
+       "p50": 5000,
+       "p75": 20000,
+       "p90": 50000
+      }
+     },
+     {
+      "group": "OL",
+      "paid": 120,
+      "share": 0.25,
+      "lo": 0.25,
+      "hi": 0.25,
+      "marks": {
+       "p50": 5000,
+       "p75": 20000,
+       "p90": 50000
+      }
+     },
+     {
+      "group": "DL",
+      "paid": 140,
+      "share": 0.15,
+      "lo": 0.15,
+      "hi": 0.15,
+      "marks": {
+       "p50": 5000,
+       "p75": 20000,
+       "p90": 50000
+      }
+     },
+     {
+      "group": "LB",
+      "paid": 160,
+      "share": 0.1,
+      "lo": 0.1,
+      "hi": 0.1,
+      "marks": {
+       "p50": 5000,
+       "p75": 20000,
+       "p90": 50000
+      }
+     },
+     {
+      "group": "DB",
+      "paid": 180,
+      "share": 0.1,
+      "lo": 0.1,
+      "hi": 0.1,
+      "marks": {
+       "p50": 5000,
+       "p75": 20000,
+       "p90": 50000
+      }
+     }
+    ]
+   }
+  }
+ },
+ "adds": {
+  "QB": {
+   "quarter": 3,
+   "tenth": 6,
+   "lasts": 0.3,
+   "range": [
+    0.2,
+    0.4
+   ]
+  },
+  "RB": {
+   "quarter": 1,
+   "tenth": 2,
+   "lasts": null,
+   "range": null
+  },
+  "WR": {
+   "quarter": 2,
+   "tenth": 4,
+   "lasts": null,
+   "range": null
+  },
+  "TE": {
+   "quarter": 0.5,
+   "tenth": 1,
+   "lasts": null,
+   "range": null
+  },
+  "DEF": {
+   "quarter": 5,
+   "tenth": 8,
+   "lasts": 0.5,
+   "range": [
+    0.4,
+    0.6
+   ]
+  }
+ },
+ "teams": [
+  {
+   "team_id": 9001,
+   "team": "Fixture State",
+   "power": true,
+   "groups": {
+    "QB": {
+     "players": 10,
+     "open": 0.5,
+     "usual": 0.4
+    },
+    "RB": {
+     "players": 11,
+     "open": 0.25,
+     "usual": 0.4
+    },
+    "WR": {
+     "players": 12,
+     "open": 0.25,
+     "usual": 0.4
+    },
+    "TE": {
+     "players": 13,
+     "open": 0.25,
+     "usual": 0.4
+    },
+    "OL": {
+     "players": 14,
+     "open": 0.25,
+     "usual": 0.4
+    },
+    "DL": {
+     "players": 15,
+     "open": 0.25,
+     "usual": 0.4
+    },
+    "LB": {
+     "players": 16,
+     "open": 0.25,
+     "usual": 0.4
+    },
+    "DB": {
+     "players": 17,
+     "open": 0.25,
+     "usual": 0.4
+    }
+   },
+   "rooms": {
+    "QB": {
+     "points": 4.2,
+     "rank": 2,
+     "of": 3
+    },
+    "DEF": {
+     "points": -1.5,
+     "rank": 3,
+     "of": 3
+    }
+   }
+  },
+  {
+   "team_id": 9002,
+   "team": "Fixture Tech",
+   "power": false,
+   "groups": {
+    "QB": {
+     "players": 10,
+     "open": 0.5,
+     "usual": 0.4
+    },
+    "RB": {
+     "players": 11,
+     "open": 0.25,
+     "usual": 0.4
+    },
+    "WR": {
+     "players": 12,
+     "open": 0.25,
+     "usual": 0.4
+    },
+    "OL": {
+     "players": 14,
+     "open": 0.25,
+     "usual": 0.4
+    },
+    "DL": {
+     "players": 15,
+     "open": 0.25,
+     "usual": 0.4
+    },
+    "LB": {
+     "players": 16,
+     "open": 0.25,
+     "usual": 0.4
+    },
+    "DB": {
+     "players": 17,
+     "open": 0.25,
+     "usual": 0.4
+    }
+   },
+   "rooms": {
+    "QB": {
+     "points": 0,
+     "rank": 3,
+     "of": 3
+    }
+   }
+  }
+ ]
+}

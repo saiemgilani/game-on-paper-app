@@ -22,12 +22,15 @@ import { isPlusBuilderMetric } from './chartBuilder';
 import { hasPlusView, isFeatureEnabled, isFlagLive, isPlusLaunched } from './features';
 import { isAllTimePath } from './players';
 import { PLUS_NEXT_COOKIE, PLUS_NEXT_TTL_S } from './plusNext';
+import { GAME_WATCH_FLAG } from './gameWatchFlag';
 import { isStatSearchPath } from './statSearch';
 import { BBALL_SEASON_SEARCH_FLAG, bballSeasonSearchLeague } from './bballSeasonSearch';
 import { BBALL_ALL_TIME_FLAG, bballAllTimeBoardLeague } from './bballAllTime';
 import { isNgsPlusView, ngsLive } from './ngs';
 import { boardsFor } from './leaderboards';
 import { COACH_BOARDS, COACH_VIEW_SEASONS } from './coaches';
+import { STAR_LEAGUES, type StarLeague } from './starredPlayers';
+import { alertsLive } from './followAlerts';
 import { parseSpecial } from './specialTeams';
 import { parseTeamLeaders } from './teamLeaders';
 import { RANKINGS_FLAG, parseRankingsView } from './rankings';
@@ -214,6 +217,9 @@ export function playerSectionLocked(locals: { flagOverrides?: Record<string, boo
 export function isBasketballPlusPage(path: string, query: URLSearchParams, live: (flag: string) => boolean): boolean {
     // the playoff scorers' three-year windows; the one-postseason board stays free
     if (/^\/nba\/series\/scorers\/?$/.test(path)) return query.get('view') === 'windows' && live('nba') && live('bball-playoff-scorers');
+    // the draft page's season-by-season view; the classes and the reader's own board stay free
+    const draft = /^\/(mbb|wbb)\/draft\/?$/.exec(path);
+    if (draft) return query.get('view') === 'seasons' && live(draft[1]) && live('bball-draft-board');
     const m = /^\/(nba|wnba|mbb|wbb)\/(shots|leaderboards)\/?$/.exec(path);
     if (!m || !live(m[1])) return false;
     if (m[2] === 'shots') return live('bball-league-shots');
@@ -245,9 +251,15 @@ function isTeamSeasonFinderPage(path: string, enabled: (flag: string) => boolean
     return !!m && (!m[1] || enabled(m[1])) && enabled('team-season-finder');
 }
 
+/** Several live games on one page (/watch and the /nfl twin, utils/gameWatch.ts), with its flag on and, for the twin, 'nfl'. */
+function isGameWatchPage(path: string, enabled: (flag: string) => boolean): boolean {
+    const m = /^(?:\/(nfl))?\/watch\/?$/.exec(path);
+    return !!m && (!m[1] || enabled(m[1])) && enabled(GAME_WATCH_FLAG);
+}
+
 /**
  * The public pages a Plus entitlement opens once 'gop-plus' is on: five college and five NFL team boards, the game finder of
- * every league (isGameFinderPage), the Team Season Finder (isTeamSeasonFinderPage), the stat search (football's and basketball's), the all-time boards (football's and
+ * every league (isGameFinderPage), the Team Season Finder (isTeamSeasonFinderPage), the game watch page (isGameWatchPage), the stat search (football's and basketball's), the all-time boards (football's and
  * basketball's), the Usage boards (isUsageBoardPage), the Form page (isFormPlusPage), a chart builder URL plotting a Plus stat or players
  * (isPlusBuilderChart), a week's NFL Next Gen Stats board (utils/ngs.ts isNgsPlusView; the season board stays free), the
  * rankings views (isPlusRankingsView; the poll table stays free), the all-time leaders views (isAllTimeLeadersView), and the basketball depth pages (isBasketballPlusPage).
@@ -265,7 +277,7 @@ export function isPlusGatedPage(path: string, locals?: { preview?: boolean; flag
     if (allTimeLeague) return on(allTimeLeague) && on(BBALL_ALL_TIME_FLAG);
     return (isStatSearchPath(path) && on('stat-search')) || (bballSeasonSearchLeague(path) !== null && on(BBALL_SEASON_SEARCH_FLAG))
         || (isAllTimePath(path) && on('all-time-leaderboards')) || isUsageBoardPage(path, on) || isFormPlusPage(path, on)
-        || isPlusBuilderChart(path, query, on) || isNgsPlusView(path, query, on) || isGameFinderPage(path, on) || isTeamSeasonFinderPage(path, on)
+        || isPlusBuilderChart(path, query, on) || isNgsPlusView(path, query, on) || isGameFinderPage(path, on) || isTeamSeasonFinderPage(path, on) || isGameWatchPage(path, on)
         || isPlusRankingsView(path, query, on) || isAllTimeLeadersView(path, query, on)
         || (isPlusLaunched(locals) && isBasketballPlusPage(path, query, (flag) => isFlagLive(flag, locals)));
 }
@@ -298,13 +310,15 @@ export const BBALL_PLUS_PARTS: Record<string, string[]> = {
     'build-your-own player tables': ['bball-player-table'],
     'tournament odds': ['bball-bracketology-odds'],
     'three-year playoff numbers': ['bball-playoff-scorers'],
+    'draft picks’ college seasons': ['bball-draft-board'],
 };
 
 /** A part that renders only on one page, so the card names it only with that page live: the tournament odds are on the college
- *  bracketology view, the three-year playoff numbers on the NBA's playoff scorers. */
+ *  bracketology view, the three-year playoff numbers on the NBA's playoff scorers, the draft picks' seasons on the college draft pages. */
 const BBALL_PART_PAGE: Record<string, (enabled: (flag: string) => boolean) => boolean> = {
     'tournament odds': (enabled) => enabled('bball-bracketology') && (enabled('mbb') || enabled('wbb')),
     'three-year playoff numbers': (enabled) => enabled('nba'),
+    'draft picks’ college seasons': (enabled) => enabled('mbb') || enabled('wbb'),
 };
 
 /** The basketball depth layer's parts (BBALL_PLUS_PARTS) live for the viewer; none without a basketball league live. */
@@ -348,6 +362,7 @@ export function plusGatedPageNames(enabled: (flag: string) => boolean): string[]
         ...(enabled('game-finder') ? ['the game finder'] : []),
         ...(enabled('stat-search') ? [enabled('season-finder-v2') ? 'the Season Finder' : 'Season Search'] : []),
         ...(enabled('team-season-finder') ? ['the Team Season Finder'] : []),
+        ...(enabled(GAME_WATCH_FLAG) ? ['the live games page'] : []),
         ...(enabled('all-time-leaderboards') ? ['the all-time player boards'] : []),
         ...(enabled('team-leaders') ? ['the all-time team and program boards'] : []),
         ...(enabled('special-teams-leaders') ? ['the all-time special teams boards'] : []),
@@ -394,6 +409,11 @@ export function plusLeagues(leagues: readonly PlusPieceLeague[], bballFlag: stri
     return listPhrase(leagues.filter((l) => plusPieceLive(l, bballFlag, enabled)).map((l) => PLUS_LEAGUE_NAMES[l]));
 }
 
+/** The leagues whose starred players a Plus account keeps ('starred-players-sync'). */
+export function starSyncLeagues(enabled: (flag: string) => boolean): StarLeague[] {
+    return enabled('starred-players-sync') && enabled('bball-starred-players') ? STAR_LEAGUES.filter((l) => enabled(l)) : [];
+}
+
 /**
  * Everything the Plus card on /pricing says Plus includes, each part only while its own flags are on for the viewer: the
  * /plus pieces (CSV export and My teams sync: PLUS_EXPORT_LEAGUES, SAVED_TEAM_LEAGUES, basketball with its own flags;
@@ -412,6 +432,8 @@ export function plusCardItems(enabled: (flag: string) => boolean): string[] {
         `the searchable fourth-down decision history for ${listPhrase(fourth)}`,
         ...plusGatedPageNames(enabled),
         `My teams on the ${plusLeagues(SAVED_TEAM_LEAGUES, BBALL_MY_TEAMS_FLAG, enabled)} scoreboards synced to your account`,
+        ...(starSyncLeagues(enabled).length ? [`starred ${listPhrase(starSyncLeagues(enabled).map((l) => PLUS_LEAGUE_NAMES[l]))} players synced to your account`] : []),
+        ...(alertsLive(enabled) ? ['alerts for the teams and players you follow: injury status, big moves in our ratings and season highs'] : []),
         `CSV export of the play-by-play and box score from ${plusLeagues(PLUS_EXPORT_LEAGUES, BBALL_EXPORT_FLAG, enabled)} game pages, for personal use`,
     ];
 }

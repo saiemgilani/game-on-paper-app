@@ -42,15 +42,15 @@ const right = ({ page, question, want, unused }: (typeof questions)[number]) => 
 
 describe('the rules', () => {
     test('the questions they are known to read, exactly; the rest are still marked short', () => {
-        expect(questions.length).toBe(396);
+        expect(questions.length).toBe(557);
         expect(questions.filter((q) => right(q) !== (q.rules === 'yes')).map((q) => `${q.question} -> ${ask(q.question, q.page).link}`)).toEqual([]);
-        expect(questions.filter((q) => q.rules === 'yes').length).toBe(366);
+        expect(questions.filter((q) => q.rules === 'yes').length).toBe(532);
     });
 
     test('a question they fall short on says which words were not used', () => {
-        // "5 int" beside 45 touchdowns means 5 or fewer; a number alone is a floor, and the page prints "INT at least 5"
-        // "rushing seasons" sorts by EPA, not yards, which the page also prints; found by set 6, whose rules are left as they were measured
-        const printed = ['qb 4500 yds 45 td 5 int', 'top ten rushing seasons in Big 12 history'];
+        // the page prints the search it ran, which is all that shows these two: one of two "top 10" conditions kept, and "by year" read as a
+        // plain season list. Found by set 8, whose rules are left as they were measured
+        const printed = ['rushing yards leaders by year', 'top 10 offenses that also had a top 10 defense'];
         for (const q of questions.filter((x) => x.rules === 'no' && !printed.includes(x.question))) expect(ask(q.question, q.page).ignored, q.question).not.toEqual([]);
     });
 

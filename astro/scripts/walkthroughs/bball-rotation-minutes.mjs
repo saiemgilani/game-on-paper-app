@@ -3,6 +3,8 @@ export default async (page, base) => {
     await page.goto(`${base}/nba/teams/rotation?team=1610612738&season=2026`, { waitUntil: 'load' });
     await page.locator('#rotation-board').waitFor();
     await page.waitForTimeout(1500);
+    await page.locator('#rotation-positions').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1500);
     await Promise.all([page.waitForURL(/games=10/), page.selectOption('#rotation-games', { label: 'Last 10' })]);
     await page.waitForTimeout(1500);
     await Promise.all([page.waitForURL(/player=/), page.click('#rotation-board tbody a >> nth=0')]);

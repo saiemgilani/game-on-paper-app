@@ -185,10 +185,13 @@ export interface NbaProcessorPayload {
     expected?: Record<'home' | 'away', BasketballRow | null>
 }
 
-/** sdv-py's prior source: a real line ('spread'), a lineless neutral site ('neutral', prior 0.5) or the league's home-court edge ('hfa'). */
-export type PriorSource = 'spread' | 'hfa' | 'neutral';
+/**
+ * sdv-py's prior source: a real line ('spread'), or for a game with none our own pregame rating of the two teams ('rated', NBA
+ * and WNBA, `rated_priors.wp_prior_home_prob`), a neutral site ('neutral', prior 0.5) or the league's home-court edge ('hfa').
+ */
+export type PriorSource = 'spread' | 'rated' | 'hfa' | 'neutral';
 export function priorSource(v: unknown): PriorSource {
-    return v === 'spread' || v === 'neutral' ? v : 'hfa';
+    return v === 'spread' || v === 'rated' || v === 'neutral' ? v : 'hfa';
 }
 
 /** The seven Data API reads for one game (resources/nbaGames.ts), and the game_excitement read 'bball-gei' adds apart. */

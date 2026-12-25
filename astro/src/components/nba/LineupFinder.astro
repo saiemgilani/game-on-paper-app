@@ -5,45 +5,65 @@
 // Every control is a link or a select of URLs, so a view is its link. The numbers are utils/lineupFinder.ts.
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import type { LineupFinderParams } from '../../routes/basketball/lineupFinder';
-import { seasonLabelFor } from '../../basketball/config';
-import { fmtDec, fmtInt } from '../../nba/format';
+import { regulationFor, seasonLabelFor } from '../../basketball/config';
+import { isNcaaDashboards } from '../../basketball/dashboards';
+import { fmtDec, fmtInt, fmtPct } from '../../nba/format';
 import { withParams } from '../../nba/links';
 import { carryAdminParams, SELECT_NAV } from '../../utils/adminView';
 import { assetUrl } from '../../utils/assetUrl';
 import PlusTeaser from '../plus/PlusTeaser.astro';
 import { LEAGUES, leaguePath, type BasketballLeague } from '../../utils/league';
-import { MAX_PICKS, NO_FILTERS, OPPONENTS, RECENT, RESULTS, VENUES, type FinderFilters, type Line } from '../../utils/lineupFinder';
-import { cleanName, generateMarginalString } from '../../utils/misc';
+import { GRID_POSS, MAX_PICKS, NO_FILTERS, OPPONENTS, RECENT, RESULTS, shortNames, VENUES, type FinderFilters, type Line } from '../../utils/lineupFinder';
+import { GARBAGE, LEFT, LUCK, needsLog, NO_LOG_FILTERS, periodsOf, SCORES } from '../../utils/lineupFinderLog';
+import { cleanName, generateColorRampValue, generateMarginalString } from '../../utils/misc';
+import { SHOT_COLS } from '../../utils/teammateShots';
+import { placeholderNote } from '../../nba/data/placeholder';
 import { snapshotDay } from '../../utils/bracketology';
 import { SUM_HOVER, SUM_LABEL, sumNote, sumOfFive } from '../../utils/lineupSum';
 
 interface Props { /** null: the page is Plus's */ data: LineupFinderParams | null; league: BasketballLeague }
 const { data, league } = Astro.props;
-const { season, seasons, current, teams, team, filters, roster, picks, board } = data ?? { season: 0, seasons: [], current: 0, teams: [], team: null, filters: NO_FILTERS, roster: [], picks: [], board: null };
-const ratings = data?.ratings;
+const { season, seasons, current, teams, team, filters, log, roster, picks, board } = data ?? { season: 0, seasons: [], current: 0, teams: [], team: null, filters: NO_FILTERS, log: NO_LOG_FILTERS, roster: [], picks: [], board: null };
+const ratings = data?.ratings, pairs = data?.pairs ?? [], shots = data?.shots ?? null;
 const path = leaguePath(league, '/lineups/find');
 const label = seasonLabelFor(league, season);
-const state = { season: String(season), team: team ? String(team.team_id) : '', players: picks.join(','), opponent: filters.opponent, result: filters.result, venue: filters.venue, games: filters.recent, with: '' };
-const defaults = { season: String(current), team: '', players: '', opponent: 'all', result: 'all', venue: 'all', games: 'all', with: '' };
+const state = { season: String(season), team: team ? String(team.team_id) : '', players: picks.join(','), opponent: filters.opponent, result: filters.result, venue: filters.venue, games: filters.recent, ...log, with: '' };
+const defaults = { season: String(current), team: '', players: '', opponent: 'all', result: 'all', venue: 'all', games: 'all', ...NO_LOG_FILTERS, with: '' };
 const url = (over: Partial<Record<keyof typeof state, string>>) => carryAdminParams(withParams(path, { ...state, ...over }, defaults).replaceAll('%2C', ','), Astro.url.search);
 const nameOf = new Map(roster.map((p) => [p.id, p.name]));
-const surname = (id: string) => (nameOf.get(id) ?? id).split(' ').slice(1).join(' ') || nameOf.get(id)!;
+const short = shortNames(roster);
+const surname = (id: string) => short.get(id) ?? id;
 const dash = '—';
 const net = (v: number | null) => (v === null ? dash : generateMarginalString(v, 1, 1));
 const rtg = (v: number | null) => (v === null ? dash : fmtDec(v));
 const title = 'Lineup Finder';
-const description = `How any ${LEAGUES[league].name} team did with up to five players on and off the floor, by opponent, result, site and recent games.`;
+const description = `How any ${LEAGUES[league].name} team did with up to five players on and off the floor, by opponent, result, site, period, score and time left.`;
 const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES[league].shortName, url: leaguePath(league, '/'), active: false }, { title, active: true }];
-const CONTROLS: { key: 'opponent' | 'result' | 'venue' | 'games'; label: string; value: string; options: [string, string][] }[] = [
+const pros = !isNcaaDashboards(league), regulation = regulationFor(league, season);
+const ORDINAL = ['1st', '2nd', '3rd', '4th'];
+const CONTROLS: { key: Exclude<keyof typeof state, 'season' | 'team' | 'players' | 'with'>; label: string; value: string; options: [string, string][] }[] = [
     { key: 'opponent', label: 'Opponents', value: filters.opponent, options: OPPONENTS.map((o) => [o, { all: 'All opponents', top: 'Best third', middle: 'Middle third', bottom: 'Worst third' }[o]]) },
     { key: 'result', label: 'Result', value: filters.result, options: RESULTS.map((o) => [o, { all: 'Wins and losses', won: 'Wins', lost: 'Losses' }[o]]) },
-    { key: 'venue', label: 'Site', value: filters.venue, options: VENUES.map((o) => [o, { all: 'Home and away', home: 'Home', away: league === 'nba' || league === 'wnba' ? 'Away' : 'Away or neutral' }[o]]) },
+    { key: 'venue', label: 'Site', value: filters.venue, options: VENUES.map((o) => [o, { all: 'Home and away', home: 'Home', away: pros ? 'Away' : 'Away or neutral' }[o]]) },
     { key: 'games', label: 'Games', value: filters.recent, options: RECENT.map((o) => [o, o === 'all' ? 'All games' : `Last ${o}`]) },
+    { key: 'period', label: 'Period', value: log.period, options: periodsOf(regulation).map((o) => [o, o === 'all' ? 'All periods' : o === 'ot' ? 'Overtime' : `${ORDINAL[Number(o) - 1]} ${regulation.kind}`]) },
+    { key: 'left', label: 'Time left', value: log.left, options: LEFT.map((o) => [o, o === 'all' ? 'Any time left' : `Last ${o} minutes`]) },
+    { key: 'score', label: 'Score', value: log.score, options: SCORES.map((o) => [o, { all: 'Any score', close: 'Within 5 points', ahead: 'Ahead', behind: 'Behind', up10: 'Ahead by 10 or more', down10: 'Behind by 10 or more' }[o]]) },
+    { key: 'garbage', label: 'Garbage time', value: log.garbage, options: GARBAGE.map((o) => [o, { all: 'With garbage time', out: 'No garbage time', only: 'Only garbage time' }[o]]) },
+    ...(pros ? [{ key: 'luck' as const, label: 'Opponent shooting', value: log.luck, options: LUCK.map((o): [string, string] => [o, { made: 'Opponent shooting as it was', average: 'Average opponent shooting' }[o]]) }] : []),
 ];
-const filtered = (Object.keys(NO_FILTERS) as (keyof FinderFilters)[]).some((k) => filters[k] !== 'all');
+const inGame = needsLog(log);
+const logNote = [
+    'With a period, time, score, garbage-time or shooting filter on, a possession counts for the lineup that started it, so ratings can differ by a few points from the unfiltered ones.',
+    ...(log.score === 'all' ? [] : ['The score is the one as the possession started.']),
+    ...(log.left === 'all' ? [] : [`The last ${log.left} minutes are of regulation, and of each overtime.`]),
+    ...(log.luck === 'made' ? [] : ['Average opponent shooting counts opponents\' threes and free throws at the rate they made them against this team all season. It describes the defense without the hot and cold nights; it has not predicted later games any better than the plain numbers.']),
+].join(' ');
+const filtered = inGame || (Object.keys(NO_FILTERS) as (keyof FinderFilters)[]).some((k) => filters[k] !== 'all');
 const HEAD: [string, string][] = [['Min.', 'Minutes'], ['Poss.', "The team's possessions on offense"], ['ORtg', 'Points scored per 100 possessions'], ['DRtg', 'Points allowed per 100 possessions'], ['Net', 'ORtg minus DRtg'],
-    ['±', 'One standard error of the net rating: about two times in three the true figure is within this much'], ['Adj. net', league === 'nba' || league === 'wnba' ? 'Net plus the average rating of the teams it came against' : 'Net in games against Division I teams, plus those teams\' average rating']];
+    ['±', 'One standard error of the net rating: about two times in three the true figure is within this much'], ['Adj. net', pros ? 'Net plus the average rating of the teams it came against' : 'Net in games against Division I teams, plus those teams\' average rating']];
 const cells = (l: Line) => [fmtInt(l.minutes), fmtInt(l.poss), rtg(l.off), rtg(l.def), net(l.net), rtg(l.error), net(l.adjusted)];
+const pct = (v: number | null | undefined) => (v == null ? dash : fmtPct(v));
 const comboLabel = (key: string) => (key.includes('1') ? `With ${picks.filter((_, i) => key[i] === '1').map(surname).join(', ').replace(/, ([^,]*)$/, ' and $1')}` : 'With none of them');
 ---
 <GenericPage title={`${title} | ${LEAGUES[league].name} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={path}>
@@ -82,6 +102,7 @@ const comboLabel = (key: string) => (key.includes('1') ? `With ${picks.filter((_
         </Fragment>)}
       </div>
       <p class="text-muted small" id="finder-games">{fmtInt(board.games)} {board.games === 1 ? 'game' : 'games'}{filtered ? ' match' : ''}{filtered && board.games === 1 ? 'es' : ''}.</p>
+      {inGame && board.combos.length === 0 && (<p class="text-muted" id="finder-no-log">No possessions match these filters.</p>)}
       {board.combos.length > 0 && (
         <section class="mb-4">
           <h2 class="fs-5">{picks.length ? 'On and off the floor' : 'The team'}</h2>
@@ -105,6 +126,48 @@ const comboLabel = (key: string) => (key.includes('1') ? `With ${picks.filter((_
           </div>
         </section>
       )}
+      {shots && (
+        <section class="mb-4" id="finder-shots">
+          <h2 class="fs-5">How they change each other's shots</h2>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle table-fix-first-col">
+              <thead><tr><th scope="col">Shooter</th><th scope="col" class="text-center"><abbr title="Shots taken">FGA</abbr></th><th scope="col" class="text-center"><abbr title="Shots per 100 team possessions with the shooter on the floor">Per 100</abbr></th><th scope="col" class="text-center"><abbr title="Effective field goal percentage: a three counts one and a half times">eFG%</abbr></th>
+                {SHOT_COLS.map((c) => (<th scope="col" class="text-center text-nowrap"><abbr title={c.hover}>{c.label}</abbr></th>))}</tr></thead>
+              <tbody>
+                {shots.lines.map((l) => (
+                  <tr data-shots={`${l.shooter}-${l.on ? 'on' : 'off'}`}>
+                    <th scope="row" class="fw-normal small">{`${surname(l.shooter)} ${l.on ? 'with' : 'without'} ${surname(l.mate)}`}</th>
+                    <td class="text-center numeral">{fmtInt(l.fga)}</td><td class="text-center numeral">{rtg(l.per100)}</td><td class="text-center numeral">{pct(l.efg)}</td>
+                    {SHOT_COLS.map((_, i) => (<td class="text-center numeral">{pct(l.shares?.[i])}</td>))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {shots.unplaced > 0 && (<p class="small text-muted">{placeholderNote(shots.unplaced, shots.total, 'season')}</p>)}
+        </section>
+      )}
+      {pairs.length > 1 && (
+        <section class="mb-4" id="finder-pairs">
+          <h2 class="fs-5">Net rating in pairs</h2>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle table-fix-first-col">
+              <thead><tr><th scope="col"><span class="visually-hidden">Player</span></th>{pairs.map(([{ a }]) => (<th scope="col" class="text-center small">{surname(a)}</th>))}</tr></thead>
+              <tbody>
+                {pairs.map((row) => (
+                  <tr>
+                    <th scope="row" class="fw-normal">{surname(row[0].a)}</th>
+                    {row.map((c) => (c.a === c.b
+                      ? (<td class="text-center numeral fw-bold" title={`${nameOf.get(c.a)}: ${fmtInt(c.line.minutes)} minutes`}>{net(c.line.net)}</td>)
+                      : (<td class:list={['text-center', 'numeral', generateColorRampValue(c.place, 100)]} data-pair={`${c.a}-${c.b}`} title={`${nameOf.get(c.a)} and ${nameOf.get(c.b)}: ${fmtInt(c.line.minutes)} minutes`}>{c.line.net === null ? dash : (<a class="text-reset" href={url({ players: `${c.a},${c.b}`, with: '' })}>{net(c.line.net)}</a>)}</td>)))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p class="small text-muted">{`The bold figures are each player's own. Pairs under ${fmtInt(GRID_POSS)} possessions have no color.`}</p>
+        </section>
+      )}
       {board.fives.length > 0 && (
         <section id="finder-fives">
           <h2 class="fs-5">{picks.length ? `${comboLabel(board.open)}: lineups` : 'Lineups'}</h2>
@@ -124,7 +187,8 @@ const comboLabel = (key: string) => (key.includes('1') ? `With ${picks.filter((_
           {board.more > 0 && (<p class="small text-muted">{fmtInt(board.more)} more {board.more === 1 ? 'lineup' : 'lineups'} played less.</p>)}
         </section>
       )}
-      <p class="small text-muted mt-3">{league === 'nba' || league === 'wnba' ? 'Regular season, every possession counted.' : 'Every game with play-by-play, every possession counted.'} Ratings are per 100 possessions. Opponent thirds go by adjusted net rating in {label}. Most fives play too little to judge: read the net with its ±.{ratings && ` ${sumNote(snapshotDay(ratings.asOf))}`}</p>
+      <p class="small text-muted mt-3">{`${pros ? 'Regular season' : 'Every game with play-by-play'}${inGame ? '.' : ', every possession counted.'}`} Ratings are per 100 possessions. Opponent thirds go by adjusted net rating in {label}. Most fives play too little to judge: read the net with its ±.{ratings && ` ${sumNote(snapshotDay(ratings.asOf))}`}</p>
+      {inGame && (<p class="small text-muted" id="finder-log-note">{logNote}</p>)}
     </Fragment>)}
     </Fragment>)}
   </div>

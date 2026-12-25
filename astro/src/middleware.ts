@@ -11,6 +11,7 @@ import {
   readCookie, verifyPreviewCookie, verifyPreviewLink,
 } from './utils/preview';
 import { customerKey, hasProPanels, isOpenProPath, isProMbbClassesPath, isProMbbPath, isProPath, isProWbbPath, proAllows } from './utils/pro';
+import { isProBudgetPath } from './utils/proBudget';
 import { staffOn } from './utils/proStaff';
 import { isProMatchPath } from './utils/proPortalMatch';
 import { plusViewer, proOddsViewer, proSessionEmail, readEntitlement } from './resources/pro';
@@ -26,6 +27,7 @@ import { isCoachBoardPath } from './utils/coaches';
 import { isAllTimePath, isPlayerPath } from './utils/players';
 import { isStatSearchPath } from './utils/statSearch';
 import { CHAMPIONS_FLAG, isChampionsPath } from './utils/champions';
+import { CHART_EMBED_FLAG } from './utils/chartEmbed';
 import { FORM_FLAG, isFormPath } from './utils/form';
 import { MULTIPLES_FLAG, isMultiplesPath } from './utils/multiples';
 import { RANKINGS_FLAG } from './utils/rankings';
@@ -297,6 +299,14 @@ const handleRequest = (async (context, next) => {
   if (trackerLeague && (!isFeatureEnabled('prediction-tracker', context.locals) || (trackerPregame && !isFeatureEnabled(trackerPregame, context.locals)))) {
     previewRewrite = '/404';
   }
+  // A chart's own page for other sites (/embed/game/<id>/<chart> and the /nfl twin, ACC-2026-0608): same gate.
+  if (/^(?:\/nfl)?\/embed\//.test(effectivePath) && !isFeatureEnabled(CHART_EMBED_FLAG, context.locals)) {
+    previewRewrite = '/404';
+  }
+  // The data error form (/report-error, ACC-2026-0614): same gate.
+  if (/^\/report-error\/?$/.test(effectivePath) && !isFeatureEnabled('data-error-report', context.locals)) {
+    previewRewrite = '/404';
+  }
   // The conference ladder (/conferences, college football): same gate.
   if (isConferenceLadderPath(effectivePath) && !isFeatureEnabled('cfb-conference-ladder', context.locals)) {
     previewRewrite = '/404';
@@ -334,6 +344,9 @@ const handleRequest = (async (context, next) => {
     previewRewrite = '/404';
   } else if (isProMatchPath(effectivePath) && !isFeatureEnabled('pro-portal-match', context.locals)) {
     // a team's view of the Portal Board: its own flag inside Pro
+    previewRewrite = '/404';
+  } else if (isProBudgetPath(effectivePath) && !isFeatureEnabled('pro-budget', context.locals)) {
+    // the roster budget: its own flag inside Pro
     previewRewrite = '/404';
   } else if (proPath) {
     const email = await proSessionEmail(context.request.headers.get('cookie'), getSecret('PRO_COOKIE_SECRET'));

@@ -312,6 +312,13 @@ describe('the player page', () => {
         expect(await container.renderToString(PlayerShotQuality, { props: { rows: null } })).toContain('id="nba-poe-unavailable"');
         expect(await container.renderToString(PlayerShotQuality, { props: { rows: null } })).not.toContain('nba-poe-note');
     });
+    test('the note links how it is tested, in each league, only with the method pages on', async () => {
+        for (const league of ['nba', 'wbb'] as const) {
+            const note = async (flags: ReturnType<typeof bballOnly>) => container.renderToString(PlayerShotQuality, { props: { rows: SQ.nbaPlayer }, locals: { league, preview: true, flagOverrides: flags } as any });
+            expect(await note(bballOnly('bball-methods'))).toContain(`href="/${league}/methods#shot-quality"`);
+            expect(await note(bballOnly())).not.toContain('/methods');
+        }
+    });
     test('traded: one line per team, each named', async () => {
         const two = [SQ.nbaPlayer[0], { ...SQ.nbaPlayer[0], team_id: 1, team_tricode: 'XXX', attempts: 1 }];
         const html = await container.renderToString(PlayerShotQuality, { props: { rows: two } });

@@ -130,4 +130,13 @@ describe('college copy', () => {
         expect(html).not.toContain('every team');
         expect(html).toContain('shots in 2026-27 yet.');
     });
+    test("the college players page links the draft page, only with 'bball-draft-board' on", async () => {
+        state.emptySeason = true;
+        const { prepareBasketballPlayers } = await import('../../src/routes/basketball/players');
+        const data: any = await prepareBasketballPlayers(fakeAstro('/mbb/players').a, 'mbb');
+        const page = (on: boolean, league = 'mbb') => container.renderToString(NbaPlayersRoute, { props: { data }, locals: { league, preview: true, flagOverrides: { 'bball-draft-board': on } } as unknown as App.Locals });
+        for (const league of ['mbb', 'wbb']) expect(await page(true, league), league).toMatch(new RegExp(`href="/${league}/draft"[^>]*>College ratings of drafted players`));
+        expect(await page(false)).not.toContain('/mbb/draft');
+        expect(await page(true, 'nba')).not.toContain('/draft"');
+    });
 });

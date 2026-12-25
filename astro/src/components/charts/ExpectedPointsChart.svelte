@@ -1,9 +1,11 @@
 
 <script>
+import { untrack } from 'svelte';
 import Chart from 'chart.js/auto';
 import { chartGridLines } from '../../resources/chart';
 import { cleanAbbreviation,  getCurrentViewport, adjustTeamColorsForContrast, hexToRgb, calculateCumulativeSums, roundNumber, waitForElement } from '../../utils/misc';
-const { id, plays, homeTeam, awayTeam, colors = null } = $props();
+// staticHead: the page has its own heading (the chart's page for other sites, 'chart-embeds'), so the chart leaves its out
+const { id, plays, homeTeam, awayTeam, colors = null, staticHead = false } = $props();
 
 async function generateChart() {
     const isDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -81,6 +83,7 @@ async function generateChart() {
             }
         ],
         options: {
+            ...(still ? { animation: false } : {}),
             showLine: true,
             responsive: true,
             legend: {
@@ -146,6 +149,7 @@ async function generateChart() {
 
     // a property, not a listener: a theme redraw must replace the handler bound to the old chart
     const download = document.getElementById("ep-download");
+    if (!download) return; // staticHead: no download line
     download.onclick = function() {
         download.href = epChart.toBase64Image('image/png');
     };
@@ -172,6 +176,18 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () 
     waitToGenerateChart()
 })
 
+// new plays on a live page (utils/liveRefresh.ts gives the island its new props): redraw, without the opening animation
+let opened = false, still = false;
+$effect(() => {
+    void [plays];
+    if (!opened) { opened = true; return; }
+    untrack(() => {
+        still = true;
+        Chart.getChart("epChart")?.destroy()
+        waitToGenerateChart()
+    });
+})
+
 if (document.readyState !== 'loading') {
     console.log(`DOM ready state`)
     waitToGenerateChart()
@@ -186,8 +202,10 @@ if (document.readyState !== 'loading') {
 
 <div class="row">
     <div>
+        {#if !staticHead}
         <h2 class="mb-0">Expected Points</h2>
         <p class="text-small"><a id="ep-download" download={`game-ep-${id}.png`} href="#epChart" inert>Download Chart</a></p>
+        {/if}
     </div>
     <div class="w-100"  width="900" height="380" id="ep_container"><canvas id="epChart" style="display: block; box-sizing: border-box; width: 100%; height: auto; aspect-ratio: 2 / 1;"></canvas></div>
 </div>

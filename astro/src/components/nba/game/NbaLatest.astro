@@ -13,7 +13,7 @@ import { dash, isSettle } from '../../../nba/data/game';
 import { fmtPct, fmtPts } from '../../../nba/format';
 import { cleanAbbreviation, pickGameColors } from '../../../utils/misc';
 import { isFeatureEnabled } from '../../../utils/features';
-import { DELAY_CHOICES } from '../../../basketball/broadcastDelay';
+import BroadcastDelayPicker from '../../BroadcastDelayPicker.astro';
 
 interface Props { game: NbaGame; latest: Latest }
 const { game, latest } = Astro.props;
@@ -35,15 +35,7 @@ const R = 6;
 // ACC-2026-0495: outside the strip's own row, which each refresh replaces
 const withDelay = isFeatureEnabled('bball-broadcast-delay', Astro.locals);
 ---
-{withDelay && (
-<div class="d-flex flex-wrap align-items-center gap-2 mb-2 small" data-flag="bball-broadcast-delay" data-broadcast-delay hidden>
-  <label for="broadcast-delay">Match my broadcast</label>
-  <select id="broadcast-delay" class="form-select form-select-sm w-auto" aria-describedby="broadcast-delay-note">
-    <option value="0">No delay</option>
-    {DELAY_CHOICES.map((s) => (<option value={s}>{s} seconds behind</option>))}
-  </select>
-  <span id="broadcast-delay-note" class="text-muted">Holds new plays on live basketball game pages. Scoreboards still show the latest score.</span>
-</div>)}
+{withDelay && <BroadcastDelayPicker flag="bball-broadcast-delay" pages="basketball" />}
 <div class="row" data-latest-poll>
   <div class="col-12 col-lg-7">
     <div class="table-responsive">

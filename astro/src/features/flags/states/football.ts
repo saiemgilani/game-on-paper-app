@@ -52,7 +52,8 @@ export const football = {
     'game-story-no-repeats': 'preview',
     // BB-G57, every league (ACC-2026-0355, owner 2026-12-07): /games/find (college football), /nfl/games/find and
     // /<nba|wnba|mbb|wbb>/games/find?unit=&pts=&...&from=&to=&type=&ha=&res=, the game finder: every player, team or head
-    // coach's game with at least the given stats over a season range, home / away, result and season type, the "how many N+
+    // coach's game with at least the given stats over a season range, home / away, result and season type
+    // (or, in basketball, one playoff round: type=<round>), the "how many N+
     // games" table and the game rows linking to their game pages, all from one read of sdv-db's /v1/<league>/game_finder
     // (BB-D41; football and the coach unit sdv-db #372: the totals and counts are the route's). Coaches for every league
     // (college from coaching-staffs-data's head coach per game: football 2004, men's 2010, women's 2011). While 'gop-plus' is on it is a Plus page (utils/plus.ts
@@ -258,6 +259,14 @@ export const football = {
     // (nfl/ftn_charting, 2022 on, credited), for offense and defense beside the league average (a committed file). Off: no
     // read, and the page is today's.
     'nfl-team-tendencies': 'preview',
+    // ACC-2026-0495 on a live football game page (/game/<id>, /nfl/game/<id>): each minute the page takes its new render in
+    // place, changing only what the server changed, so open panels, filters, sorts and the scroll stay
+    // (utils/liveRefresh.ts); a final, or a render with a script the page never ran, still reloads. Off: today's reload.
+    'game-live-refresh': 'preview',
+    // The same row's "Match my broadcast": the Latest panel's picker holds each of those renders 15 to 120 seconds, and a page
+    // opened during the game, or up to 5 hours after kickoff, is covered that long (basketball/broadcastDelay.ts). Needs
+    // 'game-live-refresh'. Off: no picker and no cover.
+    'game-broadcast-delay': 'preview',
     // ACC-2026-0362: the NFL team-season page's Team Breakdowns table: EPA/play and success rate by play type, down and
     // half for offense and defense, each with its league rank. The college Adjusted Breakdowns table on nfl-data's
     // nfl_adjusted_breakdowns (nfl/adjusted_breakdowns, regular season, 1999 on): 17 values shrunk toward the league
@@ -876,6 +885,12 @@ export const football = {
     // Position rooms (/rooms): every FBS team's rooms ranked by what they produced, one room in detail, and each team's starters
     // above the typical one (utils/positionRooms.ts). The numbers behind a rank are a Plus section once Plus launched. Off: a 404.
     'cfb-position-rooms': 'preview',
+    // Metric pages (/metrics and /nfl/metrics, utils/metricPages.ts): each stat of the season leaderboards at an address of its own,
+    // with what it means, its season and conference boards and the five best seasons. Free. Off: a 404.
+    'metric-pages': 'preview',
+    // Guides (/guides and /nfl/guides, utils/guides.ts): the rules, the positions, the formations and the playoff in plain words,
+    // linked to our numbers and rewritten each season. Free. Off: a 404.
+    'guides': 'preview',
     // Movers (/movers): the teams and players that changed most since the week before (utils/movers.ts). The players are a Plus
     // section once Plus launched. Off: a 404.
     'cfb-movers': 'preview',
@@ -918,6 +933,21 @@ export const football = {
     // ACC-2026-0604: which colleges send players to the NFL (/draft, utils/draftPipeline.ts): every pick since 2008 under the school the
     // player left, by draft, round and position, a school's picks by year, and the home states of one draft. Off: a 404.
     'cfb-draft-pipeline': 'preview',
+    // ACC-2026-0573: college head coaches by wins above those an average coach would have with the same roster talent and schedule, over
+    // careers or one season (/head-coaches, utils/headCoaches.ts, static/coach-expected-wins.json). Also shows those wins on the career and
+    // compare pages. Off: a 404, and those pages without them.
+    'cfb-coach-wins': 'preview',
+    // ACC-2026-0574: college head coaches by wins or win rate in a span of seasons, and each coach's career by school and season
+    // (/head-coaches/records, /head-coaches/<coach>, utils/headCoaches.ts). Off: a 404, and coaches' names are not links.
+    'cfb-coach-records': 'preview',
+    // ACC-2026-0575: two to four college head coaches side by side, with their seasons lined up by calendar year or year on the job
+    // (/head-coaches/compare, utils/headCoaches.ts). Off: a 404.
+    'cfb-coach-compare': 'preview',
+    // ACC-2026-0576: every FBS team's head coach by wins against expectation over the last three seasons, with no claim about anyone's job
+    // (/head-coaches/recent, utils/headCoaches.ts). Off: a 404.
+    'cfb-coach-recent': 'preview',
+    // College travel, rest and time zones by team and season, /travel (ACC-2026-0549). Reads cfb.game_locations, which sdv-db has to load first: 503 until then.
+    'cfb-travel': 'preview',
     // ACC-2026-0607: The week on TV (/tv, /nfl/tv): the scoreboard's current games by day, network and kickoff window, Eastern time, ranked
     // games in bold.
     'football-tv-grid': 'preview',
@@ -981,6 +1011,14 @@ export const football = {
     // ACC-2026-0509: follow college conferences and rivalries, free and kept in the browser. Their games come first on the scoreboard and week
     // pages, followed conferences first on /standings, followed rivalries first on /rivalries (utils/followGroups.client.ts). Off: none of it.
     'cfb-follow-conferences': 'preview',
+    // ACC-2026-0608: a football game's win probability and expected points charts on pages of their own, which other sites may show in a
+    // frame (/embed/game/<id>/<chart> and the /nfl twin, with our name and a link back), and the code to paste under each chart on the game
+    // page (utils/chartEmbed.ts). Free, both leagues. Off: the pages are the site's 404 and the game page is byte-for-byte today's.
+    'chart-embeds': 'preview',
+    // ACC-2026-0606: up to six games on one page (/watch and /nfl/watch) with the score, ESPN's win chance and the last play that moved the
+    // win chance ten points: chosen teams, a conference, or the closest games (utils/gameWatch.ts). A Plus page while 'gop-plus' is on. Reads
+    // the scoreboard and the shared live copies, never the processor. Off: a 404, and no link.
+    'football-game-watch': 'preview',
     // ACC-2026-0572: staying in college against entering the NFL draft: rookie pay by pick, the college pay that makes up for waiting a year,
     // and career odds by pick range (/stay-or-go, utils/stayOrGo.ts). Free only: its contracts may not be on a paid page. The reader types
     // the college offer; the page shows no college dollar figure. Off: a 404. Preview: Saiem's decision.

@@ -40,7 +40,7 @@ probe before changing a rule. Never exempt a whole route family.
 
 ## Product and device qualification
 
-From `astro`, use the repository Node version with dependencies installed. Supply the normal read-only `SDV_AUTH_TOKEN` and authenticate Wrangler for read access to the app's remote `SESSION` binding. With multiple accounts, set `CLOUDFLARE_ACCOUNT_ID` for this process. Set `DEPLOYED_BUILD_UTC` to the actual UTC timestamp of the served build because football rolls over on the first build from August 20 onward. Never include credentials or individual KV entries in a report.
+From `astro`, use the repository Node version with dependencies installed. Supply the normal read-only `SDV_AUTH_TOKEN` and authenticate Wrangler for read access to the app's remote `SESSION` binding. With multiple accounts, set `CLOUDFLARE_ACCOUNT_ID` for this process. Set `DEPLOYED_BUILD_UTC` to the actual UTC timestamp of the served build because football rolls over on the first build from August 20 onward. Use an explicit UTC instant with seconds, such as `2026-12-25T08:02:47Z`. A date alone or a local time cannot establish the football cutoff. Never include credentials or individual KV entries in a report.
 
 ```sh
 node scripts/check-product-qualification.mjs --built-at "$DEPLOYED_BUILD_UTC" > qualification.json
@@ -138,13 +138,25 @@ review calibration on schedule-matched results. Only leak-free finals with
 the same season, phase, ordered teams and scores enter the sample.
 The CLI withholds paired results if the schedule or prediction metadata
 changes between reads, or settlement clocks are invalid. Check the inventory
-state first. The original tracker totals and sample-size criteria still apply.
+state first. Each phase's `calibrationReview.verified`, `shortfall`, bins and intervals use
+only the matched sample. A verified empty sample has the full shortfall.
+A null shortfall means the denominator is unknown. The tracker retains the
+original stored totals. For example, 18 verified postseason results out of
+20 stored still leave two to verify before the advisory minimum of 20.
 A selected subset cannot establish coverage or clear a dispute.
 
 `reversedNeutralForecasts` counts reversed pairs marked neutral when forecast.
 `reversedScoreSlots` counts leak-free reversals where scores agree by slot
 despite different teams. These counts can overlap. Verify team and line
 provenance before owner review. Never swap scores on this evidence alone.
+
+For MBB and WBB, `reversalSources` checks both sides against two reads of
+the entire season's public `rated_priors` table. It counts matches in the
+saved forecast or final schedule order, different teams and missing events.
+`neutralForecastOrder` is the subset in forecast order marked neutral in
+both the prior and forecast. A null result means no reversals or no stable
+corroboration. A current prior cannot prove which feed changed first.
+The check never requests a private event ID from the API.
 
 
 Run `node scripts/check-basketball-freshness.mjs` from Astro. The current season's
@@ -157,8 +169,8 @@ or missing ingestion date cannot establish that a delay is expected.
 The operator compares settled predictions with completed SDV schedule rows by game, phase and both scores. Review `inventory` per phase. Conflicts and missing finals return exit 1 and move affected phases to investigation. A phase disagreement appears on both affected sides. Unavailable or incomplete reads return exit 2. Incomplete scores are counted separately and cannot verify a scored prediction. Only explicit STATUS_FINAL results enter the final inventory. See `withoutFinalStatus` for completed listings without that status. The operator reads the schedule before the KV listing. Pending settlements for listed finals and missing scores also hold the affected phase. These sources can advance independently. Recheck after ingestion. For absent finals, `scheduleFreshness.beforeStart` counts games missing from both completed schedules whose kickoff is later than the matching `Last-Modified` timestamps on both schedule responses. Recheck those after the next load. Investigate `otherAbsent` separately, including cancellations. Unknown counts mean ingestion time was unavailable or changed. Different schedule rows across the two reads invalidate the comparison. No age observation clears a mismatch. Confirm disagreements against the official final before any owner-approved correction. Untracked rows include pre-tracker dates and games outside model coverage, so the inventory cannot establish an eligibility percentage. No game IDs or KV records appear in the report.
 
 In `check-product-qualification.mjs`, read `calibrationReview` separately for
-regular and postseason claims. Review at 100 scored regular games per football
-league or 250 per basketball league, and 20 scored postseason games per league
+regular and postseason claims. Review at 100 verified regular games per football
+league or 250 per basketball league, and 20 verified postseason games per league
 for a postseason claim. These are advisory sample sizes. A review still needs
 coverage against the schedule, the Brier score, pending and excluded games,
 calibration and design signoff. Do not infer missing forecasts from pending games.

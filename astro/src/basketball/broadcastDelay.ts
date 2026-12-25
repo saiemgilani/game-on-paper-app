@@ -1,8 +1,9 @@
 /**
- * 'bball-broadcast-delay' (ACC-2026-0495): the reader's choice to run a live game page some seconds behind, so it doesn't
- * give away a play their broadcast hasn't shown. The choice is localStorage only, so a page's HTML is the same for every
+ * 'bball-broadcast-delay', and football's 'game-broadcast-delay' (ACC-2026-0495): the reader's choice to run a live game page
+ * some seconds behind, so it doesn't give away a play their broadcast hasn't shown. The choice is localStorage only, so a page's HTML is the same for every
  * viewer. Two parts: HOLD_SCRIPT covers the page for that long as it loads (what it was rendered with may be ahead of the
- * TV), and `heldSwaps` keeps each refetched Latest strip that long before it is swapped in.
+ * TV), and `heldSwaps` keeps each refetched render that long before it is swapped in
+ * (basketball's Latest strip, or football's whole page: utils/liveRefresh.ts).
  */
 import { selectElement } from '../utils/selectElement';
 
@@ -10,6 +11,7 @@ export const DELAY_KEY = 'gop:broadcast-delay';
 export const DELAY_CHOICES = [15, 30, 45, 60, 90, 120];
 export const HOLD_ID = 'broadcast-hold';
 const HOLD_ATTR = 'data-broadcast-hold';
+const SEEN_KEY = 'gop:broadcast-seen';
 
 /** A game ends on the feed before it does on a delayed TV, so a page opened this soon after tip-off is held too. */
 export const RECENT_TIP_MS = 5 * 3600_000;
@@ -31,13 +33,18 @@ export const HOLD_CSS = `[${HOLD_ATTR}] #${HOLD_ID}~*{visibility:hidden!importan
  * Runs in place, right after the cover and before the score below it is parsed, and stands alone: it also lifts the cover, so a page
  * whose module scripts fail to load is never left hidden. The cover's `data-title` names no score; the page's own title is put back, and a #link is followed again, since the held page had no height to scroll.
  */
-export const HOLD_SCRIPT = `(function(){var c=document.getElementById('${HOLD_ID}'),s=0;try{s=Number(localStorage.getItem('${DELAY_KEY}'))}catch(e){}
+export const HOLD_SCRIPT = `(function(){var c=document.getElementById('${HOLD_ID}'),s=0;try{s=Number(localStorage.getItem('${DELAY_KEY}'));if(sessionStorage.getItem('${SEEN_KEY}')===location.pathname){sessionStorage.removeItem('${SEEN_KEY}');return}}catch(e){}
 if(!c||${JSON.stringify(DELAY_CHOICES)}.indexOf(s)<0||!(c.hasAttribute('data-live')||Date.now()<Number(c.getAttribute('data-until'))))return;
 var h=document.documentElement,n=c.querySelector('[data-left]'),t=document.title,end=Date.now()+s*1000,i;
 function show(){clearInterval(i);if(!h.hasAttribute('${HOLD_ATTR}'))return;h.removeAttribute('${HOLD_ATTR}');c.hidden=true;document.title=t;var a=location.hash&&document.getElementById(location.hash.slice(1));if(a)a.scrollIntoView()}
 function tick(){var left=Math.ceil((end-Date.now())/1000);if(left>0&&left<=s)n.textContent=left;else show()}
 h.setAttribute('${HOLD_ATTR}','');document.title=c.getAttribute('data-title');c.hidden=false;tick();i=setInterval(tick,250);
 c.querySelector('button').addEventListener('click',show)})()`;
+
+/** A page that waited out its final and now reloads into it: HOLD_SCRIPT lets that one load through, once. */
+export function skipNextHold(getStore: () => Pick<Storage, 'setItem'>, path: string): void {
+    try { getStore().setItem(SEEN_KEY, path); } catch { /* storage off: the page waits once more */ }
+}
 
 /**
  * Holds each arrival for the delay chosen at the time it is due, then hands over the newest one that is old enough (a later

@@ -1,14 +1,18 @@
 // The player page's roles, defensive matchups and similar players ('bball-player-roles', 'bball-similar-players'; ACC-2026-0502, 0503,
 // 0464) on the real 2025-26 NBA season: every player's role, advanced line and shot zones, and Jaylen Brown's matchups
-// (fixtures/README.md: player-roles-nba-2026.json.gz).
+// (fixtures/README.md: player-roles-nba-2026.json.gz), and the 1997-98, 2007-08 and 2025-26 seasons behind the similar players
+// (similar-players-nba.json.gz).
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 
-const raw = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/player-roles-nba-2026.json.gz', import.meta.url))).toString());
-const table = (k: string): any[] => raw[k].rows.map((r: unknown[]) => Object.fromEntries(raw[k].columns.map((c: string, i: number) => [c, r[i]])));
-const [STYLES, MATCHUPS, ADVANCED, ZONES] = ['styles', 'matchups', 'advanced', 'zones'].map(table);
+const read = (file: string) => JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/${file}`, import.meta.url))).toString());
+const [raw, similar] = [read('player-roles-nba-2026.json.gz'), read('similar-players-nba.json.gz')];
+const table = (k: string, raw: any): any[] => raw[k].rows.map((r: unknown[]) => Object.fromEntries(raw[k].columns.map((c: string, i: number) => [c, r[i]])));
+const [STYLES, MATCHUPS, ADVANCED] = ['styles', 'matchups', 'advanced'].map((k) => table(k, raw));
+const EVERY: SimilarRows = { advanced: table('advanced', similar), base: table('base', similar), zones: table('zones', similar) };
+const NOW: SimilarRows = { advanced: EVERY.advanced.filter((r) => r.season === 2026), base: EVERY.base.filter((r) => r.season === 2026), zones: EVERY.zones.filter((r) => r.season === 2026) };
 const BROWN = 1627759;
 const from = vi.hoisted(() => ({ fn: vi.fn() }));
 vi.mock('../src/resources/sdv', async (orig) => ({ ...(await orig<typeof import('../src/resources/sdv')>()), retrieveRowsFrom: (...a: unknown[]) => from.fn(...a) }));
@@ -16,7 +20,7 @@ import PlayerRoles from '../src/components/nba/PlayerRoles.astro';
 import SimilarPlayersTable from '../src/components/nba/SimilarPlayers.astro';
 import { retrieveGuarded, retrievePlayStyleHistory, retrieveSimilarPool } from '../src/resources/playStyles';
 import { guardedTable, regulars, roleHistory } from '../src/utils/playerRoles';
-import { similarPlayers } from '../src/utils/similarPlayers';
+import { parseSimilar, similarPlayers, type SimilarRows } from '../src/utils/similarPlayers';
 
 const THIS = STYLES.filter((s) => s.season === 2026);
 
@@ -62,8 +66,8 @@ test('the season line is one row a player, traded ones included (their totals), 
 });
 
 describe('similarPlayers', () => {
-    const s = similarPlayers(BROWN, ADVANCED, ZONES)!;
-    test('ten regulars on each mix, nearest first, never himself', () => {
+    const s = similarPlayers(BROWN, 2026, NOW)!;
+    test('ten regulars on each mix, nearest first, never the player', () => {
         for (const list of [s.style, s.shots]) {
             expect(list).toHaveLength(10);
             expect(list.map((p) => p.id)).not.toContain(BROWN);
@@ -73,19 +77,41 @@ describe('similarPlayers', () => {
         // a 36%-usage scorer's nearest by style all carry an offense
         for (const p of s.style.slice(0, 3)) expect(p.usage).toBeGreaterThan(0.24);
     });
+    // the same distances worked out apart from this code (fixtures/README.md)
+    test.each([['season', NOW, false], ['every', EVERY, false], ['everyAge', EVERY, true]] as const)('the style list is the one worked out in polars: %s', (key, rows, sameAge) => {
+        const mine = similarPlayers(BROWN, 2026, rows, sameAge)!, { pool, style } = similar.oracle[key];
+        expect(mine.pool).toBe(pool);
+        expect(mine.style.map((p) => [p.id, p.season])).toEqual(style.map((r: number[]) => r.slice(0, 2)));
+        mine.style.forEach((p, i) => expect(p.distance).toBeCloseTo(style[i][2], 9));
+    });
+    test('every season: each other player once, at the nearest season', () => {
+        const { style, pool } = similarPlayers(BROWN, 2026, EVERY)!;
+        expect(new Set(style.map((p) => p.id)).size).toBe(10);
+        expect(new Set(style.map((p) => p.season))).toEqual(new Set([1998, 2008, 2026]));
+        expect(pool).toBeGreaterThan(2 * s.pool);
+        // LeBron James was a regular in 2007-08 and is one in 2025-26: neither season is his own neighbour
+        const james = similarPlayers(2544, 2026, EVERY)!;
+        expect([...james.style, ...james.shots].map((p) => p.id)).not.toContain(2544);
+    });
     test('the gap is the same both ways', () => {
-        const other = similarPlayers(s.style[0].id, ADVANCED, ZONES)!;
+        const other = similarPlayers(s.style[0].id, 2026, NOW)!;
         const back = other.style.find((p) => p.id === BROWN);
         if (back) expect(back.distance).toBeCloseTo(s.style[0].distance, 10);
         expect(other.pool).toBe(s.pool);
     });
     test("a traded player's shots are both teams'", () => {
-        const split = ZONES.flatMap((z) => (z.player_id === BROWN ? [{ ...z, rim_fga: z.rim_fga - 50 }, { ...z, fga: 50, rim_fga: 50, mid_fga: 0, corner_3_fga: 0, above_break_3_fga: 0 }] : [z]));
-        expect(similarPlayers(BROWN, ADVANCED, split)).toEqual(s);
+        const split = NOW.zones.flatMap((z) => (z.player_id === BROWN ? [{ ...z, rim_fga: z.rim_fga! - 50 }, { ...z, fga: 50, rim_fga: 50, mid_fga: 0, corner_3_fga: 0, above_break_3_fga: 0 }] : [z]));
+        expect(similarPlayers(BROWN, 2026, { ...NOW, zones: split })).toEqual(s);
     });
     test('too few minutes to match: none', () => {
-        const thin = ADVANCED.find((r) => !regulars(ADVANCED).includes(r))!;
-        expect(similarPlayers(thin.player_id, ADVANCED, ZONES)).toBeNull();
+        const thin = NOW.advanced.find((r) => !regulars(NOW.advanced).includes(r))!;
+        expect(similarPlayers(Number(thin.player_id), 2026, NOW)).toBeNull();
+    });
+    test('the choices in the address', () => {
+        const parse = (q: string) => parseSimilar(new URLSearchParams(q));
+        expect(parse('')).toEqual({ every: false, sameAge: false });
+        expect(parse('pool=all&age=2')).toEqual({ every: true, sameAge: true });
+        expect(parse('pool=x&age=9')).toEqual({ every: false, sameAge: false });
     });
 });
 
@@ -104,6 +130,12 @@ describe('the reads', () => {
         await retrieveSimilarPool('nba', 2026);
         expect(calls().find(([t]) => t === 'player_stats_advanced')).toEqual(guarded);
     });
+    test("every season's pool names no season, and a full answer is a failed read, not a short pool", async () => {
+        await retrieveSimilarPool('nba', null);
+        expect(calls().map(([t, q]) => [t, q.season, q.limit])).toEqual(['player_stats_advanced', 'player_stats_base', 'player_shot_zones'].map((t) => [t, undefined, '50000']));
+        from.fn.mockResolvedValue(Array(50000).fill({}));
+        await expect(retrieveSimilarPool('nba', null)).rejects.toThrow('50000-row limit');
+    });
 });
 
 describe('the sections', () => {
@@ -120,11 +152,20 @@ describe('the sections', () => {
         expect(await render({ roles: null, guarded: null })).toMatch(/roles are temporarily[\s\S]*matchups are temporarily/);
         expect(await render({ roles: [] })).not.toContain('id="guarded"');
     });
+    const card = (all: boolean, data: unknown = similarPlayers(BROWN, 2026, NOW), more: object = {}) => c.renderToString(SimilarPlayersTable, { props: { ...base, data, all, ...more }, locals: { league: 'nba' } as any });
     test('ten and ten, or three and three without Plus', async () => {
-        const render = (all: boolean, data: unknown = similarPlayers(BROWN, ADVANCED, ZONES)) => c.renderToString(SimilarPlayersTable, { props: { ...base, data, all }, locals: { league: 'nba' } as any });
-        expect((await render(true)).match(/data-player="/g)).toHaveLength(22);
-        expect((await render(false)).match(/data-player="/g)).toHaveLength(8);
-        expect(await render(true, 'none')).toContain('Not enough minutes');
-        expect(await render(true)).not.toMatch(/\b(he|his|him)\b/i);
+        expect((await card(true)).match(/data-player="/g)).toHaveLength(22);
+        expect((await card(false)).match(/data-player="/g)).toHaveLength(8);
+        expect(await card(true, 'none')).toContain('Not enough minutes');
+        expect(await card(true)).not.toMatch(/\b(he|his|him)\b/i);
+    });
+    test('the choices are links that keep each other, and only with Plus', async () => {
+        expect(await card(false)).not.toContain('id="similar-choice"');
+        const html = await card(true, similarPlayers(BROWN, 2026, EVERY), { choice: { every: true, sameAge: false } });
+        expect(html).toMatch(/season=2026(&amp;|&#38;|&)pool=all(&amp;|&#38;|&)age=2#similar/);
+        expect(html).toContain('1997-98');
+        // a season other than the page's links to that season's page
+        expect(html).toMatch(/players\/255\?season=1998/);
+        expect(await card(true)).not.toContain('>Season<');
     });
 });

@@ -1,0 +1,14 @@
+---
+import MetricPages from "../../components/metrics/MetricPages.astro";
+import { prepareMetricPage } from "../../routes/metricPages";
+import { isFeatureEnabled } from "../../utils/features";
+
+if (!isFeatureEnabled("metric-pages", Astro.locals)) {
+    return Astro.rewrite("/404");
+}
+// the reads and the cache policy run here, while the response headers are open
+const props = await prepareMetricPage(Astro, "cfb");
+if (props instanceof Response) return props;
+if (!props) return Astro.rewrite("/404");
+---
+<MetricPages {...props} />

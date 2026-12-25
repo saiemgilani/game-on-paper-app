@@ -51,7 +51,7 @@ async function render(category: string, metric: string, locals: Record<string, u
 
 // weekly-leaders (on) is off too: these renders are main's boards before either, not boards whose week read came back empty
 // 'cfb-conference-ladder' is public and adds a Conferences entry to the college header: off in main's boards
-const OFF = { 'leaderboard-consistency': false, 'leaderboards-v2': false, 'leaderboard-class-filter': false, 'weekly-leaders': false, 'cfb-conference-ladder': false, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF, 'game-finder': false, 'usage-leaderboard': false, 'football-count-grouping': false, 'print-export': false };
+const OFF = { 'leaderboard-consistency': false, 'leaderboards-v2': false, 'leaderboard-class-filter': false, 'weekly-leaders': false, 'cfb-conference-ladder': false, 'image-fallback': false, 'pwa': false, 'data-error-report': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF, 'game-finder': false, 'usage-leaderboard': false, 'football-count-grouping': false, 'print-export': false };
 const ON = { 'leaderboard-consistency': true };
 
 describe('flag off: the boards are byte for byte main\'s', () => {
@@ -62,7 +62,7 @@ describe('flag off: the boards are byte for byte main\'s', () => {
         // the flag is public ('on'), so the anonymous viewer turns it off by override; 'metric-help-above' is public too, and
         // moves every header's "?", so the public render turns it off by override as well
         test(`anonymous, flag overridden off: ${category} ?sort=${metric}`, async () => {
-            const html = await render(category, metric, { flagOverrides: { 'leaderboard-consistency': false, 'leaderboard-class-filter': false, 'weekly-leaders': false, 'metric-help-above': false, 'cfb-conference-ladder': false, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF, 'game-finder': false } });
+            const html = await render(category, metric, { flagOverrides: { 'leaderboard-consistency': false, 'leaderboard-class-filter': false, 'weekly-leaders': false, 'metric-help-above': false, 'cfb-conference-ladder': false, 'image-fallback': false, 'pwa': false, 'data-error-report': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF, 'game-finder': false } });
             await expect(normalize(html)).toMatchFileSnapshot(`./__consistency_byte_identity__/${category}-${metric}.html`);
         });
         test(`preview viewer, flag overridden off: ${category} ?sort=${metric}`, async () => {
@@ -73,7 +73,7 @@ describe('flag off: the boards are byte for byte main\'s', () => {
     test('the NFL board ignores the flag', async () => {
         // 'nfl-ngs' (a preview flag the preview cookie turns on) adds its own link to the NFL board, and the NFL's own
         // consistency, filter and week flags their own columns and selects; this snapshot is about the college flag
-        const html = await render('passing', 'TEPA', { preview: true, flagOverrides: { ...ON, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF, 'nfl-metric-help': false, 'game-finder': false, 'usage-leaderboard': false, 'nfl-ngs': false, 'nfl-leaderboard-consistency': false, 'nfl-leaderboard-division-filter': false, 'nfl-weekly-leaders': false, 'football-count-grouping': false, 'print-export': false, 'leaderboards-v2': false } }, 'nfl', 2025);
+        const html = await render('passing', 'TEPA', { preview: true, flagOverrides: { ...ON, 'image-fallback': false, 'pwa': false, 'data-error-report': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF, 'nfl-metric-help': false, 'game-finder': false, 'usage-leaderboard': false, 'nfl-ngs': false, 'nfl-leaderboard-consistency': false, 'nfl-leaderboard-division-filter': false, 'nfl-weekly-leaders': false, 'football-count-grouping': false, 'print-export': false, 'leaderboards-v2': false } }, 'nfl', 2025);
         await expect(normalize(html)).toMatchFileSnapshot('./__consistency_byte_identity__/nfl-passing-TEPA.html');
     });
 });

@@ -2,7 +2,7 @@ import { getSecret } from 'astro:env/server';
 import { env } from 'cloudflare:workers';
 import {
     discordFailure, discordPayload, feedbackErrorFor, FEEDBACK_IMAGE_TYPES, FEEDBACK_LIMITS, imageFilename, pageRoute, parseFeedbackFields,
-    notForum, rateKey, readCapped, sniffImage, tagsRejected,
+    notForum, rateKey, readCapped, sniffImage, tagsRejected, type DiscordFailure, type FeedbackInput,
 } from '../utils/feedback';
 import { recordReport } from '../utils/feedbackTracker';
 
@@ -85,11 +85,43 @@ export async function postFeedback(
     }
 
     const input = { ...fields, actor: who.actor, userAgent: request.headers.get('user-agent') ?? '', image };
+    const { status, why, mode, threadId } = await sendReport(hook, input, image?.buf);
+    if (status < 200 || status >= 300) {
+        who.audit(`${detail} (discord ${status || 'unreachable'}${why?.code ? ` code ${why.code}` : ''})`, false);
+        // no response at all (a timeout) may still have posted: say so, rather than invite a blind resend
+        // (a subscriber never sees the channel's name: the team's #gop-inbox is theirs to check)
+        if (who.sender !== undefined) {
+            return reply(502, { ok: false, error: status
+                ? 'The report was not sent. Try again in a minute.'
+                : 'The report may not have arrived. Wait a minute before sending it again.' });
+        }
+        return reply(502, { ok: false, error: status
+            ? (why && feedbackErrorFor(why)) ?? `Discord didn't take the report (${status}${why?.code ? `, code ${why.code}` : ''}). Try again in a minute.`
+            : "Discord didn't answer. Check #gop-inbox before sending again: the report may have posted." });
+    }
+    who.audit(mode ? `${detail} (sent ${mode})` : detail, true);
+    await trackReport(locals, threadId, { ...fields, sender: who.trackerSender ?? fields.sender, actor: who.actor });
+    return reply(200, { ok: true });
+}
+
+export interface SentReport {
+    /** Discord's status, 0 when it did not answer */
+    status: number;
+    /** Discord's own reason when it refused */
+    why: DiscordFailure | null;
+    /** the retry that got through (or was tried last), if any */
+    mode?: 'untagged' | 'plain';
+    /** the new post's id, for the tracker */
+    threadId?: string;
+}
+
+/** One report as a post in the forum behind `hook`, with the two retries for a setup mismatch. Never throws. */
+export async function sendReport(hook: string, input: FeedbackInput, imageBuf?: ArrayBuffer): Promise<SentReport> {
     // one attempt at the webhook: the status (0 = no answer) and, when refused, Discord's own reason
     const send = async (mode?: 'untagged' | 'plain') => {
         const body = new FormData();
         body.append('payload_json', JSON.stringify(discordPayload(input, { mode })));
-        if (image) body.append('files[0]', new Blob([image.buf], { type: image.type }), imageFilename(image.type));
+        if (input.image && imageBuf) body.append('files[0]', new Blob([imageBuf], { type: input.image.type }), imageFilename(input.image.type));
         try {
             const res = await fetch(`${hook}?wait=true`, { method: 'POST', body, signal: AbortSignal.timeout(15000) });
             if (res.ok) return { status: res.status, why: null, msg: await res.json().catch(() => null) as { id?: string; channel_id?: string } | null };
@@ -114,28 +146,17 @@ export async function postFeedback(
             ? 'feedback: webhook is not on a forum channel; posted as a plain message'
             : 'feedback: sent without applied_tags (Discord rejected the tag)');
     }
-    if (status < 200 || status >= 300) {
-        who.audit(`${detail} (discord ${status || 'unreachable'}${why?.code ? ` code ${why.code}` : ''})`, false);
-        // no response at all (a timeout) may still have posted: say so, rather than invite a blind resend
-        // (a subscriber never sees the channel's name: the team's #gop-inbox is theirs to check)
-        if (who.sender !== undefined) {
-            return reply(502, { ok: false, error: status
-                ? 'The report was not sent. Try again in a minute.'
-                : 'The report may not have arrived. Wait a minute before sending it again.' });
-        }
-        return reply(502, { ok: false, error: status
-            ? (why && feedbackErrorFor(why)) ?? `Discord didn't take the report (${status}${why?.code ? `, code ${why.code}` : ''}). Try again in a minute.`
-            : "Discord didn't answer. Check #gop-inbox before sending again: the report may have posted." });
-    }
-    who.audit(mode ? `${detail} (sent ${mode})` : detail, true);
     // a forum post's thread id is its channel_id; a plain message (no forum) has only its own id
-    const threadId = mode === 'plain' ? msg?.id : msg?.channel_id ?? msg?.id;
-    // the tracker entry (and its Data API copy) after the reply: Discord has the report, so the sender never
-    // waits on it. Fail-open either way; awaited only where there is no waitUntil (tests)
-    const recorded = recordReport((env as { GOP_ADMIN?: KVNamespace }).GOP_ADMIN, getSecret('SDV_ADMIN_TOKEN'), String(threadId ?? ''),
-        { ...fields, sender: who.trackerSender ?? fields.sender, actor: who.actor });
+    return { status, why, mode, threadId: mode === 'plain' ? msg?.id : msg?.channel_id ?? msg?.id };
+}
+
+/**
+ * The tracker entry (and its Data API copy) after the reply: Discord has the report, so the sender never waits on it.
+ * Fail-open either way; awaited only where there is no waitUntil (tests).
+ */
+export async function trackReport(locals: App.Locals, threadId: string | undefined, report: Parameters<typeof recordReport>[3]): Promise<void> {
+    const recorded = recordReport((env as { GOP_ADMIN?: KVNamespace }).GOP_ADMIN, getSecret('SDV_ADMIN_TOKEN'), String(threadId ?? ''), report);
     const waitUntil = (locals as any).cfContext?.waitUntil;
     if (typeof waitUntil === 'function') waitUntil.call((locals as any).cfContext, recorded);
     else await recorded;
-    return reply(200, { ok: true });
 }

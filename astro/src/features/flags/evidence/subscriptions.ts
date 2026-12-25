@@ -23,6 +23,23 @@ export const subscriptions = {
         todo: 'before promotion: sign into Plus on a phone and a desktop browser, check the gold shield on a cached page and '
             + 'on /plus, then sign out and check it turns blue; after the promoting deploy, purge-game-cache tags=league-flip',
     },
+    'starred-players-sync': {
+        // the page renders one line and the script; the list itself moves between the browser and KV after a sign-in
+        leagues: ['nba', 'wnba', 'mbb', 'wbb'], routes: ['/nba/players', '/nba/players/1629008'], reads: [],
+        sources: ["the viewer's own localStorage", 'SESSION KV plus:players:<email>:<league> (Plus viewers)'],
+        requires: ['gop-plus', 'bball-starred-players'], prs: [1073],
+        todo: 'before promotion: star a player signed into Plus in one browser, open the same page signed in on another, and check the star is there',
+    },
+    'follow-alerts': {
+        // the control is the same for every reader; the choices and the sending are behind a Plus sign-in and a switch
+        leagues: ['cfb', 'nfl', 'nba', 'wnba', 'mbb', 'wbb'], routes: ['/team/228', '/nfl/team/21', '/nba/teams/BOS', '/nba/players/1629008'], reads: [],
+        sources: ['SESSION KV plus:alerts:<email> (Plus viewers)', 'KV: ESPN_API_CACHE push:follow-state (what the last check saw)',
+            'the hourly check: espn_injuries, player_crosswalk, ratings_weekly, player games and player_box',
+            'secrets: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY; FOLLOW_ALERTS_SEND (go-live switch)'],
+        requires: ['gop-plus', 'web-push', 'pwa'], gates: ['owner-decision'], prs: [1073],
+        todo: 'before promotion: signed into Plus on a phone, follow a team and a player, set FOLLOW_ALERTS_SEND=1 with WEB_PUSH_SEND=1, '
+            + 'and see an injury status change arrive once; the Plus card names the alerts, so the switch goes on with the flag',
+    },
     'pro': {
         // PricingRoute and the Pro report pages make no direct Data API reads.
         // proObject in resources/pro.ts loads precomputed reports after checking access.
@@ -80,6 +97,14 @@ export const subscriptions = {
         requires: ['pro', 'pro-mbb'], gates: ['owner-decision'], privateShots: true, prs: [1083],
         todo: 'before promotion: the portal source terms (ACC-2026-0273), the first publish of pro/mbb/ and a walkthrough with a '
             + 'Pro entitlement holding the Portal add-on; the preview cookie alone is redirected to /pricing',
+    },
+    'pro-budget': {
+        // paid numbers: never on an Evidence routes line, whose screenshots are public
+        leagues: ['cfb'], routes: ['/pro/budget'], reads: [],
+        sources: ['R2: pro/<season>/budget.json (gop-pro budget.py)', 'KV: pro:ent'],
+        requires: ['pro'], gates: ['owner-decision'], privateShots: true, prs: [1087],
+        todo: 'before promotion: counsel on pay figures (NM-0116), the first publish of budget.json and a walkthrough with a Pro '
+            + 'entitlement; the preview cookie alone is redirected to /pricing',
     },
     'gop-plus': {
         // Check the leaderboard itself on both boards. Guests see five rows with a teaser, subscribers see the full table.

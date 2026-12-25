@@ -488,6 +488,10 @@ Entitlements are still changed under Overview.
   months are pruned nightly (sdv-db `infra/postgresql/gop_prune.sql`). The tab asks the API host by address in a POST body, never a URL
   (`/gop/admin/customers`, `/gop/admin/customer`). Logs keep the hash: a signed-in customer's render failure or
   script error carries `customerKey` in `error_log.context`, and the detail asks for those by key.
+- **Accounts a year past their plan** (`resources/accountCleanup.ts`, 04:08 UTC): off until `ACCOUNT_CLEANUP` is `"1"`;
+  `"count"` only logs how many would go, so set that first. The 12 months are `ACCOUNT_KEEP_MONTHS`, which the privacy
+  policy quotes. It reads Stripe but never cancels anything, and keeps whatever it can't be sure of. A new row kept under an
+  address goes in both `ROWS` (`resources/account.ts`) and its `FAMILIES`.
 - **Ceiling:** the list reads every entitlement row on each load (`READ_CAP` in `pages/admin/api/customers.ts`),
   so it loads when the tab opens and on its own controls, never on the page's 45-second timer. One customer's events
   come from the first 3,000 `bill:evt:*` keys. An address change moves the sign-ins and first-seen date to the new
@@ -663,6 +667,24 @@ the cron pushes the score to each follower once. Logic and tests: `utils/webPush
     after replacing the key pair: a cached page carries the public key.
   - A final caches for a year but never carries the bell.
 
+## Followed team and player alerts (`'follow-alerts'`)
+ACC-2026-0612, a Plus feature in preview on top of `'web-push'`, `'pwa'` and `'gop-plus'`. A reader ticks alerts on a team or
+player page (`components/FollowAlerts.astro`) or on `/plus`; `/plus/api/alerts` keeps them at `plus:alerts:<email>`.
+- **Rules** are in `astro/src/utils/followAlerts.ts`; the reads and the hourly pass (minute 37) in `resources/followAlerts.ts`.
+  `TYPES` lists what each league can alert on. Portal entries (source terms) and college injuries (stale table) are left out.
+- **Sending needs all of**: the flag not off, `pushSendingOn` (so `WEB_PUSH_SEND`), and `FOLLOW_ALERTS_SEND` set to `"1"`.
+- **State** is one document, `push:follow-state` in `ESPN_API_CACHE`, written once before the first send. A missing one is a
+  first look: it records and sends nothing. Accounts past the cap (100 sends) wait in its `pending` for the next hour,
+  six hours at most.
+- A device's endpoint is a secret of that browser's: never log it or return it. The API answers with a hash.
+
+## Metric pages and guides (`'metric-pages'`, `'guides'`)
+ACC-2026-0610 and ACC-2026-0613, free and in preview. Both leagues.
+- **Metric pages** (`/metrics/<slug>/<season>/<conference>`): `utils/metricPages.ts` lists the metrics, `routes/metricPages.ts`
+  reads. A slug is a lasting address: never rename one without a redirect. All-time shows five rows and links to the Plus board.
+- **Guides** (`/guides/<slug>`): the rules, dates and sites are written by hand for `GUIDE_SEASON` (`utils/guides.ts`). Each
+  summer, read the new rule books and the playoff's page, correct the text, then move the season.
+
 ## Guardrails
 - Branch + PR, never push `main`. Stage explicit paths. One logical change per PR.
 - After merging a GOP PR, the deploy runs on push to `main` and smokes itself (above); check the run's
@@ -684,6 +706,7 @@ sportsdataverse version + git sha, calibration and holdout contamination.
 | Run and pass battles (`/battles`), cfb | `astro/src/static/unit-battles-model.json` (weights, held-out record, input sizes and sha256) | `sportsdataverse-data` `espn_cfb_adv_team_gamelog` and `cfb_matchup_line` | train 2015-2023 (12,566 team games; settings chosen on 2022-2023 after 2015-2021), holdout 2024 to 2026-12-20 (4,600) | `python/tools/fit_unit_battles.py` | paired vs Elo-and-home and vs the base rate mean+2se <= 0, slope within 0.2 of 1 (run Brier 0.2301 vs 0.2391, -0.0091 ± 0.0027, slope 1.103; pass 0.2266 vs 0.2335, -0.0069 ± 0.0022, slope 1.099). Second scoring of the holdout: the first fit read `matchup_line`'s pregame EPA, whose scale moved in 2026. Which team runs or passes better missed the gates and is not shown | 2026-12-24 | after each season's final pbp republish |
 | College win totals (`/win-totals`, `/team/<id>/wins`), cfb | `astro/src/static/win-chances-model.json` (the shared rating error by week, held-out record, input sizes and sha256) | `sportsdataverse-data` `cfb_ratings_weekly` and `cfb_schedules` | train 2005-2018; holdout 2019-2026 without 2020 (932 team seasons, 12,538 forecasts, scored once) | `python/tools/fit_win_chances.py` | final win total's log loss vs the same forecast without the shared error mean+2se <= 0 (1.5927 vs 1.6669, -0.0743 ± 0.0093, clustered by team season), and every tenth of the chances within 0.03 of what happened (worst 0.013). The likely range held 88% | 2026-12-25 | after each season's final ratings |
 | Roster continuity (`/continuity`), cfb | `astro/src/static/roster-continuity-model.json` (weights, left-out record, input sizes and sha256) | `sportsdataverse-data` `espn_cfb_team_summaries`, `cfb_returning_production` and `cfb_team_portal` | 2015-2026 (1,560 team seasons), each season scored on the other 11 | `python/tools/fit_roster_continuity.py` | absolute error vs last season's rating alone mean+2se <= 0, clustered by season (0.1178 vs 0.1224, -0.0046 ± 0.0012; better in 11 of 12), and each weight keeps its sign in every fit. A small edge, and the page says so | 2026-12-25 | after each season's final ratings |
+| Head coaches' expected wins (`/head-coaches`), cfb | `astro/src/static/coach-expected-wins.json` (weights, held-out record, input sizes and sha256) | `sportsdataverse-data` `cfb_schedules`, `cfb_team_talent` and `espn_cfb_team_summaries` | train 2004-2019 (24,347 team games); holdout 2020 to 2026-12-24 (11,141, scored once) | `python/tools/fit_coach_expected_wins.py` | Brier vs home and lower division alone and vs opponent talent in place of its net EPA, mean+2se <= 0, clustered by game (0.1857 vs 0.2300, -0.0443 ± 0.0019; vs 0.2143, -0.0286 ± 0.0015), slope within 0.2 of 1 (0.911). It looks back: the opponent's net EPA is its whole season | 2026-12-25 | after each season's final pbp republish; then rewrite `expected` in `test/fixtures/cfb-head-coaches.json` |
 
 Retrain runbook: after each season's final pbp republish, from `python/`:
 `uv run python tools/fit_paper_index.py --league <lg>` (NFL: add `--pbp-dir`),

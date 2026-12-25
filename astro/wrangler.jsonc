@@ -123,6 +123,12 @@
 			"name": "FINDER_RATE",
 			"namespace_id": "6124",
 			"simple": { "limit": 30, "period": 60 }
+		},
+		// The data error form ('data-error-report', routes/dataReport.ts), per IP: each post is a message in the team's inbox.
+		{
+			"name": "DATA_REPORT_RATE",
+			"namespace_id": "6125",
+			"simple": { "limit": 5, "period": 60 }
 		}
 	],
 	"r2_buckets": [

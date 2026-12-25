@@ -87,18 +87,20 @@ const tags = (Object.keys(PLAY_TAGS) as (keyof typeof PLAY_TAGS)[])
         if (!body || !sel) continue;
 
         let index: Record<string, string[]> = {};
-        try { index = JSON.parse(bar.dataset.index || '{}'); } catch { index = {}; }
+        const readIndex = () => { try { index = JSON.parse(bar.dataset.index || '{}'); } catch { index = {}; } };
+        readIndex();
 
         // Rows come in [summary, detail] pairs; both must move together or a detail
         // row ends up under a play it does not belong to.
-        const pairs = pairRows([...body.children] as HTMLElement[], (row) => row.classList.contains('accordion-body'));
+        const readPairs = () => pairRows([...body.children] as HTMLElement[], (row) => row.classList.contains('accordion-body'));
+        let pairs = readPairs();
         const keyOf = (pair: HTMLElement[]) => {
             const href = pair[0].getAttribute('href') || '';
             const m = href.match(/-(\d+)$/);
             return m ? m[1] : '';
         };
 
-        sel.addEventListener('change', () => {
+        const filter = () => {
             const want = sel.value;
             let shown = 0;
             for (const pair of pairs) {
@@ -109,17 +111,33 @@ const tags = (Object.keys(PLAY_TAGS) as (keyof typeof PLAY_TAGS)[])
                 for (const row of pair) row.style.display = ok ? '' : 'none';
             }
             if (out) out.textContent = want ? `${shown} of ${pairs.length} plays` : '';
-        });
+        };
+        sel.addEventListener('change', filter);
 
         // Reordering moves whole pairs and never touches `display`, so it composes with
         // the filter above: a hidden play stays hidden wherever it lands.
         const toggle = bar.querySelector<HTMLButtonElement>('[data-order-toggle]');
-        toggle?.addEventListener('click', () => {
+        const flip = () => {
             pairs.reverse();
             for (const pair of pairs) for (const row of pair) body.appendChild(row);
+        };
+        const opened = toggle?.getAttribute('aria-pressed');
+        toggle?.addEventListener('click', () => {
+            flip();
             const newestFirstNow = toggle.getAttribute('aria-pressed') !== 'true';
             toggle.setAttribute('aria-pressed', String(newestFirstNow));
             toggle.textContent = newestFirstNow ? 'Newest first' : 'Oldest first';
+        });
+
+        // a live page's refresh (utils/liveRefresh.ts) adds plays in the server's order: put that order back for it, then
+        // read the rows again and give the reader their order and filter
+        const flipped = () => toggle?.getAttribute('aria-pressed') !== opened;
+        document.addEventListener('gop:refreshing', () => { if (flipped()) flip(); });
+        document.addEventListener('gop:refreshed', () => {
+            readIndex();
+            pairs = readPairs();
+            if (flipped()) flip();
+            if (sel.value) filter();
         });
     }
 </script>

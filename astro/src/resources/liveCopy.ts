@@ -170,3 +170,12 @@ export async function sharedLiveCopy(league: string, gameId: string | number, tt
     }
     return { text, stale: false, keep: () => writeLive(key, text, processor, kept === null ? found?.etag ?? null : claimed, now) };
 }
+
+/**
+ * The shared copy as it is, for a page that shows several live games (routes/gameWatch.ts): no claim, no processor call.
+ * null: none yet, one too old to show, R2 not answering, or the flag off.
+ */
+export async function peekLiveCopy(league: string, gameId: string | number): Promise<string | null> {
+    const kept = liveCopyOn() ? await readLive(liveKey(league, gameId)) : null;
+    return kept && Date.now() - kept.computedMs < LIVE_STALE_MAX_MS ? kept.text : null;
+}

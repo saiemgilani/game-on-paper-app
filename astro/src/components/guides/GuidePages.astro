@@ -1,0 +1,42 @@
+---
+/** The football guides ('guides', ACC-2026-0613): the list at /guides and one guide at /guides/<slug>, with the /nfl twins. */
+import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
+import FormationsGuide from "./FormationsGuide.astro";
+import PlayoffGuide from "./PlayoffGuide.astro";
+import PositionsGuide from "./PositionsGuide.astro";
+import RulesGuide from "./RulesGuide.astro";
+import { carryAdminParams } from "../../utils/adminView";
+import { GUIDES, GUIDE_SEASON, guidePath, type Guide } from "../../utils/guides";
+import { keepPreviewSurface } from "../../utils/preview";
+import { sitePagePath } from "../../utils/sitePages";
+import type { FootballLeague } from "../../utils/teamLeaders";
+
+interface Props { league: FootballLeague; guide: Guide | null }
+const { league, guide } = Astro.props;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), Astro.originPathname ?? Astro.url.pathname);
+const sport = league === "nfl" ? "NFL" : "College Football";
+const path = guidePath(league, guide?.slug);
+// "The Playoff" reads on its own in a list, not after the sport
+const heading = guide ? `${sport} ${guide.name.replace(/^The /, "")}` : `${sport} Guides`;
+const title = guide ? `${heading} Explained` : heading;
+const description = guide ? guide.blurb[league] : `Short guides to ${league === "nfl" ? "the NFL" : "college football"}: the rules, the positions, the formations and the playoff.`;
+const crumbs: PageBreadcrumb[] = [
+    { title: "Guides", url: guidePath(league), active: !guide },
+    ...(guide ? [{ title: guide.name, url: path, active: true }] : []),
+];
+---
+<GenericPage title={title} subtitle={description} description={description} slug={path} breadcrumbs={crumbs} canonicalPath={path}>
+    <div class="container" data-flag="guides">
+        <h1 class="fs-3 m-0">{heading}</h1>
+        <p data-intro class="m-0 mb-3 text-muted text-small">{guide ? `${description} Updated for the ${GUIDE_SEASON} season.` : description}</p>
+        {!guide && <ul class="list-unstyled">
+            {GUIDES.map((g) => <li class="mb-3"><a href={keep(guidePath(league, g.slug))}><strong>{g.name}</strong></a><div class="text-muted text-small">{g.blurb[league]}</div></li>)}
+        </ul>}
+        {guide?.slug === "rules" && <RulesGuide league={league} />}
+        {guide?.slug === "positions" && <PositionsGuide league={league} />}
+        {guide?.slug === "formations" && <FormationsGuide league={league} />}
+        {guide?.slug === "playoff" && <PlayoffGuide league={league} />}
+        {guide && <p class="mb-3 text-small" id="guide-more">{"More guides: "}{GUIDES.filter((g) => g !== guide).map((g) => <Fragment><a class="d-inline-block me-3 mb-2" href={keep(guidePath(league, g.slug))}>{g.name}</a>{" "}</Fragment>)}</p>}
+        <p class="text-small">{"What our numbers mean is in the "}<a href={keep(sitePagePath(league, "/glossary", Astro.locals))}>glossary</a>.</p>
+    </div>
+</GenericPage>
