@@ -72,3 +72,41 @@ export function reviewFinal({ input, gameId, header }, record, schedule, stamp) 
     if (row && scheduleAgrees) return { input, state: 'mismatch', action: 'review-settlement' };
     return { input, state: 'mismatch', action: 'verify-sources' };
 }
+
+// Historical side provenance only. No private ID is ever sent to the provider.
+export function collegePriors(page, season, limit) {
+    const { data, count, next } = page?.body ?? {};
+    if (page?.status !== 200 || !Array.isArray(data) || !data.length || data.length >= limit
+        || data.length !== count || next !== null) return null;
+    const priors = new Map();
+    for (const row of data) {
+        if (row?.season !== season || typeof row.neutral_site !== 'boolean'
+            || !Number.isSafeInteger(row.game_id) || row.game_id <= 0 || priors.has(row.game_id)) return null;
+        // The full season includes scheduled games without identified teams.
+        // Preserve their IDs for duplicate detection but never use them as evidence.
+        if (row.home_team_id === -1 && row.away_team_id === -2) {
+            priors.set(row.game_id, null);
+            continue;
+        }
+        if (![row.home_team_id, row.away_team_id].every(id => Number.isSafeInteger(id) && id > 0)
+            || row.home_team_id === row.away_team_id) return null;
+        priors.set(row.game_id, { home_id: row.home_team_id, away_id: row.away_team_id, neutral: row.neutral_site });
+    }
+    return priors;
+}
+
+// Publish only for unchanged college schedules and tracker records. A current
+// prior can corroborate the saved order, never prove what was known at kickoff.
+export function reversalSources(records, priors) {
+    const counts = { forecastOrder: 0, scheduleOrder: 0, otherTeams: 0, missing: 0, neutralForecastOrder: 0 };
+    for (const r of records) {
+        const prior = priors.get(Number(r.gameId));
+        if (!prior) counts.missing++;
+        else if (sameTeams(r, prior)) {
+            counts.forecastOrder++;
+            if (prior.neutral && r.neutral === true) counts.neutralForecastOrder++;
+        } else if (sameTeams(r, { home_id: prior.away_id, away_id: prior.home_id })) counts.scheduleOrder++;
+        else counts.otherTeams++;
+    }
+    return counts;
+}
