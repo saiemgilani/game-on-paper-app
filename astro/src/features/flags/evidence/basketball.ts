@@ -461,7 +461,7 @@ export const basketball = {
         todo: "the download needs a Plus session; the line itself renders for any preview viewer with 'gop-plus' on",
     },
     'bball-impact-factors': {
-        leagues: PRO, routes: [NBA_PLAYER_2026, NBA_PLAYER], reads: stats(['player_factor_rapm'], PRO), requires: ['bball-impact'], prs: [1022],
+        leagues: PRO, routes: [NBA_PLAYER_2026, NBA_PLAYER], reads: [...stats(['player_factor_rapm'], PRO), ...games(['player_impact', 'current_impact'], PRO)], requires: ['bball-impact'], prs: [1022, 1079],
     },
     'bball-player-roles': {
         leagues: BB, routes: [NBA_PLAYER_2026, NBA_PLAYER], reads: [...games(['player_play_styles'], ['wnba']), ...stats(['player_play_styles'], ['nba', ...COLLEGE]), ...stats(['matchups', 'player_stats_advanced'], ['nba'])],

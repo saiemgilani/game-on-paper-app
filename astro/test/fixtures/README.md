@@ -3024,16 +3024,19 @@ sportsdataverse-py main 791c982a; no edits, rows as arrays in the order of `colu
 **To regenerate:** rerun the two functions and the two release reads, and keep those rows and columns.
 
 ## `win-profile-opponents-nba-2026.json.gz` and `impact-factors-nba-2026.json.gz`
-Built 2026-12-24 with sportsdataverse-py main 791c982a; no edits.
+Real release data, no edits.
 - `win-profile-opponents-nba-2026.json.gz` (ACC-2026-0516): the opponent's four factors in each of the Nets' 82 games of
   `team-season-nba-2026.json.gz`, from `team_game_rates` over the `espn_nba_team_boxscores` release (the function sdv-db's
-  `game_team_rates` is built with; the Nets' own rows it gives equal the captured ones exactly).
-- `impact-factors-nba-2026.json.gz` (ACC-2026-0470): `nba_player_factor_rapm(2026)`, the 60 highest RAPM, Michael Porter Jr., Jaylen
-  Brown and five players under the ranking floor; arrays in the order of `columns`.
+  `game_team_rates` is built with; the Nets' own rows it gives equal the captured ones exactly). Built 2026-12-24 with
+  sportsdataverse-py main 791c982a.
+- `impact-factors-nba-2026.json.gz` (ACC-2026-0470): `columns` / `rows` = `nba_player_factor_rapm(2026)` with the transition split
+  (sportsdataverse-py #1989, rebuilt 2026-12-25; the columns it had before are unchanged), the 60 highest RAPM, Michael Porter Jr., Jaylen
+  Brown and five players under the ranking floor; `impact` and `current` = the same 67 players' `nba_player_impact` regular-season
+  rows and their latest `nba_current_impact` rows (`as_of` 2026-04-07); arrays in the order of each `columns`.
 
 **Used by:** `test/winProfile.test.ts`.
 
-**To regenerate:** rerun the two functions for those games and players.
+**To regenerate:** rerun the two functions and the two release reads for those games and players.
 
 ## `lineup-finder.json.gz`
 The reads behind `/<league>/lineups/find` (`'bball-lineup-finder'`), 2025-26, built 2026-12-24 with sportsdataverse-py main 791c982a, no edits.

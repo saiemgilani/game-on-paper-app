@@ -1,37 +1,76 @@
 ---
 // src/components/nba/ImpactFactors.astro
-// ACC-2026-0470, behind 'bball-impact-factors': where a player's RAPM comes from, the four factors and a remainder on each end
-// (utils/impactFactors.ts), shaded by the producer's percentile. `lines` null: a failed read; 'none': no rating that season.
+// ACC-2026-0470, behind 'bball-impact-factors': what a player's rating is made of. First the season rating as a box-score
+// expectation plus what his results added (utils/expectedImpact.ts), then his plain RAPM's parts, the four factors and a remainder
+// on each end, and the same RAPM split by transition once the table carries it (utils/impactFactors.ts), shaded by the producer's
+// percentile. The parts explain a rating; they never rank players. `parts` null: a failed read; 'none': no rating that season.
 import { basketball, seasonLabelFor } from '../../basketball/config';
+import { fmtDate } from '../../nba/format';
+import type { CurrentImpactRow } from '../../resources/currentImpact';
+import type { PlayerImpactRow } from '../../resources/playerImpact';
+import { expectedLines, startingShare } from '../../utils/expectedImpact';
+import { UNSHADED, type FactorCell, type ImpactParts } from '../../utils/impactFactors';
 import { generateColorRampValue, generateMarginalString } from '../../utils/misc';
-import type { FactorCell, FactorLine } from '../../utils/impactFactors';
 
-interface Props { lines: FactorLine[] | 'none' | null; season: number; name: string }
-const { lines, season, name } = Astro.props;
+interface Props {
+  parts: ImpactParts | 'none' | null; season: number; name: string;
+  /** the rows the Impact section above reads: his player_impact rows, and his latest current_impact row while that rating shows */
+  impact?: PlayerImpactRow[] | null; current?: CurrentImpactRow[] | null;
+}
+const { parts, season, name, impact, current } = Astro.props;
 const label = seasonLabelFor(basketball(Astro.locals.league).league, season);
-const value = (c: FactorCell) => (c.value === null ? '—' : generateMarginalString(c.value, 1, 1));
+const signed = (v: number) => generateMarginalString(v, 1, 1);
+const value = (c: FactorCell) => (c.value === null ? '—' : signed(c.value));
 const error = (c: FactorCell) => (c.se === null ? '—' : c.se.toFixed(1));
+const expected = expectedLines(impact);
+const share = startingShare(current);
+const split = parts && parts !== 'none' ? parts.transition : null;
+const tables = parts && parts !== 'none' ? [{ id: 'impact-parts-factors', corner: 'Factor', lines: parts.factors }, ...(split ? [{ id: 'impact-parts-transition', corner: 'Part', lines: split.lines }] : [])] : [];
+const pace = split && split.ptsIn !== null && split.ptsOut !== null ? ` The league scored ${split.ptsIn.toFixed(2)} points a possession in transition and ${split.ptsOut.toFixed(2)} the rest of the time.` : '';
 ---
-<section id="impact-factors" aria-label={`Where ${name}'s RAPM comes from`} class="mb-4" data-flag="bball-impact-factors">
+<section id="impact-factors" aria-label={`Where ${name}'s ratings come from`} class="mb-4" data-flag="bball-impact-factors">
+  {expected && (<div id="impact-expected" class="mb-4">
+    <h2 class="h5">Expected and actual impact</h2>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle mb-1 w-auto">
+        <thead><tr><th scope="col"><span class="visually-hidden">Part</span></th><th scope="col" class="text-end">Offense</th><th scope="col" class="text-end">Defense</th><th scope="col" class="text-end">Net</th></tr></thead>
+        <tbody>
+          {expected.map((l, i) => (
+            <tr data-expected={l.label} class:list={[i === 2 && 'fw-bold']}>
+              <th scope="row" class:list={[i !== 2 && 'fw-normal']}>{l.label}</th>
+              {l.values.map((v) => (<td class="numeral text-end">{signed(v)}</td>))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="small text-muted mb-0">Points per 100 possessions, {label} regular season; higher is better on both ends. The expectation comes from the season’s box score, minutes, age, height and position. The results are how much better or worse the team did than that with {name} on the floor, given the other nine players. Rounded numbers may not add up exactly.</p>
+    {share && (<p class="small text-muted mt-1 mb-0" id="impact-starting-share">{`About ${share.pct}% of ${name}’s Current impact on ${fmtDate(share.asOf)} is still its box-score starting estimate. The rest comes from results, a part that grows as games are played.`}</p>)}
+  </div>)}
   <h2 class="h5">Where the RAPM comes from</h2>
-  {lines === null ? (<p class="text-muted">The {label} parts are temporarily unavailable.</p>) : lines === 'none' ? (<p class="text-muted">No {label} RAPM yet.</p>) : (<Fragment>
-  <div class="table-responsive">
+  {parts === null ? (<p class="text-muted">The {label} parts are temporarily unavailable.</p>) : parts === 'none' ? (<p class="text-muted">No {label} RAPM yet.</p>) : (<Fragment>
+  {tables.map((t) => (<Fragment>
+  {t.id === 'impact-parts-transition' && (<h3 class="h6 mt-3">In transition and the rest of the time</h3>)}
+  <div class="table-responsive" id={t.id}>
     <table class="table table-sm align-middle mb-1 w-auto">
       <thead><tr>
-        <th scope="col"><span class="visually-hidden">Factor</span></th>
+        <th scope="col"><span class="visually-hidden">{t.corner}</span></th>
         <th scope="col" class="text-end">Offense</th><th scope="col" class="text-end"><abbr title="Standard error of the offense number">±</abbr></th>
         <th scope="col" class="text-end">Defense</th><th scope="col" class="text-end"><abbr title="Standard error of the defense number">±</abbr></th>
       </tr></thead>
       <tbody>
-        {lines.map((l) => (
+        {t.lines.map((l) => (
           <tr data-factor={l.label} class:list={[l.label === 'Total' && 'fw-bold']}>
             <th scope="row" class:list={[l.label !== 'Total' && 'fw-normal']}>{l.label}</th>
-            {[l.offense, l.defense].map((c) => (<Fragment><td class:list={['numeral', 'text-end', l.label === 'Other' ? null : generateColorRampValue(c.pct, 100)]}>{value(c)}</td><td class="numeral text-end text-muted fw-normal">{error(c)}</td></Fragment>))}
+            {[l.offense, l.defense].map((c) => (<Fragment><td class:list={['numeral', 'text-end', UNSHADED.has(l.label) ? null : generateColorRampValue(c.pct, 100)]}>{value(c)}</td><td class="numeral text-end text-muted fw-normal">{error(c)}</td></Fragment>))}
           </tr>
         ))}
       </tbody>
     </table>
   </div>
-  <p class="small text-muted mb-0">Points per 100 possessions, {label} regular season; higher is better on both ends. This is plain one-season RAPM, so it can differ from the adjusted ratings above, and a number smaller than its ± is close to noise. Other is the few possessions the four factors do not cover.</p>
+  {t.id === 'impact-parts-factors'
+    ? (<p class="small text-muted mb-0">Points per 100 possessions, {label} regular season; higher is better on both ends. This is plain one-season RAPM, so it can differ from the adjusted ratings above, and a number smaller than its ± is close to noise. Other is the few possessions the four factors do not cover.</p>)
+    : (<p class="small text-muted mb-0">{`The same RAPM, split a second way. A possession counts as transition when it starts on a live ball and the first shot goes up within 8 seconds, so a quick turnover or trip to the line counts with the rest.${pace} Scoring in transition says what happened this season: it barely carries over from one year to the next.`}</p>)}
+  </Fragment>))}
   </Fragment>)}
 </section>
