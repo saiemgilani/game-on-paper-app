@@ -6,8 +6,9 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** how long to wait for charts to load, and then for them to finish drawing (their first draw takes 600 ms) */
 export const LOAD_MS = 6000;
 export const DRAW_MS = 1500;
-/** Safari on iOS opens its print sheet up to 2 seconds after print() returns: until then the button stays off, since a
- * second print() makes it ask whether the site may print */
+/** Safari on iOS opens its print sheet a second or two after print() returns (4 on a busy phone): the button stays off
+ * meanwhile, since a second print() makes it ask whether the site may print. No longer than this: a reader who refused
+ * may want it after all */
 export const START_MS = 2500;
 /** a resized chart redraws after chartFrame.ts's 150 ms debounce */
 const REOPEN_MS = 250;

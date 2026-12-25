@@ -64,12 +64,13 @@ final class PrintTests: XCTestCase {
     func pdf(_ name: String, _ path: String) {
         let app = XCUIApplication()
         let file = "\(out)/\(name).pdf"
+        for old in [file, file + ".txt"] { try? FileManager.default.removeItem(atPath: old) }
         app.launchEnvironment = ["PAGE_URL": base + path, "PDF_OUT": file]
         app.launch()
         for _ in 0..<90 where !FileManager.default.fileExists(atPath: file + ".txt") { sleep(1) }
         let text = try? String(contentsOfFile: file + ".txt", encoding: .utf8)
         note("\(name) PDF: \(text ?? "never written")")
-        XCTAssertTrue(text?.hasPrefix("waited") == true, "\(name): \(text ?? "no PDF")")
+        XCTAssertTrue(text?.hasPrefix("waited") == true && text?.hasSuffix(", 0 pages") == false, "\(name): \(text ?? "no PDF")")
     }
 
     // basketball first: the one order in which Safari, just installed, once never opened its print sheet
