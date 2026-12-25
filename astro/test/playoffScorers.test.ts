@@ -28,6 +28,12 @@ describe('playoffScorers', () => {
         for (const p of rows) [p.games, p.points, p.adjusted, p.ts, p.edge, p.added].forEach((v, i) => expect(v, `${p.name} ${i}`).toBeCloseTo(key[p.id][i], 4));
         expect(rows.find((p) => p.id === BRUNSON)).toMatchObject({ name: 'Jalen Brunson', team: 18, season: 2026, games: 19 });
     });
+    test("2020's teams played from 64 to 75 games, and the league's average counts each of them by its games", () => {
+        const key = FIX.expected['2020'], rows = scorers(of(2020), allowed, MIN_GAMES);
+        expect(allowed.get(2020)!.points).toBeCloseTo(111.7979, 4);
+        expect(rows).toHaveLength(Object.keys(key).length);
+        for (const p of rows) [p.games, p.points, p.adjusted, p.ts, p.edge, p.added].forEach((v, i) => expect(v, `${p.name} ${i}`).toBeCloseTo(key[p.id][i], 4));
+    });
     test('three postseasons: every number and percentile matches the answer key, among every window since 2002', () => {
         const key = FIX.expected.windows2026, { players, windows } = windowScorers(LINES, allowed, 2026);
         expect(windows).toBe(FIX.expected.windows);
@@ -63,16 +69,16 @@ describe('playoffScorers', () => {
 
 describe("the page, 'bball-playoff-scorers'", () => {
     let container: AstroContainer;
-    let down = '', newest = 2026, short = false;
+    let down = '', newest = 2026, short = 0, gap = 0;
     beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
     beforeEach(() => {
-        down = ''; newest = 2026; short = false;
+        down = ''; newest = 2026; short = gap = 0;
         vi.spyOn(console, 'error').mockImplementation(() => {});
         sdv.from.mockReset().mockImplementation(async (_s: unknown, table: string, q: Record<string, string>) => {
             if (table === down) throw new Error('down');
             const mine = <T extends { season: number }>(rows: T[]) => rows.filter((r) => r.season <= newest && (!q.season || String(r.season) === q.season));
-            if (table === 'playoff_series_players') return mine(LINES);
-            if (table === 'team_season_rates') return mine(DEFENSES).filter((r) => !short || r.season !== 2026 || r.team_id !== 1610612760);
+            if (table === 'playoff_series_players') return mine(LINES).filter((l) => l.season !== gap);
+            if (table === 'team_season_rates') return mine(DEFENSES).filter((r) => r.season !== 2026 || r.team_id !== short);
             if (table === 'player_crosswalk') return [{ espn_athlete_id: BRUNSON, nba_player_id: 1628973 }];
             if (table === 'playoff_series_games') return [];
             throw new Error(`unexpected read: ${table}`);
@@ -143,6 +149,14 @@ describe("the page, 'bball-playoff-scorers'", () => {
         expect(html).not.toContain('/nba/players/1628973');
         expect(row(html, BRUNSON)).toContain('Jalen Brunson');
     });
+    test("an admin's overrides stay on the links to and from the page", async () => {
+        const q = '?season=2026&flags=bball-playoff-scorers:on', on = 'flags=bball-playoff-scorers%3Aon';
+        const hrefs = (html: string) => [...html.matchAll(/href="([^"]*)"/g)].map((m) => m[1].replaceAll('&#38;', '&').replaceAll('&amp;', '&'));
+        expect(hrefs((await get(q, undefined, 'index')).html)).toContain(`/nba/series/scorers?season=2026&${on}`);
+        const page = hrefs((await get(q)).html);
+        expect(page.filter((h) => h.startsWith('/nba/players/1628973')).every((h) => h.includes(on))).toBe(true);
+        expect(page).toContain(`/nba/series?${on}`);
+    });
     test('a load caught part way is shown but not kept; the full board is', async () => {
         const { preparePlayoffScorers } = await import('../src/routes/basketball/playoffScorers');
         const kept = async (q: string) => {
@@ -151,11 +165,14 @@ describe("the page, 'bball-playoff-scorers'", () => {
             return { shown: 'players' in r && r.players.length > 0, last: set.mock.lastCall![0] };
         };
         for (const q of ['?season=2026', '?view=windows&season=2026']) {
-            short = false;
+            short = 0;
             expect(await kept(q), q).toMatchObject({ shown: true, last: { tags: ['nba'] } });
-            short = true;
-            expect(await kept(q), q).toEqual({ shown: true, last: false });
+            // Oklahoma City met playoff teams; Washington did not, but the league's average needs it
+            for (short of [1610612760, 1610612764]) expect(await kept(q), `${q} ${short}`).toEqual({ shown: true, last: false });
         }
+        [short, gap] = [0, 2025];
+        expect(await kept('?view=windows&season=2026')).toEqual({ shown: false, last: false });
+        expect(await kept('?view=windows&season=2024')).toMatchObject({ shown: true, last: { tags: ['nba'] } });
     });
     test('the first season is the first the tables have', () => { expect(Math.min(...LINES.map((l) => l.season))).toBe(FIRST_POSTSEASON); });
 });

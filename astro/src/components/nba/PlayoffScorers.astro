@@ -22,14 +22,15 @@ const { season, seasons, current, view, sort, players, qualified, ids } = data;
 const path = leaguePath('nba', '/series/scorers');
 const span = (end: number) => `${end - WINDOW_SEASONS + 1} to ${end}`;
 const state = { season: String(season), view, sort };
+const carry = (href: string) => carryAdminParams(href, Astro.url.search);
 const url = (over: Partial<Record<keyof typeof state, string>>) => {
     const next = { ...state, ...over };
-    return carryAdminParams(withParams(path, next, { view: 'season', sort: next.view === 'windows' ? 'share' : 'points' }), Astro.url.search);
+    return carry(withParams(path, next, { view: 'season', sort: next.view === 'windows' ? 'share' : 'points' }));
 };
 const title = view === 'windows' ? `Playoff scorers, ${span(season)}` : `${season} playoff scorers`;
 const description = view === 'windows' ? `NBA playoff scoring, shooting and passing over three postseasons, ${span(season)}, against the defenses faced and every such stretch since ${FIRST_POSTSEASON}.` : `The ${seasonLabelFor('nba', season)} NBA playoffs' scorers, measured against what each opponent allowed.`;
-const breadcrumbs: PageBreadcrumb[] = [{ title: 'NBA', url: leaguePath('nba', '/'), active: false },
-    ...(isFeatureEnabled('bball-series', Astro.locals) ? [{ title: 'Playoff series', url: leaguePath('nba', '/series'), active: false }] : []), { title: 'Scorers', active: true }];
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'NBA', url: carry(leaguePath('nba', '/')), active: false },
+    ...(isFeatureEnabled('bball-series', Astro.locals) ? [{ title: 'Playoff series', url: carry(leaguePath('nba', '/series')), active: false }] : []), { title: 'Scorers', active: true }];
 const newest = listedSeasons('nba').at(-1)!;
 const signed = (v: number, digits = 1) => generateMarginalString(v, 1, digits);
 const COLUMNS = [
@@ -70,7 +71,7 @@ const windowed = data.view === 'windows' ? new Map(data.players.map((p) => [p.id
           </tr></thead>
           <tbody>{rows.map(({ p, id }) => (
             <tr data-player={p.id}>
-              <th scope="row" class="fw-normal text-nowrap">{id ? <a href={playerHref(id, seasonQuery(p.season, newest), 'nba')}>{p.name}</a> : p.name}</th>
+              <th scope="row" class="fw-normal text-nowrap">{id ? <a href={carry(playerHref(id, seasonQuery(p.season, newest), 'nba'))}>{p.name}</a> : p.name}</th>
               <td>{tricodeByEspnId(p.team, p.season)}</td><td class="text-center numeral">{p.games}</td>
               {windowed && (<td class="text-center numeral">{fmtDec(p.points)}</td>)}
               {windowed ? WINDOW_COLUMNS.map((c) => { const pct = windowed.get(p.id)![c.key]; return (<td class:list={['text-center', 'numeral', 'text-nowrap', generateColorRampValue(pct, 100)]}>{c.text(p)} <span class="text-small">({fmtInt(pct)})</span></td>); }) : COLUMNS.map((c) => (<td class="text-center numeral">{c.text(p)}</td>))}

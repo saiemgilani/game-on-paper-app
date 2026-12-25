@@ -16,6 +16,9 @@ type ScorerSort = (typeof SCORER_SORTS)[number];
 /** The most players a table lists. */
 export const SCORER_ROWS = 100;
 
+/** Charlotte's second team made 30 in 2004-05. */
+const teamsIn = (season: number) => (season < 2005 ? 29 : 30);
+
 interface Shared { season: number; seasons: number[]; current: number; /** players who qualify, listed or not */ qualified: number; /** ESPN athlete id to the player page's */ ids: Map<number, number> }
 export type PlayoffScorersParams = Shared & ({ view: 'season'; sort: ScorerSort; players: Scorer[] } | { view: 'windows'; sort: WindowMetric; players: WindowScorer[]; windows: number });
 export type PlayoffScorersPrep = { notFound: true } | { unavailable: true } | PlayoffScorersParams;
@@ -47,7 +50,10 @@ export async function preparePlayoffScorers(Astro: AstroGlobal): Promise<Playoff
         const pairs = await Promise.all((windows ? [season - 2, season - 1, season] : [season]).map(retrievePlayerIds)).then((r) => r.flat()).catch((e: any) => { console.error(`ERROR while loading the nba ${season} player ids for the playoff scorers: ${e}`); return null; });
         const ids = new Map((pairs ?? []).flatMap((r) => (r.espn_athlete_id && r.nba_player_id ? [[Number(r.espn_athlete_id), Number(r.nba_player_id)] as const] : [])));
         // a load caught part way (a team's season not in yet) drops the players who met that team: show it, but don't keep it
-        const covered = lines.every((l) => defenses.get(Number(l.season))?.teams.has(opponentOf(l) ?? NaN));
+        // (or shifts the league's average, or leaves a stretch without one of its postseasons)
+        const played = new Set(lines.map((l) => Number(l.season)));
+        const covered = lines.every((l) => defenses.get(Number(l.season))?.teams.has(opponentOf(l) ?? NaN)) && [...played].every((s) => defenses.get(s)!.teams.size >= teamsIn(s))
+            && (!windows || Array.from({ length: WINDOW_SEASONS }, (_, i) => season - i).every((s) => played.has(s)));
         if (lines.length && covered && pairs) setCache(Astro, fellBack ? playerCache('nba') : seasonCache('nba'));
         else uncacheable(Astro);
         const shared = { season, seasons, current, ids };

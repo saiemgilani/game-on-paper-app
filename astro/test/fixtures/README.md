@@ -3140,5 +3140,5 @@ campus games left out, worked out apart from the site in Python with polars.
 Behind ACC-2026-0475: every player's line in every NBA playoff series from 2002 to 2026 (`lines`, from sportsdataverse-py's playoff series function,
 the one that fills sdv-db's `playoff_series_players`, over the public `espn_nba_player_boxscores` release files) and what every team allowed in those
 regular seasons (`defenses`, from its team season rates over the public `nba_stats` files), both built 2026-12-24. `names` is by athlete id.
-`expected` is the 2026 board, the 2024 to 2026 windows with their percentiles, and the count of all windows, worked out apart from the site in Python
+`expected` is the 2020 and 2026 boards, the 2024 to 2026 windows with their percentiles, and the count of all windows, worked out apart from the site in Python
 with polars.

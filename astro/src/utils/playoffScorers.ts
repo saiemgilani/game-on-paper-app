@@ -74,16 +74,20 @@ export type WindowMetric = (typeof WINDOW_METRICS)[number];
 export interface WindowScorer extends Scorer { /** percentile among every listed window since 2002 */ pct: Record<WindowMetric, number> }
 
 export function defensesOf(rows: readonly DefenseRow[], espnId: (teamId: number, season: number) => number | undefined): Defenses {
-    const out: Defenses = new Map();
+    const out: Defenses = new Map(), totals = new Map<number, { points: number; games: number }>();
     for (const r of rows) {
         const id = espnId(Number(r.team_id), Number(r.season));
         const attempts = Number(r.opp_efg_pct_n) * (1 + FT_WEIGHT * Number(r.opp_ft_rate));
         if (id === undefined || r.opp_pts == null || r.opp_pts_pg == null || r.opp_ft_rate == null || !(attempts > 0)) continue;
-        const season = out.get(Number(r.season)) ?? { teams: new Map<number, Defense>(), points: 0 };
+        const season = out.get(Number(r.season)) ?? { teams: new Map<number, Defense>(), points: 0 }, total = totals.get(Number(r.season)) ?? { points: 0, games: 0 };
         season.teams.set(id, { points: Number(r.opp_pts_pg), ts: Number(r.opp_pts) / (2 * attempts) });
+        total.points += Number(r.opp_pts);
+        total.games += Number(r.opp_pts) / Number(r.opp_pts_pg);
         out.set(Number(r.season), season);
+        totals.set(Number(r.season), total);
     }
-    for (const s of out.values()) s.points = [...s.teams.values()].reduce((n, d) => n + d.points, 0) / s.teams.size;
+    // a team counts by its games: in 2020 they played from 64 to 75
+    for (const [s, t] of totals) out.get(s)!.points = t.points / t.games;
     return out;
 }
 
