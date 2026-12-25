@@ -26,6 +26,7 @@ import urllib.request
 from worker_admission import admit_live, lock_exclusive, HAS_FLOCK
 from telemetry import TEL, stage, init_flask
 from sentry_scrub import init_sentry
+from library_logs import show_library_warnings
 import gop_routes
 import espn_proxy
 import dq
@@ -98,6 +99,7 @@ if not HTTP_TOKEN:  # a raise, not an assert: `python -O` would strip an assert 
 # Sentry error monitoring, PII-scrubbed (sentry_scrub.py); a no-op until SENTRY_DSN is set. Before the app exists,
 # so the Flask integration hooks it.
 init_sentry()
+show_library_warnings()
 
 app = Flask(__name__)
 app.config["LOG_TYPE"] = os.environ.get("LOG_TYPE", "stream")
