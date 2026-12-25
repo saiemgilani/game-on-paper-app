@@ -1,4 +1,4 @@
-import { isFootballTracker, isLeakFree } from '../../src/utils/predictionScores.ts';
+import { isFootballTracker, isLeakFree, matchesPredictionTeams } from '../../src/utils/predictionScores.ts';
 
 const sports = {
     cfb: 'football/college-football', nfl: 'football/nfl', nba: 'basketball/nba', wnba: 'basketball/wnba',
@@ -11,8 +11,8 @@ export function finalRequests(args) {
     if (args.length > 20 || new Set(args).size !== args.length) return null;
     const requests = [];
     for (const arg of args) {
-        const match = /^([a-z]+)\/([1-9]\d{8})$/.exec(arg);
-        if (!match || !Object.hasOwn(sports, match[1])) return null;
+        const match = /^([a-z]+)\/([1-9]\d*)$/.exec(arg);
+        if (!match || !Object.hasOwn(sports, match[1]) || !Number.isSafeInteger(Number(match[2]))) return null;
         const [, league, gameId] = match;
         const url = 'https://site.api.espn.com/apis/site/v2/sports/' + sports[league] + '/summary?event=' + gameId;
         requests.push({ league, gameId, url, input: requests.length + 1 });
@@ -27,6 +27,11 @@ export async function readFinal(request) {
         if (res.ok) return { gameId, input, header: (await res.json()).header };
     } catch { /* Do not echo URLs or failed bodies. */ }
     return { gameId, input, header: null };
+}
+
+export function sameTeams(record, row) {
+    return Number.isSafeInteger(row.home_id) && Number.isSafeInteger(row.away_id)
+        && matchesPredictionTeams(record, row.home_id, row.away_id);
 }
 
 // Called only after metadata validation and two matching, complete schedule reads.
@@ -44,7 +49,7 @@ export function reviewFinal({ input, gameId, header }, record, schedule, stamp) 
 
     const football = isFootballTracker(record.league);
     const row = schedule.find(r => String(football ? r.game_id : r.id) === gameId);
-    if (row && ((football ? row.status : row.status_type_name) !== 'STATUS_FINAL'
+    if (row && (!sameTeams(record, row) || (football ? row.status : row.status_type_name) !== 'STATUS_FINAL'
         || (football ? row.season_type_id : row.season_type) !== record.seasonType)) return unknown;
     let storedAgrees = true, scheduleAgrees = true;
     for (const side of ['home', 'away']) {

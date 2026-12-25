@@ -80,7 +80,10 @@ The optional `finalReview` array in each league uses the one-based input positio
 Keep the input order with the private report. No event identifiers, scores or
 forecasts are included in these actions. Two matching schedule reads with the
 same ingestion time and an ESPN final identifying the exact event, teams, sides,
-start, season and phase are required. ESPN and the schedule can share a source.
+start, season and phase are required. A second list read per requested league
+confirms the requested records are unchanged. A missing or swapped home or away ID in SDV blocks any settlement review and counts as a team conflict for scored pairs. Missing or changed evidence blocks
+advice. Neither repeated reads nor a matching replica guarantee atomicity.
+ESPN and the schedule can share a source.
 Agreement still requires correction history and owner review.
 
 - `await-schedule` means ESPN agrees with the settlement and the completed schedule
@@ -97,6 +100,11 @@ Agreement still requires correction history and owner review.
   first. `none` means all three results agree. Neither action clears other holds.
 
 A mismatch returns at least exit 1. An unavailable verification returns 2.
+The snapshot job leaves a forecast pending if the final lacks explicit matching
+home and away teams. The inventory reports `reversedTeams` as a subset of
+`teamConflict`, even when the two numeric scores happen to agree. Confirm both
+sides against the original scoreboard and gamebook. Do not swap the stored
+forecast, spread or final automatically. Historical records are untouched.
 No verification writes to KV. Without the option the command makes no new ESPN calls.
 
 For each phase, `calibrationReview.schedule.verifiedShare` divides settled,

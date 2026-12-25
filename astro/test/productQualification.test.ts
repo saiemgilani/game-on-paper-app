@@ -149,8 +149,8 @@ test('advisory phase sizes keep regular games, postseason games and clock issues
 
 describe('independent final inventory', () => {
     // SDV mbb.schedule, Dec 24. Only the settlement timestamp is a test control.
-    const game = { season: 2027, id: 401909524, season_type: 2, status_type_completed: true, status_type_name: 'STATUS_FINAL', home_score: 84, away_score: 70 };
-    const settled = { ...key, metadata: { ...row, final: { home: 84, away: 70, at: Date.parse(row.kickoff) + 7200000 } } };
+    const game = { season: 2027, id: 401909524, season_type: 2, status_type_completed: true, status_type_name: 'STATUS_FINAL', home_score: 84, away_score: 70, home_id: 130, away_id: 269 };
+    const settled = { ...key, metadata: { ...row, home: { id: '130' }, away: { id: '269' }, final: { home: 84, away: 70, at: Date.parse(row.kickoff) + 7200000 } } };
     const schedule = (data: unknown[]) => ({ status: 200, body: { count: data.length, data, next: null } });
     const check = (response: { status: number; body?: unknown }) => predictionReport([settled], 'mbb', 2027, response);
     // ESPN's public competition header for the same captured MBB final.
@@ -162,22 +162,24 @@ describe('independent final inventory', () => {
                 { homeAway: 'home', team: { id: '130' }, score: '84' }],
         }],
     };
-    const tracked = { ...settled, metadata: { ...settled.metadata, home: { id: '130' }, away: { id: '269' } } };
     const stamped = { ...schedule([game]), ingestedAt: '2026-12-24T15:03:19.000Z' };
-    const verify = (page = stamped, event: unknown = header, next = page, record = tracked) =>
-        compareSettlements([record], 'mbb', 2027, page, async () => next, [{ input: 1, gameId: row.gameId, header: event }]);
+    const verify = (page = stamped, event: unknown = header, next = page, record = settled, again: unknown = [record]) =>
+        compareSettlements([record], 'mbb', 2027, page, async () => next,
+            [{ input: 1, gameId: row.gameId, header: event }], async () => again);
 
     test('only explicit, bounded public IDs are used for ESPN reads', () => {
         expect(finalRequests(['mbb/401909524'])?.[0].url)
             .toBe('https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/summary?event=401909524');
         expect(finalRequests([])).toEqual([]);
+        expect(finalRequests(['mbb/12345678', 'mbb/1234567890'])?.map(r => r.gameId)).toEqual(['12345678', '1234567890']);
+        for (const id of ['0', '01', '-1', '1.5', '1e5', '9007199254740992']) expect(finalRequests(['mbb/' + id])).toBeNull();
         for (const args of [['unknown/401909524'], ['mbb/401909524#'], ['mbb/401909524', 'mbb/401909524'],
             Array.from({ length: 21 }, (_, i) => 'mbb/' + (401909524 + i))]) expect(finalRequests(args)).toBeNull();
     });
 
     test('recommends a settlement review only when both external scores agree, preserving the original', async () => {
         expect((await verify()).finalReview).toEqual([{ input: 1, state: 'checked', action: 'none' }]);
-        const wrong = { ...tracked, metadata: { ...tracked.metadata, final: { ...tracked.metadata.final, home: 83 } } };
+        const wrong = { ...settled, metadata: { ...settled.metadata, final: { ...settled.metadata.final, home: 83 } } };
         const result = await verify(stamped, header, stamped, wrong);
         expect(result.finalReview).toEqual([{ input: 1, state: 'mismatch', action: 'review-settlement' }]);
         expect(result.inventory.state).toBe('mismatch');
@@ -187,6 +189,25 @@ describe('independent final inventory', () => {
         const revised = { ...stamped, ...schedule([{ ...game, home_score: 82 }]) };
         expect((await verify(revised)).finalReview?.[0].action).toBe('review-schedule');
         expect((await verify(revised, header, revised, wrong)).finalReview?.[0].action).toBe('verify-sources');
+    });
+
+    test('missing or transposed SDV teams cannot qualify a score revision', async () => {
+        for (const sides of [{ home_id: null }, { home_id: 269, away_id: 130 }]) {
+            const page = { ...stamped, ...schedule([{ ...game, ...sides, home_score: 83 }]) };
+            const result = await verify(page);
+            expect(result.inventory.regular).toMatchObject({ teamConflict: 1, reversedTeams: sides.home_id === 269 ? 1 : 0, matched: 0, comparison: null });
+            expect(result.finalReview?.[0].state).toBe('unavailable');
+        }
+    });
+
+    test('withholds stale recommendations if a settlement changed during verification', async () => {
+        const wrong = { ...settled, metadata: { ...settled.metadata, final: { ...settled.metadata.final, home: 83 } } };
+        for (const again of [[settled], [], null, [wrong, wrong]]) {
+            const result = await verify(stamped, header, stamped, wrong, again);
+            expect(result.finalReview).toEqual([{ input: 1, state: 'unavailable', action: 'verify-sources' }]);
+            expect(result.inventory).toMatchObject({ state: 'unavailable', regular: { comparison: null } });
+            expect(result.calibrationReview.regular.state).toBe('investigate');
+        }
     });
 
     test('missing games are lag candidates only for a stale schedule and an ESPN match', async () => {
@@ -222,7 +243,7 @@ describe('independent final inventory', () => {
         expect(predictionReport([key], 'mbb', 2027, res).inventory?.regular?.pending).toBe(1);
         expect(predictionReport([], 'mbb', 2027, res).inventory?.regular?.untracked).toBe(1);
         expect(finalSchedulePath('nfl', 2026)).toBe(
-            'nfl/espn_schedule?season=2026&select=season,game_id,season_type_id,completed,status,home_points,away_points&limit=10000&completed=true',
+            'nfl/espn_schedule?season=2026&select=season,game_id,season_type_id,completed,status,home_points,away_points,home_id,away_id&limit=10000&completed=true',
         );
         const cfb = { season: 2026, game_id: 401856634, season_type_id: 2, completed: true, status: 'STATUS_FINAL', home_points: 48, away_points: 10 };
         expect(predictionReport([], 'cfb', 2026, schedule([cfb])).inventory?.regular?.finals).toBe(1);

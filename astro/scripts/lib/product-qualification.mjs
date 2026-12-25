@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 import {
     isLeakFree, isFootballTracker, latestPredictionSeason, predictionKey, scorePredictions,
 } from '../../src/utils/predictionScores.ts';
-import { reviewFinal } from './settlement-review.mjs';
+import { reviewFinal, sameTeams } from './settlement-review.mjs';
 import { footballSeason } from '../../src/utils/season.ts';
 import {
     LAST_KNOWN_SEASON, MBB_LAST_KNOWN_SEASON, WBB_LAST_KNOWN_SEASON, WNBA_LAST_KNOWN_SEASON,
@@ -92,7 +92,7 @@ export function finalSchedulePath(league, season) {
         : 'id,season_type,status_type_completed,status_type_name,home_score,away_score';
     const table = league === 'nfl' ? 'espn_schedule' : 'schedule';
     const done = football ? 'completed' : 'status_type_completed';
-    return `${league}/${table}?season=${season}&select=season,${fields}&limit=${scheduleLimit}&${done}=true`;
+    return `${league}/${table}?season=${season}&select=season,${fields},home_id,away_id&limit=${scheduleLimit}&${done}=true`;
 }
 
 // The schedule includes games before tracking began and outside model coverage.
@@ -124,12 +124,12 @@ function reconcile(records, league, season, response) {
             withoutFinalStatus++;
             continue;
         }
-        finals.set(String(id), { phase, home, away });
+        finals.set(String(id), { phase, home, away, row });
     }
     const predictions = new Map(records.map(r => [r.gameId, r]));
     function compare(phase) {
         const counts = { finals: 0, incompleteScores: 0, untracked: 0, pending: 0, excluded: 0,
-            matched: 0, scoreConflict: 0, phaseConflict: 0, absentFinal: 0, earliestAbsentStart: null };
+            matched: 0, scoreConflict: 0, teamConflict: 0, reversedTeams: 0, phaseConflict: 0, absentFinal: 0, earliestAbsentStart: null };
         // Re-score only the same settled, leak-free pairs. Never infer a
         // result for a missing final or expose individual predictions.
         const stored = [], scheduled = [];
@@ -143,7 +143,12 @@ function reconcile(records, league, season, response) {
             const r = predictions.get(id);
             if (!r) counts.untracked++;
             else if (r.seasonType !== phase) counts.phaseConflict++;
-            else if (!r.final) counts.pending++;
+            else if (!sameTeams(r, game.row)) {
+                counts.teamConflict++;
+                if (sameTeams(r, { home_id: game.row.away_id, away_id: game.row.home_id })) counts.reversedTeams++;
+                if (!r.final) counts.pending++;
+                else if (!isLeakFree(r)) counts.excluded++;
+            } else if (!r.final) counts.pending++;
             else if (!isLeakFree(r)) counts.excluded++;
             else {
                 stored.push(r);
@@ -162,7 +167,7 @@ function reconcile(records, league, season, response) {
                 if (!counts.earliestAbsentStart || date < counts.earliestAbsentStart) counts.earliestAbsentStart = date;
             }
         }
-        const conflict = counts.incompleteScores || counts.pending || counts.scoreConflict || counts.phaseConflict || counts.absentFinal;
+        const conflict = counts.incompleteScores || counts.pending || counts.teamConflict || counts.scoreConflict || counts.phaseConflict || counts.absentFinal;
         function metrics(sample) {
             const { scored, decided, correct, accuracy, marginMae, brier } = scorePredictions(sample);
             return { scored, decided, correct, accuracy, marginMae, brier };
@@ -220,8 +225,11 @@ export function predictionReport(keys, league, season, schedule = null) {
 // Schedule and tracker reads are not atomic. Bracket the tracker with two
 // independent reads before offering a counterfactual. A changed cut leaves
 // the mismatch in place but must not assign an effect to a score revision.
-/** @param {Array<{input: number, gameId: string, header: unknown}>} [requested] */
-export async function compareSettlements(keys, league, season, schedule, recheck, requested = []) {
+/**
+ * @param {Array<{input: number, gameId: string, header: unknown}>} [requested]
+ * @param {() => Promise<unknown>} [listAgain]
+ */
+export async function compareSettlements(keys, league, season, schedule, recheck, requested = [], listAgain) {
     const report = {
         ...predictionReport(keys, league, season, schedule),
         finalReview: requested.length
@@ -233,7 +241,19 @@ export async function compareSettlements(keys, league, season, schedule, recheck
     const again = await recheck();
     const inventory = predictionReport(keys, league, season, again).inventory;
     const ordered = rows => [...rows].sort((a, b) => (a.game_id ?? a.id) - (b.game_id ?? b.id));
-    if (inventory.state === 'unavailable'
+    // A concurrent correction can leave the schedules identical but invalidate
+    // the advice. Compare complete requested records, never raw list ordering.
+    let changed = false;
+    if (requested.length) {
+        try {
+            const latest = validate(await listAgain(), league, season);
+            changed = requested.some(({ gameId }) => !isDeepStrictEqual(
+                keys.find(k => k.metadata.gameId === gameId)?.metadata,
+                latest.find(r => r.gameId === gameId),
+            ));
+        } catch { changed = true; } // Never log failed list responses.
+    }
+    if (changed || inventory.state === 'unavailable'
         || !isDeepStrictEqual(ordered(schedule.body.data), ordered(again.body.data))) {
         regular.comparison = postseason.comparison = null;
         report.inventory.state = 'unavailable';

@@ -17,7 +17,7 @@ import type { FeatureState } from './features';
 import { LEAGUES, leaguePath } from './league';
 import { cleanAbbreviation } from './misc';
 import {
-    FIRST_TRACKED_SEASON, PREDICTION_LEAGUES, isFootballTracker, latestPredictionSeason,
+    FIRST_TRACKED_SEASON, PREDICTION_LEAGUES, isFootballTracker, latestPredictionSeason, matchesPredictionTeams,
     type FootballTracker, type PredictionLeague, type PredictionRecord,
 } from './predictionScores';
 
@@ -161,6 +161,17 @@ function sameProjection(a: PredictionRecord, b: PredictionRecord): boolean {
     const { at: _a, final: _af, line: _al, ...x } = a;
     const { at: _b, final: _bf, line: _bl, ...y } = b;
     return JSON.stringify(x) === JSON.stringify(y);
+}
+
+/** A final must name both original sides explicitly. Never rely on array order here. */
+export function canSettlePrediction(record: PredictionRecord, e: ESPNScheduleEvent): boolean {
+    const competitors = e.competitions?.[0]?.competitors;
+    if (competitors?.length !== 2 || record.gameId !== String(e.id) || record.season !== Number(e.season?.year)) return false;
+    const { home, away } = sides(e);
+    return home?.homeAway === 'home' && away?.homeAway === 'away'
+        && matchesPredictionTeams(record, home.id, away.id)
+        && (home.team?.id == null || String(home.team.id) === record.home.id)
+        && (away.team?.id == null || String(away.team.id) === record.away.id);
 }
 
 /** A game that was not played out: ESPN can mark one `completed` with a placeholder score (0-0, 1-0). */

@@ -312,6 +312,30 @@ describe('the market line saved with each projection', () => {
         expect(await stored()).toMatchObject({ margin: -3.1, at: T0 + 3 * HOUR, line: { spread: 6.5, at: T0 + 2 * HOUR } });
     });
 
+    test('holds a reversed or ambiguous final pending without touching the recorded projection or line', async () => {
+        prior(-4.2);
+        await run(T0, nba);
+        const forecast = await stored();
+        expect(forecast.line).toBeDefined();
+        const final = reprice(null);
+        final.competitions[0].status.type = { name: 'STATUS_FINAL', state: 'post', completed: true };
+        for (const c of final.competitions[0].competitors) c.score = c.homeAway === 'home' ? '101' : '110';
+        const at = Date.parse(nba.date) + 3 * HOUR;
+        for (const change of ['reverse', 'missing', 'team', 'replacement']) {
+            const event = structuredClone(final);
+            const [a, b] = event.competitions[0].competitors;
+            if (change === 'reverse') [a.homeAway, b.homeAway] = [b.homeAway, a.homeAway];
+            if (change === 'missing') delete a.homeAway;
+            if (change === 'team') a.team.id = b.id;
+            if (change === 'replacement') a.id = b.id;
+            expect((await run(at, event)).settled, change).toBe(0);
+            expect(await stored()).toEqual(forecast);
+        }
+        final.competitions[0].competitors.reverse();
+        expect((await run(at, final)).settled).toBe(1);
+        expect((await stored()).final).toMatchObject({ home: 101, away: 110 });
+    });
+
     test('a line ESPN stops listing is kept, one that appears later is added, and the final keeps it', async () => {
         prior(-4.2);
         await run(T0, reprice(null));

@@ -47,14 +47,18 @@ async function predictions() {
         try {
             // Wrangler's listKVNamespaceKeys uses fetchListResultBase, following
             // result_info.cursor to exhaustion. A failed or oversized read throws.
-            const { stdout } = await run(process.execPath, ['node_modules/wrangler/bin/wrangler.js', 'kv', 'key', 'list',
-                '--remote', '--binding', 'SESSION', '--prefix', predictionPrefix(league, season)],
-            { cwd, env, timeout: 90_000, maxBuffer: 32 * 1024 * 1024 });
-            stage = 'metadata';
-            const keys = JSON.parse(stdout);
+            async function listKeys() {
+                stage = 'wrangler';
+                const { stdout } = await run(process.execPath, ['node_modules/wrangler/bin/wrangler.js', 'kv', 'key', 'list',
+                    '--remote', '--binding', 'SESSION', '--prefix', predictionPrefix(league, season)],
+                { cwd, env, timeout: 90_000, maxBuffer: 32 * 1024 * 1024 });
+                stage = 'metadata';
+                return JSON.parse(stdout);
+            }
+            const keys = await listKeys();
             const requested = await Promise.all(requests.filter(item => item.league === league).map(readFinal));
             const scores = await compareSettlements(keys, league, season, schedule,
-                () => readSchedule(get, league, season), requested);
+                () => readSchedule(get, league, season), requested, listKeys);
             for (const result of scores.finalReview ?? []) record(result.state);
             record(scores.inventory.state);
             out.predictions.push(scores);
