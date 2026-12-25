@@ -1,0 +1,151 @@
+---
+/**
+ * Which high schools send players to Division I football (/high-schools, 'cfb-high-schools'): schools by players, a state's or a
+ * search's schools, and one school's players with their colleges. utils/highSchools.ts counts; routes/highSchools.ts reads.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import FreshnessStamp from '../FreshnessStamp.astro';
+import type { HighSchoolView } from '../../routes/highSchools';
+import { ingestStamp } from '../../resources/sdv';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { METRIC_YEAR } from '../../utils/constants';
+import { freshnessStamp } from '../../utils/freshness';
+import { collegesOf, highSchoolSlug, type HighSchool } from '../../utils/highSchools';
+import { STATE_TILES } from '../../utils/hometowns';
+import { cleanTextForTeam } from '../../utils/misc';
+import { keepPreviewSurface } from '../../utils/preview';
+
+interface Props { view: HighSchoolView | null }
+const { view: v } = Astro.props;
+const stamp = v ? freshnessStamp(await ingestStamp('ncaa_mfb', 'rosters')) : null;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+/** This view with some of its picks changed; a default stays out of the address. */
+const url = (change: { season?: number; state?: string | null; q?: string; school?: HighSchool | null }) => {
+    const now = { season: v?.season ?? METRIC_YEAR, state: v?.state ?? null, q: v?.q ?? '', school: null as HighSchool | null, ...change };
+    const q = new URLSearchParams();
+    if (now.season !== METRIC_YEAR) q.set('season', String(now.season));
+    if (now.school) q.set('school', highSchoolSlug(now.school.key));
+    const state = now.school ? now.school.state : now.state;
+    if (state) q.set('state', state);
+    if (now.q && !now.school) q.set('q', now.q);
+    return `/high-schools${q.size ? `?${q}` : ''}`;
+};
+const place = (key: string) => STATE_TILES[key]?.[0] ?? key;
+/** The admin and preview markers a GET form would drop from the address. */
+const carried = [...new URL(keep('/high-schools'), Astro.url).searchParams];
+const SHOWN = 60;
+const drafted = !!v && typeof v.draft === 'number';
+const s = v?.school ?? null;
+const top = (h: HighSchool) => { const [c, next] = collegesOf(h); return c && c.n > 1 ? `${cleanTextForTeam(c.name, c.id)} ${c.n}${next && next.n === c.n ? ' (tied)' : ''}` : '—'; };
+const missing = !!v && !s && !!Astro.url.searchParams.get('school');
+const title = 'High Schools in College Football';
+const description = 'Which high schools send the most players to Division I college football, with their colleges and NFL Draft picks.';
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'High Schools', url: '/high-schools', active: true }];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/high-schools" breadcrumbs={breadcrumbs} canonicalPath="/high-schools">
+    <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+    <div class="container" data-flag="cfb-high-schools">
+        <div class="row mb-3">
+            <div class="col-12">
+                <h1 class="fs-3 m-0">{title}</h1>
+                <p data-intro class="m-0 mb-2 text-muted text-small">Every player on a Division I roster, under the high school his college lists. The state is the player’s home state.</p>
+                <FreshnessStamp stamp={stamp} />
+                {v && (
+                    <div class="d-flex flex-wrap gap-2">
+                        <select id="high-school-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>
+                            {v.seasons.map((y) => <option value={url({ season: y, school: s })} selected={y === v.season}>{y}</option>)}
+                        </select>
+                        <select id="high-school-state" class="form-select form-select-md w-auto mw-100" aria-label="Home state" onchange={SELECT_NAV}>
+                            <option value={url({ state: null, q: '' })} selected={!v.state}>All States</option>
+                            {v.places.map((p) => <option value={url({ state: p.key })} selected={p.key === v.state}>{place(p.key)}</option>)}
+                        </select>
+                        <form action={keepPreviewSurface('/high-schools', here)} method="get" class="d-flex gap-2" role="search" id="high-school-search">
+                            {carried.map(([name, value]) => <input type="hidden" name={name} value={value} />)}
+                            {v.season !== METRIC_YEAR && <input type="hidden" name="season" value={v.season} />}
+                            {v.state && <input type="hidden" name="state" value={v.state} />}
+                            <input type="search" name="q" value={v.q} maxlength="60" class="form-control" placeholder="High school" aria-label="High school name" />
+                            <button type="submit" class="btn btn-secondary">Find</button>
+                        </form>
+                    </div>
+                )}
+            </div>
+        </div>
+        {!v && <p class="text-muted" id="high-schools-unavailable">The rosters are temporarily unavailable. Please try again shortly.</p>}
+        {v && !v.ready && <p class="text-muted" id="high-schools-empty">{`The ${v.season} rosters are not in yet.`}</p>}
+        {v && missing && <p class="text-muted" id="high-school-missing">{`No player on a ${v.season} roster lists that high school.`}</p>}
+        {v && s && (
+            <Fragment>
+                <h2 class="fs-5" id="high-school-title">{`${s.name}${s.state ? `, ${place(s.state)}` : ''}`}</h2>
+                <p class="text-muted text-small mb-2" id="high-school-summary">
+                    {[`${s.players.length} ${s.players.length === 1 ? 'player' : 'players'} on ${v.season} Division I rosters, ${s.fbs} in the FBS.`,
+                        `${s.rank === 1 ? 'The most of' : `No. ${s.rank} of`} ${v.total.toLocaleString('en-US')} high schools.`,
+                        drafted ? `${s.picks || 'None'} taken in the ${v.draft} NFL Draft.` : ''].filter(Boolean).join(' ')}
+                    {' '}<a href={keep(url({ q: '', state: null }))}>All high schools</a>
+                </p>
+                <div class="table-responsive mb-3" tabindex="0" role="region" aria-labelledby="high-school-title">
+                    <table class="table table-sm table-fix-first-col mb-2" id="high-school-players">
+                        <thead><tr>
+                            <th class="text-left">Player</th>
+                            <th class="text-center"><abbr title="Position">Pos.</abbr></th>
+                            <th class="text-left">College</th>
+                            <th class="text-center">Class</th>
+                            <th class="text-left">Hometown</th>
+                            {drafted && s.picks > 0 && <th class="text-left">{`${v.draft} draft`}</th>}
+                        </tr></thead>
+                        <tbody>{s.players.map((p) => (
+                            <tr>
+                                <td class="text-left text-nowrap">{p.name}</td>
+                                <td class="text-center">{p.position || '—'}</td>
+                                <td class="text-left text-nowrap">{p.college.fbs ? <a href={keep(`/year/${v.season}/team/${p.college.id}`)}>{cleanTextForTeam(p.college.name, p.college.id)}</a> : cleanTextForTeam(p.college.name, p.college.id)}</td>
+                                <td class="text-center">{p.year || '—'}</td>
+                                <td class="text-left text-nowrap">{p.hometown || '—'}</td>
+                                {drafted && s.picks > 0 && <td class="text-left text-nowrap numeral">{p.pick ? `Round ${p.pick.round}, No. ${p.pick.pick}, ${p.pick.nfl}` : '—'}</td>}
+                            </tr>
+                        ))}</tbody>
+                    </table>
+                </div>
+            </Fragment>
+        )}
+        {v && v.ready && !s && (
+            <Fragment>
+                <h2 class="fs-5" id="high-schools-title">{v.q ? `Schools Matching “${v.q}”${v.state ? ` in ${place(v.state)}` : ''}` : `${v.state ? `${place(v.state)} ` : ''}High Schools, ${v.season}`}</h2>
+                {v.schools.length === 0 && <p class="text-muted" id="high-schools-none">No high school of that name has a player on these rosters.</p>}
+                {v.schools.length > 0 && (
+                    <div class="table-responsive" tabindex="0" role="region" aria-labelledby="high-schools-title">
+                        <table class="table table-sm table-fix-first-col mb-2" id="high-schools">
+                            <thead><tr>
+                                <th class="text-left">High school</th>
+                                {!v.state && <th class="text-left">State</th>}
+                                <th class="text-center"><abbr title="Players on Division I rosters">Players</abbr></th>
+                                <th class="text-center"><abbr title="Players on FBS rosters">FBS</abbr></th>
+                                {drafted && <th class="text-center"><abbr title={`Players on ${v.season} rosters taken in the ${v.draft} NFL Draft`}>Drafted</abbr></th>}
+                                <th class="text-left"><abbr title="The college with the most of its players, when more than one is there">Most at</abbr></th>
+                            </tr></thead>
+                            <tbody>{v.schools.slice(0, SHOWN).map((h) => (
+                                <tr data-school={highSchoolSlug(h.key)}>
+                                    <td class="text-left text-nowrap"><small class="me-2" style="opacity: 50%">{h.rank}</small><a href={keep(url({ school: h }))}>{h.name}</a></td>
+                                    {!v.state && <td class="text-left text-nowrap">{h.state ? place(h.state) : '—'}</td>}
+                                    <td class="text-center numeral">{h.players.length}</td>
+                                    <td class="text-center numeral">{h.fbs || <span style="opacity: 40%">0</span>}</td>
+                                    {drafted && <td class="text-center numeral">{h.picks || <span style="opacity: 40%">0</span>}</td>}
+                                    <td class="text-left text-nowrap">{top(h)}</td>
+                                </tr>
+                            ))}</tbody>
+                        </table>
+                    </div>
+                )}
+                {v.schools.length > SHOWN && <p class="text-muted text-small mb-1" id="high-schools-more">{`The first ${SHOWN} of ${v.schools.length.toLocaleString('en-US')} schools. Pick a state or search for a name to see others.`}</p>}
+            </Fragment>
+        )}
+        {v && v.ready && (
+            <p class="text-muted text-small" id="high-schools-note">
+                {`${v.named.toLocaleString('en-US')} of ${v.rows.toLocaleString('en-US')} players on the ${v.season} rosters list a high school. The others are not counted.`}
+                {' '}Schools of the same name in one state count as one, and a school whose players come from several states is listed once for each, except a few national programs.
+                {drafted && ` ${v.picks} of the ${v.drafted} players taken in the ${v.draft} NFL Draft are matched to a high school.`}
+            </p>
+        )}
+        {v && v.draft === null && <p class="text-muted text-small" id="high-schools-draft-unavailable">NFL Draft picks are temporarily unavailable.</p>}
+    </div>
+</GenericPage>

@@ -97,6 +97,10 @@ def game_index(rows: list[Row], board: str, year: int, schedule: set[str]) -> Ro
     }
 
 
+def unchanged(a: object, b: object) -> bool:
+    return type(a) is type(b) and a == b and (not isinstance(a, float) or math.isfinite(a))
+
+
 def changes(table: str, prior: Rows, candidate: Rows, yardage: bool, report: Row) -> list[tuple[Row, str, int]]:
     if prior.keys() != candidate.keys():
         raise ContractError(f"{table}: identity drift")
@@ -110,7 +114,7 @@ def changes(table: str, prior: Rows, candidate: Rows, yardage: bool, report: Row
             raise ContractError(f"{table}: column drift")
         for field, value in old.items():
             other = new[field]
-            if type(value) is type(other) and value == other and (not isinstance(value, float) or math.isfinite(value)):
+            if unchanged(value, other):
                 continue
             fields[field] += 1
             if not all(type(x) in (int, float) and math.isfinite(x) for x in (value, other)):
@@ -243,7 +247,33 @@ def check_summaries(
     return phases, credits, len(changed_games), schedule_digest.hexdigest()
 
 
-def audit(year: int, before: Path, after: Path, summaries: Path) -> Row:
+def table_inventory(prior: Rows, candidate: Rows) -> Row:
+    """Describe every changed field on shared identities, even when the strict audit would stop."""
+    removed = prior.keys() - candidate.keys()
+    added = candidate.keys() - prior.keys()
+    counts: Counter[str] = Counter()
+    examples: Row = {}
+    # Stable witnesses across Parquet row orders. Keep nonnumeric contents out of the report.
+    for key in sorted(prior.keys() & candidate.keys()):
+        old, new = prior[key], candidate[key]
+        for field in old.keys() | new.keys():
+            a, b = old.get(field), new.get(field)
+            if field in old and field in new and unchanged(a, b):
+                continue
+            counts[field] += 1
+            if field not in examples:
+                example: Row = {"identity": key}
+                if all(isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) for x in (a, b)):
+                    example.update(before=a, after=b)
+                examples[field] = example
+    return {
+        "before": len(prior), "after": len(candidate), "removed": len(removed), "added": len(added),
+        "first_removed": min(removed, default=None), "first_added": min(added, default=None),
+        "changed": counts, "examples": examples,
+    }
+
+
+def audit(year: int, before: Path, after: Path, summaries: Path, *, inventory: bool = False) -> Row:
     if before.resolve() == after.resolve():
         raise ContractError("expected independent input directories")
     files = {p.name.removesuffix(".json.gz"): p for p in summaries.glob("*.json.gz")}
@@ -256,6 +286,9 @@ def audit(year: int, before: Path, after: Path, summaries: Path) -> Row:
     for table in BOARDS:
         prior = index(read_table(before, table, year, digests["before"]), table, year)
         candidate = index(read_table(after, table, year, digests["after"]), table, year)
+        if inventory:
+            tables[table] = table_inventory(prior, candidate)
+            continue
         changes(table, prior, candidate, table in ROLLUPS.values(), tables)
         if table in ROLLUPS.values():
             boards[table] = prior, candidate
@@ -266,6 +299,9 @@ def audit(year: int, before: Path, after: Path, summaries: Path) -> Row:
     for table, board in GAME_TABLES.items():
         prior = game_index(read_table(before, table, year, digests["before"]), board, year, set(files))
         candidate = game_index(read_table(after, table, year, digests["after"]), board, year, set(files))
+        if inventory:
+            tables[table] = table_inventory(prior, candidate)
+            continue
         edits = changes(table, prior, candidate, table in ROLLUPS, tables)
         if table not in ROLLUPS:
             continue
@@ -278,6 +314,18 @@ def audit(year: int, before: Path, after: Path, summaries: Path) -> Row:
             if board == "usage_players":
                 player_edits[game].append((row, field))
 
+    def verify_inputs(digest: str) -> None:
+        if fingerprint(before, year) != digests["before"] or fingerprint(after, year) != digests["after"]:
+            raise ContractError("input changed during audit")
+        if set(files.values()) != set(summaries.glob("*.json.gz")) or frozen != digest or summary_hash(files) != digest:
+            raise ContractError("summaries changed during audit")
+
+    if inventory:
+        # No rollup, ranking or gamebook verdict is possible on unverified credits.
+        verify_inputs(frozen)
+        return {"season": year, "diagnostic_only": True, "tables": tables, "sha256": digests,
+                "summary_files": len(files), "summaries_sha256": frozen}
+
     phases, credits, changed_games, digest = check_summaries(year, files, player_edits)
     for table, board in ROLLUPS.items():
         prior, candidate = games[table]
@@ -288,10 +336,7 @@ def audit(year: int, before: Path, after: Path, summaries: Path) -> Row:
         raise ContractError("position group deltas disagree with player credits")
     if not credits:
         raise ContractError("no yardage corrections to verify")
-    if fingerprint(before, year) != digests["before"] or fingerprint(after, year) != digests["after"]:
-        raise ContractError("input changed during audit")
-    if set(files.values()) != set(summaries.glob("*.json.gz")) or frozen != digest or summary_hash(files) != digest:
-        raise ContractError("summaries changed during audit")
+    verify_inputs(digest)
     moved = rank_changes(*boards["usage_players"])
     return {
         "season": year, "games": len(files), "changed_games": changed_games, "verified_credits": credits,
@@ -313,9 +358,10 @@ def main() -> int:
     parser.add_argument("year", type=int)
     for name in ("before", "after", "summaries"):
         parser.add_argument(name, type=Path)
+    parser.add_argument("--inventory", action="store_true", help="inspect all tables without grading, always exits nonzero")
     args = parser.parse_args()
     try:
-        report = audit(args.year, args.before, args.after, args.summaries)
+        report = audit(args.year, args.before, args.after, args.summaries, inventory=args.inventory)
     except ContractError as exc:
         print(str(exc), file=sys.stderr)
         return 1
@@ -323,7 +369,7 @@ def main() -> int:
         print("invalid frozen input", file=sys.stderr)
         return 1
     print(json.dumps(report, sort_keys=True, indent=2))
-    return 2 if report["epa_review_required"] else 0
+    return 2 if args.inventory or report["epa_review_required"] else 0
 
 
 if __name__ == "__main__":

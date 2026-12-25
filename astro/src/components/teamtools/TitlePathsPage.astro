@@ -7,7 +7,7 @@ import type { PathsProps } from '../../routes/whatIf';
 import { SELECT_NAV } from '../../utils/adminView';
 import { cleanTextForTeam } from '../../utils/misc';
 import { teamAbbr } from '../../utils/teams';
-import { DRAWS, PATH_CONFERENCES } from '../../utils/titlePaths';
+import { DRAWS, pathConferences } from '../../utils/titlePaths';
 
 type Props = PathsProps;
 const { season, seasons, conference, weeks, board } = Astro.props;
@@ -30,10 +30,10 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Conferences', url: '/conference
         </p>
         <div class="d-flex flex-wrap gap-2 mb-3">
             <select id="paths-conference" class="form-select form-select-sm w-auto" aria-label="Conference" onchange={SELECT_NAV}>
-                {PATH_CONFERENCES.map((c) => <option value={url({ conference: c })} selected={c === conference}>{c}</option>)}
+                {pathConferences(season).map((c) => <option value={url({ conference: c })} selected={c === conference}>{c}</option>)}
             </select>
             <select id="paths-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>
-                {seasons.map((s) => <option value={url({ season: s })} selected={s === season}>{s}</option>)}
+                {seasons.filter((s) => pathConferences(s).includes(conference)).map((s) => <option value={url({ season: s })} selected={s === season}>{s}</option>)}
             </select>
             {board && (
                 <select id="paths-week" class="form-select form-select-sm w-auto" aria-label="After week" onchange={SELECT_NAV}>
@@ -45,7 +45,8 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Conferences', url: '/conference
             <Fragment>
                 <TitlePaths client:load board={board} abbrs={abbrs} />
                 <p class="text-muted text-small" id="paths-note">
-                    Ties are broken head to head, then by record against common opponents, by record against those opponents in the order they finished, and by the league record of everyone a team played. These steps give the real title game of all four leagues in every season since divisions ended in 2024. A tie they can't break goes to the better rated team here; a league would go on to its own next step.
+                    {`${board.divisions ? 'The winner of each division plays for the title. Ties are broken head to head, then by record inside the division,' : 'The top two play for the title. Ties are broken head to head, then'} by record against common opponents, by record against those opponents in the order they finished, and by the league record of everyone a team played. These steps give the real title game of every league here in every season from 2024 to 2026. A tie they can't break goes to the better rated team here; a league would go on to its own next step.`}
+                    The American and the Mountain West are left out: they settle ties with a ranking or computer ratings, which can't be worked out from the results.
                     The chances come from {DRAWS.toLocaleString('en-US')} draws of the open games, each priced by the pregame model of our game pages on ratings through Week {board.week}, so they are good to about a point.
                 </p>
             </Fragment>

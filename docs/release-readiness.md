@@ -121,7 +121,31 @@ For an installation challenge, correlate the recorded asset path and ray ID
 with edge logs. Repeat anonymously in a supported browser. Matching assets alone
 leave device, account, CSP and delivery signoff with their owners.
 
+## Reading mobile measurements
+
+Each route in the E3 check includes `failed_runs`, the number of individual
+Lighthouse runs beyond the existing failure thresholds. A run that exceeds
+both limits counts once. Inspect a nonzero count even if the median passes.
+A null count means the evidence cannot establish the count. Keep the
+median as the grade and compare identical routes on a single served build.
+Production requires a complete set of paired CLS and LCP readings. A shard
+with incomplete results requests a serial retry. Local checks grade only CLS.
+
 ## Interpreting qualification
+
+Use `inventory.regular.matchedSample` and its postseason counterpart to
+review calibration on schedule-matched results. Only leak-free finals with
+the same season, phase, ordered teams and scores enter the sample.
+The CLI withholds paired results if the schedule or prediction metadata
+changes between reads, or settlement clocks are invalid. Check the inventory
+state first. The original tracker totals and sample-size criteria still apply.
+A selected subset cannot establish coverage or clear a dispute.
+
+`reversedNeutralForecasts` counts reversed pairs marked neutral when forecast.
+`reversedScoreSlots` counts leak-free reversals where scores agree by slot
+despite different teams. These counts can overlap. Verify team and line
+provenance before owner review. Never swap scores on this evidence alone.
+
 
 Run `node scripts/check-basketball-freshness.mjs` from Astro. The current season's
 `context` pairs it with the last season in the same league. Recheck a waiting

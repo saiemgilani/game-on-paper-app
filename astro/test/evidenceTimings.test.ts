@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { observedTimings, paintSample, timingSummary } from '../scripts/lib/evidence-lighthouse.mjs';
+import { observedTimings, paintSample, summarizeVitals, timingSummary } from '../scripts/lib/evidence-lighthouse.mjs';
 
 test('summarizes observed network times separately from simulated LCP, without report content', () => {
     // Local Worker replay of /year/2026/form. Rounded request times, shortened URLs.
@@ -56,4 +56,17 @@ test('missing or malformed optional audits neither leak private labels nor repor
         element: 'other', renderDelayMs: null, longestChainMs: null, blockingSavingsMs: null,
         blockingTimeMs: null, longestTaskMs: null, resources: null,
     });
+});
+
+test('rejects mismatched samples while keeping local CLS and blocked-page rules', () => {
+    const run = { cls: 0.0013671544, lcp: 2256.56745 };
+    for (const bad of [null, -1, NaN, Infinity]) {
+        expect(summarizeVitals([run, { ...run, cls: bad }, { ...run, lcp: bad }]))
+            .toEqual({ runs: 1, error: 'incomplete Lighthouse sample' });
+    }
+    expect(summarizeVitals([run, { error: 'left preview' }])).toEqual({ runs: 1, error: 'left preview' });
+    expect(summarizeVitals([run, { blocked: true }])).toMatchObject({ unmeasured: true, runs: 1 });
+    expect(summarizeVitals([{ blocked: true }])).toEqual({ blocked: true, runs: 0 });
+    expect(summarizeVitals([{ ...run, lcp: null }], true)).toMatchObject({ runs: 1, cls: run.cls, breaches: 0 });
+    expect(summarizeVitals([run, run, { ...run, cls: 0.11, lcp: 4001 }])).toEqual({ ...run, runs: 3, breaches: 1 });
 });

@@ -36,8 +36,8 @@ beforeEach(async () => {
 });
 
 describe('who opens what', () => {
-    test('the board and its CSV are the Portal add-on, whatever the tier', () => {
-        for (const path of ['/pro/mbb/portal', '/pro/mbb/portal/', `${FILE}/portal/board.csv`]) {
+    test('the board and its CSV are the Portal add-on, whatever the tier, as are transfer impact, the roster builder and transfer fit', () => {
+        for (const path of ['/pro/mbb/portal', '/pro/mbb/portal/', '/pro/mbb/impact', '/pro/mbb/impact/', '/pro/mbb/impact/2305', '/pro/mbb/builder', '/pro/mbb/builder/9000', '/pro/mbb/fit', '/pro/mbb/fit/500000', `${FILE}/portal/board.csv`]) {
             for (const tier of TIERS) {
                 expect(proAllows(plan(tier), path), `${tier} ${path}`).toBe(false);
                 expect(proAllows(plan(tier, 'dossier'), path), `${tier}+dossier ${path}`).toBe(false);
@@ -66,6 +66,12 @@ describe('who opens what', () => {
             `${FILE}/players/9000001.pff.pdf`, `${FILE}/players/9000001.json`, `${FILE}/players/index.json`, `${FILE}/rosters/index.json`,
             `${FILE}/coaches/1.pdf`, `${FILE}/board.csv`, '/pro/file/pro/mbb', '/pro/file/pro/mbb/', '/pro/file/pro/mbb/latest/portal/board.csv',
             '/pro/mbb/market', '/pro/mbb/players', '/pro/mbb/players/1/x', '/pro/mbb/portal/x', '/pro/mbb/rosters/1/x',
+            // the impact files have no download, whatever they are called (ACC-2026-0461)
+            '/pro/mbb/impact/x', '/pro/mbb/impact/1/x', '/pro/file/pro/mbb/impact/index.json', '/pro/file/pro/mbb/impact/mens/2026.json',
+            '/pro/file/pro/mbb/impact/mens/2026-moves.json', '/pro/file/pro/mbb/impact/mens/2026.csv', '/pro/file/pro/mbb/impact/mens/2026.pdf',
+            // nor has the roster builder's (ACC-2026-0466)
+            '/pro/mbb/builder/x', '/pro/mbb/builder/1/x', '/pro/mbb/fit/x', '/pro/mbb/fits', '/pro/file/pro/mbb/builder/index.json',
+            '/pro/file/pro/mbb/builder/2028.json', '/pro/file/pro/mbb/builder/2028.csv',
         ];
         for (const path of closed) {
             for (const tier of TIERS) expect(proAllows(plan(tier, 'portal', 'dossier'), path), `${tier} ${path}`).toBe(false);
@@ -246,6 +252,12 @@ const PAGES: Record<string, () => Promise<any>> = {
     '/pro/mbb/players/9000001': () => import('../src/pages/pro/mbb/players/[id].astro'),
     '/pro/mbb/rosters': () => import('../src/pages/pro/mbb/rosters/index.astro'),
     '/pro/mbb/rosters/2305': () => import('../src/pages/pro/mbb/rosters/[id].astro'),
+    '/pro/mbb/impact': () => import('../src/pages/pro/mbb/impact/index.astro'),
+    '/pro/mbb/impact/2305': () => import('../src/pages/pro/mbb/impact/[id].astro'),
+    '/pro/mbb/builder': () => import('../src/pages/pro/mbb/builder/index.astro'),
+    '/pro/mbb/builder/9000': () => import('../src/pages/pro/mbb/builder/[id].astro'),
+    '/pro/mbb/fit': () => import('../src/pages/pro/mbb/fit/index.astro'),
+    '/pro/mbb/fit/500000': () => import('../src/pages/pro/mbb/fit/[id].astro'),
 };
 
 describe('the pages', () => {
@@ -268,7 +280,7 @@ describe('the pages', () => {
     }, 60_000);
 
     test('a plan that does not cover the page goes to /pricing from the page too', async () => {
-        for (const [page, viewer] of [['/pro/mbb/portal', plan('program')], ['/pro/mbb/rosters', plan('agency', 'portal')], ['/pro/mbb/rosters/2305', plan('analyst')]] as const) {
+        for (const [page, viewer] of [['/pro/mbb/portal', plan('program')], ['/pro/mbb/rosters', plan('agency', 'portal')], ['/pro/mbb/rosters/2305', plan('analyst')], ['/pro/mbb/impact', plan('program')], ['/pro/mbb/impact/2305', plan('program', 'dossier')], ['/pro/mbb/builder/9000', plan('program')], ['/pro/mbb/fit/500000', plan('pro', 'dossier')]] as const) {
             expect((await respond(page, { viewer: { email: 'a@b.co', ...viewer } })).status, page).toBe(302);
         }
     }, 60_000);

@@ -1,0 +1,215 @@
+---
+/**
+ * Which colleges send players to the NFL (/draft, 'cfb-draft-pipeline'): schools by picks, round and position, a school's or a state's
+ * players, and a tile map of one draft's home states. utils/draftPipeline.ts counts; routes/draftPipeline.ts reads.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import FreshnessStamp from '../FreshnessStamp.astro';
+import TeamLink from './TeamLink.astro';
+import type { DraftView } from '../../routes/draftPipeline';
+import { sdvIngestStamp } from '../../resources/sdv';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { METRIC_YEAR } from '../../utils/constants';
+import { DRAFT_FIRST_YEAR, DRAFT_GROUPS, DRAFT_HOME_FIRST_YEAR, DRAFT_ROUNDS, type DraftPick, type DraftSpan } from '../../utils/draftPipeline';
+import { freshnessStamp } from '../../utils/freshness';
+import { STATE_TILES, stateName } from '../../utils/hometowns';
+import { cleanTextForTeam } from '../../utils/misc';
+import { keepPreviewSurface } from '../../utils/preview';
+import { teamAbbr } from '../../utils/teams';
+
+interface Props { view: DraftView | null }
+const { view: v } = Astro.props;
+const stamp = v ? freshnessStamp(await sdvIngestStamp('nfl', 'players')) : null;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+type Pick = { draft?: DraftSpan; group?: string | null; round?: string | null; school?: number | null; state?: string | null };
+/** This view with some of its picks changed; a default stays out of the address. */
+const url = (change: Pick) => {
+    const now = { draft: v?.span ?? '', group: v?.group ?? null, round: v?.rounds ?? null, school: v?.school?.id ?? null, state: v?.state ?? null, ...change };
+    const q = new URLSearchParams();
+    if (now.draft !== String(v?.newest)) q.set('draft', now.draft);
+    if (now.group) q.set('group', now.group);
+    if (now.round) q.set('round', now.round);
+    if (now.school !== null) q.set('school', String(now.school));
+    // home states belong to one draft
+    if (now.state && change.draft === undefined) q.set('state', now.state);
+    return `/draft${q.size ? `?${q}` : ''}`;
+};
+const single = !!v && v.from === v.to;
+/** More players than this and the page asks for a pick first. */
+const LIST = 160;
+const picked = !!v && (v.school !== null || v.state !== null || v.group !== null || v.rounds !== null);
+const listed = v && picked && v.shown.length <= LIST ? v.shown : [];
+const groupName = v?.group ? DRAFT_GROUPS.find(([k]) => k === v.group)![1] : null;
+const roundName = v?.rounds ? DRAFT_ROUNDS.find(([k]) => k === v.rounds)![1] : null;
+const when = v ? (single ? `the ${v.from} NFL Draft` : `the NFL Drafts of ${v.from} to ${v.to}`) : 'the NFL Draft';
+const schoolName = v?.school ? cleanTextForTeam(v.school.name, v.school.id) : null;
+const SHOWN = 60;
+const home = (p: DraftPick) => (v?.homes && p.espnId ? v.homes.byPlayer.get(p.espnId) ?? null : null);
+const counts = new Map<string, number>();
+let abroad = 0, unplaced = 0;
+if (v?.homes) for (const p of v.school ? v.picks.filter((o) => o.school?.id === v.school!.id) : v.picks) {
+    const h = home(p);
+    if (h) counts.set(h.state, (counts.get(h.state) ?? 0) + 1); else if (p.espnId && v.homes.abroad.has(p.espnId)) abroad++; else unplaced++;
+}
+const most = Math.max(1, ...counts.values());
+const CELL = 50, W = 12 * CELL, H = 8 * CELL;
+/** Player pages exist for the ball carriers and passers of FBS teams, under the id the draft list has carried since 2018. */
+const playerHref = (p: DraftPick) => (p.espnId && p.year >= DRAFT_HOME_FIRST_YEAR && ['QB', 'RB', 'WR', 'TE'].includes(p.group ?? '') && !!v?.fbsIds.has(p.school?.id ?? 0) ? keep(`/players/${p.espnId}`) : null);
+const spans: [DraftSpan, string][] = v ? [...Array.from({ length: v.newest - DRAFT_FIRST_YEAR + 1 }, (_, i): [DraftSpan, string] => [`${v.newest - i}`, `${v.newest - i}`]), ['last5', 'Last 5 Drafts'], ['last10', 'Last 10 Drafts'], ['all', `Since ${DRAFT_FIRST_YEAR}`]] : [];
+const yearMost = Math.max(1, ...(v?.years.map((y) => y.picks) ?? []));
+const BAR = 32, BARS = 96;
+const title = 'NFL Draft Picks by College';
+const description = 'Which colleges send players to the NFL, by draft, round, position and home state.';
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'NFL Draft', url: '/draft', active: true }];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/draft" breadcrumbs={breadcrumbs} canonicalPath="/draft">
+    <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+    <div class="container" data-flag="cfb-draft-pipeline">
+        <div class="row mb-3">
+            <div class="col-12">
+                <h1 class="fs-3 m-0">{title}</h1>
+                <p data-intro class="m-0 mb-2 text-muted text-small">Every pick since {DRAFT_FIRST_YEAR}, under the school the player left for the draft. A transfer counts for his last school only.</p>
+                <FreshnessStamp stamp={stamp} />
+                {v && <div class="d-flex flex-wrap gap-2">
+                    <select id="draft-span" class="form-select form-select-md w-auto" aria-label="Draft" onchange={SELECT_NAV}>
+                        {spans.map(([key, label]) => <option value={url({ draft: key })} selected={key === v.span}>{label}</option>)}
+                    </select>
+                    <select id="draft-group" class="form-select form-select-md w-auto" aria-label="Position" onchange={SELECT_NAV}>
+                        <option value={url({ group: null })} selected={!v.group}>All Positions</option>
+                        {DRAFT_GROUPS.map(([key, label]) => <option value={url({ group: key })} selected={key === v.group}>{label}</option>)}
+                    </select>
+                    <select id="draft-round" class="form-select form-select-md w-auto" aria-label="Round" onchange={SELECT_NAV}>
+                        <option value={url({ round: null })} selected={!v.rounds}>All Rounds</option>
+                        {DRAFT_ROUNDS.map(([key, label]) => <option value={url({ round: key })} selected={key === v.rounds}>{label}</option>)}
+                    </select>
+                    <select id="draft-school" class="form-select form-select-md w-auto mw-100" aria-label="School" onchange={SELECT_NAV}>
+                        <option value={url({ school: null })} selected={!v.school}>All Schools</option>
+                        {v.schools.map((s) => <option value={url({ school: s.id })} selected={s.id === v.school?.id}>{cleanTextForTeam(s.name, s.id)}</option>)}
+                    </select>
+                </div>}
+            </div>
+        </div>
+        {!v && <p class="text-muted" id="draft-unavailable">The draft list is temporarily unavailable. Please try again shortly.</p>}
+        {v && (
+            <Fragment>
+                {v.school && (
+                    <div class="row mb-3"><div class="col-lg-8">
+                        <h2 class="fs-5" id="draft-years-title">{`${schoolName} Picks by Draft`}</h2>
+                        <svg viewBox={`0 0 ${v.years.length * BAR} ${BARS + 40}`} role="img" aria-labelledby="draft-years-title" aria-describedby="draft-years-note" class="w-100 h-auto d-block" id="draft-years">
+                            {v.years.map((y, i) => {
+                                const h = (y.picks / yearMost) * (BARS - 18), f = (y.first / yearMost) * (BARS - 18), x = i * BAR + 4, on = y.year >= v.from && y.year <= v.to;
+                                return (
+                                    <g opacity={on ? '1' : '0.45'}>
+                                        <title>{`${y.year}: ${y.picks} ${y.picks === 1 ? 'pick' : 'picks'}, ${y.first} in round 1`}</title>
+                                        <rect x={x} y={BARS - h} width={BAR - 8} height={h} fill="currentColor" fill-opacity="0.35" />
+                                        <rect x={x} y={BARS - f} width={BAR - 8} height={f} fill="currentColor" />
+                                        <text x={x + (BAR - 8) / 2} y={BARS - h - 4} text-anchor="middle" font-size="13" fill="currentColor">{y.picks}</text>
+                                        <text x={x + (BAR - 8) / 2} y={BARS + 16} text-anchor="middle" font-size="13" fill="currentColor">{`’${String(y.year).slice(2)}`}</text>
+                                    </g>
+                                );
+                            })}
+                        </svg>
+                        <p class="text-muted text-small mb-0" id="draft-years-note">
+                            {`${v.years.reduce((n, y) => n + y.picks, 0)} ${groupName || roundName ? 'such picks' : 'picks'} since ${v.years[0].year}. The solid part of a bar is round 1.`}
+                            {v.school.fbs && <Fragment>{' '}<a href={keep(`/year/${METRIC_YEAR}/team/${v.school.id}`)}>{`${schoolName} this season`}</a></Fragment>}
+                        </p>
+                    </div></div>
+                )}
+                {v.homes && (
+                    <div class="row mb-3"><div class="col-lg-8">
+                        <h2 class="fs-5" id="draft-map-title">{v.school ? `Home States: ${schoolName}, ${v.from}` : `Home States of the ${v.from} Draft`}</h2>
+                        <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-labelledby="draft-map-title" class="w-100 h-auto d-block" id="draft-map">
+                            {Object.entries(STATE_TILES).map(([code, [name, col, row]]) => {
+                                const n = counts.get(code) ?? 0, x = (col - 1) * CELL, y = (row - 1) * CELL, on = code === v.state;
+                                return (
+                                    <a href={keep(url({ state: on ? null : code }))} class="text-reset text-decoration-none" aria-label={`${name}: ${n} ${n === 1 ? 'pick' : 'picks'}`} aria-current={on ? 'true' : undefined} data-state={code}>
+                                        <rect x={x + 1} y={y + 1} width={CELL - 2} height={CELL - 2} rx="3" fill="currentColor" fill-opacity={(n ? 0.05 + 0.3 * Math.sqrt(n / most) : 0.02).toFixed(3)} stroke="currentColor" stroke-width={on ? 3 : 0} />
+                                        <text x={x + CELL / 2} y={y + 22} text-anchor="middle" font-size="16" fill="currentColor">{code}</text>
+                                        <text x={x + CELL / 2} y={y + 40} text-anchor="middle" font-size="16" fill="currentColor">{n}</text>
+                                    </a>
+                                );
+                            })}
+                        </svg>
+                        <p class="text-muted text-small mt-2 mb-0" id="draft-map-note">
+                            Home states come from the college roster of the season before the draft.
+                            {abroad > 0 && ` ${abroad} grew up outside the 50 states and D.C.`}
+                            {unplaced > 0 && ` ${unplaced} ${unplaced === 1 ? 'has' : 'have'} no listed hometown.`}
+                            {v.state && <Fragment>{' '}<a href={keep(url({ state: null }))}>Clear the state</a></Fragment>}
+                        </p>
+                    </div></div>
+                )}
+                {v.homes === null && <p class="text-muted" id="draft-map-unavailable">The home states are temporarily unavailable.</p>}
+                {picked && (
+                    <Fragment>
+                        <h2 class="fs-5" id="draft-players-title">{[[schoolName, groupName ?? 'Players', v.state && `from ${stateName(v.state)}`].filter(Boolean).join(' '), roundName].filter(Boolean).join(', ')}</h2>
+                        {v.shown.length === 0 && <p class="text-muted" id="draft-players-empty">{`No such pick in ${when}.`}</p>}
+                        {v.shown.length > LIST && <p class="text-muted" id="draft-players-many">{`${v.shown.length.toLocaleString('en-US')} players. Pick a school or one draft to list them.`}</p>}
+                        {listed.length > 0 && (
+                            <div class="table-responsive mb-3" tabindex="0" role="region" aria-labelledby="draft-players-title">
+                                <table class="table table-sm table-fix-first-col mb-2" id="draft-players">
+                                    <thead><tr>
+                                        <th class="text-left">Player</th>
+                                        <th class="text-center"><abbr title="Position">Pos.</abbr></th>
+                                        {!single && <th class="text-center">Draft</th>}
+                                        <th class="text-center"><abbr title="Round and overall pick">Pick</abbr></th>
+                                        <th class="text-center"><abbr title="The team that drafted him, by its name today">NFL team</abbr></th>
+                                        {!v.school && <th class="text-left">College</th>}
+                                        {v.homes && <th class="text-left">Hometown</th>}
+                                    </tr></thead>
+                                    <tbody>{listed.map((p) => {
+                                        const h = home(p), href = playerHref(p);
+                                        return (
+                                            <tr data-pick={`${p.year}-${p.pick}`}>
+                                                <td class="text-left text-nowrap">{href ? <a href={href}>{p.name}</a> : p.name}</td>
+                                                <td class="text-center">{p.position}</td>
+                                                {!single && <td class="text-center numeral">{p.year}</td>}
+                                                <td class="text-center numeral text-nowrap">{p.round}{' '}<small style="opacity: 50%">#{p.pick}</small></td>
+                                                <td class="text-center">{p.nfl}</td>
+                                                {!v.school && <td class="text-left text-nowrap">{p.school ? (p.school.id !== null ? <a href={keep(url({ school: p.school.id, state: null }))}>{cleanTextForTeam(p.school.name, p.school.id)}</a> : p.school.name) : '—'}</td>}
+                                                {v.homes && <td class="text-left text-nowrap">{h ? [h.city, h.state].filter(Boolean).join(', ') : '—'}</td>}
+                                            </tr>
+                                        );
+                                    })}</tbody>
+                                </table>
+                            </div>
+                        )}
+                    </Fragment>
+                )}
+                {!v.school && !v.state && (
+                    <Fragment>
+                        <h2 class="fs-5">{[groupName ?? 'Picks', roundName, 'by College'].filter(Boolean).join(' ')}</h2>
+                        <div class="table-responsive" tabindex="0" role="region" aria-label="Colleges by draft picks">
+                            <table class="table table-sm table-fix-first-col mb-2" id="draft-schools">
+                                <thead><tr>
+                                    <th class="text-left">College</th>
+                                    <th class="text-center">Picks</th>
+                                    <th class="text-center"><abbr title="Round 1">R1</abbr></th>
+                                    <th class="text-center text-nowrap"><abbr title="Rounds 2 and 3">R2-3</abbr></th>
+                                    <th class="text-center text-nowrap"><abbr title="Rounds 4 to 7">R4-7</abbr></th>
+                                    {!v.group && DRAFT_GROUPS.map(([key, label]) => <th class="text-center"><abbr title={label}>{key}</abbr></th>)}
+                                </tr></thead>
+                                <tbody>{v.totals.slice(0, SHOWN).map((t, i) => (
+                                    <tr data-school={t.school.id ?? undefined}>
+                                        <td class="text-left text-nowrap"><small class="me-2" style="opacity: 50%">{t.rank}</small>{t.school.id !== null
+                                            ? <TeamLink league="cfb" id={t.school.id} name={t.school.name} abbr={teamAbbr('cfb', t.school.id, t.school.name)} href={keep(url({ school: t.school.id }))} lazy={i > 5} />
+                                            : t.school.name}</td>
+                                        <td class="text-center numeral">{t.picks}</td>
+                                        {[t.first, t.early, t.late, ...(v.group ? [] : DRAFT_GROUPS.map(([key]) => t.groups[key]))].map((n) => <td class="text-center numeral">{n || <span style="opacity: 40%">0</span>}</td>)}
+                                    </tr>
+                                ))}</tbody>
+                            </table>
+                        </div>
+                        <p class="text-muted text-small" id="draft-note">
+                            {`${v.picks.length.toLocaleString('en-US')} picks from ${v.totals.length} colleges in ${when}.`}
+                            {v.totals.length > SHOWN && ` The ${SHOWN} with the most are listed.`}
+                            {v.picks.some((p) => !p.school) && ` ${v.picks.filter((p) => !p.school).length} came without a listed college.`}
+                            {!single && ' The source leaves out about one pick a year.'}
+                        </p>
+                    </Fragment>
+                )}
+            </Fragment>
+        )}
+    </div>
+</GenericPage>

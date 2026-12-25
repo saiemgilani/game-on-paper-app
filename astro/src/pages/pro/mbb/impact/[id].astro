@@ -1,0 +1,136 @@
+---
+/**
+ * One team's transfers, player by player ('pro-mbb'): its row of `pro/mbb/impact/<league>/<season>.json` and its moves in
+ * `<season>-moves.json`. ?league= and ?season= as on /pro/mbb/impact.
+ */
+import GenericPage from '../../../../layouts/GenericPage.astro';
+import Panel from '../../../../layouts/panel/GenericPanel.astro';
+import ProNav from '../../../../components/pro/ProNav.astro';
+import DarkModeLogos from '../../../../components/DarkModeLogos.astro';
+import { cleanTextForTeam } from '../../../../utils/misc';
+import { teamLogoUrl } from '../../../../utils/league';
+import { mbbNum, mbbPageGate, mbbSeasonLabel, mbbSigned } from '../../../../utils/proMbb';
+import { IMPACT_LEAGUES, impactHref, impactTrust, parseImpact } from '../../../../utils/proMbbImpact';
+import { mbbImpactIndex, mbbImpactMoves, mbbImpactSeason } from '../../../../resources/pro';
+import { isFeatureEnabled } from '../../../../utils/features';
+
+const id = Astro.params.id ?? '';
+const gate = mbbPageGate(Astro.locals, `/pro/mbb/impact/${id}`);
+if (gate) return gate === '404' ? Astro.rewrite('/404') : Astro.redirect('/pricing', 302);
+if (isFeatureEnabled('mbb', Astro.locals)) Astro.locals.league = 'mbb'; // the basketball header, once its links open
+const index = await mbbImpactIndex();
+const { league, season } = parseImpact(Astro.url.searchParams, index);
+const [doc, detail] = season === null ? [null, null] : await Promise.all([mbbImpactSeason(league, season), mbbImpactMoves(league, season)]);
+// the files can't be read right now: the board says so. Only a team the season doesn't hold is a 404.
+if (!doc || season === null) return Astro.redirect(impactHref(league, season), 302);
+const row = doc.teams.find((t) => t.team_id === id);
+if (!row) return Astro.rewrite('/404');
+const team = cleanTextForTeam(row.team, row.team_id);
+const label = mbbSeasonLabel(season);
+const final = doc.status === 'final';
+const rated = new Set(doc.teams.map((t) => t.team_id));
+const listed = detail?.moves.filter((m) => m.team_id === id).sort((a, b) => b.talent - a.talent) ?? null;
+// the two files are uploaded one after the other: mid-publish, players that don't add up to the totals aren't shown
+const moves = listed?.length === row.transfers_in + row.transfers_out ? listed : null;
+const logoLeague = league === 'womens' ? 'wbb' : 'mbb';
+const people = (n: number) => `${n} ${n === 1 ? 'player' : 'players'}`;
+const tiles: [string, string, string][] = [
+    ['Talent taken', mbbSigned(row.talent_in), people(row.transfers_in)],
+    ['Talent lost', mbbSigned(row.talent_out), people(row.transfers_out)],
+    ['Net talent', mbbSigned(row.net_talent), 'points per 100 possessions'],
+    ['Forecast change', mbbSigned(row.pred_change), row.prior_em === null ? 'no rating the season before' : `from ${mbbSigned(row.prior_em)} the season before`],
+    ['Actual change', mbbSigned(row.actual_change), final ? 'adjusted margin' : 'after the season ends'],
+];
+const sections = [
+    { key: 'in', title: 'Taken', from: 'From', empty: 'No Division I transfers played for this team.' },
+    { key: 'out', title: 'Lost', from: 'To', empty: 'No player from last season played for another Division I team.' },
+].map((s) => ({ ...s, rows: moves?.filter((m) => m.direction === s.key) ?? null }));
+const trust = impactTrust(doc.accuracy);
+---
+<GenericPage title={`${team} Transfer Impact | Game on Paper Pro`} subtitle={`${IMPACT_LEAGUES[league]} ${label} transfer impact`} slug={`/pro/mbb/impact/${id}`}
+    breadcrumbs={[{ title: 'Pro', url: '/pro', active: false }, { title: 'College basketball', url: '/pro/mbb', active: false },
+        { title: 'Transfer impact', url: impactHref(league, season), active: false }, { title: team, active: true }]}
+    heading={`${team} ${label} transfer impact`}>
+    <ProNav league="mbb" active="impact" />
+    <div class="container" data-flag="pro-mbb">
+        <DarkModeLogos teamIds={[row.team_id]} league={logoLeague} />
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <img class={`img img-fluid team-logo-${row.team_id}`} width="50px" src={teamLogoUrl(logoLeague, row.team_id, false)} alt={`${row.team} logo`} />
+            <div>
+                <h1 class="fs-3 mb-0">{team}</h1>
+                <p class="mb-0 text-muted">{`${IMPACT_LEAGUES[league]} basketball, ${label}`}</p>
+            </div>
+        </div>
+        <form method="get" action={`/pro/mbb/impact/${id}`} class="d-flex align-items-end gap-2 mb-3">
+            <input type="hidden" name="league" value={league} />
+            <div>
+                <label class="form-label text-muted text-small mb-0" for="impact-season">Season</label>
+                <select class="form-select form-select-sm w-auto" id="impact-season" name="season">
+                    {index!.leagues[league].seasons.map((s) => <option value={s.season} selected={s.season === season}>{`${mbbSeasonLabel(s.season)}${s.status === 'final' ? '' : ' (forecast)'}`}</option>)}
+                </select>
+            </div>
+            <button class="btn btn-sm btn-outline-secondary" type="submit">Apply</button>
+        </form>
+
+        <div class="row g-2 mb-3" id="pro-kpis">
+            {tiles.map(([name, val, note]) => (
+                <div class="col-lg col-md-4 col-6">
+                    <div class="border rounded p-2 h-100">
+                        <div class="text-muted text-small text-uppercase">{name}</div>
+                        <div class="fs-5 fw-bold numeral">{val}</div>
+                        <div class="text-muted text-small">{note}</div>
+                    </div>
+                </div>
+            ))}
+        </div>
+
+        {sections.map((s) => (
+            <Panel id={`pro-impact-${s.key}`} title={s.title} show={true} class="mb-3">
+                <Fragment slot="panel-body">
+                    {s.rows === null
+                        ? <p class="m-0 text-muted text-small">The players are unavailable right now.</p>
+                        : s.rows.length === 0
+                        ? <p class="m-0 text-muted text-small">{s.empty}</p>
+                        : (
+                        <div class="table-responsive">
+                            <table class="table table-sm mb-0" id={`pro-impact-${s.key}-table`}>
+                                <thead>
+                                    <tr>
+                                        <th class="text-left" colspan="1">Player</th>
+                                        <th class="text-left" colspan="1">{s.from}</th>
+                                        <th class="text-center d-none d-md-table-cell" colspan="1">Season</th>
+                                        <th class="text-center" colspan="1">Min</th>
+                                        <th class="text-center" colspan="1">BPM</th>
+                                        <th class="text-center" colspan="1">Talent</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {s.rows.map((m) => {
+                                        const other = m.other_team ? cleanTextForTeam(m.other_team, m.other_team_id) : '—';
+                                        return (
+                                        <tr>
+                                            <td class="text-left" colspan="1"><strong>{cleanTextForTeam(m.player, row.team_id)}</strong></td>
+                                            <td class="text-left" colspan="1">{m.other_team_id && rated.has(m.other_team_id) ? <a href={impactHref(league, season, {}, m.other_team_id)}>{other}</a> : other}</td>
+                                            <td class="text-center numeral text-nowrap d-none d-md-table-cell" colspan="1">{mbbSeasonLabel(m.prior_season)}</td>
+                                            <td class="text-center numeral" colspan="1">{mbbNum(m.prior_min, 0)}</td>
+                                            <td class="text-center numeral" colspan="1">{mbbSigned(m.prior_bpm)}</td>
+                                            <td class="text-center numeral" colspan="1">{mbbSigned(m.talent)}</td>
+                                        </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+                        )}
+                </Fragment>
+            </Panel>
+        ))}
+
+        {trust && <p id="pro-impact-trust">{trust}</p>}
+        <div class="alert alert-warning mb-3" id="pro-caveats">
+            <p class="fw-bold mb-1">What this page can't tell you</p>
+            <ul class="mb-0">{doc.limits.map((l) => <li>{l}</li>)}</ul>
+        </div>
+        <p class="text-muted text-small" id="pro-provenance">Rendered {doc.rendered}. How every number is made: <a href="/pro/methodology#mens-basketball">methodology</a>.</p>
+    </div>
+</GenericPage>

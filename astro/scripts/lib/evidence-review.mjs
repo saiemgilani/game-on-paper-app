@@ -116,7 +116,7 @@ export function reviewQueue(cards, groups) {
         const routes = checks.E3.routes.length ? checks.E3.routes : manifest.routes.map(route => ({ route }));
         for (const item of routes) {
             const row = affected.get(item.route) ?? { route: item.route, flags: [], failures: [], unmeasured: [],
-                lcp_ms: item.lcp_ms, cls: item.cls };
+                lcp_ms: item.lcp_ms, cls: item.cls, failed_runs: item.failed_runs ?? null };
             row.flags.push(flag);
             const loads = checks.E2.loads.filter(l => l.route === item.route);
             if (item.status === 'fail' || loads.some(l => l.ok === false)) row.failures.push(flag);
@@ -176,6 +176,11 @@ export function reviewSummary(index, queue, now = Date.now()) {
         'Data checks: ' + actions.grades.pass + ' passed, ' + actions.grades.warn + ' warned, ' +
             actions.grades.fail + ' failed, ' + actions.grades.unmeasured + ' without a grade.',
         'Failing routes: ' + failed.length + ', ' + queue.routes.filter(r => r.unmeasured.length).length + ' partially or fully unmeasured.',
+        'Mobile trials above failure thresholds by route (shared routes counted once): ' +
+            queue.routes.filter(r => r.failed_runs > 0).length + ' affected, ' +
+            queue.routes.filter(r => r.failed_runs == null).length + ' without trial counts.',
+        ...queue.routes.filter(r => r.failed_runs > 0).slice(0, 20)
+            .map(r => '- `' + r.route + '` (' + r.failed_runs + ' failed mobile trial' + (r.failed_runs === 1 ? '' : 's') + ')'),
         ...[...verification].map(([need, flags]) => '- Verify ' + need + ' (' + flags.length + ') for ' + flags.sort().join(', ')),
         ...failed.slice(0, 15).map(r => '- `' + r.route + '` affects ' + r.failures.length + ' flags'),
         ...actions.sources.map(s => '- `' + s.read + '` (' + s.status + ', ' + s.probes + ' probes, ' + s.flags.join(', ') + ', season ' +

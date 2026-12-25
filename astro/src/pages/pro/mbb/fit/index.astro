@@ -1,0 +1,86 @@
+---
+/**
+ * Transfer fit, the player search ('pro-mbb'), from `pro/mbb/builder/<season>.json`: each player opens a one-page report.
+ * ?q= and ?pos=.
+ */
+import GenericPage from '../../../../layouts/GenericPage.astro';
+import ProNav from '../../../../components/pro/ProNav.astro';
+import { cleanTextForTeam } from '../../../../utils/misc';
+import { mbbNum, mbbPageGate, mbbSigned } from '../../../../utils/proMbb';
+import { EARLY, POSITIONS, searchPlayers, type Position } from '../../../../utils/proMbbBuilder';
+import { mbbBuilder } from '../../../../resources/pro';
+import { isFeatureEnabled } from '../../../../utils/features';
+
+const gate = mbbPageGate(Astro.locals, '/pro/mbb/fit');
+if (gate) return gate === '404' ? Astro.rewrite('/404') : Astro.redirect('/pricing', 302);
+if (isFeatureEnabled('mbb', Astro.locals)) Astro.locals.league = 'mbb'; // the basketball header, once its links open
+const doc = await mbbBuilder();
+const params = Astro.url.searchParams;
+const q = (params.get('q') ?? '').trim().slice(0, 80);
+const posParam = params.get('pos') ?? '';
+const pos = Object.hasOwn(POSITIONS, posParam) ? posParam as Position : '';
+const players = doc ? searchPlayers(doc, { q, pos }) : [];
+const names = new Map((doc?.teams ?? []).map((t) => [t.id, cleanTextForTeam(t.team, t.id)]));
+---
+<GenericPage title="Men's College Basketball Transfer Fit | Game on Paper Pro" subtitle="Transfer fit" slug="/pro/mbb/fit"
+    breadcrumbs={[{ title: 'Pro', url: '/pro', active: false }, { title: 'College basketball', url: '/pro/mbb', active: false }, { title: 'Transfer fit', active: true }]}
+    heading="Men's college basketball transfer fit">
+    <ProNav league="mbb" active="fit" />
+    <div class="container mb-4" data-flag="pro-mbb">
+        <h1 class="fs-3">Transfer fit</h1>
+        {!doc
+            ? <p class="text-muted" id="pro-fit-unavailable">Transfer fit is unavailable right now.</p>
+            : (
+            <Fragment>
+                <p>Pick a player to see how much each school would gain, and the minutes the player could expect there. Being listed doesn't mean a player is in the transfer portal.</p>
+                {doc.status === 'in_progress' && <p class="text-muted" id="pro-builder-early">{EARLY}</p>}
+                <form method="get" action="/pro/mbb/fit" class="d-flex flex-wrap align-items-end gap-2 mb-3" role="search">
+                    <div>
+                        <label class="form-label text-muted text-small mb-0" for="fit-pos">Position</label>
+                        <select class="form-select form-select-sm w-auto" id="fit-pos" name="pos">
+                            <option value="">Any</option>
+                            {Object.entries(POSITIONS).map(([k, name]) => <option value={k} selected={k === pos}>{name}</option>)}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label text-muted text-small mb-0" for="fit-q">Name</label>
+                        <input class="form-control form-control-sm" type="search" id="fit-q" name="q" value={q} />
+                    </div>
+                    <button class="btn btn-sm btn-outline-secondary" type="submit">Find</button>
+                </form>
+                {players.length === 0
+                    ? <p class="text-muted" id="pro-no-hits">No player with 40 minutes this season matches.</p>
+                    : (
+                    <Fragment>
+                        <p class="text-muted text-small mb-1">{q ? 'By box plus-minus.' : 'The best box plus-minus among players with 200 minutes who are likely to have a season left.'}</p>
+                        <div class="table-responsive">
+                            <table class="table table-sm" id="pro-fit-players">
+                                <thead>
+                                    <tr>
+                                        <th class="text-left" colspan="1">Player</th>
+                                        <th class="text-left" colspan="1">School</th>
+                                        <th class="text-center d-none d-md-table-cell" colspan="1">Class</th>
+                                        <th class="text-center" colspan="1" title="Minutes played this season">Min</th>
+                                        <th class="text-center" colspan="1" title="Box plus-minus this season">BPM</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {players.map((p) => (
+                                        <tr>
+                                            <td class="text-left" colspan="1"><a href={`/pro/mbb/fit/${p.id}`}>{cleanTextForTeam(p.name, p.from_id)}</a>{p.pos && <span class="text-muted text-small ms-1">{p.pos}</span>}</td>
+                                            <td class="text-left" colspan="1">{names.get(p.from_id) ?? '—'}</td>
+                                            <td class="text-center d-none d-md-table-cell" colspan="1">{p.class ?? '—'}</td>
+                                            <td class="text-center numeral" colspan="1">{mbbNum(p.min, 0)}</td>
+                                            <td class="text-center numeral" colspan="1">{mbbSigned(p.bpm)}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </Fragment>
+                    )}
+                <p class="text-muted text-small" id="pro-provenance">Rendered {doc.rendered}. How every number is made: <a href="/pro/methodology#mens-basketball">methodology</a>.</p>
+            </Fragment>
+            )}
+    </div>
+</GenericPage>

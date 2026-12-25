@@ -1,0 +1,52 @@
+{
+ "schema": 1,
+ "league": "womens",
+ "season": 2026,
+ "status": "final",
+ "rendered": "2026-12-25",
+ "accuracy": {
+  "first": 2021,
+  "last": 2026,
+  "seasons": 6,
+  "seasons_better": 5,
+  "teams": 2000,
+  "mae": 8.0,
+  "mae_mean_reversion": 8.4,
+  "pct_better": 4.8,
+  "p": 0.09,
+  "r": 0.4,
+  "verdict": "suggestive"
+ },
+ "limits": [
+  "Synthetic limit one.",
+  "Synthetic limit two."
+ ],
+ "teams": [
+  {
+   "team_id": "2305",
+   "team": "Kansas",
+   "conference": "Big 12",
+   "transfers_in": 3,
+   "transfers_out": 2,
+   "talent_in": 9.0,
+   "talent_out": 1.5,
+   "net_talent": 7.5,
+   "prior_em": 20.0,
+   "pred_change": -1.2,
+   "actual_change": 4.4
+  },
+  {
+   "team_id": "2509",
+   "team": "Purdue",
+   "conference": "Big Ten",
+   "transfers_in": 0,
+   "transfers_out": 1,
+   "talent_in": 0.0,
+   "talent_out": 2.5,
+   "net_talent": -2.5,
+   "prior_em": 25.0,
+   "pred_change": -6.3,
+   "actual_change": -3.1
+  }
+ ]
+}
