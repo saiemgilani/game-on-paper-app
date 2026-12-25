@@ -10,6 +10,7 @@ import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { GameExcitementRow } from '../src/resources/bestGames';
 import type { FootballScheduleRow } from '../src/resources/footballBestGames';
 import { withoutRoot } from './helpers/astroRoot';
+import { checkMoreBoard } from './helpers/columnPicker';
 
 type Lg = 'cfb' | 'nfl';
 const fixture = (lg: Lg): { game_excitement: GameExcitementRow[]; schedule: FootballScheduleRow[] } =>
@@ -193,6 +194,20 @@ describe('the template', () => {
         const html = await page('nfl', '/nfl/best-games?season=2025&flags=football-best-games');
         expect(html).toMatch(/href="\/nfl\/game\/401772834\?[^"]*flags=football-best-games/);
     });
+});
+
+describe("the column picker ('hide-columns-more', ACC-2026-0454)", () => {
+    beforeEach(() => serve());
+    test.each([
+        ['cfb', '/best-games?season=2025', 'GEI'],
+        ['nfl', '/nfl/best-games?season=2025&sort=swing', 'Biggest Swing'],
+        ['nfl', '/nfl/best-games?season=2025&sort=leads', 'Lead Changes'],
+    ] as const)('%s %s: the column the board is ordered by stays', async (lg, path, locked) => {
+        const data = await prepareFootballBestGames(fakeAstro(path).astro, lg) as any;
+        const url = `https://gameonpaper.com${path}`;
+        const render = (flagOverrides: Record<string, boolean>) => container.renderToString(BestGamesRoute, { props: { data }, locals: { league: lg, preview: true, flagOverrides } as any, request: new Request(url) });
+        await checkMoreBoard(render, url, { names: ['Date', 'GEI', 'Lead Changes', 'Biggest Swing', 'Season Rank'], locked: [locked] });
+    }, 60_000);
 });
 
 describe('the game page line', () => {

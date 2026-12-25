@@ -52,7 +52,8 @@ ENV SDV_PY_HTTP_MAX_WAIT=20
 # as sportsdataverse's OMP/BLAS default of 1 (sportsdataverse-py#563).
 ENV POLARS_MAX_THREADS=1
 
-COPY *.py ./
+# CACHE_GENERATION is part of what processor_version.py hashes
+COPY *.py CACHE_GENERATION ./
 # the share card's Chivo (share_card.py)
 COPY assets ./assets
 # the Queries tab's named SQL files (gop_routes.py _query_files)

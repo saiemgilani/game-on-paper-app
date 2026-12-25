@@ -31,6 +31,10 @@ test('the deploy action uses the installed Wrangler and explicitly selects the c
     expect(installed).toBe(true);
     const inputs = steps[action].split('\n        with:\n')[1]?.split(/^        \S/m)[0] ?? '';
     expect(inputs.split('\n')).toContain(`          command: deploy --config ${workerOutput}/bundle/wrangler.json`);
+    // a variable set in the job but not named here never reaches the Worker, which would then key every game on
+    // PROCESSOR_VERSION again without a word
+    for (const name of ['PROCESSOR_VERSION', 'PROCESSOR_VERSION_FOOTBALL', 'PROCESSOR_VERSION_BASKETBALL'])
+        expect(inputs.split('          vars: |\n')[1]?.split('\n').map((l) => l.trim())).toContain(name);
 });
 
 test.each(['v15', 'v14'])('local evidence overrides the %s preview without changing the deployment', (version) => {

@@ -8,13 +8,15 @@
 interface Props {
     id: string,
     windows: { key: string, label: string }[],
+    /** the window shown first */
+    start: string,
 }
-const { id, windows } = Astro.props;
+const { id, windows, start } = Astro.props;
 ---
 <div class="d-flex flex-wrap gap-2 align-items-center mb-2 mt-1" data-player-span-bar>
     <label class="text-small text-muted" for={id}>Show only</label>
     <select id={id} aria-label="Show only this period of player stats" class="form-select form-select-sm" style="width:auto;min-width:250px">
-        {windows.map((w) => <option value={w.key} selected={w.key === 'all'}>{w.label}</option>)}
+        {windows.map((w) => <option value={w.key} selected={w.key === start}>{w.label}</option>)}
     </select>
 </div>
 

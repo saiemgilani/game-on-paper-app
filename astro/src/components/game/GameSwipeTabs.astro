@@ -1,0 +1,37 @@
+---
+/**
+ * 'game-swipe-tabs' (preview, NM-0238): on phones, a sideways swipe on Team Stats moves to the next or previous tab
+ * (Box Score · Advanced · Drives · Special Teams) and one on the player sections switches team. Rendered inside the
+ * 'game-phone-layout' block (GamePhoneBlock.astro) and only when both flags are on; its own component so its script
+ * ships only then. A swipe clicks the strip's button, so the block's own handler does the switching (ARIA state, the
+ * jump back to the section's top); this adds the gesture only. The strips already show where the reader is, so there
+ * is no separate dots row.
+ *
+ * Lighthouse / CLS (the swipe note's E3 risk): nothing here changes layout. The CSS is `touch-action` and a slide-in
+ * that runs only after a swipe; the drag is a transform on the content (never the sticky strips), cleared on release.
+ * The server HTML is the block's, so first paint is unchanged.
+ * Gesture rules (ClaudeCowork notes/2026-12-07-swipe-tabs-experiment.md) and the wiring: utils/swipeTabs.ts.
+ */
+---
+<style is:inline data-flag="game-swipe-tabs">
+    @media (max-width: 767.98px) {
+        /* the browser keeps vertical scroll and pinch zoom and hands sideways gestures to the page */
+        .gp-phone #team-stats, .gp-phone #player-stats { touch-action: pan-y pinch-zoom; }
+        /* pinch-zoomed in: pan-y would also block panning the zoomed page sideways, so the browser gets it back */
+        .gp-phone.gp-swipe-zoomed #team-stats, .gp-phone.gp-swipe-zoomed #player-stats { touch-action: auto; }
+    }
+    @media (max-width: 767.98px) and (prefers-reduced-motion: no-preference) {
+        .gp-swipe-in-next { animation: gp-swipe-in-next .18s ease-out; }
+        .gp-swipe-in-prev { animation: gp-swipe-in-prev .18s ease-out; }
+        .gp-swipe-back { transition: transform .15s ease-out; }
+        @keyframes gp-swipe-in-next { from { transform: translateX(40px); opacity: .4; } }
+        @keyframes gp-swipe-in-prev { from { transform: translateX(-40px); opacity: .4; } }
+    }
+</style>
+
+<script>
+    import { bindSwipeTabs } from '../../utils/swipeTabs';
+
+    const phone = matchMedia('(max-width: 767.98px)');
+    for (const root of document.querySelectorAll<HTMLElement>('[data-gp-phone]')) bindSwipeTabs(root, phone);
+</script>

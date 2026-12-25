@@ -1,6 +1,6 @@
 import { execFile, spawnSync } from 'node:child_process';
 import { promisify } from 'node:util';
-import { workflowBash } from './helpers/workflowBash';
+import { workflowBash, workflowEnv } from './helpers/workflowBash';
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { followUps, liveGame, reviewBatches, reviewQueue, reviewSummary, routeOrder, verificationNeeds } from '../scripts/lib/evidence-review.mjs';
@@ -92,7 +92,7 @@ test.skipIf(!tools && !process.env.CI)('an unrelated deploy overtaking a long me
     const run = promisify(execFile);
     const check = async (conclusion: string | null, latest = '51041116270', attempt = '1', file = 'astro/src/components/routes/GlossaryRoute.astro', job = 'evidence') => {
         const result = await run(workflowBash, ['-eo', 'pipefail', '-c', stub + gate.replaceAll('>> "$GITHUB_OUTPUT"', '')], { encoding: 'utf8', env: {
-            ...process.env, CHANGED_FILE: file, EVENT: 'workflow_run', SHA: 'aee691b47', REPO: 'saiemgilani/game-on-paper-app',
+            ...workflowEnv(), CHANGED_FILE: file, EVENT: 'workflow_run', SHA: 'aee691b47', REPO: 'saiemgilani/game-on-paper-app',
             GITHUB_STEP_SUMMARY: '/dev/null', ATTEMPT: attempt,
             GITHUB_RUN_ID: '51042251402', START: '2026-12-22T11:03:54Z', DEPLOY_ID: '51041116270',
             DEPLOYS: JSON.stringify([
@@ -132,7 +132,7 @@ test.skipIf(!tools && !process.env.CI)('a deployment overtaking queued shards sk
             .replace('mkdir -p "$RUNNER_TEMP/flag-evidence"', ':')
             .replace('> "$RUNNER_TEMP/flag-evidence/superseded.json"', '');
         const result = spawnSync(workflowBash, ['-e', '-c', script], { encoding: 'utf8', env: {
-            ...process.env, EXPECTED_BUILD: build, EXPECTED_ATTEMPT: '1', OBSERVED: observed, GITHUB_STEP_SUMMARY: '/dev/null',
+            ...workflowEnv(), EXPECTED_BUILD: build, EXPECTED_ATTEMPT: '1', OBSERVED: observed, GITHUB_STEP_SUMMARY: '/dev/null',
         } });
         expect(result.status, result.stderr).toBe(0);
         return result.stdout;

@@ -1,5 +1,4 @@
-import { currentDeployment } from './evidence-deployment.mjs';
-import { mergePreviewIndex } from './evidence-coverage.mjs';
+import { currentDeployment, mergePreviewIndex } from './evidence-coverage.mjs';
 
 // Tested against CARD_MAX_AGE_MS in the admin vote gate (E10).
 export const maxAge = 48 * 60 * 60 * 1000;
@@ -10,7 +9,7 @@ function completeProduction(index, build) {
     if (!buildId.test(build) || index.method !== production || index.commit !== build.split('-')[0]) return false;
     const names = index.previewFlags;
     const flags = index.flags ?? {};
-    return Array.isArray(names) && new Set(names).size === names.length && Object.keys(flags).length === names.length
+    return Array.isArray(names) && names.length > 0 && new Set(names).size === names.length && Object.keys(flags).length === names.length
         && names.every(name => flags[name]?.method === production && flags[name].commit === index.commit)
         && currentDeployment(index, build);
 }

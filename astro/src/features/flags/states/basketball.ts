@@ -48,7 +48,9 @@ export const basketball = {
     // The game excitement index on the basketball game pages (nba/wnba/mbb/wbb, so inside each league's flag): the
     // GEI (sdv-py game_excitement: the processor's, python/nba_game.py, or on a Data API-served final sdv-db's
     // `{lg}.game_excitement` row) on the WP chart's line, as football prints it for a final, with its lead changes and
-    // biggest WP swing beside it. Off: the chart island's props are today's, and no game_excitement read. A Data API final
+    // biggest WP swing beside it. ACC-2026-0628: the number is shaded as football's is, against the 1st to 99th percentiles of
+    // its own season's games (resources/geiLadder.ts; under 100 games, last season's; its title says which), one more read of
+    // that table's index column. Off: the chart island's props are today's, and no game_excitement read. A Data API final
     // without a row it draws from is not held the final's year. On promotion, if the leagues went public before it, purge
     // the basketball pages and cards cached while it was off (purge-game-cache, tags=nba,wnba,mbb,wbb,share-card).
     'bball-gei': 'preview',
@@ -353,6 +355,10 @@ export const basketball = {
     // against its projection, and the standings. From the schedule's notes, rated_priors and team_strength. The Tournaments page
     // links it ('bball-series'). Off: both routes are the site's 404 and that page has no link.
     'bball-early-events': 'preview',
+    // Bracket simulator (ACC-2026-0527), inside 'bball-bracketology': /<mbb|wbb>/bracketology/pick, the projected field to fill in or
+    // simulate, with each game's margin and chance from the rated_priors ratings; the picks live in the link. The bracketology page
+    // links it. Off: both routes are the site's 404 and that page has no link.
+    'bball-bracket-picker': 'preview',
     // Playoff scorers (ACC-2026-0475): /nba/series/scorers, one postseason's scorers (2002 on) with points and true shooting against
     // what each opponent allowed, and ?view=windows, the same over three postseasons with percentiles since 2002, a Plus page once Plus
     // launches (utils/plus.ts). From playoff_series_players and team_season_rates. The playoff series page links it ('bball-series').

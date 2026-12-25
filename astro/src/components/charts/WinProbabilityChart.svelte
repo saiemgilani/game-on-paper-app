@@ -156,7 +156,8 @@ function createSpanShadePlugin(shade, isDarkMode) {
             ctx.textAlign = 'left';
             ctx.font = 'bold 10px Helvetica';
             ctx.fillStyle = isDarkMode ? '#ffd54f' : '#b45309';
-            ctx.fillText(shade.label, x0 + 4, bottom - 6);
+            // above the credit line, which runs along the foot of a wide chart
+            ctx.fillText(shade.label, x0 + 4, bottom - 20);
             ctx.restore();
         },
     };
@@ -525,7 +526,7 @@ if (document.readyState !== 'loading') {
             {/if}
             Odds: {printSpread()}, O/U {roundNumber(parseFloat(overUnder), 2, 1)}
             {:else if showGei && !gameInProgress}
-            <!-- basketball ('bball-gei'): the GEI alone; no season percentiles to ramp it against yet -->
+            <!-- basketball ('bball-gei'): the GEI alone; the page's own line (NbaWinProbability.astro) shades it against the season -->
             <a data-flag="bball-gei" href="https://www.opensourcefootball.com/posts/2020-08-21-game-excitement-and-win-probability-in-the-nfl/" title="Measures 'game excitement' by absolute changes in win probability. May not match eye-test in games with heavy favorites.">Game Excitement Index:</a> <span class="px-1">{ roundNumber(geiVal, 2, 2) }</span>
             {#if geiExtras}
             <!-- Nov 17 decisions (#391): the processor's lead changes and largest single-play WP swing beside it, labelled as football's share card -->

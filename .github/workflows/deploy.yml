@@ -51,11 +51,11 @@ jobs:
         with:
           node-version: 22
           check-latest: true
-      # The API-layer cache key (resources/python.ts PROCESSOR_VERSION): the python/
-      # tree plus the sportsdataverse-py the deployed image installed (deploy-api reads
-      # it from the image). A deploy that changes neither keeps every cached processed
-      # game. To re-key them all (ESPN corrected finished games), bump
-      # python/CACHE_GENERATION: it is in the tree.
+      # The API-layer cache keys (resources/python.ts processorVersion). A game's answer keys on its sport's version, a
+      # hash of what processes that sport in the deployed image (python/processor_version.py, run by deploy-api): a
+      # deploy that leaves a sport's code alone keeps every processed game of it. To re-key them all (ESPN corrected
+      # finished games), bump python/CACHE_GENERATION, which both hash. PROCESSOR_VERSION, the python/ tree plus the
+      # sportsdataverse-py sha, keys the rest (source lists, pregame cards, the playoff projection).
       # an artifact, not a job output: GitHub blanks a job output that contains a secret's value, and a
       # secret here is "1", so nearly every sha was dropped on the way to this job
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -68,6 +68,12 @@ jobs:
           v="$(git rev-parse --short=12 HEAD:python)-${SDV_SHA:0:12}"
           echo "PROCESSOR_VERSION=$v" >> "$GITHUB_ENV"  # env, not a step output: no secret redaction
           echo "processor version $v"
+          for sport in football basketball; do
+            s="$(jq -er --arg sport "$sport" '.[$sport]' processor_versions.json)" && [[ "$s" =~ ^[0-9a-f]{12}$ ]] \
+              || { echo "::error::deploy-api reported no $sport processor version"; exit 1; }
+            echo "PROCESSOR_VERSION_${sport^^}=$s" >> "$GITHUB_ENV"
+            echo "$sport processor version $s"
+          done
       # /admin/changelog's data (scripts/admin-changelog.mjs): merged PRs from GitHub, written before the
       # build reads it. Never blocks a deploy: on failure the page says it was not generated.
       - name: Admin changelog data
@@ -90,7 +96,7 @@ jobs:
           GOP_INGEST_KEY: ${{ secrets.GOP_INGEST_KEY }}
           TELEMETRY_ENABLED: ${{ secrets.TELEMETRY_ENABLED }}
           # Unique per deploy (sha-run_id): the footer, the admin version endpoint and
-          # the share-card key. The API-layer cache keys on PROCESSOR_VERSION instead.
+          # the share-card key. The API-layer cache keys on the processor versions above instead.
           APP_VERSION: ${{ github.sha }}-${{ github.run_id }}
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -112,6 +118,8 @@ jobs:
           vars: |
             APP_VERSION
             PROCESSOR_VERSION
+            PROCESSOR_VERSION_FOOTBALL
+            PROCESSOR_VERSION_BASKETBALL
           # lean-css.mjs regenerates the game page's lean stylesheet ('lean-game-css') from the merged tree, so two PRs
           # that each kept it current can't ship a stale one
           preCommands: |
@@ -204,6 +212,9 @@ jobs:
         run: |
           set -euo pipefail
           repo=ghcr.io/saiemgilani/saiemgilani/game-on-paper-python-api
+          # one processor version per sport, from the tested image itself: deploy-web keys the site's copies on them
+          docker run --rm --network none --entrypoint python "$IMAGE" -m processor_version > processor_versions.json
+          cat processor_versions.json
           printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GH_USERNAME" --password-stdin
           docker tag "$IMAGE" "$repo:$GITHUB_SHA"
           docker push "$repo:$GITHUB_SHA"
@@ -219,7 +230,9 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sdv-py-sha
-          path: sdv_py_sha.txt
+          path: |
+            sdv_py_sha.txt
+            processor_versions.json
           retention-days: 30  # GitHub's re-run window: a re-run deploy-web still finds it
       - name: Configure SSH
         run: |

@@ -22,12 +22,14 @@ const EMPTY_PROCESSED_BOX_SCORE = {
 // page's sticky "Show only" bar drives the span; omitted, the markup is unchanged
 // spanKeys, spansUrl: 'lean-game-html' (utils/leanGameHtml.ts) -- advBoxScoreSpans holds the Game box only, spanKeys
 // every span's key, and the rest load from spansUrl on the first pick; omitted, every span is in advBoxScoreSpans
+// startSpan: 'game-span-filter' -- the span the page's ?span= opens on, its box in advBoxScoreSpans; omitted, the full game
 // byPeriod: 'quarter-heat-matrix' -- the button that opens the By period pop-out (utils/periodMatrixView.ts wires it)
-const { season, advBoxScoreSpans, league, percentiles, teamIds, officialTeam = null, nonGarbage = null, runRows = false, phoneTabs = false, spanKeys = null, spansUrl = null, byPeriod = false } = $props();
+const { season, advBoxScoreSpans, league, percentiles, teamIds, officialTeam = null, nonGarbage = null, runRows = false, phoneTabs = false, spanKeys = null, spansUrl = null, byPeriod = false, startSpan = "all" } = $props();
 const tab = (t: string) => (phoneTabs ? t : undefined);
 const availableSpans = $derived(((spanKeys ?? Object.keys(advBoxScoreSpans)) as string[]).map(parseSpan).filter(p => !!p))
 let spans: Record<string, any> = $derived(advBoxScoreSpans);
-let selectedSpan = $state("all");
+// svelte-ignore state_referenced_locally
+let selectedSpan = $state(startSpan);
 // the toggle is the full game's only: a window shows every play in it
 let garbageOut = $state(false);
 const showingNonGarbage = $derived(!!nonGarbage && garbageOut && selectedSpan == "all");
@@ -44,7 +46,8 @@ function loadSpans(): Promise<void> {
     return loading;
 }
 // the span last asked for: a slow load never overrides a later pick
-let wanted = "all";
+// svelte-ignore state_referenced_locally
+let wanted = startSpan;
 // the span being loaded: the tables dim and say they are busy until it lands, so a span's label never sits over the
 // full game's numbers unmarked
 let pending: string | null = $state(null);

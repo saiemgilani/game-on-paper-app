@@ -6,6 +6,7 @@
 // Every number is the producer's; this template orders and formats them, and each row links to its game page.
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import DarkModeLogos from '../DarkModeLogos.astro';
+import ColumnPicker from '../leaderboards/ColumnPicker.astro';
 import type { BestGamesParams } from '../../routes/basketball/bestGames';
 import { BOARD_SORTS, POWER, type BestGame, type BestGameTeam, type BoardSort } from '../../utils/bestGames';
 import { snapshotDay } from '../../utils/bracketology';
@@ -47,6 +48,8 @@ const scope = filtered
 const power = conferences?.find((c) => c.slug === POWER);
 const powerNote = power ? ` ${power.label} is the ${powerNames.slice(0, -1).join(', ')} and ${powerNames.at(-1)}.` : '';
 const logo = (id: string) => smallTeamLogo(league, id, season);
+// the column (from 1) each order ranks by: no arrow marks it, so the column picker is told
+const SORT_COLUMN: Record<BoardSort, number> = { gei: 3, leads: 4, swing: 5 };
 const won = (g: BestGame, t: BestGameTeam) => t.score != null && t.score > ((t === g.home ? g.away.score : g.home.score) ?? Infinity);
 const shownIds = [...new Set(games.flatMap((g) => [g.home.id, g.away.id]).filter(Boolean))];
 ---
@@ -115,7 +118,7 @@ const shownIds = [...new Set(games.flatMap((g) => [g.home.id, g.away.id]).filter
     )}
 
     {games.length > 0 && (
-      <div class="table-responsive">
+      <Fragment><ColumnPicker board="best-games" lock={[SORT_COLUMN[sort ?? 'gei']]} more /><div class="table-responsive">
         <table class="table table-sm align-middle table-fix-first-col" id="best-games-table">
           <thead>
             <tr>
@@ -155,7 +158,7 @@ const shownIds = [...new Set(games.flatMap((g) => [g.home.id, g.away.id]).filter
             ))}
           </tbody>
         </table>
-      </div>
+      </div></Fragment>
     )}
 
     {total > 0 && (

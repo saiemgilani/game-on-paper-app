@@ -249,7 +249,11 @@ describe('game-phone-layout', () => {
     // the block's own script, run against the server render (no island: the event it sends is what Team Stats follows)
     const BLOCK_SCRIPT = (() => {
         const src = readFileSync(new URL('../src/components/game/GamePhoneBlock.astro', import.meta.url), 'utf8');
-        return transformSync(src.slice(src.lastIndexOf('<script>') + 8, src.lastIndexOf('</script>')), { loader: 'ts' }).code;
+        // the script's one import, inlined: jsdom evals a classic script
+        const hold = readFileSync(new URL('../src/utils/holdCollapseScroll.ts', import.meta.url), 'utf8').replace('export function', 'function');
+        const script = src.slice(src.lastIndexOf('<script>') + 8, src.lastIndexOf('</script>'))
+            .replace("import { holdCollapseScroll } from '../../utils/holdCollapseScroll';", () => hold);
+        return transformSync(script, { loader: 'ts' }).code;
     })();
     async function run(k: Case, flags: Record<string, boolean> = {}) {
         const dom = new JSDOM(await render(k, true, flags), { runScripts: 'outside-only', pretendToBeVisual: true });

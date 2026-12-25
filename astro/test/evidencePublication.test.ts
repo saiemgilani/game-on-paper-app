@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { workflowBash, workflowEnv } from './helpers/workflowBash';
 import { describe, expect, test, vi } from 'vitest';
 import { deploymentTracker, publicationProblems } from '../scripts/lib/evidence-deployment.mjs';
 import { githubRead } from '../scripts/lib/live-publication.mjs';
@@ -108,11 +109,11 @@ test('a second deploy during the push fails the post-publication check', () => {
     const yaml = readFileSync(new URL('../../.github/workflows/flag-evidence.yml', import.meta.url), 'utf8').replaceAll('\r', '');
     const check = yaml.split('# A deploy can finish during the push.')[1].split('\n').slice(1).join('\n')
         .split('verify >>')[0].replace(/^          /gm, '');
-    const run = (after: string) => spawnSync('bash', ['-e', '-c', [
+    const run = (after: string) => spawnSync(workflowBash, ['-e', '-c', [
         'jq() { echo production-preview; }',
         'latest_deploy() { echo "$AFTER"; }',
         check,
-    ].join('\n')], { encoding: 'utf8', env: { ...process.env, latest: build, AFTER: after, GITHUB_STEP_SUMMARY: '/dev/null' } });
+    ].join('\n')], { encoding: 'utf8', env: { ...workflowEnv(), latest: build, AFTER: after, GITHUB_STEP_SUMMARY: '/dev/null' } });
     expect(run(build).status).toBe(0);
     const superseded = run(commit + '-51064130641');
     expect(superseded.status).toBe(1);

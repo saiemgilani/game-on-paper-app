@@ -26,6 +26,19 @@ export const STATUS_SURFACES: { label: string; table: string | null }[] = [
     { label: 'Scoreboard, rankings and game pages', table: null },
 ];
 
+/** Where a row's numbers come from ('data-checks'), and the public release its table is loaded from; ESPN's live row has none. */
+export interface SurfaceSource { text: string; url: string | null }
+const release = (tag: string) => `https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/${tag}`;
+export function surfaceSource(league: 'cfb' | 'nfl', table: string | null): SurfaceSource {
+    if (!table) return { text: 'ESPN', url: null };
+    if (table === 'schedule') return league === 'nfl'
+        ? { text: 'nflverse', url: 'https://github.com/nflverse/nflverse-data/releases/tag/schedules' }
+        : { text: 'ESPN and College Football Data', url: release('cfb_schedules') };
+    return league === 'nfl'
+        ? { text: 'ESPN and nflverse play-by-play', url: release(`nfl_${table}`) }
+        : { text: 'ESPN play-by-play', url: release(`espn_cfb_${table}`) };
+}
+
 /** An ingest time with its zone named. No `timeZone` = the viewer's own, which is what the page shows. */
 export function freshnessTime(iso: string, opts: { locale?: string; timeZone?: string } = {}): string {
     return new Intl.DateTimeFormat(opts.locale, {

@@ -2,26 +2,28 @@
 // The public data-status table (/data-sources, flag 'data-status'). A component, not inline
 // markup, so its time-zone script ships only when the table renders: with the flag off the
 // page's HTML is unchanged. No colour ramp: a time is not good or bad.
-import type { FreshnessStamp } from "../utils/freshness";
+import type { FreshnessStamp, SurfaceSource } from "../utils/freshness";
 // `season`: the season the stamps are for. Each stamp is its table's /v1/meta ingest, and only
 // the current season's rows change on an ingest, so the caption names it rather than leave a
 // reader guessing whether "last updated" means this season or an old one.
-interface Props { rows: { label: string; live: boolean; stamp: FreshnessStamp | null }[]; season: number }
+interface Props { rows: { label: string; live: boolean; stamp: FreshnessStamp | null; source?: SurfaceSource }[]; season: number }
 const { rows, season } = Astro.props;
+// 'data-checks': a Source column, linked to the public dataset
+const showSource = rows.some((r) => r.source);
 ---
 <table class="table table-sm table-responsive">
     <caption class="text-small text-muted">When each surface's {season} season data last refreshed from SportsDataverse; the live row reads ESPN directly.</caption>
     <thead>
         <tr>
             <th scope="col" class="text-left">Surface</th>
-            <th scope="col" class="text-center">Last updated</th>
+            <th scope="col" class="text-center">Last updated</th>{showSource && <th scope="col" class="text-left">Source</th>}
         </tr>
     </thead>
     <tbody>
         {rows.map((r) => (
             <tr>
                 <td class="text-left">{r.label}</td>
-                <td class="text-center">{r.live ? 'Live from ESPN' : r.stamp ? <time datetime={r.stamp.iso} data-freshness>{r.stamp.text}</time> : 'Unknown'}</td>
+                <td class="text-center">{r.live ? 'Live from ESPN' : r.stamp ? <time datetime={r.stamp.iso} data-freshness>{r.stamp.text}</time> : 'Unknown'}</td>{r.source && <td class="text-left">{r.source.url ? <a href={r.source.url}>{r.source.text}</a> : r.source.text}</td>}
             </tr>
         ))}
     </tbody>

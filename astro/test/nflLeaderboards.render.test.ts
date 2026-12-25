@@ -1,5 +1,6 @@
 import { renderLocals } from './helpers/renderLocals';
 import { readFileSync } from 'node:fs';
+import { checkMoreBoard } from './helpers/columnPicker';
 import { expectCompactTeamLogos } from './helpers/teamLogos';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -128,6 +129,12 @@ describe('team index + categories per league', () => {
         expect(table).toContain('&amp;w=120&amp;h=120');
         expect(table).not.toContain('src="https://a.espncdn.com/i/teamlogos/');
     });
+    test("'hide-columns-more' (ACC-2026-0454): the index hides seasons, never the team", async () => {
+        const { default: TeamIndexRoute } = await import('../src/components/routes/TeamIndexRoute.astro');
+        const { LEAGUES } = await import('../src/utils/league');
+        const render = (flagOverrides: Record<string, boolean>) => container.renderToString(TeamIndexRoute, { props: { league: 'nfl' }, locals: renderLocals({ league: 'nfl', preview: true, flagOverrides }) });
+        await checkMoreBoard(render, 'https://gameonpaper.com/nfl/teams', { names: LEAGUES.nfl.seasons.map(String) });
+    }, 60_000);
     test('the nfl offers the rbsdm categories and the cfb does not', async () => {
         const { teamCategoriesFor } = await import('../src/utils/league');
         expect(teamCategoriesFor('cfb')).toEqual(['differential', 'offensive', 'defensive']);

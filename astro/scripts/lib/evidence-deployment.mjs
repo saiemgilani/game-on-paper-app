@@ -1,4 +1,6 @@
 import { ownerRoute } from './flag-evidence-checks.mjs';
+import { servesBuild } from './evidence-coverage.mjs';
+export { currentDeployment } from './evidence-coverage.mjs';
 
 // The preview is never cached. The public half of a comparison can legitimately
 // serve a previous build, so only preview document responses identify the run.
@@ -49,21 +51,6 @@ export function deploymentTracker(commit, base, onConflict, deployId = '') {
             return Object.fromEntries(routes.map(r => [r, [...(versions.get(r.split('#')[0]) ?? ['unknown'])]]));
         },
     };
-}
-
-// Recheck immediately before every publication attempt. A second deploy of
-// the same SHA gets its own run ID and supersedes the earlier build too.
-export function currentDeployment(index, latest) {
-    if (index.method === 'local-build') return true;
-    const cards = Object.values(index.flags);
-    return index.method === 'production-preview' && cards.length > 0 && cards.every(card => servesBuild(card, latest));
-}
-
-function servesBuild(card, build) {
-    return Array.isArray(card?.routes) && card.routes.length > 0 && card.routes.every(route => {
-        const versions = card.servedVersions?.[route];
-        return Array.isArray(versions) && versions.length === 1 && versions[0] === build;
-    });
 }
 
 // The top level describes the last writer, which can be a partial refresh.

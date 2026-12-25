@@ -20,7 +20,7 @@ import TeamPanel from '../../layouts/panel/TeamPanel.astro';
 import TeamPlayerStats from './metrics/TeamPlayerStats.astro';
 import PaperIndex from './metrics/PaperIndex.astro';
 import GameStory from '../GameStory.astro';
-import { storyBoxLines, storyView, visibleStory } from '../../utils/gameStory';
+import { marginEdges, storyBoxLines, storyView, visibleStory } from '../../utils/gameStory';
 import { retrieveGameStory } from '../../resources/gameStory';
 import Linescore from './metrics/Linescore.astro';
 import QuarterEpa from './metrics/QuarterEpa.astro';
@@ -59,10 +59,12 @@ import { footballWpLenses } from '../../utils/wpLenses';
 import { driveSummaryLines } from '../../utils/driveSummary';
 import DriveSummary from './drives/DriveSummary.astro';
 import GamePhoneLayout from './GamePhoneLayout.astro';
+import GameSpanBar from './GameSpanBar.astro';
 import GamePhoneStyles from './GamePhoneStyles.astro';
 import GamePhoneTabs from './GamePhoneTabs.astro';
 import GamePhoneTeams from './GamePhoneTeams.astro';
 import { parseSpan } from '../../utils/span';
+import { drivesInSpan, pageSpan, spanChoices, spanPhrase, spanShade } from '../../utils/gameSpan';
 import { assetUrl } from '../../utils/assetUrl';
 
 interface Props {
@@ -175,7 +177,13 @@ const previewUrlParams = new URLSearchParams({
 // and a "Latest" strip repeating the last five plays is noise.
 const latestPlays = gameStatus.type.completed === true ? [] : fullGamePlays.slice(-5).toReversed();
 // Quarters actually played, so overtime only offers a button when it happened.
-const periodsPlayed = [...new Set(game.plays.map((p: any) => Number(p.period)).filter(Number.isFinite).filter(x => x > 0))].sort((a, b) => a - b);
+// 'game-span-filter' (preview, ACC-2026-0275): ?span= limits the play lists, drives, fourth downs and the team and player
+// boxes to one quarter, half, overtime or clock range; the bar is GameSpanBar.astro. Off, or without a span: the full game.
+const spanFilter = isFeatureEnabled('game-span-filter', Astro.locals);
+const { span, empty: emptySpan } = spanFilter ? pageSpan(Astro.url.searchParams.get('span'), game.plays) : { span: null, empty: null };
+const spanPlays = span ? game.plays.filter(span.test) : game.plays;
+const spanTitle = span ? `: ${span.label}` : '';
+const periodsPlayed = [...new Set(spanPlays.map((p: any) => Number(p.period)).filter(Number.isFinite).filter(x => x > 0))].sort((a, b) => a - b);
 // 'player-quarter-filter' (preview): each team's player section gets the Team Stats "Show only" select.
 const playerSpans = isFeatureEnabled('player-quarter-filter', Astro.locals) ? (game.advBoxScoreSpans ?? null) : null;
 const targetTree = isFeatureEnabled('target-tree', Astro.locals);
@@ -209,7 +217,9 @@ const apiStory = storyOn && !game.provenance ? await retrieveGameStory(leagueSou
 // a story whose teams or final score differ from the header's is not shown (utils/gameStory storyMatchesHeader): the
 // sdv-db one falls back to the processor's, and the processor's to no panel
 const storyHeader = sides[0] && sides[1] ? { homeId: sides[1].team.id, awayId: sides[0].team.id, homeScore: sides[1].score, awayScore: sides[0].score } : null;
-const storyShown = storyOn ? (storyView(apiStory, true, storyHeader) ?? storyView(game.gameStory, true, storyHeader)) : null;
+// 'game-story-no-repeats' (preview, NM-0172): an NFL panel under the Margin table leaves out the two edges that table lists
+const storyRepeats = league === 'nfl' && isFeatureEnabled('game-story-no-repeats', Astro.locals) ? marginEdges(game.paperIndex?.margins) : [];
+const storyShown = storyOn ? (storyView(apiStory, true, storyHeader, storyRepeats) ?? storyView(game.gameStory, true, storyHeader, storyRepeats)) : null;
 // 'game-story-partial' (preview, ACC-2026-0304): a story told on a partial play-by-play (StoryView.partial, with its
 // note) shows only in preview; elsewhere such a game keeps no panel, as before sportsdataverse-py told it
 const storyPanel = visibleStory(storyShown, isFeatureEnabled('game-story-partial', Astro.locals));
@@ -226,7 +236,7 @@ const nflProps = nflPropRows?.length ? propsView(nflPropRows, nflPropsBox(game, 
 // 'decision-near-ties' (on): decisions within NEAR_TIE_WP_POINTS of WP are counted apart; a game of only those
 // still gets the panel, so none is hidden
 const nearTieWpPoints = isFeatureEnabled('decision-near-ties', Astro.locals) ? NEAR_TIE_WP_POINTS : undefined;
-const decisionRows = isFeatureEnabled('decision-summary', Astro.locals) ? fourthDownSummary(game.plays, [awayTeam.id, homeTeam.id], { nearTieWpPoints }) : [];
+const decisionRows = isFeatureEnabled('decision-summary', Astro.locals) ? fourthDownSummary(spanPlays, [awayTeam.id, homeTeam.id], { nearTieWpPoints }) : [];
 const decisionSummary = decisionRows.some((r) => r.decisions > 0 || r.nearTies > 0);
 // 'decision-in-team-stats' (preview, G26): the table moves into Team Stats under Turnovers (the white space below that
 // column) and its own panel goes; the 4th Downs link keeps its anchor. Off, the panel follows Team Stats as before
@@ -237,6 +247,11 @@ const phoneLayout = isFeatureEnabled('game-phone-layout', Astro.locals);
 // the bar's options are the Team Stats select's (SituationalSection.svelte): the payload's key order, known spans only
 const phoneSpans = phoneLayout ? Object.keys(game.advBoxScoreSpans ?? {}).map(parseSpan).filter((s) => !!s).map((s) => ({ key: s!.key, label: s!.label })) : [];
 const phoneProps = phoneLayout ? { phoneTabs: true } : {};
+// 'game-swipe-tabs' (preview, NM-0238): a sideways swipe steps those tabs and the team toggle; nothing without them
+const swipeTabs = phoneLayout && isFeatureEnabled('game-swipe-tabs', Astro.locals);
+// the page's span as the team and player boxes know it: the processor boxes each quarter and half, never a clock range
+const boxSpan = span && playerSpans?.[span.key] ? span.key : null;
+const startSpan = boxSpan ? { startSpan: boxSpan } : {};
 // 'lean-game-html': on a settled final, the Team Stats island's props carry the Game box, the span keys and
 // the ranked percentile columns only; the other spans load from spans.json when picked (utils/leanGameHtml.ts). Not on a
 // live game (its spans change every play) or an admin's ?source= render (spans.json reads the game's pinned source, or
@@ -257,6 +272,8 @@ const driveLines = isFeatureEnabled('game-drive-summary', Astro.locals) ? driveS
 const leanHtml = isFeatureEnabled('lean-game-html', Astro.locals) && isSettledFinal(game.header.competitions[0])
     && !(Astro.locals.adminAuthed === true && Astro.url.searchParams.has(SOURCE_PARAM)) && olderCopyMaxAge(game) === null;
 const leanSpans = leanHtml ? firstRenderSpans(teamStatsSpans) : null;
+// the span the page opens on renders with it; spans.json (and its digest) stay the same for every span
+if (leanSpans && boxSpan) leanSpans.advBoxScoreSpans = { ...leanSpans.advBoxScoreSpans, [boxSpan]: teamStatsSpans[boxSpan] };
 // an admin's ?admin_view= / ?flags= travel with spans.json (a legacy ?view=live|preview as ?admin_view=), so it sees
 // the flag state this render did. The middleware reads them for an admin session only, and utils/cacheKey.ts keys a
 // request without the admin cookie without them, so a cached (public) render never carries them. The generation and
@@ -292,7 +309,7 @@ const scrollerItems: ScrollerItem[] = [
     { href: `https://www.espn.com/${espnPath}/game/_/gameId/${id}`, title: "Gamecast" },
 ];
 
-const bigPlays = game.plays.toSorted((a, b) => {
+const bigPlays = spanPlays.toSorted((a, b) => {
     const diff = Math.abs(a.expectedPoints.added) - Math.abs(b.expectedPoints.added)
     if (diff < 0) {
         return 1
@@ -303,7 +320,7 @@ const bigPlays = game.plays.toSorted((a, b) => {
     }
 }).slice(0, 10)
 
-const mostImpPlays = game.plays.toSorted((a, b) => {
+const mostImpPlays = spanPlays.toSorted((a, b) => {
     const diff = Math.abs(a.winProbability.added) - Math.abs(b.winProbability.added)
     if (diff < 0) {
         return 1
@@ -317,12 +334,18 @@ const mostImpPlays = game.plays.toSorted((a, b) => {
 
 let gameDrives = game.drives.current ? (game.drives.previous ?? []).concat([game.drives.current]) : (game.drives.previous ?? []);
 gameDrives = deduplicateByKey(gameDrives, "id");
+const shownDrives = span ? drivesInSpan(gameDrives, game.plays, span) : gameDrives;
+const scoringPlays = span ? game.scoringPlays.filter(span.test) : game.scoringPlays;
+// "in this game", or where in it
+const within = span ? spanPhrase(span) : 'in this game';
 const epPlays = fullGamePlays.filter(p => (p.scrimmage_play == true)).map(p => {
     return {
         pos_team: p.pos_team, 
         expectedPoints: p.expectedPoints
     }
 });
+// the chart stays the full game with the span shaded: a quarter of a win probability line alone misleads
+const wpShade = span ? spanShade(fullGamePlays.filter(p => (p.scrimmage_play == true)), span) : null;
 const wpPlays = fullGamePlays.filter(p => (p.scrimmage_play == true)).map(p => {
     return {
         pos_team: p.pos_team,
@@ -426,6 +449,7 @@ if (wpGeiExtras?.boardHref) wpGeiExtras.boardHref = carryAdminParams(wpGeiExtras
             nav released after a single scroll (CodeRabbit, #208). At body
             level it sticks for the whole page. */}
         <div class="game-nav-sticky py-1 mb-3 border-top border-bottom"><NavScroller items={scrollerItems} /></div>
+        {spanFilter && game.plays.length > 0 && <GameSpanBar href={carryAdminParams(leaguePath(league, `/game/${id}`), Astro.url.search)} choices={spanChoices(game.plays)} span={span} empty={emptySpan} hasBox={boxSpan !== null} />}
         <div class="container-fluid">
             {latestPlays.length > 0 && (
                 <div class="row mb-2">
@@ -448,7 +472,7 @@ if (wpGeiExtras?.boardHref) wpGeiExtras.boardHref = carryAdminParams(wpGeiExtras
      Chart.js the wrapper div -- both charts then silently never draw. -->
                 <div id="wp-section" class="col-lg-6 ms-sm-auto px-md-4">
                     {staticWpHead && <WinProbabilityHead id={id} homeComp={homeComp} awayComp={awayComp} homeTeamSpread={game.homeTeamSpread} overUnder={game.overUnder} percentiles={wpPercentiles} gei={game.gei} plays={wpPlays} geiExtras={wpGeiExtras} />}
-                    <WinProbabilityChart client:only id={id} homeComp={homeComp} awayComp={awayComp} gameStatus={game.header.competitions[0].status} homeTeamSpread={game.homeTeamSpread} overUnder={game.overUnder} plays={wpPlays} percentiles={wpPercentiles} gei={game.gei} {...(wpGeiExtras ? { geiExtras: wpGeiExtras } : {})} exportMeta={wpExport} {...(wpLenses ? { lenses: wpLenses } : {})} {...colorProps} {...(staticWpHead ? { staticHead: true } : {})}>
+                    <WinProbabilityChart client:only id={id} homeComp={homeComp} awayComp={awayComp} gameStatus={game.header.competitions[0].status} homeTeamSpread={game.homeTeamSpread} overUnder={game.overUnder} plays={wpPlays} percentiles={wpPercentiles} gei={game.gei} {...(wpGeiExtras ? { geiExtras: wpGeiExtras } : {})} exportMeta={wpExport} {...(wpLenses ? { lenses: wpLenses } : {})} {...(wpShade ? { spanShade: wpShade } : {})} {...colorProps} {...(staticWpHead ? { staticHead: true } : {})}>
                         {/* the chart's own .row markup (see wpLine above): heading, text line, lens row, then the canvas's
                             2:1 box with the spinner in it, so nothing below moves when the chart mounts. With
                             'static-wp-line' the page has rendered the heading and the line already (above) */}
@@ -501,26 +525,26 @@ if (wpGeiExtras?.boardHref) wpGeiExtras.boardHref = carryAdminParams(wpGeiExtras
             }
             {/* outside the phone layout, whose tabs hide what they do not show: a pop-out inside a hidden box never opens */}
             {showMatrix && <PeriodMatrix matrix={matrix!} league={league} season={game.season.year} teams={[awayTeam, homeTeam]} />}
-            <GamePhoneLayout on={phoneLayout} spans={phoneSpans} players={playerSpans !== null}>
+            <GamePhoneLayout on={phoneLayout} spans={phoneSpans} players={playerSpans !== null} {...startSpan} swipe={swipeTabs}>
             <div class="row mb-3">
                 <div class="col-md-12 ms-sm-auto col-lg-12 px-md-4">
                     <Panel id="team-stats" title="Team Stats" show={true} hint={isFeatureEnabled('method-notes', Astro.locals) ? METHOD_NOTES.game : undefined}>
                         {phoneLayout && <GamePhoneTabs slot="panel-body" />}
-                        <SituationalSection client:load slot="panel-body" season={game.season.year} advBoxScoreSpans={leanSpans ? leanSpans.advBoxScoreSpans : teamStatsSpans} league={league} percentiles={leanHtml ? ladderOnly(percentiles) : percentiles} teamIds={[game.teamInfo.away.id, game.teamInfo.home.id]} officialTeam={officialTeam} {...nonGarbageProps} {...phoneProps} {...leanProps} {...(showMatrix ? { byPeriod: true } : {})}>
+                        <SituationalSection client:load slot="panel-body" season={game.season.year} advBoxScoreSpans={leanSpans ? leanSpans.advBoxScoreSpans : teamStatsSpans} league={league} percentiles={leanHtml ? ladderOnly(percentiles) : percentiles} teamIds={[game.teamInfo.away.id, game.teamInfo.home.id]} officialTeam={officialTeam} {...nonGarbageProps} {...phoneProps} {...leanProps} {...(showMatrix ? { byPeriod: true } : {})} {...startSpan}>
                         </SituationalSection>
                         {/* outside the island, so its markup is main's with the flag off: after the last column (Turnovers
                             is the last table, so on a phone it sits right under it in the Drives tab) */}
                         {isFeatureEnabled('penalty-breakdown', Astro.locals) && (
                             <PenaltyBreakdown slot="panel-body" game={game} league={league} phoneLayout={phoneLayout} />
                         )}
-                        {decisionsInTeamStats && <div slot="panel-body" data-ptab={phoneLayout ? "drives" : undefined} data-flag="decision-in-team-stats"><DecisionSummary embedded rows={decisionRows} teams={[awayTeam, homeTeam]} season={game.season.year} nearTieWpPoints={nearTieWpPoints} {...(phoneLayout ? { phoneToggle: true } : {})} /></div>}
+                        {decisionsInTeamStats && <div slot="panel-body" data-ptab={phoneLayout ? "drives" : undefined} data-flag="decision-in-team-stats"><DecisionSummary embedded rows={decisionRows} teams={[awayTeam, homeTeam]} season={game.season.year} nearTieWpPoints={nearTieWpPoints} {...(span ? { spanLabel: span.label } : {})} {...(phoneLayout ? { phoneToggle: true } : {})} /></div>}
                     </Panel>
                 </div>
             </div>
             {decisionSummary && !decisionsInTeamStats && (
                 <div class="row mb-3">
                     <div class="col-md-12 ms-sm-auto col-lg-12 px-md-4">
-                        <DecisionSummary rows={decisionRows} teams={[awayTeam, homeTeam]} season={game.season.year} nearTieWpPoints={nearTieWpPoints} {...(phoneLayout ? { phoneToggle: true } : {})} />
+                        <DecisionSummary rows={decisionRows} teams={[awayTeam, homeTeam]} season={game.season.year} nearTieWpPoints={nearTieWpPoints} {...(span ? { spanLabel: span.label } : {})} {...(phoneLayout ? { phoneToggle: true } : {})} />
                     </div>
                 </div>
             )}
@@ -528,12 +552,12 @@ if (wpGeiExtras?.boardHref) wpGeiExtras.boardHref = carryAdminParams(wpGeiExtras
                 {phoneLayout && <GamePhoneTeams away={awayTeam} home={homeTeam} />}
                 <div class="col-lg-6 ms-sm-auto px-md-4">
                     <TeamPanel id="away-stats-panel" season={game.season.year} team={awayTeam} show={false}>
-                        <TeamPlayerStats slot="panel-body" box={game.advBoxScore} plays={game.plays} teamId={parseInt(awayTeam.id)} season={game.season?.year} spans={playerSpans} league={league} targetTree={targetTree} />
+                        <TeamPlayerStats slot="panel-body" box={game.advBoxScore} plays={game.plays} teamId={parseInt(awayTeam.id)} season={game.season?.year} spans={playerSpans} league={league} targetTree={targetTree} {...startSpan} />
                     </TeamPanel>
                 </div>
                 <div class="col-lg-6 ms-sm-auto px-md-4">
                     <TeamPanel id="home-stats-panel" season={game.season.year} team={homeTeam} show={false}>
-                        <TeamPlayerStats slot="panel-body" box={game.advBoxScore} plays={game.plays} teamId={parseInt(homeTeam.id)} season={game.season?.year} spans={playerSpans} league={league} targetTree={targetTree} />
+                        <TeamPlayerStats slot="panel-body" box={game.advBoxScore} plays={game.plays} teamId={parseInt(homeTeam.id)} season={game.season?.year} spans={playerSpans} league={league} targetTree={targetTree} {...startSpan} />
                     </TeamPanel>
                 </div>
             </div>
@@ -547,7 +571,7 @@ if (wpGeiExtras?.boardHref) wpGeiExtras.boardHref = carryAdminParams(wpGeiExtras
             )}
             <div class="row mb-3">
                 <div class="col-lg-6 ms-sm-auto px-md-4">
-                    <Panel id="big-plays" title="Big Plays" show={false}>
+                    <Panel id="big-plays" title={`Big Plays${spanTitle}`} show={false}>
                         <p class="text-small" slot="panel-subtitle">As determined by absolute EPA.</p>
                         <div class="row" slot="panel-body">
                             {
@@ -560,7 +584,7 @@ if (wpGeiExtras?.boardHref) wpGeiExtras.boardHref = carryAdminParams(wpGeiExtras
                     </Panel>
                 </div>
                 <div class="col-lg-6 ms-sm-auto px-md-4">
-                    <Panel id="most-important-plays" title="Most Important Plays" show={false}>
+                    <Panel id="most-important-plays" title={`Most Important Plays${spanTitle}`} show={false}>
                         <p class="text-small" slot="panel-subtitle">As determined by absolute WPA.</p>
                         <div class="row" slot="panel-body">
                             {
@@ -575,28 +599,29 @@ if (wpGeiExtras?.boardHref) wpGeiExtras.boardHref = carryAdminParams(wpGeiExtras
             </div>
             <div class="row mb-3">
                 <div class="col-lg-6 mb-2 ms-sm-auto px-md-4">
-                    <Panel id="scoring-plays" title="Scoring Plays" show={false}>
+                    <Panel id="scoring-plays" title={`Scoring Plays${spanTitle}`} show={false}>
                         <div class="row" slot="panel-body">
                             <Linescore competitors={game.header.competitions[0].competitors} season={game.season.year} />
                             {quarterEpaRows && <QuarterEpa rows={quarterEpaRows} teams={quarterEpaTeams} season={game.season.year} />}
                             {
-                                (game.scoringPlays.length == 0) && (<p class="text-center text-muted">No scoring plays in this game.</p>)
+                                (scoringPlays.length == 0) && (<p class="text-center text-muted">{`No scoring plays ${within}.`}</p>)
                             }
                             {
-                                (game.scoringPlays.length > 0) && (<PlaysTable plays={game.scoringPlays} prefix='scoring-play' expandable={true} />)
+                                (scoringPlays.length > 0) && (<PlaysTable plays={scoringPlays} prefix='scoring-play' expandable={true} />)
                             }
                         </div>
                     </Panel>
                 </div>
                 <div class="col-lg-6 ms-sm-auto px-md-4">
-                    <Panel id="drives" title="Drives" show={false}>
+                    <Panel id="drives" title={`Drives${spanTitle}`} show={false}>
                         <div class="row" slot="panel-body">
-                            {driveLines && gameDrives.length > 0 && <DriveSummary lines={driveLines} teams={[game.teamInfo.away, game.teamInfo.home]} season={game.season.year} />}
+                            {/* the summary's counts are whole-game: under a span, Team Stats has that span's drive box */}
+                            {driveLines && !span && gameDrives.length > 0 && <DriveSummary lines={driveLines} teams={[game.teamInfo.away, game.teamInfo.home]} season={game.season.year} />}
                             {
-                                (gameDrives.length == 0) && (<p class="text-center text-muted">{"No drives in this game"}</p>)
+                                (shownDrives.length == 0) && (<p class="text-center text-muted">{`No drives ${span ? `started ${within}` : within}`}</p>)
                             }
                             {
-                                (gameDrives.length > 0) && <DrivesTable drives={gameDrives} gamePlays={game.plays} prefix='drives' expandable={true} homeTeam={game.teamInfo.home} awayTeam={game.teamInfo.away} isNeutralSite={game.header.competitions[0].neutralSite} showGuide={true} colors={gameColors} {...(isFeatureEnabled('game-drive-filters', Astro.locals) ? { filters: true } : {})} />
+                                (shownDrives.length > 0) && <DrivesTable drives={shownDrives} gamePlays={game.plays} prefix='drives' expandable={true} homeTeam={game.teamInfo.home} awayTeam={game.teamInfo.away} isNeutralSite={game.header.competitions[0].neutralSite} showGuide={true} colors={gameColors} {...(isFeatureEnabled('game-drive-filters', Astro.locals) ? { filters: true } : {})} />
                             }
                         </div>
                     </Panel>
@@ -604,7 +629,7 @@ if (wpGeiExtras?.boardHref) wpGeiExtras.boardHref = carryAdminParams(wpGeiExtras
             </div>
             <div class="row mb-3">
                 <div class="col-md-12 ms-sm-auto col-lg-12 px-md-4">
-                    <Panel id="all-plays" title="All Plays" show={false}>
+                    <Panel id="all-plays" title={`All Plays${spanTitle}`} show={false}>
                         {
                             (gameStatus.type.completed != true) && (<p class="text-small" slot="panel-subtitle">Most recent plays first. Recent plays may have weird EPA/WPA results due to ESPN data weirdness.</p>)
                         }
@@ -617,7 +642,7 @@ if (wpGeiExtras?.boardHref) wpGeiExtras.boardHref = carryAdminParams(wpGeiExtras
                                     <div class="mt-2 d-flex flex-wrap justify-content-between">
                                         <PlayFocus 
                                             target="all" 
-                                            plays={game.plays}
+                                            plays={spanPlays}
                                             periods={periodsPlayed}
                                             teams={game.advBoxScore.team.map((t: any) => t.pos_team)}
                                             teamNames={{ [String(homeTeam.id)]: cleanLocation(homeTeam), [String(awayTeam.id)]: cleanLocation(awayTeam) }} 
@@ -628,12 +653,12 @@ if (wpGeiExtras?.boardHref) wpGeiExtras.boardHref = carryAdminParams(wpGeiExtras
                             }
                             {
                                 (game.plays.length > 0) && (gameStatus.type.completed != true) && (
-                                    <PlaysTable plays={game.plays.toReversed()} prefix="all" expandable={true} caption="While this game is live, this page will auto-update every minute." showGuide={true} />
+                                    <PlaysTable plays={spanPlays.toReversed()} prefix="all" expandable={true} caption="While this game is live, this page will auto-update every minute." showGuide={true} />
                                 )
                             }
                             {
                                 (game.plays.length > 0) && (gameStatus.type.completed == true) && (
-                                    <PlaysTable plays={game.plays} prefix="all" expandable={true} showGuide={true} />
+                                    <PlaysTable plays={spanPlays} prefix="all" expandable={true} showGuide={true} />
                                 )
                             }
                         </div>

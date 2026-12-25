@@ -4,6 +4,8 @@ import { ProcessorError } from '../../src/resources/python';
 
 const sched = vi.fn(), rows = vi.fn(), proc = vi.fn(), espn = vi.fn(), excitement = vi.fn();
 vi.mock('../../src/resources/nbaGames', () => ({ retrieveNbaSchedule: (...a: unknown[]) => sched(...a), retrieveNbaGameRows: (...a: unknown[]) => rows(...a), retrieveNbaProcessedGame: (...a: unknown[]) => proc(...a), retrieveGameExcitement: (...a: unknown[]) => excitement(...a) }));
+const ladder = vi.fn();
+vi.mock('../../src/resources/geiLadder', () => ({ retrieveGeiLadder: (...a: unknown[]) => ladder(...a) }));
 vi.mock('../../src/resources/espn', async (orig) => ({ ...(await orig<typeof import('../../src/resources/espn')>()), retrieveGamePageGuarded: (...a: unknown[]) => espn(...a) }));
 const poe = vi.fn(), info = vi.fn(), story = vi.fn(), situational = vi.fn(), expectedPts = vi.fn();
 vi.mock('../../src/resources/shotQuality', async (orig) => ({ ...(await orig<typeof import('../../src/resources/shotQuality')>()), retrieveGameShotQuality: (...a: unknown[]) => poe(...a) }));
@@ -26,7 +28,7 @@ function fakeAstro(id: string, flags: Record<string, boolean> = {}) {
 }
 const espnPage = (name: string, completed: boolean, regressed = false) => ({ page: { gameId: 401766458, gamepackageJSON: { header: { competitions: [{ date: '2025-04-15T23:30Z', status: { type: { name, completed } }, competitors: [] }] } } }, regressed, reason: 'older' });
 
-beforeEach(() => { [sched, rows, proc, espn, excitement, poe, info, story, situational, expectedPts].forEach((f) => f.mockReset()); pushed.length = 0; store = { events: pushed, render_outcome: 'ok' }; });
+beforeEach(() => { [sched, rows, proc, espn, excitement, poe, info, story, situational, expectedPts, ladder].forEach((f) => f.mockReset()); pushed.length = 0; store = { events: pushed, render_outcome: 'ok' }; });
 
 describe('prepareNbaGame', () => {
     test('an ingested final renders from the Data API with no ESPN call at all', async () => {
@@ -46,16 +48,28 @@ describe('prepareNbaGame', () => {
         sched.mockResolvedValue(api().schedule[0]); rows.mockImplementation(async () => api());
         const off = fakeAstro('401766458');
         const r0 = await prepareNbaGame(off.astro);
-        expect(excitement).not.toHaveBeenCalled();
+        expect(excitement).not.toHaveBeenCalled(); expect(ladder).not.toHaveBeenCalled();
+        expect(r0).not.toHaveProperty('geiLadder');
         expect('game' in r0 && r0.game.excitement).toBeUndefined();
         expect((off.cache[0] as any).maxAge).toBeGreaterThan(YEAR_PLUS);
         const row = read('game_excitement')['nba/401766458'];
         excitement.mockResolvedValueOnce(row);
+        const steps = { season: 2025, steps: [{ GEI: 1 }] };
+        ladder.mockResolvedValueOnce(steps);
         const on = fakeAstro('401766458', { 'bball-gei': true });
         const r1 = await prepareNbaGame(on.astro);
         expect(excitement).toHaveBeenCalledWith('401766458', 'nba');
         expect('game' in r1 && r1.game.source === 'data_api' && r1.game.excitement).toEqual({ gei: 2.9206783403607113, leadChanges: 7, maxSwingPts: 10.351753234863281, completed: true });
         expect(on.cache).toHaveLength(1); expect((on.cache[0] as any).maxAge).toBeGreaterThan(YEAR_PLUS);
+        // ACC-2026-0628: the number is shaded against its own season's games
+        expect(ladder.mock.calls).toEqual([['nba', 2025]]); expect('game' in r1 && r1.geiLadder).toEqual(steps);
+        // a failed ladder read costs the shade alone, on a page that is not held
+        excitement.mockResolvedValueOnce(row); ladder.mockRejectedValueOnce(new Error('down'));
+        const plain = fakeAstro('401766458', { 'bball-gei': true });
+        const rl = await prepareNbaGame(plain.astro);
+        expect('game' in rl && rl.game.excitement).toBeTruthy(); expect('game' in rl && rl.geiLadder).toBeNull();
+        expect(plain.cache.at(-1)).toBe(false); expect(plain.headers.get('Cache-Control')).toBe('no-store');
+        ladder.mockClear();
         excitement.mockResolvedValueOnce([]);
         const none = fakeAstro('401766458', { 'bball-gei': true });
         const r2 = await prepareNbaGame(none.astro);
@@ -69,6 +83,8 @@ describe('prepareNbaGame', () => {
             expect('game' in rp && rp.game.excitement).toBeTruthy();
             expect(partial.cache).toHaveLength(1); expect((partial.cache[0] as any).maxAge).toBe(3600);
         }
+        // no index to draw, no ladder read
+        expect(ladder).not.toHaveBeenCalled();
         excitement.mockResolvedValueOnce(null);
         const failed = fakeAstro('401766458', { 'bball-gei': true });
         const r3 = await prepareNbaGame(failed.astro);

@@ -1,3 +1,18 @@
+// Recheck immediately before every publication attempt. A second deploy of
+// the same SHA gets its own run ID and supersedes the earlier build too.
+export function currentDeployment(index, latest) {
+    if (index.method === 'local-build') return true;
+    const cards = Object.values(index.flags ?? {});
+    return index.method === 'production-preview' && cards.length > 0 && cards.every(card => servesBuild(card, latest));
+}
+
+export function servesBuild(card, build) {
+    return Array.isArray(card?.routes) && card.routes.length > 0 && card.routes.every(route => {
+        const versions = card.servedVersions?.[route];
+        return Array.isArray(versions) && versions.length === 1 && versions[0] === build;
+    });
+}
+
 // Retain only current preview cards. A retired flag may still have a
 // historical folder, but is no longer advertised in the published registry.
 export function mergePreviewIndex(old, run) {

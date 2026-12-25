@@ -73,7 +73,7 @@ export const football = {
         leagues: ['cfb', 'nfl'], requires: ['stat-search', 'season-finder-v2', 'team-season-finder', 'season-finder-ask'],
         routes: ['/search/seasons?ask=lefty+quarterbacks+with+4000+yards'], viewer: 'plus', selector: '#season-finder-ask:has(#season-finder-ask-ignored) ~ .table-responsive #season-finder-table tbody tr td',
         reads: ['cfb/player_seasons_wide'], sources: ['Claude API (POST /api/season-read)'],
-        prs: [1005], gates: ['owner-decision'], todo: 'the owner decides on subscribers; before that, sign by=ai links and count spend in a Durable Object (KV can miss calls made at once)',
+        prs: [1005, 1060], gates: ['owner-decision'], todo: 'the owner decides on subscribers; before that, turn on the shared spend count (SEASON_READER_COUNTER, docs/secrets.md: KV can miss calls made at once)',
     },
     'game-story-partial': {
         leagues: ['cfb'], routes: ['/game/302450005', '/game/272580024', '/game/401628333'], requires: ['game-story'],
@@ -83,6 +83,10 @@ export const football = {
         sources: ['sdv-db cfb.game_story_summary.pbp_partial (else the football fallback in utils/gameStory storyView)'],
         selector: '[data-story-partial]', prs: [858],
         todo: 'no partial story is in sdv-db until the CFB game-story rebuild of 2007-13 and 2024 (42 games), which rides the CFB reprocess; then re-capture the Data API snapshot so pbp_partial is served',
+    },
+    'game-story-no-repeats': {
+        leagues: ['nfl'], routes: ['/nfl/game/401873079', '/nfl/game/401772921'], requires: ['game-story'],
+        reads: ['nfl/game_story_edges'], selector: '#game-story-panel', prs: [1057], gates: ['owner-decision'],
     },
     // ACC-2026-0367: the NFL game page's props panel, Pro's like the basketball market panels above (features.ts NFL_PRO_FLAGS)
     'nfl-props': {
@@ -295,10 +299,20 @@ export const football = {
         sources: ["the game page's own payload (its drives and plays)"],
         prs: [GOP_INBOX_PR],
     },
+    'game-span-filter': {
+        leagues: ['cfb', 'nfl'], routes: ['/game/401856682?span=q3', '/nfl/game/401873079?span=h2'], reads: [],
+        sources: ["the game page's own payload (its plays, drives and advBoxScoreSpans)"],
+        prs: [1057], gates: ['owner-decision'],
+    },
     'decision-in-team-stats': {
         leagues: ['cfb', 'nfl'], routes: ['/game/401869546', '/nfl/game/401873108'], reads: [],
         sources: ["the game page's own payload (the plays' Fourth Down Bot cards)"],
         prs: [GOP_INBOX_PR],
+    },
+    'game-swipe-tabs': {
+        leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401873094'], reads: [],
+        sources: ["the game page's own payload (no new read: a gesture over the phone layout's tabs)"],
+        requires: ['game-phone-layout'], gates: ['owner-decision'], prs: [1060],
     },
     'cfb-ratings-shelf': {
         // the TeamCard's own team_summaries row: the flag adds no read

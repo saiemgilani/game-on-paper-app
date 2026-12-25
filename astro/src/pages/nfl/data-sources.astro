@@ -4,6 +4,6 @@ import DataSourcesRoute from '../../components/routes/DataSourcesRoute.astro';
 import { prepareDataSources } from '../../routes/dataSources';
 
 Astro.locals.league = 'nfl';
-const { showStatus, status } = await prepareDataSources(Astro, 'nfl');
+const { showStatus, status, checks } = await prepareDataSources(Astro, 'nfl');
 ---
-<DataSourcesRoute league="nfl" showStatus={showStatus} status={status} />
+<DataSourcesRoute league="nfl" showStatus={showStatus} status={status} checks={checks} />

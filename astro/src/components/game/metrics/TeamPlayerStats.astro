@@ -39,8 +39,10 @@ interface Props {
     league?: League,
     /** the 'target-tree' flag: the target share tree under the full-game usage table */
     targetTree?: boolean,
+    /** the window shown first ('game-span-filter'), one of `spans`; omitted, the full game */
+    startSpan?: string,
 }
-const { box, plays, teamId, season, spans, league = 'cfb', targetTree = false } = Astro.props;
+const { box, plays, teamId, season, spans, league = 'cfb', targetTree = false, startSpan = 'all' } = Astro.props;
 
 // the same list the Team Stats select builds: the payload's key order, known spans only
 const windows = [
@@ -54,9 +56,9 @@ const labels = isFeatureEnabled('defender-play-credits', Astro.locals) ? teamLab
 const rowsOf = (b: Partial<ProcessedBoxScore>, k: keyof ProcessedBoxScore, key = 'pos_team') =>
     ((b[k] as any[] | undefined) ?? []).filter((g: any) => g[key] == teamId);
 ---
-{spans && <PlayerSpanSelect id={`span-players-${teamId}`} windows={windows} />}
+{spans && <PlayerSpanSelect id={`span-players-${teamId}`} windows={windows} start={startSpan} />}
 {windows.map((w) => (
-<div class="row" data-player-span={spans ? w.key : undefined} hidden={w.key !== 'all'}>
+<div class="row" data-player-span={spans ? w.key : undefined} hidden={w.key !== startSpan}>
     <PlayerBoxScore
         pass={rowsOf(w.box, 'pass')}
         rush={rushOverEpaPlays(rowsOf(w.box, 'rush'), w.plays)}

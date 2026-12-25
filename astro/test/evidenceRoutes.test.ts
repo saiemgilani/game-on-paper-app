@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { workflowBash } from './helpers/workflowBash';
+import { workflowBash, workflowEnv } from './helpers/workflowBash';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -40,7 +40,7 @@ function resolve(line: string) {
     writeFileSync(out, '');
     const run = spawnSync(workflowBash, ['-eo', 'pipefail', '-c', resolveShell], {
       encoding: 'utf8',
-      env: { ...process.env, line, DEFAULT_ROUTES: '/game/401856682', RUNNER_TEMP: dir, GITHUB_OUTPUT: out },
+      env: { ...workflowEnv(), line, DEFAULT_ROUTES: '/game/401856682', RUNNER_TEMP: dir, GITHUB_OUTPUT: out },
     });
     const check = join(dir, 'route-check.txt');
     return {

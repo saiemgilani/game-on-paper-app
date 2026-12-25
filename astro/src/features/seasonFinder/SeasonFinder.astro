@@ -121,7 +121,7 @@ const wide = { player: 'max-width: 11rem', team: 'max-width: 14rem' }[kind];
         {ask.read?.understood && ask.read.ignored.length > 0 && (
           <p class="small text-muted mt-1 mb-0" id="season-finder-ask-ignored" role="status">Not used in this search: {ask.read.ignored.map((w, i) => (<Fragment>{i > 0 && ', '}<span class="fw-bold">{w}</span></Fragment>))}.</p>
         )}
-        {ask.ai && (<p class="small text-muted mt-1 mb-0" id="season-finder-ask-ai">This link is marked as AI-assisted. Anyone can edit its filters. Check them against your question.</p>)}
+        {ask.ai && (<p class="small text-muted mt-1 mb-0" id="season-finder-ask-ai">AI turned your question into this search. Check the filters below against it.</p>)}
         {ask.canTryAi && (<SeasonRead kind={kind} league={league} question={ask.text} />)}
       </form>
     )}

@@ -3,6 +3,6 @@
 import DataSourcesRoute from '../components/routes/DataSourcesRoute.astro';
 import { prepareDataSources } from '../routes/dataSources';
 
-const { showStatus, status } = await prepareDataSources(Astro, 'cfb');
+const { showStatus, status, checks } = await prepareDataSources(Astro, 'cfb');
 ---
-<DataSourcesRoute league="cfb" showStatus={showStatus} status={status} />
+<DataSourcesRoute league="cfb" showStatus={showStatus} status={status} checks={checks} />

@@ -1,0 +1,88 @@
+---
+/**
+ * 'game-span-filter' (ACC-2026-0275): the football game page's period bar. Plain links to ?span= (utils/span.ts), so a
+ * filtered page is a URL to share, plus a clock range whose menus the script fills (each is rendered with its pick, so
+ * nothing moves). Under them, what the filter covers and what is still the full game. Its own component so the script
+ * ships only when the flag renders it.
+ */
+import { fmtAdjClock, type Span } from '../../utils/span';
+import { spanPhrase } from '../../utils/gameSpan';
+
+interface Props {
+    /** the page's own path with any admin parameters, to add ?span= to */
+    href: string;
+    choices: { key: string; short: string; label: string }[];
+    span: Span | null;
+    /** a span asked for that has no plays: the page is the full game and says why */
+    empty: Span | null;
+    /** the Team Stats and player sections have a box score for this span; a clock range never does */
+    hasBox: boolean;
+}
+const { href, choices, span, empty, hasBox } = Astro.props;
+const to = (key: string) => `${href}${href.includes('?') ? '&' : '?'}span=${key}`;
+const range = span?.key.includes('-') ? span.key.split('-').map(Number) : null;
+const [from, until] = range ?? [3600, 1800];
+const pill = (on: boolean) => ['btn btn-sm btn-outline-secondary', on && 'active'];
+---
+<div class="container-fluid" data-flag="game-span-filter" data-span-bar>
+    <div class="row mb-2">
+        <div class="col-md-12 px-md-4">
+            <div class="d-flex flex-wrap gap-1 align-items-start d-print-none">
+                <nav class="d-flex flex-wrap gap-1" aria-label="Part of the game">
+                    <a href={href} class:list={pill(!span)} aria-current={span ? undefined : 'page'}>Game</a>
+                    {choices.map((c) => <a href={to(c.key)} rel="nofollow" class:list={pill(c.key === span?.key)} aria-current={c.key === span?.key ? 'page' : undefined}>{c.short}</a>)}
+                </nav>
+                <details open={!!range} data-span-range>
+                    <summary class="btn btn-sm btn-outline-secondary">Clock range</summary>
+                    <form class="d-flex flex-wrap gap-1 align-items-center mt-1">
+                        <label class="text-small text-muted" for="span-from">From</label>
+                        <select id="span-from" class="form-select form-select-sm w-auto" autocomplete="off"><option value={from}>{fmtAdjClock(from)}</option></select>
+                        <label class="text-small text-muted" for="span-to">to</label>
+                        <select id="span-to" class="form-select form-select-sm w-auto" autocomplete="off"><option value={until}>{fmtAdjClock(until)}</option></select>
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">Show</button>
+                    </form>
+                </details>
+            </div>
+            {span && (
+                <p class="text-small text-muted mb-0 mt-1" data-span-note>
+                    <strong>{`${span.label} only`}</strong>{`: ${hasBox ? 'team stats, player stats, ' : ''}fourth downs, drives and the play lists. A drive counts where it started. Everything else is the full game${hasBox ? '' : ', team and player stats too'}.`}
+                </p>
+            )}
+            {empty && <p class="text-small text-muted mb-0 mt-1" role="status" data-span-note>{`No plays ${spanPhrase(empty)}, so this is the full game.`}</p>}
+        </div>
+    </div>
+</div>
+<noscript><style is:inline>[data-span-range] { display: none; }</style></noscript>
+<style is:inline>
+    @media (pointer: coarse) {
+        [data-span-bar] .btn { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+        [data-span-bar] select { min-height: 44px; }
+    }
+</style>
+<script>
+    import { fmtAdjClock, parseSpan } from '../../utils/span';
+
+    const bar = document.querySelector<HTMLElement>('[data-span-bar]');
+    const form = bar?.querySelector('[data-span-range] form');
+    const from = form?.querySelector('#span-from') as HTMLSelectElement | null;
+    const to = form?.querySelector('#span-to') as HTMLSelectElement | null;
+    if (bar && form && from && to) {
+        // a mark a minute, and the one the page is on when a shared link names a half minute
+        const fill = (sel: HTMLSelectElement) => {
+            const picked = Number(sel.value);
+            const marks = new Set([...Array(61).keys()].map((m) => m * 60)).add(picked);
+            sel.replaceChildren(...[...marks].sort((a, b) => b - a).map((s) => new Option(fmtAdjClock(s), String(s), s === picked, s === picked)));
+        };
+        fill(from);
+        fill(to);
+        const check = () => to.setCustomValidity(parseSpan(`${from.value}-${to.value}`) ? '' : 'Pick a time later in the game than the first one.');
+        for (const sel of [from, to]) sel.addEventListener('change', check);
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            // the surface the reader is on (/preview/...) stays: the footer rewrites links there, not script navigations
+            const url = new URL(bar.querySelector('a')!.href);
+            url.searchParams.set('span', `${from.value}-${to.value}`);
+            location.href = url.href;
+        });
+    }
+</script>

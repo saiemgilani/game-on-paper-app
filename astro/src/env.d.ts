@@ -4,6 +4,8 @@ interface ImportMetaEnv {
   readonly SDV_AUTH_TOKEN: string;
   readonly APP_VERSION: string;
   readonly PROCESSOR_VERSION?: string;
+  readonly PROCESSOR_VERSION_FOOTBALL?: string;
+  readonly PROCESSOR_VERSION_BASKETBALL?: string;
   readonly SEASON_MODE: string;
 }
 

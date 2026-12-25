@@ -12,7 +12,7 @@ import zlib
 
 import polars as pl
 
-from tools.nfl_rebuild import YARDS, box_lines, game_index, summary_hash, table_path
+from tools.nfl_rebuild import YARDS, Rows, box_lines, game_index, summary_hash, table_path
 from tools.nfl_usage import ContractError, Row
 
 
@@ -45,6 +45,45 @@ def credit(row: Row, field: str, summary: Row) -> Row:
     return dict(result, state="conflict")
 
 
+def touch_review(before: Rows, after: Rows) -> list[Row]:
+    """Trace denominator drift to changes in individual rushes and receptions."""
+    teams: dict[tuple[str, str], list[Row]] = defaultdict(list)
+    totals: list[dict[tuple[str, str], int]] = []
+    by_player: list[dict[tuple[str, ...], tuple[int, int, int]]] = []
+    for cut in (before, after):
+        team_totals: dict[tuple[str, str], int] = {}
+        players = {}
+        for key, row in cut.items():
+            team = (key[0], str(row["pos_team_id"]))
+            touches = row["team_touches"]
+            if type(touches) is not int or touches < 0 or team_totals.setdefault(team, touches) != touches:
+                raise ContractError("invalid team touches")
+            counts = (row["rushes"], row["receptions"], row["touches"])
+            if any(type(value) is not int or value < 0 for value in counts) or sum(counts[:2]) != counts[2]:
+                raise ContractError("invalid player touches")
+            players[key] = counts
+        totals.append(team_totals)
+        by_player.append(players)
+    old, new = by_player
+    for key in sorted(old.keys() | new.keys()):
+        prior, current = old.get(key), new.get(key)
+        if prior == current:
+            continue
+        team = (key[0], str((after.get(key) or before[key])["pos_team_id"]))
+        teams[team].append({"identity": key, "before": prior, "after": current})
+    left, right = totals
+    report = []
+    for team in sorted(left.keys() | right.keys()):
+        if left.get(team) == right.get(team):
+            continue
+        delta = sum((item["after"][2] if item["after"] else 0) - (item["before"][2] if item["before"] else 0)
+                    for item in teams[team])
+        residual = right[team] - left[team] - delta if team in left and team in right else None
+        report.append({"game": team[0], "team": team[1], "before": left.get(team), "after": right.get(team),
+                       "player_delta": delta, "unexplained_delta": residual, "players": teams[team]})
+    return report
+
+
 def diagnose(year: int, before: Path, after: Path, summaries: Path) -> Row:
     files = {p.name.removesuffix(".json.gz"): p for p in summaries.glob("*.json.gz")}
     if not files or any(not k.isdecimal() for k in files):
@@ -58,19 +97,10 @@ def diagnose(year: int, before: Path, after: Path, summaries: Path) -> Row:
                 for blob in blobs]
     edits: dict[str, list[tuple[Row, str]]] = defaultdict(list)
     phases: dict[str, set[int]] = defaultdict(set)
-    totals: list[dict[tuple[str, str], int]] = []
+    denominators = touch_review(old, new)
     for cut in (old, new):
-        teams: dict[tuple[str, str], int] = {}
         for key, row in cut.items():
             phases[key[0]].add(row["season_type"])
-            team = (key[0], str(row["pos_team_id"]))
-            touches = row["team_touches"]
-            if type(touches) is not int or touches < 0 or teams.setdefault(team, touches) != touches:
-                raise ContractError("invalid team touches")
-        totals.append(teams)
-    left, right = totals
-    denominators = [{"game": g, "team": t, "before": left.get((g, t)), "after": right.get((g, t))}
-                    for g, t in sorted(left.keys() | right.keys()) if left.get((g, t)) != right.get((g, t))]
     type_changes = []
     for key, row in new.items():
         prior = old.get(key)
@@ -106,7 +136,7 @@ def diagnose(year: int, before: Path, after: Path, summaries: Path) -> Row:
     return {"diagnostic_only": True, "season": year, "games": len(files),
             "added": len(new.keys() - old.keys()), "removed": len(old.keys() - new.keys()),
             "added_keys": sorted(new.keys() - old.keys()), "removed_keys": sorted(old.keys() - new.keys()),
-            "team_touch_edits": denominators, "type_changes": type_changes,
+            "touch_fields": ["rushes", "receptions", "touches"], "team_touch_edits": denominators, "type_changes": type_changes,
             "team_touch_changes": len(denominators), "sack_attempts": overlaps,
             "credits": dict(Counter(line["state"] for line in lines)),
             "review": [line for line in lines if line["state"] != "exact"],

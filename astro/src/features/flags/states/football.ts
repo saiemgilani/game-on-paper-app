@@ -45,6 +45,11 @@ export const football = {
     // partial play-by-play, and none on basketball. Inside 'game-story'. Off: the name and EPA alone, as before.
     // 'on' (owner 2026-12-23).
     'game-story-box-line': 'on',
+    // NM-0172 (owner 2026-12-12: "Remove duplicates"): the NFL game page's "How they won it" panel leaves out the Success Rate
+    // and Turnovers edges, which the Deserved Win % box's Margin table lists right above it; the next largest edges take their
+    // places (utils/gameStory marginEdges). NFL only, and only the edges that game's table has. Inside 'game-story'.
+    // Off: the three largest edges whatever they are, as before.
+    'game-story-no-repeats': 'preview',
     // BB-G57, every league (ACC-2026-0355, owner 2026-12-07): /games/find (college football), /nfl/games/find and
     // /<nba|wnba|mbb|wbb>/games/find?unit=&pts=&...&from=&to=&type=&ha=&res=, the game finder: every player, team or head
     // coach's game with at least the given stats over a season range, home / away, result and season type, the "how many N+
@@ -745,6 +750,12 @@ export const football = {
     // EPA/play, best first, or game order. A page script hides and reorders the row pairs; no request. Both leagues.
     // Off: no bar and the rows carry no data attributes, so the section is byte-for-byte today's.
     'game-drive-filters': 'preview',
+    // ACC-2026-0275: the game page over one quarter, half, overtime or clock range (?span=q3, ?span=3300-900): a bar of
+    // links under the section nav (components/game/GameSpanBar.astro, utils/gameSpan.ts). Play lists, drives (by where
+    // they started) and fourth downs follow it, team and player stats open on it (a clock range has no box score, and the
+    // bar says so), and the WP chart shades it. The score, charts, Deserved Win % and story stay the full game; canonical
+    // is the plain page. Both leagues. Off: no bar and ?span= does nothing, so the page is byte-for-byte today's.
+    'game-span-filter': 'preview',
     // G26 (ACC-2026-0358): the Fourth Down Decisions table moves into the Team Stats panel, after the island's last
     // table (Turnovers): in the phone layout's Drives tab right under it, on desktop across the panel's foot
     // (GamePage.astro, DecisionSummary.astro `embedded`). A sibling of the island, never a slot in it, so the island's
@@ -752,6 +763,11 @@ export const football = {
     // tabs, GamePhoneBlock.astro) and says the rows are the full game (Team Stats has a span picker). Both leagues.
     // Off: the panel as before, byte-for-byte.
     'decision-in-team-stats': 'preview',
+    // NM-0238 (owner 2026-12-12): on phones, a sideways swipe on Team Stats moves to the next or previous tab and one on
+    // the player sections switches team (components/game/GameSwipeTabs.astro, gesture rules in utils/swipeTabs.ts).
+    // Needs 'game-phone-layout' (its tabs and toggle); under 768px only, and it changes no layout before a swipe, so
+    // first paint and CLS are unchanged. Off: the page is byte-for-byte today's. Both leagues.
+    'game-swipe-tabs': 'preview',
     // The football stat surfaces print whole counts grouped by thousands ("4,191", not "4191"): the season and all-time
     // player boards, the player page's season table, Career row and summary, compare, the team page's passing, rushing
     // and receiving tables and leader lines, the pregame Players to Watch card, Season Search and the player chart
