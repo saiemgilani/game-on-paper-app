@@ -38,6 +38,8 @@ export const SMOKE_ROUTES = [
         expect: '<title>Las Vegas 7, Denver 10 | Week 10 2025 EPA &amp; advanced box score | Game on Paper</title>',
     },
     { path: '/team/333', expect: '<title>Alabama Football Advanced Stats by Season', was: '<title>Alabama | EPA per play' },
+    // Penn State 2019 has a "TEAM" row in its passing and rushing tables, which once emptied both. This cell is drawn by those two tables only.
+    { path: '/year/2019/team/213', maxMs: 30_000, expect: '<td style="text-align: left;">Will Levis</td>' },
     { path: '/nfl/team/12', expect: '<title>Kansas City Chiefs Advanced Stats by Season', was: '<title>Kansas City | EPA per play' },
     { path: '/players/4837248?season=2025', expect: '<title>Quarterback Fernando Mendoza 2025 Stats', was: '<title>Quarterback Fernando Mendoza 2025 advanced stats' },
     { path: '/year/2025/teams/differential', expect: 'Net EPA per Play Team Rankings | Game on Paper</title>' },
