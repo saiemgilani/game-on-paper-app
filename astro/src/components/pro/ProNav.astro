@@ -10,7 +10,7 @@ import { PLUS_HINT_CLEAR } from '../../utils/plusLogo';
 interface Props {
     /** whose sections the row lists; the pages both leagues share (Odds, Methodology) list football's */
     league?: 'cfb' | 'mbb'
-    active?: 'players' | 'compare' | 'portal' | 'teams' | 'rosters' | 'positions' | 'market' | 'roles' | 'impact' | 'builder' | 'fit' | 'odds' | 'methodology'
+    active?: 'players' | 'compare' | 'portal' | 'teams' | 'rosters' | 'positions' | 'market' | 'roles' | 'impact' | 'builder' | 'fit' | 'odds' | 'staff' | 'methodology'
 }
 const { active, league = 'cfb' } = Astro.props;
 const viewer = Astro.locals.pro ?? null;
@@ -21,6 +21,7 @@ const mbbLinks: [string, string, Props['active']][] = [
     ['/pro/mbb/impact', 'Transfer Impact', 'impact'],
     ['/pro/mbb/builder', 'Roster Builder', 'builder'],
     ['/pro/mbb/fit', 'Transfer Fit', 'fit'],
+    ['/pro/mbb/staff', 'Staff', 'staff'],
     ['/pro/methodology#mens-basketball', 'Methodology', 'methodology'],
 ];
 const links: [string, string, Props['active']][] = (league === 'mbb' ? mbbLinks : [
@@ -36,6 +37,8 @@ const links: [string, string, Props['active']][] = (league === 'mbb' ? mbbLinks 
     ['/pro/methodology', 'Methodology', 'methodology'],
 ] as [string, string, Props['active']][])
     .filter(([href]) => href !== '/pro/odds' || isFeatureEnabled('pro-odds', Astro.locals))
+    // the workspace reads the college basketball tables, which open with 'mbb'
+    .filter(([href]) => href !== '/pro/mbb/staff' || (isFeatureEnabled('pro-mbb-staff', Astro.locals) && isFeatureEnabled('mbb', Astro.locals)))
     .filter(([href]) => !viewer || proAllows(viewer, href));
 // the league switch ('pro-mbb') keeps the section where the other league has it too
 const mbbOn = isFeatureEnabled('pro-mbb', Astro.locals);

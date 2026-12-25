@@ -1,0 +1,141 @@
+---
+/**
+ * How much of each FBS roster came back (/continuity, 'cfb-roster-continuity'): every team by one number made of three shares, what that
+ * number has been worth since 2015, and one team's history. utils/rosterContinuity.ts weighs; routes/seasonTools.ts reads.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import FreshnessStamp from '../FreshnessStamp.astro';
+import TeamLink from './TeamLink.astro';
+import type { ContinuityProps } from '../../routes/seasonTools';
+import { sdvIngestStamp } from '../../resources/sdv';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { isFeatureEnabled } from '../../utils/features';
+import { freshnessStamp } from '../../utils/freshness';
+import { cleanTextForTeam, formatNumber, generateColorRampValue } from '../../utils/misc';
+import { keepPreviewSurface } from '../../utils/preview';
+import { CONTINUITY_RECORD as R, POINTS, type ContinuitySort, type ContinuityTeam } from '../../utils/rosterContinuity';
+import { teamAbbr } from '../../utils/teams';
+
+type Props = ContinuityProps;
+const { season, seasons, sort, ascending, teams, history } = Astro.props;
+const stamp = teams ? freshnessStamp(await sdvIngestStamp('cfb', 'returning_production')) : null;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+const picked = history?.[0] ?? null;
+/** This view with some of its picks changed; a default pick stays out of the address. */
+const url = (change: { season?: number; sort?: ContinuitySort; ascending?: boolean; team?: string | null }) => {
+    const v = { season, sort, ascending, team: picked?.id ?? null, ...change };
+    const q = new URLSearchParams();
+    if (v.season !== seasons[0]) q.set('season', String(v.season));
+    if (v.team) q.set('team', v.team);
+    if (v.sort !== 'score') q.set('sort', v.sort);
+    if (v.ascending) q.set('dir', 'asc');
+    return `/continuity${q.size ? `?${q}` : ''}`;
+};
+const share = (v: number) => `${formatNumber(v * 100, 0, 0)}%`;
+const signed = (v: number, digits: number) => `${Number(v.toFixed(digits)) > 0 ? '+' : ''}${formatNumber(v, digits, digits)}`;
+const COLUMNS: { key: ContinuitySort; head: string; title: string; cell: (t: ContinuityTeam) => string }[] = [
+    { key: 'score', head: 'Continuity', title: 'Where the three shares together place the team, from 100 for the most settled roster down to 1', cell: (t) => String(t.score) },
+    { key: 'offense', head: 'Offense', title: "Share of last season's offensive production on this season's roster", cell: (t) => share(t.offense) },
+    { key: 'defense', head: 'Defense', title: "Share of last season's defensive production on this season's roster", cell: (t) => share(t.defense) },
+    { key: 'transfers', head: 'Transfers', title: 'Share of the roster that came as transfers', cell: (t) => share(t.transfers) },
+    { key: 'change', head: 'Change', title: 'Opponent-adjusted net EPA a play, less the season before', cell: (t) => (t.change === null ? '—' : signed(t.change, 3)) },
+];
+const FIFTHS = ['Most settled fifth', 'Second', 'Middle', 'Fourth', 'Least settled fifth'];
+const byName = [...(teams ?? [])].sort((a, b) => a.name.localeCompare(b.name));
+const title = `${season} College Football Roster Continuity`;
+const description = 'How much of each college football team came back, and what that has been worth.';
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Roster Continuity', url: '/continuity', active: true }];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/continuity" breadcrumbs={breadcrumbs} canonicalPath="/continuity">
+    <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+    <div class="container" data-flag="cfb-roster-continuity">
+        <h1 class="fs-3 m-0">{title}</h1>
+        <p data-intro class="m-0 mb-2 text-muted text-small">How much of last season's production came back on each side of the ball, and how much of the roster is new from the portal.</p>
+        <FreshnessStamp stamp={stamp} />
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            <select id="continuity-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>
+                {seasons.map((s) => <option value={url({ season: s })} selected={s === season}>{s}</option>)}
+            </select>
+            {teams && (
+                <select id="continuity-team" class="form-select form-select-sm w-auto" aria-label="Team history" onchange={SELECT_NAV}>
+                    <option value={url({ team: null })} selected={!picked}>One team's history...</option>
+                    {byName.map((t) => <option value={url({ team: t.id })} selected={t.id === picked?.id}>{cleanTextForTeam(t.name, t.id)}</option>)}
+                </select>
+            )}
+        </div>
+        {teams === null && <p class="text-muted" id="continuity-unavailable">The roster numbers are temporarily unavailable. Please try again shortly.</p>}
+        {teams === undefined && <p class="text-muted" id="continuity-empty">The {season} table starts once its rosters are out.</p>}
+        {teams && (
+            <Fragment>
+                {picked && (
+                    <section class="mb-4" aria-labelledby="continuity-history-heading">
+                        <h2 class="fs-5" id="continuity-history-heading">{cleanTextForTeam(picked.name, picked.id)} by Season</h2>
+                        <div class="table-responsive">
+                            <table class="table table-sm mb-2" id="continuity-history">
+                                <thead><tr>
+                                    <th class="text-left">Season</th>
+                                    {COLUMNS.map((c) => <th class="text-center"><abbr title={c.title}>{c.head}</abbr></th>)}
+                                </tr></thead>
+                                <tbody>
+                                    {history!.map((t) => (
+                                        <tr>
+                                            <td class="text-left numeral"><a href={keep(`/year/${t.season}/team/${t.id}`)}>{t.season}</a></td>
+                                            {COLUMNS.map((c) => <td class="text-center numeral text-nowrap">{c.cell(t)}{c.key === 'score' && <Fragment>{' '}<small style="opacity: 50%">#{t.rank}</small></Fragment>}</td>)}
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                )}
+                <section class="mb-4" aria-labelledby="continuity-worth-heading">
+                    <h2 class="fs-5" id="continuity-worth-heading">What It Has Been Worth</h2>
+                    <p class="text-small mb-2" id="continuity-worth-text">
+                        {`A little. Every team from ${R.from} to ${R.through}, against what its last season alone said to expect:`}
+                    </p>
+                    <div class="table-responsive">
+                        <table class="table table-sm mb-2" id="continuity-worth">
+                            <thead><tr>
+                                <th class="text-left">Continuity</th>
+                                <th class="text-center"><abbr title="Points a game above or below what last season's rating alone said">Points a Game</abbr></th>
+                                <th class="text-center"><abbr title="Teams that finished above what last season's rating alone said">Beat It</abbr></th>
+                            </tr></thead>
+                            <tbody>
+                                {R.fifths.map((f, i) => (
+                                    <tr><td class="text-left">{FIFTHS[i]}</td><td class="text-center numeral">{signed(f.over * POINTS, 1)}</td><td class="text-center numeral">{share(f.better)}</td></tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="text-muted text-small">
+                        {`Adding the three shares to last season's rating made the forecast better in ${R.seasons_better} of ${R.count} seasons, each scored on the other ${R.count - 1}, but only by ${formatNumber(100 * (1 - R.error / R.error_last_alone), 0, 0)}%.`}{isFeatureEnabled('cfb-talent-results', Astro.locals) && <Fragment>{' '}<a href={keep('/talent')}>Recruiting talent</a> says more.</Fragment>}
+                    </p>
+                </section>
+                <h2 class="fs-5">Every Team</h2>
+                <div class="table-responsive" tabindex="0" role="region" aria-label="Teams by roster continuity">
+                    <table class="table table-sm table-fix-first-col mb-2" id="continuity-table">
+                        <thead><tr>
+                            <th class="text-left">Team</th>
+                            {COLUMNS.map((c) => (
+                                <th class="text-center" aria-sort={c.key === sort ? (ascending ? 'ascending' : 'descending') : undefined}>
+                                    <a href={keep(url({ sort: c.key, ascending: c.key === sort && !ascending }))} title={c.title}>{c.head}{c.key === sort && (ascending ? ' ▲' : ' ▼')}</a>
+                                </th>
+                            ))}
+                        </tr></thead>
+                        <tbody>
+                            {teams.map((t, i) => (
+                                <tr data-team={t.id}>
+                                    <td class="text-left text-nowrap"><TeamLink league="cfb" id={t.id} name={t.name} abbr={teamAbbr('cfb', t.id, t.name)} href={keep(`/year/${season}/team/${t.id}`)} lazy={i > 15} /></td>
+                                    {COLUMNS.map((c) => <td class:list={['text-center numeral text-nowrap', c.key === 'score' && generateColorRampValue(t.rank, t.of, true)]}>{c.cell(t)}</td>)}
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                <p class="text-muted text-small" id="continuity-note">Each share is measured against that season's average team, since rosters turn over far more than they did before 2021. A dash means the team has no rating to compare, such as its first FBS season.</p>
+            </Fragment>
+        )}
+    </div>
+</GenericPage>

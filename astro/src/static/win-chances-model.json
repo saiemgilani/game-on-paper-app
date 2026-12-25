@@ -1,0 +1,305 @@
+{
+  "script": "python/tools/fit_win_chances.py",
+  "train": [
+    2005,
+    2018
+  ],
+  "holdout": [
+    2019,
+    2026
+  ],
+  "skipped": 2020,
+  "prior_games": 3,
+  "new_team": -0.23,
+  "fcs_chance": 0.928,
+  "likely": 0.8,
+  "sd_by_week": [
+    9,
+    8,
+    8,
+    8,
+    7,
+    7,
+    7,
+    7,
+    6,
+    5,
+    5,
+    0,
+    0,
+    0
+  ],
+  "shifts": [
+    -1.833915,
+    -1.281552,
+    -0.967422,
+    -0.727913,
+    -0.524401,
+    -0.340695,
+    -0.167894,
+    0.0,
+    0.167894,
+    0.340695,
+    0.524401,
+    0.727913,
+    0.967422,
+    1.281552,
+    1.833915
+  ],
+  "record": {
+    "team_seasons": 932,
+    "forecasts": 12538,
+    "tenths": [
+      {
+        "from": 0,
+        "chances": 16963,
+        "given": 0.035,
+        "happened": 0.034
+      },
+      {
+        "from": 10,
+        "chances": 7159,
+        "given": 0.147,
+        "happened": 0.146
+      },
+      {
+        "from": 20,
+        "chances": 5546,
+        "given": 0.249,
+        "happened": 0.262
+      },
+      {
+        "from": 30,
+        "chances": 4918,
+        "given": 0.349,
+        "happened": 0.353
+      },
+      {
+        "from": 40,
+        "chances": 4750,
+        "given": 0.449,
+        "happened": 0.453
+      },
+      {
+        "from": 50,
+        "chances": 4702,
+        "given": 0.551,
+        "happened": 0.54
+      },
+      {
+        "from": 60,
+        "chances": 4896,
+        "given": 0.651,
+        "happened": 0.655
+      },
+      {
+        "from": 70,
+        "chances": 5565,
+        "given": 0.752,
+        "happened": 0.75
+      },
+      {
+        "from": 80,
+        "chances": 7149,
+        "given": 0.853,
+        "happened": 0.854
+      },
+      {
+        "from": 90,
+        "chances": 18916,
+        "given": 0.969,
+        "happened": 0.969
+      }
+    ],
+    "log_loss": 1.5927,
+    "log_loss_unshared": 1.6669,
+    "gain": [
+      -0.0743,
+      0.0093
+    ],
+    "preseason_log_loss": [
+      2.2273,
+      2.4844
+    ],
+    "likely_held": 0.882,
+    "preseason_miss": 1.89
+  },
+  "inputs": {
+    "cfb_ratings_weekly_2004.parquet": {
+      "size": 118745,
+      "sha256": "32c49c9b517cafda494f80ef7966c5cc0f2299f2cb4a0c8d90a4001d1c28b543"
+    },
+    "cfb_ratings_weekly_2005.parquet": {
+      "size": 121338,
+      "sha256": "a8b5a2e95d41d3602a2cb5f00b965bbf07f31a3e6aa0d494dba95dc23005ae08"
+    },
+    "cfb_schedules_2005.parquet": {
+      "size": 46600,
+      "sha256": "e7ad63c6488732d739a799e43941c457cdb0c8a3eab09a7ffc79417ec1d6d78e"
+    },
+    "cfb_ratings_weekly_2006.parquet": {
+      "size": 121323,
+      "sha256": "68fef4e6765f53dd7f198d107c919121a61d4638e10135ed4a23049b7f5b1f12"
+    },
+    "cfb_schedules_2006.parquet": {
+      "size": 49827,
+      "sha256": "614d1b61583ba737f75d000bd06d3a7f9404bd3af7339afaeb686241662c924b"
+    },
+    "cfb_ratings_weekly_2007.parquet": {
+      "size": 121998,
+      "sha256": "6fd5593748641dc1d9fd53653520ef89955f3e5e46f7ecb2dfb5757126676b9f"
+    },
+    "cfb_schedules_2007.parquet": {
+      "size": 51869,
+      "sha256": "f24470afcef4ce2d7c030f6880f4a076ff9a087efb0b4207f93ca7e6e58d6e36"
+    },
+    "cfb_ratings_weekly_2008.parquet": {
+      "size": 129785,
+      "sha256": "716cbf813744d8e79bb77bc1c996f7f2df1fb6d7175e548e2c72055102b20f2c"
+    },
+    "cfb_schedules_2008.parquet": {
+      "size": 52874,
+      "sha256": "4145bdf3e177104379219e4d86faf0992b57e93ef81ece95546a40db1fd28ac9"
+    },
+    "cfb_ratings_weekly_2009.parquet": {
+      "size": 130548,
+      "sha256": "14e97dea4f5fd3e021eb63a770192f26b1c21fc23ee6a21f9beec3c5b10528dd"
+    },
+    "cfb_schedules_2009.parquet": {
+      "size": 48626,
+      "sha256": "3732224156ce6c1d0aa4b9282ded1c4fca3ab1fd9457f0339f71307df9dff03e"
+    },
+    "cfb_ratings_weekly_2010.parquet": {
+      "size": 130605,
+      "sha256": "ca8c25a42be297b567ef9fc7d8ddc5202c1a3dc8a60c935e6cc0c2cc81cd3bd9"
+    },
+    "cfb_schedules_2010.parquet": {
+      "size": 48625,
+      "sha256": "f3c93c2da68327555de7dc589eba8c585c29d53b1c12d2e8a74849b00e2063bb"
+    },
+    "cfb_ratings_weekly_2011.parquet": {
+      "size": 130765,
+      "sha256": "cc1ff42c18bd667bcf158a02c81ae6e1eccb547302c7a89359d5b1456c1a2e09"
+    },
+    "cfb_schedules_2011.parquet": {
+      "size": 49306,
+      "sha256": "b7456c8c4004e195928ccec0086ceefcea1c9afbac9a908595d3234d674e1f96"
+    },
+    "cfb_ratings_weekly_2012.parquet": {
+      "size": 134613,
+      "sha256": "98f33a3fcd5fbf3ab0df958ad98b00d84b0200c6678639c557748b111d8910d6"
+    },
+    "cfb_schedules_2012.parquet": {
+      "size": 50605,
+      "sha256": "eba3df60699afb3dd4c50a8245725e9897ebffd1b9c3826e81abb66e52c144e5"
+    },
+    "cfb_ratings_weekly_2013.parquet": {
+      "size": 144753,
+      "sha256": "bf75889910df5ec0e3ff50a956a10905f59a2a0eb0bffdc7669b08f3b60bbb9f"
+    },
+    "cfb_schedules_2013.parquet": {
+      "size": 54055,
+      "sha256": "08804e94aad61d716eb33ecd0c8621f7773f3ae10cad435780f34faffc2b6252"
+    },
+    "cfb_ratings_weekly_2014.parquet": {
+      "size": 146864,
+      "sha256": "dfb4083d9ff69077f24615c074e83e34baf883184ea9cccd936269253e712fd5"
+    },
+    "cfb_schedules_2014.parquet": {
+      "size": 54371,
+      "sha256": "03c7e48801b72222be361603a02a20341e87ee884e517f26a7d676bcddcfa129"
+    },
+    "cfb_ratings_weekly_2015.parquet": {
+      "size": 138543,
+      "sha256": "a394c4f1cbed331cd876c712caccb6d1ad6f0d0f95ed979662f2b7fc2bea56a7"
+    },
+    "cfb_schedules_2015.parquet": {
+      "size": 53246,
+      "sha256": "e21791a822ce5b86257b3af10ec12e1d7a3f6d33098bac51cbd9753499c0ba26"
+    },
+    "cfb_ratings_weekly_2016.parquet": {
+      "size": 138716,
+      "sha256": "2988d24c0b4d6cd7e1bca6977085e60b56798f9651e8a5ad07bcad436b4747ce"
+    },
+    "cfb_schedules_2016.parquet": {
+      "size": 62826,
+      "sha256": "95ed21b96b02830c39a37c098f6d1acfd78ab63fba918bef2b1bad2c53eee704"
+    },
+    "cfb_ratings_weekly_2017.parquet": {
+      "size": 142684,
+      "sha256": "9f0ac6666bb62e330e8afe99eca4933b09b5fef4046c297dcaf60bb5976a4704"
+    },
+    "cfb_schedules_2017.parquet": {
+      "size": 62007,
+      "sha256": "b94c2de2c7647449479c5eeb0397ec63f02c8b98034d407e096991cfacb90286"
+    },
+    "cfb_ratings_weekly_2018.parquet": {
+      "size": 142888,
+      "sha256": "cb2cefe3e5715aa761696bfbce035dee207f985a4d5c1eafb67c8a4ea9f24e75"
+    },
+    "cfb_schedules_2018.parquet": {
+      "size": 63127,
+      "sha256": "6e9074fa14af72c23704b853e30cbcdaf1c7cdf072c73693285d7d333bb7513f"
+    },
+    "cfb_ratings_weekly_2019.parquet": {
+      "size": 151500,
+      "sha256": "e9059e11200aa7399369f8fe898348d980184080d35010381c6748a2e681b95c"
+    },
+    "cfb_schedules_2019.parquet": {
+      "size": 63531,
+      "sha256": "94f6b0cee49de4235c798bbc561a0ca0fe42b1730daa10883cd5d8c37d30df73"
+    },
+    "cfb_ratings_weekly_2020.parquet": {
+      "size": 111458,
+      "sha256": "e9f296590ff8a3a6d9d38ce0d8ce9bba3531687eeea73c780be0b71ed07923a8"
+    },
+    "cfb_ratings_weekly_2021.parquet": {
+      "size": 142322,
+      "sha256": "7d1463462227b4057080ffff9e5db94b24783100c12dea5727977f607c833b79"
+    },
+    "cfb_schedules_2021.parquet": {
+      "size": 71295,
+      "sha256": "5684ea82e1f9d3e44443d1ae8756bb0de02091483f131e2dd0c81702916d43e8"
+    },
+    "cfb_ratings_weekly_2022.parquet": {
+      "size": 144428,
+      "sha256": "83e9d28f8455c32a7707a2eeb3ff7477cbca0cf7a7c5f89233cb8b79a39e1b93"
+    },
+    "cfb_schedules_2022.parquet": {
+      "size": 98494,
+      "sha256": "85d66c123e891aafbb40dc6be5468f284d4b32b1089fdc30500210978ecf15e4"
+    },
+    "cfb_ratings_weekly_2023.parquet": {
+      "size": 146385,
+      "sha256": "10f6bed39fbed11a120b76921616e9755586e540832ca69eb0fd7e80dfb05729"
+    },
+    "cfb_schedules_2023.parquet": {
+      "size": 98489,
+      "sha256": "f1a3d025a90af250da961c34a5bd079aeda40daa4e6aed73accabea96fb0d882"
+    },
+    "cfb_ratings_weekly_2024.parquet": {
+      "size": 155289,
+      "sha256": "59586569284a22c805e39d2c692f66b9da2e915744cc6495e6a20902b56b40d8"
+    },
+    "cfb_schedules_2024.parquet": {
+      "size": 103069,
+      "sha256": "4649bfaf3223c0369f388330e1e395a17308f4785153be1d87ebe43b9ac3f7c2"
+    },
+    "cfb_ratings_weekly_2025.parquet": {
+      "size": 158868,
+      "sha256": "007dcd5e3f59f47a98ed5cf8083b33807fa3c89c0c346f474de63c2bef986ee5"
+    },
+    "cfb_schedules_2025.parquet": {
+      "size": 102865,
+      "sha256": "f3a2217b863f7a566b9714572e68d29e0b6ea29fe2628cb25a926ecdee6af7f1"
+    },
+    "cfb_ratings_weekly_2026.parquet": {
+      "size": 151495,
+      "sha256": "6baa05135a4ee233d79723400b4091e37bc668d27790545ba56376f9a66d5ebb"
+    },
+    "cfb_schedules_2026.parquet": {
+      "size": 101440,
+      "sha256": "09b000de05048bc0e5f3fbcf4fce3e09bee447a7e472ea118bdc0634605014ed"
+    }
+  }
+}

@@ -88,7 +88,7 @@ function mbbRequirement(path: string): ReturnType<typeof proRequirement> {
     // transfer impact, men and women, the roster builder and transfer fit are portal analysis: same add-on, and their files
     // have no download (ACC-2026-0461, ACC-2026-0466)
     if (/^\/pro\/mbb\/(portal|(impact|builder|fit)(\/\d+)?)\/?$/.test(path)) return { addon: 'portal' };
-    if (/^\/pro\/mbb\/rosters(\/[^/]*)?\/?$/.test(path)) return { tiers: ['pro', 'program'] };
+    if (/^\/pro\/mbb\/(staff|rosters(\/[^/]*)?)\/?$/.test(path)) return { tiers: ['pro', 'program'] };
     return /^\/pro\/mbb(\/players\/[^/]+)?\/?$/.test(path) ? null : CLOSED;
 }
 

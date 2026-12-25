@@ -53,6 +53,12 @@ export const subscriptions = {
         todo: 'before promotion: the first publish of pro/mbb/ (NM-0390) and the owner\'s walkthrough with a Pro entitlement holding the '
             + 'Portal add-on; the preview cookie alone is redirected to /pricing, which the job leaves not measured',
     },
+    'pro-mbb-staff': {
+        leagues: ['site'], routes: ['/pro/mbb/staff'],
+        reads: ['mbb/schedule', 'mbb/team_season_rates', 'mbb/team_strength', 'mbb/game_team_rates', 'mbb/player_box', 'mbb/team_shot_zones', 'mbb/lineup_seasons', 'mbb/player_value', 'mbb/rated_priors'],
+        requires: ['pro', 'pro-mbb', 'mbb'], prs: [1064],
+        todo: 'needs a Pro entitlement to render: measured when the evidence job\'s test customer (the JOURNEY_KEY secret) holds a Pro tier; otherwise the preview cookie alone is redirected to /pricing, which the job leaves not measured',
+    },
     'gop-plus': {
         // Check the leaderboard itself on both boards. Guests see five rows with a teaser, subscribers see the full table.
         // (one board stands for the three college and two NFL boards; a card names at most 4 routes)

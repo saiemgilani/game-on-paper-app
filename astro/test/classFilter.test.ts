@@ -227,11 +227,11 @@ describe('MBB / WBB boards', () => {
 });
 
 /** The whole CFB page (routes/leaderboards.ts prepareClassRead runs in its frontmatter), with its response headers. */
-async function cfb(query: string, flags: Record<string, boolean>, metric = 'EPAplay') {
+async function cfb(query: string, flags: Record<string, boolean>, metric = 'EPAplay', year = '2026') {
     const { default: Page } = await import('../src/pages/year/[year]/players/[category].astro');
     const res = await container.renderToResponse(Page, {
-        params: { year: '2026', category: 'passing' },
-        request: new Request(`https://gameonpaper.com/year/2026/players/passing${query || `?sort=${metric}`}`),
+        params: { year, category: 'passing' },
+        request: new Request(`https://gameonpaper.com/year/${year}/players/passing${query || `?sort=${metric}`}`),
         locals: { league: 'cfb', preview: true, flagOverrides: flags } as any, // the container needs only these; Locals' cfContext is a Workers runtime field
     });
     return { html: await res.text(), noStore: res.headers.get('Cache-Control') === 'no-store' };
@@ -286,6 +286,24 @@ describe('CFB season player boards', () => {
         expect(html).toContain('There is no class listing for 2026 yet, so this board cannot be filtered by class. <a href="/year/2026/players/passing?sort=EPAplay">Show every class</a>.');
         expect(html).not.toContain('No qualifying players');
         expect(noStore).toBe(true);
+    });
+
+    // ACC-2026-0620: 2004 to 2024 rosters hold a player's last-known class, so those boards offer none
+    test.each([['2024', false], ['2025', true]] as const)('%s: class select offered is %s', async (year, offered) => {
+        const { html } = await cfb('?sort=EPAplay', ON_CFB, 'EPAplay', year);
+        expect(html.includes('id="lb-class"')).toBe(offered);
+        expect(passers(html).length).toBeGreaterThan(3);
+    });
+
+    test('a class asked for before 2025 (a kept link, or the season select) says why, reads no roster and is cached', async () => {
+        const { html, noStore } = await cfb('?sort=EPAplay&class=sr', ON_CFB, 'EPAplay', '2019');
+        expect(html).toContain("Players&#39; classes are listed from 2025 on, so the 2019 board cannot be filtered by class. ");
+        expect(html).toContain('<a href="/year/2019/players/passing?sort=EPAplay">Show every class</a>');
+        expect(html).not.toContain('id="lb-class-note"');
+        expect(html).not.toContain('No qualifying players');
+        expect(passers(html)).toEqual([]);
+        expect(reads.filter((r) => r.table === 'rosters')).toEqual([]);
+        expect(noStore).toBe(false);
     });
 
     test('flag off: ?class is not read and the board is the unfiltered one, byte for byte', async () => {

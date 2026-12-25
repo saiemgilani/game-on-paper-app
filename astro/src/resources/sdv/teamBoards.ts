@@ -1,7 +1,9 @@
 import { URLSearchParams } from "node:url";
 import { SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_UNRANKED_COLUMNS } from "../../utils/constants";
 import { LEAGUES, type League, leagueSource } from '../../utils/league';
-import { CFB_FOURTH_DOWN_READS, DVP_METRICS, pivotDefenseVsPosition, rankCfbFourthDowns, rankNflDriveEfficiency, type BoardTeam, type DriveRow } from './rankings';
+import { SPECIAL_TEAMS_COLUMNS } from '../../utils/specialTeamsColumns';
+import type { SpecialTeamsRow } from '../../utils/specialTeamsPhase';
+import { CFB_FOURTH_DOWN_READS, DVP_METRICS, joinSpecialTeams, pivotDefenseVsPosition, rankCfbFourthDowns, rankNflDriveEfficiency, type BoardTeam, type DriveRow } from './rankings';
 import type { SDVTeamSummary } from './summaries';
 import { retrieveTeamSummaries } from './seasonSummaries';
 import { requestTable, type SdvPin } from './transport';
@@ -153,4 +155,23 @@ export async function retrieveCfbFourthDowns(season: number, pin?: SdvPin): Prom
         read('team_tendencies', ['pos_team_id', ...CFB_FOURTH_DOWN_READS], '400', pin),
     ]);
     return rankCfbFourthDowns(teams, tendencies);
+}
+
+/** ACC-2026-0493, the 'special-teams-board' boards (rankings.ts joinSpecialTeams). Throws when either read fails, stalls or is
+ *  empty: the page renders the board empty, says so, and is not cached (routes/leaderboards.ts prepareTeamBoardRead). */
+export async function retrieveSpecialTeamsBoard(season: number, pin?: SdvPin, league: League = 'cfb'): Promise<SDVTeamSummary[]> {
+    const read = async <T>(table: string, select: string[], p?: SdvPin): Promise<T[]> => {
+        const content = await requestTable<T>(table, {
+            source: leagueSource(league), query: new URLSearchParams({ season: String(season), select: select.join(','), limit: '200' }),
+            cacheTTL: 60 * 60 * 24, strict: true, timeoutMs: TEAM_BOARD_TIMEOUT_MS, pin: p,
+        });
+        if (!content.data.length) throw new Error(`${league} ${table} ${season} returned no rows`);
+        return content.data;
+    };
+    // the stamp the board shows is special_teams_phase's, so only that read is pinned
+    const [teams, phases] = await Promise.all([
+        read<BoardTeam>('team_summaries', ['pos_team', 'team_id', 'season', 'conference', 'division', ...(league === 'cfb' ? ['fbs_class'] : [])]),
+        read<SpecialTeamsRow>('special_teams_phase', SPECIAL_TEAMS_COLUMNS, pin),
+    ]);
+    return joinSpecialTeams(teams, phases);
 }

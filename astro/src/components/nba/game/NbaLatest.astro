@@ -12,6 +12,8 @@ import { courtViewport } from '../../../nba/charts/court';
 import { dash, isSettle } from '../../../nba/data/game';
 import { fmtPct, fmtPts } from '../../../nba/format';
 import { cleanAbbreviation, pickGameColors } from '../../../utils/misc';
+import { isFeatureEnabled } from '../../../utils/features';
+import { DELAY_CHOICES } from '../../../basketball/broadcastDelay';
 
 interface Props { game: NbaGame; latest: Latest }
 const { game, latest } = Astro.props;
@@ -30,7 +32,18 @@ const cid = `latest-${game.id}`;
 const made = marks.filter((m) => m.play.scoringPlay).length;
 const desc = marks.length === 0 ? 'No located shots yet.' : `The last ${marks.length} located shots, newest ringed: ${made} made, ${marks.length - made} missed.`;
 const R = 6;
+// ACC-2026-0495: outside the strip's own row, which each refresh replaces
+const withDelay = isFeatureEnabled('bball-broadcast-delay', Astro.locals);
 ---
+{withDelay && (
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2 small" data-flag="bball-broadcast-delay" data-broadcast-delay hidden>
+  <label for="broadcast-delay">Match my broadcast</label>
+  <select id="broadcast-delay" class="form-select form-select-sm w-auto" aria-describedby="broadcast-delay-note">
+    <option value="0">No delay</option>
+    {DELAY_CHOICES.map((s) => (<option value={s}>{s} seconds behind</option>))}
+  </select>
+  <span id="broadcast-delay-note" class="text-muted">Holds new plays on live basketball game pages. Scoreboards still show the latest score.</span>
+</div>)}
 <div class="row" data-latest-poll>
   <div class="col-12 col-lg-7">
     <div class="table-responsive">
@@ -67,10 +80,18 @@ const R = 6;
 </div>
 <script>
     // #445: refetch this page every 30 s (a full render: every viewer of this preview strip is uncacheable) and swap the strip in; at the final the stale strip goes and it stops
+    import { heldSwaps, initDelayPicker } from '../../../basketball/broadcastDelay';
     import { pollLatest, swapLatest } from '../../../basketball/latestPoll';
-    if (document.querySelector('[data-latest-poll]')) pollLatest(async (signal) => {
-        const res = await fetch(location.href, { cache: 'no-cache', signal });
-        if (!res.ok) throw new Error(`refetch answered ${res.status}`); // logged by pollLatest, which keeps polling
-        return swapLatest(document, new DOMParser().parseFromString(await res.text(), 'text/html'));
-    }, { hidden: () => document.hidden });
+    if (document.querySelector('[data-latest-poll]')) {
+        // ACC-2026-0495: each refetched page waits out the reader's delay (none without the picker, so it is swapped in at once)
+        let live = true;
+        const held = heldSwaps((): number => delay(), (page: Document) => { live = swapLatest(document, page); });
+        const delay = initDelayPicker(document, () => window.localStorage, () => held.check());
+        pollLatest(async (signal) => {
+            const res = await fetch(location.href, { cache: 'no-cache', signal });
+            if (!res.ok) throw new Error(`refetch answered ${res.status}`); // logged by pollLatest, which keeps polling
+            held.add(new DOMParser().parseFromString(await res.text(), 'text/html'));
+            return live;
+        }, { hidden: () => document.hidden });
+    }
 </script>

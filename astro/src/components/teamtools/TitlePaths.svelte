@@ -2,7 +2,7 @@
     // The title paths island (/conferences/paths, 'cfb-title-paths'). The server renders the league with nothing picked, so one cached page serves
     // everyone; the picks live in the address (?picks=), read once the page is up. utils/titlePaths.ts holds the tiebreaks and the draws.
     import { onMount } from 'svelte';
-    import { teamLogoUrl } from '../../utils/league';
+    import { teamLogoSrc } from '../../utils/league';
     import { cleanTextForTeam } from '../../utils/misc';
     import { decodePaths, encodePaths, pathOdds, pickedStandings, type PathBoard, type PathPicks } from '../../utils/titlePaths';
 
@@ -49,7 +49,7 @@
     }
 </script>
 
-{#snippet logo(i: number)}<img class={`team-logo-${board.teams[i].id} me-1`} width="20" height="20" src={teamLogoUrl('cfb', board.teams[i].id, false)} alt="" />{/snippet}
+{#snippet logo(i: number)}<img class={`team-logo-${board.teams[i].id} me-1`} width="20" height="20" src={teamLogoSrc('cfb', board.teams[i].id, false, 120)} loading="lazy" alt="" />{/snippet}
 {#snippet label(i: number)}<span class="d-md-none">{abbrs[i]}</span><span class="d-none d-md-inline">{names[i]}</span>{/snippet}
 
 <div id="title-paths" data-ready={ready ? 'true' : undefined}>

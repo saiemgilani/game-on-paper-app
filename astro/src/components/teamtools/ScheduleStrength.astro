@@ -1,0 +1,104 @@
+---
+/**
+ * How hard each FBS team's schedule has been and what is left of it (/schedule-strength, 'cfb-schedule-strength'), ranked, the hardest
+ * first. utils/scheduleStrength.ts averages; routes/seasonTools.ts reads.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import FreshnessStamp from '../FreshnessStamp.astro';
+import TeamLink from './TeamLink.astro';
+import type { StrengthProps } from '../../routes/seasonTools';
+import { sdvIngestStamp } from '../../resources/sdv';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { freshnessStamp } from '../../utils/freshness';
+import { formatNumber, generateColorRampValue } from '../../utils/misc';
+import { keepPreviewSurface } from '../../utils/preview';
+import type { StrengthSort } from '../../utils/scheduleStrength';
+import { teamAbbr } from '../../utils/teams';
+import { TOTALS_FIRST_SEASON } from '../../utils/winForecast';
+
+type Props = StrengthProps;
+const { season, seasons, sort, ascending, conference, conferences, board } = Astro.props;
+const stamp = board ? freshnessStamp(await sdvIngestStamp('cfb', 'ratings_weekly')) : null;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+/** This view with some of its picks changed; a default pick stays out of the address. */
+const url = (change: { season?: number; sort?: StrengthSort; ascending?: boolean; conference?: string | null }) => {
+    const v = { season, sort, ascending, conference, ...change };
+    const q = new URLSearchParams();
+    if (v.season !== seasons[0]) q.set('season', String(v.season));
+    if (v.conference) q.set('conference', v.conference);
+    if (v.sort !== 'played') q.set('sort', v.sort);
+    if (v.ascending) q.set('dir', 'asc');
+    return `/schedule-strength${q.size ? `?${q}` : ''}`;
+};
+const signed = (v: number) => `${Number(v.toFixed(3)) > 0 ? '+' : ''}${formatNumber(v, 3, 3)}`;
+const COLUMNS: { key: StrengthSort; head: string; title: string }[] = [
+    { key: 'played', head: 'Played', title: 'The average net rating of the FBS opponents met so far, in EPA a play' },
+    ...(board?.over === false ? [{ key: 'left' as const, head: 'Left', title: 'The average net rating of the FBS opponents still to come' }] : []),
+    { key: 'offense', head: 'Defenses Faced', title: 'The average EPA a play its opponents\' defenses allow: lower is harder' },
+    { key: 'defense', head: 'Offenses Faced', title: "The average EPA a play its opponents' offenses gain: higher is harder" },
+    { key: 'record', head: 'Opponent W-L', title: "The FBS opponents' wins and losses against everyone else" },
+];
+const ranked = Math.max(1, ...(board?.teams ?? []).map((t) => t.played?.rank ?? 0));
+const title = `${season} College Football Schedule Strength`;
+const description = 'Which college football teams have played the hardest schedules, and who has the hardest games left.';
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Schedule Strength', url: '/schedule-strength', active: true }];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/schedule-strength" breadcrumbs={breadcrumbs} canonicalPath="/schedule-strength">
+    <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+    <div class="container" data-flag="cfb-schedule-strength">
+        <h1 class="fs-3 m-0">{title}</h1>
+        <p data-intro class="m-0 mb-2 text-muted text-small">The average rating of each team's FBS opponents, regular season only. #1 is the hardest.</p>
+        <FreshnessStamp stamp={stamp} />
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            <select id="strength-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>
+                {seasons.map((s) => <option value={url({ season: s, conference: null, sort: 'played', ascending: false })} selected={s === season}>{s}</option>)}
+            </select>
+            {board && (
+                <select id="strength-conference" class="form-select form-select-sm w-auto" aria-label="Conference" onchange={SELECT_NAV}>
+                    <option value={url({ conference: null })} selected={conference === null}>All conferences</option>
+                    {conferences.map((c) => <option value={url({ conference: c })} selected={c === conference}>{c}</option>)}
+                </select>
+            )}
+        </div>
+        {board === null && <p class="text-muted" id="strength-unavailable">The {season} schedules are temporarily unavailable. Please try again shortly.</p>}
+        {board === undefined && <p class="text-muted" id="strength-empty">The {season} table starts with its first ratings.</p>}
+        {board && (
+            <Fragment>
+                <div class="table-responsive" tabindex="0" role="region" aria-label="Teams by schedule strength">
+                    <table class="table table-sm table-fix-first-col mb-2" id="strength-table">
+                        <thead><tr>
+                            <th class="text-left">Team</th>
+                            {COLUMNS.map((c) => (
+                                <th class="text-center" aria-sort={c.key === sort ? (ascending ? 'ascending' : 'descending') : undefined}>
+                                    <a href={keep(url({ sort: c.key, ascending: c.key === sort && !ascending }))} title={c.title}>{c.head}{c.key === sort && (ascending ? ' ▲' : ' ▼')}</a>
+                                </th>
+                            ))}
+                            <th class="text-center"><abbr title="Games against FCS teams, which are not in the averages">FCS</abbr></th>
+                        </tr></thead>
+                        <tbody>
+                            {board.teams.map((t, i) => (
+                                <tr data-team={t.id}>
+                                    <td class="text-left text-nowrap"><TeamLink league="cfb" id={t.id} name={t.name} abbr={teamAbbr('cfb', t.id, t.name)} href={keep(`/year/${season}/team/${t.id}`)} lazy={i > 15} /></td>
+                                    {COLUMNS.map((c) => {
+                                        const v = t[c.key];
+                                        return (
+                                            <td class:list={['text-center numeral text-nowrap', v && generateColorRampValue(v.rank, ranked, true)]}>
+                                                {v ? <Fragment>{c.key === 'record' ? `${t.record!.wins}-${t.record!.losses}` : signed(v.value)}{' '}<small style="opacity: 50%">#{v.rank}</small></Fragment> : '—'}
+                                            </td>
+                                        );
+                                    })}
+                                    <td class="text-center numeral">{t.fcs}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                <p class="text-muted text-small" id="strength-note">
+                    {`Opponents carry their rating after Week ${board.week}, so a team met early counts as good as it turned out to be. Ratings are opponent-adjusted EPA a play. ${season >= TOTALS_FIRST_SEASON ? 'Bowls, the playoff and conference title games' : 'Bowls and the playoff'} are left out.`}
+                </p>
+            </Fragment>
+        )}
+    </div>
+</GenericPage>

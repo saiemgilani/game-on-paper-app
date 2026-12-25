@@ -66,6 +66,61 @@ A college action of `verify-coach-build` requires a working previous season, a
 current final, current RAPM and a matching repeat of the season and ingestion metadata. Check the coach producer for that season before
 any reload. Other sources and the producer coverage threshold remain independent.
 
+### Verify a disputed final
+
+Supply up to 20 distinct **public** ESPN events to the same read-only command.
+Use IDs for the tracked season. This check never selects IDs from private KV data.
+
+```sh
+node scripts/check-product-qualification.mjs --built-at "$DEPLOYED_BUILD_UTC" \
+  --verify-final wbb/401929098 --verify-final cfb/401874415 > qualification.json
+```
+
+The optional `finalReview` array in each league uses the one-based input position.
+Keep the input order with the private report. No event identifiers, scores or
+forecasts are included in these actions. Two matching schedule reads with the
+same ingestion time and an ESPN final identifying the exact event, teams, sides,
+start, season and phase are required. A second list read per requested league
+confirms the requested records are unchanged. A missing or swapped home or away ID in SDV blocks any settlement review and counts as a team conflict for scored pairs. Missing or changed evidence blocks
+advice. Neither repeated reads nor a matching replica guarantee atomicity.
+ESPN and the schedule can share a source.
+Agreement still requires correction history and owner review.
+
+- `await-schedule` means ESPN agrees with the settlement and the completed schedule
+  predates kickoff. Repeat after the next successful load.
+- `review-schedule` means ESPN agrees with the settlement but the schedule
+  disagrees or still omits it. Check ingestion, cancellations and upstream revisions.
+- `review-settlement` means the final and schedule agree against the settlement.
+  Verify both scores against the gamebook and review the correction history.
+  Before any separately approved change, the owner must re-read the record,
+  confirm nothing changed since review, preserve the original forecast including
+  its line, timestamps, kickoff and teams, and record the correction provenance.
+  Reconcile again afterward. Do not backfill or recompute a forecast.
+- `verify-sources` means the evidence is conflicting or incomplete. Resolve that
+  first. `none` means all three results agree. Neither action clears other holds.
+
+A mismatch returns at least exit 1. An unavailable verification returns 2.
+The snapshot job leaves a forecast pending if the final lacks explicit matching
+home and away teams, season or phase. Pregame lines stay with the original team
+designation. A new pairing or phase requires a fresh quote for that projection.
+The inventory reports `reversedTeams` as a subset of
+`teamConflict`, even when the two numeric scores happen to agree. Confirm both
+sides against the original scoreboard and gamebook. Do not swap the stored
+forecast, spread or final automatically. Historical records are untouched.
+No verification writes to KV. Without the option the command makes no new ESPN calls.
+
+For each phase, `calibrationReview.schedule.verifiedShare` divides settled,
+leak-free score matches by all listed finals. This describes the observed
+schedule, including pre-tracker games and teams outside the model. It cannot
+measure coverage among eligible forecasts. A zero denominator gives null.
+For college coaching, `coaches.teamsWithGames` counts distinct team IDs with a
+positive game count, so a midseason coaching change cannot inflate this measure.
+The producer's eligible-team denominator is still required.
+
+For an installation challenge, correlate the recorded asset path and ray ID
+with edge logs. Repeat anonymously in a supported browser. Matching assets alone
+leave device, account, CSP and delivery signoff with their owners.
+
 ## Interpreting qualification
 
 Run `node scripts/check-basketball-freshness.mjs` from Astro. The current season's

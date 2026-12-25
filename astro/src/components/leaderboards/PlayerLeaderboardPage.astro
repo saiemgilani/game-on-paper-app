@@ -11,6 +11,7 @@ import { keepPreviewSurface } from "../../utils/preview";
 import type { PlayerCategory } from "../../utils/players";
 import { filterQueries, filterSearch, isFiltered, keepRow, mergeBoard, tierLabel } from "../../utils/conferenceFilter";
 import { CLASSES, CLASS_LABEL, CLASS_NOUN, classNote, inClass } from "../../utils/classFilter";
+import { ROSTER_DETAIL_FIRST_SEASON } from "../../utils/depthChart";
 import type { ClassRead, PlayerRowsRead, WeekBoardRead } from "../../routes/leaderboards";
 import { freshnessStamp } from "../../utils/freshness";
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
@@ -90,9 +91,9 @@ const nflFilterUrl = (slug?: string) => leaguePath(league, `/year/${season}/play
 const classOn = league === 'cfb' && week === undefined && isFeatureEnabled('leaderboard-class-filter', Astro.locals);
 const playerClass = classOn ? classRead?.playerClass : undefined;
 const CLASS_READ = 5000;
-/** the class read failed (null) or the season has no class listing (empty): the board says which, never "no qualifying
- *  players"; the page has already marked the response uncacheable */
-const classProblem = !playerClass ? undefined : classRead!.ids === null ? "unavailable" : classRead!.ids.size === 0 ? "missing" : undefined;
+/** the season is before the rosters' own classes (ACC-2026-0620), the class read failed (null) or the season has no class
+ *  listing (empty): the board says which, never "no qualifying players"; the page has already marked the last two uncacheable */
+const classProblem = !playerClass ? undefined : classRead!.early ? "early" : classRead!.ids === null ? "unavailable" : classRead!.ids.size === 0 ? "missing" : undefined;
 let rows: SDVPlayerSummary[] | undefined;
 /** a class board's read before the class filter, every qualifier: what its rank ties are read from (PlayerLeaderboardTable) */
 let tiePool: SDVPlayerSummary[] | undefined;
@@ -221,13 +222,13 @@ const statMinimum = (week !== undefined ? weeklyMinimumLabel(weekCategory, leagu
                 {week === undefined && <p data-intro={compactNote(Astro.locals)} class="m-0 mb-2 text-muted text-small">Adj EPA/Play accounts for home-field advantage, quality of opponent, and garbage time.{league === 'cfb' && " Only considers FBS vs FBS games -- as a result, adj EPA/Play and normal EPA/Play numbers may differ significantly until all teams have played multiple FBS vs FBS games."}</p>}
                 {box && <BoxColumnsNote category={category} league={league} seasons={[season]} />}
                 </PhoneFold>
-                {playerClass && <p class="m-0 mb-2 text-muted text-small" id="lb-class-note">{classNote(playerClass)}</p>}
+                {playerClass && classProblem !== "early" && <p class="m-0 mb-2 text-muted text-small" id="lb-class-note">{classNote(playerClass)}</p>}
                 <FreshnessStamp stamp={stamp} />
             </div>
             <div class="ms-auto col-lg-6 col-xs-12">
                 <PlayerMetricDropdown client:idle season={season} category={category} metric={metric} league={league} {...(isFeatureEnabled('all-time-leaderboards', Astro.locals) ? { allTime: true } : {})} {...(allTimeMark ? { allTimeMark } : {})} {...(dropdownFilter ? { filter: dropdownFilter } : {})} {...(week !== undefined ? { weekly: { week, metrics: WEEKLY_METRICS[weekCategory] } } : {})} {...(consistency ? { consistency: true } : {})} {...(box ? { box: true } : {})} {...(playerClass ? { classSearch: `&class=${playerClass}` } : {})} {...(nflSearch || showAll ? { classSearch: `${nflSearch}${showAll ? "&qualified=all" : ""}` } : {})} {...(v2 ? { compact: true } : {})} />
                 <BoardTools on={v2}>
-                {classOn && (
+                {classOn && season >= ROSTER_DETAIL_FIRST_SEASON && (
                     <form class="mb-0 mb-sm-3 d-flex justify-content-xs-start justify-content-md-end" data-flag="leaderboard-class-filter">
                         <div class="row">
                             <div class="col-auto mb-3 mb-sm-0">
@@ -277,7 +278,7 @@ const statMinimum = (week !== undefined ? weeklyMinimumLabel(weekCategory, leagu
             </div>
         </div>
     </div>
-    {classProblem ? <div class="container"><p class="text-muted" id="lb-class-unavailable">{classProblem === "missing" ? `There is no class listing for ${season} yet, so this board cannot be filtered by class. ` : "The class lists are temporarily unavailable, so this board cannot be filtered by class right now. Please try again shortly. "}<a href={classUrl("")}>Show every class</a>.</p></div>
+    {classProblem ? <div class="container"><p class="text-muted" id="lb-class-unavailable">{classProblem === "early" ? `Players' classes are listed from ${ROSTER_DETAIL_FIRST_SEASON} on, so the ${season} board cannot be filtered by class. ` : classProblem === "missing" ? `There is no class listing for ${season} yet, so this board cannot be filtered by class. ` : "The class lists are temporarily unavailable, so this board cannot be filtered by class right now. Please try again shortly. "}<a href={classUrl("")}>Show every class</a>.</p></div>
     : week !== undefined
         ? <WeeklyLeaderboardTable season={season} week={week} category={weekCategory} metric={metric} rows={weekRows} {...(filterName ? { filterName } : {})} />
         : <PlayerLeaderboardTable season={season} category={category} metric={metric} rows={rows} tiePool={tiePool} {...(filterName ? { filterName } : {})} {...(consistency ? { consistency: true } : {})} {...(box ? { box: true } : {})} {...tableV2} />}
