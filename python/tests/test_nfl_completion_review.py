@@ -132,6 +132,23 @@ def test_receiver_disputes_from_frozen_2026_summaries(tmp_path):
     assert disputes == [("401872955", "2975863", 1, 0), ("401872958", "4870808", 5, 6), ("401873075", "4382466", 1, 2)]
 
 
+@pytest.mark.parametrize("yards", [0, -2])
+def test_repeated_down_can_nullify_a_catch_without_a_gain(yards):
+    # Mutate the frozen Arizona snap while preserving the official box and the repeated down.
+    data = Path(__file__).with_name("fixtures").joinpath("nfl_credit_replay.json.gz").read_bytes()
+    summary = json.loads(gzip.decompress(data))["401872958"]
+    snap = next(p for p in summary["plays"] if p["id"] == 4018729583351)
+    snap["yds_receiving"] = yards
+    snap["end.yardsToEndzone"] = snap["start.yardsToEndzone"] - yards
+    review = receiver_review(summary, "22", {"22", "25"}, 38, 39)
+    assert review
+    result = credit_replay(summary, "22", review)
+    assert result and result["play"] == snap["id"] and result["receiving_yards_delta"] == -yards
+    assert result["completions_delta"] == -1
+    snap["end.yardsToEndzone"] += 1
+    assert credit_replay(summary, "22", review) is None
+
+
 def test_proposed_credits_reconcile_both_team_lines_and_individuals():
     # ESPN 2026 captures projected to the count, yardage and disputed-snap fields.
     data = Path(__file__).with_name("fixtures").joinpath("nfl_credit_replay.json.gz").read_bytes()

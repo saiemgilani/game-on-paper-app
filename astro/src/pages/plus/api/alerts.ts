@@ -13,10 +13,11 @@ export const prerender = false;
 
 // 'follow-alerts' (ACC-2026-0612): a subscriber's followed teams and players, and the browsers their alerts go to.
 //   GET                                                    -> {ok, revision, follows, devices, key, sending}
-//   All edits echo the GET revision in X-Alerts-Revision, including retries.
-//   POST {action: 'follow', league, kind, id, name, on}    one follow; an empty `on` removes it
-//   POST {action: 'device', subscription}                  this browser gets the alerts too
-//   POST {action: 'remove-device', endpoint}               and no longer
+//   POST {edit: <one of the following>} with X-Alerts-Revision from GET.
+//   A pre-revision server cannot dispatch this envelope on rollback.
+//        {action: 'follow', league, kind, id, name, on}    one follow; an empty `on` removes it
+//        {action: 'device', subscription}                  this browser gets the alerts too
+//        {action: 'remove-device', endpoint}               and no longer
 // Every POST answers with the stored record, as GET does. `devices` are ids (a hash of the endpoint): the endpoint itself is
 // a secret of that browser's and never leaves here. `key` is null while the server has no key pair to push with.
 const MAX_BODY = 4096;
@@ -55,7 +56,6 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (!allowed(locals)) return plusRefused(404, 'not found');
     const read = await readPlusWrite(request, MAX_BODY);
     if ('refused' in read) return read.refused;
-    const body = (read.body && typeof read.body === 'object' ? read.body : {}) as Record<string, unknown>;
     const { email } = locals.plus;
     const revision = request.headers.get('X-Alerts-Revision') ?? '';
     const secret = getSecret('PRO_COOKIE_SECRET');
@@ -63,6 +63,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
         !await timingSafeEqual(revision, await revisionFor(email, secret, revision.slice(0, 36)))) {
         return plusRefused(412, 'reload alerts');
     }
+    const edit = (read.body as { edit?: unknown } | null)?.edit;
+    if (!edit || typeof edit !== 'object' || Array.isArray(edit)) return plusRefused(400, 'invalid edit');
+    const body = edit as Record<string, unknown>;
     let change: (doc: AlertDoc) => AlertDoc | null;
     if (body.action === 'follow') {
         const follow = parseFollow(body);

@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { resolveDeployments } from '../scripts/lib/live-publication.mjs';
+import { deployments, githubReadUntil, resolveDeployments } from '../scripts/lib/live-publication.mjs';
 import { hasActiveRollout, waitForRollout } from '../scripts/lib/evidence-rollout.mjs';
 import captured from './fixtures/flag-evidence/deploy-completions-2026-12-22.json';
 
@@ -53,6 +53,22 @@ test('a late queue entry shares the original budget and cannot displace a verifi
     expect(await waitForRollout(expected, { active, latest, pause }, 3)).toBeNull();
     expect(pause).toHaveBeenCalledTimes(3);
     expect(latest).toHaveBeenCalledTimes(2);
+});
+
+test('the advisory deadline covers individual job lookups on a second history scan', async () => {
+    let elapsed = 110_000; // First history scan.
+    const exec = vi.fn(() => {
+        elapsed += 110_000;
+        return JSON.stringify(captured[0].run);
+    });
+    const read = githubReadUntil(25 * 60_000, () => elapsed, exec);
+    const active = vi.fn().mockReturnValueOnce(false).mockReturnValue(true);
+    const latest = vi.fn().mockReturnValueOnce(previous).mockImplementation(() => deployments(1, read)[0]);
+    await expect(waitForRollout(expected, {
+        active, latest, pause: () => { elapsed += 60_000; },
+    })).rejects.toThrow('Rollout lookup budget exhausted');
+    expect(exec).toHaveBeenCalledTimes(1);
+    expect(elapsed).toBeLessThan(25 * 60_000);
 });
 
 test('a stalled or cancelled successor never causes the current rollout to be skipped', async () => {

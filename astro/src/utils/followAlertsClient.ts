@@ -104,7 +104,7 @@ export function initFollowAlerts(root: HTMLElement, push: PushBrowser, fetcher: 
     const call = async (body?: Record<string, unknown>): Promise<Answer | null> => {
         const revision = kept?.revision ?? '';
         const send = () => fetcher(url, body
-            ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Alerts-Revision': revision }, credentials: 'same-origin', body: JSON.stringify(body) }
+            ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Alerts-Revision': revision }, credentials: 'same-origin', body: JSON.stringify({ edit: body }) }
             : { credentials: 'same-origin' });
         let res = await send();
         // the account's record takes one write a second
@@ -151,8 +151,8 @@ export function initFollowAlerts(root: HTMLElement, push: PushBrowser, fetcher: 
 
     let loaded = false;
     const load = () => {
-        if (loaded || locked) return;
-        loaded = true;
+        if (locked) return;
+        // Reopening can retry a failed browser lookup even after account data loaded.
         subRead ??= push.current().then((s) => {
             sub = s;
             deviceReady = true;
@@ -167,6 +167,8 @@ export function initFollowAlerts(root: HTMLElement, push: PushBrowser, fetcher: 
             subRead = null;
             console.warn('alerts: service worker', e);
         });
+        if (loaded) return;
+        loaded = true;
         // a worker that never gets ready must not hold up the checkboxes
         void Promise.race([subRead, new Promise((r) => setTimeout(r, 3000))]).then(() => run())
             .then(() => { if (sets.some((s) => s.disabled) && plus?.classList.contains('d-none') !== false) loaded = false; });

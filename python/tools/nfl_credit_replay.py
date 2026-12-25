@@ -84,7 +84,7 @@ def credit_replay(summary: Row, team: str, review: Row) -> Row | None:
         yards = delta * (receiver[1] - gained)
         attempts = sum(p["pass_attempt"] for p in offense)
         team_yards = sum(_integer(p["yds_receiving"]) for p in caught)
-        if (yards <= 0 or (len(catches) + delta, gained + delta * yards) != receiver
+        if ((len(catches) + delta, gained + delta * yards) != receiver
                 or _line(receiving["totals"]) != (len(caught) + delta, team_yards + delta * yards)
                 or passing["totals"][0] != f"{len(caught) + delta}/{attempts + delta}"):
             return None

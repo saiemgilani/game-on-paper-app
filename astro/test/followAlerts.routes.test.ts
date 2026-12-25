@@ -33,10 +33,12 @@ const route = () => import('../src/pages/plus/api/alerts');
 const get = async (l = locals()) => ((await route()).GET as any)({ locals: l }) as Promise<Response>;
 const origin = 'https://gameonpaper.com';
 let revision: string;
-const post = async (body: unknown, l = locals(), from = origin, token: string | null = revision) => ((await route()).POST as any)({
+const postPayload = async (body: unknown, l = locals(), from = origin, token: string | null = revision) => ((await route()).POST as any)({
     locals: l, request: new Request('https://gameonpaper.com/plus/api/alerts', { method: 'POST',
         headers: { 'content-type': 'application/json', origin: from, ...(token ? { 'X-Alerts-Revision': token } : {}) }, body: JSON.stringify(body) }),
 }) as Promise<Response>;
+const post = (edit: unknown, l = locals(), from = origin, token: string | null = revision) =>
+    postPayload({ edit }, l, from, token);
 const porter = { action: 'follow', league: 'nba', kind: 'player', id: '1629008', name: 'Michael Porter Jr.', on: ['status'] };
 
 describe('/plus/api/alerts', () => {
@@ -46,6 +48,8 @@ describe('/plus/api/alerts', () => {
     test('edits belong to the account that opened the control, even when the next account also has Plus', async () => {
         const other = 'second@example.com';
         expect(revision).toMatch(/^[0-9a-f-]{36}\.[0-9a-f]{64}$/);
+        expect((await postPayload(porter, locals(), origin, null)).status).toBe(412);
+        expect((await postPayload(porter)).status).toBe(400);
         expect((await post(porter, locals(), origin, null)).status).toBe(412);
         const modified = revision.slice(0, -1) + (revision.endsWith('0') ? '1' : '0');
         expect((await post(porter, locals(), origin, modified)).status).toBe(412);

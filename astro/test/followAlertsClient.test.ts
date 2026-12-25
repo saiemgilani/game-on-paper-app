@@ -9,7 +9,10 @@ const sub = { endpoint: ENDPOINT, toJSON: () => ({ endpoint: ENDPOINT, keys: { p
 let account: { follows: any[]; devices: string[]; key: string | null; sending: boolean }, answers: number[], calls: [string, any][];
 let revision: string;
 const fetcher = async (url: string, init?: RequestInit) => {
-    const body = init?.body ? JSON.parse(String(init.body)) : null;
+    const payload = init?.body ? JSON.parse(String(init.body)) : null;
+    // A rolled-back API dispatches on a top-level action and ignores the revision.
+    if (payload) expect(Object.keys(payload)).toEqual(['edit']);
+    const body = payload?.edit ?? null;
     calls.push([url, body]);
     if (body && new Headers(init?.headers).get('X-Alerts-Revision') !== revision) return Response.json({ ok: false }, { status: 412 });
     const status = answers.shift() ?? 200;
@@ -59,6 +62,21 @@ describe('opening it', () => {
         expect(p.plus.classList.contains('d-none')).toBe(false);
         expect(p.set.disabled).toBe(true);
         expect(p.button.classList.contains('d-none')).toBe(true);
+    });
+    test('reopening retries a failed browser lookup without reading the account again', async () => {
+        account.devices = [await subscriptionId(ENDPOINT)];
+        const current = vi.fn<PushBrowser['current']>().mockRejectedValueOnce(new Error('lookup')).mockResolvedValue(sub);
+        const subscribe = vi.fn(async () => sub);
+        const p = await start(push({ current, subscribe }));
+        expect(p.button.classList.contains('d-none')).toBe(true);
+        p.root.open = false;
+        p.root.open = true;
+        p.root.dispatchEvent(new Event('toggle'));
+        await vi.waitFor(() => expect(p.button.textContent).toBe('Stop alerts in this browser'));
+        expect(p.button.classList.contains('d-none')).toBe(false);
+        expect(current).toHaveBeenCalledTimes(2);
+        expect(calls).toHaveLength(1);
+        expect(subscribe).not.toHaveBeenCalled();
     });
     test('a failed read says so and is tried again on the next open', async () => {
         answers = [500];

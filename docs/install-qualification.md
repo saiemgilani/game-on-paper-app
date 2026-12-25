@@ -72,6 +72,9 @@ They never register a real device or send a notification.
   keeps an opaque revision from its initial read in memory. A mismatched
   revision must return 412 before any edit, clear the choices and discard
   the queue. Reload to start a new edit. Keep revisions out of logs.
+- During a mixed rollout, a stale tab without a revision gets 412. Check
+  the reverse direction too. New tabs send edits inside an `edit` field,
+  so a rolled-back server finds no top-level action and refuses the write.
 - When the browser still returns a saved subscription, confirm it can be
   removed from the account even after notification permission is denied or
   signing keys are unavailable. Removal must not request new permission.
