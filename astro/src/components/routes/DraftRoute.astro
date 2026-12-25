@@ -80,6 +80,7 @@ const players = view !== 'board' ? '' : packPlayers(upcoming
       </div>
     </div>
     <ul class="nav nav-tabs mb-3">{tabs.map((t) => (<li class="nav-item"><a class:list={['nav-link', { active: t.view === view }]} aria-current={t.view === view ? 'page' : undefined} href={t.href}>{t.label}</a></li>))}</ul>
+    {Astro.props.data.missingRatings.length > 0 && <p role="status">College ratings are unavailable for {Astro.props.data.missingRatings.join(', ')}. Only more recent seasons are shown.</p>}
     {view === 'board' ? (
       <DraftBoard client:load {league} {year} {upcoming} title={title} url={`https://gameonpaper.com${draftHref(league, { view: 'board', year })}`} packed={players} />
       <p class="small text-muted mt-3">{upcoming

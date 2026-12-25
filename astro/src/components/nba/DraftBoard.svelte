@@ -37,6 +37,7 @@
         return () => { stop(); window.removeEventListener('storage', elsewhere); };
     });
     function keep(next: BoardPlayer[], undo: BoardPlayer[] | null = null) {
+        stop();
         board = next;
         before = undo;
         copied = 'no';
