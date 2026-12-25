@@ -62,7 +62,7 @@ export const subscriptions = {
     'pro-wbb-staff': {
         leagues: ['site'], routes: ['/pro/wbb/staff'],
         reads: ['wbb/schedule', 'wbb/team_season_rates', 'wbb/team_strength', 'wbb/game_team_rates', 'wbb/player_box', 'wbb/team_shot_zones', 'wbb/lineup_seasons', 'wbb/player_value', 'wbb/rated_priors'],
-        requires: ['pro', 'wbb'], prs: [1064],
+        requires: ['pro', 'wbb'], prs: [1081],
         todo: 'needs a Pro entitlement to render: measured when the evidence job\'s test customer (the JOURNEY_KEY secret) holds a Pro tier; otherwise the preview cookie alone is redirected to /pricing, which the job leaves not measured',
     },
     'gop-plus': {
