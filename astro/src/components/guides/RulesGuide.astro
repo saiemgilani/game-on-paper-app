@@ -39,7 +39,7 @@ const nfl = league === "nfl";
     <h2 class="fs-5">Overtime</h2>
     {nfl ? <Fragment>
         <p>Both teams get the ball at least once, even if the first one scores a touchdown. The one exception is a safety on the first possession, which ends the game. If it is still tied after both have had the ball, the next score wins.</p>
-        <p>In the regular season there is one 10-minute period, and a game can end in a tie. In the playoffs the teams play 15-minute periods until someone wins.</p>
+        <p>In the regular season there is one 10-minute period. When it runs out the game is over, even if it is tied or the second team never got the ball. In the playoffs the teams play 15-minute periods until someone wins.</p>
     </Fragment> : <Fragment>
         <p>Each team gets the ball at the opponent's 25-yard line, with four downs to start and no game clock. If they are still tied after both have had it, they do it again.</p>
         <p>From the second overtime a team that scores a touchdown has to go for two. From the third, each team runs one two-point play from the 3-yard line instead. Games can't end in a tie.</p>
