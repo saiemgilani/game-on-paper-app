@@ -1,5 +1,6 @@
 
 <script>
+import { untrack } from 'svelte';
 import Chart from 'chart.js/auto';
 import { chartGridLines } from '../../resources/chart';
 import { cleanAbbreviation,  getCurrentViewport, adjustTeamColorsForContrast, hexToRgb, calculateCumulativeSums, roundNumber, waitForElement } from '../../utils/misc';
@@ -82,6 +83,7 @@ async function generateChart() {
             }
         ],
         options: {
+            ...(still ? { animation: false } : {}),
             showLine: true,
             responsive: true,
             legend: {
@@ -172,6 +174,18 @@ async function waitToGenerateChart() {
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
     Chart.getChart("epChart")?.destroy()
     waitToGenerateChart()
+})
+
+// new plays on a live page (utils/liveRefresh.ts gives the island its new props): redraw, without the opening animation
+let opened = false, still = false;
+$effect(() => {
+    void [plays];
+    if (!opened) { opened = true; return; }
+    untrack(() => {
+        still = true;
+        Chart.getChart("epChart")?.destroy()
+        waitToGenerateChart()
+    });
 })
 
 if (document.readyState !== 'loading') {

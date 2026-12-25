@@ -108,26 +108,32 @@ export function wireDriveFilters(root: ParentNode): void {
     for (const bar of root.querySelectorAll<HTMLElement>('[data-drive-filters]')) {
         const tbody = bar.parentElement?.querySelector(':scope > .table tbody');
         if (!tbody) continue;
-        const pairs = [...tbody.querySelectorAll<HTMLTableRowElement>('tr[data-drive-order]')]
+        const readPairs = () => [...tbody.querySelectorAll<HTMLTableRowElement>('tr[data-drive-order]')]
             .map((row) => ({ row, chart: row.nextElementSibling as HTMLElement | null, facts: readFacts(row) }));
+        let pairs = readPairs();
         const count = bar.querySelector<HTMLElement>('[data-drive-count]');
         const choice = (k: keyof DriveChoice) => selectElement(bar, `[data-drive-choice="${k}"]`)?.value ?? '';
         const apply = () => {
             const c: DriveChoice = { team: choice('team'), period: choice('period'), result: choice('result'), sort: choice('sort') };
             let shown = 0;
-            for (const p of [...pairs].sort((a, b) => compareDrives(c.sort, a.facts, b.facts))) {
+            const sorted = [...pairs].sort((a, b) => compareDrives(c.sort, a.facts, b.facts));
+            // rows already in place stay put: moving one takes the keyboard focus out of it, and a live page applies this each minute
+            const placed = [...tbody.querySelectorAll('tr[data-drive-order]')];
+            const move = sorted.some((p, i) => p.row !== placed[i]);
+            for (const p of sorted) {
                 const visible = driveVisible(c, p.facts);
                 shown += visible ? 1 : 0;
-                p.row.hidden = !visible;
-                tbody.appendChild(p.row);
-                if (p.chart) {
-                    p.chart.hidden = !visible;
-                    tbody.appendChild(p.chart);
+                for (const row of [p.row, p.chart]) {
+                    if (!row) continue;
+                    row.hidden = !visible;
+                    if (move) tbody.appendChild(row);
                 }
             }
             if (count) count.textContent = shown === pairs.length ? '' : `Showing ${shown} of ${pairs.length} drives`;
         };
         bar.addEventListener('change', apply);
         apply();
+        // a live page's refresh (utils/liveRefresh.ts) adds drives and changes the one under way
+        bar.ownerDocument.addEventListener('gop:refreshed', () => { pairs = readPairs(); apply(); });
     }
 }
