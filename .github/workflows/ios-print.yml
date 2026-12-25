@@ -1,0 +1,55 @@
+name: ios-print
+
+# Prints a football and a basketball game page from Safari on an iPhone simulator (scripts/ios-print): the print sheet's
+# screenshots and each page as a Letter PDF, in the run's artifact. The site is this commit with every preview flag on,
+# served on the runner from the test captures: no secrets, and nothing read from production. Run it after a change to the
+# print styles or button: desktop browsers and the evidence job miss what Safari does differently. About 20 minutes.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  print:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          check-latest: true
+      - name: Start the simulator, build the test and the site
+        run: |
+          mkdir -p /tmp/ios-print
+          id="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print([x["udid"] for k in sorted(d) if "iOS" in k for x in d[k] if x["name"]=="iPhone 17"][-1])')"
+          echo "SIM=$id" >> "$GITHUB_ENV"
+          xcrun simctl boot "$id" &
+          (cd scripts/ios-print && HOMEBREW_NO_AUTO_UPDATE=1 brew install -q xcodegen >/dev/null 2>&1 && xcodegen -q && xcodebuild build-for-testing -project PrintCheck.xcodeproj -scheme PrintCheck -destination "id=$id" -derivedDataPath /tmp/dd > /tmp/ios-print/xcodebuild.log 2>&1) & app=$!
+          cd astro
+          npm ci --no-audit --no-fund >/dev/null
+          node ../scripts/ios-print/patch.mjs
+          printf 'PYTHON_HTTP_TOKEN=x\nSDV_AUTH_TOKEN=x\nADMIN_USER=a\nADMIN_PASS=b\nGOP_INGEST_KEY=c\nPRO_COOKIE_SECRET=d\n' > .dev.vars
+          npx astro build > /tmp/ios-print/site-build.log 2>&1 || { tail -40 /tmp/ios-print/site-build.log; exit 1; }
+          node -e "import('./scripts/lib/worker-output.mjs').then(m=>m.configurePreview(process.cwd(),'http://127.0.0.1:5177'))"
+          wait $app || { grep -E 'error' /tmp/ios-print/xcodebuild.log | head -20; tail -20 /tmp/ios-print/xcodebuild.log; exit 1; }
+          xcrun simctl bootstatus "$id"
+      - name: Print from the iPhone
+        working-directory: astro
+        run: |
+          nohup node ../scripts/ios-print/mock.mjs "$PWD/test/fixtures" > /tmp/ios-print/mock.log 2>&1 &
+          nohup node node_modules/astro/bin/astro.mjs preview --host 127.0.0.1 --port 4321 > /tmp/ios-print/preview.log 2>&1 &
+          for u in /game/401752696 /mbb/game/401820775; do
+            curl -s --retry 30 --retry-delay 1 --retry-all-errors --fail -o /dev/null -w "%{http_code} $u\n" "http://127.0.0.1:4321$u"
+          done
+          xcodebuild test-without-building -project ../scripts/ios-print/PrintCheck.xcodeproj -scheme PrintCheck -destination "id=$SIM" -derivedDataPath /tmp/dd 2>&1 | tee /tmp/ios-print/test.log | grep -E "Test Case|error:|\*\*" ; code=${PIPESTATUS[0]}
+          cat /tmp/ios-print/notes.txt; exit $code
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-print
+          path: /tmp/ios-print
+          retention-days: 14

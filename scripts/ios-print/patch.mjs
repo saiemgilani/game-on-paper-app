@@ -1,0 +1,26 @@
+// Run from astro/. The build a preview viewer gets: every 'preview' flag on, gop-plus apart (it moves pages behind
+// /pricing), as scripts/lighthouse-compare.mjs does; and the Data API and ESPN read from the
+// local captures (mock.mjs).
+import { readFileSync, writeFileSync } from 'node:fs';
+import { execSync } from 'node:child_process';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+const { flagFiles } = await import(pathToFileURL(join(process.cwd(), 'scripts/lib/flag-sources.mjs')));
+for (const f of flagFiles(process.cwd())) writeFileSync(f, readFileSync(f, 'utf8').replace(/(['"])([\w-]+)\1(\s*:\s*)(['"])preview\4/g, (m, q, k, c) => k === 'gop-plus' ? m : `${q}${k}${q}${c}'on'`));
+const LIVE = 'https://(data\\.sportsdataverse\\.org|(cdn|site\\.api|sports\\.core\\.api)\\.espn\\.com)';
+for (const p of execSync(`grep -rlE '${LIVE}' src`).toString().trim().split('\n')) writeFileSync(p, readFileSync(p, 'utf8').replace(new RegExp(LIVE, 'g'), 'http://127.0.0.1:5177'));
+
+// What the Print button did, step by step, in the mock's log: mock.mjs prints every request.
+const f = 'src/utils/printPage.ts';
+const t = readFileSync(f, 'utf8')
+    .replace('export async function printPage(): Promise<void> {', `const beat = (m: string) => { new Image().src = 'http://127.0.0.1:5177/beat?' + m + '&t=' + Math.round(performance.now()) + '&state=' + document.readyState + '&active=' + (navigator as any).userActivation?.isActive; };
+for (const e of ['beforeprint', 'afterprint', 'pagehide', 'load']) window.addEventListener(e, () => beat(e));
+window.addEventListener('error', (e) => beat('error=' + encodeURIComponent(e.message)));
+export async function printPage(): Promise<void> {
+    beat('click=' + location.pathname);`)
+    .replace(/^( +)window\.print\(\);$/m, `$1beat('calling'); window.print(); beat('returned');`);
+if (!/^ +beat\('calling'\); window/m.test(t)) throw new Error('printPage.ts changed: update this patch');
+writeFileSync(f, t);
+// the log's address, in this throwaway build's content policy only
+const csp = 'src/utils/securityHeaders.ts';
+writeFileSync(csp, readFileSync(csp, 'utf8').replace(`['img-src', ["'self'"`, `['img-src', ["'self'", 'http://127.0.0.1:5177'`));
