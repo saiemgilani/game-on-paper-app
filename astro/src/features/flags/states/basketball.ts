@@ -353,6 +353,10 @@ export const basketball = {
     // against its projection, and the standings. From the schedule's notes, rated_priors and team_strength. The Tournaments page
     // links it ('bball-series'). Off: both routes are the site's 404 and that page has no link.
     'bball-early-events': 'preview',
+    // Bracket simulator (ACC-2026-0527), inside 'bball-bracketology': /<mbb|wbb>/bracketology/pick, the projected field to fill in or
+    // simulate, with each game's margin and chance from the rated_priors ratings; the picks live in the link. The bracketology page
+    // links it. Off: both routes are the site's 404 and that page has no link.
+    'bball-bracket-picker': 'preview',
     // Playoff scorers (ACC-2026-0475): /nba/series/scorers, one postseason's scorers (2002 on) with points and true shooting against
     // what each opponent allowed, and ?view=windows, the same over three postseasons with percentiles since 2002, a Plus page once Plus
     // launches (utils/plus.ts). From playoff_series_players and team_season_rates. The playoff series page links it ('bball-series').

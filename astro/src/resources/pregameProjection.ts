@@ -86,3 +86,10 @@ export async function retrieveMatchupPriors(league: BasketballLeague, season: nu
     ]);
     return { teams: teams.flat(), league: constants };
 }
+
+/** Every college game's row from one day to another, oldest first: the ratings behind the bracket simulator ('bball-bracket-picker'). */
+export function retrievePriorsBetween(league: BasketballLeague, season: number, from: string, to: string): Promise<PriorRow[]> {
+    return retrieveRowsFrom<PriorRow>(BASKETBALL[league].gamesSource, 'rated_priors',
+        { season: String(season), game_date__gte: from, game_date__lte: to, select: `${MATCHUP_COLS},home_rating,away_rating,hfa,exp_home_margin,rated_home_prob`, order: 'game_date', limit: '6000' },
+        RATED_PRIOR_TTL, true, NBA_READ_TIMEOUT_MS);
+}

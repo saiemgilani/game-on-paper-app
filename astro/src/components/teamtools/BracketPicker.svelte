@@ -91,8 +91,8 @@
     .pick-games { display: flex; flex-direction: column; gap: 0.5rem; }
     .pick-game { border-radius: 0.25rem; overflow: hidden; }
     .pick-slot { display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: 2.75rem; padding: 0.25rem 0.5rem; border: 0; background: transparent; color: inherit; text-align: left; }
-    .pick-slot:not(:disabled):hover { background: var(--bs-tertiary-bg); }
-    .pick-won { font-weight: 700; background: var(--bs-secondary-bg); }
+    .pick-slot:not(:disabled):hover { background: rgba(128, 128, 128, 0.12); }
+    .pick-won, .pick-won:not(:disabled):hover { font-weight: 700; background: rgba(128, 128, 128, 0.25); }
     .pick-seed { width: 1.25rem; text-align: center; }
     .pick-name { flex: 1 1 auto; min-width: 0; }
     section + section { margin-top: 1rem; }

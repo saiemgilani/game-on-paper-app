@@ -3167,3 +3167,9 @@ the one that fills sdv-db's `playoff_series_players`, over the public `espn_nba_
 regular seasons (`defenses`, from its team season rates over the public `nba_stats` files), both built 2026-12-24. `names` is by athlete id.
 `expected` is the 2020 and 2026 boards, the 2024 to 2026 windows with their percentiles, and the count of all windows, worked out apart from the site in Python
 with polars.
+
+## `bracket-sim-mbb-2026.json.gz`
+Behind ACC-2026-0527: `priors`, every men's college game's pregame rating row from February 26, 2026 to the end of that season (columns as `columns`
+lists them), from sportsdataverse-py's `mbb_pregame_projections` (the function that fills sdv-db's `rated_priors`) over the public release files, built
+2026-12-24. `expected`, by day: each team of `bracketology-mbb-2026.json.gz`'s field with its rating and its chance to reach every round, worked out apart
+from the site in Python (scipy's normal distribution, round by round over the whole bracket).

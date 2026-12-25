@@ -153,6 +153,10 @@ export const basketball = {
             ...games(['tournament_run_games', 'tournament_run_teams', 'tournament_run_players'], COLLEGE)],
         prs: [506], evidence: [596],
     },
+    'bball-bracket-picker': {
+        leagues: COLLEGE, routes: ['/mbb/bracketology/pick', '/wbb/bracketology/pick'],
+        reads: [...stats(['season_sims', 'bracketology'], COLLEGE), ...games(['rated_priors'], COLLEGE)], requires: ['bball-bracketology'], prs: [1050],
+    },
     'bball-early-events': {
         leagues: COLLEGE, routes: ['/mbb/tournaments/early?season=2026', '/mbb/tournaments/early/2026-southwest-maui-invitational'],
         reads: [...games(['schedule', 'rated_priors'], COLLEGE), ...stats(['team_strength'], COLLEGE)], prs: [1040],
