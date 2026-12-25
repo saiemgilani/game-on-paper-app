@@ -1,14 +1,14 @@
 import { appendFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { githubRead, latestDeployment } from './lib/live-publication.mjs';
-import { waitForRollout } from './lib/evidence-rollout.mjs';
+import { hasActiveRollout, waitForRollout } from './lib/evidence-rollout.mjs';
 
 const expected = { build: process.env.EXPECTED_BUILD, attempt: process.env.EXPECTED_ATTEMPT };
 const summary = message => appendFileSync(process.env.GITHUB_STEP_SUMMARY, message + '\n');
 const active = () => {
     const path = 'repos/saiemgilani/game-on-paper-app/actions/workflows/deploy.yml/runs?branch=main&per_page=10';
     const runs = JSON.parse(githubRead([path])).workflow_runs;
-    return runs.some(run => ['pending', 'queued', 'in_progress'].includes(run.status));
+    return hasActiveRollout(runs);
 };
 
 try {

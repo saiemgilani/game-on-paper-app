@@ -162,7 +162,11 @@ jobs:
 
       - name: History of main for the PR search (E6), not every branch
         # fetch-depth 0 would also fetch pr-previews' gigabytes of media
-        run: git fetch -q --unshallow --no-tags origin "+refs/heads/main:refs/remotes/origin/main"
+        run: |
+          git fetch -q --unshallow --no-tags origin "+refs/heads/main:refs/remotes/origin/main"
+          # The measured checkout may predate the attempt-aware verifier.
+          mkdir -p "$RUNNER_TEMP/queued-verifier"
+          git archive "$GITHUB_SHA:astro/scripts" | tar -xf - -C "$RUNNER_TEMP/queued-verifier"
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -174,7 +178,7 @@ jobs:
       # another hour of measurements for a build that cannot be published.
       - name: Recheck the queued deployment
         id: queued
-        if: needs.gate.outputs.shard == 'true' || needs.settle.outputs.replacement != ''
+        if: github.event_name == 'workflow_run'
         env:
           REPLACEMENT: ${{ needs.settle.outputs.replacement }}
           GH_TOKEN: ${{ github.token }}
@@ -184,7 +188,7 @@ jobs:
           if [[ -n "$REPLACEMENT" ]]; then
             latest="$(jq -er '[.build, .attempt] | @tsv' <<< "$REPLACEMENT")"
           else
-            latest="$(node astro/scripts/deployed-build.mjs)"
+            latest="$(node "$RUNNER_TEMP/queued-verifier/deployed-build.mjs")"
           fi
           read -r build attempt _ <<< "$latest"
           if [[ "$build" != "$EXPECTED_BUILD" || "$attempt" != "$EXPECTED_ATTEMPT" ]]; then
@@ -373,6 +377,7 @@ jobs:
         env:
           FLAG_EVIDENCE_ASTRO_ROOT: ${{ github.workspace }}/astro
           PUSH_TOKEN: ${{ github.token }}
+          EXPECTED_DEPLOY: ${{ github.event_name == 'workflow_run' && format('{0}-{1} {2}', github.event.workflow_run.head_sha, github.event.workflow_run.id, github.event.workflow_run.run_attempt) || '' }}
           FLAGS_INPUT: ${{ inputs.flags }}
         run: |
           src="$RUNNER_TEMP/flag-evidence"
@@ -444,9 +449,17 @@ jobs:
             GH_TOKEN="$PUSH_TOKEN" node astro/.evidence-verifier/deployed-build.mjs
           }
           for attempt in 1 2 3 4 5; do
-            if [ "$(jq -r .method "$src/index.json")" != local-build ]; then
+            # A deployment-triggered local fallback also belongs to a specific attempt.
+            if [[ -n "$EXPECTED_DEPLOY" ]] || [ "$(jq -r .method "$src/index.json")" != local-build ]; then
               latest=$(latest_deploy)
-              read -r build _ completed <<< "$latest"
+              read -r build revision completed <<< "$latest"
+              if [[ -n "$EXPECTED_DEPLOY" && "$EXPECTED_DEPLOY" != "$build $revision" ]]; then
+                echo 'result=superseded before publication' >> "$GITHUB_OUTPUT"
+                echo "Skipped publication for $EXPECTED_DEPLOY. Now serving $build $revision." >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+              fi
+            fi
+            if [ "$(jq -r .method "$src/index.json")" != local-build ]; then
               if ! node --input-type=module -e '
                 import fs from "node:fs";
                 import { currentDeployment } from "./astro/.evidence-verifier/lib/evidence-deployment.mjs";
@@ -476,7 +489,7 @@ jobs:
             exit 1
           fi
           # A deploy can finish during the push. Never report the old measurement as current.
-          if [ "$(jq -r .method "$src/index.json")" = production-preview ]; then
+          if [[ -n "$EXPECTED_DEPLOY" ]] || [ "$(jq -r .method "$src/index.json")" = production-preview ]; then
             after_push=$(latest_deploy)
             if [ "$latest" != "$after_push" ]; then
               echo "::error::Deployment changed during publication. The published cards are stale."

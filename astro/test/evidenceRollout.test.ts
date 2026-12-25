@@ -1,7 +1,14 @@
 import { expect, test, vi } from 'vitest';
 import { resolveDeployments } from '../scripts/lib/live-publication.mjs';
-import { waitForRollout } from '../scripts/lib/evidence-rollout.mjs';
+import { hasActiveRollout, waitForRollout } from '../scripts/lib/evidence-rollout.mjs';
 import captured from './fixtures/flag-evidence/deploy-completions-2026-12-22.json';
+
+test('a requested run is already a deployment in flight', () => {
+    expect(hasActiveRollout(captured.map(c => c.run))).toBe(false);
+    for (const status of ['requested', 'waiting', 'pending', 'queued', 'in_progress']) {
+        expect(hasActiveRollout([captured[0].run, { status }])).toBe(true);
+    }
+});
 
 const [current, previous] = resolveDeployments(captured.map(c => c.run),
     (run: { id: number }) => captured.find(c => c.run.id === run.id)!.jobs, 2);

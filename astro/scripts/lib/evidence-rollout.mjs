@@ -1,3 +1,7 @@
+export function hasActiveRollout(runs) {
+    return runs.some(run => ['requested', 'waiting', 'pending', 'queued', 'in_progress'].includes(run.status));
+}
+
 // A deploy often starts while the previous one's evidence is being queued.
 // The recent run list is a scheduling hint only. Only a verified web job
 // with complete smoke checks can displace the requested build and attempt.
