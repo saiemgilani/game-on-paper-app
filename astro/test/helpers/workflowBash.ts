@@ -20,6 +20,10 @@ export const workflowBash = bundled ?? 'bash';
 // other Git utilities on PATH. Scope this to the workflow subprocess.
 export function workflowEnv() {
     if (!bundled) return process.env;
-    const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => key.toLowerCase() !== 'path'));
-    return { ...env, PATH: [dirname(bundled), process.env.PATH ?? process.env.Path].filter(Boolean).join(delimiter) };
+    const env = { ...process.env };
+    for (const key of Object.keys(env)) {
+        if (key.toLowerCase() === 'path') delete env[key];
+    }
+    env.PATH = [dirname(bundled), process.env.PATH ?? process.env.Path].filter(Boolean).join(delimiter);
+    return env;
 }

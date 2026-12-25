@@ -49,7 +49,7 @@ const rows: Row[] = await Promise.all(flags.map(async (flag) => {
 const health = index && publicationHealth(index, deployed ?? "", now);
 const current = health?.status === "matches latest deploy" && Object.keys(index?.flags ?? {}).length === flags.length
   && rows.every(r => !r.revision && FLAG_EVIDENCE[r.flag]?.routes.every(route => index?.flags?.[r.flag]?.routes?.includes(route)));
-const ageHours = health && health.build !== "unverified" && Date.parse(health.timestamp) <= now ? hours(health.timestamp) : null;
+const ageHours = health && Date.parse(health.timestamp) <= now ? hours(health.timestamp) : null;
 const shortBuild = (id?: string) => id && /^[a-f0-9]{40}-[0-9]+$/.test(id) ? id.slice(0, 10) + id.slice(40) : "unverified";
 const approved = rows.filter((r) => r.t.state === "approved");
 const leagues = [...new Set(rows.flatMap((r) => r.leagues))].sort();
@@ -91,7 +91,7 @@ const voteLine = (t: Tally) => {
   {health && (
     <div class={`alert ${current ? "alert-info" : "alert-warning"} py-2 small`} role="status" id="fl-publication">
       <strong>{current ? "Evidence matches this deployment." : health.stale ? "Production evidence is stale or undated." : "Awaiting verified evidence for this deployment."}</strong>
-      <div>Last full production build <span class="font-monospace">{shortBuild(health.build)}</span>
+      <div>{health.build === "unverified" ? "Evidence baseline, build" : "Last full production build"} <span class="font-monospace">{shortBuild(health.build)}</span>
         {ageHours !== null && ` (about ${ageHours} h ago)`} · Running build <span class="font-monospace">{shortBuild(deployed)}</span>
       </div>
       {!current && <div>A newer deployment can interrupt measurement. Check the replacement run before promoting any flags.</div>}

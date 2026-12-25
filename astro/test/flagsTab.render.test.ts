@@ -74,6 +74,10 @@ test('the full measurement stays visible when a partial write advances the index
     expect(html).toContain('be2051c81e-51684439790');
     expect(html).toContain('about 2 h ago');
     expect(html).toContain('3046a2c280-51711166811');
+    store.index = { method: 'production-preview', flags: { [PLAIN]: { method: 'production-preview', generated_at } } };
+    const legacy = await container.renderToString(Page, { locals });
+    expect(legacy).toContain('Evidence baseline, build');
+    expect(legacy).toContain('about 2 h ago');
     store.index = { lastFullProduction: { build, generated_at: 'bad' } };
     expect(await container.renderToString(Page, { locals })).toContain('stale or undated');
 });
