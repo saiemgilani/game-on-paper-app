@@ -437,4 +437,5 @@ export const football = {
         leagues: ['cfb', 'nfl'], routes: ['/watch', '/nfl/watch'], reads: [],
         sources: ["ESPN's scoreboard (KV: the scoreboard page's copy)", 'the shared live game copies (R2)'], gates: ['owner-decision'], prs: [1071],
     },
+    'cfb-stay-or-go': { leagues: ['cfb'], routes: ['/stay-or-go', '/stay-or-go?picks=20-5'], reads: ['nfl/contracts', 'nfl/players'], gates: ['owner-decision'], prs: [1064] },
 } satisfies Partial<Record<FlagName, FlagEvidence>>;

@@ -131,9 +131,9 @@ const subtitle = projection?.official
                         )}
                         {v.caption === 'committee' && (
                             <p class="small text-muted">
-                                The playoff committee's ranking of {committeeDate}, as if the season ended today: each conference's highest-ranked
-                                team takes its automatic bid, under the same rules as the projection above. Each number on the bracket is the team's
-                                chance of beating the opponent shown under the same model, and the champion's is its title chance if this field holds.
+                                The playoff committee's ranking of {committeeDate}, as if the season ended today: each conference's title game
+                                winner is its champion (its highest-ranked team until that game is played), under the same rules as the projection
+                                above. Each number on the bracket is the team's chance of beating the opponent shown under the same model, and the champion's is its title chance if this field holds.
                             </p>
                         )}
                     </>
@@ -231,7 +231,7 @@ const subtitle = projection?.official
                     How this works: the rest of the regular season and the conference title games are simulated {projection.sims.toLocaleString()} times,
                     each game priced by the same Adj EPA/Play model as the game page's pregame projection. Each conference's title-game teams come from
                     its official tiebreakers (sportsdataverse-py's port of cfbseedR). Each simulated season then fills the field by the 2026 rules: the
-                    ACC, Big Ten, Big 12 and SEC champions, the highest-ranked champion from the other six conferences, Notre Dame if it ranks in the top 12,
+                    ACC, Big Ten, Big 12 and SEC champions, the highest-ranked team from the other six conferences (champion or not), Notre Dame if it ranks in the top 12,
                     and at-large teams for the rest (seven, or six when Notre Dame is in), seeded straight by rank with any automatic qualifier outside the top 12 taking the lowest seeds. The committee's
                     ranking is stood in for by Adj EPA/Play minus {roundNumber(projection.loss_penalty, 2, 2)} per loss. The first bracket applies the same rules to the
                     average season (each conference's likeliest champion): each number on it is the team's chance of beating the opponent shown,

@@ -1,0 +1,13 @@
+---
+/**
+ * Staying in college against entering the NFL draft (/stay-or-go), behind 'cfb-stay-or-go': 404 with the flag off.
+ * components/teamtools/StayOrGoPage.astro renders; routes/stayOrGo.ts reads.
+ */
+import StayOrGoPage from '../components/teamtools/StayOrGoPage.astro';
+import { prepareStayOrGo } from '../routes/stayOrGo';
+import { isFeatureEnabled } from '../utils/features';
+
+if (!isFeatureEnabled('cfb-stay-or-go', Astro.locals)) return Astro.rewrite('/404');
+const props = await prepareStayOrGo(Astro);
+---
+<StayOrGoPage {...props} />
