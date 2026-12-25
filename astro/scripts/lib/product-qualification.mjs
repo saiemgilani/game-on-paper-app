@@ -74,6 +74,17 @@ export function predictionReview(league, regular, postseason, anomalies) {
 }
 
 const scheduleLimit = 10_000;
+// The metadata endpoint can lag behind a separately cached schedule.
+// Accept only a canonical HTTP date on the actual schedule response.
+export async function readSchedule(get, league, season) {
+    const page = await get(finalSchedulePath(league, season));
+    const stamp = page.lastModified;
+    const time = typeof stamp === 'string' ? Date.parse(stamp) : NaN;
+    const ingestedAt = time > 0 && time <= Date.now() && new Date(time).toUTCString() === stamp
+        ? new Date(time).toISOString() : null;
+    return { ...page, ingestedAt };
+}
+
 export function finalSchedulePath(league, season) {
     const football = isFootballTracker(league);
     const fields = football ? 'game_id,season_type_id,completed,status,home_points,away_points'
@@ -156,7 +167,7 @@ function reconcile(records, league, season, response) {
             return { scored, decided, correct, accuracy, marginMae, brier };
         }
         const comparison = counts.scoreConflict ? { stored: metrics(stored), scheduled: metrics(scheduled) } : null;
-        return { state: conflict ? 'mismatch' : 'checked', ...counts, comparison };
+        return { state: conflict ? 'mismatch' : 'checked', ...counts, comparison, scheduleFreshness: null };
     }
     const regular = compare(2), postseason = compare(3);
     const mismatch = regular.state === 'mismatch' || postseason.state === 'mismatch';
@@ -204,7 +215,7 @@ export function predictionReport(keys, league, season, schedule = null) {
 export async function compareSettlements(keys, league, season, schedule, recheck) {
     const report = predictionReport(keys, league, season, schedule);
     const { regular, postseason } = report.inventory;
-    if (!regular?.comparison && !postseason?.comparison) return report;
+    if (!regular?.comparison && !postseason?.comparison && !regular?.absentFinal && !postseason?.absentFinal) return report;
     const again = await recheck();
     const inventory = predictionReport(keys, league, season, again).inventory;
     const ordered = rows => [...rows].sort((a, b) => (a.game_id ?? a.id) - (b.game_id ?? b.id));
@@ -213,6 +224,18 @@ export async function compareSettlements(keys, league, season, schedule, recheck
         regular.comparison = postseason.comparison = null;
         report.inventory.state = 'unavailable';
         report.calibrationReview.regular.state = report.calibrationReview.postseason.state = 'investigate';
+    } else if (!report.clockAnomalies && (regular.absentFinal || postseason.absentFinal)) {
+        const stamp = schedule.ingestedAt && schedule.ingestedAt === again.ingestedAt ? schedule.ingestedAt : null;
+        // A completed listing with a non-final status may be canceled or
+        // forfeited. Never attribute those omissions to ingestion lag.
+        const listed = new Set(schedule.body.data.map(r => String(isFootballTracker(league) ? r.game_id : r.id)));
+        for (const [phase, counts] of [[2, regular], [3, postseason]]) {
+            if (!counts.absentFinal) continue;
+            const beforeStart = stamp ? keys.filter(({ metadata: r }) => r.seasonType === phase && r.final
+                && !listed.has(String(r.gameId)) && Date.parse(stamp) < Date.parse(r.kickoff)).length : null;
+            counts.scheduleFreshness = { ingestedAt: stamp, beforeStart,
+                otherAbsent: beforeStart === null ? null : counts.absentFinal - beforeStart };
+        }
     }
     return report;
 }
