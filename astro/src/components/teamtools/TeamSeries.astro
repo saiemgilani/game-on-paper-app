@@ -7,10 +7,10 @@ import TeamLink from './TeamLink.astro';
 import type { TeamSeriesProps } from '../../routes/teamTools';
 import { adminParams, carryAdminParams } from '../../utils/adminView';
 import { LEAGUES, leaguePath } from '../../utils/league';
-import { cleanTextForTeam, roundNumber } from '../../utils/misc';
+import { cleanTextForTeam } from '../../utils/misc';
 import { keepPreviewSurface } from '../../utils/preview';
 import { formatRecord } from '../../utils/resume';
-import { biggestWin, recordLines, recordOf, streak, tally, type TeamGame } from '../../utils/teamGames';
+import { biggestWin, recordLines, recordOf, seriesSummary, tally, type TeamGame } from '../../utils/teamGames';
 import { retrieveAllTeams, teamAbbr } from '../../utils/teams';
 
 type Props = TeamSeriesProps;
@@ -25,13 +25,10 @@ const list = games ?? [];
 const t = tally(list);
 const flip = (g: TeamGame): TeamGame => ({ ...g, pf: g.pa, pa: g.pf, result: g.result === 'W' ? 'L' : g.result === 'L' ? 'W' : 'T' });
 const [mine, theirs] = [biggestWin(list), biggestWin(list.map(flip))];
-const run = streak(list);
 const meetings = `${t.games} ${t.games === 1 ? 'meeting' : 'meetings'}`;
 const lead = t.wins === t.losses ? `The series is tied ${formatRecord(t)}`
     : t.wins > t.losses ? `${a} leads ${formatRecord(t)}` : `${b} leads ${formatRecord({ wins: t.losses, losses: t.wins, ties: t.ties })}`;
 const first = list[0]?.season;
-const runText = !run || t.games === 1 ? '' : run.result === 'T' ? 'The last meeting was a tie.'
-    : `${run.result === 'W' ? a : b} ${run.length === 1 ? 'won the last one' : `has won the last ${run.length}`}.`;
 // one opponent, so its rank by season says little here
 const lines = recordLines(list, league).filter((l) => !['When Ranked', 'vs. Ranked Teams'].includes(l.label));
 
@@ -60,7 +57,7 @@ const winText = (g: TeamGame) => `${g.pf}-${g.pa} in ${g.season}`;
         {picked && list.length > 0 && (
         <Fragment>
             <p class="fs-5 mb-1" id="team-series-lead"><strong>{lead}</strong></p>
-            <p class="mb-3">{meetings}{t.games === 1 ? ', in' : ' since'} {first}. {runText} Average score: {a} {roundNumber(t.pf / t.games, 1, 1)}, {b} {roundNumber(t.pa / t.games, 1, 1)}.</p>
+            <p class="mb-3" id="team-series-summary">{seriesSummary(list, a, b)}</p>
             <div class="row">
                 <div class="col-12 col-lg-5 mb-3">
                     <Panel id="series-splits" title="By Situation" show={true}>

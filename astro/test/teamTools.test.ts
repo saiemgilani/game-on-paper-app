@@ -18,7 +18,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     sdvIngestStamp: async () => '2026-12-23T22:21:00Z',
 }));
 
-const { cleanNote, finals, longestWins, recordLines, recordOf, seasonLines, streak, teamGames, topGames } = await import('../src/utils/teamGames');
+const { cleanNote, finals, longestWins, recordLines, recordOf, seasonLines, seriesSummary, streak, teamGames, topGames } = await import('../src/utils/teamGames');
 const { returningNote, rosterColumns, rosterRank, rosterSort, rosterTeams, sortRosterTeams } = await import('../src/utils/rosterBoard');
 const { bestOf, comparePath, parsePicks } = await import('../src/utils/teamCompare');
 const { prepareRosterBoard, prepareTeamCompare, prepareTeamDepth, prepareTeamHistory, prepareTeamSeries } = await import('../src/routes/teamTools');
@@ -95,6 +95,20 @@ describe('one side of a series', () => {
         expect(streak(games)).toMatchObject({ result: 'W', length: 2 });
         expect(streak([])).toBeNull();
         expect(longestWins(games)?.length).toBe(3);
+    });
+    test('the summary: counts through nine are words, and one game or a tie reads as one', () => {
+        const mean = (key: 'pf' | 'pa', n: number) => (games.slice(0, n).reduce((sum, g) => sum + g[key], 0) / n).toFixed(1);
+        const averages = (n: number) => `The average score is Georgia ${mean('pf', n)}, Alabama ${mean('pa', n)}.`;
+        const text = (n: number) => seriesSummary(games.slice(0, n), 'Georgia', 'Alabama');
+        expect(games.slice(0, 9).map((g) => g.result).join('')).toBe('WWWLLLLLL');
+        expect(text(1)).toBe(`One meeting, in 2002. The score was Georgia ${games[0].pf}, Alabama ${games[0].pa}.`);
+        expect(text(3)).toBe(`Three meetings since 2002. Georgia won the previous three games. ${averages(3)}`);
+        expect(text(4)).toBe(`Four meetings since 2002. Alabama won the previous game. ${averages(4)}`);
+        expect(text(9)).toBe(`Nine meetings since 2002. Alabama won the previous six games. ${averages(9)}`);
+        expect(text(10)).toMatch(/^10 meetings since 2002\. /);
+        const tie = { ...games[1], result: 'T' as const, pa: games[1].pf };
+        expect(seriesSummary([games[0], tie], 'Georgia', 'Alabama')).toMatch(/^Two meetings since 2002\. The previous game was a tie\. /);
+        expect(seriesSummary([], 'Georgia', 'Alabama')).toBe('');
     });
     test('the situations: sites add up to every game, and ranks start in 2004', () => {
         const by = Object.fromEntries(recordLines(games, 'cfb').map((l) => [l.label, l.games]));
@@ -226,7 +240,7 @@ describe('the series page', () => {
         const props = await prepareTeamSeries(astro, 'cfb');
         const page = await html(TeamSeries, props, astro);
         expect(page).toContain('Alabama leads 10-6');
-        expect(page).toContain('16 meetings since 2002. georgia has won the last 2.');
+        expect(page).toContain('16 meetings since 2002. georgia won the previous two games. The average score is georgia ');
         const row = (label: string) => page.match(new RegExp(`<td class="text-left">${label}</td><td[^>]*>([^<]*)</td><td[^>]*>([^<]*)</td>`))!.slice(1);
         expect(row('Overall')).toEqual(['6-10', '10-6']);
         // Georgia at home is Alabama away, so the two tables mirror
