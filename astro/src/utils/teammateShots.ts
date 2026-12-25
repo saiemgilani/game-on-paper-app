@@ -41,8 +41,9 @@ export function teammateShots(shots: readonly TeammateShot[], board: FinderBoard
     const lines = picks.flatMap((shooter, i) => {
         const mate = picks[1 - i];
         const own = shots.filter((s) => String(s.shooter_id) === shooter && left.has(s.game_id)).map((s) => ({ s, five: [s.off_player_1, s.off_player_2, s.off_player_3, s.off_player_4, s.off_player_5].map(String) }))
-            // the five of the shot's possession are the ones who started it: a shot by a player who came on during it has no side to go to
-            .filter(({ five }) => five.includes(shooter));
+            // the five of the shot's possession are the ones who started it: a shot by a player who came on during it has no side to go to,
+            // and neither has one with a player of the five unknown, who may be the teammate
+            .filter(({ five }) => five.includes(shooter) && !five.includes('null'));
         return [true, false].map((on): ShotLine => {
             const some = own.filter(({ five }) => five.includes(mate) === on).map(({ s }) => s);
             const { located, unlocated } = placeholderSplit(some, season <= UNPLACED.through ? UNPLACED : null);

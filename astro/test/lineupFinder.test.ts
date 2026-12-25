@@ -104,6 +104,16 @@ describe('a teammate and the shots', () => {
         expect(then.lines.map((l) => l.fga)).toEqual(now.lines.map((l) => l.fga));
         expect(then.lines[0].shares![0]).toBeLessThan(now.lines[0].shares![0]);
     });
+    test('a shot with one of the five unknown is on neither side', async () => {
+        const { rows, games, opponents } = await read(), left = gamesLeft(rows, games, opponents, all()), ids = ['1627759', '1628401'], court = courtFor('nba', 2026);
+        const board = finderBoard(rows, ids, left, opponents, null), slots = ['off_player_1', 'off_player_2', 'off_player_3', 'off_player_4', 'off_player_5'] as const;
+        // the real shots, with the teammate's place lost on every one the two were on the floor for
+        const lost = shots.map((s) => (s.shooter_id === 1627759 ? { ...s, ...Object.fromEntries(slots.filter((k) => s[k] === 1628401).map((k) => [k, null])) } : s));
+        const whole = teammateShots(shots, board, ids, left, 2026, court)!, holed = teammateShots(lost, board, ids, left, 2026, court)!;
+        expect(whole.lines[0].fga).toBeGreaterThan(0);
+        expect(holed.lines.slice(0, 2).map((l) => l.fga)).toEqual([0, whole.lines[1].fga]);
+        expect(holed.lines.slice(2)).toEqual(whole.lines.slice(2));
+    });
 });
 
 describe('the sums', () => {
