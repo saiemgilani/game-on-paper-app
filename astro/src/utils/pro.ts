@@ -57,9 +57,9 @@ function proRequirement(path: string): { tiers?: readonly ProTier[]; addon?: Pro
     if (/^\/pro\/teams(\/|$)/.test(path) || /^\/pro\/file\/pro\/\d{4}\/teams\//.test(path)) return { tiers: ['pro', 'program'] };
     if (/^\/pro\/file\/pro\/coaches\//.test(path)) return { addon: 'dossier' };
     // Plans split by side of the deal (pricing): Pro and Program are the program side, Analyst and
-    // Agency the player side. Roster and position valuation are program-side; the talent market is
+    // Agency the player side. Roster and position valuation and the roster budget are program-side; the talent market is
     // for both sides above Analyst.
-    if (/^\/pro\/(rosters|positions)(\/|$)/.test(path)
+    if (/^\/pro\/(rosters|positions|budget)(\/|$)/.test(path)
         || /^\/pro\/file\/pro\/\d{4}\/(rosters|positions)\//.test(path)) return { tiers: ['pro', 'program'] };
     if (/^\/pro\/market(\/|$)/.test(path) || /^\/pro\/file\/pro\/\d{4}\/market\//.test(path)) return { tiers: ['pro', 'program', 'agency'] };
     // a role report (page or file) opens by its reader: the agent and player reports to every tier,
