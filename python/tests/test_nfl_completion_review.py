@@ -14,7 +14,7 @@ def capture(game, lines):
     # Keep only the ESPN team and passing/receiving totals used by the audit.
     return {
         "header": {"id": game, "season": {"year": 2026, "type": 2}, "competitions": [{
-            "status": {"type": {"completed": True}}, "competitors": [{"team": {"id": team}} for team in lines],
+            "id": game, "status": {"type": {"completed": True}}, "competitors": [{"team": {"id": team}} for team in lines],
         }]},
         "boxscore": {
             "teams": [{"team": {"id": team}, "statistics": [{"name": "completionAttempts", "displayValue": record}]}
@@ -42,8 +42,9 @@ def test_unchanged_completion_errors_are_visible_alongside_candidate_repairs(tmp
     digest = summary_hash(files)
     result = completion_inventory(2026, files, digest, before, after)
     assert result["by_phase"]["regular"] == {"both_match": 2, "candidate_only": 1, "neither_matches": 1}
-    assert [(r["team"], r["before"], r["after"], r["box"]) for r in result["review"]] == [
-        ("12", 16, 15, 15), ("26", 31, 31, 32),
+    assert [(r["game"], r["team"], r["state"], r["before"], r["after"], r["box"]) for r in result["review"]] == [
+        ("401872931", "12", "candidate_only", 16, 15, 15),
+        ("401872955", "26", "neither_matches", 31, 31, 32),
     ]
     after["401872931", "12"]["season_type"] = 1
     assert completion_inventory(2026, files, digest, before, after)["review"][0]["state"] == "unavailable"
@@ -52,6 +53,18 @@ def test_unchanged_completion_errors_are_visible_alongside_candidate_repairs(tmp
         completion_inventory(2026, files, digest, before, after)
     unstable = completion_inventory(2026, files, summary_hash(files), before, after)
     assert unstable["by_phase"]["unknown"]["unavailable"] == 2
+
+
+def test_summary_counts_a_participant_missing_from_both_cuts(tmp_path):
+    game = "401872931"
+    path = tmp_path / f"{game}.json.gz"
+    files = {game: path}
+    path.write_bytes(gzip.compress(json.dumps(capture(game, {"7": "17/28", "12": "15/27"})).encode()))
+    rows: Rows = {(game, "7"): {"completions": 17, "season_type": 2}}
+    report = completion_inventory(2026, files, summary_hash(files), rows, rows)
+    assert report["by_phase"]["regular"] == {"both_match": 1, "unavailable": 1}
+    assert report["review"] == [{"game": game, "team": "12", "phase": "regular", "state": "unavailable",
+                                 "before": None, "after": None, "box": 15}]
 
 
 def test_ambiguous_or_disagreeing_totals_are_not_used_as_evidence():

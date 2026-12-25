@@ -34,6 +34,24 @@ def box_completions(box: Row, team: str) -> int | None:
         return None
 
 
+def summary_evidence(raw: bytes, game: str, year: int) -> tuple[int | None, set[str], Row]:
+    """Use verified participants even if both builds omitted the same team."""
+    try:
+        summary = json.loads(gzip.decompress(raw))
+        header = summary["header"]
+        competition, = header["competitions"]
+        phase = header["season"]["type"]
+        ids = [str(c["team"]["id"]) for c in competition["competitors"]]
+        if (str(header["id"]) != game or str(competition["id"]) != game or header["season"]["year"] != year
+                or type(phase) is not int or phase not in (1, 2, 3)
+                or competition["status"]["type"]["completed"] is not True
+                or len(ids) != 2 or len(set(ids)) != 2 or any(not i.isdecimal() or int(i) < 1 for i in ids)):
+            raise ValueError
+        return phase, set(ids), summary.get("boxscore", {})
+    except (EOFError, KeyError, TypeError, ValueError, gzip.BadGzipFile, zlib.error):
+        return None, set(), {}
+
+
 def completion_inventory(
     year: int, files: dict[str, Path], frozen: str,
     before: dict[tuple[str, ...], Row], after: dict[tuple[str, ...], Row],
@@ -48,23 +66,12 @@ def completion_inventory(
     for game, path in sorted(files.items()):
         raw = path.read_bytes()
         digest.update(hashlib.sha256(raw).digest())
-        try:
-            summary = json.loads(gzip.decompress(raw))
-            header = summary["header"]
-            competition, = header["competitions"]
-            phase = header["season"]["type"]
-            ids = [str(c["team"]["id"]) for c in competition["competitors"]]
-            if (str(header["id"]) != game or header["season"]["year"] != year or type(phase) is not int
-                    or phase not in (1, 2, 3) or competition["status"]["type"]["completed"] is not True
-                    or len(ids) != 2 or len(set(ids)) != 2 or set(ids) != teams[game]):
-                raise ValueError
-        except (EOFError, KeyError, TypeError, ValueError, gzip.BadGzipFile, zlib.error):
-            phase = None
+        phase, participants, box = summary_evidence(raw, game, year)
         bucket = {1: "preseason", 2: "regular", 3: "postseason"}.get(phase, "unknown")
-        for team in sorted(teams[game]):
+        for team in sorted(teams[game] | participants):
             old, new = before.get((game, team), {}), after.get((game, team), {})
             a, b = old.get("completions"), new.get("completions")
-            expected = box_completions(summary.get("boxscore", {}), team) if phase is not None else None
+            expected = box_completions(box, team) if team in participants else None
             phases = old.get("season_type"), new.get("season_type")
             if (expected is None or any(type(v) is not int or v < 0 for v in (a, b))
                     or any(type(p) is not int or p != phase for p in phases)):

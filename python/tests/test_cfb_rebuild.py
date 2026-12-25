@@ -145,6 +145,11 @@ def test_fbs_cohort_includes_mixed_divisions_without_narrowing_the_schedule():
             return finals
         return [] if path.startswith("pbp?") else [story]
 
+    empty = stories(2025, lambda path: finals if path.startswith("schedule?") else [])
+    assert empty["without_story"] == empty["fbs_participant"]["without_story"] == 3
+    assert empty["partial"] is None and not empty["controls_passed"] and not empty["passed"]
+    with pytest.raises(ContractError, match="empty season"):
+        stories(2025, lambda _path: [])
     cohort = stories(2025, read)["fbs_participant"]
     assert cohort == {"finals": 3, "without_story": 2, "missing_story_sample": [401754622, 401778314],
                       "unknown_finals": 0, "unknown_without_story": 0}

@@ -154,9 +154,9 @@ def stories(season: int, read: Callable = rows) -> Row:
     schedule = index(read(f"schedule?season={season}&select=game_id,completed,home_id,away_id,home_points,away_points,fbs_participant"), "game_id")
     finals = {k: v for k, v in schedule.items() if v["completed"] is True}
     data = index(read(f"game_story_summary?season={season}"), "game_id")
-    if not finals or not data:
+    if not finals:
         raise ContractError("empty season")
-    projected = all(type(r.get("pbp_partial")) is bool for r in data.values())
+    projected = bool(data) and all(type(r.get("pbp_partial")) is bool for r in data.values())
     partial = [k for k, v in data.items() if v.get("pbp_partial") is True]
     # A venue reversal can preserve both teams' scores but fail the game's
     # header check. Distinguish it from a scoring error for the data owner.
