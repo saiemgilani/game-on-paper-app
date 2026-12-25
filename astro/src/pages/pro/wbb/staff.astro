@@ -1,0 +1,14 @@
+---
+/** The women's college basketball staff workspace ('pro-wbb-staff', ACC-2026-0541): the men's page on the women's tables. */
+import StaffWorkspace from '../../../components/pro/staff/StaffWorkspace.astro';
+import { unavailable } from '../../../routes/basketball/cache';
+import { prepareStaffWorkspace } from '../../../routes/basketball/staffWorkspace';
+import { staffPageGate } from '../../../utils/proStaff';
+
+const gate = staffPageGate('wbb', Astro.locals);
+if (gate) return gate === '404' ? Astro.rewrite('/404') : Astro.redirect('/pricing', 302);
+Astro.locals.league = 'wbb';
+const p = await prepareStaffWorkspace(Astro, 'wbb');
+if ('unavailable' in p) return unavailable('wbb', 'The staff workspace is temporarily unavailable. Please try again in a few minutes.');
+---
+<StaffWorkspace p={p} />

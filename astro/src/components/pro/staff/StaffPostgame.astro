@@ -1,13 +1,14 @@
 ---
 /** The staff workspace's postgame sheet: one finished game against the team's own season. */
 import type { PostgameData, TeamBlock } from '../../../routes/basketball/staffWorkspace';
+import type { StaffLeague } from '../../../utils/proStaff';
 import { ordinal } from '../../../utils/misc';
 import { gameHref } from '../../../nba/links';
 import GameStory from '../../GameStory.astro';
 import Panel from '../../../layouts/panel/GenericPanel.astro';
 
-interface Props { us: TeamBlock; data: PostgameData }
-const { us, data } = Astro.props;
+interface Props { league: StaffLeague; us: TeamBlock; data: PostgameData }
+const { league, us, data } = Astro.props;
 const { game, lines, box, story, result } = data;
 const listed = game && us.games.find((g) => String(g.id) === game.gameId);
 const halves = lines ? [{ title: 'Offense', rows: lines.offense }, { title: 'Defense', rows: lines.defense }] : [];
@@ -16,7 +17,7 @@ const count = (v: number | null) => v ?? 0;
 ---
 {game === null ? <p class="text-muted">{us.team.name} has no finished games this season.</p> : (<Fragment>
     <p class="fs-5 mb-1" id="staff-result">{result}</p>
-    <p class="mb-3 d-print-none"><a href={gameHref('mbb', game.gameId)}>Game page</a></p>
+    <p class="mb-3 d-print-none"><a href={gameHref(league, game.gameId)}>Game page</a></p>
     <Panel id="staff-game-lines" title="Against the season" show={true} class="mb-3">
         <Fragment slot="panel-body">
             {halves.length === 0 ? <p class="m-0 text-muted">This game's rates are not in yet.</p> : (

@@ -3,13 +3,14 @@
  * A signed-in viewer sees only the sections their tier and add-ons open (utils/pro.ts
  * proAllows), so no link bounces them to /pricing; a signed-out viewer sees them all. */
 import { proAllows } from '../../utils/pro';
+import { STAFF_PAGES, staffOn } from '../../utils/proStaff';
 import { isFeatureEnabled } from '../../utils/features';
 // signing out drops the Plus hint, so the Header's shield turns blue ('plus-gold-logo', utils/plusLogo.ts)
 import { PLUS_HINT_CLEAR } from '../../utils/plusLogo';
 
 interface Props {
     /** whose sections the row lists; the pages both leagues share (Odds, Methodology) list football's */
-    league?: 'cfb' | 'mbb'
+    league?: 'cfb' | 'mbb' | 'wbb'
     active?: 'players' | 'compare' | 'portal' | 'match' | 'teams' | 'rosters' | 'positions' | 'market' | 'roles' | 'impact' | 'builder' | 'fit' | 'odds' | 'staff' | 'methodology'
 }
 const { active, league = 'cfb' } = Astro.props;
@@ -24,7 +25,9 @@ const mbbLinks: [string, string, Props['active']][] = [
     ['/pro/mbb/staff', 'Staff', 'staff'],
     ['/pro/methodology#mens-basketball', 'Methodology', 'methodology'],
 ];
-const links: [string, string, Props['active']][] = (league === 'mbb' ? mbbLinks : [
+// women's college basketball has one page
+const wbbLinks: typeof mbbLinks = [['/pro/wbb/staff', 'Staff', 'staff']];
+const links: [string, string, Props['active']][] = (league === 'mbb' ? mbbLinks : league === 'wbb' ? wbbLinks : [
     ['/pro', 'Players', 'players'],
     ['/pro/compare', 'Compare', 'compare'],
     ['/pro/portal', 'Portal Board', 'portal'],
@@ -38,23 +41,26 @@ const links: [string, string, Props['active']][] = (league === 'mbb' ? mbbLinks 
     ['/pro/methodology', 'Methodology', 'methodology'],
 ] as [string, string, Props['active']][])
     .filter(([href]) => href !== '/pro/odds' || isFeatureEnabled('pro-odds', Astro.locals))
-    // the workspace reads the college basketball tables, which open with 'mbb'
-    .filter(([href]) => href !== '/pro/mbb/staff' || (isFeatureEnabled('pro-mbb-staff', Astro.locals) && isFeatureEnabled('mbb', Astro.locals)))
+    .filter(([href]) => href !== STAFF_PAGES.mbb.path || staffOn('mbb', Astro.locals))
     .filter(([href]) => href !== '/pro/portal/match' || isFeatureEnabled('pro-portal-match', Astro.locals))
     .filter(([href]) => !viewer || proAllows(viewer, href));
 // the league switch ('pro-mbb') keeps the section where the other league has it too
 const mbbOn = isFeatureEnabled('pro-mbb', Astro.locals);
 const twin = active === 'portal' || active === 'rosters' ? `/${active}` : '';
+const opens = (l: 'mbb' | 'wbb') => staffOn(l, Astro.locals) && (!viewer || proAllows(viewer, STAFF_PAGES[l].path));
+const wbbOn = league === 'wbb' || opens('wbb');
+const mbbHref = league === 'wbb' && opens('mbb') ? STAFF_PAGES.mbb.path : `/pro/mbb${twin}`;
 // 'gop-plus' opens the shared sign-in pages while 'pro' may still be off: no row of links into a 404 then.
 // With 'gop-plus' off this is always true, as before.
 const showNav = isFeatureEnabled('pro', Astro.locals) || !isFeatureEnabled('gop-plus', Astro.locals);
 ---
 {showNav && (
 <div class="container mb-3">
-    {mbbOn && (
-        <div class="d-flex align-items-center flex-wrap gap-1 mb-2" id="pro-league" data-flag="pro-mbb">
+    {(mbbOn || wbbOn) && (
+        <div class="d-flex align-items-center flex-wrap gap-1 mb-2" id="pro-league" data-flag={mbbOn ? 'pro-mbb' : 'pro-wbb-staff'}>
             <a href={`/pro${twin}`} class:list={['btn btn-sm btn-outline-secondary', { active: league === 'cfb' }]}>College football</a>
-            <a href={`/pro/mbb${twin}`} class:list={['btn btn-sm btn-outline-secondary', { active: league === 'mbb' }]}>Men's college basketball</a>
+            {mbbOn && <a href={mbbHref} class:list={['btn btn-sm btn-outline-secondary', { active: league === 'mbb' }]}>Men's college basketball</a>}
+            {wbbOn && <a href={STAFF_PAGES.wbb.path} class:list={['btn btn-sm btn-outline-secondary', { active: league === 'wbb' }]}>Women's college basketball</a>}
         </div>
     )}
     <div class="d-flex align-items-center flex-wrap gap-1" id="pro-nav">
