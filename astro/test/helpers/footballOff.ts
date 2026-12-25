@@ -1,8 +1,8 @@
 /**
  * flagOverrides that turn off the football features made public from 2026-12-22 to 2026-12-24. Spread it into the overrides of a
  * capture written before they were public, so the capture still compares against the page it was taken from. The season finders
- * are here too: their entries in the Header's Tools menu are in every preview render. So is 'hide-columns', which every leaderboard has
- * above its table.
+ * are here too: their entries in the Header's Tools menu are in every preview render. So are 'hide-columns' and 'print-export',
+ * which every leaderboard has above its table.
  */
 export const FOOTBALL_DEC22_OFF: Record<string, boolean> = {
     'scoreboard-pins': false, // Historical preview scoreboards predate game pins.
@@ -25,6 +25,7 @@ export const FOOTBALL_DEC22_OFF: Record<string, boolean> = {
     'season-finder-answers': false,
     'season-finder-ai-read': false,
     'hide-columns': false,
+    'print-export': false,
     'cfb-portal-totals': false,
 };
 

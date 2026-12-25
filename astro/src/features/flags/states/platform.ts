@@ -81,9 +81,11 @@ export const platform = {
     // canvases with a title and the page URL (utils/chartExport.ts composeChartPng, the WP chart download's helper).
     // Game pages too (football finals, live and pregame; the basketball leagues' live and final pages): the score prints,
     // closed panels print open (All Plays only when opened), both teams' tables print, and a section cut by its menus says so.
-    // Promoting it: a final game page is cached for a year, so run purge-game-cache with tags=game-completed after.
+    // Public since 2026-12-24 (owner), after printing game pages from Safari on an iPhone simulator (.github/workflows/
+    // ios-print.yml: run it after changing the print styles or button). Turning it off again: final game pages and boards are
+    // cached, so run purge-game-cache with tags=game-completed,season once that deploy is out.
     // Off: components/PrintExport.astro renders nothing and every surface is byte-for-byte today's.
-    'print-export': 'preview',
+    'print-export': 'on',
     // ACC-2026-0454: a "Hide columns" menu above every leaderboard's table, football and basketball. A reader unticks the
     // columns they don't want, or hides all and ticks the one they do. The choice is remembered per board in their browser
     // and written to the page's link (?hide=), so a shared link shows the same columns for the visit. Printing follows it.

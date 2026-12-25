@@ -49,7 +49,8 @@ async function render(league: Lg, flag: 'on' | 'off') {
         props: { id: FIXTURES[league].id, game, league },
         request: new Request(`https://gameonpaper.com/game/${FIXTURES[league].id}`),
         // off also overrides 'game-phone-layout' (on), whose phone span select marks the sections the same way
-        locals: { league, flagOverrides: { 'player-quarter-filter': flag === 'on', ...(flag === 'on' ? {} : { 'game-phone-layout': false }) } } as any,
+        // the Print button's styles ('print-export') name the select, on or off
+        locals: { league, flagOverrides: { 'print-export': false, 'player-quarter-filter': flag === 'on', ...(flag === 'on' ? {} : { 'game-phone-layout': false }) } } as any,
     });
     return { game, html };
 }

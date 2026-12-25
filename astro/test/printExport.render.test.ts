@@ -15,8 +15,13 @@ async function render(locals: Record<string, unknown>, props: { game?: boolean }
 }
 
 describe('the print-export gate', () => {
-    test('off (public, or an admin override off): not a byte', async () => {
-        expect((await render({})).trim()).toBe('');
+    test('public: every reader gets the button', async () => {
+        expect(await render({})).toContain('data-flag="print-export"');
+        expect(await render({}, { game: true })).toContain('data-flag="print-export"');
+    });
+
+    test('off (an admin override): not a byte', async () => {
+        expect((await render({ flagOverrides: { 'print-export': false } })).trim()).toBe('');
         expect((await render({ preview: true, flagOverrides: { 'print-export': false } })).trim()).toBe('');
     });
 
@@ -70,7 +75,7 @@ describe('game pages (<PrintExport game />)', () => {
     const gameCss = (html: string) => html.match(/<style data-print-game>([\s\S]*?)<\/style>/)?.[1];
 
     test('off: not a byte', async () => {
-        expect(await render({}, { game: true })).toBe('');
+        expect(await render({ flagOverrides: { 'print-export': false } }, { game: true })).toBe('');
         expect(await render({ preview: true, flagOverrides: { 'print-export': false } }, { game: true })).toBe('');
     });
 

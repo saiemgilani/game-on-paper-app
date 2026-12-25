@@ -46,15 +46,6 @@ export const platform = {
         leagues: ['cfb'], routes: ['/for/agents', '/for/agents?player=4428993&season=2025'], reads: [],
         sources: ['links into the free player and team pages; no read of its own'], prs: [469],
     },
-    'print-export': {
-        // a board (tables only: Print), an NFL team page (radar PNGs), a football final and a basketball one; the
-        // Matchup Builder and the college team page render the same component
-        leagues: ['cfb', 'nfl', 'nba', 'wnba', 'mbb', 'wbb'],
-        routes: ['/year/2025/teams', '/nfl/year/2025/team/12', CFB_FINAL, MBB_FINAL],
-        reads: [], sources: ["each surface's own rendered tables and charts (no new read)"],
-        prs: [854, 906, 984],
-        todo: 'after promotion: run purge-game-cache with tags=game-completed, or cached finals keep a page without the button',
-    },
     'admin-accounts': {
         // owner-only, behind the admin login: no public route renders it, and no preview viewer without an owner session sees it
         leagues: ['site'], routes: ['/admin/login'], reads: [],
