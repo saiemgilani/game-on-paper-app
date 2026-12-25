@@ -13,6 +13,8 @@ vi.stubGlobal('fetch', async (input: RequestInfo | URL) => { fetched.push(String
 afterAll(() => { vi.unstubAllGlobals(); expect(fetched).toEqual([]); });
 
 const FIX = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/playoff-series-2025.json.gz', import.meta.url))).toString());
+/** Game 1 of every NBA and WNBA playoff series since 2002, with its real headline (fixtures/README.md). */
+const ROUNDS = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/playoff-rounds.json.gz', import.meta.url))).toString());
 const TABLE: Record<string, string> = { playoff_series_games: 'games', playoff_series_teams: 'teams', playoff_series_players: 'players' };
 const calls: [string, string, Record<string, string>][] = [];
 const read = vi.hoisted(() => ({ fail: false }));
@@ -29,7 +31,7 @@ vi.mock('../src/resources/sdv', () => ({
     retrieveRows: async () => { throw new Error('unexpected read'); },
 }));
 
-import { parseSeriesId, prepareSeries, prepareSeriesIndex, seriesIndex, seriesStatus, seriesSide } from '../src/routes/basketball/series';
+import { parseSeriesId, prepareSeries, prepareSeriesIndex, roundHeading, seriesIndex, seriesStatus, seriesSide } from '../src/routes/basketball/series';
 import { FLAGS } from '../src/utils/features';
 import { bballOnly } from './helpers/flags';
 
@@ -158,12 +160,34 @@ describe('the pages', () => {
         expect(text(html.split('data-series-status>')[1].split('</p>')[0])).toBe('LV wins 4-0');
     });
     test('the season index: the latest round first, one link per series', async () => {
-        const rounds = seriesIndex(FIX.nba.games);
+        const rounds = seriesIndex('nba', FIX.nba.games);
         expect(rounds.map((r) => [r.round, r.series.length])).toEqual([[4, 1], [3, 2], [2, 4], [1, 8]]);
         const html = await render('nba', '/series?season=2025');
         expect(html.match(/data-series-link="/g)).toHaveLength(15);
         expect(html).toContain(`href="/nba/series/${FINALS}"`);
         expect(html.indexOf('data-series-round="4"')).toBeLessThan(html.indexOf('data-series-round="1"'));
+        // both conferences' series sit under each heading, so it names the whole round and not its first series
+        expect([...html.matchAll(/<h2 class="h5">([^<]*)<\/h2>/g)].map((m) => m[1])).toEqual(['NBA Finals', 'Conference Finals', 'Conference Semifinals', 'First Round']);
+    });
+    test('every season since 2002: each heading names a whole round', () => {
+        const shape = (league: 'nba' | 'wnba', season: number) => seriesIndex(league, ROUNDS[league].filter((r: any) => r.season === season)).map((r) => `${r.name} ${r.series.length}`);
+        const seasons = (league: 'nba' | 'wnba') => [...new Set<number>(ROUNDS[league].map((r: any) => r.season))].sort();
+        const nba = ['NBA Finals 1', 'Conference Finals 2', 'Conference Semifinals 4', 'First Round 8'];
+        for (const s of seasons('nba')) expect([s, shape('nba', s)]).toEqual([s, s <= 2003 ? ['Playoffs 15'] : nba]);
+        const wnba = (s: number) => {
+            if (s <= 2007) return ['WNBA Finals 1', 'Playoffs 6'];
+            if (s <= 2014) return ['WNBA Finals 1', 'Conference Finals 2', 'Conference Semifinals 4'];
+            if (s === 2015) return ['WNBA Finals 1', 'Conference Finals 2', 'First Round 4'];
+            if (s <= 2021) return ['WNBA Finals 1', 'Semifinals 2', 'Second Round 2', 'First Round 2'];
+            return ['WNBA Finals 1', 'Semifinals 2', 'First Round 4'];
+        };
+        for (const s of seasons('wnba')) expect([s, shape('wnba', s)]).toEqual([s, wnba(s)]);
+        expect([seasons('nba').length, seasons('wnba').length]).toEqual([25, 24]);
+    });
+    test('a headline with no round in it says Playoffs, and only the NBA reads the number', () => {
+        expect(roundHeading('nba', 2, 'PLAYOFFS')).toBe('Conference Semifinals');
+        expect(roundHeading('wnba', 2, 'PLAYOFFS')).toBe('Playoffs');
+        expect(roundHeading('nba', null, null)).toBe('Playoffs');
     });
     test('the bare index falls back to the last season with series while the current one has none', async () => {
         calls.length = 0;
