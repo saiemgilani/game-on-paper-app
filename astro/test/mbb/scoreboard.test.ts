@@ -30,8 +30,8 @@ describe('logos (Decision 5)', () => {
         expect(css.match(/img\.team-logo-\d+\{/g)).toHaveLength(13);
         expect(css).not.toContain('126794');
         // The schedule can still supply an asset for an ID whose numeric dark file is absent.
-        for (const id of ['3079', '3158', '130183']) {
-            expect(hasEspnLogo({ id, team: { logo: 'provided' } }, 'mbb')).toBe(id === '130183');
+        for (const id of ['3079', '3158', '14632', '130183', '128438']) {
+            expect(hasEspnLogo({ id, team: { logo: 'provided' } }, 'mbb')).toBe(id === '130183' || id === '128438');
             expect(darkLogoCss([{ id }], BASKETBALL.mbb.darkLogo)).toBe('');
             expect(darkLogoCss([{ id }], BASKETBALL.wbb.darkLogo)).toContain('/500-dark/' + id);
 
