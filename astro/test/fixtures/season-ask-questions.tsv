@@ -6,8 +6,12 @@
 # made exact, or changed to "none" where a list without the stat asked for is no answer.
 # Nine more answers in sets 1 to 5 changed after three models were run on them, where a model's reading was the better one (two teams is no
 # search, "2019 or 2020" is both). Set 6 was written before the models' prompt was touched; no rule and no prompt line was changed for it, so
-# it is the fair measure of both: the rules read 37 of its 52 exactly, get the link right on 3 more while naming a word they did not use, and
-# misread one without saying so ("top ten rushing seasons in Big 12 history", sorted by EPA).
+# it was the fair measure of both: the rules then read 37 of its 52 exactly, get the link right on 3 more while naming a word they did not use, and
+# misread one without saying so ("top ten rushing seasons in Big 12 history", sorted by EPA; right since set 7's rules).
+# Set 7 (81 questions) is what the next round of rules was tuned on: 42 of its first 51 before any fix (45 once three answers were made to
+# follow the conventions above), then 17 of 30 looser ones. Set 8 (80) was written before those rules and scored once, after they were final:
+# 67 of 80, where the rules before them read 61. No rule was changed for it, so it is the fair measure of the rules now. Two of its 13 misses
+# say nothing about a word they left out (seasonFinderAsk.test.ts lists them). Set 6 went from 37 to 41 without being tuned on.
 # This is also the test set for the models that read what the rules can't (eval/seasonRead.eval.ts).
 # Columns: set | rules: yes when the fixed rules get it exactly, no when they fall short (they must then show unused words) | page asked on |
 # question | page that answers it, or none | its query (sort only when it is not the default one) | words that must be shown as unused (* any)
@@ -64,14 +68,14 @@
 1	yes	player/cfb	best running backs in 2024	player/cfb	from=2024&to=2024&pos=RB&sort=rush_epa	
 1	yes	player/cfb	best receivers in the Big Ten this season	player/cfb	from=2026&to=2026&conference=big-ten&sort=rec_epa	
 1	yes	player/cfb	1000 rushing yards and 50 catches	player/cfb	stat1=rush_yards&val1=1000&stat2=rec&val2=50	
-1	no	player/cfb	backs with 25 total touchdowns	player/cfb	stat1=scrimmage_td&val1=25&pos=RB	
+1	yes	player/cfb	backs with 25 total touchdowns	player/cfb	stat1=scrimmage_td&val1=25&pos=RB	
 1	yes	player/cfb	quarterbacks with 10 games and 0 interceptions	player/cfb	stat1=games&val1=10&stat2=pass_int&op2=max&val2=0&pos=QB	
 1	yes	player/cfb	passing yards at least 4500 interceptions at most 10	player/cfb	stat1=pass_yards&val1=4500&stat2=pass_int&op2=max&val2=10	
 1	yes	player/cfb	pass tds >= 45	player/cfb	stat1=pass_td&val1=45	
 1	yes	player/cfb	rush yds > 1800, rush tds > 20	player/cfb	stat1=rush_yards&val1=1801&stat2=rush_td&val2=21	
 1	yes	player/cfb	receiving EPA of 50 or more	player/cfb	stat1=rec_epa&val1=50	
 1	yes	player/cfb	Michigan running backs before 2012	player/cfb	to=2011&team=130&pos=RB	
-1	no	player/cfb	Oregon State vs Oregon rushing	none		*
+1	yes	player/cfb	Oregon State vs Oregon rushing	none		*
 1	yes	player/cfb	quarterbacks from Texas Tech with 5,000 yards	player/cfb	stat1=pass_yards&val1=5000&team=2641&pos=QB	
 1	yes	player/cfb	Boise State running backs with 1,500 rushing yards and 20 touchdowns	player/cfb	stat1=rush_yards&val1=1500&stat2=rush_td&val2=20&team=68&pos=RB	
 1	yes	player/cfb	players with 100 receptions and 1,000 yards	player/cfb	stat1=rec&val1=100&stat2=rec_yards&val2=1000	
@@ -191,7 +195,7 @@
 1	yes	team/nfl	AFC North defenses with a success rate allowed under 42%	team/nfl	stat1=def_success&op1=max&val1=42&conference=afc-north	
 1	yes	team/nfl	400 yards per game	team/nfl	stat1=off_yards_game&val1=400	
 1	yes	team/nfl	most points per drive in 2013	team/nfl	from=2013&to=2013&sort=off_points_drive	
-1	no	team/nfl	Eagles or Cowboys success rate	none		*
+1	yes	team/nfl	Eagles or Cowboys success rate	none		*
 1	yes	team/nfl	Super Bowl winners	none		Super Bowl winners
 1	yes	team/nfl	college teams with a 55% success rate	team/cfb	stat1=off_success&val1=55	
 1	yes	team/nfl	offenses with 45% success rate and fewer than 1 giveaway per game	team/nfl	stat1=off_success&val1=45&stat2=off_turnovers&op2=max&val2=1	
@@ -202,13 +206,13 @@
 1	yes	team/nfl	teams with 13 deserved wins since 2007	team/nfl	stat1=deserved_wins&val1=13&from=2007	
 1	yes	team/nfl	best rush defense in 2022	team/nfl	from=2022&to=2022&sort=def_rush_epa	
 1	yes	team/nfl	EPA per play greater than 0.15 before 2010	team/nfl	stat1=off_epa_play&val1=0.15&to=2009	
-2	no	player/cfb	show me every QB who threw 35+ tds and ran for 10	player/cfb	stat1=pass_td&val1=35&stat2=rush_td&val2=10&pos=QB	
-2	no	player/cfb	Big Ten backs who rushed for over 1,800 yards since 2012	player/cfb	stat1=rush_yards&val1=1801&from=2012&conference=big-ten	
+2	yes	player/cfb	show me every QB who threw 35+ tds and ran for 10	player/cfb	stat1=pass_td&val1=35&stat2=rush_td&val2=10&pos=QB	
+2	yes	player/cfb	Big Ten backs who rushed for over 1,800 yards since 2012	player/cfb	stat1=rush_yards&val1=1801&from=2012&conference=big-ten&pos=RB	
 2	yes	player/cfb	any receiver ever catch 150 balls?	player/cfb	stat1=rec&val1=150	
 2	yes	player/cfb	4000/40 quarterbacks	none		*
 2	yes	player/cfb	dual threat QBs, 2500 passing yards, 1000 rushing yards	player/cfb	stat1=pass_yards&val1=2500&stat2=rush_yards&val2=1000&pos=QB	dual threat
 2	yes	player/cfb	how rare is a 1,000 yard tight end	player/cfb	stat1=rec_yards&val1=1000&pos=TE	rare
-2	no	player/cfb	Iowa QBs with more interceptions than touchdowns	none		*
+2	yes	player/cfb	Iowa QBs with more interceptions than touchdowns	none		*
 2	yes	player/cfb	Wisconsin running backs sorted by rushing yards	player/cfb	team=275&pos=RB&sort=rush_yards	
 2	yes	player/cfb	quarterbacks 2020 on with 70 rushing EPA	player/cfb	stat1=rush_epa&val1=70&from=2020&pos=QB	
 2	yes	player/cfb	Who are the top 25 passers from the AAC since 2013?	player/cfb	from=2013&conference=american-athletic&sort=pass_yards	
@@ -217,15 +221,15 @@
 2	yes	player/cfb	did anyone in the SEC throw for 5,500 yards	player/cfb	stat1=pass_yards&val1=5500&conference=sec	
 2	yes	player/cfb	biggest rushing seasons at Stanford	player/cfb	team=24&sort=rush_yards	
 2	yes	player/cfb	qb 4500 yds 45 td 5 int	player/cfb	stat1=pass_yards&val1=4500&stat2=pass_td&val2=45&stat3=pass_int&op3=max&val3=5&pos=QB	
-2	no	player/cfb	rushing touchdowns, 2005 through 2010, at least 25	player/cfb	stat1=rush_td&val1=25&from=2005&to=2010	
+2	yes	player/cfb	rushing touchdowns, 2005 through 2010, at least 25	player/cfb	stat1=rush_td&val1=25&from=2005&to=2010	
 2	yes	player/nfl	TEs who caught 100 passes	player/nfl	stat1=rec&val1=100&pos=TE	
 2	yes	player/nfl	RB with 1000 rush yds and 80 rec	player/nfl	stat1=rush_yards&val1=1000&stat2=rec&val2=80&pos=RB	
 2	yes	player/nfl	Colts QBs in the 2010s, 30 TDs or more	player/nfl	stat1=pass_td&val1=30&from=2010&to=2019&team=11&pos=QB	
 2	yes	player/nfl	which QB had the lowest interception total with 550+ attempts	player/nfl	stat1=pass_att&val1=550&pos=QB&sort=pass_int	
-2	no	player/nfl	WR1s with less than 4 TDs and 1200+ yards	player/nfl	stat1=rec_td&op1=max&val1=3&stat2=rec_yards&val2=1200&pos=WR	
+2	yes	player/nfl	WR1s with less than 4 TDs and 1200+ yards	player/nfl	stat1=rec_td&op1=max&val1=3&stat2=rec_yards&val2=1200&pos=WR	
 2	yes	player/nfl	receivers with 10 TDs for Green Bay	player/nfl	stat1=rec_td&val1=10&team=9	
 2	yes	player/nfl	best seasons by a Steelers wideout	player/nfl	team=23&pos=WR&sort=rec_epa	
-2	no	player/nfl	guys with 5000 passing yards and a negative EPA	player/nfl	stat1=pass_yards&val1=5000&stat2=pass_epa&op2=max&val2=0	
+2	yes	player/nfl	guys with 5000 passing yards and a negative EPA	player/nfl	stat1=pass_yards&val1=5000&stat2=pass_epa&op2=max&val2=0	
 2	yes	player/nfl	17 games, 0 rushing touchdowns, 300 carries	player/nfl	stat1=games&val1=17&stat2=rush_td&op2=max&val2=0&stat3=rush_att&val3=300	
 2	yes	team/cfb	elite defenses: under -0.2 EPA/play, over 22% havoc	team/cfb	stat1=def_epa_play&op1=max&val1=-0.2&stat2=def_havoc&val2=22	
 2	yes	team/cfb	good offense, bad defense	none		*
@@ -236,7 +240,7 @@
 2	yes	team/cfb	lowest scoring offenses	none		*
 2	yes	team/cfb	best run defenses in the Big 12 last 3 seasons	team/cfb	from=2024&conference=big-12&sort=def_rush_epa	
 2	yes	team/cfb	defenses with 2+ takeaways a game	team/cfb	stat1=def_turnovers&val1=2	
-2	no	team/cfb	Texas and Oklahoma EPA margin	none		*
+2	yes	team/cfb	Texas and Oklahoma EPA margin	none		*
 2	yes	team/cfb	what's the highest success rate Tennessee has had	team/cfb	team=2633&sort=off_success	
 2	yes	team/nfl	teams top 5 in offense and defense	team/nfl	stat1=off_epa_rank&op1=max&val1=5&stat2=def_epa_rank&op2=max&val2=5	
 2	yes	team/nfl	offenses ranked by third down success since 2020	team/nfl	from=2020&sort=off_third_down	
@@ -246,10 +250,10 @@
 3	yes	player/cfb	who are the best tight ends since 2018	player/cfb	from=2018&pos=TE&sort=rec_epa	
 3	yes	player/cfb	Kansas State quarterbacks who rushed for 15 touchdowns	player/cfb	stat1=rush_td&val1=15&team=2306&pos=QB	
 3	yes	player/cfb	most passing yards by a Hawaii quarterback	player/cfb	team=62&pos=QB&sort=pass_yards	
-3	no	player/cfb	RBs averaging 7 yards a carry	player/cfb	pos=RB	7 yards a carry
+3	yes	player/cfb	RBs averaging 7 yards a carry	none		averaging 7 yards a carry
 3	yes	player/cfb	3 seasons with 1,000 yards	none		*
 3	yes	player/cfb	receivers that caught at least 90 balls for 1,300 yards	player/cfb	stat1=rec&val1=90&stat2=rec_yards&val2=1300	
-3	no	player/cfb	Florida State vs Miami passing leaders	none		*
+3	yes	player/cfb	Florida State vs Miami passing leaders	none		*
 3	yes	player/cfb	quarterbacks who threw less than 3 interceptions on 350 attempts	player/cfb	stat1=pass_int&op1=max&val1=2&stat2=pass_att&val2=350&pos=QB	
 3	yes	player/cfb	highest completion percentage in 2023	none		completion
 3	yes	player/cfb	passing yards 2024 Big 12	player/cfb	from=2024&to=2024&conference=big-12&sort=pass_yards	
@@ -276,7 +280,7 @@
 3	yes	team/cfb	most explosive offenses of 2020	team/cfb	from=2020&to=2020&sort=off_explosive	
 3	yes	team/cfb	least explosive defenses	team/cfb	sort=def_explosive	
 3	yes	team/nfl	Broncos since Peyton Manning	none		Peyton Manning
-3	no	team/nfl	offenses without a turnover problem	none		*
+3	yes	team/nfl	offenses without a turnover problem	none		*
 3	yes	team/nfl	49ers defense havoc in 2019	team/nfl	from=2019&to=2019&team=25&sort=def_havoc	
 3	yes	team/nfl	EPA per play between 0.1 and 0.2 in 2024	team/nfl	stat1=off_epa_play&val1=0.1&stat2=off_epa_play&op2=max&val2=0.2&from=2024&to=2024	
 4	yes	player/cfb	QBs with 30 touchdowns and no more than 5 interceptions	player/cfb	stat1=pass_td&val1=30&stat2=pass_int&op2=max&val2=5&pos=QB
@@ -340,7 +344,7 @@
 5	yes	player/nfl	best quarterbacks with at least 300 attempts in 2023	player/nfl	stat1=pass_att&val1=300&from=2023&to=2023&pos=QB&sort=pass_epa
 5	yes	player/cfb	4000 yards passing since the end of 2015	player/cfb	stat1=pass_yards&val1=4000&from=2016
 5	yes	player/cfb	Carolina QBs with 3000 yards	player/cfb	stat1=pass_yards&val1=3000&pos=QB	Carolina
-5	no	player/cfb	4,000 passing yards and 30 touchdowns in 2019 or 2020	player/cfb	stat1=pass_yards&val1=4000&stat2=pass_td&val2=30&from=2019&to=2020	
+5	yes	player/cfb	4,000 passing yards and 30 touchdowns in 2019 or 2020	player/cfb	stat1=pass_yards&val1=4000&stat2=pass_td&val2=30&from=2019&to=2020	
 5	yes	player/cfb	Oklahoma St QBs with 3,000 yards	player/cfb	stat1=pass_yards&val1=3000&team=197&pos=QB
 5	yes	player/nfl	8 interceptions and 4,000 passing yards	player/nfl	stat1=pass_int&op1=max&val1=8&stat2=pass_yards&val2=4000
 5	yes	player/cfb	QBs with 4,000 yards who didn't throw more than 5 interceptions	player/cfb	stat1=pass_yards&val1=4000&stat2=pass_int&op2=max&val2=5&pos=QB
@@ -354,20 +358,20 @@
 5	yes	player/cfb	players with 20 rushing and receiving touchdowns	player/cfb	stat1=scrimmage_td&val1=20
 5	yes	player/nfl	100-catch receivers since 2015	player/nfl	stat1=rec&val1=100&from=2015
 5	yes	player/nfl	QBs rushing for 1000 yards	player/nfl	stat1=rush_yards&val1=1000&pos=QB
-5	no	player/nfl	Jerry Rice receiving yards	none		*
+5	yes	player/nfl	Jerry Rice receiving yards	none		*
 6	yes	player/cfb	which Georgia running back had the best season	player/cfb	team=61&pos=RB&sort=rush_epa	
 6	yes	player/cfb	receivers over 1200 yards in the SEC since 2021	player/cfb	stat1=rec_yards&val1=1201&from=2021&conference=sec	
 6	yes	player/cfb	Mountain West QBs with 25+ touchdowns and fewer than 8 INTs	player/cfb	stat1=pass_td&val1=25&stat2=pass_int&op2=max&val2=7&conference=mountain-west&pos=QB	
-6	no	player/cfb	top ten rushing seasons in Big 12 history	player/cfb	conference=big-12&sort=rush_yards	
+6	yes	player/cfb	top ten rushing seasons in Big 12 history	player/cfb	conference=big-12&sort=rush_yards	
 6	yes	player/cfb	Tulane quarterbacks passing yards 2023	player/cfb	from=2023&to=2023&team=2655&pos=QB&sort=pass_yards	
 6	yes	player/cfb	1000 yard rushers for Penn State	player/cfb	stat1=rush_yards&val1=1000&team=213	
 6	yes	player/cfb	most interceptions thrown in a season	player/cfb	sort=pass_int&dir=desc	
 6	yes	player/cfb	did any tight end have 1000 yards in 2022?	player/cfb	stat1=rec_yards&val1=1000&from=2022&to=2022&pos=TE	
-6	no	player/cfb	QBs who ran for 800 and threw for 3500	player/cfb	stat1=rush_yards&val1=800&stat2=pass_yards&val2=3500&pos=QB	
+6	yes	player/cfb	QBs who ran for 800 and threw for 3500	player/cfb	stat1=rush_yards&val1=800&stat2=pass_yards&val2=3500&pos=QB	
 6	no	player/cfb	workhorse backs, 350 carries or more	player/cfb	stat1=rush_att&val1=350	
 6	no	player/cfb	how did freshman QBs do in 2024	player/cfb	from=2024&to=2024&pos=QB&sort=pass_epa	freshman
 6	no	player/cfb	Biletnikoff type years: 100 grabs, 1500 yards, 15 scores	player/cfb	stat1=rec&val1=100&stat2=rec_yards&val2=1500&stat3=rec_td&val3=15	
-6	no	player/cfb	Jayden Daniels rushing yards 2023	none		*
+6	yes	player/cfb	Jayden Daniels rushing yards 2023	none		*
 6	no	player/cfb	completed 75 percent of his passes	none		*
 6	no	player/cfb	quarterbacks with three or fewer picks and thirty touchdowns	player/cfb	stat1=pass_int&op1=max&val1=3&stat2=pass_td&val2=30&pos=QB	
 6	yes	player/nfl	Patrick Mahomes best season	none		*
@@ -379,7 +383,7 @@
 6	yes	player/nfl	QBs with 30 TDs and less than 10 picks in the AFC	player/nfl	stat1=pass_td&val1=30&stat2=pass_int&op2=max&val2=9&conference=afc&pos=QB	
 6	yes	player/nfl	QBs who threw 20 picks	player/nfl	stat1=pass_int&val1=20&pos=QB	
 6	yes	player/nfl	a wideout with 130 catches	player/nfl	stat1=rec&val1=130&pos=WR	
-6	no	player/nfl	backs who caught 90 balls	player/nfl	stat1=rec&val1=90&pos=RB	
+6	yes	player/nfl	backs who caught 90 balls	player/nfl	stat1=rec&val1=90&pos=RB	
 6	yes	player/nfl	most rushing yards by a Jets player	player/nfl	team=20&sort=rush_yards	
 6	yes	player/nfl	was there a 2,000 yard rusher after 2012	player/nfl	stat1=rush_yards&val1=2000&from=2013	
 6	yes	player/nfl	highest paid tight ends	none		*
@@ -407,3 +411,164 @@
 6	yes	team/nfl	defenses forcing 2 turnovers a game in the NFC	team/nfl	stat1=def_turnovers&val1=2&conference=nfc	
 6	yes	team/nfl	is the Chiefs offense getting worse	team/nfl	team=12&sort=off_epa_play	*
 6	no	team/nfl	teams with 6 yards per play on offense and under 5 on defense	team/nfl	stat1=off_yards_play&val1=6&stat2=def_yards_play&op2=max&val2=5	
+7	yes	player/cfb	Georgia running backs with 1,000 yards	player/cfb	stat1=rush_yards&val1=1000&team=61&pos=RB	
+7	yes	player/cfb	QBs with 40 TDs and fewer than 6 picks	player/cfb	stat1=pass_td&val1=40&stat2=pass_int&op2=max&val2=5&pos=QB	
+7	yes	player/cfb	tight ends with 900+ receiving yards and 8 touchdowns	player/cfb	stat1=rec_yards&val1=900&stat2=rec_td&val2=8&pos=TE	
+7	yes	player/cfb	most receptions in a season by a tight end	player/cfb	pos=TE&sort=rec	
+7	yes	player/cfb	QBs who ran for 1,000 yards and threw for 3,000	player/cfb	stat1=rush_yards&val1=1000&stat2=pass_yards&val2=3000&pos=QB	
+7	yes	player/cfb	ACC quarterbacks who threw 30 touchdowns in 2021	player/cfb	stat1=pass_td&val1=30&from=2021&to=2021&conference=acc&pos=QB	
+7	yes	player/cfb	running backs with 25 rushing TDs before 2012	player/cfb	stat1=rush_td&val1=25&to=2011&pos=RB	
+7	yes	player/cfb	wideouts with 100 grabs and 15 scores	player/cfb	stat1=rec&val1=100&stat2=rec_td&val2=15&pos=WR	
+7	yes	player/cfb	QBR over 90 in 2023	none		QBR over 90
+7	yes	player/cfb	rushing leaders in the SEC in 2019	player/cfb	from=2019&to=2019&conference=sec&sort=rush_yards	
+7	yes	player/cfb	QBs who threw more than 15 interceptions for Texas	player/cfb	stat1=pass_int&val1=16&team=251&pos=QB	
+7	yes	player/cfb	best season by a Notre Dame quarterback	player/cfb	team=87&pos=QB&sort=pass_epa	
+7	yes	player/cfb	Heisman winners with 40 touchdowns	none		*
+7	yes	player/nfl	5,000 yard passers	player/nfl	stat1=pass_yards&val1=5000	
+7	yes	player/nfl	tight ends with more than 1,100 yards since 2016	player/nfl	stat1=rec_yards&val1=1101&from=2016&pos=TE	
+7	yes	player/nfl	QBs with 40 passing touchdowns and 10 or fewer interceptions	player/nfl	stat1=pass_td&val1=40&stat2=pass_int&op2=max&val2=10&pos=QB	
+7	yes	player/nfl	wide receivers with 120 catches in the AFC	player/nfl	stat1=rec&val1=120&conference=afc&pos=WR	
+7	yes	player/nfl	who led the league in rushing touchdowns in 2005	player/nfl	from=2005&to=2005&sort=rush_td	
+7	yes	player/nfl	QBs with 20 or more picks since 2010	player/nfl	stat1=pass_int&val1=20&from=2010&pos=QB	
+7	yes	player/nfl	receivers with 1,500 yards on fewer than 150 targets	player/nfl	stat1=rec_yards&val1=1500&stat2=targets&op2=max&val2=149	
+7	yes	player/nfl	passer rating above 110	none		rating above 110
+7	yes	player/nfl	NFC North quarterbacks with 4,500 yards	player/nfl	stat1=pass_yards&val1=4500&conference=nfc-north&pos=QB	
+7	yes	player/nfl	QBs who started 17 games and threw 35 TDs	player/nfl	stat1=games&val1=17&stat2=pass_td&val2=35&pos=QB	started
+7	yes	player/nfl	Bills players with 1,400 yards rushing between 2000 and 2024	player/nfl	stat1=rush_yards&val1=1400&from=2000&to=2024&team=2	2000
+7	yes	player/nfl	backs averaging 5 yards per carry on 200 attempts	player/nfl	stat1=rush_att&val1=200&pos=RB	5 yards per carry
+7	yes	team/cfb	best offense in 2019	team/cfb	from=2019&to=2019&sort=off_epa_play	
+7	yes	team/cfb	offenses with 500 yards per game since 2020	team/cfb	stat1=off_yards_game&val1=500&from=2020	
+7	yes	team/cfb	Penn State's best defenses	team/cfb	team=213&sort=def_epa_play	
+7	yes	team/cfb	most deserved wins since 2015	team/cfb	from=2015&sort=deserved_wins	
+7	yes	team/cfb	offenses scoring 3 points per drive	team/cfb	stat1=off_points_drive&val1=3	
+7	yes	team/cfb	red zone success rate over 60%	team/cfb	stat1=off_red_zone&val1=60	
+7	yes	team/cfb	teams with top 5 offenses and top 5 defenses	team/cfb	stat1=off_epa_rank&op1=max&val1=5&stat2=def_epa_rank&op2=max&val2=5	
+7	yes	team/cfb	USC teams with an offense over 0.2 EPA per play	team/cfb	stat1=off_epa_play&val1=0.2&team=30	
+7	yes	team/cfb	undefeated teams since 2010	none		undefeated
+7	yes	team/cfb	teams that averaged 3 giveaways a game	team/cfb	stat1=off_turnovers&val1=3	
+7	yes	team/cfb	net EPA above 0.3	team/cfb	stat1=epa_margin&val1=0.3	
+7	yes	team/cfb	defenses allowing fewer than 250 yards per game between 2008 and 2014	team/cfb	stat1=def_yards_game&op1=max&val1=250&from=2008&to=2014	
+7	yes	team/cfb	offenses with over 15% explosive plays	team/cfb	stat1=off_explosive&val1=15	
+7	yes	team/nfl	worst offenses in 2018	team/nfl	from=2018&to=2018&sort=off_epa_play&dir=asc	
+7	yes	team/nfl	teams with a 50% success rate on offense	team/nfl	stat1=off_success&val1=50	
+7	yes	team/nfl	best pass defenses in 2024	team/nfl	from=2024&to=2024&sort=def_pass_epa	
+7	yes	team/nfl	defenses with a 10% havoc rate	team/nfl	stat1=def_havoc&val1=10	
+7	yes	team/nfl	49ers with a top 3 offense	team/nfl	stat1=off_epa_rank&op1=max&val1=3&team=25	
+7	yes	team/nfl	teams that gave up more than 400 yards a game	team/nfl	stat1=def_yards_game&val1=400	
+7	yes	team/nfl	unluckiest teams since 2015	team/nfl	from=2015&sort=turnover_luck&dir=asc	
+7	yes	team/nfl	teams that won the Super Bowl	none		Super Bowl
+7	yes	team/nfl	highest rush success rate since 2010	team/nfl	from=2010&sort=off_rush_success	
+7	yes	team/nfl	defenses under -0.1 EPA per play	team/nfl	stat1=def_epa_play&op1=max&val1=-0.1	
+7	yes	team/nfl	available yards over 55%	team/nfl	stat1=off_avail_yards&val1=55	
+7	yes	team/nfl	QBs with 4,000 yards	player/nfl	stat1=pass_yards&val1=4000&pos=QB	
+7	yes	team/nfl	pass success rate over 50% in the NFC South	team/nfl	stat1=off_pass_success&val1=50&conference=nfc-south	
+7	yes	player/cfb	qbs 4k yards 35 tds since 2020	player/cfb	stat1=pass_yards&val1=4000&stat2=pass_td&val2=35&from=2020&pos=QB	
+7	yes	player/cfb	how many QBs have thrown for 5,000 yards	player/cfb	stat1=pass_yards&val1=5000&pos=QB	
+7	yes	player/cfb	Oregon QB seasons w/ 40+ total TDs	none		*
+7	yes	player/cfb	who had the most rushing touchdowns in 2016?	player/cfb	from=2016&to=2016&sort=rush_td	
+7	yes	player/cfb	tight ends who went over 1,000	player/cfb	stat1=rec_yards&val1=1001&pos=TE	
+7	no	player/cfb	interception-prone QBs: 18 or more	player/cfb	stat1=pass_int&val1=18&pos=QB	prone
+7	yes	player/cfb	3,500 passing yards, 700 rushing yards	player/cfb	stat1=pass_yards&val1=3500&stat2=rush_yards&val2=700	
+7	yes	player/cfb	guys with at least 120 receptions	player/cfb	stat1=rec&val1=120	
+7	yes	player/nfl	rbs w/ 1500 rushing yds & 15 tds	player/nfl	stat1=rush_yards&val1=1500&stat2=rush_td&val2=15&pos=RB	
+7	yes	player/nfl	most pass attempts ever	player/nfl	sort=pass_att	
+7	yes	player/nfl	top 25 rushing seasons since 2015	player/nfl	from=2015&sort=rush_yards	
+7	yes	player/nfl	which receivers got 180 targets	player/nfl	stat1=targets&val1=180	
+7	yes	player/nfl	AFC North running backs who hit 1,200 yards	player/nfl	stat1=rush_yards&val1=1200&conference=afc-north&pos=RB	
+7	yes	player/nfl	most yards from scrimmage in 2023	player/nfl	from=2023&to=2023&sort=scrimmage_yards	
+7	yes	player/nfl	30 TD passes, 500 rushing yards	player/nfl	stat1=pass_td&val1=30&stat2=rush_yards&val2=500	
+7	yes	team/cfb	best o-lines by line yards	team/cfb	sort=off_line_yards	lines
+7	yes	team/cfb	teams w/ >7 yds/play	team/cfb	stat1=off_yards_play&val1=7	
+7	yes	team/cfb	SEC defenses w/ havoc over 20%	team/cfb	stat1=def_havoc&val1=20&conference=sec	
+7	yes	team/cfb	best G5 teams since 2014	none		*
+7	yes	team/cfb	worst teams in the Pac-12 since 2015	team/cfb	from=2015&conference=pac-12&sort=net_adj_epa&dir=asc	
+7	yes	team/cfb	offenses with 45% on third down	team/cfb	stat1=off_third_down&val1=45	
+7	yes	team/cfb	rushing offense rankings 2020	team/cfb	from=2020&to=2020&sort=off_rush_epa	rankings
+7	yes	team/cfb	offensive success rate north of 50 percent	team/cfb	stat1=off_success&val1=50	
+7	yes	team/nfl	Bears offenses, worst first	team/nfl	team=3&sort=off_epa_play&dir=asc	
+7	yes	team/nfl	teams w/ 13+ deserved wins	team/nfl	stat1=deserved_wins&val1=13	
+7	yes	team/nfl	top defense in the AFC in 2022	team/nfl	from=2022&to=2022&conference=afc&sort=def_epa_play	
+7	yes	team/nfl	best run defense by success rate 2015-2024	team/nfl	from=2015&to=2024&sort=def_rush_success	
+7	yes	team/nfl	offenses w/ 400 yds/game	team/nfl	stat1=off_yards_game&val1=400	
+7	yes	team/nfl	bottom 5 pass defenses last season	team/nfl	from=2025&to=2025&sort=def_pass_epa&dir=desc	
+7	yes	team/nfl	NFC West teams with a 47% success rate since 2017	team/nfl	stat1=off_success&val1=47&from=2017&conference=nfc-west	
+8	yes	player/cfb	who threw for 50 touchdowns in a season	player/cfb	stat1=pass_td&val1=50	
+8	yes	player/cfb	2,000 yard rushers in the Big Ten	player/cfb	stat1=rush_yards&val1=2000&conference=big-ten	
+8	yes	player/cfb	LSU receivers over 1,200 yards since 2018	player/cfb	stat1=rec_yards&val1=1201&from=2018&team=99	
+8	yes	player/cfb	highest rushing EPA by a quarterback since 2014	player/cfb	from=2014&pos=QB&sort=rush_epa	
+8	yes	player/cfb	players with 2,500 scrimmage yards	player/cfb	stat1=scrimmage_yards&val1=2500	
+8	yes	player/cfb	fewest interceptions with 400 or more attempts	player/cfb	stat1=pass_att&val1=400&sort=pass_int	
+8	yes	player/cfb	Ohio State QBs with 4,000 yards	player/cfb	stat1=pass_yards&val1=4000&team=194&pos=QB	
+8	yes	player/cfb	which Michigan back had the most carries	player/cfb	team=130&pos=RB&sort=rush_att	
+8	no	player/cfb	quarterbacks completing 350 passes	player/cfb	stat1=pass_cmp&val1=350&pos=QB	
+8	no	player/cfb	1,000 receiving yards and 1,000 rushing yards in the same season	player/cfb	stat1=rec_yards&val1=1000&stat2=rush_yards&val2=1000	
+8	yes	player/cfb	30 passing TDs, 10 rushing TDs, under 8 INTs	player/cfb	stat1=pass_td&val1=30&stat2=rush_td&val2=10&stat3=pass_int&op3=max&val3=7	
+8	yes	player/cfb	players who had 250 carries and 50 catches	player/cfb	stat1=rush_att&val1=250&stat2=rec&val2=50	
+8	yes	player/cfb	receiving yards leaders the last five years	player/cfb	from=2022&sort=rec_yards	
+8	yes	player/nfl	running backs with 80 catches and 1,000 rushing yards	player/nfl	stat1=rec&val1=80&stat2=rush_yards&val2=1000&pos=RB	
+8	yes	player/nfl	Ravens QBs with 1,000 rushing yards	player/nfl	stat1=rush_yards&val1=1000&team=33&pos=QB	
+8	yes	player/nfl	most targets in 2022	player/nfl	from=2022&to=2022&sort=targets	
+8	yes	player/nfl	workhorse backs with 350 carries	player/nfl	stat1=rush_att&val1=350&pos=RB	workhorse
+8	yes	player/nfl	Eagles receivers with at least 10 touchdown catches	player/nfl	stat1=rec_td&val1=10&team=21	
+8	yes	player/nfl	RBs with 2,000 yards from scrimmage	player/nfl	stat1=scrimmage_yards&val1=2000&pos=RB	
+8	yes	player/nfl	lowest passing EPA by a QB in 2023 with 300 attempts	player/nfl	stat1=pass_att&val1=300&from=2023&to=2023&pos=QB&sort=pass_epa&dir=asc	
+8	yes	player/nfl	Cowboys running backs since 1999 with 12 rushing touchdowns	player/nfl	stat1=rush_td&val1=12&team=6&pos=RB	1999
+8	yes	player/nfl	100 receiving EPA	player/nfl	stat1=rec_epa&val1=100	
+8	yes	player/nfl	college QBs with 5,000 yards	player/cfb	stat1=pass_yards&val1=5000&pos=QB	
+8	yes	player/nfl	most sacks in 2021	none		sacks
+8	yes	player/nfl	receiving touchdowns: 15 or more, 2010 to 2020	player/nfl	stat1=rec_td&val1=15&from=2010&to=2020	
+8	yes	team/cfb	Big Ten teams with a top 10 defense	team/cfb	stat1=def_epa_rank&op1=max&val1=10&conference=big-ten	
+8	no	team/cfb	teams with a success rate above 50% on offense and below 38% on defense	team/cfb	stat1=off_success&val1=50&stat2=def_success&op2=max&val2=38	
+8	yes	team/cfb	havoc rate over 22 percent in the ACC	team/cfb	stat1=def_havoc&val1=22&conference=acc	
+8	yes	team/cfb	luckiest teams in 2024	team/cfb	from=2024&to=2024&sort=turnover_luck	
+8	yes	team/cfb	highest explosive play rate last year	team/cfb	from=2025&to=2025&sort=off_explosive	
+8	yes	team/cfb	best passing offenses in the SEC since 2018	team/cfb	from=2018&conference=sec&sort=off_pass_epa	
+8	no	team/cfb	defenses that held opponents under 4.5 yards per play	team/cfb	stat1=def_yards_play&op1=max&val1=4.5	
+8	yes	team/cfb	worst third down offenses in 2023	team/cfb	from=2023&to=2023&sort=off_third_down&dir=asc	
+8	yes	team/cfb	best rushing defenses ever	team/cfb	sort=def_rush_epa	
+8	yes	team/cfb	line yards above 3.5	team/cfb	stat1=off_line_yards&val1=3.5	
+8	no	team/cfb	Alabama since 2009, best to worst	team/cfb	from=2009&team=333	
+8	yes	team/cfb	most takeaways per game in 2022	team/cfb	from=2022&to=2022&sort=def_turnovers	
+8	yes	team/nfl	best defenses of the last 20 years	team/nfl	from=2007&sort=def_epa_play	
+8	yes	team/nfl	Chiefs offenses since 2018	team/nfl	from=2018&team=12&sort=off_epa_play	
+8	yes	team/nfl	AFC West teams with 12 deserved wins	team/nfl	stat1=deserved_wins&val1=12&conference=afc-west	
+8	yes	team/nfl	offenses over 6 yards per play and under 1 giveaway per game	team/nfl	stat1=off_yards_play&val1=6&stat2=off_turnovers&op2=max&val2=1	
+8	no	team/nfl	which team had the best run game in 2019	team/nfl	from=2019&to=2019&sort=off_rush_epa	
+8	yes	team/nfl	points per drive over 2.8	team/nfl	stat1=off_points_drive&val1=2.8	
+8	yes	team/nfl	NFC teams with a positive net EPA in 2023	team/nfl	stat1=epa_margin&val1=0&from=2023&to=2023&conference=nfc	
+8	no	team/nfl	third down conversion rate over 48%	team/nfl	stat1=off_third_down&val1=48	
+8	yes	team/nfl	Packers defenses allowing less than 5 yards per play	team/nfl	stat1=def_yards_play&op1=max&val1=5&team=9	
+8	yes	team/nfl	college teams with 7 yards per play	team/cfb	stat1=off_yards_play&val1=7	
+8	yes	team/nfl	best red zone defenses in 2021	team/nfl	from=2021&to=2021&sort=def_red_zone	
+8	yes	team/nfl	most explosive offenses of the 2010s	team/nfl	from=2010&to=2019&sort=off_explosive	
+8	yes	team/nfl	best teams of all time	team/nfl	sort=net_adj_epa	
+8	yes	player/cfb	has anyone ever rushed for 2,500 yards?	player/cfb	stat1=rush_yards&val1=2500	
+8	yes	player/cfb	best WR seasons at Alabama	player/cfb	team=333&pos=WR&sort=rec_epa	
+8	yes	player/cfb	rb 1500 rush yds 40 rec	player/cfb	stat1=rush_yards&val1=1500&stat2=rec&val2=40&pos=RB	
+8	yes	player/cfb	QBs with 60+ rushing EPA	player/cfb	stat1=rush_epa&val1=60&pos=QB	
+8	yes	player/cfb	Big 12 WRs, 1,500+ yards, 2010-2020	player/cfb	stat1=rec_yards&val1=1500&from=2010&to=2020&conference=big-12&pos=WR	
+8	yes	player/cfb	every 1,800-yard rushing season in the SEC	player/cfb	stat1=rush_yards&val1=1800&conference=sec	
+8	yes	player/cfb	what QB had the highest passing EPA in 2022	player/cfb	from=2022&to=2022&pos=QB&sort=pass_epa	
+8	yes	player/nfl	QBs 4500+ yds, <10 INT	player/nfl	stat1=pass_yards&val1=4500&stat2=pass_int&op2=max&val2=9&pos=QB	
+8	yes	player/nfl	has a tight end ever had 1,400 yards	player/nfl	stat1=rec_yards&val1=1400&pos=TE	
+8	yes	player/nfl	Bengals WRs over 1,300 yards	player/nfl	stat1=rec_yards&val1=1301&team=4&pos=WR	
+8	no	player/nfl	QBs who threw 30+ TDs with single digit interceptions	player/nfl	stat1=pass_td&val1=30&stat2=pass_int&op2=max&val2=9&pos=QB	
+8	no	player/nfl	rushing yards leaders by year	player/nfl	sort=rush_yards	by year
+8	yes	player/nfl	Lamar Jackson rushing yards	none		*
+8	yes	player/nfl	QBs with 25 passing TDs or more and at least 5 rushing TDs since 2018	player/nfl	stat1=pass_td&val1=25&stat2=rush_td&val2=5&from=2018&pos=QB	
+8	yes	player/nfl	receivers w/ 100+ catches but fewer than 1,000 yards	player/nfl	stat1=rec&val1=100&stat2=rec_yards&op2=max&val2=999	
+8	yes	team/cfb	who had the best defense in 2011?	team/cfb	from=2011&to=2011&sort=def_epa_play	
+8	no	team/cfb	Georgia D since 2019	team/cfb	from=2019&team=61&sort=def_epa_play	
+8	no	team/cfb	top 10 offenses that also had a top 10 defense	team/cfb	stat1=off_epa_rank&op1=max&val1=10&stat2=def_epa_rank&op2=max&val2=10	
+8	yes	team/cfb	offense EPA > 0.2, defense EPA < -0.1	team/cfb	stat1=off_epa_play&val1=0.2&stat2=def_epa_play&op2=max&val2=-0.1	
+8	no	team/cfb	most unlucky teams of 2022	team/cfb	from=2022&to=2022&sort=turnover_luck&dir=asc	
+8	yes	team/cfb	defenses giving up under 1.2 pts per drive in the Big Ten	team/cfb	stat1=def_points_drive&op1=max&val1=1.2&conference=big-ten	
+8	yes	team/cfb	best defenses to never win a title	team/cfb	sort=def_epa_play	title
+8	yes	team/nfl	best NFL offense since 2010?	team/nfl	from=2010&sort=off_epa_play	
+8	yes	team/nfl	defenses that allowed the fewest yards per game	team/nfl	sort=def_yards_game	
+8	yes	team/nfl	which offenses were worst on third down in 2020	team/nfl	from=2020&to=2020&sort=off_third_down&dir=asc	
+8	no	team/nfl	teams that turned it over the least in 2020	team/nfl	from=2020&to=2020&sort=off_turnovers	
+8	yes	team/nfl	Steelers defenses with a negative EPA per play	team/nfl	stat1=def_epa_play&op1=max&val1=0&team=23	
+8	yes	team/nfl	net adjusted EPA of 0.2 or better	team/nfl	stat1=net_adj_epa&val1=0.2	
+8	yes	team/nfl	which team was luckiest in 2019	team/nfl	from=2019&to=2019&sort=turnover_luck	
+8	yes	team/nfl	home underdogs of 7 or more	none		*

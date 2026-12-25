@@ -8,9 +8,9 @@
 //   Haiku     349          47/52              27     $0.00018    1.6 s
 //   Sonnet    383          48/52               9     $0.00205    1.2 s   <- season-read.ts uses it
 //   Opus      385          49/52               6     $0.00359    1.2 s
-// The rules alone read 40/52 of set 6 with 1 silent; rules first, then the model where they fell short, 47, 48 and 48. Several misses are
+// The rules alone then read 40/52 of set 6 with 1 silent; rules first, then the model where they fell short, 47, 48 and 48. Several misses are
 // another fair reading ("backs" as running backs, "4000/40"). Sonnet's real ones: a team dropped ("Is Iowa's offense the worst ever?") and
-// a college question sent to the NFL ("Carolina QBs with 3000 yards").
+// a college question sent to the NFL ("Carolina QBs with 3000 yards"). The question file has grown since: no model has read sets 7 and 8.
 //
 // EVAL_QUESTIONS (default all) and EVAL_MODELS (default all three, comma-separated) narrow it. One JSON line per answer goes to
 // eval/out/season-reads.jsonl (git-ignored), so a stopped run goes on where it was; a failed call is not kept, and is asked again.
