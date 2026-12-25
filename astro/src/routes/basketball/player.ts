@@ -27,7 +27,7 @@ import { retrieveImpactFactors } from '../../resources/impactFactors';
 import type { FactorLine } from '../../utils/impactFactors';
 import { guardedTable, roleHistory, type GuardedTable, type RoleSeason } from '../../utils/playerRoles';
 import { PRO_LEAGUES } from '../../utils/league';
-import { similarPlayers, type SimilarPlayers } from '../../utils/similarPlayers';
+import { parseSimilar, similarPlayers, type SimilarChoice, type SimilarPlayers } from '../../utils/similarPlayers';
 import { hasMatchups, hasPlayTypes, retrievePlayerHustle, retrievePlayerMatchupRollup, retrievePlayerSynergy, retrievePlayerTopMatchups, type HustleRow, type MatchupRollupRow, type MatchupRow, type SynergyRow } from '../../resources/playerPlayTypes';
 import { currentImpactFlag, hasCurrentImpact, retrieveCurrentImpact, type CurrentImpactRow } from '../../resources/currentImpact';
 import { hasEpv, retrievePlayerEpv, retrievePlayerWar, type EpvPlayerSeasonRow, type PlayerWarRow } from '../../resources/playerWar';
@@ -89,7 +89,7 @@ export interface BasketballPlayerParams {
     /** ACC-2026-0503, the same flag, NBA from 2017-18, Plus once it launches: who he guarded; 'none' with no matchup, null when a read failed */
     guarded?: GuardedTable | 'none' | null;
     /** ACC-2026-0464, only with 'bball-similar-players' on (the pros); 'none' when he plays too little to match; `all` false: the first three */
-    similar?: { lists: SimilarPlayers | 'none' | null; all: boolean };
+    similar?: { lists: SimilarPlayers | 'none' | null; all: boolean; choice: SimilarChoice };
     /** BB-G27, only with 'bball-war' on: his player_war rows; null when the read failed */
     war?: PlayerWarRow[] | null;
     /** BB-G27, only with 'bball-war' on and a season from 2021-22: his epv_player_seasons row; null when the read failed */
@@ -225,9 +225,9 @@ export async function prepareBasketballPlayer(Astro: AstroGlobal, league: Basket
         const r = await retrieveGuarded(s, id);
         return guardedTable(r.matchups, r.styles, r.advanced) ?? ('none' as const);
     }) : undefined;
+    const choice = plusOpen ? parseSimilar(Astro.url.searchParams) : { every: false, sameAge: false };
     const similarP = isFeatureEnabled('bball-similar-players', Astro.locals) && PRO_LEAGUES.includes(league) ? readDecorative('similar players', league, season, personId, async (lg, s, id) => {
-        const r = await retrieveSimilarPool(lg, s);
-        return similarPlayers(id, r.advanced, r.zones) ?? ('none' as const);
+        return similarPlayers(id, s, await retrieveSimilarPool(lg, choice.every ? null : s), choice.sameAge) ?? ('none' as const);
     }) : undefined;
     // BB-G27: the same rule again, its reads started with BB-G6's
     const withWar = isFeatureEnabled('bball-war', Astro.locals);
@@ -263,7 +263,7 @@ export async function prepareBasketballPlayer(Astro: AstroGlobal, league: Basket
     if (onOff.onOff?.teams === null) degraded = true;
     const playStyles = stylesP ? { playStyles: await stylesP } : {};
     if (playStyles.playStyles === null) degraded = true;
-    const roles = { ...(factorsP ? { factors: await factorsP } : {}), ...(rolesP ? { roles: await rolesP } : {}), ...(guardedP ? { guarded: await guardedP } : {}), ...(similarP ? { similar: { lists: await similarP, all: plusOpen } } : {}) };
+    const roles = { ...(factorsP ? { factors: await factorsP } : {}), ...(rolesP ? { roles: await rolesP } : {}), ...(guardedP ? { guarded: await guardedP } : {}), ...(similarP ? { similar: { lists: await similarP, all: plusOpen, choice } } : {}) };
     if (roles.factors === null || roles.roles === null || roles.guarded === null || roles.similar?.lists === null) degraded = true;
     const war = warP ? { war: await warP } : {};
     const epv = epvP ? { epv: await epvP } : {};

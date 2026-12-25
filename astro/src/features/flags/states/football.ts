@@ -52,7 +52,8 @@ export const football = {
     'game-story-no-repeats': 'preview',
     // BB-G57, every league (ACC-2026-0355, owner 2026-12-07): /games/find (college football), /nfl/games/find and
     // /<nba|wnba|mbb|wbb>/games/find?unit=&pts=&...&from=&to=&type=&ha=&res=, the game finder: every player, team or head
-    // coach's game with at least the given stats over a season range, home / away, result and season type, the "how many N+
+    // coach's game with at least the given stats over a season range, home / away, result and season type
+    // (or, in basketball, one playoff round: type=<round>), the "how many N+
     // games" table and the game rows linking to their game pages, all from one read of sdv-db's /v1/<league>/game_finder
     // (BB-D41; football and the coach unit sdv-db #372: the totals and counts are the route's). Coaches for every league
     // (college from coaching-staffs-data's head coach per game: football 2004, men's 2010, women's 2011). While 'gop-plus' is on it is a Plus page (utils/plus.ts

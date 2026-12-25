@@ -1,7 +1,7 @@
 ---
 /**
  * Basketball player compare (BB-G13, behind 'bball-compare'): football's compare page (#359, player/PlayerCompare.astro)
- * for the NBA, WNBA, MBB and WBB. The same layout: up to four cards side by side (col-6 col-lg-3), the controls row above
+ * for the NBA, WNBA, MBB and WBB. The same layout: up to four cards (five with 'bball-career-chart') side by side (col-6 col-lg-3), the controls row above
  * them, each card a centred headshot, his name to his player page, his teams and position (`TEAM · POS`), his season and a Remove link, then one
  * table per section with a metric's cell shaded by its producer percentile and its producer rank faded beside it.
  *
@@ -18,14 +18,14 @@ import type { BasketballCompareParams } from '../../routes/basketball/compare';
 import { basketball, seasonLabelFor } from '../../basketball/config';
 import { isNcaaDashboards } from '../../basketball/dashboards';
 import { playerHref, seasonQuery } from '../../nba/links';
-import { compareHref, MAX_COMPARE } from '../../utils/compare';
+import { compareHref } from '../../utils/compare';
 import { impactRows, shootingRows, valueRows, type CompareRow } from '../../utils/basketballCompare';
 import { isFeatureEnabled } from '../../utils/features';
 import { LEAGUES, leaguePath, playerPhotoSrc } from '../../utils/league';
 import { formatRank, generateColorRampValue, ordinal } from '../../utils/misc';
 
 interface Props { data: BasketballCompareParams }
-const { season, seasons, current, entries, teams, roster, team, career } = Astro.props.data;
+const { season, seasons, current, entries, teams, roster, team, max, career } = Astro.props.data;
 const league = basketball(Astro.locals.league).league;
 const college = isNcaaDashboards(league);
 // season null: each card shows the player's latest season (football's compare); a picked season is always in the URL
@@ -77,7 +77,7 @@ const breadcrumbs: PageBreadcrumb[] = [
 <GenericPage title={title} subtitle="Player comparison" description={`Compare ${name} players side by side: impact, value and shooting for ${label ? `the ${label} season` : 'each player\'s latest season'}.`} slug={pageUrl} canonicalPath={pageUrl} breadcrumbs={breadcrumbs} heading={title}>
     <div class="container" data-flag="bball-compare">
         <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-md-between gap-2 mb-3" id="player-compare-controls">
-            {ids.length < MAX_COMPARE ? (
+            {ids.length < max ? (
             <div class="d-flex flex-wrap align-items-center gap-2" id="player-compare-add">
                 <label class="form-label text-muted text-small mb-0" for="player-compare-team">Add a player</label>
                 <select id="player-compare-team" class="form-select form-select-md w-auto" onchange={SELECT_NAV}>
@@ -92,7 +92,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                 )}
             </div>
             ) : (
-            <p class="m-0 text-muted text-small">Remove a player to add another (four at most).</p>
+            <p class="m-0 text-muted text-small">Remove a player to add another ({max === 5 ? 'five' : 'four'} at most).</p>
             )}
             <div class="d-flex align-items-center gap-2 ms-md-auto">
                 <label class="form-label text-muted text-small mb-0" for="player-compare-season">Season</label>
@@ -107,7 +107,7 @@ const breadcrumbs: PageBreadcrumb[] = [
 
         <div class="row" id="player-compare-cards">
             {cards.map((c) => (
-            <div class="col-6 col-lg-3 mb-3" data-compare-card={c.id}>
+            <div class={`col-6 ${cards.length > 4 ? 'col-lg' : 'col-lg-3'} mb-3`} data-compare-card={c.id}>
                 <div class="card border rounded h-100">
                     <div class="card-body p-2 p-md-3">
                         {'missing' in c ? (
@@ -153,7 +153,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                 </div>
             </div>
             ))}
-        </div>{career !== undefined && (league === 'nba' || league === 'wnba') && (<CareerChart data={career} names={new Map(loaded.map((c) => [c.id, c.name]))} league={league} href={pageUrl} />)}
+        </div>{career !== undefined && (<CareerChart data={career} names={new Map(loaded.map((c) => [c.id, c.name]))} league={league} href={pageUrl} add={ids.length < max ? (id: string) => href([...ids, id]) : null} />)}
 
         <p class="text-muted text-small" id="player-compare-provenance">
             Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>, {label ?? 'each player’s latest season'}.{ranked && ' Ranks and shading (percentile) are the producer’s own; a shooting percentage under its attempt minimum shows no rank.'}

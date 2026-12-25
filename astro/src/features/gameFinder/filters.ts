@@ -1,7 +1,7 @@
 /**
  * The game finder's URL (BB-G57; every league, ACC-2026-0355): `/<league>/games/find?pts=40&reb=10&from=2020&to=2026&type=2&ha=home&res=W&team=13&opp=2&unit=player`
  * (`/games/find` for college football), and the Data API query it becomes (sdv-db's `/v1/<league>/game_finder`, BB-D41). Pure,
- * so the page and the tests share it.
+ * so the page and the tests share it. `type` also takes a playoff round in basketball (`type=finals`, FINDER_ROUNDS).
  *
  * Every threshold is "at least N"; `sort=fga` lists the highest of a stat first and `sort=fga-low` the lowest (ACC-2026-0508), alone or with
  * thresholds. The whitelist is the only thing between the query string and the API; the route answers 400 to
@@ -88,6 +88,19 @@ export const FOOTBALL_TEAM_STATS: Record<string, FinderStat> = {
     fum_lost: { label: 'FUM LOST', title: 'Fumbles lost', group: 'Turnovers' },
 };
 
+const TOURNAMENT: [string, string][] = [
+    ['opening_round', 'First Four'], ['round_of_64', 'Round of 64'], ['round_of_32', 'Round of 32'], ['sweet_16', 'Sweet 16'],
+    ['elite_8', 'Elite Eight'], ['final_four', 'Final Four'], ['championship', 'Championship game'],
+];
+
+/** Each basketball league's playoff rounds (the API's `round` keys, sdv-db's `api/game_rounds.py`) in order, and their names. */
+export const FINDER_ROUNDS: Partial<Record<League, [key: string, name: string][]>> = {
+    nba: [['first_round', 'First round'], ['conference_semifinals', 'Conference semifinals'], ['conference_finals', 'Conference finals'], ['finals', 'NBA Finals']],
+    wnba: [['first_round', 'First round'], ['second_round', 'Second round (2016 to 2021)'], ['semifinals', 'Semifinals'], ['finals', 'WNBA Finals']],
+    mbb: TOURNAMENT,
+    wbb: TOURNAMENT,
+};
+
 /** The threshold keys a league's unit offers, in the form's order (a coach's games are team games: the team keys). */
 export function finderStats(league: League, unit: FinderUnit): [string, FinderStat][] {
     if (isBasketball(league)) return Object.entries(FINDER_STATS).filter(([, s]) => s.units.includes(unit === 'coach' ? 'team' : unit));
@@ -109,6 +122,8 @@ export interface FinderFilter {
     to: number;
     /** ESPN's season type: 2 regular season, 3 postseason; null both */
     type: 2 | 3 | null;
+    /** a playoff round of the league (FINDER_ROUNDS), basketball only; set, `type` is 3 */
+    round: string | null;
     homeAway: 'home' | 'away' | null;
     /** T, a tie: football only */
     result: 'W' | 'L' | 'T' | null;
@@ -139,12 +154,13 @@ export function parseFinder(q: URLSearchParams, seasons: readonly number[], curr
     const season = (raw: string | null) => (seasons.includes(Number(raw)) ? Number(raw) : current);
     const a = season(q.get('from'));
     const b = season(q.get('to'));
-    const type = q.get('type') === '2' ? 2 : q.get('type') === '3' ? 3 : null;
+    const round = FINDER_ROUNDS[league]?.find(([k]) => k === q.get('type'))?.[0] ?? null;
+    const type = q.get('type') === '2' ? 2 : q.get('type') === '3' || round ? 3 : null;
     const results = isBasketball(league) ? (['W', 'L'] as const) : (['W', 'L', 'T'] as const);
     const team = (raw: string | null) => (raw && /^\d+$/.test(raw) && teamIds.includes(Number(raw)) ? Number(raw) : null);
     const [, key, low] = q.get('sort')?.match(/^([a-z0-9_]+?)(-low)?$/) ?? [];
     const sort = finderStats(league, unit).some(([k]) => k === key) ? { key, low: low !== undefined } : null;
-    return { unit, stats, from: Math.min(a, b), to: Math.max(a, b), type, homeAway: pick(q.get('ha'), ['home', 'away'] as const), result: pick(q.get('res'), results), team: team(q.get('team')), opp: team(q.get('opp')), sort };
+    return { unit, stats, from: Math.min(a, b), to: Math.max(a, b), type, round, homeAway: pick(q.get('ha'), ['home', 'away'] as const), result: pick(q.get('res'), results), team: team(q.get('team')), opp: team(q.get('opp')), sort };
 }
 
 /** The API query: one `<stat>__gte` per threshold, by the sort stat or else the first threshold descending (newest first among ties). */
@@ -152,6 +168,7 @@ export function finderQuery(f: FinderFilter): Record<string, string> {
     const q: Record<string, string> = { unit: f.unit, season_from: String(f.from), season_to: String(f.to) };
     for (const [k, v] of Object.entries(f.stats)) q[`${k}__gte`] = String(v);
     if (f.type) q.season_type = String(f.type);
+    if (f.round) q.round = f.round;
     if (f.homeAway) q.home_away = f.homeAway;
     if (f.result) q.result = f.result;
     if (f.team) q.team_id = String(f.team);
@@ -169,7 +186,7 @@ export function finderHref(path: string, f: FinderFilter, current: number): stri
     if (f.unit !== 'player') q.set('unit', f.unit);
     for (const [k, v] of Object.entries(f.stats)) q.set(k, String(v));
     if (f.from !== current || f.to !== current) { q.set('from', String(f.from)); q.set('to', String(f.to)); }
-    if (f.type) q.set('type', String(f.type));
+    if (f.type) q.set('type', f.round ?? String(f.type));
     if (f.homeAway) q.set('ha', f.homeAway);
     if (f.result) q.set('res', f.result);
     if (f.team) q.set('team', String(f.team));
