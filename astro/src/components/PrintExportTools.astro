@@ -95,10 +95,10 @@ const { game = false } = Astro.props;
     caption:has(> ul > li > .text-danger) { display: none !important; }
     .target-tree svg { max-height: 2.75in; }
     .target-tree, .card { break-inside: avoid; }
-    /* a shot chart draws once scrolled to: the Print button waits for it, the browser's own menu can't. One that still
-       has not loaded says so instead of leaving a blank box */
-    astro-island[ssr] .nba-chart { display: none !important; }
-    astro-island[ssr]:has(.nba-chart)::after { content: "The charts here had not loaded when this page was printed."; display: block; }
+    /* a shot chart draws once scrolled to: the Print button waits for it, the browser's own menu can't. One with nothing
+       drawn (not loaded, or loaded as the page was being printed) says so instead of leaving a blank box */
+    .nba-chart:not(:has(g)) { display: none !important; }
+    astro-island:has(.nba-chart):not(:has(.nba-chart g))::after { content: "The charts here had not loaded when this page was printed."; display: block; }
 }
 </style>}
 <script>

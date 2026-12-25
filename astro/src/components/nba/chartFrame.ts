@@ -18,17 +18,18 @@ export const chartFrame: Action<SVGSVGElement, Draw> = (node, draw) => {
     let current = draw;
     let width = 0;
     let first = true;
+    // 'print-export': a closed panel measures 0, and its drawing stays because paper opens it (PrintExportTools.astro)
+    const printable = document.querySelector('style[data-print-game]') !== null;
     let cleanup: (() => void) | void;
     const run = () => {
         if (cleanup) cleanup();
         cleanup = undefined;
         if (!width) return;
-        cleanup = current(node, width, first);
+        // paper can be taken mid-animation: a chart that first draws for the Print button (utils/printPage.ts) draws whole
+        cleanup = current(node, width, first && !(printable && node.closest('.print-open')));
         first = false;
     };
     let measured = false;
-    // 'print-export': a closed panel measures 0, and its drawing stays because paper opens it (PrintExportTools.astro)
-    const printable = document.querySelector('style[data-print-game]') !== null;
     const later = debounce((w: number) => { width = w; run(); }, RESIZE_DEBOUNCE_MS);
     const observer = new ResizeObserver(([entry]) => {
         const w = Math.round(entry.contentRect.width);

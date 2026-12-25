@@ -72,9 +72,10 @@ final class PrintTests: XCTestCase {
         XCTAssertNotNil(text)
     }
 
-    // basketball first: the one order in which Safari, just installed, never opened its print sheet
-    func test1BasketballSafari() { safariPrint("basketball-first", "/mbb/game/401820775") }
-    func test2BasketballSafari() { safariPrint("basketball-again", "/mbb/game/401820775") }
-    func test3BasketballSafari() { safariPrint("basketball-third", "/mbb/game/401820775") }
-    func test4FootballSafari() { safariPrint("football", "/game/401752696") }
+    // basketball first: the one order in which Safari, just installed, once never opened its print sheet
+    func test1BasketballSafari() { safariPrint("basketball-first", "/mbb/game/401820775", pages: 5) }
+    func test2FootballSafari() { safariPrint("football", "/game/401752696", rounds: 2) }
+    func test3BasketballSafari() { safariPrint("basketball", "/mbb/game/401820775", pages: 5) }
+    func test4BasketballPDF() { pdf("basketball-iphone", "/mbb/game/401820775") }
+    func test5FootballPDF() { pdf("football-iphone", "/game/401752696") }
 }

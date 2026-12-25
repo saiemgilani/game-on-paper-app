@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // What the Print button waits for on a basketball game page ('print-export'): utils/printPage.ts.
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { DRAW_MS, LOAD_MS, printPage } from '../src/utils/printPage';
+import { DRAW_MS, HOLD_MS, LOAD_MS, printPage } from '../src/utils/printPage';
 
 const chart = (island = '', svg = '<g></g>') => `<astro-island ${island}><div><svg class="nba-chart">${svg}</svg></div></astro-island>`;
 const panel = (cls: string, body: string) => `<div class="panel"><div class="${cls}">${body}</div></div>`;
@@ -13,7 +13,12 @@ beforeEach(() => {
     prints = [];
     window.scrollTo = (() => {}) as any;
     Element.prototype.scrollIntoView = () => {};
-    window.print = () => { prints.push(document.querySelector('.panel > div')?.className ?? ''); };
+    // as desktop browsers do it: both events fire before print() returns
+    window.print = () => {
+        window.dispatchEvent(new Event('beforeprint'));
+        prints.push(document.querySelector('.panel > div')?.className ?? '');
+        window.dispatchEvent(new Event('afterprint'));
+    };
 });
 afterEach(() => { vi.useRealTimers(); document.body.innerHTML = ''; });
 
@@ -76,6 +81,24 @@ test('waits for a drawing that is still growing in, or not there yet, up to the 
     await vi.advanceTimersByTimeAsync(200);
     await done;
     expect(prints).toHaveLength(2);
+});
+
+// Safari on iOS: print() returns at once, and the page is laid out for paper a second or two later
+test.each([['printed', true], ['refused in the dialog', false]])('a print that starts after print() returned (%s): panels stay open for it, then close', async (_, goes) => {
+    document.body.innerHTML = panel('collapse', chart());
+    let calls = 0;
+    window.print = () => { calls++; };
+    const done = printPage();
+    await vi.advanceTimersByTimeAsync(DRAW_MS);
+    await done;
+    expect(calls).toBe(1);
+    expect($('.panel > div').className).toBe('collapse print-open');
+    if (goes) {
+        window.dispatchEvent(new Event('beforeprint'));
+        expect($('.panel > div').className).toBe('collapse print-open');
+        window.dispatchEvent(new Event('afterprint'));
+    } else await vi.advanceTimersByTimeAsync(HOLD_MS);
+    expect($('.panel > div').className).toBe('collapse');
 });
 
 test("the browser's own print during the wait is the only one", async () => {

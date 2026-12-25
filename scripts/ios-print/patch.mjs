@@ -20,8 +20,8 @@ export async function printPage(): Promise<void> {
     beat('click=' + location.pathname + '&mode=' + mode);
     if (mode === 'direct') { window.print(); beat('returned'); return; }
     if (mode === 'wait') { await sleep(1500); beat('calling'); window.print(); beat('returned'); return; }`)
-    .replace('if (!printed) window.print();', `beat('calling&printed=' + printed); if (!printed) window.print(); beat('returned');`);
-if (!t.includes("beat('calling&printed=")) throw new Error('printPage.ts changed: update this patch');
+    .replace(/^( +)window\.print\(\);$/m, `$1beat('calling'); window.print(); beat('returned');`);
+if (!/^ +beat\('calling'\); window/m.test(t)) throw new Error('printPage.ts changed: update this patch');
 writeFileSync(f, t);
 // the log's address, in this throwaway build's content policy only
 const csp = 'src/utils/securityHeaders.ts';

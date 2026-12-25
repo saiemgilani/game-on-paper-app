@@ -96,6 +96,12 @@ describe('game pages (<PrintExport game />)', () => {
         expect(css).toContain('#all-plays:not(.show)) { display: none !important; }');
     });
 
+    test('a shot chart with nothing drawn says so, never a blank box, loaded or not', async () => {
+        const css = gameCss(await render({ preview: true }, { game: true }))!;
+        expect(css).toContain('.nba-chart:not(:has(g)) { display: none !important; }');
+        expect(css).toContain('astro-island:has(.nba-chart):not(:has(.nba-chart g))::after { content: "The charts here had not loaded when this page was printed."');
+    });
+
     // an iPhone lays paper out under its screen's width in the media queries: the phone's stacked play rows would print,
     // and their flex table leaves half-page gaps (scripts/ios-print prints one to check)
     test('a play prints as a table row, whatever the phone layout made of it', async () => {
