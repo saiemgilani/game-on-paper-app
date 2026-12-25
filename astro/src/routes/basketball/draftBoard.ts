@@ -24,13 +24,12 @@ export interface DraftParams {
     next: number | null;
     /** the college season under way or last finished */
     current: number;
+    missingRatings: number[];
     picks: DraftPick[];
     /** a board for the next draft: the players its search covers */
     pool: ValueRow[];
     /** `seasons` view: each pick's college seasons by player id */
     history: Map<string, ValueRow[]>;
-    /** a college season read here has no rows yet: its table is being loaded, and a player's last season may be missing */
-    loading: boolean;
 }
 export type DraftPrep = { notFound: true } | { unavailable: true } | DraftParams;
 
@@ -55,20 +54,22 @@ export async function prepareDraft(Astro: AstroGlobal, league: DraftLeague): Pro
         const years = Array.from({ length: (next ? current - 1 : current) - first + 1 }, (_, i) => (next ? current - 1 : current) - i);
         const listed = years.includes(asked) || (view === 'board' && asked === next);
         const year = listed ? asked : view === 'board' && next ? next : years[0];
-        const values = (seasons: number[]) => Promise.all(seasons.map((s) => retrievePlayerValues(league, s, s < current)));
         const span = (back: number) => Array.from({ length: back + 1 }, (_, i) => year - i).filter((s) => s >= RATINGS_FIRST_SEASON[league]);
         const upcoming = year === next;
-        const [draft, seasons] = await Promise.all([
+        const seasons = upcoming ? [year] : span(view === 'seasons' ? HISTORY_BACK : LAST_SEASON_BACK);
+        const [draft, pages] = await Promise.all([
             upcoming || year >= current - 1 ? recent : retrieveDrafts(league, year, year),
-            values(upcoming ? [year] : span(view === 'seasons' ? HISTORY_BACK : LAST_SEASON_BACK)),
+            Promise.all(seasons.map((s) => retrievePlayerValues(league, s, s < current))),
         ]);
-        const rows = seasons.flat(), loading = seasons.some((s) => s.length === 0);
+        // A gap can make an older row look like the last season. Keep picks and only the uninterrupted newer seasons.
+        const missingRatings = seasons.filter((_, i) => !pages[i].length);
+        const rows = (missingRatings.length ? pages.slice(0, seasons.indexOf(missingRatings[0])) : pages).flat();
         const picks = upcoming ? [] : draftClass(league, year, draft, rows);
         const pool = upcoming ? draftPool(rows, year) : [];
-        // a class with no picks or no college player is a table being loaded too
-        if (!loading && (upcoming ? pool.length : picks.some((p) => p.last))) setCache(Astro, seasonCache(league));
+        // a class with no picks or no ratings is a table being loaded
+        if (!missingRatings.length && (upcoming ? pool.length : picks.some((p) => p.last))) setCache(Astro, seasonCache(league));
         else uncacheable(Astro);
-        return { league, view, year, years, next, current, picks, pool, history: view === 'seasons' ? seasonsByPlayer(rows) : new Map(), loading };
+        return { league, view, year, years, next, current, missingRatings, picks, pool, history: view === 'seasons' ? seasonsByPlayer(rows) : new Map() };
     } catch (e: any) {
         console.error(`ERROR while loading the ${league} draft page's ${view} view: ${e}, ${e?.stack}`);
         uncacheable(Astro);

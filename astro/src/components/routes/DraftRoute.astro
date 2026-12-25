@@ -19,7 +19,7 @@ import { keepPreviewSurface } from '../../utils/preview';
 import { rankPercentile } from '../../utils/reportCard';
 
 interface Props { data: DraftParams }
-const { league, view, year, years, next, current, picks, pool, history, loading } = Astro.props.data;
+const { league, view, year, years, next, current, picks, pool, history } = Astro.props.data;
 const cfg = basketball(league);
 const pro = league === 'mbb' ? 'NBA' : 'WNBA';
 const upcoming = year === next;
@@ -80,7 +80,7 @@ const players = view !== 'board' ? '' : packPlayers(upcoming
       </div>
     </div>
     <ul class="nav nav-tabs mb-3">{tabs.map((t) => (<li class="nav-item"><a class:list={['nav-link', { active: t.view === view }]} aria-current={t.view === view ? 'page' : undefined} href={t.href}>{t.label}</a></li>))}</ul>
-    {loading && (<p class="alert alert-warning py-2" id="draft-loading">Some college seasons aren't loaded yet, so a player's last season can be missing or an older one.</p>)}
+    {Astro.props.data.missingRatings.length > 0 && <p role="status">College ratings are unavailable for {Astro.props.data.missingRatings.join(', ')}. Only more recent seasons are shown.</p>}
     {view === 'board' ? (
       <DraftBoard client:load {league} {year} {upcoming} title={title} url={`https://gameonpaper.com${draftHref(league, { view: 'board', year })}`} packed={players} />
       <p class="small text-muted mt-3">{upcoming
