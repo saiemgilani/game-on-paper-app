@@ -86,6 +86,11 @@ const title = `${LEAGUES[league].name} Stat Trends${selectedPercentiles.length ?
         </div>
     </div>
     <TrendsChart client:only {...(stamp ? { freshness: stamp.iso } : {})} title="National Trends" metricTitle={nationalTrendsTitle(metric)} invertY={false} teamColor={null} teamData={[]} category={"offensive"} metric={metric} percentiles={selectedPercentiles}>
-        <FallbackSpinner slot="fallback" />
+        <!-- Match the 3:2 canvas in TrendsChart before the client island mounts. -->
+        <div slot="fallback" class="container">
+            <div class="mb-3 d-flex justify-content-center align-items-center" style="aspect-ratio: 3 / 2">
+                <FallbackSpinner />
+            </div>
+        </div>
     </TrendsChart>
 </GenericPage>
