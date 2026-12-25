@@ -12,6 +12,7 @@ import { modifyMetricForCategory } from '../utils/misc';
 import { isFeatureEnabled } from '../utils/features';
 import { parseClass, type PlayerClass } from '../utils/classFilter';
 import { retrieveClassIds } from '../resources/playerClass';
+import { ROSTER_DETAIL_FIRST_SEASON } from '../utils/depthChart';
 import { retrieveWeek, retrieveWeeks, WEEKLY_CATEGORIES, WEEKLY_FLAG, type WeekRead, type WeeklyCategory } from '../resources/weeklyLeaders';
 import { uncacheable } from './player';
 import { retrieveCfbFourthDowns, retrieveCoachAllSeasons, retrieveDefenseVsPosition, retrieveDeservedWins, retrieveDriveEfficiency, retrieveLeagueAverages, retrievePlayerSummaries, retrieveSeasonConferences, retrieveSpecialTeamsBoard, retrieveTeamSummaries, retrieveUsageLeaders, sdvIngestStamp, sdvPin, type SDVLeagueAverage, type SdvPin, type SDVPlayerSummary, type SDVTeamSummary, type SummaryType } from '../resources/sdv';
@@ -394,12 +395,17 @@ export async function prepareWeekRead(Astro: AstroGlobal, league: League, season
  * runs after the response's headers are built (Astro's renderPage copies them once the page frontmatter settles). `ids`
  * is null when the read failed and empty when the season has no class listing; the board says which, never "no
  * qualifying players". Undefined when the flag is off or no class is asked for (the page then passes nothing).
+ *
+ * `early`: a season before the rosters say what class a player was in that season (ACC-2026-0620). Those rows hold his
+ * last-known class, so a 2019 freshman would sit on the senior board. Nothing is read, and the answer never changes, so
+ * the page is cached as usual.
  */
-export interface ClassRead { playerClass: PlayerClass; ids: Set<string> | null }
+export interface ClassRead { playerClass: PlayerClass; ids: Set<string> | null; early?: true }
 export async function prepareClassRead(Astro: AstroGlobal, league: League, season: number): Promise<ClassRead | undefined> {
     if (league !== 'cfb' || !isFeatureEnabled('leaderboard-class-filter', Astro.locals)) return undefined;
     const playerClass = parseClass(Astro.url.searchParams);
     if (!playerClass) return undefined;
+    if (season < ROSTER_DETAIL_FIRST_SEASON) return { playerClass, ids: null, early: true };
     const ids = await retrieveClassIds(league, season, playerClass).catch((e) => {
         console.error(`ERROR while loading the ${season} ${playerClass} class: ${e}`);
         return null;
