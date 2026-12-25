@@ -3211,3 +3211,32 @@ Behind ACC-2026-0465, `mbb` and `wbb`: `draft`, ESPN's draft lists for the NBA i
 college in the draft's season or the two before, of the picks in every season, and of the 2025 picks' colleges in 2027 (the public player value files, columns as
 `valueColumns`, rounded to three decimals), downloaded 2026-12-25. `expected`, worked out apart from the site in Python: by draft and pick, the college
 player's id and last season, or null where neither the listed id nor the name at that college finds one.
+
+## `nba-cap-value.json`
+The value column's reads (`'nba-cap-value'`, ACC-2026-0474) for the synthetic cap sheet above: invented stats ids 1 to 11
+tied to that file's invented players, their made-up WAR, and 40 filler rows that bring the league to 260 (about a third of a
+season). One player has no WAR row and one is below replacement.
+
+**Used by:** `test/nbaCapValue.test.ts`, and the PR-evidence preview beside `nba-team-cap.json`. Keep it synthetic: its ids
+must never be real players', whose value would then print beside an invented salary.
+
+## `nba-player-war-2026.json`
+Every NBA player's 2025-26 regular-season WAR as `[stats.nba.com player id, war]`: public numbers, from sportsdataverse-py's
+`nba_player_war` over the published 2026 files (2026-12-25), three decimals.
+
+**Used by:** `test/nbaCapValue.test.ts`, which holds `SEASON_WAR` and the league's worth to a real season.
+
+## `staff-workspace-mbb-2026.json.gz`
+Behind the staff workspace (`'pro-mbb-staff'`, ACC-2026-0541): the Data API rows its four sheets read for Duke (150) and North
+Carolina (153) in 2025-26, `{table: rows}`, only the columns the page asks for (every column of `team_season_rates` and
+`team_shot_zones`, which it reads whole).
+
+**Provenance:** public sportsdataverse-data release files, downloaded 2026-12-25: `schedule`, `player_box` and `player_value` as
+released; `rated_priors`, `game_team_rates`, `team_strength`, `team_season_rates`, `team_shot_zones` and `lineup_seasons` from the
+sportsdataverse-py functions that fill sdv-db's tables, run over those files. The lineups' names (`ncaa_player_box`,
+`ncaa_player_crosswalk`) are the ones in `lineups-mbb-duke-2026.json.gz`. No value was typed in; decimals are cut to five places.
+
+**Used by:** `test/staffReport.test.ts` (the arithmetic) and `test/staffWorkspace.render.test.ts` (the pages).
+
+**To regenerate:** read each table from `/v1/mbb/<table>` with `season=2026` and the two teams' ids, and keep the columns in
+`routes/basketball/staffWorkspace.ts`. The expected numbers in both tests are this season's final ones.

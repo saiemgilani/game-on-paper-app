@@ -3,12 +3,13 @@
 sportsdataverse-py's ``cfb_simulations`` plays out the rest of the regular season and
 the conference title games (its cfbseedR tiebreakers pick each title game not yet on the
 schedule; a scheduled one is played as given, a finished one decides its champion). This module
-replaces the two pieces that don't match the 2026 playoff:
+replaces two pieces:
 
-* selection: sdv-py takes the five highest-ranked conference champions (the 2025 rule).
-  In 2026 the four P4 champions are in, plus the highest-ranked champion of the other six
-  conferences, plus Notre Dame when it ranks in the top 12; the rest are at-large. An
-  automatic qualifier ranked outside the top 12 takes the lowest seeds.
+* selection, by the committee's ranking or this module's stand-in for it. In 2026 the four P4
+  champions are in, plus the highest-ranked team of the other six conferences (champion or
+  not), plus Notre Dame when it ranks in the top 12; the rest are at-large. An automatic
+  qualifier ranked outside the top 12 takes the lowest seeds.
+  https://www.ncaa.com/news/football/article/2026-08-11/how-college-football-playoff-works-schedule-selections-rankings-byes-and-more
 * the bracket: sdv-py reseeds every round. The CFP bracket is fixed (1 v 8/9, 2 v 7/10,
   3 v 6/11, 4 v 5/12; no reseeding), with first-round games at the higher seed.
 
@@ -206,7 +207,7 @@ def select_field(rows):
     order = sorted(rows, key=lambda t: -rows[t][0])
     rank = {t: i + 1 for i, t in enumerate(order)}
     auto = [t for t in order if rows[t][2] and rows[t][1] in P4]
-    g6 = [t for t in order if rows[t][2] and rows[t][1] in G6]
+    g6 = [t for t in order if rows[t][1] in G6]  # champion or not, from 2026
     auto += g6[:1]
     if NOTRE_DAME in rank and rank[NOTRE_DAME] <= FIELD:
         auto.append(NOTRE_DAME)
@@ -226,7 +227,7 @@ def committee_rows(ranking, teams_out, title_winners=()):
     then its highest-ranked team stands in (the CFP's own "if the season ended today"
     convention). Unranked teams sort below every ranked one, by the page's stand-in (rating
     minus the loss penalty on today's record), which only matters when the committee ranks
-    no champion from the other six conferences.
+    no team from the other six conferences.
     """
     pos = {t: i for i, t in enumerate(ranking)}
     score = {
