@@ -299,6 +299,11 @@ export const football = {
         sources: ["the game page's own payload (its drives and plays)"],
         prs: [GOP_INBOX_PR],
     },
+    'game-span-filter': {
+        leagues: ['cfb', 'nfl'], routes: ['/game/401856682?span=q3', '/nfl/game/401873079?span=h2'], reads: [],
+        sources: ["the game page's own payload (its plays, drives and advBoxScoreSpans)"],
+        prs: [1057], gates: ['owner-decision'],
+    },
     'decision-in-team-stats': {
         leagues: ['cfb', 'nfl'], routes: ['/game/401869546', '/nfl/game/401873108'], reads: [],
         sources: ["the game page's own payload (the plays' Fourth Down Bot cards)"],

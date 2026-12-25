@@ -750,6 +750,12 @@ export const football = {
     // EPA/play, best first, or game order. A page script hides and reorders the row pairs; no request. Both leagues.
     // Off: no bar and the rows carry no data attributes, so the section is byte-for-byte today's.
     'game-drive-filters': 'preview',
+    // ACC-2026-0275: the game page over one quarter, half, overtime or clock range (?span=q3, ?span=3300-900): a bar of
+    // links under the section nav (components/game/GameSpanBar.astro, utils/gameSpan.ts). Play lists, drives (by where
+    // they started) and fourth downs follow it, team and player stats open on it (a clock range has no box score, and the
+    // bar says so), and the WP chart shades it. The score, charts, Deserved Win % and story stay the full game; canonical
+    // is the plain page. Both leagues. Off: no bar and ?span= does nothing, so the page is byte-for-byte today's.
+    'game-span-filter': 'preview',
     // G26 (ACC-2026-0358): the Fourth Down Decisions table moves into the Team Stats panel, after the island's last
     // table (Turnovers): in the phone layout's Drives tab right under it, on desktop across the panel's foot
     // (GamePage.astro, DecisionSummary.astro `embedded`). A sibling of the island, never a slot in it, so the island's

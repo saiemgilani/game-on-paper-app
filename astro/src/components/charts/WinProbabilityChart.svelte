@@ -156,7 +156,8 @@ function createSpanShadePlugin(shade, isDarkMode) {
             ctx.textAlign = 'left';
             ctx.font = 'bold 10px Helvetica';
             ctx.fillStyle = isDarkMode ? '#ffd54f' : '#b45309';
-            ctx.fillText(shade.label, x0 + 4, bottom - 6);
+            // above the credit line, which runs along the foot of a wide chart
+            ctx.fillText(shade.label, x0 + 4, bottom - 20);
             ctx.restore();
         },
     };
