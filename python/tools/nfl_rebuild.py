@@ -12,6 +12,7 @@ import zlib
 
 import polars as pl
 
+from tools.nfl_completion_review import completion_inventory
 from tools.nfl_usage import BOARDS, MIN_OPPORTUNITIES, ContractError, Row, index, same
 
 YARDS = {"rush_yards": ("rushing", "CAR", "rushes"), "receiving_yards": ("receiving", "REC", "receptions")}
@@ -301,6 +302,8 @@ def audit(year: int, before: Path, after: Path, summaries: Path, *, inventory: b
         candidate = game_index(read_table(after, table, year, digests["after"]), board, year, set(files))
         if inventory:
             tables[table] = table_inventory(prior, candidate)
+            if table == "adv_team_usage":
+                tables[table]["completion_review"] = completion_inventory(year, files, frozen, prior, candidate)
             continue
         edits = changes(table, prior, candidate, table in ROLLUPS, tables)
         if table not in ROLLUPS:
