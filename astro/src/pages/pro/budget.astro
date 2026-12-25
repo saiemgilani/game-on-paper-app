@@ -3,12 +3,13 @@
  * Roster Budget ('pro-budget', ACC-2026-0476): an amount split by position. ?team= and ?amount= are both optional; ?qb= to
  * ?db= are percentages, the usual split when none are given; ?against= picks whose spending to compare with (the team's
  * own level by default). Prints the viewer's dollars, the usual shares, how many players the money covers, and what a strong
- * room has been worth on the field. No script; the form is a GET.
+ * room has been worth on the field. No script of its own; the form is a GET.
  */
 import GenericPage from '../../layouts/GenericPage.astro';
 import PrintExport from '../../components/PrintExport.astro';
 import ProNav from '../../components/pro/ProNav.astro';
 import DarkModeLogos from '../../components/DarkModeLogos.astro';
+import { adminParams, carryAdminParams } from '../../utils/adminView';
 import { cleanTextForTeam } from '../../utils/misc';
 import { ordinal } from '../../utils/rankDisplay';
 import { teamLogoUrl } from '../../utils/league';
@@ -61,6 +62,7 @@ const lasts = doc ? BUDGET_ROOMS.filter((r) => r.room && doc.adds[r.room]?.lasts
         {doc && split && (
         <Fragment>
         <form method="get" action="/pro/budget" id="pro-budget-form">
+            {adminParams(Astro.url.search).map(([k, v]) => <input type="hidden" name={k} value={v} />)}
             <div class="d-flex flex-wrap align-items-end gap-2 mb-2 d-print-none">
                 <div>
                     <label class="form-label text-muted text-small mb-0" for="budget-team">Team</label>
@@ -82,7 +84,7 @@ const lasts = doc ? BUDGET_ROOMS.filter((r) => r.room && doc.adds[r.room]?.lasts
                     </select>
                 </div>
                 <button class="btn btn-sm btn-outline-secondary" type="submit">Update</button>
-                {split.custom && <a class="btn btn-sm btn-link" id="pro-budget-reset" href={`/pro/budget${reset.size ? `?${reset}` : ''}`}>Usual split</a>}
+                {split.custom && <a class="btn btn-sm btn-link" id="pro-budget-reset" href={carryAdminParams(`/pro/budget${reset.size ? `?${reset}` : ''}`, Astro.url.search)}>Usual split</a>}
             </div>
             {asked && !amount && <p class="text-danger text-small mb-2" id="pro-budget-bad-amount">Type an amount from $10,000 to $100 million, like 10,000,000 or 10m.</p>}
             {split.typed !== null && <p class="text-small mb-2" id="pro-budget-scaled">{`Your percentages added up to ${Math.round(split.typed)}, so each was scaled to make 100.`}</p>}

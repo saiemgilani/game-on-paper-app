@@ -43,9 +43,12 @@ export const isBudgetDoc = (raw: unknown): raw is BudgetDoc => {
     const doc = raw as BudgetDoc | null;
     const full = (tier: BudgetTier) => {
         const groups = doc?.pay?.tiers?.[tier]?.groups;
-        return Array.isArray(groups) && BUDGET_GROUPS.every((g) => groups.some((x) => x?.group === g && x.share > 0 && x.marks?.p50 > 0));
+        if (!Array.isArray(groups)) return false;
+        return doc!.pay.tiers[tier].schools > 0 && BUDGET_GROUPS.every((g) => groups.some((x) => x?.group === g
+            && [x.paid, x.share, x.lo, x.hi, x.marks?.p50, x.marks?.p75, x.marks?.p90].every((n) => n > 0)));
     };
-    return Array.isArray(doc?.teams) && typeof doc.adds === 'object' && doc.adds !== null && full('power') && full('other');
+    const teams = Array.isArray(doc?.teams) && doc.teams.every((t) => t && t.team_id && typeof t.team === 'string' && t.groups && t.rooms);
+    return teams && typeof doc.adds === 'object' && doc.adds !== null && full('power') && full('other');
 };
 
 /** /pro/budget, behind its own flag inside 'pro'. */

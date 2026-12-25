@@ -22,7 +22,7 @@ import { withoutRoot } from './helpers/astroRoot';
 import { onRequest } from '../src/middleware';
 import { mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
 import { mintProCookie, PRO_COOKIE, proAllows } from '../src/utils/pro';
-import { isProKey } from '../src/resources/pro';
+import { isProKey, PRO_SEASON } from '../src/resources/pro';
 import { BUDGET_GROUPS, budgetRows, isBudgetDoc, isProBudgetPath, parseAmount, readSplit, shareRange, signedPoints, usd, usualShares, type BudgetDoc } from '../src/utils/proBudget';
 
 const doc: BudgetDoc = JSON.parse(readFileSync(new URL('./fixtures/pro/2026/budget.json', import.meta.url)).toString());
@@ -196,6 +196,14 @@ describe('the page', () => {
         expect(html).not.toContain('Players it covers');
     });
 
+    test('an admin\'s flag overrides survive an update and a reset', async () => {
+        const html = await render('?amount=1m&qb=40&rb=60&flags=pro-budget:on&admin_view=live');
+        expect(html).toMatch(/<input type="hidden" name="admin_view" value="live"/);
+        expect(html).toMatch(/<input type="hidden" name="flags" value="pro-budget:on"/);
+        expect(html).toMatch(/id="pro-budget-reset" href="[^"]*admin_view=live[^"]*flags=pro-budget/);
+        expect(await render('?amount=1m')).not.toContain('type="hidden"');
+    });
+
     test('every row has a cell for each header', async () => {
         for (const q of ['', '?team=9001', '?team=9001&amount=5m']) {
             const html = await render(q);
@@ -208,7 +216,7 @@ describe('the page', () => {
     });
 
     test('a portal board that went in is said, and no pay mark is ever printed', async () => {
-        await PRO_BUCKET.put('pro/2026/budget.json', JSON.stringify({ ...doc, portal: true }));
+        await PRO_BUCKET.put(`pro/${PRO_SEASON}/budget.json`, JSON.stringify({ ...doc, portal: true }));
         const html = await render('?team=9001&amount=3m');
         expect(text(html)).toContain('in the portal or listed on college rosters');
         expect(text(html)).not.toContain('not counted yet');
@@ -216,14 +224,15 @@ describe('the page', () => {
     });
 
     test('last season\'s file stands in; a missing or misshapen one says so', async () => {
-        for (const bad of ['not json', '{}', JSON.stringify({ ...doc, teams: null }), JSON.stringify({ ...doc, pay: { ...doc.pay, tiers: { power: doc.pay.tiers.power } } })]) {
-            await PRO_BUCKET.put('pro/2026/budget.json', bad);
+        for (const bad of ['not json', '{}', JSON.stringify({ ...doc, teams: null }), JSON.stringify({ ...doc, pay: { ...doc.pay, tiers: { power: doc.pay.tiers.power } } }),
+            JSON.stringify({ ...doc, teams: [null] }), JSON.stringify({ ...doc, teams: [{ team_id: 1, team: 'A', power: true }] }), JSON.stringify(doc).replace('"p90"', '"p95"')]) {
+            for (const s of [PRO_SEASON, PRO_SEASON - 1]) await PRO_BUCKET.put(`pro/${s}/budget.json`, bad);
             const html = await render('?team=9001');
             expect(html, bad.slice(0, 20)).toContain('id="pro-budget-unavailable"');
             expect(html).not.toContain('pro-budget-form');
         }
-        await PRO_BUCKET.put('pro/2025/budget.json', JSON.stringify({ ...doc, season: 2025 }));
-        expect(await render('?team=9001')).toContain('2025 room');
+        await PRO_BUCKET.put(`pro/${PRO_SEASON - 1}/budget.json`, JSON.stringify({ ...doc, season: PRO_SEASON - 1 }));
+        expect(await render('?team=9001')).toContain(`${PRO_SEASON - 1} room`);
         expect(isBudgetDoc(null)).toBe(false);
         expect(isBudgetDoc(doc)).toBe(true);
     });
