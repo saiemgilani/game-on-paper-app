@@ -3425,3 +3425,7 @@ captures, the ranks are the ones since sportsdataverse-py's rating gates: no NBA
 
 **To regenerate:** rerun the two calls, keep `n_players == 5` and `poss >= 150` (WNBA 75), sort by `poss` descending, and gzip
 `{nba, wnba, source}`.
+
+## `preseason-mbb-2026.json.gz`
+Every men's team before 2025-26 (ACC-2026-0316): the 34 columns the page reads of sdv-db's `preseason_outlook`, built 2026-12-25 from the public release
+files by sportsdataverse-py's `mbb_preseason_outlook(2026)` and sdv-db's `college_ranks.team_changes`. Decimals are cut to four places, nothing else edited.

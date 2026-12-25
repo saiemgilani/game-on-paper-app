@@ -345,6 +345,10 @@ export const basketball = {
     // scored or points allowed, with or without its one best and one worst (the season's schedule). The team page links it. Off: the site's 404
     // and no link.
     'bball-team-range': 'preview',
+    // Preseason outlook (ACC-2026-0316), /<mbb|wbb>/teams/preseason: every team before its season, a rating with its likely range, a projected
+    // record, the share of minutes back and the top player kept, added and lost (preseason_outlook), and where it stands now (team_strength).
+    // The team page links it. Off: the site's 404 and no link.
+    'bball-preseason': 'preview',
     // Records against the spread (ACC-2026-0523), /<league>/teams/betting: every team against the closing spread, in all, as favorite, underdog,
     // at home and away, and its games over the total (schedule, game_lines). The team page links it. Off: the site's 404 and no link.
     'bball-betting-record': 'preview',

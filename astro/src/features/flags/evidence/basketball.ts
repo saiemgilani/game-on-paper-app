@@ -211,6 +211,9 @@ export const basketball = {
     'bball-team-range': {
         leagues: BB, routes: ['/nba/teams/range?season=2026', '/mbb/teams/range?season=2026&stat=allowed'], reads: games(['schedule']), prs: [1033, 1063],
     },
+    'bball-preseason': {
+        leagues: COLLEGE, routes: ['/mbb/teams/preseason', '/wbb/teams/preseason?sort=moved'], reads: [...games(['preseason_outlook'], COLLEGE), ...stats(['team_strength'], COLLEGE)], prs: [1063],
+    },
     'bball-betting-record': {
         leagues: BB, routes: ['/nba/teams/betting?season=2026', '/mbb/teams/betting?season=2026'], reads: [...games(['schedule', 'game_lines']), ...stats(['coach_seasons'])], prs: [1033, 1034],
     },
