@@ -26,12 +26,12 @@ export interface BracketPickerParams {
 }
 export type BracketPickerPrep = { notFound: true } | { unavailable: true } | BracketPickerParams;
 
-/** The simulator on one day's field, or on the newest. */
+/** The simulator on one day's field, or on the newest (null). */
 export const pickHref = (league: BasketballLeague, day: Snapshot | null) => `${leaguePath(league, '/bracketology/pick')}${day ? `?date=${day.as_of_date}` : ''}`;
 
 const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
-/** Far enough back for the last game of a team out since early March on the day after the final, far enough on for each team's next one. */
-const BACK = 40, ON = 10;
+/** Far enough back for the last game of a team out since early March on the day after the final, far enough on for each team's next one, past the holidays' longest break. */
+const BACK = 40, ON = 21;
 
 function parseDay(raw: string | null, league: CollegeLeague): Snapshot | null {
     if (!raw || !/^\d{4}-\d{2}-\d{2}$/.test(raw) || Number.isNaN(Date.parse(raw)) || addDays(raw, 0) !== raw) return null;
@@ -44,14 +44,14 @@ export async function prepareBracketPicker(Astro: AstroGlobal, league: CollegeLe
     if (!isFeatureEnabled('bball-bracketology', Astro.locals) || !isFeatureEnabled('bball-bracket-picker', Astro.locals)) return { notFound: true };
     const raw = Astro.url.searchParams.get('date');
     const asked = parseDay(raw, league);
-    if (raw && !asked) return { notFound: true };
+    if (raw && !asked) { uncacheable(Astro); return { notFound: true }; }
     try {
         const current = Math.max(collegeSeasonOf(today), LEAGUES[league].seasons.at(-1)!);
         const snapshot = asked ?? (await pickSnapshot(null, current, (s) => retrieveLatestSnapshot(league, s))).snapshot;
         if (!snapshot) { uncacheable(Astro); return { league, snapshot: null, dated: false, board: null }; }
         const { season, as_of_date: day } = snapshot;
         const [rows, priors] = await Promise.all([retrieveField(league, snapshot), retrievePriorsBetween(league, season, addDays(day, -BACK), addDays(day, ON))]);
-        if (asked && !rows.length) return { notFound: true };
+        if (asked && !rows.length) { uncacheable(Astro); return { notFound: true }; } // the day's field may still be on its way
         const field = projectedField(rows);
         const model = matchupModel(priors, false);
         const ratings = new Map(rows.map((r) => [r.team_id, ratingOn(priors, r.team_id, day)]));

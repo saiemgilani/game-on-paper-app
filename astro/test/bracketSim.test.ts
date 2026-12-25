@@ -154,7 +154,7 @@ describe("the pages, 'bball-bracket-picker'", () => {
         const res = await container.renderToResponse(Page, { request: new Request(`https://gameonpaper.com/${league}/bracketology/pick${query}`), locals: locals as unknown as App.Locals });
         return { status: res.status, html: await res.text() };
     };
-    const astro = (query = '', locals: Record<string, unknown> = ON): any => ({ locals, url: new URL(`https://gameonpaper.com/mbb/bracketology/pick${query}`), response: { headers: new Headers() }, cache: { set: vi.fn() } });
+    const astro = (query = '', locals: Record<string, unknown> = ON): any => ({ locals: { ...locals }, url: new URL(`https://gameonpaper.com/mbb/bracketology/pick${query}`), response: { headers: new Headers() }, cache: { set: vi.fn() } });
 
     test('off, or with bracketology off: the 404 with no read', async () => {
         for (const f of [['bball-bracketology'], ['bball-bracket-picker']]) expect(await prepareBracketPicker(astro('', { preview: true, flagOverrides: bballOnly(...f as any) }), 'mbb')).toEqual({ notFound: true });
@@ -168,14 +168,18 @@ describe("the pages, 'bball-bracket-picker'", () => {
         expect(html).not.toContain('Start from the latest field');
         expect(html).toContain('<link rel="canonical" href="https://gameonpaper.com/mbb/bracketology/pick"');
         const q = sdv.from.mock.calls[0][2];
-        expect([q.season, q.game_date__gte, q.game_date__lte]).toEqual(['2026', '2026-02-26', '2026-04-17']);
+        expect([q.season, q.game_date__gte, q.game_date__lte]).toEqual(['2026', '2026-02-26', '2026-04-28']);
         expect((await get('', ON, 'wbb')).html).toContain('id="bracket-sim"');
     });
     test("a link's day: that field alone, a way to the newest, and the 404 for a day with none", async () => {
         const r = await get(`?date=${DAY}`);
         expect(r.html).toContain('<a href="/mbb/bracketology/pick">Start from the latest field</a>');
         expect(sdv.rows.mock.calls.map((c) => c[1])).toEqual(['bracketology']);
-        for (const bad of ['2026-04-06', '2026-02-30', 'soon', '1990-03-01']) expect(await prepareBracketPicker(astro(`?date=${bad}`), 'mbb'), bad).toEqual({ notFound: true });
+        for (const bad of ['2026-04-06', '2026-02-30', 'soon', '1990-03-01']) {
+            const a = astro(`?date=${bad}`);
+            expect(await prepareBracketPicker(a, 'mbb'), bad).toEqual({ notFound: true });
+            expect(a.cache.set, bad).toHaveBeenLastCalledWith(false);
+        }
     });
     test('a field short of 68, or a team with no rating, is said and never kept; a failed read is the 503', async () => {
         const kept = astro();
@@ -191,14 +195,13 @@ describe("the pages, 'bball-bracket-picker'", () => {
         Object.assign(feed, { field: FIELD, drop: 0 });
         for (const table of ['season_sims', 'bracketology', 'rated_priors']) { feed.down = table; expect((await get()).status, table).toBe(503); }
     });
-    test('the bracketology page links it only with the flag: the newest field bare, an older season by its day', async () => {
+    test('the bracketology page links it only with the flag, on the day the page shows', async () => {
         const { default: Route } = await import('../src/components/routes/BracketologyRoute.astro');
-        const html = (on: boolean, fallback: boolean) => container.renderToString(Route, {
-            props: { data: { league: 'mbb', seasons: [2025, 2026], current: 2026, pick: { snapshot: PAGE.snapshot, season: 2026, fallback }, data: PAGE, view: 'bracket', conference: null } },
+        const html = (on: boolean) => container.renderToString(Route, {
+            props: { data: { league: 'mbb', seasons: [2025, 2026], current: 2026, pick: { snapshot: PAGE.snapshot, season: 2026, fallback: false }, data: PAGE, view: 'bracket', conference: null } },
             locals: { league: 'mbb', preview: true, flagOverrides: on ? ON.flagOverrides : bballOnly('bball-bracketology') } as any,
         });
-        expect(await html(false, false)).not.toContain('bracketology/pick');
-        expect(await html(true, false)).toContain('href="/mbb/bracketology/pick"');
-        expect(await html(true, true)).toContain('href="/mbb/bracketology/pick?date=2026-04-07"');
+        expect(await html(false)).not.toContain('bracketology/pick');
+        expect(await html(true)).toContain('href="/mbb/bracketology/pick?date=2026-04-07"');
     });
 });

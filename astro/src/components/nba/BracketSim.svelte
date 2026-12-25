@@ -40,7 +40,8 @@
         href = url.href;
     }
     async function copy() {
-        try { await navigator.clipboard.writeText(href); copied = 'yes'; } catch { copied = 'failed'; }
+        const link = href;
+        try { await navigator.clipboard.writeText(link); if (link === href) copied = 'yes'; } catch { copied = 'failed'; }
     }
     /** The favorite and by how much, once both teams are known. */
     function line(x: number, y: number): string {

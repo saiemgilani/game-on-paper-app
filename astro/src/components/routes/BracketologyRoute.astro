@@ -151,7 +151,7 @@ const fieldIds = (data?.bracket ?? []).filter(r => r.bid).map(r => r.team_id);
       <Fragment>
         <h2 class="fs-5 mt-4">Projected field</h2>
         <p class="small text-muted">The field and seeds if the season ended today, from each team's résumé. Each number is the team's chance to make the field on Selection Sunday. Regions follow the S-curve; the committee's bracketing rules are not applied.</p>
-        {field && isFeatureEnabled('bball-bracket-picker', Astro.locals) && <p data-flag="bball-bracket-picker"><a href={keepPreviewSurface(carryAdminParams(pickHref(league, pick.fallback || pick.season !== current ? pick.snapshot : null), Astro.url.search), Astro.originPathname ?? Astro.url.pathname)}>Fill in or simulate this bracket</a></p>}
+        {field && isFeatureEnabled('bball-bracket-picker', Astro.locals) && <p data-flag="bball-bracket-picker"><a href={keepPreviewSurface(carryAdminParams(pickHref(league, pick.snapshot), Astro.url.search), Astro.originPathname ?? Astro.url.pathname)}>Fill in or simulate this bracket</a></p>}
         {field
           ? <PlayoffBracket rounds={rounds} names={names} abbrs={abbrs} league={league} href={href} pctTitle="Chance to make the field on Selection Sunday" label="Projected NCAA tournament bracket" />
           : <p class="text-muted">The projected field does not fill a 68-team bracket on this day.</p>}
