@@ -1,0 +1,194 @@
+{
+ "servedVersions": {
+  "/rivalries": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ],
+  "/rivalries?sort=close": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ]
+ },
+ "flag": "cfb-rivalries",
+ "generated_at": "2026-12-25T12:11:53.114Z",
+ "base": "https://gameonpaper.com",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "method": "production-preview",
+ "summary": "ACC-2026-0616: College rivalries (/rivalries): the named and trophy games, who won last, the current run and the record since 2001, each opening the series page.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/rivalries",
+   "/rivalries?sort=close"
+  ],
+  "reads": [
+   "cfb/schedule"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1039
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "1 reads current",
+   "reads": [
+    {
+     "read": "cfb/schedule",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:03:19.241606+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/rivalries",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/rivalries",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/rivalries?sort=close",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/rivalries?sort=close",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/rivalries?sort=close: CLS 0.110, LCP 2433 ms",
+   "routes": [
+    {
+     "route": "/rivalries",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2498.1818000000003,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.17027758058139086,
+     "status": "pass"
+    },
+    {
+     "route": "/rivalries?sort=close",
+     "cls": 0.1104371816727805,
+     "lcp_ms": 2433.48725,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.00033688523501441845,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "warn",
+   "reason": "no test names it",
+   "covering": [],
+   "naming": [],
+   "main": {
+    "conclusion": "success",
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1039
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-25T12:11:53.114Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/rivalries",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/rivalries/preview-mobile.jpg"
+    },
+    {
+     "route": "/rivalries",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/rivalries/preview-desktop.jpg"
+    },
+    {
+     "route": "/rivalries",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/rivalries/public-mobile.jpg"
+    },
+    {
+     "route": "/rivalries",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/rivalries/public-desktop.jpg"
+    },
+    {
+     "route": "/rivalries?sort=close",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/rivalries_sort_close/preview-mobile.jpg"
+    },
+    {
+     "route": "/rivalries?sort=close",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/rivalries_sort_close/preview-desktop.jpg"
+    },
+    {
+     "route": "/rivalries?sort=close",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/rivalries_sort_close/public-mobile.jpg"
+    },
+    {
+     "route": "/rivalries?sort=close",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/rivalries_sort_close/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "3ca40e3036465dbbe48083bd101ab12107f8c6a64bba87b460a4cbfd1ee0396f"
+}

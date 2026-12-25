@@ -1,11 +1,12 @@
 {
- "generated_at": "2026-12-24T23:22:32.220Z",
+ "generated_at": "2026-12-25T12:11:53.114Z",
  "base": "https://gameonpaper.com",
- "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "previewFlags": [
   "team-epa-timeline",
   "scoreboard-pins",
   "game-story-partial",
+  "game-story-no-repeats",
   "game-finder",
   "nfl-turnover-luck",
   "nfl-situational",
@@ -22,6 +23,9 @@
   "cfb-situational",
   "cfb-plus-fourth-downs",
   "nfl-target-depth",
+  "nfl-team-tendencies",
+  "game-live-refresh",
+  "game-broadcast-delay",
   "nfl-team-breakdowns",
   "nfl-special-teams-phase",
   "player-pass-direction",
@@ -31,6 +35,7 @@
   "nfl-props",
   "source-switch",
   "chart-builder-players",
+  "chart-presets",
   "nfl-weekly-leaders",
   "nfl-leaderboard-consistency",
   "slate-sorts",
@@ -44,10 +49,13 @@
   "defender-play-credits",
   "deserved-wins-sort",
   "game-drive-filters",
+  "game-span-filter",
   "decision-in-team-stats",
+  "game-swipe-tabs",
   "cfb-ratings-shelf",
   "team-leaders",
   "special-teams-leaders",
+  "special-teams-board",
   "coach-all-time",
   "cfb-portal-unlisted",
   "cfb-roster-board",
@@ -61,6 +69,8 @@
   "cfb-player-scores",
   "cfb-player-lists",
   "cfb-position-rooms",
+  "metric-pages",
+  "guides",
   "cfb-movers",
   "cfb-talent-results",
   "cfb-hometowns",
@@ -71,6 +81,20 @@
   "cfb-unit-battles",
   "cfb-season-review",
   "cfb-playoff-history",
+  "cfb-honors",
+  "cfb-high-schools",
+  "cfb-draft-pipeline",
+  "cfb-coach-wins",
+  "cfb-coach-records",
+  "cfb-coach-compare",
+  "cfb-coach-recent",
+  "cfb-travel",
+  "football-tv-grid",
+  "cfb-milestones",
+  "cfb-rivalries",
+  "cfb-game-records",
+  "cfb-stadiums",
+  "cfb-territory",
   "cfb-realignment",
   "cfb-title-paths",
   "cfb-conference-history",
@@ -84,6 +108,21 @@
   "cfb-bracket-picker",
   "cfb-portal-team",
   "cfb-team-pulse",
+  "compact-view",
+  "cfb-follow-conferences",
+  "chart-embeds",
+  "football-game-watch",
+  "cfb-stay-or-go",
+  "cfb-win-totals",
+  "cfb-yards-projections",
+  "cfb-breakdowns-raw",
+  "cfb-win-path",
+  "cfb-schedule-strength",
+  "cfb-roster-continuity",
+  "cfb-conference-compare",
+  "cfb-movers-cards",
+  "cfb-field-matchup",
+  "cfb-transfer-players",
   "nba",
   "wnba",
   "mbb",
@@ -103,6 +142,7 @@
   "bball-scatter-extras",
   "bball-best-games",
   "bball-daily",
+  "bball-mini-games",
   "bball-bracketology",
   "bball-bracketology-odds",
   "bball-playoff-picture",
@@ -124,6 +164,7 @@
   "bball-similar-players",
   "wnba-play-styles",
   "nba-team-cap-sheet",
+  "nba-cap-value",
   "bball-war",
   "bball-compare",
   "bball-play-types",
@@ -137,6 +178,7 @@
   "bball-lineup-finder",
   "bball-player-table",
   "bball-team-tonight",
+  "bball-projected-box",
   "bball-save-image",
   "bball-matchup-projection",
   "bball-career-chart",
@@ -154,6 +196,10 @@
   "bball-skill-impact",
   "bball-series-history",
   "bball-series",
+  "bball-early-events",
+  "bball-bracket-picker",
+  "bball-playoff-scorers",
+  "bball-draft-board",
   "bball-factor-points",
   "bball-depth-ladder",
   "bball-schedule-effect",
@@ -172,6 +218,7 @@
   "bball-shot-filters",
   "bball-shift-chart",
   "bball-latest-strip",
+  "bball-broadcast-delay",
   "bball-team-grid",
   "bball-situational-box",
   "bball-player-box-views",
@@ -182,6 +229,7 @@
   "bball-lines",
   "bball-wp-lenses",
   "bball-lineup-shotchart",
+  "bball-shot-views",
   "bball-nba-cup",
   "bball-rolling-movers",
   "bball-rank-neighbors",
@@ -203,16 +251,26 @@
   "pro",
   "pro-odds",
   "pro-mbb",
+  "pro-mbb-staff",
+  "pro-wbb-staff",
+  "pro-portal-match",
+  "pro-mbb-portal-views",
+  "pro-budget",
   "gop-plus",
   "plus-gold-logo",
+  "starred-players-sync",
+  "follow-alerts",
   "nfl-site-pricing",
   "admin-access",
   "csp-enforce",
   "about-page",
+  "data-checks",
   "agent-demo",
   "pwa",
   "web-push",
-  "print-export",
+  "hide-columns-more",
+  "data-error-report",
+  "coach-sort-dir",
   "admin-accounts"
  ],
  "method": "production-preview",
@@ -6655,44 +6713,6 @@
    },
    "verdict_digest": "e4be6c73dfc0e27011360cc3e8e27defc85435d3735d76acb5bb953263408010"
   },
-  "print-export": {
-   "servedVersions": {
-    "/year/2025/teams": [
-     "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
-    ],
-    "/nfl/year/2025/team/12": [
-     "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
-    ],
-    "/game/401856682": [
-     "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
-    ],
-    "/mbb/game/401920536": [
-     "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
-    ]
-   },
-   "generated_at": "2026-12-24T23:22:32.220Z",
-   "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
-   "manifestDigest": "b2bf6b6842dd13086434b66d52280e1ea24349fdfb696d5f5f63fbdfd5e4718c",
-   "method": "production-preview",
-   "summary": "ACC-2026-0297 (CFBE-9): print and image export on the football leaderboards (team, player, usage), the team pages (season and profile) and the Matchup Builder, both leagues. A print stylesheet (no header, breadcrumbs, footer or controls; tables unclipped with their header repeated; a page break between panels; black on white when the viewer's theme is dark), a Print button, and a Download PNG link under each chart panel that draws the panel's canvases with a title and the page URL (utils/chartExport.ts composeChartPng, the WP chart download's helper). Game pages too (football finals, live and pregame; the basketball leagues' live and final pages): the score prints, closed panels print open (All Plays only when opened), both teams' tables print, and a section cut by its menus says so. Promoting it: a final game page is cached for a year, so run purge-game-cache with tags=game-completed after. Off: components/PrintExport.astro renders nothing and every surface is byte-for-byte today's.",
-   "routes": [
-    "/year/2025/teams",
-    "/nfl/year/2025/team/12",
-    "/game/401856682",
-    "/mbb/game/401920536"
-   ],
-   "automated_state": "passing",
-   "statuses": {
-    "E1": "n/a",
-    "E2": "pass",
-    "E3": "warn",
-    "E4": "pass",
-    "E6": "n/a",
-    "E10": "pass",
-    "E5": "n/a"
-   },
-   "verdict_digest": "4fb8d03f280e7d3d8b38f987b322715e857a6bb0e6865a9167bf61fab01c0b84"
-  },
   "admin-accounts": {
    "servedVersions": {
     "/admin/login": [
@@ -6718,6 +6738,378 @@
     "E5": "n/a"
    },
    "verdict_digest": "2172f7b0bf6572be98daf1cbcbc829c96bb21f926f0d50ffc8dc44ea5885a7d5"
+  },
+  "cfb-rivalries": {
+   "servedVersions": {
+    "/rivalries": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/rivalries?sort=close": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T12:11:53.114Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "9a301b69eb84ec0c5d8c6067c7ac5a0f1566336f4e172931f95ccc27c5b9b9b4",
+   "method": "production-preview",
+   "summary": "ACC-2026-0616: College rivalries (/rivalries): the named and trophy games, who won last, the current run and the record since 2001, each opening the series page.",
+   "routes": [
+    "/rivalries",
+    "/rivalries?sort=close"
+   ],
+   "automated_state": "failing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "fail",
+    "E4": "warn",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "3ca40e3036465dbbe48083bd101ab12107f8c6a64bba87b460a4cbfd1ee0396f"
+  },
+  "cfb-game-records": {
+   "servedVersions": {
+    "/records": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/records?type=bowls": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T12:11:53.114Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "b68aa5919374debdc741ca2038687c6d0745f130fa68da2add3ef09e50b5f18f",
+   "method": "production-preview",
+   "summary": "ACC-2026-0396: College game records (/records): the most points, biggest margins, highest totals and biggest crowds since 2001, regular season or bowls.",
+   "routes": [
+    "/records",
+    "/records?type=bowls"
+   ],
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "warn",
+    "E4": "warn",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "0b047aafbd27cf58b609be1b1d626d625e75e21c062dfe25f3f784a089ba620e"
+  },
+  "cfb-milestones": {
+   "servedVersions": {
+    "/milestones": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/milestones?season=2025": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T12:11:53.114Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "b819e4b337d69a98515a7e616f58abd139f99bf5cbdd6e1cff4c47cc87d6decc",
+   "method": "production-preview",
+   "summary": "ACC-2026-0611: College season milestones (/milestones): the players one average game from 1,000 rushing or receiving yards, 3,000 passing yards or the marks above, from the official box scores.",
+   "routes": [
+    "/milestones",
+    "/milestones?season=2025"
+   ],
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "warn",
+    "E4": "warn",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "0b047aafbd27cf58b609be1b1d626d625e75e21c062dfe25f3f784a089ba620e"
+  },
+  "cfb-stadiums": {
+   "servedVersions": {
+    "/stadiums": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/stadiums?sort=crowd": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T12:11:53.114Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "5faaca3dc52910ff099c4d69c8ad2b5c0479e1d19990979cc2555af828248a99",
+   "method": "production-preview",
+   "summary": "ACC-2026-0602: College stadiums (/stadiums): every FBS home field on a map, with capacity, opening year, elevation and this season's crowds. The surface is left out: our table has it wrong for several teams.",
+   "routes": [
+    "/stadiums",
+    "/stadiums?sort=crowd"
+   ],
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "warn",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "42701140fe8b816f5a970fc625c59932c1b3f25f9cde54c6f8f93dad121d6e8f"
+  },
+  "cfb-territory": {
+   "servedVersions": {
+    "/territory": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/territory?season=2025": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T12:11:53.114Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "a4aca559b43f14e50965fb9f379cc260bcb399eb852e5b45bedd9b75e4dfca3f",
+   "method": "production-preview",
+   "summary": "ACC-2026-0603: /territory, a map of who holds the country: each place starts with the nearest FBS stadium's team, and a win over another FBS team takes all the loser holds. A step a week since 2004, with that week's captures and a table of the holders.",
+   "routes": [
+    "/territory",
+    "/territory?season=2025"
+   ],
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "warn",
+    "E4": "warn",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "0b047aafbd27cf58b609be1b1d626d625e75e21c062dfe25f3f784a089ba620e"
+  },
+  "football-tv-grid": {
+   "servedVersions": {
+    "/tv": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/nfl/tv": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T12:11:53.114Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "8443dde80963f326f3f1a5c76cf8c8fbd1d5ed1d8e0e30b9657017f922ad6313",
+   "method": "production-preview",
+   "summary": "ACC-2026-0607: The week on TV (/tv, /nfl/tv): the scoreboard's current games by day, network and kickoff window, Eastern time, ranked games in bold.",
+   "routes": [
+    "/tv",
+    "/nfl/tv"
+   ],
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "n/a",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "warn",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "c36f4444724340da6ae0648562950a587df245b390e814fabbcb2b250ab09aee"
+  },
+  "chart-presets": {
+   "servedVersions": {
+    "/charts/builder": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/nfl/charts/builder": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T12:11:53.114Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "d35a426d544353a13cf39acc398436bbb30bc8d05df4dd095354978979846ca9",
+   "method": "production-preview",
+   "summary": "ACC-2026-0609: on /charts/builder and the /nfl twin, ten ready-made charts as links above the builder, and a sentence that says which teams are plotted, what each axis is and which way is better. Rendered on the server; the island is unchanged.",
+   "routes": [
+    "/charts/builder",
+    "/nfl/charts/builder"
+   ],
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "warn",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "42701140fe8b816f5a970fc625c59932c1b3f25f9cde54c6f8f93dad121d6e8f"
+  },
+  "cfb-follow-conferences": {
+   "servedVersions": {
+    "/": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/standings": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/rivalries": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T12:11:53.114Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "7d4244ebed1f49c3da0dc5ebf4f32b306e1112d3c4bdb9c406a978e67a1c7c46",
+   "method": "production-preview",
+   "summary": "ACC-2026-0509: follow college conferences and rivalries, free and kept in the browser. Their games come first on the scoreboard and week pages, followed conferences first on /standings, followed rivalries first on /rivalries (utils/followGroups.client.ts). Off: none of it.",
+   "routes": [
+    "/",
+    "/standings",
+    "/rivalries"
+   ],
+   "automated_state": "failing",
+   "statuses": {
+    "E1": "n/a",
+    "E2": "pass",
+    "E3": "fail",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "0249aac1a9a1f116b29860999f42d3d663f5e75992fb89e8875e5fb731534a19"
+  },
+  "compact-view": {
+   "servedVersions": {
+    "/kneel": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/charts/trends": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/nfl/charts/trends": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T12:11:53.114Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "632e48b13e0c42f94cf0fcaf3c23bcf6c0c104d4ef2fa35b5d2a36b6e57f4a36",
+   "method": "production-preview",
+   "summary": "ACC-2026-0617: a switch at the foot of the football data pages that hides the notes at their top, kept in the browser (components/CompactView.astro). Off: no switch, no script and no style.",
+   "routes": [
+    "/kneel",
+    "/charts/trends",
+    "/nfl/charts/trends"
+   ],
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "n/a",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "d1aaafc5e9587fd5a873067c72d34a0fb7712f67645abc868d66ce7221f0ae82"
+  },
+  "game-span-filter": {
+   "servedVersions": {
+    "/game/401856682?span=q3": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/nfl/game/401873079?span=h2": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T12:11:53.114Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "849cf02cc231d74786711d4b3daed4649b234171bb2af61afafcada9de52697b",
+   "method": "production-preview",
+   "summary": "ACC-2026-0275: the game page over one quarter, half, overtime or clock range (?span=q3, ?span=3300-900): a bar of links under the section nav (components/game/GameSpanBar.astro, utils/gameSpan.ts). Play lists, drives (by where they started) and fourth downs follow it, team and player stats open on it (a clock range has no box score, and the bar says so), and the WP chart shades it. The score, charts, Deserved Win % and story stay the full game; canonical is the plain page. Both leagues. Off: no bar and ?span= does nothing, so the page is byte-for-byte today's.",
+   "routes": [
+    "/game/401856682?span=q3",
+    "/nfl/game/401873079?span=h2"
+   ],
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "n/a",
+    "E2": "pass",
+    "E3": "warn",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "ffbe60e232a172abadce8fd7640677948806e79b5890eeab4f2b017aee1ff0e8"
+  },
+  "coach-sort-dir": {
+   "servedVersions": {
+    "/year/2025/coaches/fourth-downs?sort=go_rate_when_model_says_kick": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/nfl/coaches/efficiency?dir=asc": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/nba/coaches?sort=def_rtg&dir=desc": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T12:11:53.114Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "566c35b3a9eff0b18b127caba172ca1dbf73d448a683ef155cee12848e3b3f12",
+   "method": "production-preview",
+   "summary": "ACC-2026-0627: the head coach boards sort both ways, football's and basketball's. A click on the sorted column's heading turns it round (?dir=asc|desc, left out when the column runs its own way), the arrow and aria-sort say which way, and rank 1 and the shading stay with the best value. \"Went When Told Kick\" opens highest first. The All-Time view is cut after sorting, so turned round it lists the other end. Off: ?dir= is ignored, a second click changes nothing, and every coach board is byte-for-byte today's.",
+   "routes": [
+    "/year/2025/coaches/fourth-downs?sort=go_rate_when_model_says_kick",
+    "/nfl/coaches/efficiency?dir=asc",
+    "/nba/coaches?sort=def_rtg&dir=desc"
+   ],
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "warn",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "eb87c2ad9e4b2089e742f0de405d7064cf724e778b114e52661945e2e51981dc"
+  },
+  "cfb-draft-pipeline": {
+   "servedVersions": {
+    "/draft": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/draft?draft=all&school=333": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T12:11:53.114Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "a5da7a3e4cabc4fe3dad4babf69ba9a18f7b74b1c68485dc54cd27046757f588",
+   "method": "production-preview",
+   "summary": "ACC-2026-0604: which colleges send players to the NFL (/draft, utils/draftPipeline.ts): every pick since 2008 under the school the player left, by draft, round and position, a school's picks by year, and the home states of one draft. Off: a 404.",
+   "routes": [
+    "/draft",
+    "/draft?draft=all&school=333"
+   ],
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "warn",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "63f9980008c1a779c6f61fb6afbac75c8b6bf419bff4d0b94d9beca4c7f11681"
   }
  },
  "lastFullProduction": {

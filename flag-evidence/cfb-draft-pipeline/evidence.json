@@ -1,0 +1,214 @@
+{
+ "servedVersions": {
+  "/draft": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ],
+  "/draft?draft=all&school=333": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ]
+ },
+ "flag": "cfb-draft-pipeline",
+ "generated_at": "2026-12-25T12:11:53.114Z",
+ "base": "https://gameonpaper.com",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "method": "production-preview",
+ "summary": "ACC-2026-0604: which colleges send players to the NFL (/draft, utils/draftPipeline.ts): every pick since 2008 under the school the player left, by draft, round and position, a school's picks by year, and the home states of one draft. Off: a 404.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/draft",
+   "/draft?draft=all&school=333"
+  ],
+  "reads": [
+   "nfl/players",
+   "cfb/team_info",
+   "cfb/rosters"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1072
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "3 reads current",
+   "reads": [
+    {
+     "read": "nfl/players",
+     "http": 200,
+     "newest_season": null,
+     "ingested_at": "2026-12-24T15:12:42.787683+00:00",
+     "status": "pass",
+     "reason": "rows present (no season column)"
+    },
+    {
+     "read": "cfb/team_info",
+     "http": 200,
+     "newest_season": null,
+     "ingested_at": "2026-12-15T15:02:09.753394+00:00",
+     "status": "pass",
+     "reason": "rows present (no season column)"
+    },
+    {
+     "read": "cfb/rosters",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:03:18.393380+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/draft",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/draft",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/draft?draft=all&school=333",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/draft?draft=all&school=333",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/draft",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2150.57695,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/draft?draft=all&school=333",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2461.4476999999997,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "warn",
+   "reason": "named in tests, never turned on",
+   "covering": [],
+   "naming": [
+    "astro/test/explicitRoutes.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1072
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-25T12:11:53.114Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/draft",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/draft/preview-mobile.jpg"
+    },
+    {
+     "route": "/draft",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/draft/preview-desktop.jpg"
+    },
+    {
+     "route": "/draft",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/draft/public-mobile.jpg"
+    },
+    {
+     "route": "/draft",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/draft/public-desktop.jpg"
+    },
+    {
+     "route": "/draft?draft=all&school=333",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/draft_draft_all_school_333/preview-mobile.jpg"
+    },
+    {
+     "route": "/draft?draft=all&school=333",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/draft_draft_all_school_333/preview-desktop.jpg"
+    },
+    {
+     "route": "/draft?draft=all&school=333",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/draft_draft_all_school_333/public-mobile.jpg"
+    },
+    {
+     "route": "/draft?draft=all&school=333",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/draft_draft_all_school_333/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "63f9980008c1a779c6f61fb6afbac75c8b6bf419bff4d0b94d9beca4c7f11681"
+}

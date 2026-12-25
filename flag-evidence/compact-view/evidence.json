@@ -1,0 +1,250 @@
+{
+ "servedVersions": {
+  "/kneel": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ],
+  "/charts/trends": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ],
+  "/nfl/charts/trends": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ]
+ },
+ "flag": "compact-view",
+ "generated_at": "2026-12-25T12:11:53.114Z",
+ "base": "https://gameonpaper.com",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "method": "production-preview",
+ "summary": "ACC-2026-0617: a switch at the foot of the football data pages that hides the notes at their top, kept in the browser (components/CompactView.astro). Off: no switch, no script and no style.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/kneel",
+   "/charts/trends",
+   "/nfl/charts/trends"
+  ],
+  "reads": [],
+  "sources": [
+   "static (the choice is localStorage in the browser)"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1039
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (static (the choice is localStorage in the browser))",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean",
+   "loads": [
+    {
+     "route": "/kneel",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/kneel",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/charts/trends",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/charts/trends",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/charts/trends",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/charts/trends",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 3 routes",
+   "routes": [
+    {
+     "route": "/kneel",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2466.8108,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/charts/trends",
+     "cls": 0.002918000856218688,
+     "lcp_ms": 2475.33825,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.005443822534914379,
+     "status": "pass"
+    },
+    {
+     "route": "/nfl/charts/trends",
+     "cls": 0.0072895839421341,
+     "lcp_ms": 2479.6202500000004,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.013462510345161228,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "3 tests turn it on",
+   "covering": [
+    "astro/test/compactView.test.ts",
+    "astro/test/matchupBuilderV2.byteIdentity.test.ts",
+    "astro/test/ratingsShelf.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/compactView.test.ts",
+    "astro/test/matchupBuilderV2.byteIdentity.test.ts",
+    "astro/test/ratingsShelf.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1039
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-25T12:11:53.114Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/kneel",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/kneel/preview-mobile.jpg"
+    },
+    {
+     "route": "/kneel",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/kneel/preview-desktop.jpg"
+    },
+    {
+     "route": "/kneel",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/kneel/public-mobile.jpg"
+    },
+    {
+     "route": "/kneel",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/kneel/public-desktop.jpg"
+    },
+    {
+     "route": "/charts/trends",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/charts-trends/preview-mobile.jpg"
+    },
+    {
+     "route": "/charts/trends",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/charts-trends/preview-desktop.jpg"
+    },
+    {
+     "route": "/charts/trends",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/charts-trends/public-mobile.jpg"
+    },
+    {
+     "route": "/charts/trends",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/charts-trends/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/charts/trends",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-charts-trends/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/charts/trends",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-charts-trends/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/charts/trends",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-charts-trends/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/charts/trends",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-charts-trends/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "d1aaafc5e9587fd5a873067c72d34a0fb7712f67645abc868d66ce7221f0ae82"
+}

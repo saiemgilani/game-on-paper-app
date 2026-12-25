@@ -1,0 +1,187 @@
+{
+ "servedVersions": {
+  "/tv": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ],
+  "/nfl/tv": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ]
+ },
+ "flag": "football-tv-grid",
+ "generated_at": "2026-12-25T12:11:53.114Z",
+ "base": "https://gameonpaper.com",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "method": "production-preview",
+ "summary": "ACC-2026-0607: The week on TV (/tv, /nfl/tv): the scoreboard's current games by day, network and kickoff window, Eastern time, ranked games in bold.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/tv",
+   "/nfl/tv"
+  ],
+  "reads": [],
+  "sources": [
+   "ESPN's scoreboard (KV: the scoreboard page's copy)"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1039
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (ESPN's scoreboard (KV: the scoreboard page's copy))",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/tv",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/tv",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/tv",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/tv",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/tv",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2316.8917,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/nfl/tv",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2314.1770500000002,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "warn",
+   "reason": "no test names it",
+   "covering": [],
+   "naming": [],
+   "main": {
+    "conclusion": "success",
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1039
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-25T12:11:53.114Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/tv",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/tv/preview-mobile.jpg"
+    },
+    {
+     "route": "/tv",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/tv/preview-desktop.jpg"
+    },
+    {
+     "route": "/tv",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/tv/public-mobile.jpg"
+    },
+    {
+     "route": "/tv",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/tv/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/tv",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-tv/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/tv",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-tv/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/tv",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-tv/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/tv",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-tv/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "c36f4444724340da6ae0648562950a587df245b390e814fabbcb2b250ab09aee"
+}

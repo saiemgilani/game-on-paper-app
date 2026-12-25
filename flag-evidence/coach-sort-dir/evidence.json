@@ -1,0 +1,280 @@
+{
+ "servedVersions": {
+  "/year/2025/coaches/fourth-downs?sort=go_rate_when_model_says_kick": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ],
+  "/nfl/coaches/efficiency?dir=asc": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ],
+  "/nba/coaches?sort=def_rtg&dir=desc": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ]
+ },
+ "flag": "coach-sort-dir",
+ "generated_at": "2026-12-25T12:11:53.114Z",
+ "base": "https://gameonpaper.com",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "method": "production-preview",
+ "summary": "ACC-2026-0627: the head coach boards sort both ways, football's and basketball's. A click on the sorted column's heading turns it round (?dir=asc|desc, left out when the column runs its own way), the arrow and aria-sort say which way, and rank 1 and the shading stay with the best value. \"Went When Told Kick\" opens highest first. The All-Time view is cut after sorting, so turned round it lists the other end. Off: ?dir= is ignored, a second click changes nothing, and every coach board is byte-for-byte today's.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl",
+   "nba",
+   "mbb"
+  ],
+  "routes": [
+   "/year/2025/coaches/fourth-downs?sort=go_rate_when_model_says_kick",
+   "/nfl/coaches/efficiency?dir=asc",
+   "/nba/coaches?sort=def_rtg&dir=desc"
+  ],
+  "reads": [
+   "cfb/coach_tendencies",
+   "nfl/coach_careers",
+   "nba_stats/coach_careers"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1057
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "3 reads current",
+   "reads": [
+    {
+     "read": "cfb/coach_tendencies",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:01:02.175217+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/coach_careers",
+     "http": 200,
+     "newest_season": null,
+     "ingested_at": "2026-12-23T01:31:41.218374+00:00",
+     "status": "pass",
+     "reason": "rows present (no season column)"
+    },
+    {
+     "read": "nba_stats/coach_careers",
+     "http": 200,
+     "newest_season": null,
+     "ingested_at": "2026-12-24T16:00:51.021172+00:00",
+     "status": "pass",
+     "reason": "rows present (no season column)"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean",
+   "loads": [
+    {
+     "route": "/year/2025/coaches/fourth-downs?sort=go_rate_when_model_says_kick",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/year/2025/coaches/fourth-downs?sort=go_rate_when_model_says_kick",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/coaches/efficiency?dir=asc",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/coaches/efficiency?dir=asc",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/coaches?sort=def_rtg&dir=desc",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/coaches?sort=def_rtg&dir=desc",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/year/2025/coaches/fourth-downs?sort=go_rate_when_model_says_kick: CLS 0.001, LCP 2877 ms",
+   "routes": [
+    {
+     "route": "/year/2025/coaches/fourth-downs?sort=go_rate_when_model_says_kick",
+     "cls": 0.0008207717282620984,
+     "lcp_ms": 2876.9715,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0005684169354824776,
+     "status": "warn"
+    },
+    {
+     "route": "/nfl/coaches/efficiency?dir=asc",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2156.7435,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/nba/coaches?sort=def_rtg&dir=desc",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2295.7272000000007,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "4 tests turn it on",
+   "covering": [
+    "astro/test/bballCoaches.test.ts",
+    "astro/test/coachLeaderboards.render.test.ts",
+    "astro/test/coaches.test.ts",
+    "astro/test/specialTeams.test.ts"
+   ],
+   "naming": [
+    "astro/test/bballCoaches.test.ts",
+    "astro/test/coachLeaderboards.render.test.ts",
+    "astro/test/coaches.test.ts",
+    "astro/test/specialTeams.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1057
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-25T12:11:53.114Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/year/2025/coaches/fourth-downs?sort=go_rate_when_model_says_kick",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/year-2025-coaches-fourth-downs_sort_go_rate_when_model_says_kick/preview-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/coaches/fourth-downs?sort=go_rate_when_model_says_kick",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/year-2025-coaches-fourth-downs_sort_go_rate_when_model_says_kick/preview-desktop.jpg"
+    },
+    {
+     "route": "/year/2025/coaches/fourth-downs?sort=go_rate_when_model_says_kick",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/year-2025-coaches-fourth-downs_sort_go_rate_when_model_says_kick/public-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/coaches/fourth-downs?sort=go_rate_when_model_says_kick",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/year-2025-coaches-fourth-downs_sort_go_rate_when_model_says_kick/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/coaches/efficiency?dir=asc",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-coaches-efficiency_dir_asc/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/coaches/efficiency?dir=asc",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-coaches-efficiency_dir_asc/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/coaches/efficiency?dir=asc",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-coaches-efficiency_dir_asc/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/coaches/efficiency?dir=asc",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-coaches-efficiency_dir_asc/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/coaches?sort=def_rtg&dir=desc",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-coaches_sort_def_rtg_dir_desc/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/coaches?sort=def_rtg&dir=desc",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-coaches_sort_def_rtg_dir_desc/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/coaches?sort=def_rtg&dir=desc",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-coaches_sort_def_rtg_dir_desc/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/coaches?sort=def_rtg&dir=desc",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-coaches_sort_def_rtg_dir_desc/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "eb87c2ad9e4b2089e742f0de405d7064cf724e778b114e52661945e2e51981dc"
+}
