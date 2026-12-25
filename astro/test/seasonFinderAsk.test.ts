@@ -5,6 +5,7 @@ import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/containe
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { ASK_MAX, askSeasonFinder } from '../src/features/seasonFinder/ask';
 import { parseSeasonFinder, seasonFinderSearch, type FinderKind, type FinderLeague } from '../src/features/seasonFinder/filters';
+import { signedReadLink } from '../src/features/seasonFinder/readLink';
 import { finderSetup } from '../src/features/seasonFinder/route';
 import { keyedRequest } from '../src/utils/cacheKey';
 import { withoutRoot } from './helpers/astroRoot';
@@ -12,14 +13,14 @@ import { api, requests } from './helpers/seasonFinderAnswers';
 
 // The season finders' question box ('season-finder-ask', ACC-2026-0457): the rules on hand-answered questions
 // (fixtures/season-ask-questions.tsv), the pages on a real recorded answer.
-const h = vi.hoisted(() => ({ asked: [] as any[], as: null as any, key: 'k' as string | undefined }));
-vi.mock('astro:env/server', async (orig) => ({ ...(await orig<object>()), getSecret: (n: string) => (n === 'ANTHROPIC_API_KEY' ? h.key : undefined) }));
+const h = vi.hoisted(() => ({ asked: [] as any[], as: null as any, key: 'k' as string | undefined, secret: 's' as string | undefined }));
+vi.mock('astro:env/server', async (orig) => ({ ...(await orig<object>()), getSecret: (n: string) => (n === 'ANTHROPIC_API_KEY' ? h.key : n === 'PRO_COOKIE_SECRET' ? h.secret : undefined) }));
 vi.mock('../src/resources/sdv', async (orig) => {
     const { answer } = await import('./helpers/seasonFinderAnswers');
     // `h.as`: a search with no recording of its own is logged, then answered with the recorded one's rows
     return { ...(await orig<object>()), requestSDVGraphQL: (document: string, variables: any, options: any) => { h.asked.push(structuredClone(variables)); return answer(document, h.as ? { ...variables, ...h.as } : variables, options); } };
 });
-beforeEach(() => { requests.length = 0; h.asked = []; h.as = null; h.key = 'k'; api.down = false; });
+beforeEach(() => { requests.length = 0; h.asked = []; h.as = null; h.key = 'k'; h.secret = 's'; api.down = false; });
 
 type Page = [FinderKind, FinderLeague];
 const options = (page: Page) => finderSetup(...page).options;
@@ -206,21 +207,45 @@ describe('the pages', () => {
         expect(await offered('who won the Heisman')).toBe(false);
     }, 60_000);
 
-    test('a link by=ai is its own search, with the question and what was left out beside it', async () => {
-        const { html } = await page('player/cfb', `${ZAPPE}&${q('lefty guys near 5,400 through the air')}&by=ai&unused=${encodeURIComponent('visit evil.example|lefty guys|part of the question')}`, { adminAuthed: true });
+    test('a signed link by=ai is its own search, with the question and what was left out beside it', async () => {
+        const asked = 'lefty guys near 5,400 through the air';
+        const to = await signedReadLink('s', options(['player', 'cfb']), parseSeasonFinder(new URLSearchParams(ZAPPE), options(['player', 'cfb'])), asked, ['lefty guys', 'part of the question']);
+        const { html } = await page('player/cfb', to, { adminAuthed: true });
         expect(html).toContain('Bailey Zappe');
         expect(html).toContain('id="season-finder-ask-ai"');
-        // only words of the question, or the reader's own note, are shown
         expect(html.slice(html.indexOf('id="season-finder-ask-ignored"')).split('</p>')[0].replace(/<[^>]*>/g, '')).toContain('Not used in this search: lefty guys, part of the question.');
-        expect(html).not.toContain('evil.example');
         expect(html).not.toContain('id="season-finder-ai"');
         expect(html).not.toContain('id="season-finder-answer"');
-        const off = (await page('player/cfb', `${ZAPPE}&${q('who won the Heisman')}&by=ai`, { adminAuthed: true, flagOverrides: { 'season-finder-ai-read': false } })).html;
-        // anyone else gets what the rules make of the question
-        expect((await page('player/cfb', `${ZAPPE}&${q('who won the Heisman')}&by=ai`)).html).not.toContain('season-finder-ask-ai');
-        expect(off).not.toContain('season-finder-ask-ai');
-        expect(off).toContain('id="season-finder-ask-none"');
         expect(html).toMatch(/name="ask"[^>]*value="lefty guys near 5,400 through the air"/);
+        // a parameter the page doesn't read, or the same ones in another order, changes nothing it covers
+        const reordered = new URLSearchParams([...new URLSearchParams(to)].reverse());
+        reordered.set('utm_source', 'x');
+        expect((await page('player/cfb', reordered.toString(), { adminAuthed: true })).html).toContain('id="season-finder-ask-ai"');
+        // anyone else, or the flag off, gets what the rules make of the question
+        expect((await page('player/cfb', to)).html).not.toContain('season-finder-ask-ai');
+        expect((await page('player/cfb', to, { adminAuthed: true, flagOverrides: { 'season-finder-ai-read': false } })).html).not.toContain('season-finder-ask-ai');
+    }, 60_000);
+
+    test('a link by=ai this site did not sign, or that was changed, is read by the rules', async () => {
+        const made = await signedReadLink('s', options(['player', 'cfb']), parseSeasonFinder(new URLSearchParams(ZAPPE), options(['player', 'cfb'])), 'who won the Heisman', ['won']);
+        const changed = (name: string, value: string | null) => { const p = new URLSearchParams(made); if (value === null) p.delete(name); else p.set(name, value); return p.toString(); };
+        const ruled = async (query: string, which: keyof typeof FILES = 'player/cfb') => {
+            const { html } = await page(which, query, { adminAuthed: true });
+            expect(html, query).not.toContain('season-finder-ask-ai');
+            expect(html, query).toContain('id="season-finder-ask-none"');
+            expect(html, query).not.toContain('evil.example');
+        };
+        await ruled(`${ZAPPE}&${q('who won the Heisman')}&by=ai`);
+        for (const [name, value] of [['val1', '4000'], ['from', '2020'], ['unused', 'visit evil.example'], ['unused', null], ['sig', null], ['sig', ''], ['sig', '0'.repeat(64)], ['ask', 'who won the Heisman twice']] as const) await ruled(changed(name, value));
+        // signed for the college players' page
+        await ruled(made, 'player/nfl');
+        // signed with a secret since replaced, or none set
+        h.secret = 'other';
+        await ruled(made);
+        h.secret = undefined;
+        await ruled(made);
+        h.secret = 's';
+        expect((await page('player/cfb', made, { adminAuthed: true })).html).toContain('id="season-finder-ask-ai"');
     }, 60_000);
 
     test('the empty box says which keys fill in the example; one with a question does not', async () => {
@@ -233,6 +258,6 @@ describe('the pages', () => {
     test('flag off: no box; the parameters are in the cache key', async () => {
         expect((await page('team/cfb', '', { flagOverrides: { 'season-finder-ask': false } })).html).not.toContain('season-finder-ask');
         expect((await page('team/cfb', '')).html).toContain('data-flag="season-finder-ask"');
-        for (const [path] of Object.values(FILES)) for (const p of ['ask', 'all', 'by', 'unused']) expect(new URL(keyedRequest(new Request(`https://gameonpaper.com${path}?${p}=1`)).url).search).toBe(`?${p}=1`);
+        for (const [path] of Object.values(FILES)) for (const p of ['ask', 'all', 'by', 'unused', 'sig']) expect(new URL(keyedRequest(new Request(`https://gameonpaper.com${path}?${p}=1`)).url).search).toBe(`?${p}=1`);
     }, 60_000);
 });

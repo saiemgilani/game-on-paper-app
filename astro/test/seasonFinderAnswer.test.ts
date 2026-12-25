@@ -8,20 +8,21 @@ import { askSeasonFinder, numbersIn } from '../src/features/seasonFinder/ask';
 import { runSeasonFinder, type FinderResult, type FinderRow } from '../src/features/seasonFinder/data';
 import { finderStats, parseSeasonFinder, seasonFinderSearch, type FinderKind, type FinderLeague } from '../src/features/seasonFinder/filters';
 import { LEFT_OUT, READ_SCHEMA, readFilter } from '../src/features/seasonFinder/read';
+import { isSignedRead } from '../src/features/seasonFinder/readLink';
 import { finderSetup } from '../src/features/seasonFinder/route';
 
 // The season finders' written answer ('season-finder-answers') on real recorded rows (fixtures/season-finder.json), and the AI
 // reading of a question ('season-finder-ai-read'), whose model is a stand-in here: what it can and cannot do to a page is what is tested.
-const h = vi.hoisted(() => ({ kv: new Map<string, string>(), env: {} as Record<string, unknown>, key: 'k' as string | undefined, counter: undefined as string | undefined, said: [] as unknown[], sent: [] as any[], APIError: class extends Error { status?: number; } }));
+const h = vi.hoisted(() => ({ kv: new Map<string, string>(), env: {} as Record<string, unknown>, key: 'k' as string | undefined, counter: undefined as string | undefined, secret: 's' as string | undefined, said: [] as unknown[], sent: [] as any[], APIError: class extends Error { status?: number; } }));
 vi.mock('cloudflare:workers', async (orig) => { const real = await orig<any>(); return { ...real, env: new Proxy(real.env, { get: (t, k) => (k in h.env ? h.env[k as string] : t[k]) }) }; });
-vi.mock('astro:env/server', async (orig) => ({ ...(await orig<object>()), getSecret: (n: string) => (n === 'ANTHROPIC_API_KEY' ? h.key : n === 'SEASON_READER_COUNTER' ? h.counter : undefined) }));
+vi.mock('astro:env/server', async (orig) => ({ ...(await orig<object>()), getSecret: (n: string) => (n === 'ANTHROPIC_API_KEY' ? h.key : n === 'SEASON_READER_COUNTER' ? h.counter : n === 'PRO_COOKIE_SECRET' ? h.secret : undefined) }));
 vi.mock('../src/resources/sdv', async (orig) => ({ ...(await orig<object>()), requestSDVGraphQL: (await import('./helpers/seasonFinderAnswers')).answer }));
 vi.mock('@anthropic-ai/sdk', () => ({ default: class { static APIError = h.APIError; messages = { create: async (body: unknown) => { h.sent.push(body); const s = h.said.shift(); if (s instanceof Error) throw s; return s; } }; } }));
 const kv = () => ({
     get: async (k: string, type?: string) => { const v = h.kv.get(k); return v === undefined ? null : type === 'json' ? JSON.parse(v) : v; },
     put: async (k: string, v: string) => { h.kv.set(k, v); },
 });
-beforeEach(() => { h.kv.clear(); h.key = 'k'; h.counter = undefined; h.said = []; h.sent = []; PRO_BUCKET.m.clear(); h.env = { GOP_ADMIN: kv(), SDV_API_CACHE: kv(), PRO_BUCKET }; });
+beforeEach(() => { h.kv.clear(); h.key = 'k'; h.counter = undefined; h.secret = 's'; h.said = []; h.sent = []; PRO_BUCKET.m.clear(); h.env = { GOP_ADMIN: kv(), SDV_API_CACHE: kv(), PRO_BUCKET }; });
 
 const context = async (query: string, kind: FinderKind = 'player', league: FinderLeague = 'cfb'): Promise<AnswerContext> => {
     const { options, current } = finderSetup(kind, league);
@@ -473,7 +474,12 @@ describe('POST /api/season-read', () => {
         expect([r.status, r.headers.get('cache-control')]).toEqual([200, 'no-store']);
         const to = new URL(r.body.href, 'https://gameonpaper.com');
         expect(to.pathname).toBe('/search/seasons');
-        expect(Object.fromEntries(to.searchParams)).toEqual({ stat1: 'pass_yards', val1: '4000', from: '2015', team: '194', pos: 'QB', ask: QUESTION.ask, by: 'ai', unused: 'lefty' });
+        expect(Object.fromEntries(to.searchParams)).toEqual({ stat1: 'pass_yards', val1: '4000', from: '2015', team: '194', pos: 'QB', ask: QUESTION.ask, by: 'ai', unused: 'lefty', sig: expect.stringMatching(/^[0-9a-f]{64}$/) });
+        // the page takes it as it is, and not with another number in it
+        const { options } = finderSetup('player', 'cfb'), signed = (p: URLSearchParams) => isSignedRead(p, 's', options, parseSeasonFinder(p, options), p.get('ask')!);
+        expect(await signed(to.searchParams)).toBe(true);
+        to.searchParams.set('val1', '3000');
+        expect(await signed(to.searchParams)).toBe(false);
         expect(r.body.usd).toBeCloseTo((100 * 2 + 3000 * 0.1 + 400 * 10) / 1e6, 10);
         expect(h.sent[0]).toMatchObject({ model: 'claude-sonnet-5-6', output_config: { format: { type: 'json_schema' } } });
         // the question, the page and the season are all that is sent about this request
@@ -481,6 +487,12 @@ describe('POST /api/season-read', () => {
         expect((await post(QUESTION, { preview: false })).body).toMatchObject({ href: r.body.href, usd: 0 });
         expect(h.sent).toHaveLength(1);
         expect(spend()).toEqual({ usd: r.body.usd, calls: 1 });
+    });
+
+    test('no secret to sign the link with: nothing is bought', async () => {
+        h.secret = undefined;
+        expect((await post(QUESTION)).body).toEqual({ href: null, reason: 'unset' });
+        expect(h.sent).toEqual([]);
     });
 
     test('nobody else, no other origin, no flag, no bad request: nothing is called', async () => {

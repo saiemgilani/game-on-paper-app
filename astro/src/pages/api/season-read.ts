@@ -1,10 +1,12 @@
 import type { APIRoute } from 'astro';
+import { getSecret } from 'astro:env/server';
 import { env } from 'cloudflare:workers';
 import { reserveRead } from '../../resources/seasonReadReservation';
 import { askClaude, isClaudeModel, type ClaudeModel } from '../../resources/claude';
-import { ASK_MAX, ASK_PARAM } from '../../features/seasonFinder/ask';
+import { ASK_MAX } from '../../features/seasonFinder/ask';
 import { READ_SCHEMA, READ_SYSTEM, readFilter, readInput } from '../../features/seasonFinder/read';
-import { AI_READ_FLAG, ASK_FLAG, BY_PARAM, FINDER_FLAG, FINDER_PATH, finderLimited, finderSetup, UNUSED_PARAM } from '../../features/seasonFinder/route';
+import { signedReadLink } from '../../features/seasonFinder/readLink';
+import { AI_READ_FLAG, ASK_FLAG, FINDER_FLAG, FINDER_PATH, finderLimited, finderSetup } from '../../features/seasonFinder/route';
 import { isFeatureEnabled } from '../../utils/features';
 import { leaguePath } from '../../utils/league';
 import { readerKV } from '../../resources/seasonReaderKV';
@@ -45,6 +47,9 @@ export const POST: APIRoute = async ({ request, locals: viewer, url }) => {
     if (!isClaudeModel(model)) return none('unknown model', 400);
     const question = body.ask.trim().slice(0, ASK_MAX);
     if (!question) return none('bad request', 400);
+    // checked before anything is bought: a link that can't be signed is one the page won't take
+    const secret = getSecret('PRO_COOKIE_SECRET');
+    if (!secret) return none('unset');
     if (await finderLimited(request.headers, viewer.plus?.email)) return none('limited', 429);
     const setup = finderSetup(kind, league);
     const user = readInput(question, { kind, league }, setup.current);
@@ -89,9 +94,6 @@ export const POST: APIRoute = async ({ request, locals: viewer, url }) => {
         targetKind === kind && targetLeague === league ? setup : finderSetup(targetKind, targetLeague));
     if (!read) return jsonResponse({ href: null, reason: 'nothing to search for', model, usd }, NO_STORE);
     if (!on(FINDER_FLAG[read.kind]) || (read.kind === 'player' && !on('stat-search')) || (read.league === 'nfl' && !on('nfl'))) return none('that finder is off');
-    const q = new URLSearchParams(read.link);
-    q.set(ASK_PARAM, question);
-    q.set(BY_PARAM, 'ai');
-    if (read.unused.length) q.set(UNUSED_PARAM, read.unused.join('|'));
+    const q = await signedReadLink(secret, finderSetup(read.kind, read.league).options, read.filter, question, read.unused);
     return jsonResponse({ href: `${leaguePath(read.league, FINDER_PATH[read.kind])}?${q}`, model, usd }, NO_STORE);
 };

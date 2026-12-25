@@ -29,7 +29,7 @@ next request, with no deploy.
 
 | Worker name | Read in (main files) | Used for |
 |---|---|---|
-| `PRO_COOKIE_SECRET` | `middleware.ts`, `worker.ts`, `pages/account*`, `pages/billing/*`, `pages/pro/*` | signs the Pro/Plus session cookie; rotating it signs every subscriber out |
+| `PRO_COOKIE_SECRET` | `middleware.ts`, `worker.ts`, `pages/account*`, `pages/billing/*`, `pages/pro/*` | signs the Pro/Plus session cookie, and the season finders' AI-read links (`features/seasonFinder/readLink.ts`: after a rotation an old one is read by the rules); rotating it signs every subscriber out |
 | `ADMIN_SESSION_SECRET` | `utils/adminSession.ts`, `utils/adminAuth.ts` | signs the admin session |
 | `ADMIN_ACCOUNTS` | `utils/adminAuth.ts`, `utils/adminAccounts.ts`, `worker.ts` | named admin accounts (beside the `GOP_ADMIN` KV list) |
 | `RESEND_API_KEY` | `resources/pro.ts` | sends Pro/Plus sign-in and digest email |
