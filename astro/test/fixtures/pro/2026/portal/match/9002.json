@@ -1,0 +1,145 @@
+{
+ "season": 2026,
+ "landing": 2027,
+ "rendered": "2026-12-10",
+ "data": "2026-12-09",
+ "team_id": 9002,
+ "team": "Fixture Tech",
+ "ordered": false,
+ "accuracy": null,
+ "schools": 136,
+ "needs": [
+  {
+   "group": "QB",
+   "players": 4,
+   "plays": 520,
+   "unit": "passes and runs",
+   "entered_n": 2,
+   "entered": 0.1,
+   "veterans": 0.2,
+   "open": 0.3,
+   "usual": 0.45
+  },
+  {
+   "group": "RB",
+   "players": 6,
+   "plays": 410,
+   "unit": "runs and catches",
+   "entered_n": 0,
+   "entered": 0,
+   "veterans": 0.25,
+   "open": 0.25,
+   "usual": 0.4
+  },
+  {
+   "group": "WR",
+   "players": 11,
+   "plays": 300,
+   "unit": "runs and catches",
+   "entered_n": 2,
+   "entered": 0.4,
+   "veterans": 0.35,
+   "open": 0.75,
+   "usual": 0.42
+  },
+  {
+   "group": "TE",
+   "players": 5,
+   "plays": 70,
+   "unit": "runs and catches",
+   "entered_n": 0,
+   "entered": 0,
+   "veterans": 0.5,
+   "open": 0.5,
+   "usual": 0.44
+  },
+  {
+   "group": "OL",
+   "players": 17,
+   "plays": null,
+   "unit": "players",
+   "entered_n": 2,
+   "entered": 0.118,
+   "veterans": 0.294,
+   "open": 0.412,
+   "usual": 0.35
+  },
+  {
+   "group": "DL",
+   "players": 14,
+   "plays": 190,
+   "unit": "tackles",
+   "entered_n": 0,
+   "entered": 0,
+   "veterans": 0.6,
+   "open": 0.6,
+   "usual": 0.47
+  },
+  {
+   "group": "LB",
+   "players": 9,
+   "plays": 240,
+   "unit": "tackles",
+   "entered_n": 1,
+   "entered": 0.05,
+   "veterans": 0.4,
+   "open": 0.45,
+   "usual": 0.48
+  },
+  {
+   "group": "DB",
+   "players": 15,
+   "plays": 310,
+   "unit": "tackles",
+   "entered_n": 2,
+   "entered": 0.3,
+   "veterans": 0.3,
+   "open": 0.6,
+   "usual": 0.45
+  }
+ ],
+ "columns": [
+  "group",
+  "times",
+  "place",
+  "plays",
+  "plays_lo",
+  "plays_hi",
+  "last_plays"
+ ],
+ "own": [
+  2,
+  1006,
+  1011,
+  1016
+ ],
+ "players": {
+  "1": [
+   "QB",
+   1.5,
+   40,
+   200,
+   20,
+   420,
+   301
+  ],
+  "1002": [
+   "WR",
+   2.0,
+   20,
+   12,
+   0,
+   40,
+   null
+  ],
+  "1012": [
+   "WR",
+   1.05,
+   60,
+   51,
+   8,
+   90,
+   47
+  ]
+ }
+}

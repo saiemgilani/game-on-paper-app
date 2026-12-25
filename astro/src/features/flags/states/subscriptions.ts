@@ -28,6 +28,11 @@ export const subscriptions = {
     // sheet, a postgame sheet and a rotation builder, all from the tables the free pages read. Pro and Program tiers, inside
     // 'pro-mbb' and 'mbb'. Off: the path is the site's 404 and ProNav's row is as before.
     'pro-mbb-staff': 'preview',
+    // One team's view of the football Portal Board (/pro/portal/match, ACC-2026-0480): its open spots by position, the
+    // available players in the order they are most likely to pick it, their expected plays there, and the same saved
+    // board. Read from gop-pro match.py's pro/<season>/portal/match/. Inside 'pro' and the Portal add-on. Off: the page
+    // is the site's 404 and ProNav and /pro/methodology are as before. Promote after the owner's yes (ACC-2026-0273).
+    'pro-portal-match': 'preview',
     // Game on Paper Plus, the consumer tier (utils/plus.ts, resources/plus.ts): /plus/** (the subscriber page, the
     // game page's CSV exports, the saved-teams API and the fourth-down decision history), the Plus card on /pricing,
     // the game header's "Download CSV" line, and "My teams" on the CFB and NFL scoreboards (localStorage, synced to KV

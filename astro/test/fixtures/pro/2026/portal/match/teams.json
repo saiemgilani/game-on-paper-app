@@ -1,0 +1,20 @@
+{
+ "season": 2026,
+ "landing": 2027,
+ "rendered": "2026-12-10",
+ "data": "2026-12-09",
+ "teams": [
+  {
+   "team_id": 9001,
+   "team": "Fixture State"
+  },
+  {
+   "team_id": 9002,
+   "team": "Fixture Tech"
+  },
+  {
+   "team_id": 9003,
+   "team": "Northern Fixture"
+  }
+ ]
+}
