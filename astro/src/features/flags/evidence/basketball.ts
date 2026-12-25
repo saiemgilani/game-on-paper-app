@@ -82,7 +82,7 @@ export const basketball = {
         leagues: BB, routes: ['/nba/leaderboards?season=2027', '/mbb/leaderboards?season=2027'],
         reads: [...games(['player_impact'], PRO), ...games(['current_impact'], ['nba']), ...stats(['ncaa_rapm'], COLLEGE),
             ...stats(['team_season_rates', 'team_strength', 'team_season_flow', 'lineup_seasons']), ...stats(['shot_season_players'], PRO)],
-        prs: [470, 1104],
+        prs: [470, 1105],
     },
     'bball-war-boards': {
         leagues: BB, routes: ['/nba/leaderboards?season=2027&board=value', '/mbb/leaderboards?season=2027&board=poe'],
@@ -116,7 +116,7 @@ export const basketball = {
     },
     'bball-impact-scatter': {
         leagues: PRO, routes: ['/nba/scatter?season=2027', '/nba/scatter?season=2027&view=teams', '/wnba/scatter'],
-        reads: [...games(['player_impact'], PRO), ...stats(['team_strength'], PRO)], prs: [470, 1104], evidence: [596],
+        reads: [...games(['player_impact'], PRO), ...stats(['team_strength'], PRO)], prs: [470, 1105], evidence: [596],
     },
     // ACC-2026-0366: 2025-26, the latest college season with ncaa_rapm rows (2026-27 has none yet, and says so)
     'bball-college-impact-scatter': {
@@ -309,11 +309,11 @@ export const basketball = {
     },
     'bball-lineup-shotchart': {
         leagues: BB, routes: ['/nba/team/1610612751?season=2027&p=1629008&s=on', '/wbb/team/36?season=2027', MBB_TEAM],
-        reads: [...stats(['shot_lineups']), ...stats(['ncaa_player_crosswalk'], COLLEGE)], prs: [465, 1104], evidence: [596],
+        reads: [...stats(['shot_lineups']), ...stats(['ncaa_player_crosswalk'], COLLEGE)], prs: [465, 1105], evidence: [596],
     },
     'bball-shot-views': {
         leagues: BB, routes: ['/nba/players/1629008?season=2026&shot_view=hexes', '/nba/team/1610612751?season=2026&shot_garbage=out', '/mbb/team/150?season=2026&shot_view=density', NBA_FINAL],
-        reads: [...stats(['team_strength', 'shot_player_games']), ...stats(['possessions'], PRO)], prs: [1040, 1104],
+        reads: [...stats(['team_strength', 'shot_player_games']), ...stats(['possessions'], PRO)], prs: [1040, 1105],
     },
     'bball-rank-neighbors': {
         leagues: BB, routes: [NBA_TEAM, MBB_TEAM], reads: stats(['team_strength']), prs: [470], evidence: [596],
@@ -548,7 +548,7 @@ export const basketball = {
         reads: [...stats(['epv_player_games', 'epv_team_games', 'epv_plays', 'shot_season_players']),
             ...games(['schedule_crosswalk'], PRO), ...stats(['player_box'], ['nba']), ...games(['player_crosswalk'], ['wnba']),
             ...stats(['ncaa_player_box', 'ncaa_player_crosswalk'], COLLEGE)],
-        prs: [470, 1104],
+        prs: [470, 1105],
     },
     'bball-wp-lenses': {
         leagues: BB, routes: [NBA_FINAL, MBB_FINAL], reads: games(['play_wp']), prs: [470],
@@ -589,7 +589,7 @@ export const basketball = {
         todo: 'Verify populated lines with the Pro test customer. Guest screenshots omit the paid panel.',
     },
     'bball-pbp-controls': {
-        leagues: BB, routes: [NBA_FINAL, `${MBB_FINAL}?order=desc`], reads: [], sources: ['the page\'s own plays'], prs: [470, 1104],
+        leagues: BB, routes: [NBA_FINAL, `${MBB_FINAL}?order=desc`], reads: [], sources: ['the page\'s own plays'], prs: [470, 1105],
     },
     'bball-latest-strip': {
         leagues: BB, routes: [NBA_FINAL], reads: [], sources: ['the page\'s own plays; refetches the page every 30 s while live'], prs: [470],
