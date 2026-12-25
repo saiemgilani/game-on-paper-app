@@ -71,6 +71,17 @@ const sides = (e: ESPNScheduleEvent) => {
     return { home, away };
 };
 
+/**
+ * The line ESPN lists for a scheduled game, or null. `spread` is the home side's (negative: home favoured) in every league:
+ * the same number as `pointSpread.home.close.line` on all 48 priced games of the 2026-12-25 boards. ESPN prices few women's
+ * college games, and drops a game's odds once it ends.
+ */
+function listedLine(e: ESPNScheduleEvent): { spread: number; book: string } | null {
+    const odds = (e.competitions?.[0] as { odds?: ({ spread?: unknown; provider?: { name?: string } } | null)[] } | undefined)?.odds ?? [];
+    for (const o of odds) if (finite(o?.spread)) return { spread: o.spread, book: String(o.provider?.name ?? '') };
+    return null;
+}
+
 /** home id, away id, neutral site, game id -> the pregame page's home margin and win probability, or null (no projection shown) */
 export type Projector = (home: string, away: string, neutral: boolean, gameId: string) => { margin: number; pHome: number } | null;
 
@@ -122,19 +133,33 @@ export function buildPrediction(e: ESPNScheduleEvent, league: PredictionLeague, 
     const season = Number(e.season?.year);
     if (!Number.isInteger(season)) return null;
     const football = isFootballTracker(league);
+    const line = listedLine(e);
     return {
         v: 1, league, season, seasonType: Number(e.season?.type ?? 2), week: football ? e.week?.number ?? null : null, gameId: String(e.id),
         kickoff: new Date(kickoff).toISOString(),
         home: { id: String(home.id), abbr: cleanAbbreviation(home.team) },
         away: { id: String(away.id), abbr: cleanAbbreviation(away.team) },
         neutral, margin: p.margin, pHome: p.pHome, basis: football ? summaryYearFor(season) : season, at: now,
+        ...(line ? { line: { ...line, at: now } } : {}),
     };
 }
 
-/** Same projection and same game details (teams, schedule, week, basis): re-recording it would only move `at`. */
-export function sameProjection(a: PredictionRecord, b: PredictionRecord): boolean {
-    const { at: _a, final: _af, ...x } = a;
-    const { at: _b, final: _bf, ...y } = b;
+/**
+ * What to store for a game already recorded, or null when nothing changed. An unchanged projection keeps the time it was
+ * first recorded, and an unchanged line the time it was first read; a line ESPN stopped listing is kept.
+ */
+export function mergePrediction(prior: PredictionRecord, next: PredictionRecord): PredictionRecord | null {
+    const same = sameProjection(prior, next);
+    const moved = next.line !== undefined && (next.line.spread !== prior.line?.spread || next.line.book !== prior.line.book);
+    if (same && !moved) return null;
+    const line = moved ? next.line : prior.line;
+    return { ...(same ? prior : next), ...(line ? { line } : {}) };
+}
+
+/** Same projection and same game details (teams, schedule, week, basis), whatever the line: re-recording it would only move `at`. */
+function sameProjection(a: PredictionRecord, b: PredictionRecord): boolean {
+    const { at: _a, final: _af, line: _al, ...x } = a;
+    const { at: _b, final: _bf, line: _bl, ...y } = b;
     return JSON.stringify(x) === JSON.stringify(y);
 }
 
