@@ -34,3 +34,26 @@ In the [offline ranking scenario](cfb-rebuild-controls.md), review
 value followed by the candidate value. A null followed by a number marks a
 restoration. Check the already scored changes separately before attributing
 a rank change to missing plays. Always label the frozen season date.
+
+## Resolve a disputed individual line
+
+For a `conflict`, inspect `review[].gamebook`. The diagnostic checks that the
+player's processed rushes or completions reproduce the candidate count and
+yards. It then looks for the same play IDs in the final drives. Missing,
+ambiguous or inconsistent evidence stops the comparison for that line.
+`box_delta` is the difference between the final box and processed totals,
+in count and yards order. Findings describe possible explanations only.
+
+| 2026 game | Check | Evidence to reconcile with the gamebook |
+| --- | --- | --- |
+| 401872981 | repeated-snap | Jalen Hurts has two 2-yard credits at the same clock, down and spots, on 401872981470 and 401872981497. Verify which event survived the replay. |
+| 401872951 | stat-yardage | Jonathan Taylor's 4018729512830 has 0 rushing yards and 4 net yards from scrimmage after an aborted snap. Check the recovery and individual attribution. |
+| 401873121 | spot-change | Isaiah Likely's 4018731211600 begins 95 yards from goal. Play 4018731211578 ended 96 yards from goal. Verify the official spot before changing the seven-yard credit. |
+
+Do not infer an adjustment from an empty findings list, a penalty, or a
+drive-level yardage match. The original conflict stays open in every case.
+`nfl_credit_drives.json.gz` projects the three observed box comparisons, the
+player rushes and completions, and their original drive snaps and immediate
+predecessors from the frozen 273-game 2026 summary set. It omits play text.
+After owner review, repeat the full 22-table audit including team totals,
+qualification and ranking checks before publication.

@@ -11,7 +11,7 @@ import polars as pl
 import pytest
 
 from tools import nfl_rebuild
-from tools.nfl_credit_review import credit, diagnose
+from tools.nfl_credit_review import credit, diagnose, gamebook_review
 from tools.nfl_rebuild import Rows, changes, check_credit, game_index, reconcile
 from tools.nfl_usage import ContractError
 
@@ -140,6 +140,55 @@ def test_frozen_london_correction_keeps_receiving_rank_and_small_epa_drift_visib
          "before": before["epa_per_opportunity"], "after": after["epa_per_opportunity"]},
     ]
     assert not moved["rush_yards"] and not moved["touch_share"]
+
+
+def test_all_game_outputs_and_unrelated_completions():
+    assert len(nfl_rebuild.GAME_TABLES) == 11
+    assert set(nfl_rebuild.GAME_TABLES.values()) == nfl_rebuild.BOARDS.keys()
+    # Arizona at Los Angeles, one block in one of two scheduled games.
+    block = dict(def_pos_team_id=22, player_id="4360739", blocks=1, game_id=401872926, season=2026)
+    board = nfl_rebuild.GAME_TABLES["adv_st_blocks"]
+    assert len(game_index([block], board, 2026, {"401872926", "401872931"})) == 1
+    with pytest.raises(ContractError, match="game set"):
+        game_index([block], board, 2026, {"401872931"})
+    # Two frozen 2026 team cuts, same identity and a 16 to 15 completion change.
+    table = "adv_team_usage"
+    team = dict(pos_team_id=12, completions=16, game_id=401872931, season=2026)
+    board = nfl_rebuild.GAME_TABLES[table]
+    prior = game_index([team], board, 2026, {"401872931"})
+    current = game_index([dict(team, completions=15)], board, 2026, {"401872931"})
+    with pytest.raises(ContractError, match="unrelated change in completions"):
+        changes(table, prior, current, False, {})
+    with pytest.raises(ContractError, match="game set"):
+        game_index([team], board, 2026, {"401872926", "401872931"})
+
+
+def test_disputed_drives_explain_box_deltas_without_changing_credit():
+    path = Path(__file__).parent / "fixtures" / "nfl_credit_drives.json.gz"
+    taylor, hurts, likely = json.loads(gzip.decompress(path.read_bytes()))
+    for case, delta, reason, play in [
+        (taylor, [0, 4], "stat-yardage", "4018729512830"),
+        (hurts, [-1, -2], "repeated-snap", "401872981497"),
+        (likely, [0, 1], "spot-change", "4018731211600"),
+    ]:
+        result = gamebook_review(case["line"], case["summary"])
+        assert result["box_delta"] == delta and result["state"] == "review"
+        finding, = result["findings"]
+        assert (finding["check"], finding["play"]) == (reason, play)
+        assert case["line"]["candidate"] == result["totals"] and case["line"]["state"] == "conflict"
+
+    for play in (taylor["summary"]["plays"][0], hurts["summary"]["drives"]["previous"][0]["plays"][0]):
+        identity = play.pop("id")
+        case = taylor if "rush" in play else hurts
+        assert gamebook_review(case["line"], case["summary"]) == {"state": "missing-play-id"}
+        play["id"] = identity
+    likely["summary"]["drives"]["previous"].pop()
+    assert gamebook_review(likely["line"], likely["summary"]) == {"state": "missing-drive"}
+    drives = hurts["summary"]["drives"]["previous"]
+    drives.append(drives[0])
+    assert gamebook_review(hurts["line"], hurts["summary"]) == {"state": "ambiguous-drive"}
+    taylor["summary"]["plays"].pop()
+    assert gamebook_review(taylor["line"], taylor["summary"])["state"] == "play-line-mismatch"
 
 
 def test_credit_review_never_relaxes_yardage_gate():

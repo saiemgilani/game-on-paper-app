@@ -16,6 +16,18 @@ from tools.nfl_usage import BOARDS, MIN_OPPORTUNITIES, ContractError, Row, index
 
 YARDS = {"rush_yards": ("rushing", "CAR", "rushes"), "receiving_yards": ("receiving", "REC", "receptions")}
 ROLLUPS = {"adv_player_usage": "usage_players", "adv_position_group_usage": "usage_position_groups"}
+GAME_TABLES = {
+    **ROLLUPS,
+    "adv_team_usage": "usage_teams",
+    "adv_drive_scripting": "usage_drive_scripting",
+    "adv_position_group_tackles": "usage_position_group_tackles",
+    "adv_tackles": "usage_tackles",
+    "adv_st_blocks": "usage_st_blocks",
+    "adv_st_kickers": "usage_st_kickers",
+    "adv_st_punters": "usage_st_punters",
+    "adv_st_returners": "usage_st_returners",
+    "adv_st_team": "usage_st_team",
+}
 type Key = tuple[str, ...]
 type Rows = dict[Key, Row]
 
@@ -31,7 +43,7 @@ def table_path(root: Path, table: str, year: int) -> Path:
 def fingerprint(root: Path, year: int) -> dict[str, str]:
     return {
         name: hashlib.sha256(table_path(root, name, year).read_bytes()).hexdigest()
-        for name in (*BOARDS, *ROLLUPS)
+        for name in (*BOARDS, *GAME_TABLES)
     }
 
 
@@ -72,7 +84,10 @@ def game_index(rows: list[Row], board: str, year: int, schedule: set[str]) -> Ro
         if "games" in row and (type(row["games"]) is not int or row["games"] != 1):
             raise ContractError("invalid per-game count")
         games[str(row["game_id"])].append(row)
-    if games.keys() != schedule:
+    # A block, kick, punt or return may not occur in every game. These
+    # outputs still need identical keys across cuts and a known game ID.
+    sparse = board in {"usage_st_blocks", "usage_st_kickers", "usage_st_punters", "usage_st_returners"}
+    if not games.keys() <= schedule or (not sparse and games.keys() != schedule):
         raise ContractError("game set differs from frozen summaries")
     # Per-game dimensions use the same ID and unassigned-name rules as season boards.
     return {
@@ -248,11 +263,13 @@ def audit(year: int, before: Path, after: Path, summaries: Path) -> Row:
     games: dict[str, tuple[Rows, Rows]] = {}
     group_delta: Counter[tuple[str, str, str, str]] = Counter()
     player_edits = defaultdict(list)
-    for table, board in ROLLUPS.items():
+    for table, board in GAME_TABLES.items():
         prior = game_index(read_table(before, table, year, digests["before"]), board, year, set(files))
         candidate = game_index(read_table(after, table, year, digests["after"]), board, year, set(files))
+        edits = changes(table, prior, candidate, table in ROLLUPS, tables)
+        if table not in ROLLUPS:
+            continue
         games[table] = prior, candidate
-        edits = changes(table, prior, candidate, True, tables)
         for row, field, delta in edits:
             game = str(row["game_id"])
             group_delta[game, str(row["pos_team_id"]), row["position_group"], field] += (

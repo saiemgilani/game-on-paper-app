@@ -2,6 +2,7 @@
 // ('cfb-schedule-swap'), /bowl-eligibility ('cfb-bowl-eligibility') and /rankings/build ('cfb-rank-builder') on real ratings, committee rankings and schedules (test/fixtures/README.md, cfb-what-if.json.gz). `oracle` is a second
 // calculation in Python: each format's title chances by recursion over a tree of pairs, each swap, bowl chance and ranking by table joins.
 import { readFileSync } from 'node:fs';
+import { JSDOM } from 'jsdom';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -137,6 +138,11 @@ describe('formats', () => {
         const text = shown(h);
         expect(h).toContain('data-flag="cfb-playoff-formats"');
         expect(text).toContain('No. 1 Oregon would win the title 23% of the time with 4 teams, 13% with 12, 8% with 16 and 8% with 24.');
+        const page = JSDOM.fragment(h);
+        const table = new Set(Array.from(page.querySelectorAll<HTMLImageElement>('#formats-table img'), (img) => img.src));
+        const logos = Array.from(page.querySelectorAll<HTMLImageElement>('[aria-labelledby="formats-bracket-heading"] img'));
+        expect(logos.length).toBe(2 * (23 * 2 + 1)); // desktop and phone each render 23 games and a champion
+        expect(logos.every((img) => table.has(img.src) && img.getAttribute('loading') === 'lazy')).toBe(true);
         expect(text).toContain('The top 8 skip the first round.');
         expect(text).toContain('it gave its favorites 61% on average, and they won 57%');
         expect(text).not.toMatch(/NaN|undefined|null|Infinity/);

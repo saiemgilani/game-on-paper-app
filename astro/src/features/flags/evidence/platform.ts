@@ -1,5 +1,5 @@
 import type { FlagName } from '../registry';
-import { CFB_FINAL, MBB_FINAL, type FlagEvidence } from './shared';
+import { CFB_FINAL, MBB_FINAL, stats, type FlagEvidence } from './shared';
 
 export const platform = {
     'admin-access': {
@@ -59,7 +59,7 @@ export const platform = {
     },
     'coach-sort-dir': {
         leagues: ['cfb', 'nfl', 'nba', 'mbb'], routes: ['/year/2025/coaches/fourth-downs?sort=go_rate_when_model_says_kick', '/nfl/coaches/efficiency?dir=asc', '/nba/coaches?sort=def_rtg&dir=desc'],
-        reads: ['cfb/coach_tendencies', 'nfl/coach_careers', 'nba/coach_careers'], gates: ['owner-decision'], prs: [1057],
+        reads: ['cfb/coach_tendencies', 'nfl/coach_careers', ...stats(['coach_careers'], ['nba'])], gates: ['owner-decision'], prs: [1057],
     },
     'agent-demo': {
         leagues: ['cfb'], routes: ['/for/agents', '/for/agents?player=4428993&season=2025'], reads: [],

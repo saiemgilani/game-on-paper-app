@@ -464,6 +464,11 @@ export const basketball = {
     // the older ones faded. No read: it is the page's own plays, and while live a script refetches the page every 30 s to
     // swap the strip in, stopping at the final. Off, or a final: the game page is today's, byte for byte.
     'bball-latest-strip': 'preview',
+    // ACC-2026-0495: "Match my broadcast" in that strip's panel (so it needs 'bball-latest-strip'): the page runs 15 to 120
+    // seconds behind, so it doesn't give away a play the reader's TV hasn't shown. The choice stays in the browser. Each
+    // refetched strip waits that long, and a page opened during the game, or up to 5 hours after tip-off, is covered that
+    // long with the score out of the tab's title (basketball/broadcastDelay.ts). Off: the game page is today's, byte for byte.
+    'bball-broadcast-delay': 'preview',
     // BB-G32's team stats grid on /<league>/game/[id], live or final: the four factors and the team box in one panel, two
     // columns at lg; the better side tinted with the gap printed, sdv-py's counted possessions (BB-D31, the processor
     // only) beside the box estimate, each team's season rates under its game's (sdv-db team_season_rates, split all) and

@@ -79,6 +79,8 @@
             }
             // TFD-2g: every column is what a defense allowed (rb_rush_yards_per_carry_allowed would land in "rushing")
             if (c == "position-defense") subcat = "allowed"
+            // the special teams board's values belong to no phase of offense or defense: one group under its own name
+            if (c == "special-teams") subcat = "special teams"
 
             if (!Object.keys(groups).includes(subcat)) {
                 groups[subcat] = []

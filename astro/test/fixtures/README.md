@@ -2457,6 +2457,15 @@ is null (every `_adj`, and the 1999 `division`); numbers are otherwise as publis
 
 **Used by:** `test/nflTeamBreakdowns.test.ts`.
 
+## `special-teams-board-cfb-2025.json` / `special-teams-board-nfl-2025.json`
+The Special Teams boards ('special-teams-board'): every team's 2025 row (136 FBS, 32 NFL) of the `cfb_special_teams_phase`
+and `nfl_special_teams_phase` releases of `sportsdataverse/sportsdataverse-data`, trimmed to the columns the board reads
+(`utils/specialTeamsColumns.ts` `SPECIAL_TEAMS_COLUMNS`), sorted by `team_id`, one row per line. Downloaded 2026-12-24.
+Numbers are as published; whole ones (ranks, counts) are written without the CSV's `.0`.
+
+**Used by:** `test/specialTeamsBoard.render.test.ts`, which joins them to the team keys of `cfb-situational-2025.json` and
+`nfl-situational-2025.json`.
+
 ## `special-teams-phase-2025.json`
 The Special Teams table ('cfb-special-teams-phase'): the 2025 rows of Georgia (61), Indiana (84) and Tulane (2655) of
 the `cfb_special_teams_phase` release, every column, as cfbfastR-cfb-data's stage 70 built them (sportsdataverse-py

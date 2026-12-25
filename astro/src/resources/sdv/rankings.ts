@@ -1,4 +1,6 @@
 import { CFB_TEAM_METRIC_CATEGORIES, SDV_TEAM_METRIC_CATEGORIES } from '../../utils/constants';
+import { PHASES } from '../../utils/specialTeamsColumns';
+import { fieldGoalCell, phaseCell, type SpecialTeamsRow } from '../../utils/specialTeamsPhase';
 import type { SDVTeamSummary } from '../sdv';
 import type { Row } from './response';
 
@@ -104,4 +106,31 @@ export function rankCfbFourthDowns(teams: readonly BoardTeam[], tendencies: read
         rankColumn(rows, key, !FOURTH_DOWN_LOWER_IS_BETTER.includes(key));
     }
     return rows as SDVTeamSummary[];
+}
+
+/**
+ * ACC-2026-0493, the 'special-teams-board' boards: special_teams_phase's row for each of the season's teams, joined on team_id
+ * to team_summaries (its short name and conference, and in college the season's FBS population). The values are the season team
+ * page's Special Teams table's, from the same cells (utils/specialTeamsPhase.ts): the per-kick edge over an average unit, the
+ * four phases' total per game, and field goals made over expected per attempt. Ranks are the producer's, one per phase. The
+ * producer ranks a team with no kick in a phase after every rated one, so that team gets neither value nor rank there.
+ */
+export function joinSpecialTeams(teams: readonly BoardTeam[], phases: readonly SpecialTeamsRow[]): SDVTeamSummary[] {
+    const byTeam = new Map(phases.map((p) => [String(p.team_id), p]));
+    const rows = teams.flatMap((t) => {
+        const p = byTeam.get(String(t.team_id));
+        if (!p) return [];
+        const total = typeof p.st_epa_per_game === 'number' ? p.st_epa_per_game : null;
+        const row: Row = { st_epa_per_game: total, st_epa_per_game_rank: total === null ? null : p.st_rank };
+        for (const { key } of PHASES) {
+            const cell = phaseCell(p, key);
+            row[`${key}_epa_edge`] = cell?.perKick ?? null;
+            row[`${key}_epa_edge_rank`] = cell?.perKick == null ? null : cell.rank;
+        }
+        const fg = fieldGoalCell(p);
+        row.fg_moe_shrunk = fg?.value ?? null;
+        row.fg_moe_shrunk_rank = fg?.rank ?? null;
+        return [{ ...t, ...row }];
+    });
+    return rows as unknown as SDVTeamSummary[];
 }
