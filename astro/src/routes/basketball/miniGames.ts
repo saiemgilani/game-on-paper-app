@@ -1,6 +1,6 @@
 /**
  * Page-side step of /<nba|wnba>/play, the daily mini games ('bball-mini-games', ACC-2026-0542): a day's four games (?date=, one of the last
- * 30 days; else today in New York), dealt by utils/miniGames.ts from every finished season's averages. Today's page is kept only until midnight there.
+ * 30 days; else today in New York), dealt by utils/miniGames.ts from every finished season's averages. No page is kept past midnight there: today's games change, and the oldest day closes.
  * What the reader has played is the browser's (localStorage), so one cached page serves everyone.
  */
 import type { AstroGlobal } from 'astro';
@@ -20,9 +20,11 @@ export async function prepareMiniGames(Astro: AstroGlobal, league: PlayLeague, n
     if (!isFeatureEnabled('bball-mini-games', Astro.locals)) return { notFound: true };
     const day = parseDay(Astro.url.searchParams.get('date'), now);
     if (!day) { uncacheable(Astro); return { notFound: true }; }
+    const started = performance.now();
     try {
         const season = finishedSeason(league, day);
         const [rows, bios] = await Promise.all([retrievePlaySeasons(league, season), retrievePlayBios(league, season)]);
+        const after = new Date(now.getTime() + performance.now() - started); // the reads take time, and the page is kept from here on
         const games = miniGames(league, day, rows, bios, (id, s) => {
             const t = BASKETBALL[league].teams.inSeason(id, s);
             return t && { key: t.espn_id, abbr: t.tricode, name: t.name };
@@ -34,7 +36,8 @@ export async function prepareMiniGames(Astro: AstroGlobal, league: PlayLeague, n
         if (missing.length) {
             console.error(`ERROR while dealing the ${league} mini games for ${day}: nothing for ${missing.join(', ')} from ${rows.length} rows`);
             uncacheable(Astro);
-        } else setCache(Astro, { maxAge: live ? Math.min(maxAge, secondsLeft(now)) : maxAge, swr: 0, tags });
+        } else if (today(after) !== today(now)) uncacheable(Astro);
+        else setCache(Astro, { maxAge: Math.min(maxAge, secondsLeft(after)), swr: 0, tags });
         return { league, day, live, games };
     } catch (e: any) {
         console.error(`ERROR while dealing the ${league} mini games for ${day}: ${e}, ${e?.stack}`);

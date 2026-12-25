@@ -9,8 +9,9 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { BASKETBALL } from '../src/basketball/config';
 import MiniGamesRoute from '../src/components/routes/MiniGamesRoute.astro';
 import * as resource from '../src/resources/miniGames';
+import * as sdv from '../src/resources/sdv';
 import { prepareMiniGames } from '../src/routes/basketball/miniGames';
-import { addDays, average, fillable, findNames, finishedSeason, GRID_GUESSES, hints, miniGames, MYSTERY_GUESSES, noMoves, parseDay, pickPoints, readMoves, secondsLeft, shareText, STATS, summaries, today, type BioRow, type MiniGames, type MysteryPlayer, type PlayLeague, type SeasonRow, type TeamOf } from '../src/utils/miniGames';
+import { addDays, addMove, average, fillable, findNames, finishedSeason, GRID_GUESSES, hints, miniGames, MYSTERY_GUESSES, noMoves, parseDay, pickPoints, readMoves, secondsLeft, shareText, STATS, summaries, today, type BioRow, type MiniGames, type MysteryPlayer, type PlayLeague, type SeasonRow, type TeamOf } from '../src/utils/miniGames';
 
 const raw = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/mini-games.json.gz', import.meta.url))).toString());
 const LEAGUES = ['nba', 'wnba'] as const;
@@ -106,7 +107,16 @@ describe('playing', () => {
         const p = (over: Partial<MysteryPlayer>): MysteryPlayer => ({ id: 1, name: 'A', team: 'BOS', height: 78, draft: 2017, pts: 20, reb: 5, ast: 5, ...over });
         const h = hints(p({}), p({ team: 'NYK', height: 80, draft: null, pts: 22.1, reb: 4, ast: 5 }));
         expect(h.map((x) => [x.label, x.value, x.match, x.go])).toEqual([['Team', 'BOS', 'no', null], ['Height', `6'6"`, 'close', 'higher'], ['Drafted', '2017', 'no', null], ['PTS', '20.0', 'no', 'higher'], ['REB', '5.0', 'close', 'lower'], ['AST', '5.0', 'yes', null]]);
-        expect(hints(p({ draft: null }), p({ draft: null }))[2]).toEqual({ label: 'Drafted', value: 'Undrafted', match: 'yes', go: null });
+        expect(hints(p({ draft: 'Undrafted' }), p({ draft: 'Undrafted' }))[2]).toEqual({ label: 'Drafted', value: 'Undrafted', match: 'yes', go: null });
+        expect(hints(p({ draft: 'Undrafted' }), p({}))[2]).toEqual({ label: 'Drafted', value: 'Undrafted', match: 'no', go: null });
+        // two players whose bios are missing are not a match
+        expect(hints(p({ draft: null, height: null }), p({ draft: null, height: null })).slice(1, 3)).toEqual(['Height', 'Drafted'].map((label) => ({ label, value: 'Unknown', match: 'no', go: null })));
+    });
+    test('a player is undrafted only when the bio says so', () => {
+        const drafts = deal('nba', DAY).mystery!.players.map((x) => x.draft), none = miniGames('nba', DAY, ROWS.nba, [], teamOf('nba')).mystery!.players;
+        expect(drafts).toContain('Undrafted');
+        expect(drafts).not.toContain(null);
+        expect(new Set(none.map((x) => x.draft))).toEqual(new Set([null]));
     });
     test('names are found by any part, without accents', () => {
         const names = ['Nikola Jokić', 'Nikola Vučević', 'LeBron James', 'James Harden', "De'Aaron Fox"];
@@ -135,6 +145,22 @@ describe('playing', () => {
         const wrong = g.mystery!.players.map((_, i) => i).filter((i) => i !== g.mystery!.answer);
         expect(readMoves(g, JSON.stringify({ mystery: wrong })).mystery).toHaveLength(MYSTERY_GUESSES);
     });
+    test('a move adds to what the browser holds by now', () => {
+        const none = noMoves(), first = addMove(g, null, none, 'overUnder', 1);
+        expect(first).toEqual({ moves: { ...none, overUnder: [1] }, record: JSON.stringify({ ...none, overUnder: [1] }) });
+        // another tab has played another game meanwhile: both stay
+        const both = addMove(g, first.record, none, 'mystery', g.mystery!.answer);
+        expect(both.moves).toEqual({ ...none, overUnder: [1], mystery: [g.mystery!.answer] });
+        expect(readMoves(g, both.record)).toEqual(both.moves);
+        // or this game: the reader was answering a question already answered
+        expect(addMove(g, first.record, none, 'overUnder', 0)).toEqual({ moves: first.moves, record: null });
+        // a move the day doesn't allow
+        expect(addMove(g, both.record, both.moves, 'mystery', 0)).toEqual({ moves: both.moves, record: null });
+        // a game this page couldn't deal keeps its moves
+        const without = { ...g, mystery: null }, shown = readMoves(without, both.record);
+        expect(shown.mystery).toEqual([]);
+        expect(readMoves(g, addMove(without, both.record, shown, 'overUnder', 0).record)).toEqual({ ...both.moves, overUnder: [1, 0] });
+    });
     test('results are scores only, once a game is over', () => {
         const m = best(g), done = summaries(g, m);
         expect(done.mystery).toBe('1/8');
@@ -155,7 +181,7 @@ describe('the page', () => {
     };
     const NOW = new Date('2026-12-25T03:00:00Z'); // 10 PM in New York on the 24th
     const reads = () => { vi.spyOn(resource, 'retrievePlaySeasons').mockImplementation(async (l, s) => ROWS[l].filter((r) => r.season <= s)); vi.spyOn(resource, 'retrievePlayBios').mockImplementation(async (l, s) => biosOf(l, s)); };
-    test('today\'s is kept until midnight, an earlier day\'s for the season window', async () => {
+    test('no page is kept past midnight in New York', async () => {
         reads();
         const a = astro(), r = await prepareMiniGames(a.Astro, 'nba', NOW) as any;
         expect([r.day, r.live]).toEqual([DAY, true]);
@@ -163,7 +189,23 @@ describe('the page', () => {
         expect(a.set.mock.calls.at(-1)![0]).toMatchObject({ swr: 0, tags: ['nba'] });
         const b = astro('?date=2026-12-20');
         expect(await prepareMiniGames(b.Astro, 'nba', NOW)).toMatchObject({ day: '2026-12-20', live: false });
-        expect(b.set.mock.calls.at(-1)![0].maxAge).toBe(6 * 60 * 60);
+        expect(b.set.mock.calls.at(-1)![0].maxAge).toBeLessThanOrEqual(7200);
+        // morning: the season window is the shorter one
+        const c = astro('?date=2026-12-20');
+        await prepareMiniGames(c.Astro, 'nba', new Date('2026-12-24T14:00:00Z'));
+        expect(c.set.mock.calls.at(-1)![0].maxAge).toBe(6 * 60 * 60);
+        // midnight came while the tables were read
+        const d = astro();
+        vi.spyOn(resource, 'retrievePlayBios').mockImplementation(async (l, s) => { await new Promise((done) => setTimeout(done, 20)); return biosOf(l, s); });
+        await prepareMiniGames(d.Astro, 'nba', new Date('2026-12-25T04:59:59.999Z'));
+        expect(d.headers.get('Cache-Control')).toBe('no-store');
+    });
+    test('a table with no rows is asked again within the minute, one with rows is kept a day', async () => {
+        const read = vi.spyOn(sdv, 'retrieveRowsFrom').mockResolvedValue([]);
+        await resource.retrievePlaySeasons('nba', 2026);
+        await resource.retrievePlayBios('nba', 2026);
+        const ttls = read.mock.calls.map((x) => x[3] as unknown as (body: { data: unknown[] }) => number);
+        expect(ttls.map((ttl) => [ttl({ data: [] }), ttl({ data: [{}] })])).toEqual([[60, 86400], [60, 86400]]);
     });
     test('off, or on a day still to come, it is not found; a failed read or a missing table is not kept', async () => {
         reads();

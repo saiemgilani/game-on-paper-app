@@ -3,13 +3,15 @@
     import { pickPoints, STAT_NAMES, STATS, type Rosters } from '../../../utils/miniGames';
     interface Props { game: Rosters; label: (season: number) => string; moves: number[]; play: (move: number) => void }
     const { game, label, moves, play }: Props = $props();
-    let who = $state<number | null>(null);
+    // the player chosen, for the team they were chosen on: another tab can move the game on to the next
+    let chosen = $state<{ team: number; player: number } | null>(null);
+    const who = $derived(chosen?.team === moves.length ? chosen.player : null);
     const picks = $derived(moves.map((m, i) => { const p = game.teams[i].players[Math.floor(m / 5)], stat = STATS[m % 5]; return { name: p.name, stat, team: game.teams[i], value: p.stats[stat], points: pickPoints(p.stats[stat], stat, game.tops) }; }));
     const total = $derived(picks.reduce((s, p) => s + p.points, 0));
     const team = $derived(game.teams[moves.length]);
     const left = $derived(STATS.filter((s) => !picks.some((p) => p.stat === s)));
     const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-    function pick(stat: (typeof STATS)[number]) { const p = who!; who = null; play(p * 5 + STATS.indexOf(stat)); }
+    function pick(stat: (typeof STATS)[number]) { const move = who! * 5 + STATS.indexOf(stat); chosen = null; play(move); }
 </script>
 
 <p>Five teams, one at a time. Take one player from each, and use each stat once: points, rebounds, assists, steals and blocks. A pick earns up to 100, for the best average in that stat on any of the five teams.</p>
@@ -21,7 +23,7 @@
         <div class="small text-muted">Team {moves.length + 1} of 5</div>
         <div class="fs-5 fw-bold mb-2">{label(team.season)} {team.name}</div>
         <div class="players" role="group" aria-label="Players">
-            {#each team.players as p, i (i)}<button type="button" class={['btn', who === i ? 'btn-secondary' : 'btn-outline-secondary']} aria-pressed={who === i} onclick={() => { who = i; }}>{p.name}</button>{/each}
+            {#each team.players as p, i (i)}<button type="button" class={['btn', who === i ? 'btn-secondary' : 'btn-outline-secondary']} aria-pressed={who === i} onclick={() => { chosen = { team: moves.length, player: i }; }}>{p.name}</button>{/each}
         </div>
         <div class="mt-3 mb-1 small">{who === null ? 'Choose a player first, then the stat to use them for.' : `Use ${team.players[who].name} for:`}</div>
         <div class="d-flex flex-wrap gap-2" role="group" aria-label="Stat">

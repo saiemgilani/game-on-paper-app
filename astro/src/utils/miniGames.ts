@@ -72,7 +72,7 @@ const round1 = (v: number) => Math.round(v * 10) / 10;
 export const average = (r: SeasonRow, stat: Stat | 'fg3_m') => round1(r[stat] / r.gp);
 
 // Mystery player
-export interface MysteryPlayer { id: number; name: string; team: string; height: number | null; draft: number | null; pts: number; reb: number; ast: number }
+export interface MysteryPlayer { id: number; name: string; team: string; height: number | null; /** null when the bio doesn't say */ draft: number | 'Undrafted' | null; pts: number; reb: number; ast: number }
 export interface Mystery { season: number; players: MysteryPlayer[]; answer: number }
 export const MYSTERY_GUESSES = 8;
 const HINTS = [['height', 'Height', 2], ['draft', 'Drafted', 2], ['pts', 'PTS', 2], ['reb', 'REB', 1], ['ast', 'AST', 1]] as const;
@@ -84,8 +84,8 @@ export function hints(guess: MysteryPlayer, answer: MysteryPlayer): Hint[] {
         { label: 'Team', value: guess.team, match: guess.team === answer.team ? 'yes' : 'no', go: null },
         ...HINTS.map(([key, label, near]): Hint => {
             const [a, b] = [guess[key], answer[key]];
-            const value = a === null ? (key === 'draft' ? 'Undrafted' : 'Unknown') : key === 'height' ? feet(a) : key === 'draft' ? String(a) : a.toFixed(1);
-            if (a === null || b === null) return { label, value, match: a === b ? 'yes' : 'no', go: null };
+            const value = a === null ? 'Unknown' : typeof a === 'string' || key === 'draft' ? String(a) : key === 'height' ? feet(a) : a.toFixed(1);
+            if (typeof a !== 'number' || typeof b !== 'number') return { label, value, match: a !== null && a === b ? 'yes' : 'no', go: null };
             return { label, value, match: a === b ? 'yes' : Math.abs(a - b) <= near + 1e-9 ? 'close' : 'no', go: a === b ? null : b > a ? 'higher' : 'lower' };
         }),
     ];
@@ -95,7 +95,7 @@ function mystery(league: PlayLeague, day: string, season: number, rows: readonly
     const bio = new Map(bios.map((b) => [Number(b.player_id), b]));
     const players = rows.filter((r) => r.season === season && r.gp >= RULES[league].regular && r.min / r.gp >= RULES[league].minutes).sort((a, b) => a.player_id - b.player_id).map((r): MysteryPlayer => {
         const b = bio.get(r.player_id), draft = Number(b?.draft_year);
-        return { id: r.player_id, name: r.player_name, team: teamOf(r.team_id, season)?.abbr ?? '', height: b?.player_height_inches ?? null, draft: draft > 0 ? draft : null, pts: average(r, 'pts'), reb: average(r, 'reb'), ast: average(r, 'ast') };
+        return { id: r.player_id, name: r.player_name, team: teamOf(r.team_id, season)?.abbr ?? '', height: b?.player_height_inches ?? null, draft: draft > 0 ? draft : b?.draft_year === 'Undrafted' ? 'Undrafted' : null, pts: average(r, 'pts'), reb: average(r, 'reb'), ast: average(r, 'ast') };
     });
     if (players.length < 20) return null;
     const order = shuffled(players.map((_, i) => i), seeded(`${league} mystery ${season}`));
@@ -238,6 +238,19 @@ export function readMoves(games: MiniGames, saved: string | null): Moves {
         for (const move of Array.isArray(list) ? list : []) { if (!Number.isInteger(move) || move < 0 || !legal[key](move, kept)) break; kept.push(move); }
         return [key, kept];
     })) as Moves;
+}
+/**
+ * A move on top of what the browser holds by now, which another tab may have added to. `record` is what to keep: only this game's moves
+ * change in it, so a game the page couldn't deal keeps its own. It is null, and nothing is added, when the game has moved on from what the
+ * reader was shown, or the move isn't allowed.
+ */
+export function addMove(games: MiniGames, saved: string | null, shown: Moves, game: GameKey, move: number): { moves: Moves; record: string | null } {
+    const now = readMoves(games, saved);
+    if (now[game].join() !== shown[game].join()) return { moves: now, record: null };
+    let kept: unknown;
+    try { kept = JSON.parse(saved ?? ''); } catch { /* nothing kept yet */ }
+    const record = JSON.stringify({ ...noMoves(), ...(kept && typeof kept === 'object' ? kept : {}), [game]: [...now[game], move] }), moves = readMoves(games, record);
+    return moves[game].length > now[game].length ? { moves, record } : { moves: now, record: null };
 }
 const gridFit = (g: Grid, move: number) => g.cells[Math.floor(move / g.names.length)].some(([who]) => who === move % g.names.length);
 /** Each finished game's one-line result; null while it is still on. */

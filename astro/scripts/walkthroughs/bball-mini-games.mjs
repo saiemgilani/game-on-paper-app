@@ -9,7 +9,7 @@ export default async (page, base) => {
     for (const letters of ['an', 'ja', 'da', 'ma', 'el', 'on', 'er', 'ar']) {
       await page.locator(id).fill(letters);
       const first = box.locator('.name-search .found').first();
-      if (await first.count()) { await page.waitForTimeout(250); await first.click(); return; }
+      if (await first.count()) { await page.waitForTimeout(250); const name = await first.innerText(); await first.click(); return name; }
     }
     throw new Error(`no name offered in ${id}`);
   };
@@ -22,7 +22,13 @@ export default async (page, base) => {
   await page.locator('#ou-result').filter({ hasText: /You got \d+ of 10/ }).waitFor();
   await page.waitForTimeout(1500);
   await tab('Fill the grid');
-  for (let i = 0; i < 9; i++) { const squares = page.locator('#grid-table button.square'); await squares.nth(i % await squares.count()).click(); await guess('#grid-guess'); }
+  // the first square is asked twice, so a wrong name is off its list the second time
+  for (let i = 0; i < 9; i++) {
+    const squares = page.locator('#grid-table button.square');
+    await squares.nth(Math.max(0, i - 1) % await squares.count()).click();
+    const name = await guess('#grid-guess'), said = await page.locator('#grid-result').innerText();
+    if (i < 8 && !said.includes(`: ${name}.`)) throw new Error(`pressed ${name}, the page says ${said}`);
+  }
   await page.locator('#grid-result').filter({ hasText: /You filled \d of 9/ }).waitFor();
   await page.waitForTimeout(1500);
   await tab('Perfect five');

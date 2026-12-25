@@ -7,7 +7,7 @@
     import MysteryGame from './play/MysteryGame.svelte';
     import OverUnderGame from './play/OverUnderGame.svelte';
     import { seasonLabel } from '../../nba/seasons';
-    import { GAMES, noMoves, readMoves, shareText, summaries, type GameKey, type MiniGames, type Moves, type PlayLeague } from '../../utils/miniGames';
+    import { addMove, GAMES, noMoves, readMoves, shareText, summaries, type GameKey, type MiniGames, type Moves, type PlayLeague } from '../../utils/miniGames';
     interface Props { league: PlayLeague; day: string; dayLabel: string; url: string; games: MiniGames }
     const { league, day, dayLabel, url, games }: Props = $props();
     const store = $derived(`gop-play-${league}-${day}`);
@@ -27,15 +27,19 @@
             for (const k of Object.keys(localStorage)) if (k.startsWith(`gop-play-${league}-`) && k.slice(-10) < new Date(Date.now() - 45 * 864e5).toISOString().slice(0, 10)) localStorage.removeItem(k);
         } catch { unsaved = true; /* storage blocked: the games still play */ }
         ready = true;
-        // a move made in another tab on the same games
-        const other = (e: StorageEvent) => { if (e.key === store) moves = readMoves(games, e.newValue); };
+        // a move made in another tab on the same games (no key: that tab cleared everything)
+        const other = (e: StorageEvent) => { if (e.key === store || e.key === null) try { moves = readMoves(games, localStorage.getItem(store)); } catch { unsaved = true; } };
         window.addEventListener('storage', other);
         return () => window.removeEventListener('storage', other);
     });
     function play(game: GameKey, move: number) {
-        moves = { ...moves, [game]: [...moves[game], move] };
+        // while nothing can be saved, the page's own moves are the ones to add to
+        let saved: string | null = JSON.stringify(moves);
+        if (!unsaved) try { saved = localStorage.getItem(store); } catch { unsaved = true; }
+        const next = addMove(games, saved, moves, game, move);
+        moves = next.moves;
         copied = 'no';
-        try { localStorage.setItem(store, JSON.stringify(moves)); } catch { unsaved = true; }
+        if (next.record !== null) try { localStorage.setItem(store, next.record); unsaved = false; } catch { unsaved = true; }
     }
     async function copy() {
         try { await navigator.clipboard.writeText(share); copied = 'yes'; } catch { copied = 'failed'; }

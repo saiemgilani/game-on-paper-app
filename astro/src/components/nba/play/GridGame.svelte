@@ -5,16 +5,18 @@
     import { teamLogoUrl, type League } from '../../../utils/league';
     interface Props { league: League; game: Grid; label: (season: number) => string; moves: number[]; play: (move: number) => void }
     const { league, game, label, moves, play }: Props = $props();
-    let cell = $state<number | null>(null);
+    let chosen = $state<number | null>(null);
     const guesses = $derived(moves.map((m) => ({ cell: Math.floor(m / game.names.length), who: m % game.names.length })));
     const fit = (c: number, who: number) => game.cells[c].find(([w]) => w === who);
     const filled = $derived(new Map(guesses.filter((g) => fit(g.cell, g.who)).map((g) => [g.cell, g.who])));
+    // a square filled from another tab is no longer chosen
+    const cell = $derived(chosen !== null && !filled.has(chosen) ? chosen : null);
     const over = $derived(moves.length >= GRID_GUESSES);
     const used = $derived(new Set(filled.values()));
     const open = $derived(game.names.map((_, i) => i).filter((i) => !used.has(i) && !guesses.some((g) => g.cell === cell && g.who === i)));
     const last = $derived(guesses.at(-1));
     const where = (c: number) => `${game.teams[Math.floor(c / 3)].name}, ${markLabel(game.marks[c % 3])}`;
-    function guess(i: number) { const c = cell!; cell = null; play(c * game.names.length + open[i]); }
+    function guess(i: number) { const move = cell! * game.names.length + open[i]; chosen = null; play(move); }
 </script>
 
 <p>Name a player who averaged the mark in a season they finished with the team, from {label(game.first)} to {label(game.last)} (at least {game.games} games). You have {GRID_GUESSES} guesses for nine squares, and each player counts once. A team keeps its seasons in earlier cities and under earlier names.</p>
@@ -37,7 +39,7 @@
                             {:else if over}
                                 <div class="square"><span class="small text-muted">{game.cells[c].length} fit, such as {game.names[game.cells[c].at(-1)![0]]}</span></div>
                             {:else}
-                                <button type="button" class={['square', cell === c && 'chosen']} aria-pressed={cell === c} aria-label={where(c)} onclick={() => { cell = cell === c ? null : c; }}><span aria-hidden="true">+</span></button>
+                                <button type="button" class={['square', cell === c && 'chosen']} aria-pressed={cell === c} aria-label={where(c)} onclick={() => { chosen = cell === c ? null : c; }}><span aria-hidden="true">+</span></button>
                             {/if}
                         </td>
                     {/each}
