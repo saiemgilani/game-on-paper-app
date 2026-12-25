@@ -85,7 +85,7 @@ interface Props {
   /** BB-G39, 'bball-game-shooting' and a final only: the league curve beside the shot charts; null/absent: the charts alone */
   shooting?: LeagueContext | null;
   /** BB-G38, 'bball-shot-filters' (live or final): the shot filters, with the final's stints for ON/OFF (null: none); absent: today's charts */
-  shotFilters?: { stints: GameStints | null };
+  shotFilters?: { stints: GameStints | null; views?: { garbage: GarbageReads | null } };
   /** BB-G36, 'bball-shift-chart' and a final only: the game's stints and minutes (null: the read failed); absent: no panel */
   shift?: ShiftReads | null;
   /** BB-G32, 'bball-team-grid', live or final: the season team rates; null when the read failed; absent: none drawn */

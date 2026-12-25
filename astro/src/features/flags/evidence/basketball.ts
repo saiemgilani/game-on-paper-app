@@ -153,6 +153,10 @@ export const basketball = {
             ...games(['tournament_run_games', 'tournament_run_teams', 'tournament_run_players'], COLLEGE)],
         prs: [506], evidence: [596],
     },
+    'bball-early-events': {
+        leagues: COLLEGE, routes: ['/mbb/tournaments/early?season=2026', '/mbb/tournaments/early/2026-southwest-maui-invitational'],
+        reads: [...games(['schedule', 'rated_priors'], COLLEGE), ...stats(['team_strength'], COLLEGE)], prs: [1040],
+    },
     'bball-lineup-builder': {
         leagues: ['nba'], routes: ['/nba/lineups/build?ids=1629008,1628369,1627759,1628401'],
         reads: [...games(['current_impact', 'player_impact'], ['nba']), ...stats(['player_play_styles', 'lineup_seasons'], ['nba'])], requires: ['bball-current-impact'], prs: [1029],
@@ -285,6 +289,10 @@ export const basketball = {
     'bball-lineup-shotchart': {
         leagues: BB, routes: ['/nba/team/1610612751?season=2027&p=1629008&s=on', '/wbb/team/36?season=2027', MBB_TEAM],
         reads: [...stats(['shot_lineups']), ...stats(['ncaa_player_crosswalk'], COLLEGE)], prs: [465], evidence: [596],
+    },
+    'bball-shot-views': {
+        leagues: BB, routes: ['/nba/players/1629008?season=2026&shot_view=hexes', '/nba/team/1610612751?season=2026&shot_garbage=out', '/mbb/team/150?season=2026&shot_view=density', NBA_FINAL],
+        reads: [...stats(['team_strength', 'shot_player_games']), ...stats(['possessions'], PRO)], prs: [1040],
     },
     'bball-rank-neighbors': {
         leagues: BB, routes: [NBA_TEAM, MBB_TEAM], reads: stats(['team_strength']), prs: [470], evidence: [596],

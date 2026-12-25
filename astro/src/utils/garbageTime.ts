@@ -165,6 +165,17 @@ function garbageStart(possessions: readonly SplitPossession[]): { period: number
     return first ? { period: first.period, clock: first.startClock } : null;
 }
 
+/**
+ * Each side's garbage-time possessions as clock windows, for the shot charts ('bball-shot-views'); null when the log cannot
+ * say (unmapped, or without the producer's flag on every possession). `from` and `to` are seconds left in the period.
+ */
+export function garbageWindows(reads: GarbageReads, league: BasketballLeague, regulation: number, periodMinutes: number): Record<Side, { period: number; from: number; to: number }[]> | null {
+    if (!reads.teams || !hasGarbageFlag(reads.rows)) return null;
+    const log = PRO_LEAGUES.includes(league) ? proPossessions(reads.rows, regulation, periodMinutes * 60) : ncaaPossessions(reads.rows);
+    const of = (side: Side) => log.filter((p) => p.garbage && p.offense === Number(reads.teams![side])).map((p) => ({ period: p.period, from: p.startClock, to: p.startClock - p.seconds }));
+    return { home: of('home'), away: of('away') };
+}
+
 /** "5:07" from seconds left in the period. */
 export const clockText = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
 

@@ -48,7 +48,7 @@ export function clockSeconds(clock: string): number | null {
 }
 
 /** A shot on the chart with what the filters read: `shooter` the ESPN athlete id ('' unknown), `secs` the period clock. */
-export interface FilterShot extends GameShot { shooter: string; ast: boolean; kind: ShotKind; moves: ShotMove[]; zone: Zone | ''; secs: number | null }
+export interface FilterShot extends GameShot { shooter: string; ast: boolean; kind: ShotKind; moves: ShotMove[]; zone: Zone | ''; secs: number | null; /** 'bball-shot-views': taken in one of the producer's garbage-time possessions */ garbage?: true }
 
 /** One team's attempts (shotsOf) as filter shots. `base` is the page's own GameShot for the play (NbaGameShotCharts). */
 export function filterShot(p: NbaPlay, base: GameShot, court: Court, at: PlaceholderLocation | null): FilterShot {

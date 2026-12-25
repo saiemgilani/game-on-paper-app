@@ -8,8 +8,9 @@ import type { BasketballLeague } from '../utils/league';
 import type { HexShotChartData } from './charts/hexShotChart';
 import { buildDashboard, type LeagueContext } from './dashboard';
 import { shootingLine, type ShootingLine } from './data/aggregate';
-import type { PlaceholderLocation } from './data/placeholder';
+import { placeholderSplit, type PlaceholderLocation } from './data/placeholder';
 import type { ShotLite } from './data/shots';
+import { buildShotView, packShots, seasonContext, shotFilter, type GarbageWindow, type OpponentRanks, type PackedShots, type ShotViewSetup, garbageMatcher } from './shotViews';
 
 /** First season `shot_lineups` holds: the pros' possessions from 1996-97; college has a shot-chart clock only from 2026-27. */
 export const LINEUP_SHOTS_FIRST_SEASON: Record<BasketballLeague, number> = { nba: 1997, wnba: 1997, mbb: 2027, wbb: 2027 };
@@ -23,7 +24,9 @@ export type LineupUnit = 'team' | 'opponent';
 
 type Five = 'off_player_1' | 'off_player_2' | 'off_player_3' | 'off_player_4' | 'off_player_5' | 'def_player_1' | 'def_player_2' | 'def_player_3' | 'def_player_4' | 'def_player_5';
 /** A `shot_lineups` row as the read selects it; player ids are bigint for the pros, stats.ncaa.org text for college. */
-export type LineupShotRow = { game_id: string; x_legacy: number; y_legacy: number; shot_value: number; made: boolean } & Record<Five, number | string | null>;
+export type LineupShotRow = { game_id: string; x_legacy: number; y_legacy: number; shot_value: number; made: boolean } & Record<Five, number | string | null>
+    /** only on a read for the shot views: the other team (the shooters' on defense) and the pros' clock */
+    & { team_id?: number | string | null; opp_team_id?: number | string | null; period?: number; clock_seconds?: number | null };
 
 export interface LineupFilter { id: string; on: boolean }
 export interface LineupOption { id: string; name: string; shots: number }
@@ -43,6 +46,8 @@ export interface LineupShots {
     total: number;
     unknown: number;
     unlocated?: { count: number; total: number };
+    /** ACC-2026-0531, only with 'bball-shot-views' on: the controls, and the shots themselves for the views that draw them */
+    views?: { setup: ShotViewSetup; dots?: PackedShots };
 }
 
 /** The view the team page renders: the chart, a season the table does not cover, or a failed read. */
@@ -99,23 +104,45 @@ export const toShotLite = (r: LineupShotRow): ShotLite => ({
     shot_value: Number(r.shot_value), shot_result: r.made ? 'Made' : 'Missed',
 });
 
+/** The shot views' part of the lineup chart: the controls, the ranks behind them and the side's garbage-time possessions. */
+export interface LineupViews { setup: ShotViewSetup; ranks: Pick<OpponentRanks, 'byTeam'> | null; garbage: GarbageWindow[] }
+
+/** The opponent-rank and garbage-time filters on a row; the other team is the defending one on offense, the shooting one on defense. */
+function lineupViewFilter(side: LineupSide, { setup, ranks, garbage }: LineupViews): (r: LineupShotRow) => boolean {
+    const keep = shotFilter(setup.start, ranks);
+    const inGarbage = garbageMatcher(garbage);
+    return (r) => {
+        const other = side === 'offense' ? r.opp_team_id : r.team_id;
+        const late = inGarbage(String(r.game_id), Number(r.period), r.clock_seconds == null ? null : Number(r.clock_seconds));
+        return keep(late ? { garbage: true } : {}, other == null ? undefined : String(other));
+    };
+}
+
 /** The filtered chart against the league: the team page's own square and zone builder over the matching shots. */
 export function lineupShots(
     rows: readonly LineupShotRow[], side: LineupSide, filters: LineupFilter[], options: LineupOption[],
     league: LeagueContext, court: Court, placeholder: PlaceholderLocation | null,
     opp: { filters: LineupFilter[]; options: LineupOption[] } = { filters: [], options: [] },
+    views?: LineupViews,
 ): LineupShots {
     const shots: ShotLite[] = [];
+    const passes = views && lineupViewFilter(side, views);
     let unknown = 0;
     for (const r of rows) {
         const five = teamFive(r, side);
         const oppFive = opp.filters.length ? teamFive(r, side, 'opponent') : [];
         if ((filters.length && five.includes(null)) || oppFive.includes(null)) unknown += 1;
-        else if (matches(five, filters) && matches(oppFive, opp.filters)) shots.push(toShotLite(r));
+        else if (matches(five, filters) && matches(oppFive, opp.filters) && (!passes || passes(r))) shots.push(toShotLite(r));
     }
-    const d = shots.length ? buildDashboard(shots, league, court, placeholder) : null;
+    const state = views?.setup.start;
+    const all = state?.vs === 'season' ? rows.map(toShotLite) : undefined;
+    const d = !shots.length ? null
+        : state ? buildShotView(shots, state, all ? seasonContext(all, court, placeholder) : league, court, placeholder, all)
+        : buildDashboard(shots, league, court, placeholder);
+    const drawsShots = state?.view === 'density' || state?.view === 'shots';
     return {
-        side, filters, options, oppFilters: opp.filters, oppOptions: opp.options, line: shootingLine(shots), hex: d?.hex ?? null, total: rows.length, unknown,
+        side, filters, options, oppFilters: opp.filters, oppOptions: opp.options, line: shootingLine(shots), hex: d ? (drawsShots ? { ...d.hex, squares: [] } : d.hex) : null, total: rows.length, unknown,
         ...(d?.unlocated ? { unlocated: d.unlocated } : {}),
+        ...(views ? { views: { setup: views.setup, ...(drawsShots ? { dots: packShots(placeholderSplit(shots, placeholder).located) } : {}) } } : {}),
     };
 }

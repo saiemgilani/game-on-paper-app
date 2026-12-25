@@ -1,0 +1,25 @@
+---
+// One early-season tournament game ('bball-early-events'): its day and round, both teams with their scores, and the pregame projection.
+import TeamLogoPicture from '../TeamLogoPicture.astro';
+import EventProjection from './EventProjection.astro';
+import { gameHref } from '../../nba/links';
+import { shortDay, type EventGame } from '../../utils/earlyEvents';
+import type { BasketballLeague } from '../../utils/league';
+
+interface Team { name: string; tricode: string; logo: number | null }
+interface Props { league: BasketballLeague; game: EventGame; away: Team; home: Team }
+const { league, game, away, home } = Astro.props;
+const lines = [{ team: away, score: game.away.score, won: game.completed && game.away.score! > game.home.score! }, { team: home, score: game.home.score, won: game.completed && game.home.score! > game.away.score! }];
+// a game with an unfilled side has no page worth opening yet
+const Tag = game.away.id === null || game.home.id === null ? 'div' : 'a';
+---
+<Tag class="card border rounded text-reset text-decoration-none p-2" {...(Tag === 'a' ? { href: gameHref(league, game.id) } : {})} data-event-game={game.id}>
+  <span class="text-small text-muted">{shortDay(game.day)}{game.round && <>, <span class="fw-bold">{game.round}</span></>}</span>
+  {lines.map(({ team, score, won }) => (
+    <span class:list={['d-flex', 'justify-content-between', 'gap-2', won && 'fw-bold']}>
+      <span class="text-truncate">{team.logo !== null && <TeamLogoPicture league={league} id={team.logo} class="me-1" size={18} lazy small />}{team.name}</span>
+      {score !== null && <span class="numeral">{score}</span>}
+    </span>
+  ))}
+  <EventProjection game={game} away={away.tricode} home={home.tricode} />
+</Tag>

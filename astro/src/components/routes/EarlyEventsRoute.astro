@@ -1,0 +1,104 @@
+---
+// src/components/routes/EarlyEventsRoute.astro
+// /<mbb|wbb>/tournaments/early (ACC-2026-0526, behind 'bball-early-events'): the season's early-season tournaments by date, each
+// with its field's average rating and who won it, and the next games with a projection. The grouping is utils/earlyEvents.ts.
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import TeamLogoPicture from '../TeamLogoPicture.astro';
+import EventProjection from '../nba/EventProjection.astro';
+import { earlyEventHref, earlyEventsHref, type EarlyEventsParams } from '../../routes/basketball/earlyEvents';
+import { basketball, seasonLabelFor } from '../../basketball/config';
+import { gameHref } from '../../nba/links';
+import { SELECT_NAV } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { record } from '../../utils/bracketology';
+import { dayRange, eventTeams, eventWinners, nextGames, shortDay } from '../../utils/earlyEvents';
+import { isFeatureEnabled } from '../../utils/features';
+import { easternDate } from '../../utils/gameInfo';
+import { LEAGUES, leaguePath } from '../../utils/league';
+import { cleanName, generateColorRampValue, generateMarginalString } from '../../utils/misc';
+import { rankPercentile } from '../../utils/reportCard';
+
+interface Props { data: EarlyEventsParams }
+const { league, season, seasons, current, events, ratings } = Astro.props.data;
+const cfg = basketball(league);
+const label = seasonLabelFor(league, season);
+const name = LEAGUES[league].name;
+const url = earlyEventsHref(league, season, current);
+const title = `Early-season tournaments, ${label}`;
+const description = `Every ${name} early-season tournament with its field, dates and results, ${label}.`;
+const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES[league].shortName, url: leaguePath(league, '/'), active: false },
+    ...(isFeatureEnabled('bball-series', Astro.locals) ? [{ title: 'Tournaments', url: leaguePath(league, '/tournaments'), active: false }] : []), { title: 'Early season', active: true }];
+const teamOf = (t: { id: number | null; name: string; abbreviation: string }) => {
+    const known = t.id === null ? undefined : cfg.teams.inSeason(t.id, season) ?? cfg.teams.byEspnId(t.id);
+    return { name: known ? cleanName(known) : t.name, tricode: known?.tricode ?? t.abbreviation, logo: known ? t.id : null };
+};
+// the schedule's days are Eastern: at 8 PM there, tonight's games are still next
+const next = nextGames(events, easternDate(new Date().toISOString())!, 12);
+const rows = events.map((e) => {
+    const teams = eventTeams(e);
+    const nets = teams.flatMap((t) => ratings.get(t.id)?.net ?? []);
+    return { e, teams: teams.length, field: nets.length ? nets.reduce((a, b) => a + b, 0) / nets.length : null, winners: eventWinners(e) };
+});
+const fields = rows.flatMap((r) => r.field ?? []);
+const place = (v: number) => 1 + fields.filter((f) => f > v).length;
+---
+<GenericPage title={`${title} | ${name} | Game on Paper`} subtitle={description} slug={leaguePath(league, '/tournaments/early')} breadcrumbs={breadcrumbs} description={description} canonicalPath={url}>
+  <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+  <div class="container my-4" data-flag="bball-early-events">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+      <h1 class="fs-3 m-0">{title}</h1>
+      <div>
+        <label class="visually-hidden" for="early-events-season">Season</label>
+        <select id="early-events-season" class="form-select w-auto" onchange={SELECT_NAV}>
+          {[...seasons].reverse().map((s) => (<option value={earlyEventsHref(league, s, NaN)} selected={s === season}>{seasonLabelFor(league, s)}</option>))}
+        </select>
+      </div>
+    </div>
+    {events.length === 0 && (<p class="text-muted" id="early-events-empty">No {label} early-season tournaments on the schedule yet.</p>)}
+    {next.length > 0 && (
+      <section class="mb-4" id="early-events-next">
+        <h2 class="fs-5">Next games</h2>
+        <ul class="list-unstyled row row-cols-1 row-cols-md-2 row-cols-xl-3 g-2 mb-0">
+          {next.map(({ event, game }) => (
+            <li class="col">
+              <a class="card border rounded text-reset text-decoration-none p-2 h-100" href={gameHref(league, game.id)}>
+                <span class="text-small text-muted">{shortDay(game.day)}, {event.name}</span>
+                <span>{teamOf(game.away).name} {game.neutral ? 'vs.' : 'at'} {teamOf(game.home).name}</span>
+                <EventProjection game={game} away={teamOf(game.away).tricode} home={teamOf(game.home).tricode} />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+    {events.length > 0 && (
+      <section id="early-events">
+        <div class="table-responsive">
+          <table class="table table-sm align-middle table-fix-first-col">
+            <thead><tr>
+              <th scope="col">Tournament</th>
+              <th scope="col">Dates</th>
+              <th scope="col" class="text-center d-none d-sm-table-cell">Teams</th>
+              <th scope="col" class="text-center"><abbr title="Average adjusted net rating of its Division I teams">Field</abbr></th>
+              <th scope="col">Won by</th>
+            </tr></thead>
+            <tbody>
+              {rows.map(({ e, teams, field, winners }) => (
+                <tr data-event={e.slug}>
+                  <th scope="row" class="fw-normal"><a href={earlyEventHref(league, season, e.slug)}>{e.name}</a></th>
+                  <td class="text-nowrap">{dayRange(e.from, e.to)}</td>
+                  <td class="text-center numeral d-none d-sm-table-cell">{teams}</td>
+                  <td class:list={['text-center', 'numeral', field === null ? null : generateColorRampValue(rankPercentile(place(field), fields.length), 100)]}>{field === null ? '—' : generateMarginalString(field, 1, 1)}</td>
+                  <td>{winners.length === 0
+                    ? <span class="text-muted">{{ upcoming: 'Not started', live: 'In progress', final: '—' }[e.status]}</span>
+                    : winners.map((w) => { const who = teamOf(w); return (<span class="d-inline-block text-nowrap me-3">{who.logo !== null && <TeamLogoPicture league={league} id={w.id} class="me-1" size={18} lazy small />}<span class="d-md-none">{who.tricode}</span><span class="d-none d-md-inline">{who.name}</span> <span class="text-muted numeral">{record(w.wins, w.losses)}</span></span>); })}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="small text-muted">These are the events ESPN's schedule names through January 9 in which at least three teams play twice or more. Conference challenges are left out. Won by is the title game's winner, or every unbeaten team when no game is labeled the championship. Field is the teams' average adjusted net rating for the season: points per 100 possessions against an average Division I team.</p>
+      </section>
+    )}
+  </div>
+</GenericPage>

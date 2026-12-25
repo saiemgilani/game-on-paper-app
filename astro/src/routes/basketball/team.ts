@@ -11,6 +11,9 @@ import { isNcaaDashboards, memberSeasonsOf, withSeasonMembers } from '../../bask
 import { leagueContextFromRows, shotsFromRows } from '../../nba/adapters';
 import { buildDashboard, type DashboardData } from '../../nba/dashboard';
 import { shootingLine, type ShootingLine } from '../../nba/data/aggregate';
+import type { PlaceholderLocation } from '../../nba/data/placeholder';
+import { packLeague, packShots, type PackedLeague, type PackedShots, type ShotViewSetup } from '../../nba/shotViews';
+import type { Court } from '../../basketball/config';
 import type { Team } from '../../nba/data/teams';
 import type { SortDir } from '../../nba/table';
 import { ROSTER_COLUMNS, parseDir, parseMode, parseSort, rosterRows, sortRosterRows, teamsFromSeasonRows, type Mode, type RosterRow, type RosterSortKey } from '../../nba/tables';
@@ -55,6 +58,8 @@ import { teamPlayStyles, type PlayStyleChip } from '../../utils/playStyles';
 import { playerCache, setCache, uncacheable } from './cache';
 import { readLineupShots } from './lineupShots';
 import { readCoverageNote, resolveBasketballSeason } from './season';
+import { readShotViews, shotViewsOn } from './shotViews';
+import { retrieveTeamOpponents } from '../../resources/shotViews';
 
 export interface BasketballTeamParams {
     season: number;
@@ -75,6 +80,8 @@ export interface BasketballTeamParams {
     empty?: true;
     /** college (R-S14): a member whose placed shots name no player (New Orleans 2443): the dashboard, no roster, no players link */
     noPlayers?: true;
+    /** ACC-2026-0531, only with 'bball-shot-views' on: what the shot charts under the shared controls draw from */
+    shotViews?: TeamShotViews;
     /** BB-G52, only with 'bball-lineup-shotchart' on: the lineup ON/OFF shot chart */
     lineupShots?: LineupShotsView;
     /** BB-G5, only with 'bball-team-season' on: the season block's reads; null when one failed (the block says so) */
@@ -123,6 +130,9 @@ export interface BasketballTeamParams {
     scheduleEffect?: BbScheduleEffect | null;
 }
 
+/** The team dashboard's island props: every shot of the season, the league's context and the controls. */
+export interface TeamShotViews { shots: PackedShots; league: PackedLeague; setup: ShotViewSetup; court: Court; placeholder: PlaceholderLocation | null }
+
 export interface TrendView {
     board: TrendBoard;
     /** college only: the view, and the conference's short name (null: the team has no conference row, so the board is D-I) */
@@ -152,7 +162,8 @@ export async function prepareBasketballTeam(Astro: AstroGlobal, league: Basketba
     // college (D43/D47, R7): membership decides the page, so its two reads start beside the identity reads
     const membershipP = isNcaaDashboards(league) ? Promise.all([retrieveConferenceRows(season, league), retrieveScheduleTeamRows(season, league)]) : null;
     membershipP?.catch(() => {}); // handled below; this only keeps an early unavailable return from leaving an unhandled rejection
-    const reads = await Promise.allSettled([retrieveSeasonPlayerRows(season, league), retrieveLeagueContextRows(season, league), retrieveTeamShots(season, teamId, league)]);
+    const viewsOn = shotViewsOn(Astro); // ACC-2026-0531: the shots are read with their clock, for the garbage-time filter
+    const reads = await Promise.allSettled([retrieveSeasonPlayerRows(season, league), retrieveLeagueContextRows(season, league), retrieveTeamShots(season, teamId, league, ...(viewsOn ? [true] : []))]);
     const [playersR, contextR, shotsR] = reads;
     for (const [name, r] of [['season players', playersR], ['league context', contextR], ['team shots', shotsR]] as const) {
         if (r.status === 'rejected') {
@@ -264,16 +275,21 @@ export async function prepareBasketballTeam(Astro: AstroGlobal, league: Basketba
         return { ...resolved, seasons, team: member, line: shootingLine([]), roster: [], dashboard: null, sort, dir, mode, empty: true as const, coverage: coverage ?? null, ...block };
     }
     // BB-G52: read only with the flag on and only once the page will render; a failed read renders the rest, never cached
-    const lineupShots = isFeatureEnabled('bball-lineup-shotchart', Astro.locals) ? await readLineupShots(Astro, league, season, teamId, rows, contextR.value) : undefined;
-    if (lineupShots?.status === 'error') uncacheable(Astro);
+    const [lineupShots, views] = await Promise.all([
+        isFeatureEnabled('bball-lineup-shotchart', Astro.locals) ? readLineupShots(Astro, league, season, teamId, rows, contextR.value) : undefined,
+        viewsOn ? readShotViews(Astro, league, season, shotsR.value, shots, [teamId], retrieveTeamOpponents(league, season, teamId)) : undefined,
+    ]);
+    if (lineupShots?.status === 'error' || views?.failed) uncacheable(Astro);
+    const context = leagueContextFromRows(contextR.value), court = courtFor(league, season), placeholder = placeholderFor(league, season);
     return {
         ...(lineupShots ? { lineupShots } : {}),
+        ...(views ? { shotViews: { shots: packShots(views.shots), league: packLeague(context), setup: views.setup, court, placeholder } } : {}),
         ...resolved,
         seasons,
         team: member,
         line: shootingLine(shots),
         roster: sortRosterRows(rosterRows(rows, teamId), sort, dir, mode),
-        dashboard: buildDashboard(shots, leagueContextFromRows(contextR.value), courtFor(league, season), placeholderFor(league, season)),
+        dashboard: buildDashboard(shots, context, court, placeholder),
         sort, dir, mode,
         ...(isNcaaDashboards(league) ? { coverage: coverage ?? null } : {}),
         ...(team ? {} : { noPlayers: true as const }),

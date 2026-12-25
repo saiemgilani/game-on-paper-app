@@ -27,11 +27,17 @@ export const CHAR_PX = 6.2;
 /** FG% minus league FG% saturates at +/-15 points. */
 export const DIFF_DOMAIN = 0.15;
 
-/** How hex, zone and signature colours are damped for small samples. */
-export const SHRINK_NOTE = `colour shrunk toward the league rate (${LEAGUE_PRIOR_ATTEMPTS}-attempt prior)`;
+/** What a chart sets the subject against, in the words its key and hovers print: the league, or his or the team's own full season. */
+export interface Baseline { name: string; text: string; short: string }
+export const LEAGUE: Baseline = { name: "League", text: "league", short: "lg" };
+export const FULL_SEASON: Baseline = { name: "Season", text: "full season", short: "season" };
 
-/** The colour key in words; every diff legend prints it. */
-const DIFF_WORDS = "green: above league, purple: below";
+/** How hex, zone and signature colours are damped for small samples. */
+export const shrinkNote = (versus: Baseline): string => `colour shrunk toward the ${versus.text} rate (${LEAGUE_PRIOR_ATTEMPTS}-attempt prior)`;
+export const SHRINK_NOTE = shrinkNote(LEAGUE);
+
+/** The colour key's caption and words; every diff legend prints them. */
+export const diffKey = (versus: Baseline): [caption: string, words: string] => [`FG% vs ${versus.text} (points)`, `green: above ${versus.text}, purple: below`];
 
 export type ChartTheme = "light" | "dark";
 
@@ -116,7 +122,7 @@ export function drawDiffLegend(
   maxWidth: number,
   theme: ChartTheme,
   notes: string[] = [],
-  key: [caption: string, words: string] = ["FG% vs league (points)", DIFF_WORDS],
+  key: [caption: string, words: string] = diffKey(LEAGUE),
 ): number {
   const width = Math.min(maxWidth, 240);
   const id = uniqueId("bn-diff");

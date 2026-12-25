@@ -1,0 +1,16 @@
+---
+// src/pages/mbb/tournaments/early/index.astro: the season's early-season tournaments (ACC-2026-0526), behind 'bball-early-events'
+import EarlyEventsRoute from '../../../../components/routes/EarlyEventsRoute.astro';
+import { prepareEarlyEvents } from '../../../../routes/basketball/earlyEvents';
+import { unavailable } from '../../../../routes/basketball/cache';
+
+const r = await prepareEarlyEvents(Astro, 'mbb');
+if ('unavailable' in r) {
+    return unavailable('mbb', 'The early-season tournaments are temporarily unavailable. Please try again shortly.');
+}
+if ('notFound' in r) {
+    return Astro.rewrite('/404');
+}
+---
+
+<EarlyEventsRoute data={r} />

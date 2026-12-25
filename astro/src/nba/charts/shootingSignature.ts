@@ -6,7 +6,7 @@ import { area, curveMonotoneX, line } from "d3-shape";
 import { shrunkDiff, type DistanceVsLeague } from "../data/aggregate";
 import { fmtPct, fmtPts } from "../format";
 import { DEFAULT_WIDTH } from "./court";
-import { chartTheme, diffColor, drawDiffLegend, FONT_PX, motionMs, setViewBox, SHRINK_NOTE, TOKENS, uniqueId, wrapText } from "./theme";
+import { chartTheme, diffColor, diffKey, drawDiffLegend, FONT_PX, LEAGUE, motionMs, setViewBox, shrinkNote, TOKENS, uniqueId, wrapText, type Baseline } from "./theme";
 
 /** 1-ft bins 0..35 from `vsLeague(fgPctByDistance(player), fgPctByDistance(league))`. */
 export type ShootingSignatureData = DistanceVsLeague[];
@@ -101,7 +101,7 @@ export function signaturePoints(bins: ShootingSignatureData): SignaturePoint[] {
 }
 
 /** A text version for assistive tech: FG% against the league in 5-ft ranges. */
-export function describeSignature(bins: ShootingSignatureData): string {
+export function describeSignature(bins: ShootingSignatureData, versus: Baseline = LEAGUE): string {
   const parts: string[] = [];
   for (let lo = 0; lo < bins.length; lo += 5) {
     const range = bins.slice(lo, lo + 5).filter((b) => b.attempts > 0);
@@ -110,15 +110,15 @@ export function describeSignature(bins: ShootingSignatureData): string {
     const mk = range.reduce((s, b) => s + b.makes, 0);
     const lg = range.filter((b) => b.leagueFgPct !== null);
     const lgPct = lg.length ? lg.reduce((s, b) => s + (b.leagueFgPct ?? 0) * b.attempts, 0) / lg.reduce((s, b) => s + b.attempts, 0) : null;
-    parts.push(`${lo}-${Math.min(lo + 4, bins.length - 1)} ft ${mk}/${att} (${fmtPct(mk / att)}, league ${fmtPct(lgPct)})`);
+    parts.push(`${lo}-${Math.min(lo + 4, bins.length - 1)} ft ${mk}/${att} (${fmtPct(mk / att)}, ${versus.text} ${fmtPct(lgPct)})`);
   }
-  return `FG% by distance against the league: ${parts.join("; ")}.`;
+  return `FG% by distance against the ${versus.text}: ${parts.join("; ")}.`;
 }
 
 export function renderShootingSignature(
   svg: SVGSVGElement,
   data: ShootingSignatureData,
-  { width, animate = true }: { width: number; animate?: boolean },
+  { width, animate = true, versus = LEAGUE }: { width: number; animate?: boolean; versus?: Baseline },
 ): () => void {
   const W = width;
   const theme = chartTheme(svg);
@@ -235,7 +235,7 @@ export function renderShootingSignature(
       const text =
         `${b.distance} ft: ${b.makes}/${b.attempts}` +
         (b.fgPct === null ? "" : ` (${fmtPct(b.fgPct)})`) +
-        ` vs league ${fmtPct(b.leagueFgPct)}` +
+        ` vs ${versus.text} ${fmtPct(b.leagueFgPct)}` +
         (b.diff === null ? "" : `, ${fmtPts(b.diff)}`);
       readout
         .selectAll("tspan")
@@ -263,9 +263,9 @@ export function renderShootingSignature(
 
   const legend = root.append("g").attr("transform", `translate(${M.left},${bottom + FONT_PX + 18})`);
   const used = drawDiffLegend(legend, 0, 0, W - M.left - M.right, theme, [
-    "dashed line: league FG%; ribbon width: share of shots",
-    `no ribbon where fewer than ${MIN_EFFECTIVE_ATTEMPTS} attempts nearby; ${SHRINK_NOTE}`,
-  ]);
+    `dashed line: ${versus.text} FG%; ribbon width: share of shots`,
+    `no ribbon where fewer than ${MIN_EFFECTIVE_ATTEMPTS} attempts nearby; ${shrinkNote(versus)}`,
+  ], diffKey(versus));
   setViewBox(svg, W, bottom + FONT_PX + 18 + used + 6);
 
   return () => {

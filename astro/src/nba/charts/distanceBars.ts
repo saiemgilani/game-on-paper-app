@@ -5,7 +5,7 @@ import type { DistanceBin } from "../data/aggregate";
 import { DEFAULT_WIDTH } from "./court";
 import { binCursor, emitDistance, inBin, onDistance } from "./link";
 import { fmtPct } from "../format";
-import { CHAR_PX, FONT_PX, motionMs, setViewBox, tooltip, TOKENS } from "./theme";
+import { CHAR_PX, FONT_PX, LEAGUE, motionMs, setViewBox, tooltip, TOKENS, type Baseline } from "./theme";
 
 export type BarMetric = "share" | "fgPct";
 
@@ -81,7 +81,7 @@ export function barLayout(data: DistanceBarsData, metric: BarMetric, width: numb
 export function renderDistanceBars(
   svg: SVGSVGElement,
   data: DistanceBarsData,
-  { metric, width: W, subjectLabel = "Player", animate = true, pinnable = false }: { metric: BarMetric; width: number; subjectLabel?: string; animate?: boolean; pinnable?: boolean },
+  { metric, width: W, subjectLabel = "Player", animate = true, pinnable = false, versus = LEAGUE }: { metric: BarMetric; width: number; subjectLabel?: string; animate?: boolean; pinnable?: boolean; versus?: Baseline },
 ): () => void {
   const root = select(svg).append("g");
   const { groups, yMax } = barLayout(data, metric, W);
@@ -133,7 +133,7 @@ export function renderDistanceBars(
       .attr("height", 10)
       .style("fill", who === "player" ? TOKENS.accent : TOKENS.muted)
       .style("fill-opacity", who === "player" ? 1 : 0.55);
-    legend.append("text").attr("x", i * 68 + 14).attr("y", 1).style("fill", TOKENS.muted).text(who === "player" ? subjectLabel : "League");
+    legend.append("text").attr("x", i * 68 + 14).attr("y", 1).style("fill", TOKENS.muted).text(who === "player" ? subjectLabel : versus.name);
   });
 
   const ms = animate ? motionMs(400) : 0;
@@ -174,7 +174,7 @@ export function renderDistanceBars(
     .on("pointerenter", (_, g) => {
       const line = (who: string, b: DistanceBin) =>
         metric === "share" ? `${who}: ${fmtPct(b.share)} of shots (${b.attempts})` : `${who}: ${fmtPct(b.fgPct)} (${b.makes}/${b.attempts})`;
-      tip.show(g.x + g.width / 2, M.top + 40, [`${g.label} ft`, line(subjectLabel, g.player), line("League", g.league)]);
+      tip.show(g.x + g.width / 2, M.top + 40, [`${g.label} ft`, line(subjectLabel, g.player), line(versus.name, g.league)]);
       if (!pinned) emitDistance(svg, binCursor(g.player.distance, data.binFt));
     })
     .on("pointerleave", () => {
@@ -203,10 +203,10 @@ export function renderDistanceBars(
 }
 
 /** A text version for assistive tech: the player's and the league's value in every bin. */
-export function describeBars(data: DistanceBarsData, metric: BarMetric, subjectLabel = "Player"): string {
+export function describeBars(data: DistanceBarsData, metric: BarMetric, subjectLabel = "Player", versus: Baseline = LEAGUE): string {
   const what = metric === "share" ? "share of shots" : "FG%";
   const { groups } = barLayout(data, metric);
-  return `${what} by distance, ${subjectLabel.toLowerCase()} vs league: ${groups
+  return `${what} by distance, ${subjectLabel.toLowerCase()} vs ${versus.text}: ${groups
     .map((g) => `${g.label} ft ${fmtPct(g.bars[0].value)} vs ${fmtPct(g.bars[1].value)}`)
     .join("; ")}.`;
 }
