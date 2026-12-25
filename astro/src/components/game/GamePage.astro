@@ -184,8 +184,8 @@ const previewUrlParams = new URLSearchParams({
 // Live and halftime only: once the game is final the whole page is the recap,
 // and a "Latest" strip repeating the last five plays is noise.
 const latestPlays = gameStatus.type.completed === true ? [] : fullGamePlays.slice(-5).toReversed();
-// 'game-live-refresh' (preview, ACC-2026-0495): a live page takes each new render in place (LiveRefresh.astro); off, it reloads
-// every minute (auto-update.js). 'game-broadcast-delay' (preview, same row) holds those renders for the reader's delay, so it
+// 'game-live-refresh' (on, ACC-2026-0495): a live page takes each new render in place (LiveRefresh.astro); off, it reloads
+// every minute (auto-update.js). 'game-broadcast-delay' (on, same row) holds those renders for the reader's delay, so it
 // needs the first; its cover hides a page opened during the game, or up to 5 hours after kickoff, for that long.
 const refreshes = game.plays.length > 0 && gameStatus.type.completed != true;
 const inPlace = isFeatureEnabled('game-live-refresh', Astro.locals);

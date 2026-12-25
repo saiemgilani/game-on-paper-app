@@ -180,6 +180,39 @@ export function needsReload(page: Document, fetched: Document): 'over' | 'script
     return pageScripts(fetched).every((k) => have.has(k)) ? null : 'script';
 }
 
+const SETTLE_MS = 600;
+
+/**
+ * Keeps what the reader is looking at where it is while rows come in above it. Browsers with scroll anchoring do that
+ * themselves; Safari did not when this was written, and a phone reader in All Plays would slide down with every play. The
+ * charts and logos above settle a moment after the change, so it holds on that long, and lets go once the reader
+ * scrolls: by the input, since a slow drag moves a pixel a frame, or by a jump it did not make itself.
+ */
+export function keepPlace<T>(win: Window & typeof globalThis, change: () => T): T {
+    if (win.CSS?.supports?.('overflow-anchor', 'auto') || win.scrollY === 0) return change();
+    const el = win.document.elementFromPoint(win.innerWidth / 2, win.innerHeight / 2);
+    const top = () => el!.getBoundingClientRect().top;
+    // an open dialog sits on the screen and scrolls itself: scrolling the page would not move it
+    const was = el && !el.closest('dialog[open]') ? top() : null;
+    const out = change();
+    if (was === null) return out;
+    const until = win.performance.now() + SETTLE_MS;
+    let at = win.scrollY, theirs = false;
+    const inputs = ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const;
+    const letGo = () => { theirs = true; for (const i of inputs) win.removeEventListener(i, letGo); };
+    for (const i of inputs) win.addEventListener(i, letGo, { passive: true });
+    const hold = () => {
+        if (theirs) return;
+        if (!el!.isConnected || Math.abs(win.scrollY - at) > 1) { letGo(); return; }
+        const off = top() - was;
+        if (Math.abs(off) >= 1) win.scrollBy({ top: off, behavior: 'instant' });
+        at = win.scrollY;
+        if (win.performance.now() < until) win.requestAnimationFrame(hold); else letGo();
+    };
+    hold();
+    return out;
+}
+
 export function applyRender(doc: Document, pair: LivePair, fetched: Document): number {
     announce(doc, 'gop:refreshing');
     try {

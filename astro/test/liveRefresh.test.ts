@@ -7,7 +7,7 @@ import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/containe
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import { JSDOM } from 'jsdom';
 import { HOLD_ID, HOLD_SCRIPT, skipNextHold } from '../src/basketball/broadcastDelay';
-import { applyRender, everyMinute, LIVE_DEADLINE_MS, LIVE_EVERY_MS, LIVE_ID, needsReload, patchLive, SNAPSHOT_SCRIPT, type LivePair } from '../src/utils/liveRefresh';
+import { applyRender, everyMinute, keepPlace, LIVE_DEADLINE_MS, LIVE_EVERY_MS, LIVE_ID, needsReload, patchLive, SNAPSHOT_SCRIPT, type LivePair } from '../src/utils/liveRefresh';
 import { wireDriveFilters } from '../src/utils/driveFilters';
 import { FLAGS } from '../src/utils/features';
 import { selectElement } from '../src/utils/selectElement';
@@ -169,6 +169,66 @@ describe('a render taken in place', () => {
     });
 });
 
+describe('the reader’s place, in a browser without scroll anchoring (Safari)', () => {
+    /** a page whose element at the middle of the screen sits `y` down the page */
+    function screen(anchors: boolean, dialog = false) {
+        const el = { isConnected: true, closest: () => (dialog ? {} : null), getBoundingClientRect: () => ({ top: win.y - win.scrollY }) };
+        const frames: (() => void)[] = [];
+        const inputs = new Map<string, () => void>();
+        const win = {
+            addEventListener: (name: string, f: () => void) => { inputs.set(name, f); },
+            removeEventListener: (name: string) => { inputs.delete(name); },
+            y: 1400, scrollY: 1000, innerWidth: 390, innerHeight: 844, now: 0,
+            CSS: { supports: () => anchors }, document: { elementFromPoint: () => el }, performance: { now: () => win.now },
+            scrollBy: ({ top }: { top: number }) => { win.scrollY += top; }, requestAnimationFrame: (f: () => void) => frames.push(f),
+        };
+        const frame = () => { win.now += 16; frames.splice(0).forEach((f) => f()); };
+        return { win, frame, inputs, keep: (change: () => void) => keepPlace(win as unknown as Window & typeof globalThis, change) };
+    }
+    test('rows that come in above move the scroll with them, also while the page settles', () => {
+        const { win, frame, inputs, keep } = screen(false);
+        keep(() => { win.y += 300; });
+        expect(win.scrollY).toBe(1300);
+        win.y -= 80; // a chart above redraws
+        frame();
+        expect(win.scrollY).toBe(1220);
+        win.now += 1000;
+        frame();
+        win.y += 50;
+        frame();
+        expect(win.scrollY).toBe(1220);
+        expect(inputs.size).toBe(0);
+    });
+    test('a slow drag, a pixel at a time, is the reader’s too', () => {
+        const { win, frame, inputs, keep } = screen(false);
+        keep(() => { win.y += 300; });
+        inputs.get('touchmove')!();
+        win.scrollY += 1;
+        frame();
+        expect(win.scrollY).toBe(1301);
+        expect(inputs.size).toBe(0);
+    });
+    test('it lets go once the reader scrolls, and leaves a browser that anchors, a page at its top, or an open dialog, alone', () => {
+        const { win, frame, keep } = screen(false);
+        keep(() => { win.y += 300; });
+        win.scrollY = 1500;
+        win.y += 40;
+        frame();
+        expect(win.scrollY).toBe(1500);
+        const anchored = screen(true);
+        anchored.keep(() => { anchored.win.y += 300; });
+        expect(anchored.win.scrollY).toBe(1000);
+        const inDialog = screen(false, true);
+        inDialog.keep(() => { inDialog.win.y += 300; });
+        inDialog.frame();
+        expect(inDialog.win.scrollY).toBe(1000);
+        const top = screen(false);
+        top.win.scrollY = 0;
+        top.keep(() => { top.win.y += 300; });
+        expect(top.win.scrollY).toBe(0);
+    });
+});
+
 describe('when the page has to load again', () => {
     test('the final, and a script the page never ran; not another live render', async () => {
         const doc = parse(await page('nfl', 38));
@@ -210,7 +270,7 @@ describe('when the page has to load again', () => {
 });
 
 describe('the page and its flags', () => {
-    test('both are preview flags', () => { expect([FLAGS['game-live-refresh'], FLAGS['game-broadcast-delay']]).toEqual(['preview', 'preview']); });
+    test('both are public', () => { expect([FLAGS['game-live-refresh'], FLAGS['game-broadcast-delay']]).toEqual(['on', 'on']); });
 
     test('off: the reload script, and no trace of either', async () => {
         const html = await page('cfb', 47, { ...ON, 'game-live-refresh': false });
