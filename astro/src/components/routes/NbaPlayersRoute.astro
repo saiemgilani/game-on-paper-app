@@ -12,7 +12,9 @@ import { withParams } from '../../nba/links';
 import type { NbaPlayersParams } from '../../routes/nba/players';
 import { basketball, seasonLabelFor } from '../../basketball/config';
 import { dashboardScope, memberSeasonsOf } from '../../basketball/dashboards';
+import { carryAdminParams } from '../../utils/adminView';
 import { LEAGUES, leaguePath } from '../../utils/league';
+import { keepPreviewSurface } from '../../utils/preview';
 
 interface Props { data: NbaPlayersParams }
 const { season, seasons, current, q, teams, selected, team, defaults, rows, sort, dir, coverage, byId, needsTeam } = Astro.props.data;
@@ -20,6 +22,8 @@ const cfg = basketball(Astro.locals.league);
 const league = cfg.league;
 const name = LEAGUES[league].shortName;
 const stars = isFeatureEnabled('bball-starred-players', Astro.locals);
+// the draft page is linked here: the college menu has no room for it (/mbb/leaders is at its size budget)
+const draft = (league === 'mbb' || league === 'wbb') && isFeatureEnabled('bball-draft-board', Astro.locals) ? keepPreviewSurface(carryAdminParams(leaguePath(league, '/draft'), Astro.url.search), Astro.originPathname ?? Astro.url.pathname) : null;
 const lp = (p: string) => leaguePath(league, p);
 const label = seasonLabelFor(league, season);
 const scope = dashboardScope(league, season);
@@ -41,7 +45,7 @@ const teamSeasons = selected ? (memberSeasonsOf(league, selected.team_id, season
           <NbaSeasonSelect seasons={seasons} season={season} current={current} basePath={lp('/players')} params={team === defaults.team ? {} : { team }} paramSeasons={teamSeasons} />
           <NbaTeamSelect teams={teams} team={team} season={season} defaults={defaults} {...(byId ? { byId: true } : {})} />
         </div>
-        <p class="small text-muted mb-0">{subtitle}</p>{coverage && (<p class="small text-muted mb-0" id="nba-coverage">{coverage}</p>)}
+        <p class="small text-muted mb-0">{subtitle}</p>{coverage && (<p class="small text-muted mb-0" id="nba-coverage">{coverage}</p>)}{draft && (<p class="small mb-0"><a href={draft}>College ratings of drafted players</a></p>)}
       </div>
     </div>
     <div class="row mb-3">

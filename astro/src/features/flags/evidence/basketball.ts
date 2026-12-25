@@ -168,6 +168,10 @@ export const basketball = {
         leagues: ['nba'], routes: ['/nba/series/scorers?season=2026', '/nba/series/scorers?view=windows&season=2026'],
         reads: [...games(['playoff_series_players', 'player_crosswalk'], ['nba']), ...stats(['team_season_rates'], ['nba'])], prs: [1048],
     },
+    'bball-draft-board': {
+        leagues: COLLEGE, routes: ['/mbb/draft?season=2025', '/mbb/draft?view=board', '/mbb/draft?view=seasons&season=2025', '/wbb/draft?season=2025'],
+        reads: [...games(['draft'], PRO), ...stats(['player_value'], COLLEGE)], prs: [1075],
+    },
     'bball-lineup-builder': {
         leagues: ['nba'], routes: ['/nba/lineups/build?ids=1629008,1628369,1627759,1628401', '/nba/lineups/build?team=BOS'],
         reads: [...games(['current_impact', 'player_impact'], ['nba']), ...stats(['player_play_styles', 'lineup_seasons'], ['nba'])], requires: ['bball-current-impact'], prs: [1029, 1063],

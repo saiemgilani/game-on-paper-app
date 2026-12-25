@@ -3298,6 +3298,13 @@ Real college games of 2024, 2025 and 2026 whose Deserved Win % moved most in the
 chance. From the public `espn_cfb_pbp` files (2024 and 2025 of December 14, 2026 of December 24): `saved` is `paper_index.compute` as it was before the refit
 (6f961d28^), `today` is the same function now, and `published` is the home team's `paper_share` in the public `cfb_paper_index_games` files.
 
+## `draft-board.json.gz`
+Behind ACC-2026-0465, `mbb` and `wbb`: `draft`, ESPN's draft lists for the NBA in 2008, 2019 and 2025 and the WNBA in 2019 and 2026 (the public
+`espn_nba_draft` and `espn_wnba_draft` files, columns as `draftColumns`), and `values`, the college box plus-minus of every player with 50 minutes at a pick's
+college in the draft's season or the two before, of the picks in every season, and of the 2025 picks' colleges in 2027 (the public player value files, columns as
+`valueColumns`, rounded to three decimals), downloaded 2026-12-25. `expected`, worked out apart from the site in Python: by draft and pick, the college
+player's id and last season, or null where neither the listed id nor the name at that college finds one.
+
 ## `nba-cap-value.json`
 The value column's reads (`'nba-cap-value'`, ACC-2026-0474) for the synthetic cap sheet above: invented stats ids 1 to 11
 tied to that file's invented players, their made-up WAR, and 40 filler rows that bring the league to 260 (about a third of a

@@ -382,6 +382,11 @@ export const basketball = {
     // launches (utils/plus.ts). From playoff_series_players and team_season_rates. The playoff series page links it ('bball-series').
     // Off: the route is the site's 404 and that page has no link.
     'bball-playoff-scorers': 'preview',
+    // Draft page (ACC-2026-0465) inside each college league's flag: /<mbb|wbb>/draft, a draft class (NBA 2006 on, WNBA 2018 on) with
+    // each pick's last college season; ?view=board, the reader's own order of a past class or of the next one, kept in their browser;
+    // and ?view=seasons, each pick's college seasons, a Plus page once Plus launches (utils/plus.ts). From nba / wnba draft and
+    // mbb / wbb player_value. The college players page links it. Off: both routes are the site's 404 and that page has no link.
+    'bball-draft-board': 'preview',
     // BB-G58: four-factor point accounting, inside 'bball-team-season' (the season block's factor-points table) and
     // 'bball-lineups' (a Four-factor points basis): the net rating per 100 split into eFG, turnover, rebounding and
     // free-throw points against the league average, for offense and defense, read from sdv-db's team_season_rates and

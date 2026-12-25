@@ -1,0 +1,16 @@
+---
+// src/pages/wbb/draft.astro: draft classes with their college ratings, and the reader's own board (ACC-2026-0465), behind 'bball-draft-board'
+import DraftRoute from '../../components/routes/DraftRoute.astro';
+import { unavailable } from '../../routes/basketball/cache';
+import { prepareDraft } from '../../routes/basketball/draftBoard';
+
+const r = await prepareDraft(Astro, 'wbb');
+if ('unavailable' in r) {
+    return unavailable('wbb', 'The draft page is temporarily unavailable. Please try again shortly.');
+}
+if ('notFound' in r) {
+    return Astro.rewrite('/404');
+}
+---
+
+<DraftRoute data={r} />

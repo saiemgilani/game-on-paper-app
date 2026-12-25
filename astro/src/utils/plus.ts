@@ -217,6 +217,9 @@ export function playerSectionLocked(locals: { flagOverrides?: Record<string, boo
 export function isBasketballPlusPage(path: string, query: URLSearchParams, live: (flag: string) => boolean): boolean {
     // the playoff scorers' three-year windows; the one-postseason board stays free
     if (/^\/nba\/series\/scorers\/?$/.test(path)) return query.get('view') === 'windows' && live('nba') && live('bball-playoff-scorers');
+    // the draft page's season-by-season view; the classes and the reader's own board stay free
+    const draft = /^\/(mbb|wbb)\/draft\/?$/.exec(path);
+    if (draft) return query.get('view') === 'seasons' && live(draft[1]) && live('bball-draft-board');
     const m = /^\/(nba|wnba|mbb|wbb)\/(shots|leaderboards)\/?$/.exec(path);
     if (!m || !live(m[1])) return false;
     if (m[2] === 'shots') return live('bball-league-shots');
@@ -307,13 +310,15 @@ export const BBALL_PLUS_PARTS: Record<string, string[]> = {
     'build-your-own player tables': ['bball-player-table'],
     'tournament odds': ['bball-bracketology-odds'],
     'three-year playoff numbers': ['bball-playoff-scorers'],
+    'draft picks’ college seasons': ['bball-draft-board'],
 };
 
 /** A part that renders only on one page, so the card names it only with that page live: the tournament odds are on the college
- *  bracketology view, the three-year playoff numbers on the NBA's playoff scorers. */
+ *  bracketology view, the three-year playoff numbers on the NBA's playoff scorers, the draft picks' seasons on the college draft pages. */
 const BBALL_PART_PAGE: Record<string, (enabled: (flag: string) => boolean) => boolean> = {
     'tournament odds': (enabled) => enabled('bball-bracketology') && (enabled('mbb') || enabled('wbb')),
     'three-year playoff numbers': (enabled) => enabled('nba'),
+    'draft picks’ college seasons': (enabled) => enabled('mbb') || enabled('wbb'),
 };
 
 /** The basketball depth layer's parts (BBALL_PLUS_PARTS) live for the viewer; none without a basketball league live. */
