@@ -1,5 +1,5 @@
 <script lang="ts">
-    // The staff workspace's rotation builder (/pro/mbb/staff, 'pro-mbb-staff'). Rendered on the server at the usual minutes, then the
+    // The staff workspace's rotation builder (/pro/mbb/staff and /pro/wbb/staff). Rendered on the server at the usual minutes, then the
     // reader's own, which live in the address (?min=). utils/staffReport.ts holds the arithmetic.
     import { onMount } from 'svelte';
     import { calculateNormCdf } from '../../../utils/misc';

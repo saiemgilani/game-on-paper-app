@@ -1,5 +1,6 @@
 ---
-/** The staff workspace's scouting report (/pro/mbb/staff, 'pro-mbb-staff'): the opponent's season on one printable sheet. */
+/** The staff workspace's scouting report (/pro/mbb/staff and /pro/wbb/staff): the opponent's season on one printable sheet. */
+import type { StaffLeague } from '../../../utils/proStaff';
 import type { ScoutData, TeamBlock } from '../../../routes/basketball/staffWorkspace';
 import { FACTOR, factorMatchups, RECENT } from '../../../utils/staffReport';
 import { ordinal } from '../../../utils/misc';
@@ -8,8 +9,8 @@ import { mbbSigned } from '../../../utils/proMbb';
 import StaffGames from './StaffGames.astro';
 import Panel from '../../../layouts/panel/GenericPanel.astro';
 
-interface Props { block: TeamBlock; data: ScoutData }
-const { block: { team, rates, strength }, data } = Astro.props;
+interface Props { league: StaffLeague; block: TeamBlock; data: ScoutData }
+const { league, block: { team, rates, strength }, data } = Astro.props;
 const place = (rank: number | null | undefined) => (rank === null || rank === undefined ? '' : ordinal(Math.floor(rank)));
 const factors = rates ? factorMatchups(rates, rates) : [];
 const zones = data.zones && data.zones !== 'none' ? data.zones : null;
@@ -124,5 +125,5 @@ const tiles = strength ? [
         )}
     </Fragment>
 </Panel>
-<StaffGames id="staff-last" team={team} rows={data.last} opponents={data.opponents} />
+<StaffGames league={league} id="staff-last" team={team} rows={data.last} opponents={data.opponents} />
 <p class="text-muted text-small">Ranks are among Division I teams. 1st is the best; for pace and shot share, the most. A star marks a player short of the minutes for a ranked BPM.</p>
