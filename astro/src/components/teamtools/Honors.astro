@@ -1,0 +1,181 @@
+---
+/**
+ * College football honors (/honors, 'cfb-honors'): an award's winners, a season's consensus All-America team, the schools with the most of
+ * either, and one school's list. utils/honors.ts counts over static/cfb-honors.json, so the page reads no table.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import HonorSchoolLink from './HonorSchoolLink.astro';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import {
+    ALL_AMERICA, HONORS, allAmericaSeasons, allAmericaTeam, allAmericaTotals, bySchool, honorSchools, honorsPick, schoolHonors, winners,
+} from '../../utils/honors';
+import { cleanTextForTeam, formatNumber } from '../../utils/misc';
+import { keepPreviewSurface } from '../../utils/preview';
+
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+const pick = honorsPick(Astro.url.searchParams, HONORS);
+/** This view with some of its picks changed; a default stays out of the address, and a school's list has no other pick. */
+const url = (change: { award?: string; season?: number; school?: string | null }) => {
+    const now = { ...pick, ...change }, q = new URLSearchParams();
+    if (now.school) q.set('school', now.school);
+    else {
+        if (now.award !== HONORS.awards[0].key) q.set('award', now.award);
+        if (now.award === ALL_AMERICA && now.season !== HONORS.through) q.set('season', String(now.season));
+    }
+    return `/honors${q.size ? `?${q}` : ''}`;
+};
+const own = pick.school ? schoolHonors(HONORS, pick.school) : null;
+const teams = !own && pick.award === ALL_AMERICA;
+const award = HONORS.awards.find((a) => a.key === pick.award) ?? null;
+const won = !own && award ? winners(HONORS, award.key) : [];
+const team = teams ? allAmericaTeam(HONORS, pick.season) : [];
+const SHOWN = 25;
+/** The top schools, and the others level with the last of them. */
+const ranked = teams ? allAmericaTotals(HONORS) : bySchool(won).filter((c) => c.n > 1);
+const leaders = ranked.filter((c) => c.rank <= SHOWN);
+const first = allAmericaSeasons(HONORS).at(-1);
+const ownName = own ? cleanTextForTeam(own.school.name, own.school.id ?? 0) : null;
+const unanimous = own?.allAmericans.filter((p) => p.unanimous).length ?? 0;
+const title = 'College Football Honors';
+const description = 'Winners of the Heisman Trophy and the other national awards, and every consensus All-America team, by year and school.';
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Honors', url: '/honors', active: true }];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/honors" breadcrumbs={breadcrumbs} canonicalPath="/honors">
+    <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+    <div class="container" data-flag="cfb-honors">
+        <div class="row mb-3">
+            <div class="col-12">
+                <h1 class="fs-3 m-0">{title}</h1>
+                <p data-intro class="m-0 mb-2 text-muted text-small">{`National award winners through ${HONORS.latest} and consensus All-America teams from ${first} through ${HONORS.through}.`}</p>
+                <div class="d-flex flex-wrap gap-2">
+                    <select id="honors-award" class="form-select form-select-md w-auto mw-100" aria-label="Honor" onchange={SELECT_NAV}>
+                        {own && <option value={url({})} selected>All Honors</option>}
+                        {HONORS.awards.map((a) => <option value={url({ award: a.key, school: null })} selected={!own && a.key === pick.award}>{a.name}</option>)}
+                        <option value={url({ award: ALL_AMERICA, school: null })} selected={teams}>Consensus All-America</option>
+                    </select>
+                    {teams && (
+                        <select id="honors-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>
+                            {allAmericaSeasons(HONORS).map((y) => <option value={url({ season: y })} selected={y === pick.season}>{y}</option>)}
+                        </select>
+                    )}
+                    <select id="honors-school" class="form-select form-select-md w-auto mw-100" aria-label="School" onchange={SELECT_NAV}>
+                        <option value={url({ school: null })} selected={!own}>All Schools</option>
+                        {honorSchools(HONORS).map((s) => <option value={url({ school: s.key })} selected={s.key === pick.school}>{cleanTextForTeam(s.name, s.id ?? 0)}</option>)}
+                    </select>
+                </div>
+            </div>
+        </div>
+        {own && (
+            <Fragment>
+                <h2 class="fs-5" id="honors-own-title">{ownName}</h2>
+                <p class="text-muted text-small mb-2" id="honors-own-summary">
+                    {`${own.awards.length || 'No'} national ${own.awards.length === 1 ? 'award' : 'awards'} and ${own.allAmericans.length || 'no'} consensus All-America ${own.allAmericans.length === 1 ? 'selection' : 'selections'}${unanimous ? `, ${unanimous} of them unanimous` : ''}.`}
+                </p>
+                <div class="row">
+                    {own.awards.length > 0 && (
+                        <div class="col-lg-6 mb-3">
+                            <h3 class="fs-6" id="honors-own-awards-title">National Awards</h3>
+                            <div class="table-responsive" tabindex="0" role="region" aria-labelledby="honors-own-awards-title">
+                                <table class="table table-sm mb-2" id="honors-own-awards">
+                                    <thead><tr><th class="text-center">Year</th><th class="text-left">Player</th><th class="text-left">Award</th></tr></thead>
+                                    <tbody>{own.awards.map((a) => (
+                                        <tr>
+                                            <td class="text-center numeral">{a.winner.year}</td>
+                                            <td class="text-left text-nowrap">{a.winner.name}</td>
+                                            <td class="text-left text-nowrap"><a href={keep(url({ award: a.key, school: null }))}>{a.name}</a></td>
+                                        </tr>
+                                    ))}</tbody>
+                                </table>
+                            </div>
+                        </div>
+                    )}
+                    {own.allAmericans.length > 0 && (
+                        <div class="col-lg-6 mb-3">
+                            <h3 class="fs-6" id="honors-own-teams-title">Consensus All-Americans</h3>
+                            <div class="table-responsive" tabindex="0" role="region" aria-labelledby="honors-own-teams-title">
+                                <table class="table table-sm mb-2" id="honors-own-teams">
+                                    <thead><tr><th class="text-center">Year</th><th class="text-left">Player</th><th class="text-center"><abbr title="Position">Pos.</abbr></th><th class="text-center">Unanimous</th></tr></thead>
+                                    <tbody>{own.allAmericans.map((p) => (
+                                        <tr>
+                                            <td class="text-center numeral"><a href={keep(url({ award: ALL_AMERICA, season: p.year, school: null }))}>{p.year}</a></td>
+                                            <td class="text-left text-nowrap">{p.name}</td>
+                                            <td class="text-center">{p.position ?? '—'}</td>
+                                            <td class="text-center">{p.unanimous ? 'Yes' : ''}</td>
+                                        </tr>
+                                    ))}</tbody>
+                                </table>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            </Fragment>
+        )}
+        {!own && (
+            <div class="row">
+                <div class="col-lg-7 mb-3">
+                    <h2 class="fs-5" id="honors-title">{teams ? `${pick.season} Consensus All-America Team` : `${award!.name} Winners`}</h2>
+                    {!teams && <p class="text-muted text-small mb-1">{`${award!.for}. First given in ${won.at(-1)!.year}.`}</p>}
+                    <div class="table-responsive" tabindex="0" role="region" aria-labelledby="honors-title">
+                        <table class="table table-sm mb-2" id="honors-winners">
+                            <thead><tr>
+                                {!teams && <th class="text-center">Year</th>}
+                                <th class="text-left">Player</th>
+                                <th class="text-center"><abbr title="Position">Pos.</abbr></th>
+                                <th class="text-left">School</th>
+                                {teams && <th class="text-center">Unanimous</th>}
+                            </tr></thead>
+                            <tbody>
+                                {won.map((w, i) => (
+                                    <tr>
+                                        <td class="text-center numeral">{w.year}</td>
+                                        <td class="text-left text-nowrap">{w.name}</td>
+                                        <td class="text-center">{w.position ?? '—'}</td>
+                                        <td class="text-left"><HonorSchoolLink school={w.school} keep={keep} lazy={i > 12} /></td>
+                                    </tr>
+                                ))}
+                                {team.map((p, i) => (
+                                    <tr>
+                                        <td class="text-left text-nowrap">{p.name}</td>
+                                        <td class="text-center">{p.position ?? '—'}</td>
+                                        <td class="text-left"><HonorSchoolLink school={p.school} keep={keep} lazy={i > 12} /></td>
+                                        <td class="text-center">{p.unanimous ? 'Yes' : ''}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                {leaders.length > 0 && (
+                    <div class="col-lg-5 mb-3">
+                        <h2 class="fs-5" id="honors-schools-title">{teams ? 'Most All-Americans by School' : 'Schools With More Than One'}</h2>
+                        {teams && <p class="text-muted text-small mb-1">{`All seasons, ${first} to ${HONORS.through}.`}</p>}
+                        <div class="table-responsive" tabindex="0" role="region" aria-labelledby="honors-schools-title">
+                            <table class="table table-sm mb-2" id="honors-schools">
+                                <thead><tr>
+                                    <th class="text-left">School</th>
+                                    <th class="text-center">{teams ? <abbr title="Consensus All-America selections; a player counts once for each season">Selections</abbr> : 'Winners'}</th>
+                                    {teams && <th class="text-center"><abbr title="Unanimous selections, since 1924">Unanimous</abbr></th>}
+                                    <th class="text-center">Last</th>
+                                </tr></thead>
+                                <tbody>{leaders.map((c) => (
+                                    <tr>
+                                        <td class="text-left text-nowrap"><small class="me-2" style="opacity: 50%">{c.rank}</small><a href={keep(url({ school: c.school.key }))}>{cleanTextForTeam(c.school.name, c.school.id ?? 0)}</a></td>
+                                        <td class="text-center numeral">{formatNumber(c.n, 0)}</td>
+                                        {teams && <td class="text-center numeral">{c.unanimous}</td>}
+                                        <td class="text-center numeral">{c.last}</td>
+                                    </tr>
+                                ))}</tbody>
+                            </table>
+                        </div>
+                    </div>
+                )}
+            </div>
+        )}
+        <p class="text-muted text-small" id="honors-note">
+            From the NCAA’s football record book, with {HONORS.latest} award winners added from their announcements.
+            {' '}The {HONORS.latest} consensus All-America team is not in the book yet, and all-conference teams are not covered.
+        </p>
+    </div>
+</GenericPage>

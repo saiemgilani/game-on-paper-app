@@ -106,8 +106,8 @@ export async function sdvPurgeTarget(purgedFor: IngestStamps, now: number): Prom
     return purgeTarget(await fetchSDVDatasets(true), [LEAGUES.cfb.sdvSchema, LEAGUES.nfl.sdvSchema], purgedFor, now);
 }
 
-/** When `<schema>.<table>` last ingested, per /v1/meta; see sdvIngestStamp. */
-async function ingestStamp(schema: string, table: string, fresh = false): Promise<string | undefined> {
+/** When `<schema>.<table>` last ingested, per /v1/meta; see sdvIngestStamp. Exported for tables outside the leagues' own schemas. */
+export async function ingestStamp(schema: string, table: string, fresh = false): Promise<string | undefined> {
     if (fresh) return (await fetchSDVDatasets(true))?.[`${schema}.${table}`];
     if (!sdvMeta || Date.now() - sdvMeta.at >= SDV_META_TTL * 1000) {
         sdvMeta = { at: Date.now(), datasets: fetchSDVDatasets() };

@@ -12,6 +12,7 @@ import {
 } from './utils/preview';
 import { customerKey, hasProPanels, isOpenProPath, isProMbbPath, isProPath, isProWbbPath, proAllows } from './utils/pro';
 import { staffOn } from './utils/proStaff';
+import { isProMatchPath } from './utils/proPortalMatch';
 import { plusViewer, proOddsViewer, proSessionEmail, readEntitlement } from './resources/pro';
 import { isBasketballPath, isPlusApiPath, isPlusGatedPage, isPlusPath, isPlusPlayerPath, isSharedSignInPath, plusNextCookie, plusNextValue, plusTeaserDefault, plusTeaserPage } from './utils/plus';
 import { ADMIN_COOKIE } from './utils/adminSession';
@@ -327,6 +328,9 @@ const handleRequest = (async (context, next) => {
     previewRewrite = '/404';
   } else if (isProWbbPath(effectivePath) && !staffOn('wbb', context.locals)) {
     // women's: the staff workspace is all there is, so its flag is the section's
+    previewRewrite = '/404';
+  } else if (isProMatchPath(effectivePath) && !isFeatureEnabled('pro-portal-match', context.locals)) {
+    // a team's view of the Portal Board: its own flag inside Pro
     previewRewrite = '/404';
   } else if (proPath) {
     const email = await proSessionEmail(context.request.headers.get('cookie'), getSecret('PRO_COOKIE_SECRET'));

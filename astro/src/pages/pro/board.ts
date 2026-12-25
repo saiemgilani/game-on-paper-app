@@ -6,7 +6,7 @@ import { capRequest, tooLarge } from '../../utils/feedback';
 
 export const prerender = false;
 
-// The Portal Board's form target (pages/pro/portal.astro). action=add|remove keeps
+// The Portal Board's form target (pages/pro/portal.astro, and portal/match.astro's Save). action=add|remove keeps
 // a row on the viewer's own board; action=filters|clear-filters saves or clears the
 // filters the morning digest matches. Back to the board view the form came from.
 // Entitled viewers only: the middleware has already turned everyone else away.
@@ -35,9 +35,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
     } else {
         return new Response('Bad request', { status: 400 });
     }
-    // same-site board views only, so the form cannot be turned into an open redirect
+    // same-site board views only, so the form cannot be turned into an open redirect; printable characters only (no
+    // backslash), since a line break or an accented letter in Location throws after the save is made
     const back = String(form.get('back') ?? '');
     const home = mbb ? '/pro/mbb/portal' : '/pro/portal';
-    const location = (mbb ? /^\/pro\/mbb\/portal(\?[^\\]*)?$/ : /^\/pro\/portal(\?[^\\]*)?$/).test(back) ? back : home;
+    const location = (mbb ? /^\/pro\/mbb\/portal(\?[!-[\]-~]*)?$/ : /^\/pro\/portal(\/match)?(\?[!-[\]-~]*)?$/).test(back) ? back : home;
     return new Response(null, { status: 303, headers: { Location: location, 'Cache-Control': 'no-store' } });
 };

@@ -24,7 +24,7 @@ import { retrievePlayerImpact, type PlayerImpactRow } from '../../resources/play
 import { retrievePlayerOnOff } from '../../resources/playerOnOff';
 import { MATCHUPS_FROM, PLAYER_PLAY_STYLE_LEAGUES, retrieveGuarded, retrievePlayerPlayStyle, retrievePlayStyleHistory, retrieveSimilarPool } from '../../resources/playStyles';
 import { retrieveImpactFactors } from '../../resources/impactFactors';
-import type { FactorLine } from '../../utils/impactFactors';
+import type { ImpactParts } from '../../utils/impactFactors';
 import { guardedTable, roleHistory, type GuardedTable, type RoleSeason } from '../../utils/playerRoles';
 import { PRO_LEAGUES } from '../../utils/league';
 import { similarPlayers, type SimilarPlayers } from '../../utils/similarPlayers';
@@ -83,7 +83,7 @@ export interface BasketballPlayerParams {
     /** BB-G17, only with 'bball-play-styles' on (the WNBA's also with 'wnba-play-styles'): the play-style chips; null when the read failed */
     playStyles?: PlayStyleChip[] | null;
     /** ACC-2026-0470, the pros, only with 'bball-impact-factors' and the Impact panel's own flag on: where his RAPM comes from; 'none' with no rating, null when the read failed */
-    factors?: FactorLine[] | 'none' | null;
+    factors?: ImpactParts | 'none' | null;
     /** ACC-2026-0502, only with 'bball-player-roles' on: his archetypes by season; null when the read failed */
     roles?: RoleSeason[] | null;
     /** ACC-2026-0503, the same flag, NBA from 2017-18, Plus once it launches: who he guarded; 'none' with no matchup, null when a read failed */
