@@ -6,6 +6,7 @@ import { parseArgs, promisify } from 'node:util';
 import { PREDICTION_LEAGUES, predictionPrefix } from '../src/utils/predictionScores.ts';
 import { collegeRegularReport } from './lib/basketball-season-report.mjs';
 import { expectedSeason } from './lib/flag-evidence-checks.mjs';
+import { finalRequests, readFinal } from './lib/settlement-review.mjs';
 import { inspect } from './lib/install-shell.mjs';
 import { coachAction, coachReport, compareSettlements, readSchedule, trackedSeason } from './lib/product-qualification.mjs';
 
@@ -13,7 +14,14 @@ const run = promisify(execFile);
 const cwd = fileURLToPath(new URL('../', import.meta.url));
 const now = new Date();
 // The deployed Worker's football season changes at build time, not request time.
-const { values } = parseArgs({ options: { 'built-at': { type: 'string' } } });
+const { values } = parseArgs({ options: {
+    'built-at': { type: 'string' }, 'verify-final': { type: 'string', multiple: true },
+} });
+const requests = finalRequests(values['verify-final'] ?? []);
+if (!requests) {
+    console.error('Use --verify-final league/ESPN_ID for up to 20 distinct public games.');
+    process.exit(2);
+}
 const builtAt = new Date(values['built-at'] ?? NaN);
 if (!Number.isFinite(builtAt.getTime()) || builtAt > now) {
     console.error('Pass --built-at with the deployed build timestamp in UTC.');
@@ -39,13 +47,19 @@ async function predictions() {
         try {
             // Wrangler's listKVNamespaceKeys uses fetchListResultBase, following
             // result_info.cursor to exhaustion. A failed or oversized read throws.
-            const { stdout } = await run(process.execPath, ['node_modules/wrangler/bin/wrangler.js', 'kv', 'key', 'list',
-                '--remote', '--binding', 'SESSION', '--prefix', predictionPrefix(league, season)],
-            { cwd, env, timeout: 90_000, maxBuffer: 32 * 1024 * 1024 });
-            stage = 'metadata';
-            const keys = JSON.parse(stdout);
+            async function listKeys() {
+                stage = 'wrangler';
+                const { stdout } = await run(process.execPath, ['node_modules/wrangler/bin/wrangler.js', 'kv', 'key', 'list',
+                    '--remote', '--binding', 'SESSION', '--prefix', predictionPrefix(league, season)],
+                { cwd, env, timeout: 90_000, maxBuffer: 32 * 1024 * 1024 });
+                stage = 'metadata';
+                return JSON.parse(stdout);
+            }
+            const keys = await listKeys();
+            const requested = await Promise.all(requests.filter(item => item.league === league).map(readFinal));
             const scores = await compareSettlements(keys, league, season, schedule,
-                () => readSchedule(get, league, season));
+                () => readSchedule(get, league, season), requested, listKeys);
+            for (const result of scores.finalReview ?? []) record(result.state);
             record(scores.inventory.state);
             out.predictions.push(scores);
             record(scores.state);
@@ -122,7 +136,7 @@ async function assets() {
             http = res.status;
             const source = await readFile(new URL('../public/' + file, import.meta.url), 'utf8');
             const result = inspect(path, { status: http, headers: Object.fromEntries(res.headers), text: await res.text() }, source);
-            observation = { result: result.state, csp: result.csp };
+            observation = { result: result.state, csp: result.csp, ray: /^[a-f0-9]{16,32}-[A-Z]{3}$/i.test(result.ray) ? result.ray : null };
             if (['match', 'missing', 'mismatch'].includes(result.state)) state = result.state;
             if (result.state === 'wrong-type') state = 'mismatch';
         } catch { /* Keep blocked reads distinct from mismatched content. */ }
@@ -133,6 +147,8 @@ async function assets() {
 
 await Promise.all([predictions(), college(), timeline(), assets()]);
 out.manual = {
+    install: out.assets.every(asset => asset.state === 'match') ? 'verify-on-devices'
+        : out.assets.some(asset => asset.observation?.result === 'challenge') ? 'compare-edge-logs' : 'verify-assets',
     predictions: 'Review calibration, coverage, excluded games and design by league. Minimums are advisory. No backfill or automatic launch.',
     settlements: 'Recheck beforeStart omissions after the next schedule load. Investigate other missing finals and score conflicts separately. Preserve the original forecasts.',
     college: 'After the season, prove at least 95% coach coverage at the producer and verify the explicitly built season.',

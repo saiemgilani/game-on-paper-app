@@ -61,7 +61,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Playoff', url: '/playoff', acti
                     <p class="text-muted text-small mb-2">
                         {BYE_COUNT[format] > 0 && `The top ${BYE_COUNT[format]} skip the first round. `}{format === 4 ? 'Every game is on a neutral field.' : 'The better seed is at home in the first round, and every later game is on a neutral field.'} The favorite moves on, and the champion's number is its title chance.
                     </p>
-                    <PlayoffBracket rounds={shown.rounds} champion={shown.champion} names={names} abbrs={abbrs} href={href} label={`${season} playoff with ${format} teams`} field="this field" />
+                    <PlayoffBracket smallLogos rounds={shown.rounds} champion={shown.champion} names={names} abbrs={abbrs} href={href} label={`${season} playoff with ${format} teams`} field="this field" />
                 </section>
                 <section class="mb-4" aria-labelledby="formats-table-heading">
                     <h2 class="fs-5" id="formats-table-heading">Title chance by format</h2>

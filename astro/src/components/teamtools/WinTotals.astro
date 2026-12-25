@@ -1,0 +1,108 @@
+---
+/**
+ * How many games each college team will win (/win-totals, 'cfb-win-totals'): after a week, every team's projected wins, the range they
+ * should land in, the chance of the number the reader picks and the game left that moves it most. utils/winForecast.ts computes;
+ * routes/seasonTools.ts reads.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import FreshnessStamp from '../FreshnessStamp.astro';
+import TeamLink from './TeamLink.astro';
+import type { WinTotalsProps } from '../../routes/seasonTools';
+import { sdvIngestStamp } from '../../resources/sdv';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { FCS_CHANCE } from '../../utils/bowlEligibility';
+import { freshnessStamp } from '../../utils/freshness';
+import { cleanTextForTeam, formatNumber } from '../../utils/misc';
+import { pct } from '../../utils/playoff';
+import { keepPreviewSurface } from '../../utils/preview';
+import { teamAbbr } from '../../utils/teams';
+import { DEFAULT_WINS, LIKELY, WIN_CHOICES, WIN_RECORD as R } from '../../utils/winForecast';
+
+type Props = WinTotalsProps;
+const { season, seasons, wins, conference, conferences, board } = Astro.props;
+const stamp = board ? freshnessStamp(await sdvIngestStamp('cfb', 'ratings_weekly')) : null;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+/** The week a bare address opens on (utils/winForecast.ts winBoard). */
+const opening = board ? (board.over ? Math.min(...board.weeks) : board.weeks[0]) : null;
+/** This view with some of its picks changed; a default pick stays out of the address. */
+const url = (change: { season?: number; week?: number | null; wins?: number; conference?: string | null }) => {
+    const v = { season, week: board?.week ?? null, wins, conference, ...change };
+    const q = new URLSearchParams();
+    if (v.season !== seasons[0]) q.set('season', String(v.season));
+    if (v.week !== null && v.week !== opening) q.set('week', String(v.week));
+    if (v.wins !== DEFAULT_WINS) q.set('wins', String(v.wins));
+    if (v.conference) q.set('conference', v.conference);
+    return `/win-totals${q.size ? `?${q}` : ''}`;
+};
+const when = (w: number) => (w === 0 ? 'Before the season' : `After Week ${w}`);
+const SITE = { home: '', away: 'at ', neutral: 'vs. ' } as const;
+const range = ([low, high]: [number, number]) => (low === high ? String(low) : `${low} to ${high}`);
+const title = `${season} College Football Win Totals`;
+const description = 'How many games each college football team should win, and its chance of reaching any number.';
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Win Totals', url: '/win-totals', active: true }];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/win-totals" breadcrumbs={breadcrumbs} canonicalPath="/win-totals">
+    <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+    <div class="container" data-flag="cfb-win-totals">
+        <h1 class="fs-3 m-0">{title}</h1>
+        <p data-intro class="m-0 mb-2 text-muted text-small">Regular-season wins, conference title games left out. Every game left is priced by the pregame model of our game pages.</p>
+        <FreshnessStamp stamp={stamp} />
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            <select id="totals-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>
+                {seasons.map((s) => <option value={url({ season: s, week: null, conference: null })} selected={s === season}>{s}</option>)}
+            </select>
+            {board && (
+                <Fragment>
+                    <select id="totals-week" class="form-select form-select-sm w-auto" aria-label="Forecast from" onchange={SELECT_NAV}>
+                        {board.weeks.map((w) => <option value={url({ week: w })} selected={w === board.week}>{when(w)}</option>)}
+                    </select>
+                    <select id="totals-wins" class="form-select form-select-sm w-auto" aria-label="Chance of at least this many wins" onchange={SELECT_NAV}>
+                        {WIN_CHOICES.map((n) => <option value={url({ wins: n })} selected={n === wins}>{n === 12 ? '12 wins' : `${n}+ wins`}</option>)}
+                    </select>
+                    <select id="totals-conference" class="form-select form-select-sm w-auto" aria-label="Conference" onchange={SELECT_NAV}>
+                        <option value={url({ conference: null })} selected={conference === null}>All conferences</option>
+                        {conferences.map((c) => <option value={url({ conference: c })} selected={c === conference}>{c}</option>)}
+                    </select>
+                </Fragment>
+            )}
+        </div>
+        {board === null && <p class="text-muted" id="totals-unavailable">The {season} forecast is temporarily unavailable. Please try again shortly.</p>}
+        {board === undefined && <p class="text-muted" id="totals-empty">The {season} forecast starts once its schedule and first ratings are out.</p>}
+        {board && (
+            <Fragment>
+                <div class="table-responsive" tabindex="0" role="region" aria-label="Projected wins by team">
+                    <table class="table table-sm table-fix-first-col align-middle mb-2" id="totals-table">
+                        <thead><tr>
+                            <th class="text-left">Team</th>
+                            {board.week > 0 && <th class="text-center text-nowrap"><abbr title={`Wins and losses through Week ${board.week}`}>W-L</abbr></th>}
+                            <th class="text-center"><abbr title="Wins so far plus the chance of winning each game left">Projected</abbr></th>
+                            <th class="text-center"><abbr title={`The shortest run of win totals holding at least ${Math.round(LIKELY * 100)}% of the chance`}>Likely</abbr></th>
+                            <th class="text-center"><abbr title={`The chance of at least ${wins} wins`}>{wins === 12 ? '12' : `${wins}+`}</abbr></th>
+                            {board.over && <th class="text-center"><abbr title="Wins at the end of the regular season">Finished</abbr></th>}
+                            <th class="text-left"><abbr title={`The game left that should move the chance of ${wins}${wins === 12 ? '' : ' or more'} wins most. The points are its chance after winning that game, less after losing it`}>Biggest Game</abbr></th>
+                        </tr></thead>
+                        <tbody>
+                            {board.teams.map((t, i) => (
+                                <tr data-team={t.id}>
+                                    <td class="text-left text-nowrap"><TeamLink league="cfb" id={t.id} name={t.name} abbr={teamAbbr('cfb', t.id, t.name)} href={keep(`/year/${season}/team/${t.id}`)} lazy={i > 15} /></td>
+                                    {board.week > 0 && <td class="text-center numeral text-nowrap">{t.wins}-{t.losses}</td>}
+                                    <td class="text-center numeral">{formatNumber(t.projected, 1, 1)}</td>
+                                    <td class="text-center numeral text-nowrap">{range(t.range)}</td>
+                                    <td class="text-center numeral">{pct(t.chance)}</td>
+                                    {board.over && <td class="text-center numeral">{t.final}</td>}
+                                    <td class="text-left text-nowrap">{t.key && <Fragment><a href={keep(`/game/${t.key.gameId}`)}>{`${SITE[t.key.site]}${cleanTextForTeam(t.key.opponent.name, t.key.opponent.id)}`}</a>{' '}<small class="text-muted">{`Week ${t.key.week}, ${Math.round(t.key.swing * 100)} points`}</small></Fragment>}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                <p class="text-muted text-small" id="totals-note">
+                    {`Ratings lean on last season until a team has played a few games, and the forecast allows for a rating being off. In a test on ${R.from} to ${R.through} (${R.skipped} left out), seasons the model had not seen, the likely range held the final total ${Math.round(R.likely_held * 100)}% of the time, and a preseason projection missed by ${formatNumber(R.preseason_miss, 1, 1)} wins on average. A game against an FCS team counts as ${Math.round(FCS_CHANCE * 100)}%.`}
+                    {' '}New coaches, transfers and injuries are not in the ratings.
+                </p>
+            </Fragment>
+        )}
+    </div>
+</GenericPage>

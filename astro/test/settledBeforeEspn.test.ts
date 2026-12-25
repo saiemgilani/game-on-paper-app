@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 // Resolve the route tree before starting any test's cache or outage deadline.
 import { loadGameRoute } from '../src/routes/game';
 import { CACHE_GENERATION } from '../src/resources/python';
+import { currentPaperIndex } from '../src/utils/paperIndex';
 import { loadGzJson } from './helpers/tables';
 
 const net = vi.hoisted(() => ({ espn: 0, process: 0, page: null as any, body: '', cards: [] as any[] }));
@@ -195,7 +196,8 @@ describe('the other readers', () => {
         expect([kept.res.status, kept.cache]).toEqual([200, { maxAge: 31536000, tags: ['share-card'] }]);
         expect([net.espn, net.process]).toEqual([0, 0]);
         r2.objs.clear();
-        net.body = JSON.stringify(sample());
+        // this payload predates the December 2026 Paper Index refit: today's processor answers with today's weights
+        net.body = JSON.stringify({ ...sample(), paperIndex: currentPaperIndex(FULL.paperIndex, 'cfb') });
         const asked = await card();
         expect([net.espn, net.process]).toEqual([1, 1]);
         expect(asked.cache).toEqual(kept.cache);

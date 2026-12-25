@@ -15,6 +15,7 @@ import { followConferences, followRivalries } from "../../utils/followGroups";
 import TopPerformances from "./TopPerformances.astro";
 import { WEEKLY_FLAG } from "../../resources/weeklyLeaders";
 import DisagreedResults from "./DisagreedResults.astro";
+import WeekMovers from "./WeekMovers.astro";
 import { disagreedResultsOn, type PaperIndexGameRow } from "../../resources/disagreedResults";
 import Header from "../Header.astro"
 import Scripts from "../Scripts.astro"
@@ -123,6 +124,8 @@ const topPerformances = (league === 'cfb' || league === 'nfl') && !!weeklyFlag &
 // finals the producer scores only in its daily run, so it would rarely list anything
 // (the NFL's behind its own 'nfl-disagreed-results')
 const disagreed = disagreedResultsOn(league, Astro.locals) && !isScoreboard && !!seasontype && !!week;
+// ACC-2026-0562 ('cfb-movers-cards'): the teams whose ratings moved most, regular season only: ratings stop before the bowls
+const weekMovers = league === 'cfb' && isFeatureEnabled('cfb-movers-cards', Astro.locals) && seasontype === 2 && !!week;
 // calculateSpiceLevel never returns Yellow, Orange or Red for an NFL game (no rankings, no FBS/FCS split), so the NFL
 // legend's spice rows are Gray and Green only (test/scoreboardLegend.render.test.ts). A championship's gold outline
 // is not a spice level; the guide names it only for an NFL postseason page with 'nfl-playoff-borders' on.
@@ -333,6 +336,7 @@ if (compactRows && slateSort !== 'live') {
                 }
             </div>
             {topPerformances && <TopPerformances season={season} week={week!} isScoreboard={isScoreboard} {...(league === 'nfl' ? { league } : {})} />}
+            {weekMovers && <WeekMovers season={season} week={week!} isScoreboard={isScoreboard} />}
             {disagreed && <DisagreedResults season={season} seasontype={seasontype!} week={week!} games={games} rows={paperIndex} league={league} />}
             <div class="row mb-3" hidden={!hasActiveGames}>
                 <div class="col-12">

@@ -583,4 +583,9 @@ export const basketball = {
         selectors: { [NBA_FINAL]: 'body:not(:has([data-flag="bball-latest-strip"])) #players-panel' },
         gates: ['live-game-check'], todo: 'Verify the live strip and refresh cadence during a live NBA game. A final checks absence only.',
     },
+    'bball-broadcast-delay': {
+        leagues: BB, routes: [NBA_FINAL], reads: [], sources: ["the viewer's own localStorage", 'the refetched page of the Latest strip'], prs: [1058],
+        selectors: { [NBA_FINAL]: 'body:not(:has([data-flag="bball-broadcast-delay"])) #players-panel' },
+        gates: ['live-game-check'], todo: 'Pick a delay during a live NBA game and check that a play shows that much later. A final checks absence only.',
+    },
 } satisfies Partial<Record<FlagName, FlagEvidence>>;

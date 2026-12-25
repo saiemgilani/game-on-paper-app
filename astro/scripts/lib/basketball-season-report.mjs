@@ -13,6 +13,11 @@ function seasonReader(league, season, meta, get) {
         const ingestedAt = typeof stamp === 'string' && Number.isFinite(Date.parse(stamp)) ? stamp : null;
         const source = table === 'schedule' ? `schedule_type_${filters.season_type}` : table;
         sources[source] = { http, rows: rows?.length ?? null, ingestedAt };
+        if (table === 'coach_seasons') {
+            // Midseason changes can produce several coaching rows for one team.
+            sources[source].teamsWithGames = rows
+                ? new Set(rows.filter(row => row.games > 0).map(row => String(row.team_id))).size : null;
+        }
         return rows;
     }
     return { sources, read };

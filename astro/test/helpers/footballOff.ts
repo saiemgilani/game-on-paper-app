@@ -29,6 +29,7 @@ export const FOOTBALL_DEC22_OFF: Record<string, boolean> = {
     'cfb-portal-totals': false,
     'compact-view': false, // a button at the foot of every football page
     'cfb-follow-conferences': false, // a panel over the college scoreboard and standings
+    'cfb-movers-cards': false, // a strip under the college scoreboard and week pages
 };
 
 /** Runs `fn` with them back at 'preview' in FLAGS, for what reads FLAGS directly (the sitemap, the glossary). */

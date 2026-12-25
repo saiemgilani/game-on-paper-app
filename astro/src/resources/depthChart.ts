@@ -31,7 +31,8 @@ async function retrievePrevious(season: number): Promise<{ previous: PreviousRow
     return { previous: null, failed: true };
 }
 
-export async function retrieveDepthRows(season: number, teamId: string): Promise<DepthRows & { previousFailed: boolean }> {
+/** `previous` false leaves out where each player was the season before, and its read. */
+export async function retrieveDepthRows(season: number, teamId: string, previous = true): Promise<DepthRows & { previousFailed: boolean }> {
     const s = String(season), team = { season: s, team_id: teamId }, off = { season: s, pos_team_id: teamId };
     const [roster, starts, usage, passing, tackles, kicking, punting, last] = await Promise.all([
         read<RosterRow>('rosters', { ...team, select: 'athlete_id,full_name,jersey,position_abbreviation,experience_abbreviation,height,weight,birth_place_city,birth_place_state,birth_place_country' }),
@@ -41,7 +42,7 @@ export async function retrieveDepthRows(season: number, teamId: string): Promise
         read<TackleRow>('usage_tackles', { season: s, def_pos_team_id: teamId, select: 'player_id,tackles,assists,tackle_share,games' }),
         read<KickRow>('usage_st_kickers', { ...off, select: 'player_id,fg_made,fg_attempts,fg_long,xp_made,xp_attempts,kickoffs,games' }),
         read<PuntRow>('usage_st_punters', { ...off, select: 'player_id,punts,punt_avg,punt_inside_20,games' }),
-        retrievePrevious(season),
+        previous ? retrievePrevious(season) : { previous: null, failed: false },
     ]);
     return { roster, starts, usage, passing, tackles, kicking, punting, previous: last.previous, previousFailed: last.failed };
 }

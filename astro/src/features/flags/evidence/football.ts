@@ -326,6 +326,10 @@ export const football = {
         reads: ['cfb/team_summaries', 'nfl/team_summaries'], gates: ['owner-decision'], prs: [960],
         todo: 'the owner put all-time and programs in Plus and left one season free (2026-12-22); still to settle: a free season board ranks stats the chart builder gates once gop-plus is on (havoc, line yards)',
     },
+    'special-teams-board': {
+        leagues: ['cfb', 'nfl'], routes: ['/year/2025/teams/special-teams', '/nfl/year/2025/teams/special-teams', '/year/2025/teams/special-teams?sort=punt_epa_edge'],
+        reads: ['cfb/special_teams_phase', 'nfl/special_teams_phase', 'cfb/team_summaries', 'nfl/team_summaries'], gates: ['owner-decision'], prs: [1058],
+    },
     'special-teams-leaders': {
         leagues: ['cfb', 'nfl'], routes: ['/leaders/special-teams', '/leaders/special-teams?view=punting&season=2025', '/leaders/special-teams?view=kick-returns', '/nfl/leaders/special-teams'],
         reads: ['cfb/usage_st_kickers', 'cfb/usage_st_punters', 'cfb/usage_st_returners', 'nfl/usage_st_kickers', 'nfl/usage_st_punters', 'nfl/usage_st_returners'], gates: ['owner-decision'], prs: [960],
@@ -390,6 +394,14 @@ export const football = {
     'cfb-bracket-picker': { leagues: ['cfb'], routes: ['/playoff/pick', '/playoff/pick?season=2024'], reads: ['cfb/schedule', 'cfb/ratings_weekly', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1036] },
     'cfb-playoff-formats': { leagues: ['cfb'], routes: ['/playoff/formats', '/playoff/formats?format=24'], reads: ['cfb/poll_analytics', 'cfb/ratings_weekly', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1036] },
     'cfb-schedule-swap': { leagues: ['cfb'], routes: ['/schedule-swap', '/schedule-swap?team=2005&opponent=333&season=2025'], reads: ['cfb/schedule', 'cfb/ratings_weekly', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1036] },
+    'cfb-win-totals': { leagues: ['cfb'], routes: ['/win-totals', '/win-totals?season=2025&week=6&wins=6'], reads: ['cfb/schedule', 'cfb/ratings_weekly', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1066] },
+    'cfb-win-path': { leagues: ['cfb'], routes: ['/team/61/wins', '/team/84/wins?season=2025'], reads: ['cfb/schedule', 'cfb/ratings_weekly', 'cfb/team_summaries', 'cfb/paper_index_games'], gates: ['owner-decision'], prs: [1066] },
+    'cfb-schedule-strength': { leagues: ['cfb'], routes: ['/schedule-strength', '/schedule-strength?season=2025&sort=record'], reads: ['cfb/schedule', 'cfb/ratings_weekly', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1066] },
+    'cfb-roster-continuity': { leagues: ['cfb'], routes: ['/continuity', '/continuity?season=2025&team=61'], reads: ['cfb/team_summaries', 'cfb/returning_production', 'cfb/team_portal'], gates: ['owner-decision'], prs: [1066] },
+    'cfb-conference-compare': { leagues: ['cfb'], routes: ['/conference/sec?vs=big-ten'], reads: ['cfb/schedule', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1066] },
+    'cfb-movers-cards': { leagues: ['cfb'], routes: ['/year/2025/type/2/week/8'], reads: ['cfb/ratings_weekly', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1066] },
+    'cfb-field-matchup': { leagues: ['cfb'], routes: ['/field-matchup', '/field-matchup?team=333&opponent=2&season=2025'], reads: ['cfb/rosters', 'cfb/game_rosters', 'cfb/usage_players', 'cfb/passing', 'cfb/usage_tackles', 'cfb/usage_st_kickers', 'cfb/usage_st_punters', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1066] },
+    'cfb-transfer-players': { leagues: ['cfb'], routes: ['/transfers?team=61', '/transfers?season=2025&team=84'], reads: ['cfb/rosters', 'cfb/usage_players', 'cfb/passing', 'cfb/usage_tackles', 'cfb/team_summaries', 'cfb/team_info'], gates: ['owner-decision'], prs: [1066] },
     'cfb-bowl-eligibility': { leagues: ['cfb'], routes: ['/bowl-eligibility', '/bowl-eligibility?week=9'], reads: ['cfb/schedule', 'cfb/ratings_weekly', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1036] },
     'cfb-rank-builder': { leagues: ['cfb'], routes: ['/rankings/build', '/rankings/build?season=2024'], reads: ['cfb/schedule', 'cfb/ratings_weekly', 'cfb/team_summaries', 'cfb/poll_analytics'], gates: ['owner-decision'], prs: [1036] },
     'cfb-award-ballot': { leagues: ['cfb'], routes: ['/ballot', '/ballot?season=2025'], reads: ['cfb/usage_players', 'cfb/passing', 'cfb/usage_tackles', 'cfb/usage_st_kickers', 'cfb/usage_st_punters', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1036] },
@@ -411,5 +423,10 @@ export const football = {
     },
     'cfb-team-pulse': { leagues: ['cfb'], routes: ['/team/61'], reads: ['cfb/schedule', 'cfb/ratings_weekly', 'cfb/portal_entries'], gates: ['owner-decision'], prs: [1036] },
     'compact-view': { leagues: ['cfb', 'nfl'], routes: ['/kneel', '/charts/trends', '/nfl/charts/trends'], reads: [], sources: ['static (the choice is localStorage in the browser)'], gates: ['owner-decision'], prs: [1039] },
-    'cfb-follow-conferences': { leagues: ['cfb'], routes: ['/', '/standings', '/rivalries'], reads: [], sources: ["the page's own ESPN scoreboard and standings, and static/cfb-rivalries.json"], gates: ['owner-decision'], prs: [1039] },
+    'cfb-follow-conferences': {
+        leagues: ['cfb'], routes: ['/', '/standings', '/rivalries'], reads: [],
+        sources: ["the page's own ESPN scoreboard and standings, and static/cfb-rivalries.json"],
+        selectors: { '/rivalries': 'tr[data-follow-rivalry] input[data-follow^="r:"]:enabled' },
+        gates: ['owner-decision'], prs: [1039],
+    },
 } satisfies Partial<Record<FlagName, FlagEvidence>>;
