@@ -6,7 +6,7 @@ import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { modifyMetricForCategory } from '../src/utils/misc';
 import { SDV_TEAM_METRIC_CATEGORIES, teamBoardColumns, teamCategoryFirstSeason } from '../src/utils/constants';
 import { joinSpecialTeams } from '../src/resources/sdv';
-import { flaggedTeamCategories } from '../src/routes/leaderboards';
+import { flaggedTeamCategories, prepareTeamCategory } from '../src/routes/leaderboards';
 import { isPlusGatedPage, teamBoardLive } from '../src/utils/plus';
 import { phaseCell, specialTeamsFirstSeason } from '../src/utils/specialTeamsPhase';
 import { PHASES } from '../src/utils/specialTeamsColumns';
@@ -121,6 +121,11 @@ describe.each([['cfb', 136], ['nfl', 32]] as [L, number][])("'special-teams-boar
         expect(flaggedTeamCategories(league, { flagOverrides: { 'special-teams-board': false } } as any)).not.toContain('special-teams');
         expect(flaggedTeamCategories(league, { flagOverrides: ON } as any)).toContain('special-teams');
         expect(teamBoardLive('special-teams', 2025, () => false, league)).toBe(false);
+        const route = (on: boolean) => prepareTeamCategory({
+            params: { year: '2025', category: 'special-teams' }, url: new URL(`https://gameonpaper.com${path}`), locals: { flagOverrides: { 'special-teams-board': on } },
+        } as any, league);
+        expect(route(false)).toEqual({ notFound: true });
+        expect(route(true)).toEqual({ season: 2025, category: 'special-teams', metric: 'st_epa_per_game' });
         expect(isPlusGatedPage(path, { preview: true, flagOverrides: { 'gop-plus': true, ...ON } })).toBe(false);
     });
 });
