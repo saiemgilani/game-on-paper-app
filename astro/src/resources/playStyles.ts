@@ -19,7 +19,7 @@ import { retrieveRowsFrom } from './sdv';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
 import { leagueSource, type BasketballLeague } from '../utils/league';
 import type { AdvancedRow, MatchupRow } from '../utils/playerRoles';
-import type { ZoneRow } from '../utils/similarPlayers';
+import type { SimilarRows, TotalsRow, ZoneRow } from '../utils/similarPlayers';
 import { BASKETBALL } from '../basketball/config';
 
 /** The season products move once a day: the season pages' window. */
@@ -68,9 +68,10 @@ export function retrievePlayStyleHistory(league: BasketballLeague, personId: num
         select: `season,${league === 'nba' ? NBA_PLAYER_SELECT : COLLEGE_PLAYER_SELECT}`, limit: CAREER_LIMIT });
 }
 
+const ADVANCED = 'player_id,player_name,season,age,gp,min,usg_pct,ast_pct,oreb_pct,dreb_pct,tm_tov_pct';
 /** The season's regular-season advanced line of every NBA or WNBA player. */
 const retrieveAdvancedSeason = (league: BasketballLeague, season: number) => strict<AdvancedRow>(leagueSource(league), 'player_stats_advanced',
-    { season: String(season), season_type: 'Regular Season', select: 'player_id,player_name,gp,min,usg_pct,ast_pct,oreb_pct,dreb_pct,tm_tov_pct', limit: SEASON_LIMIT });
+    { season: String(season), season_type: 'Regular Season', select: ADVANCED, limit: SEASON_LIMIT });
 
 /** Every NBA player's archetypes that season ('bball-lineup-builder', ACC-2026-0513). */
 export const retrieveSeasonStyles = (season: number) => strict<PlayStyleRow>(leagueSource('nba'), 'player_play_styles', { season: String(season), select: 'player_id,off_archetype,def_archetype', limit: SEASON_LIMIT });
@@ -88,11 +89,20 @@ export async function retrieveGuarded(season: number, personId: number): Promise
     return { matchups, styles, advanced };
 }
 
-/** The season's players behind the similar-player lists ('bball-similar-players', ACC-2026-0464). */
-export async function retrieveSimilarPool(league: BasketballLeague, season: number): Promise<{ advanced: AdvancedRow[]; zones: ZoneRow[] }> {
-    const [advanced, zones] = await Promise.all([
-        retrieveAdvancedSeason(league, season),
-        strict<ZoneRow>(leagueSource(league), 'player_shot_zones', { season: String(season), select: 'player_id,fga,rim_fga,mid_fga,corner_3_fga,above_break_3_fga', limit: SEASON_LIMIT }),
+/** Every NBA season since 1996-97 has 15,000 player-seasons and 20,000 zone rows (one a team). */
+const EVERY_LIMIT = 50000;
+/** The players behind the similar-player lists ('bball-similar-players', ACC-2026-0464): one season's, or every season's (`season` null). */
+export async function retrieveSimilarPool(league: BasketballLeague, season: number | null): Promise<SimilarRows> {
+    const every = async <T>(table: string, query: Record<string, string>): Promise<T[]> => {
+        const rows = await strict<T>(leagueSource(league), table, { ...query, ...(season === null ? {} : { season: String(season) }), limit: season === null ? String(EVERY_LIMIT) : SEASON_LIMIT });
+        if (rows.length >= EVERY_LIMIT) throw new Error(`${table} filled its ${EVERY_LIMIT}-row limit`);
+        return rows;
+    };
+    const regular = { season_type: 'Regular Season' };
+    const [advanced, base, zones] = await Promise.all([
+        season === null ? every<AdvancedRow>('player_stats_advanced', { ...regular, select: ADVANCED }) : retrieveAdvancedSeason(league, season),
+        every<TotalsRow>('player_stats_base', { ...regular, select: 'player_id,season,stl,blk,pf,fta,fga' }),
+        every<ZoneRow>('player_shot_zones', { select: 'player_id,season,fga,rim_fga,mid_fga,corner_3_fga,above_break_3_fga' }),
     ]);
-    return { advanced, zones };
+    return { advanced, base, zones };
 }

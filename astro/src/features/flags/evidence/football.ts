@@ -35,7 +35,7 @@ export const football = {
         viewer: 'plus', selector: '#game-finder-table tbody tr[data-game-id]',
         reads: [...(['cfb', 'nfl'] as const).map((l) => `${LEAGUES[l].sdvSchema}/game_finder`), ...games(['game_finder'])]
             .flatMap((r) => [`${r}?${FINDER_PROBE}`, `${r}?${FINDER_COACH_PROBE}`]),
-        prs: [507, 746, 994], evidence: [746],
+        prs: [507, 746, 994, 1074], evidence: [746],
     },
 
     // both are Plus pages while 'gop-plus' is on (see 'game-finder' above). The rows come through POST /v1/graphql, which the job

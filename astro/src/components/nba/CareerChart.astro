@@ -1,32 +1,62 @@
 ---
 // src/components/nba/CareerChart.astro
-// ACC-2026-0518, behind 'bball-career-chart': under the NBA and WNBA player comparison, one stat (?career=) over the compared players' whole
-// careers, by season, age or year in the league (?by=). Drawn on the server, with a key above it and the numbers in the table under it. `data` null: a failed read. The numbers are utils/careerChart.ts.
+// ACC-2026-0518, behind 'bball-career-chart': under the basketball player comparison, one stat (?career=) over the compared players' whole careers,
+// by season, age or year, and in the NBA and WNBA by career game or date with the games missed under the lines (?by=). Drawn on the server, with a
+// key above it and the numbers in the table under it. ?near= lists the careers closest to one player's. `data` null: a failed read. The numbers are
+// utils/careerChart.ts, careerGames.ts and closestCareers.ts.
 import type { CareerData } from '../../routes/basketball/compare';
-import { seasonLabelFor } from '../../basketball/config';
+import { basketball, seasonLabelFor } from '../../basketball/config';
+import { isNcaaDashboards } from '../../basketball/dashboards';
 import { fmtDec, fmtPct } from '../../nba/format';
 import { SELECT_NAV } from '../../utils/adminView';
-import { ALIGN, ALIGN_LABEL, CAREER_FLOOR, careerPlot, type CareerPoint } from '../../utils/careerChart';
+import { alignLabel, byGame, CAREER_FLOOR, careerPlot, type CareerPoint } from '../../utils/careerChart';
+import { byGameNumber, segments, TABLE_EVERY, WINDOW, yearOf } from '../../utils/careerGames';
+import type { BasketballLeague } from '../../utils/league';
 import { generateMarginalString } from '../../utils/misc';
-import type { TableLeague } from '../../utils/playerTable';
+import type { Metric } from '../../utils/playerTable';
 
-/** `href`: the page's own URL for these players and season, with its query */
-interface Props { data: CareerData | null; names: Map<string, string>; league: TableLeague; href: string }
-const { data, names, league, href } = Astro.props;
+/** `href`: the page's own URL for these players and season, with its query. `add`: that URL with one more player, null on a full page. */
+interface Props { data: CareerData | null; names: Map<string, string>; league: BasketballLeague; href: string; add: ((id: string) => string) | null }
+const { data, names, league, href, add } = Astro.props;
+const college = isNcaaDashboards(basketball(league).league);
 // the order is the cards'; every line also has its own dash, so none is told apart by color alone
-const INK = ['var(--bs-blue)', 'var(--bs-orange)', 'var(--bs-green)', 'var(--bs-pink)'], DASH = [undefined, '7 3', '2 3', '10 3 2 3'];
-const lines = data?.lines ?? [];
-const plot = careerPlot(lines);
+const INK = ['var(--bs-blue)', 'var(--bs-orange)', 'var(--bs-green)', 'var(--bs-pink)', 'var(--bs-body-color)'], DASH = [undefined, '7 3', '2 3', '10 3 2 3', '14 5'];
+const align = data?.align ?? 'season', label = alignLabel(align, college);
+const show = (m: Metric | undefined, v: number) => (m?.fmt === 'pct' ? fmtPct(v) : m?.fmt === 'signed' ? generateMarginalString(v, 1, 1) : fmtDec(v));
 const metric = data?.metric;
-const fmt = (v: number) => (metric!.fmt === 'pct' ? fmtPct(v) : metric!.fmt === 'signed' ? generateMarginalString(v, 1, 1) : fmtDec(v));
-const tick = (v: number) => (metric!.fmt === 'pct' ? fmtPct(v, 0) : metric!.fmt === 'signed' ? generateMarginalString(v, 1, 0) : String(v));
-const xLabel = (v: number) => (data!.align === 'season' ? seasonLabelFor(league, v) : String(v));
-const url = (stat: string, by: string) => `${href}&career=${stat}&by=${by}#career-chart`;
+const fmt = (v: number) => show(metric, v);
+const tick = (v: number) => (metric!.fmt === 'pct' ? fmtPct(v, 0) : metric!.fmt === 'signed' && v !== 0 ? generateMarginalString(v, 1, 0) : String(v));
+const xLabel = (v: number) => (align === 'season' ? seasonLabelFor(league, v) : String(v));
+const query = (stat: string, by: string, near = data?.near?.id) => `&career=${stat}&by=${by}${near ? `&near=${near}` : ''}#career-chart`;
+const url = (stat: string, by: string) => `${href}${query(stat, by)}`;
 const groups = [...new Set((data?.stats ?? []).map((m) => m.group))];
 const surname = (id: string) => { const n = names.get(id) ?? id; return n.split(' ').slice(1).join(' ') || n; };
-const xs = [...new Set(lines.flatMap((l) => l.points.map((p) => p.x)))].sort((a, b) => a - b);
-const at = (points: CareerPoint[], x: number) => points.find((p) => p.x === x);
+
+const lines = data?.lines ?? [], games = data?.games ?? [], perGame = byGame(align);
+const series = byGame(align)
+    ? games.map((g) => ({ id: g.id, points: g.points, parts: segments(g.points, align) }))
+    : lines.map((l) => ({ id: l.id, points: l.points, parts: [l.points] }));
+// a row a player under the frame: by date a bar as long as the absence, by career game a bar as tall as the games missed there
+const BAND = 14, HEAD = 18, missedAny = games.some((g) => g.missed > 0);
+const below = missedAny ? HEAD + BAND * games.length : 0;
+const span = (a: { from: string; to: string; after: number }) => (align === 'date' ? [yearOf(a.from), yearOf(a.to)] : [a.after, a.after]);
+const plot = careerPlot(series, 320 + below, below, games.flatMap((g) => g.absences.flatMap(span)));
+const most = Math.max(1, ...games.flatMap((g) => g.absences.map((a) => a.games)));
+const missedText = (n: number) => `${n} ${n === 1 ? 'game' : 'games'} missed`;
+const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' });
+
+const at = (points: CareerPoint[], x: number) => points.find((p) => p.x === x)?.value;
+const longest = Math.max(0, ...games.map((g) => g.games));
+const xs = align === 'game' ? Array.from({ length: Math.floor(longest / TABLE_EVERY) }, (_, i) => (i + 1) * TABLE_EVERY)
+    : align === 'date' ? [...new Set(games.flatMap((g) => g.points.map((p) => p.season)))].sort((a, b) => a - b)
+    : [...new Set(lines.flatMap((l) => l.points.map((p) => p.x)))].sort((a, b) => a - b);
+const cell = (i: number, x: number): number | undefined => (align === 'game' ? byGameNumber(games[i], x)?.value : align === 'date' ? games[i].points.findLast((p) => p.season === x)?.value : at(lines[i].points, x));
 const short = lines.reduce((n, l) => n + l.short, 0);
+const current = metric?.key === 'now';
+const note = !perGame ? `Regular seasons of ${CAREER_FLOOR} minutes or more${short > 0 ? `; ${short} shorter ${short === 1 ? 'one is' : 'ones are'} left off` : ''}.`
+    : `${current ? '' : `Average of the last ${WINDOW} regular-season games. `}Games missed are those the player's team played without them.`;
+const early = !college && league === 'nba' && ((align === 'year' && lines.some((l) => l.points[0]?.season === 1997)) || (align === 'game' && games.some((g) => g.points[0]?.season === 1997)));
+const near = data?.near;
 ---
 <section id="career-chart" class="mb-4" data-flag="bball-career-chart">
   <h2 class="h5">Careers</h2>
@@ -38,32 +68,62 @@ const short = lines.reduce((n, l) => n + l.short, 0);
       </select>
       <label class="visually-hidden" for="career-align">Line up by</label>
       <select id="career-align" class="form-select w-auto" onchange={SELECT_NAV}>
-        {ALIGN.map((a) => (<option value={url(data.metric.key, a)} selected={a === data.align}>By {ALIGN_LABEL[a].toLowerCase()}</option>))}
+        {data.aligns.map((a) => (<option value={url(data.metric.key, a)} selected={a === data.align}>By {alignLabel(a, college).toLowerCase()}</option>))}
       </select>
     </div>
-    {!plot ? (<p class="text-muted">No season of {CAREER_FLOOR} minutes or more has this stat.</p>) : (<Fragment>
+    {!plot ? (<p class="text-muted">{perGame ? `No run of ${WINDOW} games has this stat.` : `No season of ${CAREER_FLOOR} minutes or more has this stat.`}</p>) : (<Fragment>
       <ul class="list-inline small mb-1" id="career-legend">
-        {lines.map((l, i) => (<li class="list-inline-item"><svg width="28" height="10" class="align-middle" aria-hidden="true"><line x1="0" x2="28" y1="5" y2="5" stroke={INK[i]} stroke-width="2" stroke-dasharray={DASH[i]} /><circle cx="14" cy="5" r="4" fill={INK[i]} /></svg> {names.get(l.id)}</li>))}
+        {series.map((l, i) => (<li class="list-inline-item"><svg width="28" height="10" class="align-middle" aria-hidden="true"><line x1="0" x2="28" y1="5" y2="5" stroke={INK[i]} stroke-width="2" stroke-dasharray={DASH[i]} />{!perGame && <circle cx="14" cy="5" r="4" fill={INK[i]} />}</svg> {names.get(l.id)}</li>))}
       </ul>
       <div class="overflow-auto">
-        <svg viewBox={`0 0 ${plot.width} ${plot.height}`} role="img" aria-label={`${data.metric.label} by ${ALIGN_LABEL[data.align].toLowerCase()}: ${lines.map((l) => names.get(l.id)).join(', ')}`} class="d-block w-100" style="min-width: 32rem; max-width: 56rem">
+        <svg viewBox={`0 0 ${plot.width} ${plot.height}`} role="img" aria-label={`${data.metric.label} by ${label.toLowerCase()}: ${series.map((l) => names.get(l.id)).join(', ')}`} class="d-block w-100" style="min-width: 32rem; max-width: 56rem">
           {plot.yTicks.map((v) => (<g><line x1={plot.box.left} x2={plot.box.right} y1={plot.y(v)} y2={plot.y(v)} stroke="currentColor" stroke-opacity={v === 0 ? 0.45 : 0.12} /><text x={plot.box.left - 6} y={plot.y(v)} dy="0.32em" text-anchor="end" font-size="12" fill="currentColor" fill-opacity="0.75">{tick(v)}</text></g>))}
-          {plot.xTicks.map((v) => (<text x={plot.x(v)} y={plot.box.bottom + 20} text-anchor="middle" font-size="12" fill="currentColor" fill-opacity="0.75">{xLabel(v)}</text>))}
-          {lines.map((l, i) => l.points.length > 0 && (<g data-career={l.id}>
-            <polyline points={l.points.map((p) => `${plot.x(p.x).toFixed(1)},${plot.y(p.value).toFixed(1)}`).join(' ')} fill="none" stroke={INK[i]} stroke-width="2" stroke-linejoin="round" stroke-dasharray={DASH[i]} />
-            {l.points.map((p) => (<circle cx={plot.x(p.x).toFixed(1)} cy={plot.y(p.value).toFixed(1)} r="4" fill={INK[i]}><title>{`${names.get(l.id)}, ${seasonLabelFor(league, p.season)}${p.age === null ? '' : `, age ${p.age}`}: ${fmt(p.value)}`}</title></circle>))}
+          {plot.xTicks.map((v) => (<text x={plot.x(v)} y={plot.box.bottom + below + 20} text-anchor="middle" font-size="12" fill="currentColor" fill-opacity="0.75">{xLabel(v)}</text>))}
+          {series.map((l, i) => l.points.length > 0 && (<g data-career={l.id}>
+            {l.parts.map((part) => (<polyline points={part.map((p) => `${plot.x(p.x).toFixed(1)},${plot.y(p.value).toFixed(1)}`).join(' ')} fill="none" stroke={INK[i]} stroke-width="2" stroke-linejoin="round" stroke-dasharray={DASH[i]} />))}
+            {!perGame && lines[i].points.map((p) => (<circle cx={plot.x(p.x).toFixed(1)} cy={plot.y(p.value).toFixed(1)} r="4" fill={INK[i]}><title>{`${names.get(l.id)}, ${seasonLabelFor(league, p.season)}${p.age === null ? '' : `, age ${p.age}`}: ${fmt(p.value)}`}</title></circle>))}
           </g>))}
+          {missedAny && (<text x={plot.box.left} y={plot.box.bottom + 13} font-size="12" fill="currentColor" fill-opacity="0.75">Games missed</text>)}
+          {missedAny && games.map((g, i) => { const base = plot.box.bottom + HEAD + BAND * (i + 1) - 2; return (<g data-missed={g.id}>
+            <line x1={plot.box.left} x2={plot.box.right} y1={base} y2={base} stroke={INK[i]} stroke-opacity="0.35" />
+            {g.absences.map((a) => { const [from, to] = span(a), tall = align === 'date' ? 8 : 2 + 9 * Math.sqrt(a.games / most), wide = Math.max(2, plot.x(to) - plot.x(from));
+              return (<rect x={plot.x(from).toFixed(1)} y={(base - tall).toFixed(1)} width={wide.toFixed(1)} height={tall.toFixed(1)} fill={INK[i]}><title>{`${names.get(g.id)}, ${a.from === a.to ? day(a.from) : `${day(a.from)} to ${day(a.to)}`}: ${missedText(a.games)}`}</title></rect>); })}
+          </g>); })}
         </svg>
       </div>
       <details class="mb-2"><summary>The numbers</summary>
         <div class="table-responsive">
           <table class="table table-sm align-middle mb-0 w-auto">
-            <thead><tr><th scope="col">{ALIGN_LABEL[data.align]}</th>{lines.map((l) => (<th scope="col" class="text-end">{surname(l.id)}</th>))}</tr></thead>
-            <tbody>{xs.map((x) => (<tr><th scope="row" class="fw-normal">{xLabel(x)}</th>{lines.map((l) => { const p = at(l.points, x); return (<td class="text-end numeral">{p ? fmt(p.value) : '—'}</td>); })}</tr>))}</tbody>
+            <thead><tr><th scope="col">{align === 'date' ? 'End of season' : label}</th>{series.map((l) => (<th scope="col" class="text-center">{surname(l.id)}</th>))}</tr></thead>
+            <tbody>
+              {xs.map((x) => (<tr><th scope="row" class="fw-normal">{align === 'date' ? seasonLabelFor(league, x) : xLabel(x)}</th>{series.map((_, i) => { const v = cell(i, x); return (<td class="text-center numeral">{v === undefined ? '—' : fmt(v)}</td>); })}</tr>))}
+              {align === 'game' && (<tr><th scope="row" class="fw-normal">Latest</th>{games.map((g) => { const p = g.points.at(-1); return (<td class="text-center numeral">{p ? fmt(p.value) : '—'}</td>); })}</tr>)}
+              {perGame && (<tr><th scope="row" class="fw-normal">Games played</th>{games.map((g) => (<td class="text-center numeral">{g.games}</td>))}</tr>)}
+              {perGame && (<tr><th scope="row" class="fw-normal">Games missed</th>{games.map((g) => (<td class="text-center numeral">{g.missed}</td>))}</tr>)}
+            </tbody>
           </table>
         </div>
       </details>
     </Fragment>)}
-    <p class="small text-muted mb-0">{data.metric.hover}. Regular seasons of {CAREER_FLOOR} minutes or more{short > 0 ? `; ${short} shorter ${short === 1 ? 'one is' : 'ones are'} left off` : ''}.</p>
+    <p class="small text-muted mb-2">{data.metric.hover}. {note}{early ? ' The data starts in 1996-97, so a career that began before it is counted from there.' : ''}</p>
+    {!college && (<div id="career-closest">
+      <h3 class="h6">Closest careers so far</h3>
+      <div class="d-flex flex-wrap gap-2 mb-2">
+        {series.map((l) => (<a class={`btn btn-sm ${near?.id === l.id ? 'btn-primary' : 'btn-outline-secondary'}`} href={`${href}${query(data.metric.key, data.align, l.id)}`} rel="nofollow" aria-current={near?.id === l.id ? 'true' : undefined}>{names.get(l.id)}</a>))}
+      </div>
+      {near && (near.list === null ? (<p class="text-muted">{names.get(near.id)}'s career may have begun before the data does, in 1996-97.</p>)
+        : near.list.length === 0 ? (<p class="text-muted">{near.seasons === 0 ? 'No season of 250 minutes yet.' : 'Nobody who came in at about the same age has played this long.'}</p>) : (<Fragment>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-1 w-auto">
+            <thead><tr><th scope="col">Player</th><th scope="col" class="text-center">BPM</th><th scope="col" class="text-center">MIN</th>{add && <th scope="col"><span class="visually-hidden">Compare</span></th>}</tr></thead>
+            <tbody>
+              <tr class="fw-bold"><th scope="row">{names.get(near.id)}</th><td class="text-center numeral">{generateMarginalString(near.self.bpm, 1, 1)}</td><td class="text-center numeral">{fmtDec(near.self.mpg)}</td>{add && <td></td>}</tr>
+              {near.list.map((c) => (<tr data-closest={c.id}><th scope="row" class="fw-normal">{c.name}</th><td class="text-center numeral">{generateMarginalString(c.bpm, 1, 1)}</td><td class="text-center numeral">{fmtDec(c.mpg)}</td>{add && <td>{names.has(c.id) ? '' : <a href={`${add(c.id)}${query(data.metric.key, data.align)}`} rel="nofollow">Add</a>}</td>}</tr>))}
+            </tbody>
+          </table>
+        </div>
+        <p class="small text-muted mb-0">Players who came into the league within a year of the same age, by BPM and minutes a game in each of the same {near.seasons === 1 ? 'first season' : `${near.seasons} seasons`}. Averages of those seasons; one a player sat out counts as -2.0 and no minutes.</p>
+      </Fragment>))}
+    </div>)}
   </Fragment>)}
 </section>

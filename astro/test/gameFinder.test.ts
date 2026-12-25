@@ -22,13 +22,14 @@ const CC = gz('game-finder-college-coach.json.gz');
 // the WNBA file predates the league field; the other two also hold the page's whole query (its sort and caps), checked exactly
 const ALL = [...Object.values(FIX).map((f: any) => ({ league: 'wnba', ...f })), ...[...Object.values(FB), ...Object.values(CC)].map((f: any) => ({ ...f, exact: true }))] as any[];
 const calls: [string, string, Record<string, string>][] = [];
-const read = vi.hoisted(() => ({ fail: false, bare: false }));
+const read = vi.hoisted(() => ({ fail: false, bare: false, status: 0 }));
 // the filters a query carries, order-free (the page adds the unit, its sort and the caps)
 const strip = ({ order: _o, limit: _l, counts_limit: _c, unit: _u, ...rest }: Record<string, string>) => Object.entries(rest).sort();
 vi.mock('../src/resources/sdv', () => ({
     retrieveBodyFrom: async (source: { apiBase: string }, endpoint: string, q: Record<string, string>) => {
         calls.push([source.apiBase, endpoint, q]);
         if (read.fail) throw new Error('503');
+        if (read.status) throw Object.assign(new Error('unknown parameter'), { status: read.status });
         const hit = ALL.find((f) => source.apiBase.endsWith(`/${f.league}`) && JSON.stringify(strip(f.query)) === JSON.stringify(strip(q)) && f.body.unit === q.unit);
         if (!hit) throw new Error(`no fixture for ${source.apiBase} ${JSON.stringify(q)}`);
         if (hit.exact) expect(q).toEqual(hit.query);
@@ -41,7 +42,7 @@ vi.mock('../src/resources/sdv', () => ({
 import { finderTeams, prepareGameFinder } from '../src/features/gameFinder/route';
 import { keyedRequest } from '../src/utils/cacheKey';
 import { FLAGS } from '../src/utils/features';
-import { finderHref, finderQuery, finderStats, parseFinder } from '../src/features/gameFinder/filters';
+import { FINDER_ROUNDS, finderHref, finderQuery, finderStats, parseFinder } from '../src/features/gameFinder/filters';
 import type { League } from '../src/utils/league';
 import { bballOnly } from './helpers/flags';
 
@@ -70,7 +71,7 @@ const headers = (html: string) => [...section(html, 'game-finder-games').matchAl
 describe('the URL', () => {
     test('thresholds are whole numbers on the unit, seasons are listed ones, a reversed range is put in order', () => {
         const f = parseFinder(new URLSearchParams('pts=30&reb=x&ast=1.5&min=40&fg3m=05&from=2026&to=2023&type=3&ha=away&res=W&bogus=1'), SEASONS, 2026, 'wnba');
-        expect(f).toEqual({ unit: 'player', stats: { pts: 30, fg3m: 5, min: 40 }, from: 2023, to: 2026, type: 3, homeAway: 'away', result: 'W', team: null, opp: null, sort: null });
+        expect(f).toEqual({ unit: 'player', stats: { pts: 30, fg3m: 5, min: 40 }, from: 2023, to: 2026, type: 3, round: null, homeAway: 'away', result: 'W', team: null, opp: null, sort: null });
         // minutes are not on the team box, and an unknown season is the current one
         expect(parseFinder(new URLSearchParams('unit=team&min=40&pts=100&from=1990'), SEASONS, 2026, 'wnba')).toMatchObject({ unit: 'team', stats: { pts: 100 }, from: 2026, to: 2026 });
     });
@@ -90,6 +91,19 @@ describe('the URL', () => {
         // every basketball key is one the route serves (sdv-db docs/api.md, the game finder's stat keys)
         expect(finderStats('nba', 'player').map(([k]) => k).sort()).toEqual(['pts', 'reb', 'oreb', 'dreb', 'ast', 'stl', 'blk', 'tov', 'pf', 'fgm', 'fga', 'fg3m', 'fg3a', 'ftm', 'fta', 'min', 'opp_pts'].sort());
         expect(finderStats('nba', 'team').map(([k]) => k)).not.toContain('min');
+    });
+    test('?type=<round> (ACC-2026-0508): one playoff round of the league, in the Games select; another league\'s round or football is no filter', () => {
+        const parse = (q: string, league: League) => parseFinder(new URLSearchParams(q), SEASONS, 2026, league);
+        const f = parse('pts=30&type=conference_finals', 'nba');
+        expect(f).toMatchObject({ type: 3, round: 'conference_finals' });
+        expect(finderQuery(f)).toMatchObject({ season_type: '3', round: 'conference_finals' });
+        expect(finderHref('/x', f, 2026)).toBe('/x?pts=30&type=conference_finals');
+        expect(finderQuery(parse('pts=30&type=3', 'nba'))).not.toHaveProperty('round');
+        for (const [q, l] of [['type=conference_finals', 'wnba'], ['type=sweet_16', 'nba'], ['type=finals', 'mbb'], ['type=finals', 'nfl'], ['type=finals', 'cfb']] as const) expect(parse(q, l), `${l} ${q}`).toMatchObject({ type: null, round: null });
+        // sdv-db api/game_rounds.py ROUNDS, in its order
+        const keys = Object.fromEntries(Object.entries(FINDER_ROUNDS).map(([l, rounds]) => [l, rounds.map(([k]) => k).join()]));
+        const college = 'opening_round,round_of_64,round_of_32,sweet_16,elite_8,final_four,championship';
+        expect(keys).toEqual({ nba: 'first_round,conference_semifinals,conference_finals,finals', wnba: 'first_round,second_round,semifinals,finals', mbb: college, wbb: college });
     });
     test('every finder parameter is kept in the cache key, so a search never renders the default page', () => {
         const all = 'ast=1&blk=1&fg3m=1&from=2025&ftm=1&ha=home&min=1&pts=1&reb=1&res=W&stl=1&to=2025&tov=1&type=3&unit=team';
@@ -279,6 +293,31 @@ describe('the page', () => {
         const start = await render('');
         expect(start).toContain('id="game-finder-start"');
         expect(start).not.toContain('id="game-finder-games"');
+    });
+    test('one round: the Finals games only, named in the summary and picked in the select', async () => {
+        const body = FIX.player_pts20_finals.body;
+        const html = await render('?pts=20&from=2025&to=2025&type=finals');
+        expect(html).toContain(`<span class="fw-bold numeral">${body.count}</span> player games with 20+ PTS, 2025 (WNBA Finals), by`);
+        expect(html).toContain('<option value="finals" selected>WNBA Finals</option>');
+        expect(html).not.toContain('<option value="3" selected>');
+        // Las Vegas against Phoenix, every row
+        for (const g of body.data) expect(row(html, g.game_id)).toMatch(/(PHX|LV)<\/a>/);
+        // football has no rounds to pick
+        expect(await render('', on(), 'nfl')).not.toContain('<optgroup label="One');
+        expect(await render('', on(), 'mbb')).toContain('<optgroup label="One NCAA tournament round">');
+    });
+    test("an API without the round filter (a 400) shows the form and says so, never an unfiltered list; any other failure is still the 503", async () => {
+        read.status = 400;
+        try {
+            const html = await render('?pts=20&from=2025&to=2025&type=finals');
+            expect(html).toContain('id="game-finder-no-rounds"');
+            expect(html).toContain('href="/wnba/games/find?pts=20&amp;from=2025&amp;to=2025&amp;type=3"');
+            expect(html).not.toContain('id="game-finder-games"');
+            expect(html).not.toContain('id="game-finder-start"');
+            expect(await prep('?pts=30&from=2025&to=2025')).toEqual({ unavailable: true });
+            read.status = 503;
+            expect(await prep('?pts=20&from=2025&to=2025&type=finals')).toEqual({ unavailable: true });
+        } finally { read.status = 0; }
     });
     test("the Team and Opponent selects: the league's whole team list, the URL's picks selected, every league", async () => {
         const select = (html: string, id: string) => html.split(`id="${id}"`)[1]?.split('</select>')[0] ?? '';

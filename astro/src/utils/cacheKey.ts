@@ -63,12 +63,12 @@ export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
     'shot_on', 'shot_off', 'shift_on', 'order', 'garbage',
     // the shot charts' shared view, bins, comparison and filters (nba/shotViews.ts)
     'shot_view', 'shot_size', 'shot_vs', 'shot_opp', 'shot_garbage',
-    // the lineup finder (routes/basketball/lineupFinder.ts) and the player table (utils/playerTable.ts); team, season, venue, games, show, min, sort and dir are above or below
-    'players', 'opponent', 'result', 'with', 'seasons', 'stats', 'role', 'age', 'height', 'format',
+    // the lineup finder (routes/basketball/lineupFinder.ts; its filters inside a game in utils/lineupFinderLog.ts, `garbage` above) and the player table (utils/playerTable.ts); team, season, venue, games, show, min, sort and dir are above or below
+    'players', 'opponent', 'result', 'period', 'left', 'score', 'luck', 'with', 'seasons', 'stats', 'role', 'age', 'height', 'pool', 'format',
     // the team range board (routes/basketball/teamGames.ts; `sort` and `season` are above) and one coach's jobs (routes/basketball/coachStaff.ts)
     'stat', 'trim', 'coach',
     // the player comparison's career chart (routes/basketball/compare.ts; `by` is below)
-    'career',
+    'career', 'near',
     // best games, compare, the matchup builder, the chart builder
     'from', 'to', 'ids', 'venue', 'awaySeason', 'awayTeamId', 'homeSeason', 'homeTeamId', 'x', 'y', 'hl',
     // the chart builder's player mode (routes/charts.ts; 'min' and 'mode' are above)

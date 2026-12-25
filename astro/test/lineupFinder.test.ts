@@ -8,24 +8,113 @@ import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 
 const fixture = (name: string) => JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/${name}`, import.meta.url))).toString());
 const F = fixture('lineup-finder.json.gz');
+// the same two teams' possessions, and sportsdataverse-py's own situational splits of them
+const LOG = fixture('lineup-finder-log.json.gz');
+const asRows = (t: { cols: string[]; rows: unknown[][] }) => t.rows.map((r) => Object.fromEntries(t.cols.map((c, i) => [c, r[i]])));
 const MBB_STRENGTH = fixture('conferences-mbb-2026.json.gz').team_strength;
 const sdv = vi.hoisted(() => ({ rows: vi.fn(), season: vi.fn() }));
 vi.mock('../src/resources/sdv', async (orig) => ({ ...(await orig<typeof import('../src/resources/sdv')>()), retrieveRowsFrom: (...a: unknown[]) => sdv.rows(...a) }));
 vi.mock('../src/resources/nbaShots', async (orig) => ({ ...(await orig<typeof import('../src/resources/nbaShots')>()), retrieveSeasonPlayerRows: (...a: unknown[]) => sdv.season(...a) }));
 import { retrieveFinder } from '../src/resources/lineupFinder';
 import { finderBoard, gamesLeft, NO_FILTERS, parseFinderFilters, parsePicks, type FinderFilters } from '../src/utils/lineupFinder';
+import { retrieveTeamLog } from '../src/resources/lineupFinder';
+import { regulationFor } from '../src/basketball/config';
+import { LOG_KEYS, NO_LOG_FILTERS, opponentRates, parseLogFilters, rowsFromLog, teamPossessions, type LogFilters } from '../src/utils/lineupFinderLog';
+import { courtFor } from '../src/basketball/config';
+import { GRID_POSS, pairGrid, shortNames } from '../src/utils/lineupFinder';
+import { teammateShots, type TeammateShot } from '../src/utils/teammateShots';
+import { withoutRoot } from './helpers/astroRoot';
 import { bballOnly } from './helpers/flags';
 
 const BOS = 1610612738;
 beforeEach(() => {
     sdv.season.mockReset().mockResolvedValue(F.nba.players);
-    sdv.rows.mockReset().mockImplementation(async ({ namespace: league }: { namespace: string }, table: string) => {
+    sdv.rows.mockReset().mockImplementation(async ({ namespace: league }: { namespace: string }, table: string, query: Record<string, string>) => {
+        if (table === 'possessions') return asRows(query.offense_team_id ? LOG.nba.offense : LOG.nba.defense);
+        if (table === 'shot_lineups') return asRows(LOG.nba.shots);
+        if (table === 'ncaa_possessions') return asRows(query.home_espn_team_id ? LOG.mbb.home : LOG.mbb.away);
         if (league === 'nba') return ({ game_lineups_used: F.nba.rows, team_strength: F.nba.strength, shot_player_games: F.nba.games } as any)[table];
         return ({ game_lineups_used: F.mbb.rows, team_strength: MBB_STRENGTH, ncaa_player_box: F.mbb.box } as any)[table];
     });
 });
 const read = () => retrieveFinder('nba', 2026, BOS);
 const all = (over: Partial<FinderFilters> = {}): FinderFilters => ({ ...NO_FILTERS, ...over });
+
+describe('the grid of pairs', () => {
+    test('a pair is the producer\'s own two-man line, both ways round, and a player with himself is his time on the floor', async () => {
+        const { rows, games, opponents } = await read(), left = gamesLeft(rows, games, opponents, all());
+        const twos = F.nba.units.filter((u: any) => u.n_players === 2);
+        expect(twos.length).toBeGreaterThan(5);
+        for (const u of twos) {
+            const [a, b] = u.lineup_id.split('-'), grid = pairGrid(rows, [a, b], left, opponents);
+            expect(grid[0][1].line.net!, u.lineup_id).toBeCloseTo(u.net_rtg, 6);
+            expect(grid[1][0].line).toEqual(grid[0][1].line);
+            const alone = finderBoard(rows, [a], left, opponents, null).combos[0];
+            expect(grid[0][0].line).toMatchObject({ poss: alone.poss, net: alone.net });
+        }
+    });
+    test('colors rank the pairs that played enough, best 100 and worst 0', async () => {
+        const { rows, games, opponents } = await read(), left = gamesLeft(rows, games, opponents, all());
+        const ids = ['1627759', '1628401', '1628369', '1630202', '1628436', '1630573'];
+        const pairs = pairGrid(rows, ids, left, opponents).flatMap((r, i) => r.filter((_, j) => j > i));
+        const judged = pairs.filter((c) => c.place !== null).sort((a, b) => a.line.net! - b.line.net!);
+        expect(judged.length).toBeGreaterThan(5);
+        expect([judged[0].place, judged.at(-1)!.place]).toEqual([0, 100]);
+        for (const c of pairs) expect(c.place === null).toBe(c.line.poss + c.line.oppPoss < GRID_POSS);
+    });
+});
+
+describe('a teammate and the shots', () => {
+    const shots = asRows(LOG.nba.shots) as unknown as TeammateShot[];
+    test('every line is the count made straight from the shot and possession files', async () => {
+        const { rows, games, opponents } = await read(), left = gamesLeft(rows, games, opponents, all());
+        for (const ids of [['1628369', '1627759'], ['1627759', '1628401']]) {
+            const board = finderBoard(rows, ids, left, opponents, null);
+            const { lines, unplaced } = teammateShots(shots, board, ids, left, 2026, courtFor('nba', 2026))!;
+            expect(unplaced).toBe(0);
+            expect(lines).toHaveLength(4);
+            for (const l of lines) {
+                const o = LOG.nba.shotOracle[`${l.shooter}-${l.mate}`][l.on ? 'on' : 'off'];
+                expect(l.fga).toBe(o.fga);
+                expect(l.efg!).toBeCloseTo((o.fgm + 0.5 * o.fg3m) / o.fga, 9);
+                expect(l.shares![0]).toBeCloseTo(o.rim / o.fga, 9);
+                expect(l.shares![3]).toBeCloseTo(o.corner / o.fga, 9);
+                expect(l.shares![3] + l.shares![4]).toBeCloseTo(o.fg3a / o.fga, 9);
+                expect(l.shares!.reduce((t, v) => t + v, 0)).toBeCloseTo(1, 9);
+            }
+            // both together, and each without the other, are three different sets of possessions
+            expect(lines[0].poss).toBe(lines[2].poss);
+            expect(lines[1].poss + lines[0].poss).toBe(finderBoard(rows, [ids[0]], left, opponents, null).combos[0].poss);
+        }
+    });
+    test('the game filters hold, and only two players have the table', async () => {
+        const { rows, games, opponents } = await read(), won = gamesLeft(rows, games, opponents, all({ result: 'won' }));
+        const ids = ['1627759', '1628401'], court = courtFor('nba', 2026);
+        const board = finderBoard(rows, ids, won, opponents, null), { total } = teammateShots(shots, board, ids, won, 2026, court)!;
+        expect(total).toBeGreaterThan(0);
+        expect(total).toBe(shots.filter((s) => won.has(s.game_id) && ids.includes(String(s.shooter_id)) && [s.off_player_1, s.off_player_2, s.off_player_3, s.off_player_4, s.off_player_5].includes(s.shooter_id)).length);
+        expect(teammateShots(shots, board, ids.slice(0, 1), won, 2026, court)).toBeNull();
+    });
+    test('through 2010 a shot at the hoop\'s exact centre is counted and not placed', async () => {
+        const { rows, games, opponents } = await read(), left = gamesLeft(rows, games, opponents, all()), ids = ['1627759', '1628401'];
+        const parked = shots.map((s, i) => (i % 4 ? s : { ...s, x_legacy: 0, y_legacy: 0 })), board = finderBoard(rows, ids, left, opponents, null);
+        const then = teammateShots(parked, board, ids, left, 2009, courtFor('nba', 2009))!, now = teammateShots(parked, board, ids, left, 2026, courtFor('nba', 2026))!;
+        expect(then.unplaced).toBeGreaterThan(400);
+        expect(now.unplaced).toBe(0);
+        expect(then.lines.map((l) => l.fga)).toEqual(now.lines.map((l) => l.fga));
+        expect(then.lines[0].shares![0]).toBeLessThan(now.lines[0].shares![0]);
+    });
+    test('a shot with one of the five unknown is on neither side', async () => {
+        const { rows, games, opponents } = await read(), left = gamesLeft(rows, games, opponents, all()), ids = ['1627759', '1628401'], court = courtFor('nba', 2026);
+        const board = finderBoard(rows, ids, left, opponents, null), slots = ['off_player_1', 'off_player_2', 'off_player_3', 'off_player_4', 'off_player_5'] as const;
+        // the real shots, with the teammate's place lost on every one the two were on the floor for
+        const lost = shots.map((s) => (s.shooter_id === 1627759 ? { ...s, ...Object.fromEntries(slots.filter((k) => s[k] === 1628401).map((k) => [k, null])) } : s));
+        const whole = teammateShots(shots, board, ids, left, 2026, court)!, holed = teammateShots(lost, board, ids, left, 2026, court)!;
+        expect(whole.lines[0].fga).toBeGreaterThan(0);
+        expect(holed.lines.slice(0, 2).map((l) => l.fga)).toEqual([0, whole.lines[1].fga]);
+        expect(holed.lines.slice(2)).toEqual(whole.lines.slice(2));
+    });
+});
 
 describe('the sums', () => {
     test('a pair with both on, and a five, are the producer\'s own season lines', async () => {
@@ -92,6 +181,65 @@ describe('the filters', () => {
     });
 });
 
+describe('the filters inside a game', () => {
+    const on = (over: Partial<LogFilters>): LogFilters => ({ ...NO_LOG_FILTERS, ...over });
+    const FOES = new Map<string, number | null>();
+    const SPLITS: [string, Partial<LogFilters>][] = [
+        ['all', {}], ['p1', { period: '1' }], ['p2', { period: '2' }], ['p3', { period: '3' }], ['p4', { period: '4' }], ['ot', { period: 'ot' }],
+        ['clutch', { left: '5', score: 'close' }], ['garbage_time', { garbage: 'only' }], ['not_garbage_time', { garbage: 'out' }], ['leading', { score: 'ahead' }], ['trailing', { score: 'behind' }],
+    ];
+    for (const [league, team, least] of [['nba', BOS, 11], ['mbb', 150, 8]] as const) test(`${league}: the season and its most used fives are sportsdataverse-py's splits`, async () => {
+        const regulation = regulationFor(league, 2026), log = teamPossessions(await retrieveTeamLog(league, 2026, team), team, league, regulation);
+        const published = new Map<string, number[]>(LOG[league].team.map(([split, ...v]: [string, ...number[]]) => [split, v]));
+        let seen = 0;
+        for (const [split, f] of SPLITS) {
+            const want = published.get(split);
+            if (!want) continue;
+            seen += 1;
+            const rows = rowsFromLog(log, on(f), regulation, FOES);
+            const sum = (some: typeof rows) => (['poss', 'opp_poss', 'pts', 'opp_pts', 'seconds'] as const).map((k) => some.reduce((n, r) => n + r[k]!, 0));
+            const same = (got: number[], expected: number[], what: string) => { expect(got.slice(0, 4), what).toEqual(expected.slice(0, 4)); expect(got[4], what).toBeCloseTo(expected[4], 3); };
+            same(sum(rows), want, split);
+            const fives = LOG[league].fives.filter((r: any[]) => r[1] === split);
+            for (const [id, , ...v] of fives) same(sum(rows.filter((r) => r.lineup_id === id)), v, `${split} ${id}`);
+        }
+        expect(seen).toBe(least);
+    });
+    test('unfiltered, the possessions by game and five are the finder\'s own, and the team\'s points', async () => {
+        const { rows } = await read(), regulation = regulationFor('nba', 2026);
+        const mine = rowsFromLog(teamPossessions(await retrieveTeamLog('nba', 2026, BOS), BOS, 'nba', regulation), on({}), regulation, FOES);
+        const key = (r: any) => `${r.game_id}|${[...[1, 2, 3, 4, 5].map((i) => Number(r[`player_${i}`]))].sort((a, b) => a - b).join('-')}`;
+        const poss = (some: readonly any[]) => some.filter((r) => r.poss + r.opp_poss > 0).map((r) => `${key(r)}|${r.poss}|${r.opp_poss}`).sort();
+        expect(poss(mine)).toEqual(poss(rows));
+        for (const k of ['pts', 'opp_pts'] as const) expect(mine.reduce((n, r) => n + r[k]!, 0)).toBe(rows.reduce((n, r) => n + r[k]!, 0));
+    });
+    test('ahead by ten is inside ahead; the last two minutes inside the last five', async () => {
+        const regulation = regulationFor('nba', 2026), log = teamPossessions(await retrieveTeamLog('nba', 2026, BOS), BOS, 'nba', regulation);
+        const n = (f: Partial<LogFilters>) => rowsFromLog(log, on(f), regulation, FOES).reduce((a, r) => a + r.poss! + r.opp_poss!, 0);
+        expect(n({ score: 'up10' })).toBeLessThan(n({ score: 'ahead' }));
+        expect(n({ score: 'down10' })).toBeLessThan(n({ score: 'behind' }));
+        const late = [n({ left: '2' }), n({ left: '5' }), n({ left: '10' }), n({ period: '4' }) + n({ period: 'ot' })];
+        expect(late).toEqual([...late].sort((a, b) => a - b));
+        expect(late[0]).toBeGreaterThan(500);
+    });
+    test('average opponent shooting leaves the season\'s points allowed where they were, and the team\'s own alone', async () => {
+        const regulation = regulationFor('nba', 2026), log = teamPossessions(await retrieveTeamLog('nba', 2026, BOS), BOS, 'nba', regulation);
+        const rate = opponentRates(log);
+        expect(rate.three!).toBeGreaterThan(0.3);
+        expect(rate.free!).toBeGreaterThan(0.7);
+        const made = rowsFromLog(log, on({}), regulation, FOES), even = rowsFromLog(log, on({ luck: 'average' }), regulation, FOES);
+        expect(even.map((r) => r.pts)).toEqual(made.map((r) => r.pts));
+        expect(even.reduce((n, r) => n + r.opp_pts!, 0)).toBeCloseTo(made.reduce((n, r) => n + r.opp_pts!, 0), 6);
+        expect(even.some((r, i) => Math.abs(r.opp_pts! - made[i].opp_pts!) > 2)).toBe(true);
+    });
+    test('the address: halves have no third period, college no shooting option, a made-up value is the default', () => {
+        const q = new URLSearchParams('period=3&left=5&score=close&garbage=maybe&luck=average');
+        expect(parseLogFilters(q, 'nba', regulationFor('nba', 2026))).toEqual(on({ period: '3', left: '5', score: 'close', luck: 'average' }));
+        expect(parseLogFilters(q, 'mbb', regulationFor('mbb', 2026))).toEqual(on({ left: '5', score: 'close' }));
+        expect(LOG_KEYS).toHaveLength(5);
+    });
+});
+
 describe('/<league>/lineups/find', () => {
     let container: AstroContainer;
     beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
@@ -109,7 +257,29 @@ describe('/<league>/lineups/find', () => {
         expect(two.match(/data-combo="/g)!.length).toBeGreaterThan(2);
         expect(two).toContain('With Brown and White: lineups');
         expect(two).toMatch(/games match\./);
-        expect(two).not.toMatch(/>[^<]*(NaN|undefined)[^<]*</);
+        expect(withoutRoot(two)).not.toMatch(/>[^<]*(NaN|undefined)[^<]*</);
+    });
+    test('two players bring the shot table, with one read, and only when no filter is inside a game', async () => {
+        const asked = () => sdv.rows.mock.calls.filter((c) => c[1] === 'shot_lineups').length;
+        const two = await (await page('nba', `?team=${BOS}&season=2026&players=1627759,1628401`)).text();
+        expect(asked()).toBe(1);
+        expect(two.match(/data-shots="/g)).toHaveLength(4);
+        expect(two).toContain('Brown with White');
+        expect(two.match(/data-pair="/g)).toHaveLength(56);
+        expect(withoutRoot(two)).not.toMatch(/>[^<]*(NaN|undefined)[^<]*</);
+        for (const q of ['players=1627759', 'players=1627759,1628401,1628369', 'players=1627759,1628401&left=5']) expect(await (await page('nba', `?team=${BOS}&season=2026&${q}`)).text()).not.toContain('finder-shots');
+        expect(asked()).toBe(1);
+    });
+    test('the page stands without the shots', async () => {
+        const real = sdv.rows.getMockImplementation()!;
+        sdv.rows.mockImplementation(async (...a: unknown[]) => { if (a[1] === 'shot_lineups') throw new Error('timed out'); return real(...a); });
+        const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const res = await page('nba', `?team=${BOS}&season=2026&players=1627759,1628401`), html = await res.text();
+        expect(res.status).toBe(200);
+        expect(html).toContain('finder-pairs');
+        expect(html).not.toContain('finder-shots');
+        expect(err).toHaveBeenCalled();
+        err.mockRestore();
     });
     test('college reads its own box for the names and the games', async () => {
         const html = await (await page('mbb', '?team=150&season=2026')).text();
@@ -128,8 +298,34 @@ describe('/<league>/lineups/find', () => {
         expect(less.net).toBe(season.net);
         expect(less.adjusted).toBeCloseTo(rest.adjusted!, 9);
     });
+    test('the possessions are read only for a filter that needs them, and the note says how they count', async () => {
+        const tables = () => sdv.rows.mock.calls.map((c) => c[1]);
+        const plain = await (await page('nba', `?team=${BOS}&season=2026&result=won`)).text();
+        expect(tables()).not.toContain('possessions');
+        expect(plain).not.toContain('finder-log-note');
+        expect(plain).toContain('3rd quarter');
+        const clutch = await (await page('nba', `?team=${BOS}&season=2026&players=1627759&left=5&score=close`)).text();
+        expect(tables().filter((t) => t === 'possessions')).toHaveLength(2);
+        expect(clutch).toContain('finder-log-note');
+        expect(clutch.match(/data-combo="/g)).toHaveLength(2);
+        expect(withoutRoot(clutch)).not.toMatch(/>[^<]*(NaN|undefined)[^<]*</);
+        const none = await (await page('nba', `?team=${BOS}&season=2026&period=1&left=5`)).text();
+        expect(none).toContain('No possessions match these filters.');
+        const duke = await (await page('mbb', '?team=150&season=2026&period=2&garbage=out')).text();
+        expect(duke).toContain('2nd half');
+        expect(duke).not.toContain('3rd');
+        expect(duke).not.toContain('finder-luck');
+        expect(duke).not.toMatch(/>#\d{6,}/);
+    });
     test('a failed read is the 503', async () => {
         sdv.rows.mockRejectedValue(new Error('503'));
         expect((await page('nba', `?team=${BOS}&season=2026`)).status).toBe(503);
     });
+});
+
+test('teammates who share a surname can be told apart', () => {
+    const names = (...all: string[]) => [...shortNames(all.map((name, i) => ({ id: String(i), name }))).values()];
+    expect(names('Cameron Boozer', 'Cayden Boozer', 'Isaiah Evans')).toEqual(['Cameron Boozer', 'Cayden Boozer', 'Evans']);
+    expect(names('Marcus Morris', 'Markieff Morris', 'Seth Curry', 'Stephen Curry')).toEqual(['Marcus Morris', 'Markieff Morris', 'Seth Curry', 'Stephen Curry']);
+    expect(names('Jaylen Brown', 'Troy Brown', 'Nene')).toEqual(['J. Brown', 'T. Brown', 'Nene']);
 });

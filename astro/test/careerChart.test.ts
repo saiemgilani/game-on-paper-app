@@ -7,12 +7,24 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 const F = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/career-chart-nba.json.gz', import.meta.url))).toString());
 const sdv = vi.hoisted(() => ({ from: vi.fn() }));
 vi.mock('../src/resources/sdv', async (orig) => ({ ...(await orig<typeof import('../src/resources/sdv')>()), retrieveRowsFrom: (...a: unknown[]) => sdv.from(...a) }));
-import { retrieveCareer } from '../src/resources/careerChart';
-import { careerLine, careerPlot, careerStats, parseAlign, parseStat, ticks, type Align } from '../src/utils/careerChart';
+import { retrieveCareer, retrieveCareerGames, retrieveLeagueCareers } from '../src/resources/careerChart';
+import { alignsFor, careerLine, careerPlot, careerStats, parseAlign, parseStat, seasonStats, ticks, type Align } from '../src/utils/careerChart';
+import { absences, byGameNumber, type GameLine, gameLine, gameStats, type LogGame, parseGameStat, segments, stints, yearOf } from '../src/utils/careerGames';
+import { closestCareers } from '../src/utils/closestCareers';
+import { withoutRoot } from './helpers/astroRoot';
 
 const LEBRON = '2544', CURRY = '201939', JOKIC = '203999', ALL = [LEBRON, CURRY, JOKIC];
-const TABLES: Record<string, string> = { player_stats_advanced: 'advanced', player_stats_base: 'base', player_impact: 'impact' };
-beforeEach(() => { sdv.from.mockReset().mockImplementation(async (_s: unknown, table: string, q: Record<string, string>) => F[TABLES[table]].filter((r: any) => String(r.player_id) === q.player_id)); });
+const rowsOf = (t: { columns: string[]; rows: any[][] }): Record<string, any>[] => t.rows.map((r) => Object.fromEntries(t.columns.map((c, i) => [c, r[i]])));
+const LOG = rowsOf(F.log), TEAM_GAMES = rowsOf(F.teamGames), CURRENT = rowsOf(F.current), LEAGUE = { advanced: rowsOf(F.league.advanced), impact: rowsOf(F.league.impact) };
+const TABLES: Record<string, any[]> = { player_stats_advanced: F.advanced, player_stats_base: F.base, player_impact: F.impact, player_game_logs: LOG, team_game_logs: TEAM_GAMES, current_impact: CURRENT, player_season_box_rates: F.mbb.rates, player_value: F.mbb.value };
+/** the Data API over the fixture: its id and season filters, or the whole league when no id is asked for */
+const answer = async (_s: unknown, table: string, q: Record<string, string>) => {
+    const key = ['player_id', 'athlete_id', 'team_id'].find((k) => k in q);
+    if (!key) return table === 'player_impact' ? LEAGUE.impact : LEAGUE.advanced;
+    return TABLES[table].filter((r) => String(r[key]) === q[key] && (!q.season__gte || (r.season >= Number(q.season__gte) && r.season <= Number(q.season__lte))));
+};
+beforeEach(() => { sdv.from.mockReset().mockImplementation(answer); });
+const gameLines = async (stat: string, align: 'game' | 'date', ids = ALL) => { const m = parseGameStat(stat, true); return Promise.all(ids.map(async (id) => gameLine(await retrieveCareerGames('nba', id, m), m, align))); };
 const lines = async (stat: string, align: Align) => { const m = parseStat(stat, true); return Promise.all(ALL.map(async (id) => careerLine(await retrieveCareer('nba', id, m), m, align))); };
 
 describe('the lines', () => {
@@ -43,6 +55,80 @@ describe('the lines', () => {
     });
 });
 
+describe('by career game and by date', () => {
+    test('a point is the last 25 games, from the 25th on', async () => {
+        const [pts, ts] = await Promise.all(['pts', 'ts'].map((k) => gameLines(k, 'game')));
+        expect(pts.map((l) => [l.games, l.points[0].x, l.points.at(-1)!.x])).toEqual([[1622, 25, 1622], [1069, 25, 1069], [810, 25, 810]]);
+        // the oracle summed Jokić's last 25 box scores on its own (fixtures/README.md)
+        expect(pts[2].points.at(-1)!.value).toBeCloseTo(F.oracle.jokic.pts36, 9);
+        expect(ts[2].points.at(-1)!.value).toBeCloseTo(F.oracle.jokic.ts, 9);
+    });
+    test('the games missed are the team\'s less his own', async () => {
+        const all = await gameLines('pts', 'date');
+        for (const l of all) expect(l.missed).toBe(F.oracle.missed[l.id]);
+        const lebron = all[0];
+        // 2020-21: the ankle injury, 20 games in a row from March 21
+        expect(lebron.absences.find((a) => a.from === '2021-03-21')).toMatchObject({ games: 20 });
+        expect(lebron.absences.every((a) => a.from <= a.to && a.games > 0)).toBe(true);
+    });
+    test('by date the line breaks each summer, by career game it runs on', async () => {
+        const [date] = await gameLines('pts', 'date', [JOKIC]), [game] = await gameLines('pts', 'game', [JOKIC]);
+        expect(segments(date.points, 'date')).toHaveLength(new Set(date.points.map((p) => p.season)).size);
+        expect(segments(game.points, 'game')).toHaveLength(1);
+        expect(yearOf('2024-01-01')).toBe(2024);
+        expect(yearOf('2024-07-02')).toBeCloseTo(2024.5, 2);
+        expect(byGameNumber(game, 800)!.game).toBe(800);
+        expect(byGameNumber(game, 900)).toBeUndefined();
+    });
+    test('Current impact sits on its own dates, one point a career game', async () => {
+        const [game] = await gameLines('now', 'game', [CURRY]), [date] = await gameLines('now', 'date', [CURRY]);
+        const own = CURRENT.filter((r) => String(r.player_id) === CURRY);
+        expect(date.points).toHaveLength(own.length);
+        expect(date.points.at(-1)!.value).toBe(own.at(-1)!.current_impact);
+        for (let k = 1; k < game.points.length; k++) expect(game.points[k].x).toBeGreaterThan(game.points[k - 1].x);
+        expect(gameStats(false).some((m) => m.key === 'now')).toBe(false);
+        expect(parseGameStat('now', false).key).toBe('pts');
+        expect(parseGameStat('bpm', true).key).toBe('pts');
+    });
+    test('a traded player\'s old team counts until he left it, his new one from his first game', () => {
+        // LeBron's 2018-19 log with its first 20 games moved to Cleveland: the split a trade makes
+        const log = LOG.filter((r) => String(r.player_id) === LEBRON && r.season === 2019).map((r, i): LogGame => ({ season: 2019, team: i < 20 ? 1610612739 : 1610612747, id: String(r.game_id), date: String(r.game_date), totals: {} as LogGame['totals'] }));
+        expect(stints(log)).toEqual([{ team: 1610612739, season: 2019, from: null, to: log[19].date }, { team: 1610612747, season: 2019, from: log[20].date, to: null }]);
+        const lakers = TEAM_GAMES.filter((g) => g.team_id === 1610612747 && g.season === 2019).map((g) => ({ season: 2019, id: String(g.game_id), date: String(g.game_date) }));
+        expect(absences(log, new Map([[1610612747, lakers]])).reduce((n, a) => n + a.games, 0)).toBe(27);
+    });
+});
+
+describe('the closest careers', () => {
+    test('the same five the oracle finds, in its order', async () => {
+        const league = await retrieveLeagueCareers('nba'), got = closestCareers('1629029', league.advanced, league.impact, 1997), want = F.oracle.closest;
+        expect(got.seasons).toBe(want.seasons);
+        expect(got.self.bpm).toBeCloseTo(want.bpm, 9);
+        expect(got.list!.map((c) => c.id)).toEqual(want.list.map((c: any) => c.id));
+        for (const [i, c] of got.list!.entries()) for (const k of ['bpm', 'mpg', 'gap'] as const) expect(c[k]).toBeCloseTo(want.list[i][k], 9);
+    });
+    test('nobody has lasted as long as LeBron, and a career under way in the first season has no start', () => {
+        expect(closestCareers(LEBRON, LEAGUE.advanced, LEAGUE.impact, 1997).list).toEqual([]);
+        const kobe = String(LEAGUE.impact.find((r) => r.player_name === 'Kobe Bryant')!.player_id);
+        expect(closestCareers(kobe, LEAGUE.advanced, LEAGUE.impact, 1997).list).toBeNull();
+    });
+});
+
+describe('college', () => {
+    test('a career by season or year, from its own tables', async () => {
+        const bpm = parseStat('bpm', false, true), usg = parseStat('usg', false, true);
+        const [edey, dickinson] = await Promise.all(['4600663', '4432180'].map(async (id) => careerLine(await retrieveCareer('mbb', id, bpm), bpm, 'year')));
+        expect(edey.points.map((p) => [p.x, Number(p.value.toFixed(1))])).toEqual([[1, 8.8], [2, 11], [3, 12.2], [4, 13]]);
+        expect(dickinson.points).toHaveLength(5);
+        const use = careerLine(await retrieveCareer('mbb', '4600663', usg), usg, 'season');
+        expect(use.points[1]).toMatchObject({ x: 2022, minutes: 703 });
+        expect(use.points[1].value).toBeCloseTo(0.3445, 4);
+        expect(alignsFor(true)).toEqual(['season', 'year']);
+        expect(parseAlign('date', true)).toBe('season');
+        expect(seasonStats(true, true).some((m) => m.key === 'rapm')).toBe(false);
+    });
+});
+
 describe('the drawing', () => {
     test('every point is inside the frame, and the ticks are round', async () => {
         const all = await lines('bpm', 'age');
@@ -59,14 +145,30 @@ describe('the drawing', () => {
         const container = await AstroContainer.create();
         const { default: CareerChart } = await import('../src/components/nba/CareerChart.astro');
         const names = new Map([[LEBRON, 'LeBron James'], [CURRY, 'Stephen Curry'], [JOKIC, 'Nikola Jokić']]);
-        const props = { names, league: 'nba', href: '/nba/players/compare?ids=1' };
-        const html = await container.renderToString(CareerChart, { props: { ...props, data: { metric: parseStat('bpm', true), align: 'age', stats: careerStats(true), lines: await lines('bpm', 'age') } } as any });
+        const props = { names, league: 'nba', href: '/nba/players/compare?ids=1', add: (id: string) => `/nba/players/compare?ids=1,${id}` };
+        const by = { aligns: alignsFor(false), lines: [], games: [] as GameLine[] };
+        const html = await container.renderToString(CareerChart, { props: { ...props, data: { ...by, metric: parseStat('bpm', true), align: 'age', stats: careerStats(true), lines: await lines('bpm', 'age') } } as any });
         expect(html.match(/data-career="/g)).toHaveLength(3);
         const key = html.slice(html.indexOf('id="career-legend"'), html.indexOf('</ul>'));
         for (const n of names.values()) expect(key).toContain(n);
         expect(html).toContain('1 shorter one is left off');
         expect(html).toMatch(/href=|value="\/nba\/players\/compare\?ids=1&amp;career=ts&amp;by=age#career-chart"/);
-        expect(html).not.toContain('NaN');
+        expect(withoutRoot(html)).not.toMatch(/NaN|undefined/);
+        expect(html).not.toContain('data-missed');
+        for (const align of ['game', 'date'] as const) {
+            const games = await container.renderToString(CareerChart, { props: { ...props, data: { ...by, metric: parseGameStat('pts', true), align, stats: gameStats(true), games: await gameLines('pts', align) } } as any });
+            expect(games.match(/data-missed="/g)).toHaveLength(3);
+            expect(games).toContain(`${F.oracle.missed[LEBRON]}</td>`);
+            expect(games).toContain('Average of the last 25 regular-season games.');
+            expect(withoutRoot(games)).not.toMatch(/NaN|undefined/);
+        }
+        const luka = { ...closestCareers('1629029', LEAGUE.advanced, LEAGUE.impact, 1997), id: CURRY };
+        const list = await container.renderToString(CareerChart, { props: { ...props, data: { ...by, metric: parseStat('bpm', true), align: 'age', stats: careerStats(true), lines: await lines('bpm', 'age'), near: luka } } as any });
+        const alone = await container.renderToString(CareerChart, { props: { ...props, data: { ...by, metric: parseStat('bpm', true), align: 'age', stats: careerStats(true), lines: await lines('bpm', 'age'), near: { ...closestCareers(LEBRON, LEAGUE.advanced, LEAGUE.impact, 1997) } } } as any });
+        expect(alone).toContain('Nobody who came in at about the same age has played this long.');
+        expect(list.match(/data-closest="/g)).toHaveLength(5);
+        // LeBron is compared already, so four of the five can be added
+        expect(list.match(/>Add<\/a>/g)).toHaveLength(4);
         expect(await container.renderToString(CareerChart, { props: { ...props, data: null } as any })).toContain('temporarily unavailable');
     });
 });
