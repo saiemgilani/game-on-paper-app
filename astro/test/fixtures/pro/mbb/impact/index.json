@@ -1,0 +1,56 @@
+{
+ "schema": 1,
+ "rendered": "2026-12-25",
+ "model": "0000000000000000000000000000000000000000",
+ "leagues": {
+  "mens": {
+   "accuracy": {
+    "first": 2012,
+    "last": 2026,
+    "seasons": 15,
+    "seasons_better": 14,
+    "teams": 5000,
+    "mae": 5.0,
+    "mae_mean_reversion": 5.5,
+    "pct_better": 9.1,
+    "p": 0.001,
+    "r": 0.5,
+    "verdict": "firm"
+   },
+   "seasons": [
+    {
+     "season": 2027,
+     "status": "in_progress",
+     "teams": 3
+    },
+    {
+     "season": 2026,
+     "status": "final",
+     "teams": 3
+    }
+   ]
+  },
+  "womens": {
+   "accuracy": {
+    "first": 2021,
+    "last": 2026,
+    "seasons": 6,
+    "seasons_better": 5,
+    "teams": 2000,
+    "mae": 8.0,
+    "mae_mean_reversion": 8.4,
+    "pct_better": 4.8,
+    "p": 0.09,
+    "r": 0.4,
+    "verdict": "suggestive"
+   },
+   "seasons": [
+    {
+     "season": 2026,
+     "status": "final",
+     "teams": 3
+    }
+   ]
+  }
+ }
+}

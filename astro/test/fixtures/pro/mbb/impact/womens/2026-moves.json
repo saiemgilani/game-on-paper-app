@@ -1,0 +1,69 @@
+{
+ "schema": 1,
+ "league": "womens",
+ "season": 2026,
+ "status": "final",
+ "rendered": "2026-12-25",
+ "moves": [
+  {
+   "team_id": "2305",
+   "direction": "in",
+   "player_id": "9000011",
+   "player": "Synthetic Womanin A",
+   "other_team_id": "2509",
+   "other_team": "Purdue",
+   "prior_season": 2025,
+   "prior_min": 900,
+   "prior_bpm": 6.5,
+   "talent": 4.0
+  },
+  {
+   "team_id": "2305",
+   "direction": "in",
+   "player_id": "9000012",
+   "player": "Synthetic Womanin B",
+   "other_team_id": "2509",
+   "other_team": "Purdue",
+   "prior_season": 2025,
+   "prior_min": 900,
+   "prior_bpm": 6.5,
+   "talent": 3.0
+  },
+  {
+   "team_id": "2305",
+   "direction": "in",
+   "player_id": "9000013",
+   "player": "Synthetic Womanin C",
+   "other_team_id": "2509",
+   "other_team": "Purdue",
+   "prior_season": 2025,
+   "prior_min": 900,
+   "prior_bpm": 6.5,
+   "talent": 2.0
+  },
+  {
+   "team_id": "2305",
+   "direction": "out",
+   "player_id": "9000014",
+   "player": "Synthetic Womanout A",
+   "other_team_id": "2509",
+   "other_team": "Purdue",
+   "prior_season": 2025,
+   "prior_min": 900,
+   "prior_bpm": 6.5,
+   "talent": 1.0
+  },
+  {
+   "team_id": "2305",
+   "direction": "out",
+   "player_id": "9000015",
+   "player": "Synthetic Womanout B",
+   "other_team_id": "2509",
+   "other_team": "Purdue",
+   "prior_season": 2025,
+   "prior_min": 900,
+   "prior_bpm": 6.5,
+   "talent": 0.5
+  }
+ ]
+}

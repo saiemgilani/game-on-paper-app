@@ -1,0 +1,29 @@
+---
+/** Every team's transfers against its change in rating ('pro-mbb', /pro/mbb/impact). Drawn on the server: the page is paid,
+ *  and its rows go no further than the markup. The table under it has the same numbers. */
+import { cleanTextForTeam } from '../../utils/misc';
+import { mbbSigned } from '../../utils/proMbb';
+import { IMPACT_VIEWS, impactHref, impactPlot, type ImpactLeague, type ImpactTeam, type ImpactView } from '../../utils/proMbbImpact';
+
+interface Props { teams: ImpactTeam[]; view: ImpactView; league: ImpactLeague; season: number }
+const { teams, view, league, season } = Astro.props;
+const plot = impactPlot(teams, view);
+const n = (v: number) => v.toFixed(1);
+---
+{plot && (
+<div class="mb-3" id="pro-impact-chart">
+    <svg viewBox={`0 0 ${plot.width} ${plot.height}`} role="group" aria-label={`${IMPACT_VIEWS[view]} against change in adjusted margin, ${plot.dots.length} teams`} class="d-block w-100" style="max-width: 640px">
+        {plot.yTicks.map((v) => (
+            <g>
+                <line x1={plot.box.left} x2={plot.box.right} y1={n(plot.y(v))} y2={n(plot.y(v))} stroke="currentColor" stroke-opacity={v === 0 ? 0.5 : 0.12} />
+                <text x={plot.box.left - 6} y={n(plot.y(v))} dy="0.32em" text-anchor="end" font-size="13" fill="currentColor" fill-opacity="0.75">{v > 0 ? `+${v}` : v}</text>
+            </g>
+        ))}
+        {plot.xTicks.map((v) => <text x={n(plot.x(v))} y={plot.box.bottom + 16} text-anchor="middle" font-size="13" fill="currentColor" fill-opacity="0.75">{v}</text>)}
+        <text x={(plot.box.left + plot.box.right) / 2} y={plot.height - 6} text-anchor="middle" font-size="13" fill="currentColor">{IMPACT_VIEWS[view]}</text>
+        {plot.dots.map(({ team: t, cx, cy }) => (
+            <a href={impactHref(league, season, {}, t.team_id)} tabindex="-1"><circle cx={n(cx)} cy={n(cy)} r="4" fill="currentColor" fill-opacity="0.45"><title>{`${cleanTextForTeam(t.team, t.team_id)}: ${t.transfers_in} taken, net talent ${mbbSigned(t.net_talent)}, change ${mbbSigned(t.actual_change)}`}</title></circle></a>
+        ))}
+    </svg>
+</div>
+)}
