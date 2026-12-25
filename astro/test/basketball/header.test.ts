@@ -28,6 +28,7 @@ describeBballNav('nba', {
         '  Coaches /nba/coaches',
         'Season ▾',
         '  The Daily /nba/daily',
+        '  Mini Games /nba/play',
         '  Standings /nba/standings',
         '  Teams Tonight /nba/teams/tonight',
         '  Playoffs /nba/series',
@@ -95,6 +96,7 @@ describeBballNav('nba', {
         'bball-daily': [
             '  The Daily /nba/daily',
         ],
+        'bball-mini-games': ['  Mini Games /nba/play'],
         'bball-compare': [
             '  Compare Players /nba/players/compare',
         ],

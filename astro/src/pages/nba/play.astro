@@ -1,0 +1,16 @@
+---
+// src/pages/nba/play.astro: the NBA's daily mini games (ACC-2026-0542), behind 'bball-mini-games'
+import MiniGamesRoute from '../../components/routes/MiniGamesRoute.astro';
+import { unavailable } from '../../routes/basketball/cache';
+import { prepareMiniGames } from '../../routes/basketball/miniGames';
+
+const r = await prepareMiniGames(Astro, 'nba');
+if ('unavailable' in r) {
+    return unavailable('nba', 'The mini games are temporarily unavailable. Please try again shortly.');
+}
+if ('notFound' in r) {
+    return Astro.rewrite('/404');
+}
+---
+
+<MiniGamesRoute data={r} />

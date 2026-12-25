@@ -115,6 +115,10 @@ export const basketball = {
     // ('wnba-current-impact' for the WNBA) and shows the Plus card without Plus once 'gop-plus' launches; the games half is
     // free. Off: the page is the site's 404 and the Header is today's.
     'bball-daily': 'preview',
+    // The daily mini games (ACC-2026-0542): /nba/play and /wnba/play, four games a day a league (mystery player, over or under, fill the
+    // grid, perfect five), the same for everyone, dealt from finished seasons' averages (player_stats_base, player_bio). ?date= opens one of
+    // the last 30 days. Moves stay in the browser. Free. The Season menu links it. Off: the routes are the site's 404 and the menu has no link.
+    'bball-mini-games': 'preview',
     // College bracketology (BB-G22): /mbb/bracketology and /wbb/bracketology and their Header entry, inside each league's
     // flag. sdv-db's daily college snapshots (season_sims, bracketology, team_resume): the projected field on the CFP
     // page's bracket component, the bubble, conference standings with projections and the team sheets. Off: the pages
@@ -153,8 +157,8 @@ export const basketball = {
     // the game (situational_team_games). Off: no read and the pages are today's, byte for byte.
     'bball-situational': 'preview',
     // The prediction tracker's log by date (ACC-2026-0460) on /<league>/predictions, inside 'prediction-tracker': each day's
-    // record and average miss beside the market line's (game_lines) on the same games. Off: no read and the page is today's,
-    // byte for byte.
+    // record and average miss beside the market line's on the same games: the line saved with the projection before the start,
+    // else game_lines. Off: no read and the page is today's, byte for byte.
     'bball-prediction-log': 'preview',
     // The conference board (ACC-2026-0506), /<mbb|wbb>/conferences?season=&conference=, inside each college league's flag: every
     // conference's average, best and worst quarter by adjusted net rating with a dot for each team, and one conference's

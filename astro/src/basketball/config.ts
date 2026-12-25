@@ -176,6 +176,7 @@ export const BASKETBALL_NAV: { leaderboards: NavMenu; season: NavMenu; tools: Na
         label: 'Season',
         sections: [{ items: [
             { label: 'The Daily', path: '/daily', leagues: PRO, flags: ['bball-daily'] },
+            { label: 'Mini Games', path: '/play', leagues: PRO, flags: ['bball-mini-games'] },
             { label: 'Standings', path: '/standings', leagues: PRO, flags: ['bball-playoff-picture'] },
             { label: 'Teams Tonight', path: '/teams/tonight', leagues: ['nba'], flags: ['bball-team-tonight'] },
             { label: 'Playoffs', path: '/series', leagues: PRO, flags: ['bball-series'] },

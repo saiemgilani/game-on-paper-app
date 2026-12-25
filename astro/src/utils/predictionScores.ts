@@ -28,6 +28,9 @@ export interface PredictionRecord {
     basis: number
     /** when the projection was recorded, epoch ms; always before kickoff */
     at: number
+    /** the market line on ESPN's scoreboard at the snapshot (none listed: absent): the home spread (negative: home favoured),
+     * its book, and when the snapshot first read that number, epoch ms. A later number replaces it until the start. */
+    line?: { spread: number; book: string; at: number }
     final?: { home: number; away: number; at: number }
 }
 
@@ -79,6 +82,11 @@ export function projectedWinner(r: Pick<PredictionRecord, 'margin'>): 'home' | '
 export function isLeakFree(r: PredictionRecord): boolean {
     const k = Date.parse(r.kickoff);
     return Number.isFinite(k) && Number.isFinite(r.at) && r.at < k;
+}
+
+/** The record's own line, when it was read before the start it settled against (the projection's own rule, isLeakFree). */
+export function savedSpread(r: Pick<PredictionRecord, 'kickoff' | 'line'>): number | null {
+    return r.line && r.line.at < Date.parse(r.kickoff) ? r.line.spread : null;
 }
 
 // ---- scoring ----
