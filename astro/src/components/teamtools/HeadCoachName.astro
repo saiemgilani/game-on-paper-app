@@ -1,0 +1,12 @@
+---
+/** A coach's name, linked to the career page when it is on. */
+import { carryAdminParams } from '../../utils/adminView';
+import { isFeatureEnabled } from '../../utils/features';
+import { keepPreviewSurface } from '../../utils/preview';
+
+interface Props { coach: string; slug: string }
+const { coach, slug } = Astro.props;
+const linked = isFeatureEnabled('cfb-coach-records', Astro.locals);
+const href = keepPreviewSurface(carryAdminParams(`/head-coaches/${slug}`, Astro.url.search), Astro.originPathname ?? Astro.url.pathname);
+---
+{linked ? <a href={href}>{coach}</a> : coach}

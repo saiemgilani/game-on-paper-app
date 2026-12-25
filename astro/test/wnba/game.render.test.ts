@@ -36,7 +36,7 @@ const buttons = (h: string) => [...h.matchAll(/<button[^>]*>([\s\S]*?)<\/button>
 const linescoreHeads = (h: string) => [...(h.match(/aria-label="Linescore">[\s\S]*?<\/thead>/)?.[0] ?? '').matchAll(/<th[^>]*>([\s\S]*?)<\/th>/g)].map((m) => plain(m[1]));
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
-const render = (id: string) => container.renderToString(Page, { request: new Request(`https://gameonpaper.com/wnba/game/${id}`), params: { id }, locals: renderLocals({ preview: true, league: 'wnba', flagOverrides: { 'pwa': false, 'plus-gold-logo': false, 'bball-share-builder': false, 'print-export': false } }) });
+const render = (id: string) => container.renderToString(Page, { request: new Request(`https://gameonpaper.com/wnba/game/${id}`), params: { id }, locals: renderLocals({ preview: true, league: 'wnba', flagOverrides: { 'pwa': false, 'data-error-report': false, 'plus-gold-logo': false, 'bball-save-image': false, 'bball-share-builder': false, 'print-export': false } }) });
 
 function common(html: string) {
     expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
@@ -123,7 +123,7 @@ describe('/wnba/game/[id] render (real captures)', () => {
     });
     test('the processor-unavailable answer is a 503 naming the game', async () => {
         prep.mockResolvedValueOnce({ unavailable: true });
-        const res = await container.renderToResponse(Page, { request: new Request('https://gameonpaper.com/wnba/game/401736287'), params: { id: '401736287' }, locals: renderLocals({ preview: true, league: 'wnba', flagOverrides: { 'bball-share-builder': false, 'print-export': false } }) });
+        const res = await container.renderToResponse(Page, { request: new Request('https://gameonpaper.com/wnba/game/401736287'), params: { id: '401736287' }, locals: renderLocals({ preview: true, league: 'wnba', flagOverrides: { 'bball-save-image': false, 'bball-share-builder': false, 'print-export': false } }) });
         expect([res.status, res.headers.get('Cache-Control'), await res.text()]).toEqual([503, 'no-store', 'This game is temporarily unavailable. Please try again shortly.']);
     });
 });

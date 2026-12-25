@@ -25,7 +25,7 @@ test('off, not a byte; on, one button on a basketball page and none on a footbal
         props: { title: 'T | NBA | Game on Paper', subtitle: 'S', slug: '/nba', breadcrumbs: [{ title: 'NBA', url: '/nba', active: false }] },
         request: new Request(`https://gameonpaper.com${path}`), locals: { league, preview: true, flagOverrides } as any });
     expect((await page('nba', bballOnly('bball-save-image'))).match(/id="save-image"/g)).toHaveLength(1);
-    expect(await page('nba', bballOnly('bball-save-image'), '/nba/game/401766458')).not.toContain('save-image');
+    expect((await page('nba', bballOnly('bball-save-image'), '/nba/game/401766458')).match(/id="save-image"/g)).toHaveLength(1);
     expect(await page('nba', bballOnly())).not.toContain('save-image');
     expect(await page('cfb', bballOnly('bball-save-image'))).not.toContain('save-image');
 });

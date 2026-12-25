@@ -1,0 +1,13 @@
+---
+/**
+ * College head coaches' records (/head-coaches/records), behind 'cfb-coach-records': 404 with the flag off.
+ * components/teamtools/CoachRecords.astro renders; routes/headCoaches.ts reads.
+ */
+import CoachRecords from '../../components/teamtools/CoachRecords.astro';
+import { prepareCoachRecords } from '../../routes/headCoaches';
+import { isFeatureEnabled } from '../../utils/features';
+
+if (!isFeatureEnabled('cfb-coach-records', Astro.locals)) return Astro.rewrite('/404');
+const props = await prepareCoachRecords(Astro);
+---
+<CoachRecords {...props} />

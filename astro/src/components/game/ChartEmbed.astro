@@ -1,0 +1,63 @@
+---
+/**
+ * One chart of a football game on a page of its own, for other sites to show in a frame ('chart-embeds', ACC-2026-0608):
+ * the score with a link to the game page, the chart, our name with a link home. No header, footer, ads or analytics, and
+ * nothing of Plus or Pro. The page is noindex: the game page is the one to find. Rendered by pages/embed and its /nfl twin.
+ */
+import DarkModeLogos from '../DarkModeLogos.astro';
+import ExpectedPointsChart from '../charts/ExpectedPointsChart.svelte';
+import WinProbabilityChart from '../charts/WinProbabilityChart.svelte';
+import type { GameRouteData } from '../../routes/game';
+import { assetUrl } from '../../utils/assetUrl';
+import { EMBED_CHARTS, type EmbedChart } from '../../utils/chartEmbed';
+import { epChartPlays, gameChartColors, wpChartPlays } from '../../utils/gameCharts';
+import { gameTitleText } from '../../utils/gameTitle';
+import { leaguePath } from '../../utils/league';
+import { salvageGame } from '../../utils/manifest';
+import { cleanAbbreviation, footballStatusDetail } from '../../utils/misc';
+
+interface Props extends GameRouteData { chart: EmbedChart }
+const { league, id, espnGame, pregameState, gameRenderable, chart } = Astro.props;
+const game = gameRenderable && !pregameState ? Astro.props.game : null;
+if (game) salvageGame(game);
+
+const site = 'https://gameonpaper.com';
+const chartTitle = EMBED_CHARTS[chart];
+const comp = (game?.header ?? espnGame?.gamepackageJSON?.header)?.competitions?.[0];
+const home = comp?.competitors.find((c) => c.homeAway === 'home');
+const away = comp?.competitors.find((c) => c.homeAway === 'away');
+const status = comp && footballStatusDetail(comp.status, game?.plays?.at(-1)?.period);
+const matchup = home && away ? gameTitleText(away.team, home.team, game ? away.score : null, game ? home.score : null) : 'Game not found';
+const wpPlays = game && chart === 'win-probability' ? wpChartPlays(game.plays) : [];
+const colors = game && gameChartColors(game, league, Astro.locals);
+const colorProps = colors ? { colors } : {};
+const drawn = game?.plays.some((p) => p.scrimmage_play == true) ?? false;
+// as the game page's note (WinProbabilityHead.astro)
+const noOdds = home && wpPlays.length > 0 && !wpPlays[wpPlays.length - 1].gameSpreadAvailable;
+const missing = !comp ? 'This game could not be found.' : pregameState ? 'The chart appears once the game starts.' : 'This chart is not available right now.';
+---
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{`${matchup}: ${chartTitle} | Game on Paper`}</title>
+        <link rel="canonical" href={site + leaguePath(league, `/game/${id}`)}>
+        <link rel="icon" type="image/x-icon" href="/assets/img/favicon.ico">
+        <link href={assetUrl('/assets/css/game-lean.css')} rel="stylesheet">
+        {game && <DarkModeLogos teamIds={[game.teamInfo.home.id, game.teamInfo.away.id]} />}
+    </head>
+    <body>
+        <main class="container-fluid py-1" data-flag="chart-embeds">
+            <div class="d-flex flex-wrap justify-content-between">
+                <h1 class="h6 mb-0"><a href={site + leaguePath(league, `/game/${id}`)} target="_blank" rel="noopener">{matchup}</a></h1>
+                <a class="small" href={site + leaguePath(league, '/')} target="_blank" rel="noopener">Game on Paper</a>
+            </div>
+            <p class="small text-muted mb-0">{status ? `${chartTitle}: ${status}` : chartTitle}</p>
+            {noOdds && <p class="small text-muted mb-0">No betting odds for this game, so the chart uses default values: {cleanAbbreviation(home.team)} -2.5, O/U 55.5.</p>}
+            {!drawn && <p class="mt-3">{missing}</p>}
+            {drawn && game && chart === 'win-probability' && <WinProbabilityChart client:only="svelte" id={id} homeComp={home} awayComp={away} gameStatus={comp!.status} homeTeamSpread={game.homeTeamSpread} overUnder={game.overUnder} plays={wpPlays} percentiles={[]} gei={game.gei} staticHead={true} {...colorProps} />}
+            {drawn && game && chart === 'expected-points' && <ExpectedPointsChart client:only="svelte" id={id} plays={epChartPlays(game.plays)} homeTeam={game.teamInfo.home} awayTeam={game.teamInfo.away} staticHead={true} {...colorProps} />}
+        </main>
+    </body>
+</html>

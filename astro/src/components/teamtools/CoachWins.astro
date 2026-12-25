@@ -1,0 +1,90 @@
+---
+/**
+ * Head coaches by wins above expected (/head-coaches, 'cfb-coach-wins'): over careers or in one season. utils/headCoaches.ts counts;
+ * routes/headCoaches.ts reads.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import FreshnessStamp from '../FreshnessStamp.astro';
+import HeadCoachName from './HeadCoachName.astro';
+import HeadCoachStops from './HeadCoachStops.astro';
+import HeadCoachViews from './HeadCoachViews.astro';
+import type { CoachWinsProps } from '../../routes/headCoaches';
+import { sdvIngestStamp } from '../../resources/sdv';
+import { SELECT_NAV } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { freshnessStamp } from '../../utils/freshness';
+import { BEFORE_MIN_GAMES, CAREER_MIN_GAMES, COACH_FIRST_SEASON, EXPECTED_WINS_CHECK, SEASON_MIN_GAMES, SPLIT_MIN_GAMES, record, signed, type Measure } from '../../utils/headCoaches';
+import { formatNumber, generateColorRampValue } from '../../utils/misc';
+
+type Props = CoachWinsProps;
+const { season, sort, seasons, rows } = Astro.props;
+const stamp = rows ? freshnessStamp(await sdvIngestStamp('cfb', 'head_coach_stints')) : null;
+const url = (s: number | null, by: string) => { const q = new URLSearchParams({ ...(s !== null && { season: String(s) }), ...(by === 'rate' && { sort: by }) }).toString(); return `/head-coaches${q && `?${q}`}`; };
+const vs = (m: Measure | null) => (m ? signed(m.per12) : '—');
+const title = season === null ? 'College Football Coaches by Wins Above Expected' : `${season} College Football Coaches by Wins Above Expected`;
+const description = 'Which head coaches win more than an average coach would with the same roster talent against the same schedule.';
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Head Coaches', url: '/head-coaches', active: season === null }, ...(season === null ? [] : [{ title: String(season), url: url(season, 'total'), active: true }])];
+const shade = (i: number) => generateColorRampValue(i + 1, rows?.length ?? 0, true);
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/head-coaches" breadcrumbs={breadcrumbs} canonicalPath={url(season, 'total')}>
+    <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+    <div class="container" data-flag="cfb-coach-wins">
+        <div class="row mb-3">
+            <div class="col-12">
+                <h1 class="fs-3 m-0">{title}</h1>
+                <p data-intro class="m-0 mb-2 text-muted text-small">Each game has the chance an average coach would win it with that roster against that opponent. A coach's number is the wins past the sum of those chances.</p>
+                <FreshnessStamp stamp={stamp} />
+                <HeadCoachViews view="wins" />
+                {seasons.length > 0 && (
+                    <div class="d-flex gap-2">
+                        <select id="coach-wins-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>
+                            <option value={url(null, sort)} selected={season === null}>Careers</option>
+                            {seasons.map((s) => <option value={url(s, sort)} selected={s === season}>{s}</option>)}
+                        </select>
+                        <select id="coach-wins-sort" class="form-select form-select-md w-auto" aria-label="Order" onchange={SELECT_NAV}>
+                            <option value={url(season, 'total')} selected={sort === 'total'}>Most Wins Above</option>
+                            <option value={url(season, 'rate')} selected={sort === 'rate'}>Most Per 12 Games</option>
+                        </select>
+                    </div>
+                )}
+            </div>
+        </div>
+        {rows === null && <p class="text-muted" id="coach-wins-unavailable">The coaches are temporarily unavailable. Please try again shortly.</p>}
+        {rows?.length === 0 && <p class="text-muted" id="coach-wins-empty">{`No coach has ${SEASON_MIN_GAMES} finished games in ${season} yet.`}</p>}
+        {rows && rows.length > 0 && (
+            <Fragment>
+                <div class="table-responsive" tabindex="0" role="region" aria-label="Head coaches by wins above expected">
+                    <table class="table table-sm table-fix-first-col mb-2" id="coach-wins-table">
+                        <thead><tr>
+                            <th class="text-left">Coach</th>
+                            <th class="text-center"><abbr title="Wins less expected wins">Above</abbr></th>
+                            <th class="text-center"><abbr title="Wins above expected for each 12 games">Per 12 games</abbr></th>
+                            <th class="text-center"><abbr title="Record in the games that have an expected chance">Record</abbr></th>
+                            <th class="text-center"><abbr title="Wins an average coach would have with the same talent and schedule">Expected</abbr></th>
+                            {season === null && <th class="text-center"><abbr title={`Wins above expected per 12 games when the coach's roster had more talent than the opponent's, from ${SPLIT_MIN_GAMES} such games`}>More talent</abbr></th>}
+                            {season === null && <th class="text-center"><abbr title={`Wins above expected per 12 games when the coach's roster had less talent than the opponent's, from ${SPLIT_MIN_GAMES} such games`}>Less talent</abbr></th>}
+                            {season === null && <th class="text-center"><abbr title={`Wins above expected per 12 games, less that of the last coach before with ${BEFORE_MIN_GAMES} games at the same school`}>Vs. coach before</abbr></th>}
+                            <th class="text-left">Teams</th>
+                        </tr></thead>
+                        <tbody>{rows.map((r, i) => (
+                            <tr>
+                                <td class="text-left text-nowrap"><small class="me-2" style="opacity: 50%">{i + 1}</small><HeadCoachName coach={r.coach} slug={r.slug} /></td>
+                                <td class:list={['text-center numeral', sort === 'total' && shade(i)]}>{signed(r.measure.above)}</td>
+                                <td class:list={['text-center numeral', sort === 'rate' && shade(i)]}>{signed(r.measure.per12)}</td>
+                                <td class="text-center numeral text-nowrap">{record(r.measure)}</td>
+                                <td class="text-center numeral">{formatNumber(r.measure.expected, 1, 1)}</td>
+                                {season === null && <td class="text-center numeral">{vs(r.more)}</td>}
+                                {season === null && <td class="text-center numeral">{vs(r.less)}</td>}
+                                {season === null && <td class="text-center numeral">{r.before === null ? '—' : signed(r.before)}</td>}
+                                <td class="text-left text-nowrap"><HeadCoachStops stops={r.stops} /></td>
+                            </tr>
+                        ))}</tbody>
+                    </table>
+                </div>
+                <p class="text-muted text-small" id="coach-wins-note">
+                    {`${rows.length} coaches with at least ${season === null ? CAREER_MIN_GAMES : SEASON_MIN_GAMES} games, FBS teams only, since ${COACH_FIRST_SEASON}. The chance comes from the roster's recruiting talent, the opponent's adjusted net EPA over the whole season and the site. It was set on ${EXPECTED_WINS_CHECK.train[0]} to ${EXPECTED_WINS_CHECK.train[1]}; in the ${EXPECTED_WINS_CHECK.games.toLocaleString('en-US')} team games from ${EXPECTED_WINS_CHECK.holdout[0]} on, the teams it favored won ${formatNumber(EXPECTED_WINS_CHECK.favoredWon * 100, 0, 0)}%. Games without a talent number, such as all of Hawai'i's, are left out. A coach away for a few games keeps them. Luck is in these numbers too, most of all over a single season.`}
+                </p>
+            </Fragment>
+        )}
+    </div>
+</GenericPage>

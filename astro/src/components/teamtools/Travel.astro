@@ -1,0 +1,128 @@
+---
+/**
+ * Travel, rest and time zones by team (/travel, 'cfb-travel'): one season's board, or one team's games in order. utils/travel.ts counts;
+ * routes/travel.ts reads.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import FreshnessStamp from '../FreshnessStamp.astro';
+import type { TravelProps } from '../../routes/travel';
+import { sdvIngestStamp } from '../../resources/sdv';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { freshnessStamp } from '../../utils/freshness';
+import { cleanTextForTeam } from '../../utils/misc';
+import { keepPreviewSurface } from '../../utils/preview';
+import { teamAbbr } from '../../utils/teams';
+import { EARLY_HOUR, SHORT_WEEK_DAYS, TRAVEL_SORTS, TRIP_MILES, clockText, type TravelGame, type TravelRow, type TravelSort } from '../../utils/travel';
+
+type Props = TravelProps;
+const { season, seasons, sort, rows, team } = Astro.props;
+const stamp = rows ? freshnessStamp(await sdvIngestStamp('cfb', 'game_locations')) : null;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+const url = (s: number, by: TravelSort, id: number | null) => `/travel?${new URLSearchParams({ season: String(s), ...(by !== 'miles' && { sort: by }), ...(id !== null && { team: String(id) }) })}`;
+const name = team && cleanTextForTeam(team.row.name, team.row.team);
+const title = name ? `${name} Travel and Rest, ${season}` : `${season} College Football Travel and Rest`;
+const description = name ? `Where ${name} played in ${season}: miles from home, time zones, rest against each opponent and kickoffs on the team's own clock.`
+    : 'Miles from home, time zones crossed, rest against opponents, short weeks and early kickoffs for every FBS team.';
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Travel and Rest', url: url(season, 'miles', null), active: !team }, ...(team ? [{ title: name!, url: url(season, 'miles', team.row.team), active: true }] : [])];
+const miles = (m: number | null) => (m === null ? '—' : Math.round(m).toLocaleString('en-US'));
+const edge = (d: number) => (d > 0 ? `+${d}` : String(d).replace('-', '−'));
+const day = (iso: string) => new Date(iso).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric' });
+const place = (g: TravelGame) => (g.site === 'neutral' ? 'vs.' : g.site === 'away' ? 'at' : '');
+const score = (g: TravelGame) => (g.points === null || g.opponentPoints === null ? 'Preview' : `${g.points > g.opponentPoints ? 'W' : g.points < g.opponentPoints ? 'L' : 'T'} ${g.points}-${g.opponentPoints}`);
+const zones = (g: TravelGame) => (g.zones === null ? '—' : g.zones === 0 ? '0' : `${g.zones} ${g.direction > 0 ? 'east' : 'west'}`);
+const notes = (g: TravelGame) => [g.shortWeek && 'Short week', g.backToBack && 'Back-to-back trip', g.early && 'Early kickoff', g.trip && g.site === 'home' && 'Moved home game'].filter(Boolean).join(', ');
+const columns: { key: TravelSort; label: string; hover: string; value: (r: TravelRow) => string }[] = [
+    { key: 'miles', label: 'Miles', hover: "Miles from the team's stadium to each game, one way, added up", value: (r) => miles(r.miles) },
+    { key: 'zones', label: 'Time zones', hover: 'Time zones between home and each trip, one way, added up', value: (r) => String(r.zones) },
+    { key: 'rest', label: 'Rest edge', hover: "Days since the last game less the opponent's, added up over the regular season", value: (r) => edge(r.restEdge) },
+    { key: 'short', label: 'Short weeks', hover: `Games ${SHORT_WEEK_DAYS} days or fewer after the last one`, value: (r) => String(r.shortWeeks) },
+    { key: 'trips', label: 'Back-to-back', hover: 'Trips right after another trip', value: (r) => String(r.backToBack) },
+    { key: 'early', label: 'Early kickoffs', hover: `Trips that kick off before ${EARLY_HOUR} AM on the team's home clock`, value: (r) => String(r.early) },
+];
+const alphabetical = rows && [...rows].sort((a, b) => a.name.localeCompare(b.name));
+const unknown = rows?.reduce((a, r) => a + r.unknown, 0) ?? 0;
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/travel" breadcrumbs={breadcrumbs} canonicalPath={url(season, 'miles', team?.row.team ?? null)}>
+    <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+    <div class="container" data-flag="cfb-travel">
+        <h1 class="fs-3 m-0">{title}</h1>
+        <p data-intro class="m-0 mb-2 text-muted text-small">{team ? 'Every game in order, with the distance and time zones from the home stadium.' : description}</p>
+        <FreshnessStamp stamp={stamp} />
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            <select id="travel-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>
+                {seasons.map((s) => <option value={url(s, sort, team?.row.team ?? null)} selected={s === season}>{s}</option>)}
+            </select>
+            {alphabetical && alphabetical.length > 0 && (
+                <select id="travel-team" class="form-select form-select-md w-auto" aria-label="Team" onchange={SELECT_NAV}>
+                    <option value={url(season, sort, null)} selected={!team}>All Teams</option>
+                    {alphabetical.map((r) => <option value={url(season, sort, r.team)} selected={r.team === team?.row.team}>{cleanTextForTeam(r.name, r.team)}</option>)}
+                </select>
+            )}
+            {!team && rows && rows.length > 0 && (
+                <select id="travel-sort" class="form-select form-select-md w-auto" aria-label="Order" onchange={SELECT_NAV}>
+                    {Object.entries(TRAVEL_SORTS).map(([key, label]) => <option value={url(season, key as TravelSort, null)} selected={key === sort}>{label}</option>)}
+                </select>
+            )}
+        </div>
+        {rows === null && <p class="text-muted" id="travel-unavailable">The travel board is temporarily unavailable. Please try again shortly.</p>}
+        {rows?.length === 0 && <p class="text-muted" id="travel-empty">{`The ${season} schedule is not out yet.`}</p>}
+        {team && (
+            <Fragment>
+                <dl class="row row-cols-3 row-cols-md-6 g-2 mb-2" id="travel-facts">
+                    {columns.map((c) => <div class="col"><dt class="text-small text-muted fw-normal"><abbr title={c.hover}>{c.label}</abbr></dt><dd class="m-0 numeral">{c.value(team.row)}</dd></div>)}
+                </dl>
+                <div class="table-responsive" tabindex="0" role="region" aria-label={`${name} games in ${season}`}>
+                    <table class="table table-sm table-fix-first-col mb-2" id="travel-games">
+                        <thead><tr>
+                            <th class="text-left">Game</th>
+                            <th class="text-left">Result</th>
+                            <th class="text-center"><abbr title="From the team's stadium, one way">Miles</abbr></th>
+                            <th class="text-center"><abbr title="Time zones from home, and which way">Time zones</abbr></th>
+                            <th class="text-center"><abbr title="Days since the team's last game">Rest</abbr></th>
+                            <th class="text-center"><abbr title="Days since the opponent's last game">Opp. rest</abbr></th>
+                            <th class="text-center"><abbr title="Kickoff on the team's home clock">Home clock</abbr></th>
+                            <th class="text-left">Notes</th>
+                        </tr></thead>
+                        <tbody>{team.games.map((g) => (
+                            <tr>
+                                <td class="text-left text-nowrap"><small class="me-2" style="opacity: 50%">{day(g.date)}</small>{`${place(g)} ${cleanTextForTeam(g.opponentName, g.opponent)}`.trim()}</td>
+                                <td class="text-left text-nowrap numeral"><a href={keep(`/game/${g.id}`)}>{score(g)}</a></td>
+                                <td class="text-center numeral">{g.trip || g.miles === null ? miles(g.miles) : '0'}</td>
+                                <td class="text-center text-nowrap numeral">{zones(g)}</td>
+                                <td class="text-center numeral">{g.days ?? '—'}</td>
+                                <td class="text-center numeral">{g.opponentDays ?? '—'}</td>
+                                <td class="text-center text-nowrap numeral">{g.bodyClock === null ? '—' : clockText(g.bodyClock)}</td>
+                                <td class="text-left text-nowrap">{notes(g)}</td>
+                            </tr>
+                        ))}</tbody>
+                    </table>
+                </div>
+            </Fragment>
+        )}
+        {!team && rows && rows.length > 0 && (
+            <div class="table-responsive" tabindex="0" role="region" aria-label={`Travel and rest by team in ${season}`}>
+                <table class="table table-sm table-fix-first-col mb-2" id="travel-table">
+                    <thead><tr>
+                        <th class="text-left">Team</th>
+                        {columns.map((c) => <th class="text-center"><abbr title={c.hover}>{c.label}</abbr></th>)}
+                        <th class="text-center"><abbr title="Games away from the team's stadium, of all its games">Trips</abbr></th>
+                        <th class="text-left">Longest trip</th>
+                    </tr></thead>
+                    <tbody>{rows.map((r, i) => (
+                        <tr>
+                            <td class="text-left text-nowrap"><small class="me-2" style="opacity: 50%">{i + 1}</small><a href={keep(url(season, sort, r.team))}><span class="d-md-none">{cleanTextForTeam(teamAbbr('cfb', r.team, r.name), r.team)}</span><span class="d-none d-md-inline">{cleanTextForTeam(r.name, r.team)}</span></a></td>
+                            {columns.map((c) => <td class:list={['text-center numeral', c.key === sort && 'fw-bold']}>{c.value(r)}</td>)}
+                            <td class="text-center numeral text-nowrap">{`${r.trips} of ${r.games}`}</td>
+                            <td class="text-left text-nowrap">{r.longest ? <Fragment><a href={keep(`/game/${r.longest.id}`)}>{`${place(r.longest) || 'vs.'} ${cleanTextForTeam(r.longest.opponentName, r.longest.opponent)}`}</a>{' '}<small style="opacity: 50%">{miles(r.longest.miles)}</small></Fragment> : '—'}</td>
+                        </tr>
+                    ))}</tbody>
+                </table>
+            </div>
+        )}
+        {rows && rows.length > 0 && (
+            <p class="text-muted text-small" id="travel-note">{`Miles are a straight line from the team's stadium to the game, one way, though a team may not go home between trips. A trip is a road game, or any other game more than ${TRIP_MILES} miles from home. Rest is the days from one game to the next, 7 for a Saturday after a Saturday. Rest edge leaves out openers, bowls and the playoff.${unknown ? ` Trips without a known place, ${unknown} here, add no miles.` : ''}`}</p>
+        )}
+    </div>
+</GenericPage>

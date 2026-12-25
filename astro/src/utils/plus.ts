@@ -22,6 +22,7 @@ import { isPlusBuilderMetric } from './chartBuilder';
 import { hasPlusView, isFeatureEnabled, isFlagLive, isPlusLaunched } from './features';
 import { isAllTimePath } from './players';
 import { PLUS_NEXT_COOKIE, PLUS_NEXT_TTL_S } from './plusNext';
+import { GAME_WATCH_FLAG } from './gameWatchFlag';
 import { isStatSearchPath } from './statSearch';
 import { BBALL_SEASON_SEARCH_FLAG, bballSeasonSearchLeague } from './bballSeasonSearch';
 import { BBALL_ALL_TIME_FLAG, bballAllTimeBoardLeague } from './bballAllTime';
@@ -247,9 +248,15 @@ function isTeamSeasonFinderPage(path: string, enabled: (flag: string) => boolean
     return !!m && (!m[1] || enabled(m[1])) && enabled('team-season-finder');
 }
 
+/** Several live games on one page (/watch and the /nfl twin, utils/gameWatch.ts), with its flag on and, for the twin, 'nfl'. */
+function isGameWatchPage(path: string, enabled: (flag: string) => boolean): boolean {
+    const m = /^(?:\/(nfl))?\/watch\/?$/.exec(path);
+    return !!m && (!m[1] || enabled(m[1])) && enabled(GAME_WATCH_FLAG);
+}
+
 /**
  * The public pages a Plus entitlement opens once 'gop-plus' is on: five college and five NFL team boards, the game finder of
- * every league (isGameFinderPage), the Team Season Finder (isTeamSeasonFinderPage), the stat search (football's and basketball's), the all-time boards (football's and
+ * every league (isGameFinderPage), the Team Season Finder (isTeamSeasonFinderPage), the game watch page (isGameWatchPage), the stat search (football's and basketball's), the all-time boards (football's and
  * basketball's), the Usage boards (isUsageBoardPage), the Form page (isFormPlusPage), a chart builder URL plotting a Plus stat or players
  * (isPlusBuilderChart), a week's NFL Next Gen Stats board (utils/ngs.ts isNgsPlusView; the season board stays free), the
  * rankings views (isPlusRankingsView; the poll table stays free), the all-time leaders views (isAllTimeLeadersView), and the basketball depth pages (isBasketballPlusPage).
@@ -267,7 +274,7 @@ export function isPlusGatedPage(path: string, locals?: { preview?: boolean; flag
     if (allTimeLeague) return on(allTimeLeague) && on(BBALL_ALL_TIME_FLAG);
     return (isStatSearchPath(path) && on('stat-search')) || (bballSeasonSearchLeague(path) !== null && on(BBALL_SEASON_SEARCH_FLAG))
         || (isAllTimePath(path) && on('all-time-leaderboards')) || isUsageBoardPage(path, on) || isFormPlusPage(path, on)
-        || isPlusBuilderChart(path, query, on) || isNgsPlusView(path, query, on) || isGameFinderPage(path, on) || isTeamSeasonFinderPage(path, on)
+        || isPlusBuilderChart(path, query, on) || isNgsPlusView(path, query, on) || isGameFinderPage(path, on) || isTeamSeasonFinderPage(path, on) || isGameWatchPage(path, on)
         || isPlusRankingsView(path, query, on) || isAllTimeLeadersView(path, query, on)
         || (isPlusLaunched(locals) && isBasketballPlusPage(path, query, (flag) => isFlagLive(flag, locals)));
 }
@@ -350,6 +357,7 @@ export function plusGatedPageNames(enabled: (flag: string) => boolean): string[]
         ...(enabled('game-finder') ? ['the game finder'] : []),
         ...(enabled('stat-search') ? [enabled('season-finder-v2') ? 'the Season Finder' : 'Season Search'] : []),
         ...(enabled('team-season-finder') ? ['the Team Season Finder'] : []),
+        ...(enabled(GAME_WATCH_FLAG) ? ['the live games page'] : []),
         ...(enabled('all-time-leaderboards') ? ['the all-time player boards'] : []),
         ...(enabled('team-leaders') ? ['the all-time team and program boards'] : []),
         ...(enabled('special-teams-leaders') ? ['the all-time special teams boards'] : []),

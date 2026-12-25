@@ -1,0 +1,14 @@
+---
+/**
+ * One college head coach's career (/head-coaches/<coach>), behind 'cfb-coach-records': 404 with the flag off, or for a name no coach has.
+ * components/teamtools/CoachCareer.astro renders; routes/headCoaches.ts reads.
+ */
+import CoachCareer from '../../components/teamtools/CoachCareer.astro';
+import { prepareCoachCareer } from '../../routes/headCoaches';
+import { isFeatureEnabled } from '../../utils/features';
+
+if (!isFeatureEnabled('cfb-coach-records', Astro.locals)) return Astro.rewrite('/404');
+const props = await prepareCoachCareer(Astro);
+if (!props) return Astro.rewrite('/404');
+---
+<CoachCareer {...props} />

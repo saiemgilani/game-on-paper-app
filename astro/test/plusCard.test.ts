@@ -47,6 +47,7 @@ const SURFACES: { what: string; base?: string[]; plus: (off: readonly string[]) 
     { what: 'season turnover rows, college', plus: (off) => turnoverLuckGated('cfb', 2025, { flagOverrides: flagsBut(off) }), off: ['cfb-turnover-luck'], words: /turnover luck, which leave the free college/ },
     { what: 'season turnover rows, NFL', plus: (off) => turnoverLuckGated('nfl', 2025, { flagOverrides: flagsBut(off) }), off: ['nfl-turnover-luck'], words: /turnover luck, which leave the free (college and )?NFL team pages/ },
     { what: 'NGS weekly boards', plus: page('/nfl/year/2025/ngs/passing?week=1'), off: ['nfl-ngs'], words: /weekly NFL Next Gen Stats/ },
+    { what: 'live games', plus: page('/watch', '/nfl/watch'), off: ['football-game-watch'], words: /^the live games page$/ },
     { what: 'game finder', plus: page('/games/find', '/nfl/games/find', '/nba/games/find', '/wbb/games/find'), off: ['game-finder'], words: /^the game finder$/ },
     // one page under one of two names: 'season-finder-v2' makes Season Search the Season Finder
     { what: 'Season Search', base: ['season-finder-v2'], plus: page('/search/seasons'), off: ['stat-search'], words: /^Season Search$/ },
