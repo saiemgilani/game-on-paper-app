@@ -173,8 +173,8 @@ export const basketball = {
         reads: [...games(['draft'], PRO), ...stats(['player_value'], COLLEGE)], prs: [1075],
     },
     'bball-lineup-builder': {
-        leagues: ['nba'], routes: ['/nba/lineups/build?ids=1629008,1628369,1627759,1628401'],
-        reads: [...games(['current_impact', 'player_impact'], ['nba']), ...stats(['player_play_styles', 'lineup_seasons'], ['nba'])], requires: ['bball-current-impact'], prs: [1029],
+        leagues: ['nba'], routes: ['/nba/lineups/build?ids=1629008,1628369,1627759,1628401', '/nba/lineups/build?team=BOS'],
+        reads: [...games(['current_impact', 'player_impact'], ['nba']), ...stats(['player_play_styles', 'lineup_seasons'], ['nba'])], requires: ['bball-current-impact'], prs: [1029, 1063],
     },
     'bball-lineup-finder': {
         leagues: BB, routes: ['/nba/lineups/find?team=1610612738&season=2026&players=1628369,1627759', '/mbb/lineups/find?team=150&season=2026'],
@@ -189,8 +189,8 @@ export const basketball = {
         reads: [...games(['current_impact', 'player_impact', 'espn_injuries', 'player_crosswalk'], ['nba']), ...stats(['player_stats_advanced'], ['nba'])], requires: ['bball-current-impact'], prs: [1029],
     },
     'bball-save-image': {
-        leagues: BB, routes: ['/nba/teams/compare?ids=1610612751,1610612738&season=2026', '/mbb/teams/compare?ids=150,153&season=2026'],
-        reads: [], sources: ['the page it is on, redrawn in the browser'], prs: [1029],
+        leagues: BB, routes: ['/nba/teams/compare?ids=1610612751,1610612738&season=2026', '/mbb/teams/compare?ids=150,153&season=2026', '/nba/game/401909088'],
+        reads: [], sources: ['the page it is on, redrawn in the browser'], prs: [1029, 1071],
     },
     'bball-career-chart': {
         leagues: ['nba', 'wnba'], routes: ['/nba/players/compare?ids=1629008,1641730&season=2026&career=ts&by=age'],
@@ -201,7 +201,7 @@ export const basketball = {
         reads: stats(['team_season_rates', 'team_strength']), prs: [1031],
     },
     'bball-team-range': {
-        leagues: BB, routes: ['/nba/teams/range?season=2026', '/mbb/teams/range?season=2026&stat=allowed'], reads: games(['schedule']), prs: [1033],
+        leagues: BB, routes: ['/nba/teams/range?season=2026', '/mbb/teams/range?season=2026&stat=allowed'], reads: games(['schedule']), prs: [1033, 1063],
     },
     'bball-betting-record': {
         leagues: BB, routes: ['/nba/teams/betting?season=2026', '/mbb/teams/betting?season=2026'], reads: [...games(['schedule', 'game_lines']), ...stats(['coach_seasons'])], prs: [1033, 1034],
@@ -211,7 +211,8 @@ export const basketball = {
     },
     'bball-rotation-minutes': {
         leagues: BB, routes: ['/nba/teams/rotation?team=1610612738&season=2026', '/mbb/teams/rotation?team=150&season=2026&games=10'],
-        reads: [...stats(['game_stints']), ...stats(['shot_player_games', 'shot_season_players'], PRO), ...stats(['ncaa_player_box'], COLLEGE)], prs: [1033],
+        reads: [...stats(['game_stints']), ...stats(['shot_player_games', 'shot_season_players', 'player_bio'], PRO), ...games(['player_crosswalk'], PRO),
+            ...stats(['ncaa_player_box', 'ncaa_player_crosswalk', 'rosters'], COLLEGE)], prs: [1033, 1063],
     },
     'bball-skills': {
         leagues: ['nba'], routes: ['/nba/players/skills?season=2026', '/nba/players/skills?season=2026&view=teams'], prs: [1034],
@@ -222,7 +223,7 @@ export const basketball = {
     },
     'bball-odds-history': {
         leagues: BB, routes: ['/nba/team/1610612738', '/mbb/team/150'],
-        reads: stats(['season_sims']), prs: [1031],
+        reads: stats(['season_sims']), prs: [1031, 1063],
     },
     'bball-methods': {
         leagues: BB, routes: ['/nba/methods', '/mbb/methods'], reads: [], sources: ['our recorded model tests, written into utils/methods.ts'], prs: [1031],

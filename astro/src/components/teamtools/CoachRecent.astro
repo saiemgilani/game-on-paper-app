@@ -1,0 +1,68 @@
+---
+/**
+ * Every FBS team's head coach over the last three seasons (/head-coaches/recent, 'cfb-coach-recent'): wins against expectation, and nothing about
+ * anyone's job. utils/headCoaches.ts counts; routes/headCoaches.ts reads.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import FreshnessStamp from '../FreshnessStamp.astro';
+import HeadCoachName from './HeadCoachName.astro';
+import HeadCoachViews from './HeadCoachViews.astro';
+import type { CoachRecentProps } from '../../routes/headCoaches';
+import { sdvIngestStamp } from '../../resources/sdv';
+import { carryAdminParams } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { freshnessStamp } from '../../utils/freshness';
+import { record, signed } from '../../utils/headCoaches';
+import { cleanTextForTeam, formatNumber, generateColorRampValue } from '../../utils/misc';
+import { keepPreviewSurface } from '../../utils/preview';
+import { teamAbbr } from '../../utils/teams';
+
+type Props = CoachRecentProps;
+const { seasons, rows } = Astro.props;
+const stamp = rows ? freshnessStamp(await sdvIngestStamp('cfb', 'head_coach_stints')) : null;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+const span = seasons.length ? `${seasons[seasons.length - 1]} to ${seasons[0]}` : 'the last three seasons';
+const title = 'College Football Coaches, Last Three Seasons';
+const description = "Every FBS team's head coach by wins against expectation over the last three seasons.";
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Head Coaches', url: '/head-coaches', active: false }, { title: 'Last Three Seasons', url: '/head-coaches/recent', active: true }];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/head-coaches/recent" breadcrumbs={breadcrumbs} canonicalPath="/head-coaches/recent">
+    <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+    <div class="container" data-flag="cfb-coach-recent">
+        <h1 class="fs-3 m-0">{title}</h1>
+        <p data-intro class="m-0 mb-2 text-muted text-small">{`The head coach of each team's latest game, counting only games at that school from ${span}. Expected wins are those of an average coach with the same talent and schedule.`}</p>
+        <FreshnessStamp stamp={stamp} />
+        <HeadCoachViews view="recent" />
+        {rows === null && <p class="text-muted" id="coach-recent-unavailable">The coaches are temporarily unavailable. Please try again shortly.</p>}
+        {rows && (
+            <Fragment>
+                <div class="table-responsive" tabindex="0" role="region" aria-label="Head coaches over the last three seasons">
+                    <table class="table table-sm table-fix-first-col mb-2" id="coach-recent-table">
+                        <thead><tr>
+                            <th class="text-left">Team</th>
+                            <th class="text-left">Coach</th>
+                            <th class="text-center"><abbr title="Wins less expected wins">Above</abbr></th>
+                            <th class="text-center">Record</th>
+                            <th class="text-center">Expected</th>
+                            {seasons.map((s) => <th class="text-center"><abbr title={`Record in ${s}, with the wins above expected`}>{s}</abbr></th>)}
+                            <th class="text-center"><abbr title="First season of this stay at the school">Since</abbr></th>
+                        </tr></thead>
+                        <tbody>{rows.map((r, i) => (
+                            <tr>
+                                <td class="text-left text-nowrap"><small class="me-2" style="opacity: 50%">{i + 1}</small><a href={keep(`/year/${seasons[0]}/team/${r.team}`)}><span class="d-md-none">{cleanTextForTeam(teamAbbr('cfb', r.team, r.name), r.team)}</span><span class="d-none d-md-inline">{cleanTextForTeam(r.name, r.team)}</span></a></td>
+                                <td class="text-left text-nowrap"><HeadCoachName coach={r.coach} slug={r.slug} />{r.interim && <small class="ms-1" style="opacity: 50%">interim</small>}</td>
+                                <td class:list={['text-center numeral', generateColorRampValue(i + 1, rows.length, true)]}>{signed(r.measure.above)}</td>
+                                <td class="text-center numeral text-nowrap">{record(r.all)}</td>
+                                <td class="text-center numeral">{formatNumber(r.measure.expected, 1, 1)}</td>
+                                {r.seasons.map((c) => <td class="text-center numeral text-nowrap">{c ? `${record(c.all)}${c.measure ? ` (${signed(c.measure.above)})` : ''}` : '—'}</td>)}
+                                <td class="text-center numeral">{r.since}</td>
+                            </tr>
+                        ))}</tbody>
+                    </table>
+                </div>
+                <p class="text-muted text-small" id="coach-recent-note">{`${rows.length} teams. A coach in a first or second season has fewer games here than the others. The numbers count results on the field only, and luck is part of them.`}</p>
+            </Fragment>
+        )}
+    </div>
+</GenericPage>

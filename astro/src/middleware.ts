@@ -26,6 +26,7 @@ import { isCoachBoardPath } from './utils/coaches';
 import { isAllTimePath, isPlayerPath } from './utils/players';
 import { isStatSearchPath } from './utils/statSearch';
 import { CHAMPIONS_FLAG, isChampionsPath } from './utils/champions';
+import { CHART_EMBED_FLAG } from './utils/chartEmbed';
 import { FORM_FLAG, isFormPath } from './utils/form';
 import { MULTIPLES_FLAG, isMultiplesPath } from './utils/multiples';
 import { RANKINGS_FLAG } from './utils/rankings';
@@ -295,6 +296,14 @@ const handleRequest = (async (context, next) => {
   const trackerLeague = predictionTrackerLeague(effectivePath);
   const trackerPregame = trackerLeague ? PREGAME_FLAG[trackerLeague] : null;
   if (trackerLeague && (!isFeatureEnabled('prediction-tracker', context.locals) || (trackerPregame && !isFeatureEnabled(trackerPregame, context.locals)))) {
+    previewRewrite = '/404';
+  }
+  // A chart's own page for other sites (/embed/game/<id>/<chart> and the /nfl twin, ACC-2026-0608): same gate.
+  if (/^(?:\/nfl)?\/embed\//.test(effectivePath) && !isFeatureEnabled(CHART_EMBED_FLAG, context.locals)) {
+    previewRewrite = '/404';
+  }
+  // The data error form (/report-error, ACC-2026-0614): same gate.
+  if (/^\/report-error\/?$/.test(effectivePath) && !isFeatureEnabled('data-error-report', context.locals)) {
     previewRewrite = '/404';
   }
   // The conference ladder (/conferences, college football): same gate.

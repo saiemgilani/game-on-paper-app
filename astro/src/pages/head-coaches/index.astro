@@ -1,0 +1,13 @@
+---
+/**
+ * College head coaches by wins above expected (/head-coaches), behind 'cfb-coach-wins': 404 with the flag off.
+ * components/teamtools/CoachWins.astro renders; routes/headCoaches.ts reads.
+ */
+import CoachWins from '../../components/teamtools/CoachWins.astro';
+import { prepareCoachWins } from '../../routes/headCoaches';
+import { isFeatureEnabled } from '../../utils/features';
+
+if (!isFeatureEnabled('cfb-coach-wins', Astro.locals)) return Astro.rewrite('/404');
+const props = await prepareCoachWins(Astro);
+---
+<CoachWins {...props} />

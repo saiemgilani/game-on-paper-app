@@ -32,6 +32,7 @@ import type { BbScheduleEffect } from '../../utils/bballScheduleEffect';
 import { retrieveLeagueGameRates } from '../../resources/teamSeason';
 import { winProfile, type WinProfile } from '../../utils/winProfile';
 import { oddsLines, winColumns, type SimDay } from '../../utils/oddsHistory';
+import { spreadColumns } from '../../utils/winSpread';
 import { retrieveTeamResume, retrieveTeamSims, type TeamResumeRow } from '../../resources/bracketology';
 import { retrieveLeagueBreakdown, retrieveSituational } from '../../resources/situational';
 import { possessionBreakdown, type PossessionBreakdown } from '../../utils/possessionBreakdown';
@@ -431,7 +432,7 @@ async function readResume(league: BasketballLeague, season: number, teamId: numb
 /** The season's daily simulations (ACC-2026-0529); null when the read failed. */
 async function readOutlook(league: BasketballLeague, season: number, teamId: number, odds: boolean): Promise<SimDay[] | null> {
     try {
-        return await retrieveTeamSims(league, season, teamId, [...winColumns(league), ...(odds ? oddsLines(league).map((o) => o.key) : [])]);
+        return await retrieveTeamSims(league, season, teamId, [...new Set([...winColumns(league), ...spreadColumns(league)]), ...(odds ? oddsLines(league).map((o) => o.key) : [])]);
     } catch (e) {
         console.error(`ERROR while loading the ${league} ${season} simulations for team ${teamId}: ${teamReadError(e)}`);
         return null;

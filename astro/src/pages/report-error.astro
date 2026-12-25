@@ -1,0 +1,63 @@
+---
+/**
+ * The data error form ('data-error-report', ACC-2026-0614): the footer of every page links here, and the form posts back
+ * to this page. SSR and never cached (routes/dataReport.ts); middleware 404s it while the flag is off.
+ */
+import GenericPage, { type PageBreadcrumb } from '../layouts/GenericPage.astro';
+import Turnstile from '../components/Turnstile.astro';
+import { prepareDataReport } from '../routes/dataReport';
+import { DATA_REPORT_FIELDS } from '../utils/dataReport';
+
+const prep = await prepareDataReport(Astro);
+if (prep instanceof Response) return prep;
+const { state, values } = prep;
+const problem = typeof state === 'object' ? state.invalid
+    : state === 'human' ? 'The check that you are a person did not pass. Try again.'
+    : state === 'full' ? "We have all the reports we can take today. Try again tomorrow."
+    : state === 'failed' ? "That didn't send. Try again in a minute."
+    : state === 'unsure' ? 'That may not have arrived. Wait a minute before sending it again.'
+    : null;
+const max = DATA_REPORT_FIELDS;
+const description = 'Report a number on Game on Paper that looks wrong.';
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Report a Data Error', url: '/report-error', active: true }];
+---
+<GenericPage title="Report a Data Error | Game on Paper" subtitle={description} description={description} slug="/report-error" breadcrumbs={breadcrumbs} canonicalPath="/report-error">
+    <div class="container" data-flag="data-error-report">
+        <h1 class="fs-3 m-0">Report a Data Error</h1>
+        <p data-intro class="m-0 mb-3 text-muted text-small">Tell us which number looks wrong and we'll check it against the source.</p>
+        <div class="row">
+            <div class="col-lg-6 col-12">
+                {state === 'sent'
+                    ? <p id="report-sent" role="status">Thanks. We'll check it against the source and fix what's wrong.</p>
+                    : (
+                    <form method="post" id="report-form">
+                        {problem && <p class="text-danger" id="report-problem" role="alert">{problem}</p>}
+                        <label class="form-label" for="report-page">Page</label>
+                        <input class="form-control mb-3" id="report-page" name="page" value={values.page} maxlength={max.page} placeholder="/year/2026/team/61" autocomplete="off" required />
+                        <label class="form-label" for="report-wrong">Which number looks wrong?</label>
+                        <textarea class="form-control mb-3" id="report-wrong" name="wrong" rows="3" maxlength={max.wrong} required>{values.wrong}</textarea>
+                        <label class="form-label" for="report-right">What should it be? (optional)</label>
+                        <textarea class="form-control mb-3" id="report-right" name="right" rows="2" maxlength={max.right}>{values.right}</textarea>
+                        <label class="form-label" for="report-source">Where can we check? (optional)</label>
+                        <input class="form-control mb-3" id="report-source" name="source" value={values.source} maxlength={max.source} autocomplete="off" />
+                        <input class="visually-hidden" tabindex="-1" autocomplete="off" name="website" aria-hidden="true" />
+                        <Turnstile action="data-report" />
+                        <button class="btn btn-sm btn-outline-secondary" type="submit">Send report</button>
+                        <p class="text-muted text-small mt-3">We don't ask who you are, so we can't write back.</p>
+                    </form>
+                    )}
+            </div>
+        </div>
+    </div>
+    <script is:inline>
+        // the page the reader came from, unless they already typed one; without this script they type it
+        (function () {
+            var input = document.getElementById('report-page');
+            if (!input || input.value || !document.referrer) return;
+            try {
+                var from = new URL(document.referrer);
+                if (from.origin === location.origin && !/\/report-error\/?$/.test(from.pathname)) input.value = from.pathname + from.search;
+            } catch (e) { /* no usable referrer */ }
+        })();
+    </script>
+</GenericPage>

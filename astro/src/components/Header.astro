@@ -10,6 +10,7 @@ import { championsLabel } from "../utils/champions";
 import SiteSearch from "./search/SiteSearch.svelte";
 import { glossaryNavHref } from "../utils/glossaryNav";
 import { sitePagePath } from "../utils/sitePages";
+import { GAME_WATCH_FLAG } from "../utils/gameWatchFlag";
 import { plusMark } from "../utils/plus";
 import { PLUS_HINT_SET, PLUS_LOGO_SRC, PLUS_LOGO_SWAP, plusGoldLogo, plusGoldViewer } from "../utils/plusLogo";
 
@@ -100,6 +101,10 @@ const bball = football ? null : (() => {
                                     <li><a class="dropdown-item" href={lp(`/coaches/pace`)}>Careers</a></li>
                                 </Fragment>
                             )}
+                            {/* 'cfb-coach-wins', 'cfb-coach-records' (ACC-2026-0573, 0574): college only, listed only once their flags are public; the other coach pages are tabs on these */}
+                            {league === 'cfb' && isFeaturePublic("cfb-coach-wins", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams("/head-coaches", Astro.url.search)} id="nav-coach-wins">Wins Above Expected</a></li>)}
+                            {league === 'cfb' && isFeaturePublic("cfb-coach-records", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams("/head-coaches/records", Astro.url.search)} id="nav-coach-records">Coach Records</a></li>)}
+                            {league === 'cfb' && isFeaturePublic("cfb-travel", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams("/travel", Astro.url.search)} id="nav-travel">Travel and Rest</a></li>)}
                             {/* 'form' (S1): listed only once the flag is public, so preview renders stay main's bytes; in preview the
                                 page is reached by URL */}
                             {isFeaturePublic("form", Astro.locals) && (
@@ -119,6 +124,8 @@ const bball = football ? null : (() => {
                             {/* 'football-best-games' (ACC-2026-0363): listed only once the flag is public, so preview renders stay main's bytes
                                 (the CFB and NFL byte-identity captures); in preview the boards are reached by URL */}
                             {isFeaturePublic("football-best-games", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams(lp("/best-games"), Astro.url.search)} id="nav-best-games">Best Games</a></li>)}
+                            {/* 'football-game-watch' (ACC-2026-0606): listed only once the flag is public */}
+                            {isFeaturePublic(GAME_WATCH_FLAG, Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams(lp("/watch"), Astro.url.search)} id="nav-watch">Live Games{pm("/watch")}</a></li>)}
                             {/* 'cfb-portal-totals' (ACC-2026-0483): college only, listed only once the flag is public */}
                             {league === 'cfb' && isFeaturePublic("cfb-portal-totals", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams("/portal", Astro.url.search)} id="nav-portal">Transfer Portal</a></li>)}
                             {/* 'cfb-roster-board' (ACC-2026-0545): college only, listed only once the flag is public */}

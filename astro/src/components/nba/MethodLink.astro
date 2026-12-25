@@ -1,0 +1,10 @@
+---
+// src/components/nba/MethodLink.astro: the link from a number to how it is made and tested (/<league>/methods, ACC-2026-0468); nothing while 'bball-methods' is off
+import { basketball } from '../../basketball/config';
+import { isFeatureEnabled } from '../../utils/features';
+import { leaguePath } from '../../utils/league';
+
+interface Props { id: string }
+const { id } = Astro.props;
+---
+{isFeatureEnabled('bball-methods', Astro.locals) && (<Fragment>{' '}<a href={`${leaguePath(basketball(Astro.locals.league).league, '/methods')}#${id}`}>How it is tested</a></Fragment>)}

@@ -10,6 +10,7 @@ import { runFlagReadyNotify } from './resources/flagReadyNotify';
 import { flagNotifyDue, flagNotifyLog } from './utils/flagReadyNotify';
 import { keyedRequest, rendersForPlus, rendersForPro, skipsCache } from './utils/cacheKey';
 import { withSecurityHeaders } from './utils/securityHeaders';
+import { isChartEmbedPath } from './utils/chartEmbed';
 import { FLAGS } from './utils/features';
 import { PREDICTION_LEAGUES, pregameShown, shouldSnapshot } from './utils/predictions';
 import { runPredictionSnapshot } from './resources/predictions';
@@ -17,6 +18,7 @@ import { sentryOptions } from './utils/sentry';
 import { runUptimeProbe } from './resources/uptime';
 import { recordCronFailure, runDailyDigest, runStripeCheck } from './resources/dailyDigest';
 import { runForgets } from './resources/signinLog';
+import { cleanupLog, runAccountCleanup } from './resources/accountCleanup';
 import { runPushCron } from './resources/webPush';
 import { pushRunLog, pushSendingOn } from './utils/webPush';
 
@@ -32,6 +34,7 @@ type WorkerEnv = Env & {
     ADMIN_ACCOUNTS?: string;
     FLAG_REVIEW_EMAILS?: string;
     PRO_DIGEST_ENABLED?: string;
+    ACCOUNT_CLEANUP?: string;
 };
 
 // Clear the summary-backed pages once per Data API ingest (utils/pagePurge.ts).
@@ -81,8 +84,9 @@ export default withSentry((env: WorkerEnv) => sentryOptions(env), {
         const isPlus = (cookie: string) => plusViewer(cookie, env.PRO_COOKIE_SECRET).then((v) => !!v, (err) => { captureException(err); return false; });
         // ...and a Pro viewer's basketball or NFL game page, whose render carries the Pro panels (utils/cacheKey.ts rendersForPro)
         const isPro = (cookie: string) => proOddsViewer(cookie, env.PRO_COOKIE_SECRET).then((v) => !!v, (err) => { captureException(err); return false; });
-        if (skipsCache(request) || await rendersForPlus(request, isPlus) || await rendersForPro(request, isPro)) return withSecurityHeaders(await handle(keyedRequest(request), env, ctx));
-        return withSecurityHeaders(await ctx.exports.Site.fetch(keyedRequest(request)));
+        const framable = isChartEmbedPath(new URL(request.url).pathname); // a chart's own page: other sites may frame it
+        if (skipsCache(request) || await rendersForPlus(request, isPlus) || await rendersForPro(request, isPro)) return withSecurityHeaders(await handle(keyedRequest(request), env, ctx), framable);
+        return withSecurityHeaders(await ctx.exports.Site.fetch(keyedRequest(request)), framable);
     },
     async scheduled(controller, env, ctx) {
         // cron fires every minute.
@@ -164,6 +168,13 @@ export default withSentry((env: WorkerEnv) => sentryOptions(env), {
             ctx.waitUntil(sweepLoginMarkers()
                 .then((n) => console.info(`Pro sign-in markers swept: ${n}`))
                 .catch(failed('the Pro sign-in marker sweep')));
+        }
+        // Accounts a year past their plan's end (resources/accountCleanup.ts), at 04:08 UTC, a minute no other daily task
+        // shares. Off until ACCOUNT_CLEANUP is "1"; "count" only logs how many would go.
+        if (at.getUTCHours() === 4 && at.getUTCMinutes() === 8) {
+            ctx.waitUntil(runAccountCleanup(env.ACCOUNT_CLEANUP, controller.scheduledTime)
+                .then((r) => { if (r) (r.error ? console.warn : console.info)(cleanupLog(r)); })
+                .catch(failed('the account clean-up')));
         }
         // "Ready to proof" emails (resources/flagReadyNotify.ts), at :25 past each hour: a passing evidence card for a
         // 'preview' flag nobody has voted on and no block stands on, once per reviewer per verdict digest. Nothing is sent until the owner sets an

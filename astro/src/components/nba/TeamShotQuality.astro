@@ -4,6 +4,7 @@
 // team's season line, then each shooter, most points over expected first, folded behind a toggle (unshaded: POE has
 // no producer percentile). Every number is sdv-db's shot_quality_season
 // (BB-D9); the names are the roster's. No team row (the model's warm-up season), no section.
+import MethodLink from './MethodLink.astro';
 import type { ShotQualityRow } from '../../resources/shotQuality';
 import { fmtDec, fmtInt, fmtPts } from '../../nba/format';
 import { playerHref } from '../../nba/links';
@@ -28,7 +29,7 @@ const oe = (v: number | null) => (v == null ? dash : fmtPts(v));
   <p class="numeral mb-2" id="poe-line">
     <span class="fw-bold">{signed1(team.poe)}</span> {se(team)} points over expected &middot; {fmtInt(team.pts)} FG points on {fmtInt(team.attempts)} FGA, {dec(team.xpts, 1)} expected &middot; {dec(team.xpps, 2)} xPTS per shot &middot; {oe(team.fg_pct_oe)} FG% over expected
   </p>
-  <p class="small text-muted mb-2" id="poe-note">{XPTS_NOTE}</p>
+  <p class="small text-muted mb-2" id="poe-note">{XPTS_NOTE}<MethodLink id="shot-quality" /></p>
   {players.length > 0 && (
     <details id="poe-shooters">
     <summary class="small mb-2">Each shooter ({fmtInt(players.length)})</summary>

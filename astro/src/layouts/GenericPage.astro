@@ -57,8 +57,8 @@ const canonicalUrl = new URL(canonicalPath ?? Astro.url.pathname, "https://gameo
 
 // 'compact-view': the football pages' switch that hides the notes at their top (CompactView.astro)
 const compactView = !isBasketball(Astro.locals.league) && isFeatureEnabled('compact-view', Astro.locals);
-// 'bball-save-image': the basketball pages with a breadcrumb line to sit on, except the game pages, which have 'print-export'
-const savesImages = breadcrumbs.length > 0 && isBasketball(Astro.locals.league) && !Astro.url.pathname.includes('/game/') && isFeatureEnabled('bball-save-image', Astro.locals);
+// 'bball-save-image': the basketball pages with a breadcrumb line to sit on. On a game page it saves the tables and the drawn (svg) charts; 'print-export' has the canvas ones
+const savesImages = breadcrumbs.length > 0 && isBasketball(Astro.locals.league) && isFeatureEnabled('bball-save-image', Astro.locals);
 
 function generateBreadcrumbHtml(b: PageBreadcrumb): string {
     let anchorContent = b.url ? `<a href="${b.url}">${b.title}</a>` : b.title;

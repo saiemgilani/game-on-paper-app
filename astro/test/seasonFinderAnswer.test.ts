@@ -157,7 +157,7 @@ describe('what a model\'s reading can become', () => {
 
     test('every number a question writes, and no other', () => {
         for (const [q, n] of [['4,000 yards', [4000]], ['4k yards', [4000]], ['4000yds and 30tds', [4000, 30]], ['1000yd rushers', [1000]], ['a thousand yards', [1000]], ['one hundred catches', [100]],
-            ['three thousand five hundred yards', [3000, 500, 3500]], ['twelve picks', [12]], ['a 48% success rate', [48]], ['thirty-five touchdowns', [35]], ['thirty five hundred yards', [35 * 100]], ['thirty touchdowns and five interceptions', [30, 5]], ['30-5', [30, 5]], ['seventeen games', [17]], ['no numbers', []]] as const) expect(numbersIn(q), q).toEqual(n);
+            ['three thousand five hundred yards', [3000, 500, 3500]], ['twelve picks', [12]], ['a 48% success rate', [48]], ['thirty-five touchdowns', [35]], ['thirty five hundred yards', [35 * 100]], ['thirty touchdowns and five interceptions', [30, 5]], ['30-5', [30, 5]], ['seventeen games', [17]], ['single digit picks and double-digit wins', [9, 10]], ['no numbers', []]] as const) expect(numbersIn(q), q).toEqual(n);
     });
 
     test('a season is not a value, and none has to be asked for', () => {

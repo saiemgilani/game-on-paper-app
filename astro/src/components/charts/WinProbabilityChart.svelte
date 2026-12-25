@@ -464,6 +464,7 @@ async function generateChart() {
 
     // a property, not a listener: a theme redraw must replace the handler bound to the old chart
     const download = document.getElementById("wp-download");
+    if (!download) return; // the chart's own page for other sites ('chart-embeds') has no download line
     download.onclick = function() {
         download.href = exportMeta ? composeExport(wpChart.canvas, exportMeta, exportStyle) : wpChart.toBase64Image('image/png');
     };
