@@ -1292,6 +1292,9 @@ describe('the basketball depth layer (G-B, ACC-2026-0181)', () => {
         expect(isBasketballPlusPage('/nba/series/scorers', q('view=windows'), live(['nba', 'bball-playoff-scorers']))).toBe(true);
         expect(isBasketballPlusPage('/nba/series/scorers', q('season=2026'), live(['nba', 'bball-playoff-scorers'])), 'one postseason is free').toBe(false);
         expect(isBasketballPlusPage('/nba/series/scorers', q('view=windows'), live(['nba'])), 'off: its 404').toBe(false);
+        expect(isBasketballPlusPage('/mbb/draft', q('view=seasons&season=2025'), live(['mbb', 'bball-draft-board']))).toBe(true);
+        for (const free of ['', 'season=2025', 'view=board']) expect(isBasketballPlusPage('/wbb/draft', q(free), live(['wbb', 'bball-draft-board'])), `draft ${free}`).toBe(false);
+        expect(isBasketballPlusPage('/mbb/draft', q('view=seasons'), live(['mbb'])), 'off: its 404').toBe(false);
         expect(isBasketballPlusPage('/wbb/games/find/', q(), live(['wbb', 'game-finder'])), 'the finder is isGameFinderPage').toBe(false);
         expect(isBasketballPlusPage('/mbb/leaderboards', q('board=value'), live(['mbb', 'bball-leaderboards-v2', 'bball-war-boards']))).toBe(true);
         expect(isBasketballPlusPage('/mbb/leaderboards', q('board=value'), live(['mbb', 'bball-war-boards'])), 'leaderboards off: its 404').toBe(false);

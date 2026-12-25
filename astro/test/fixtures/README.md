@@ -3179,3 +3179,10 @@ Behind ACC-2026-0542, `nba` and `wnba`: `rows`, every regular season of 20 games
 selects from `player_stats_base` (totals, minutes to one decimal), and `bios`, the last two seasons' heights and draft years from `player_bio`, both from the
 public `nba_stats_leaguedash` and `wnba_stats_leaguedash` release files, downloaded 2026-12-24. `expected`, worked out apart from the site in Python: for
 each team id and mark, who averaged it for the team and the first season they did (the 2000 to 2002 Portland Fire is `1611661327 old`).
+
+## `draft-board.json.gz`
+Behind ACC-2026-0465, `mbb` and `wbb`: `draft`, ESPN's draft lists for the NBA in 2008, 2019 and 2025 and the WNBA in 2019 and 2026 (the public
+`espn_nba_draft` and `espn_wnba_draft` files, columns as `draftColumns`), and `values`, the college box plus-minus of every player with 50 minutes at a pick's
+college in the draft's season or the two before, of the picks in every season, and of the 2025 picks' colleges in 2027 (the public player value files, columns as
+`valueColumns`, rounded to three decimals), downloaded 2026-12-25. `expected`, worked out apart from the site in Python: by draft and pick, the college
+player's id and last season, or null where neither the listed id nor the name at that college finds one.

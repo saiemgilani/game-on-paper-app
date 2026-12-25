@@ -1,0 +1,137 @@
+---
+// src/components/routes/DraftRoute.astro
+// /<mbb|wbb>/draft (ACC-2026-0465, behind 'bball-draft-board'): a draft class with each pick's last college season, the reader's own order
+// of a past class or of the next one (nba/DraftBoard.svelte, kept in their browser), and the class's college seasons side by side.
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import TeamLogoPicture from '../TeamLogoPicture.astro';
+import DraftBoard from '../nba/DraftBoard.svelte';
+import { basketball, listedSeasons, seasonLabelFor } from '../../basketball/config';
+import { fmtInt } from '../../nba/format';
+import { playerHref, seasonQuery } from '../../nba/links';
+import { draftHref, type DraftParams, type DraftView } from '../../routes/basketball/draftBoard';
+import { carryAdminParams, SELECT_NAV } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { HISTORY_BACK, packPlayers, POOL_SIZE, RATED_MINUTES, RATINGS_FIRST_SEASON, type DraftPick, type ValueRow } from '../../utils/draftBoard';
+import { LEAGUES, leaguePath } from '../../utils/league';
+import { cleanName, generateColorRampValue, generateMarginalString } from '../../utils/misc';
+import { plusMark } from '../../utils/plus';
+import { keepPreviewSurface } from '../../utils/preview';
+import { rankPercentile } from '../../utils/reportCard';
+
+interface Props { data: DraftParams }
+const { league, view, year, years, next, current, picks, pool, history } = Astro.props.data;
+const cfg = basketball(league);
+const pro = league === 'mbb' ? 'NBA' : 'WNBA';
+const upcoming = year === next;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (href: string) => keepPreviewSurface(carryAdminParams(href, Astro.url.search), here);
+const url = (v: DraftView, y: number) => keep(draftHref(league, { view: v, year: y }));
+const title = view === 'board' ? `My ${year} ${pro} draft board` : `${year} ${pro} draft`;
+const description = {
+    class: `Every pick of the ${year} ${pro} draft with the player's last college season: minutes and box plus-minus on offense and defense.`,
+    board: upcoming ? `Rank the college players you would take in the ${year} ${pro} draft. Your board stays in your browser.` : `Put the ${year} ${pro} draft in your own order. Your board stays in your browser.`,
+    seasons: `The ${year} ${pro} draft's players, season by season in college.`,
+}[view];
+const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES[league].shortName, url: keep(leaguePath(league, '/')), active: false }, { title: 'Draft', active: true }];
+const tabs: { view: DraftView; label: string; href: string }[] = [
+    { view: 'class', label: 'Class', href: url('class', upcoming ? years[0] : year) },
+    { view: 'board', label: 'My board', href: url('board', year) },
+    { view: 'seasons', label: `College seasons${plusMark(draftHref(league, { view: 'seasons' }), Astro.locals)}`, href: url('seasons', upcoming ? years[0] : year) },
+];
+const options = view === 'board' && next ? [next, ...years] : years;
+
+const teamOf = (r: ValueRow) => {
+    const team = cfg.teams.inSeason(Number(r.team_id), r.season) ?? cfg.teams.byEspnId(Number(r.team_id));
+    return team ? { id: Number(r.team_id), tricode: team.tricode, name: cleanName(team) } : null;
+};
+const paged = new Set(listedSeasons(league)); // the seasons with college player pages
+const linkOf = (r: ValueRow) => (paged.has(r.season) ? keep(playerHref(Number(r.player_id), seasonQuery(r.season, current), league)) : null);
+const signed = (v: number | null) => (v === null ? '—' : generateMarginalString(v, 1, 1));
+/** Shaded by place among the values given; a season under the minutes floor is shown unshaded. */
+const shader = (rows: readonly ValueRow[], key: 'box_obpm' | 'box_dbpm' | 'box_bpm') => {
+    const all = rows.flatMap((r) => (r.min >= RATED_MINUTES ? r[key] ?? [] : []));
+    return (r: ValueRow) => { const v = r[key]; return v === null || r.min < RATED_MINUTES ? null : generateColorRampValue(rankPercentile(1 + all.filter((x) => x > v).length, all.length), 100); };
+};
+const lasts = picks.flatMap((p) => p.last ?? []);
+const COLUMNS = ([['box_bpm', 'BPM', 'Box plus-minus: points per 100 possessions against an average Division I player'], ['box_obpm', 'OBPM', 'Offensive box plus-minus'], ['box_dbpm', 'DBPM', 'Defensive box plus-minus']] as const)
+    .map(([key, label, hover]) => ({ key, label, hover, shade: shader(lasts, key) }));
+const rounds = [...new Set(picks.map((p) => p.round))].map((round) => ({ round, picks: picks.filter((p) => p.round === round) }));
+
+const seen = [...history].flatMap(([id, rows]) => (picks.some((p) => p.id === id) ? rows : []));
+// newest first, so a phone shows the last season beside the name
+const spans = Array.from({ length: HISTORY_BACK + 1 }, (_, i) => year - i).filter((s) => seen.some((r) => r.season === s));
+const seasonShade = shader(seen, 'box_bpm');
+const seasonsOf = (p: DraftPick) => (p.id ? history.get(p.id) ?? [] : []);
+/** The last rated season against the first, for a player with two or more. */
+const growth = (p: DraftPick) => { const rated = seasonsOf(p).filter((r) => r.min >= RATED_MINUTES && r.box_bpm !== null); return rated.length > 1 ? rated[0].box_bpm! - rated.at(-1)!.box_bpm! : null; };
+
+const players = view !== 'board' ? '' : packPlayers(upcoming
+    ? pool.map((r) => ({ key: String(r.player_id), name: r.player, team: teamOf(r)?.tricode ?? '', bpm: r.box_bpm, pick: null }))
+    : picks.map((p) => ({ key: p.id ?? `p${p.pick}`, name: p.name, team: p.last ? teamOf(p.last)?.tricode ?? '' : '', bpm: p.last?.box_bpm ?? null, pick: p.pick })));
+---
+<GenericPage title={`${title} | ${LEAGUES[league].name} | Game on Paper`} subtitle={description} slug={leaguePath(league, '/draft')} breadcrumbs={breadcrumbs} description={description} canonicalPath={draftHref(league, year === years[0] || upcoming ? {} : { year })}>
+  <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+  <div class="container my-4" id="draft" data-flag="bball-draft-board" data-view={view}>
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+      <h1 class="fs-3 m-0">{title}</h1>
+      <div>
+        <label class="visually-hidden" for="draft-year">Draft</label>
+        <select id="draft-year" class="form-select w-auto" onchange={SELECT_NAV}>{options.map((y) => (<option value={url(view, y)} selected={y === year}>{y === next ? `${y} (next)` : y}</option>))}</select>
+      </div>
+    </div>
+    <ul class="nav nav-tabs mb-3">{tabs.map((t) => (<li class="nav-item"><a class:list={['nav-link', { active: t.view === view }]} aria-current={t.view === view ? 'page' : undefined} href={t.href}>{t.label}</a></li>))}</ul>
+    {view === 'board' ? (
+      <DraftBoard client:load {league} {year} {upcoming} title={title} url={`https://gameonpaper.com${draftHref(league, { view: 'board', year })}`} packed={players} />
+      <p class="small text-muted mt-3">{upcoming
+        ? `Nobody has said who will enter the ${year} draft, so this isn't a list of who will. The search covers ${fmtInt(Math.min(pool.length, POOL_SIZE))} college players: those with ${RATED_MINUTES} minutes this season by BPM, then the rest by minutes. You can also add any other name.`
+        : 'The list starts in the order the players were picked.'} BPM is box plus-minus from {upcoming ? 'this season' : 'the last college season'}: points per 100 possessions against an average Division I player.</p>
+    ) : picks.length === 0 ? (<p class="text-muted" id="draft-empty">No picks for this draft yet.</p>) : view === 'class' ? (
+      <Fragment>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle table-fix-first-col" id="draft-class">
+            <thead><tr>
+              <th scope="col">Pick</th><th scope="col">College</th>
+              {COLUMNS.map((c) => (<th scope="col" class="text-center"><abbr title={c.hover}>{c.label}</abbr></th>))}
+              <th scope="col" class="text-center"><abbr title="Minutes in the last college season">Min</abbr></th>
+              <th scope="col" class="text-center">Team</th><th scope="col" class="text-center"><abbr title="Position">Pos</abbr></th><th scope="col" class="text-center">Height</th>
+            </tr></thead>
+            {rounds.map(({ round, picks }) => (
+              <tbody>
+                <tr><th scope="rowgroup" colspan={9} class="text-muted small">Round {round}</th></tr>
+                {picks.map((p) => { const team = p.last && teamOf(p.last), href = p.last && linkOf(p.last); return (
+                  <tr data-pick={p.pick} data-player={p.id}>
+                    <th scope="row" class="fw-normal text-nowrap"><span class="numeral text-muted me-1">{p.pick}</span> {href ? <a href={href}>{p.name}</a> : p.name}</th>
+                    <td class="text-nowrap">{team ? <Fragment><TeamLogoPicture league={league} id={team.id} class="me-1" size={18} lazy small /><span class="d-md-none">{team.tricode}</span><span class="d-none d-md-inline">{team.name}</span></Fragment> : p.college ?? '—'}{p.last && p.last.season !== year && (<span class="text-small text-muted">{` ${seasonLabelFor(league, p.last.season)}`}</span>)}</td>
+                    {COLUMNS.map((c) => (<td class:list={['text-center', 'numeral', p.last && c.shade(p.last)]}>{p.last ? signed(p.last[c.key]) : '—'}</td>))}
+                    <td class="text-center numeral">{p.last ? fmtInt(p.last.min) : '—'}</td>
+                    <td class="text-center">{p.pro ? <abbr title={p.proName ?? undefined}>{p.pro}</abbr> : '—'}</td>
+                    <td class="text-center">{p.pos ?? '—'}</td>
+                    <td class="text-center numeral">{p.height ?? '—'}</td>
+                  </tr>); })}
+              </tbody>
+            ))}
+          </table>
+        </div>
+        <p class="small text-muted">The college numbers are from each player's last season before the draft. Box plus-minus (BPM) is points per 100 possessions against an average Division I player, estimated from the box score; OBPM and DBPM are its offense and defense. Colors compare the players of this class, leaving out seasons under {RATED_MINUTES} minutes. A dash means we have no college season for the player: most came from another country or straight from high school.</p>
+      </Fragment>
+    ) : (
+      <Fragment>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle table-fix-first-col" id="draft-seasons">
+            <thead><tr>
+              <th scope="col">Pick</th>{spans.map((s) => (<th scope="col" class="text-center text-nowrap">{seasonLabelFor(league, s)}</th>))}
+              <th scope="col" class="text-center"><abbr title="Last season's box plus-minus against the first's">Change</abbr></th>
+            </tr></thead>
+            <tbody>{picks.filter((p) => p.id).map((p) => { const mine = new Map(seasonsOf(p).map((r) => [r.season, r])), up = growth(p); return (
+              <tr data-player={p.id}>
+                <th scope="row" class="fw-normal text-nowrap"><span class="numeral text-muted me-1">{p.pick}</span> {p.last && linkOf(p.last) ? <a href={linkOf(p.last)!}>{p.name}</a> : p.name}</th>
+                {spans.map((s) => { const r = mine.get(s); return (<td class:list={['text-center', 'numeral', r && seasonShade(r)]} title={r ? `${teamOf(r)?.name ?? ''}, ${fmtInt(r.min)} minutes` : undefined}>{r ? signed(r.box_bpm) : '—'}</td>); })}
+                <td class="text-center numeral">{signed(up)}</td>
+              </tr>); })}</tbody>
+          </table>
+        </div>
+        <p class="small text-muted">Box plus-minus (BPM) for each college season up to the draft, back to {seasonLabelFor(league, Math.max(year - HISTORY_BACK, RATINGS_FIRST_SEASON[league]))}: points per 100 possessions against an average Division I player. Change is the last season minus the first, counting seasons of {RATED_MINUTES} minutes. Colors compare every season in the table that has them. A dash is a season without at least 50 minutes, and picks who didn't play in college are left out.</p>
+      </Fragment>
+    )}
+  </div>
+</GenericPage>
