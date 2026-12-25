@@ -262,11 +262,11 @@ export const football = {
     // ACC-2026-0495 on a live football game page (/game/<id>, /nfl/game/<id>): each minute the page takes its new render in
     // place, changing only what the server changed, so open panels, filters, sorts and the scroll stay
     // (utils/liveRefresh.ts); a final, or a render with a script the page never ran, still reloads. Off: today's reload.
-    'game-live-refresh': 'preview',
+    'game-live-refresh': 'on',
     // The same row's "Match my broadcast": the Latest panel's picker holds each of those renders 15 to 120 seconds, and a page
     // opened during the game, or up to 5 hours after kickoff, is covered that long (basketball/broadcastDelay.ts). Needs
     // 'game-live-refresh'. Off: no picker and no cover.
-    'game-broadcast-delay': 'preview',
+    'game-broadcast-delay': 'on',
     // ACC-2026-0362: the NFL team-season page's Team Breakdowns table: EPA/play and success rate by play type, down and
     // half for offense and defense, each with its league rank. The college Adjusted Breakdowns table on nfl-data's
     // nfl_adjusted_breakdowns (nfl/adjusted_breakdowns, regular season, 1999 on): 17 values shrunk toward the league

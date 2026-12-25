@@ -1,6 +1,6 @@
 // A live football game page (ACC-2026-0495): open All Plays, let the page take a new render in place (the panel stays open and
-// nothing reloads), then pick "Match my broadcast", reload, and wait behind the cover with no score on it. Behind
-// 'game-live-refresh' and 'game-broadcast-delay': pass WALKTHROUGH_COOKIE (see README.md). Live games only: LIVE_GAME=/game/<id>
+// nothing reloads), then pick "Match my broadcast", reload, and wait behind the cover with no score on it. Public
+// ('game-live-refresh', 'game-broadcast-delay'). Live games only: LIVE_GAME=/game/<id>
 // names one; without it the flow tries the live games pages and, when nothing is on, says so and records none.
 export default async (page, base) => {
   // the page's own minute, shortened so the clip shows a refresh

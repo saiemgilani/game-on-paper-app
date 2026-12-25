@@ -8,14 +8,14 @@ import { LIVE_ID, SNAPSHOT_SCRIPT } from '../../utils/liveRefresh';
 <script is:inline set:html={SNAPSHOT_SCRIPT}></script>
 <script>
     import { heldSwaps, initDelayPicker, skipNextHold } from '../../basketball/broadcastDelay';
-    import { applyRender, everyMinute, needsReload, type LivePair } from '../../utils/liveRefresh';
+    import { applyRender, everyMinute, keepPlace, needsReload, type LivePair } from '../../utils/liveRefresh';
 
     const pair = (window as unknown as { gopLive?: LivePair }).gopLive;
     if (pair) {
         // each render waits out the reader's broadcast delay ('game-broadcast-delay'; none without its picker)
         const held = heldSwaps((): number => delay(), (page: Document) => {
             const why = needsReload(document, page);
-            if (!why) { applyRender(document, pair, page); return; }
+            if (!why) { keepPlace(window, () => applyRender(document, pair, page)); return; }
             stop();
             // the final has waited its turn here: the page it loads need not wait again
             if (why === 'over' && delay() > 0) skipNextHold(() => window.sessionStorage, location.pathname);
