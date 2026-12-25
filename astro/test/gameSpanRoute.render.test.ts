@@ -57,14 +57,15 @@ describe.each(GAMES)('$prefix/<id> with ?span=q3', ({ league, file, prefix }) =>
         const plain = await visit('', {});
         const shared = await visit('?span=q3', {});
         // the game was processed and drawn, so the comparison is of two real pages
-        expect(plain.sent.filter((r) => r.includes('/process'))).toHaveLength(1);
+        expect(plain.sent.filter((r) => r.includes('/process'))).toEqual([expect.stringMatching(new RegExp(`/${league}/${header.id}/process $`))]);
+        expect(plain.sent.join()).not.toContain('span=');
         expect(plain.html).toContain('All Plays');
         expect(shared.sent).toEqual(plain.sent);
         expect(shared.html === plain.html).toBe(true);
     }, 120_000);
 
     test('a preview viewer gets the quarter, still from the full game', async () => {
-        const on = { flagOverrides: { 'game-span-filter': true } };
+        const on = { preview: true };
         const plain = await visit('', on);
         const quarter = await visit('?span=q3', on);
         expect(quarter.sent).toEqual(plain.sent);
