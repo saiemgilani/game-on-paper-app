@@ -32,6 +32,24 @@ describe('chartFrame', () => {
         vi.useRealTimers();
     });
 
+    test('a chart that first draws for the Print button draws whole, without its entrance', () => {
+        (globalThis as any).ResizeObserver = FakeResizeObserver;
+        window.matchMedia = (() => ({ matches: false, addEventListener() {}, removeEventListener() {} })) as any;
+        const first = (style: string, cls: string) => {
+            document.head.innerHTML = style;
+            document.body.innerHTML = `<div class="${cls}"><svg></svg></div>`;
+            let animated: boolean | undefined;
+            const action = chartFrame(document.querySelector('svg')!, (_s, _w, a) => { animated = a; })!;
+            FakeResizeObserver.last!.fire(300);
+            action.destroy!();
+            return animated;
+        };
+        expect(first('<style data-print-game></style>', 'print-open')).toBe(false);
+        expect(first('<style data-print-game></style>', '')).toBe(true);
+        expect(first('', 'print-open')).toBe(true);
+        document.head.innerHTML = '';
+    });
+
     test('draws at the first measured width at once, debounces later ones, cleans up before each redraw', () => {
         vi.useFakeTimers();
         (globalThis as any).ResizeObserver = FakeResizeObserver;

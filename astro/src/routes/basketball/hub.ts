@@ -10,7 +10,7 @@ import type { AstroGlobal } from 'astro';
 import { prepareBasketballScoreboard, type BasketballScoreboardParams } from './scoreboard';
 import { retrieveGameLines, type GameLineRow } from '../../resources/gameLines';
 import { followTeams, hubIndex, hubLine, sparkline, standouts, warLeaders, type FollowTeam, type HubLine, type HubLink, type Standout, type WarLeader } from '../../basketball/hub';
-import { retrieveDayBox, retrieveFinalsWp } from '../../resources/hubTonight';
+import { latestBoxDay, retrieveDayBox, retrieveFinalsWp } from '../../resources/hubTonight';
 import { retrieveFollowSchedule, retrieveFollowStandings, retrieveFollowStrength, retrieveWarLeaders } from '../../resources/hubDashboards';
 import { retrieveTrending } from '../../resources/hubTrending';
 import { isFeatureEnabled } from '../../utils/features';
@@ -50,14 +50,14 @@ interface HubDashboards {
 }
 
 interface HubTonight {
-    /** the day the standouts are from: the board's, or the one before when the nightly has not reached the board's finals */
+    /** the day the standouts are from: the board's, or the last ingested day within the preceding week */
     day: string | null;
     standouts: Standout[];
     /** ESPN game id -> its card's sparkline points; a final without ingested play_wp is absent */
     sparklines: Record<string, string>;
 }
 
-/** The standouts read: the board's day when it has a final, else (or when that day is not ingested yet) the day before. */
+/** The standouts read: the board's day when it has a final, else (or when that day is not ingested yet) the last available day within the week. */
 async function prepareTonight(league: BasketballLeague, board: BasketballScoreboardParams): Promise<HubTonight> {
     const finals = board.games.filter((g) => (g.competitions[0].status ?? g.status)?.type?.completed === true && g.season?.year != null)
         .map((g) => ({ id: g.id, season: g.season.year }));
@@ -66,7 +66,9 @@ async function prepareTonight(league: BasketballLeague, board: BasketballScorebo
     const dayBox = async () => {
         if (finals.length) { const r = await retrieveDayBox(league, season, board.day); if (r.length) return { day: board.day, r }; }
         const r = await retrieveDayBox(league, season, board.nav.prev);
-        return { day: r.length ? board.nav.prev : null, r };
+        if (r.length) return { day: board.nav.prev, r };
+        const day = await latestBoxDay(league, season, trendStart(board.nav.prev), board.nav.prev);
+        return { day, r: day ? await retrieveDayBox(league, season, day) : [] };
     };
     const [box, wp] = await Promise.all([dayBox(), finals.length ? retrieveFinalsWp(league, finals) : new Map<string, (number | null)[]>()]);
     const sparklines: Record<string, string> = {};

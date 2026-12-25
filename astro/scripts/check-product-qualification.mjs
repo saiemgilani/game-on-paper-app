@@ -6,7 +6,8 @@ import { parseArgs, promisify } from 'node:util';
 import { PREDICTION_LEAGUES, predictionPrefix } from '../src/utils/predictionScores.ts';
 import { collegeRegularReport } from './lib/basketball-season-report.mjs';
 import { expectedSeason } from './lib/flag-evidence-checks.mjs';
-import { assetState, coachReport, finalSchedulePath, predictionReport, trackedSeason } from './lib/product-qualification.mjs';
+import { inspect } from './lib/install-shell.mjs';
+import { coachAction, coachReport, compareSettlements, finalSchedulePath, trackedSeason } from './lib/product-qualification.mjs';
 
 const run = promisify(execFile);
 const cwd = fileURLToPath(new URL('../', import.meta.url));
@@ -43,7 +44,8 @@ async function predictions() {
             { cwd, env, timeout: 90_000, maxBuffer: 32 * 1024 * 1024 });
             stage = 'metadata';
             const keys = JSON.parse(stdout);
-            const scores = predictionReport(keys, league, season, schedule);
+            const scores = await compareSettlements(keys, league, season, schedule,
+                () => get(finalSchedulePath(league, season)));
             record(scores.inventory.state);
             out.predictions.push(scores);
             record(scores.state);
@@ -69,16 +71,27 @@ async function college() {
     const meta = (await get('meta')).body?.datasets;
     for (const league of ['mbb', 'wbb']) {
         const current = expectedSeason(league, now);
+        const pair = [];
         for (const season of [current, current - 1]) {
             try {
                 const report = coachReport(await collegeRegularReport(league, season, current, meta, get));
-                out.college.push(report);
+                pair.push(report);
                 record(report.state);
             } catch {
-                out.college.push({ league, season, state: 'unavailable' });
+                pair.push({ league, season, state: 'unavailable' });
                 record('unavailable');
             }
         }
+        const [latest, prior] = pair;
+        let repeat = null;
+        if (latest.regular?.coach_seasons === 'missing' && latest.regular.ncaa_rapm === 'present') {
+            try {
+                const fresh = (await get('meta')).body?.datasets;
+                repeat = coachReport(await collegeRegularReport(league, current, current, fresh, get));
+            } catch { /* An unavailable repeat must not identify a specific build gap. */ }
+            if (coachAction(latest, prior, repeat) === 'verify-sources') record('unavailable');
+        }
+        out.college.push({ ...latest, action: coachAction(latest, prior, repeat), producerCoverage: 'unverified' }, prior);
     }
 }
 
@@ -103,14 +116,17 @@ async function timeline() {
 async function assets() {
     for (const file of ['app.webmanifest', 'sw.js', 'offline.html']) {
         const path = file === 'offline.html' ? '/offline' : '/' + file;
-        let state = 'unavailable', http = null;
+        let state = 'unavailable', http = null, observation = null;
         try {
             const res = await fetch('https://gameonpaper.com' + path, { redirect: 'error', signal: AbortSignal.timeout(15_000) });
             http = res.status;
             const source = await readFile(new URL('../public/' + file, import.meta.url), 'utf8');
-            state = assetState(http, source, http === 200 ? await res.text() : null);
+            const result = inspect(path, { status: http, headers: Object.fromEntries(res.headers), text: await res.text() }, source);
+            observation = { result: result.state, csp: result.csp };
+            if (['match', 'missing', 'mismatch'].includes(result.state)) state = result.state;
+            if (result.state === 'wrong-type') state = 'mismatch';
         } catch { /* Keep blocked reads distinct from mismatched content. */ }
-        out.assets.push({ path, state, http });
+        out.assets.push({ path, state, http, observation });
         record(state);
     }
 }

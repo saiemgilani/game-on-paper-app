@@ -47,14 +47,19 @@ def read_table(root: Path, table: str, year: int, digests: dict[str, str]) -> li
     return rows
 
 
-def check_credit(row: Row, field: str, box: Row) -> None:
-    category, label, count = YARDS[field]
-    lines = [
+def box_lines(row: Row, field: str, box: Row) -> list[Row]:
+    category = YARDS[field][0]
+    return [
         dict(zip(group["labels"], athlete["stats"], strict=True))
         for team in box["players"] if str(team["team"]["id"]) == str(row["pos_team_id"])
         for group in team["statistics"] if group["name"] == category
         for athlete in group["athletes"] if str(athlete["athlete"]["id"]) == str(row["player_id"])
     ]
+
+
+def check_credit(row: Row, field: str, box: Row) -> None:
+    _, label, count = YARDS[field]
+    lines = box_lines(row, field, box)
     # SDK #1829 requires an exact line. A kneel-count mismatch cannot authorize a correction.
     if (not row["player_id"] or len(lines) != 1 or int(lines[0]["YDS"]) != row[field]
             or int(lines[0][label]) != row[count]):

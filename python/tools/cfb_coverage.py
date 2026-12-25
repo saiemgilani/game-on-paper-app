@@ -92,8 +92,12 @@ def ranking(season: int, game: int, play: int, read: Callable = rows) -> Row:
     report: Row = {"season": season, "game": game, "play": play, "passed": True}
     for metric in ("wpa", "EPA"):
         value = target[metric]
+        # Bracket the scored query. A backfill can precede the revision marker.
+        missing_path = f"{path}&{metric}__isnull=true"
+        missing = index(read(missing_path), "id")
         lower = index(read(f"{path}&{metric}__lt={value}"), "id")
-        missing = index(read(f"{path}&{metric}__isnull=true"), "id")
+        if missing != index(read(missing_path), "id"):
+            raise ContractError("missing plays changed during rank check")
         if any(r["season"] != season or not finite(r[metric]) or r[metric] >= value for r in lower.values()):
             raise ContractError("invalid comparison row")
         if any(r["season"] != season or r[metric] is not None for r in missing.values()):
@@ -103,6 +107,10 @@ def ranking(season: int, game: int, play: int, read: Callable = rows) -> Row:
         report[metric] = {
             "value": value, "rank_among_scored": len(lower) + 1,
             "lowest_play": min(lower, key=lambda k: (lower[k][metric], k), default=play),
+            # The rank can only worsen if every missing metric is filled
+            # and the scored plays are otherwise unchanged.
+            "worst_rank_if_missing_lower": len(lower) + 1 + len(missing),
+            "missing_plays": [{"game": r["game_id"], "play": key} for key, r in sorted(missing.items())],
             "missing": len(missing), "affected_games": sorted({r["game_id"] for r in missing.values()}),
         }
         if missing:
@@ -156,7 +164,8 @@ def stories(season: int, read: Callable = rows) -> Row:
         if not all(map(finite, scores)) or scores != expected:
             conflicts.append(k)
     failures = [k for k in CONTROLS if k in schedule and not matches_control(k, data.get(k, {}))]
-    gaps = len(finals.keys() - data.keys())
+    absent = sorted(finals.keys() - data.keys())
+    gaps = len(absent)
     controls_ok = projected and not team_conflicts and not conflicts and not failures
     # Bound the extra requests even if a whole season has been re-keyed.
     samples = []
@@ -168,6 +177,8 @@ def stories(season: int, read: Callable = rows) -> Row:
             continue
         samples.append(story_source(game, finals[game], data[game], plays))
     return {"season": season, "finals": len(finals), "without_story": gaps,
+            "missing_story_sample": absent[:10],
+            "partial_status_unknown": sum(type(row.get("pbp_partial")) is not bool for row in data.values()),
             "partial": len(partial) if projected else None, "team_conflicts": team_conflicts, "source_samples": samples,
             "score_conflicts": conflicts, "failed_controls": failures,
             "controls": sorted(CONTROLS.keys() & schedule.keys()), "controls_passed": controls_ok,
