@@ -52,6 +52,7 @@ Config read the same way (public or not secret, still set by hand): `TURNSTILE_S
 rendered into pages), `VAPID_SUBJECT`, `PLUS_PRICE_MONTHLY`, `PLUS_PRICE_ANNUAL`, `BILLING_SITE_URL`,
 `BILLING_AUTOMATIC_TAX`, `PRO_CONTACT_EMAIL`, `PRO_EMAIL_FROM`, `PRO_DIGEST_ENABLED`, `JOURNEY_EMAIL` (the journey
 route 404s unless it and `JOURNEY_KEY` are both set), `FLAG_REVIEW_EMAILS`, `NBA_CAP_EVIDENCE_FIXTURE`, `WEB_PUSH_SEND`,
+`ACCOUNT_CLEANUP` (deletes accounts a year after their plan ends: `count` only logs how many, `1` deletes, unset is off),
 `SENTRY_ENVIRONMENT`. Bindings (`ASSETS`, `GOP_ADMIN`, `PRO_BUCKET`, the caches) are in `astro/wrangler.jsonc`.
 
 The admin season reader uses the existing private `PRO_BUCKET` after a KV miss. Up to 256 objects under
