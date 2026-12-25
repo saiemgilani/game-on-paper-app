@@ -2,13 +2,13 @@
 // a post in the team's feedback forum (resources/feedbackPost.ts), typed `data` and marked as a public, unverified one.
 //
 // No name, address or browser is asked for, kept or sent on, so there is nobody to reply to and the page says so. The spam
-// limits, in order: 5 posts a minute per IP, a 16 KB body, a hidden field, Turnstile (once its keys are set) and
-// DATA_REPORTS_PER_DAY for the whole site.
+// limits, in order: 5 posts a minute per IP, a 16 KB body, a hidden field, Turnstile and DATA_REPORTS_PER_DAY for the
+// whole site. Without Turnstile's keys only a preview viewer can send one: the public form never runs unchecked.
 import type { AstroGlobal } from 'astro';
 import { getSecret } from 'astro:env/server';
 import { env } from 'cloudflare:workers';
 import { sendReport, trackReport } from '../resources/feedbackPost';
-import { claimDataReportSlot } from '../resources/pro';
+import { claimDataReportSlot, releaseDataReportSlot } from '../resources/pro';
 import { capRequest, ipRateKey, tooLarge, webhookUrl } from '../utils/feedback';
 import { DATA_REPORT_FIELDS, dataReport, readDataReport, type DataReportValues } from '../utils/dataReport';
 import { setNoindex } from '../utils/seo';
@@ -47,17 +47,22 @@ export async function prepareDataReport(Astro: Pick<AstroGlobal, 'request' | 're
     const read = readDataReport((k) => form.get(k), url.origin);
     const back = (state: DataReportState): DataReportPrep => ({ state, values: read.values });
     if (read.error) return back({ invalid: read.error });
-    if (!await verifyTurnstile({
+    const person = await verifyTurnstile({
         siteKey: getSecret('TURNSTILE_SITE_KEY'), secret: getSecret('TURNSTILE_SECRET_KEY'), token: form.get(TURNSTILE_FIELD),
         ip, action: 'data-report', hostname: url.hostname,
-    })) return back('human');
+    });
+    if (!person) return back('human');
+    if (person === 'off' && Astro.locals.preview !== true) { console.error('data report: the Turnstile keys are not set'); return back('failed'); }
     const hook = webhookUrl(getSecret('DISCORD_INBOX_WEBHOOK_URL'));
     if (!hook) { console.error('data report: DISCORD_INBOX_WEBHOOK_URL is not set'); return back('failed'); }
-    if (!await claimDataReportSlot()) return back('full');
+    const slot = await claimDataReportSlot();
+    if (slot !== 'taken') return back(slot === 'spent' ? 'full' : 'failed');
 
     const report = dataReport(read.values, read.page);
     const { status, threadId } = await sendReport(hook, report);
-    if (status < 200 || status >= 300) return back(status ? 'failed' : 'unsure');
+    // no answer (0) may still have been posted, so only a refusal gives its slot back
+    if (!status) return back('unsure');
+    if (status < 200 || status >= 300) { await releaseDataReportSlot(); return back('failed'); }
     await trackReport(Astro.locals, threadId, report);
     return { state: 'sent', values };
 }

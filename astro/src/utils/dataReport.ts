@@ -8,6 +8,15 @@ export type DataReportValues = Record<keyof typeof DATA_REPORT_FIELDS, string>;
 /** Pages whose URL can hold a sign-in token or say who is reading: their query is never sent on. */
 const PRIVATE_PAGE = /^\/(?:account|admin|api|billing|plus|pro)(?:\/|$)/;
 const SITE = 'https://gameonpaper.com';
+/** A filter's value: short, plain and with no unbroken run of 25. A key, a signature or an email address is not, whatever it is called. */
+const PLAIN_VALUE = /^(?!.*[\w-]{25})[\w .,:+-]{0,60}$/;
+const SECRET_NAME = /key|token|secret|sig|code|auth|pass|mail/i;
+
+/** The query with only the page's own filters left, so a shared preview link's key or a signed link is never sent on. */
+function safeQuery(q: URLSearchParams): string {
+    const kept = new URLSearchParams([...q].filter(([k, v]) => !SECRET_NAME.test(k) && k.length <= 30 && PLAIN_VALUE.test(v))).toString();
+    return kept && `?${kept}`;
+}
 
 /** The page a reader named, as a URL on this site ('/nfl/teams', 'gameonpaper.com/nfl/teams' or the whole address), or null. */
 export function reportedPage(raw: string, origin: string): string | null {
@@ -18,7 +27,7 @@ export function reportedPage(raw: string, origin: string): string | null {
     if ((u.origin !== origin && u.origin !== SITE) || u.username || u.password) return null;
     const route = pageRoute(u.href)?.route;
     if (!route) return null;
-    return u.origin + route + (PRIVATE_PAGE.test(route) ? '' : u.search);
+    return u.origin + route + (PRIVATE_PAGE.test(route) ? '' : safeQuery(u.searchParams));
 }
 
 /** The form as typed (kept for a refused post), the page it names, and the first thing wrong with it. */

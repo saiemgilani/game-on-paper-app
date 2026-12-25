@@ -91,6 +91,8 @@ export function withSecurityHeaders(res: Response, framable = false): Response {
     const out = new Response(res.body, res);
     const open = framable && out.status !== 404;
     for (const [k, v] of Object.entries(SECURITY_HEADERS)) if (!out.headers.has(k) && !(open && k === 'X-Frame-Options')) out.headers.set(k, v);
+    // the 'csp-enforce' preview put the site's own policy on the page (withPreviewCsp), which would close the frame again
+    if (open && out.headers.get(ENFORCE) === CSP_POLICY) out.headers.set(ENFORCE, EMBED_CSP_POLICY);
     if (isHtml(out) && !out.headers.has(ENFORCE) && !out.headers.has(REPORT_ONLY)) out.headers.set(cspHeader(), open ? EMBED_CSP_POLICY : CSP_POLICY);
     return out;
 }

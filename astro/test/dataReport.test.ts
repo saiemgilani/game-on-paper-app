@@ -7,10 +7,10 @@ import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/containe
 // as public and unverified, past the limits a public form needs.
 
 const HOOK = 'https://discord.com/api/webhooks/123456789012345678/abcdefghijklmnopqrstuvwxyz_0123456789-ABCDEFG';
-const h = vi.hoisted(() => ({ secrets: {} as Record<string, string | undefined>, env: {} as Record<string, unknown>, slot: true }));
+const h = vi.hoisted(() => ({ secrets: {} as Record<string, string | undefined>, env: {} as Record<string, unknown>, slot: 'taken', released: 0 }));
 vi.mock('astro:env/server', () => ({ getSecret: (k: string) => h.secrets[k] }));
 vi.mock('cloudflare:workers', () => ({ env: h.env }));
-vi.mock('../src/resources/pro', async (real) => ({ ...await real<object>(), claimDataReportSlot: async () => h.slot }));
+vi.mock('../src/resources/pro', async (real) => ({ ...await real<object>(), claimDataReportSlot: async () => h.slot, releaseDataReportSlot: async () => { h.released++; } }));
 
 import { dataReport, readDataReport, reportedPage, DATA_REPORT_FIELDS } from '../src/utils/dataReport';
 import { discordPayload } from '../src/utils/feedback';
@@ -23,7 +23,7 @@ let fetchMock: ReturnType<typeof vi.fn>;
 beforeEach(() => {
     h.secrets = { DISCORD_INBOX_WEBHOOK_URL: HOOK };
     for (const k of Object.keys(h.env)) delete h.env[k];
-    h.slot = true;
+    h.slot = 'taken'; h.released = 0;
     fetchMock = vi.fn(async () => new Response('{"id":"1","channel_id":"2"}', { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
 });
@@ -32,9 +32,9 @@ afterEach(() => { vi.unstubAllGlobals(); });
 const post = (over: Record<string, string> = {}, headers: Record<string, string> = {}) => new Request(`${ORIGIN}/report-error`, {
     method: 'POST', body: new URLSearchParams({ ...good, ...over }), headers: { 'cf-connecting-ip': '203.0.113.9', 'user-agent': 'SecretBrowser/1', ...headers },
 });
-const run = async (request: Request) => {
+const run = async (request: Request, preview = true) => {
     const response = { headers: new Headers(), status: 200 };
-    const out = await prepareDataReport({ request, response, locals: { preview: true }, url: new URL(request.url) } as any);
+    const out = await prepareDataReport({ request, response, locals: { preview }, url: new URL(request.url) } as any);
     return { out, prep: out as DataReportPrep, headers: response.headers };
 };
 const payload = () => JSON.parse((fetchMock.mock.calls[0][1].body as FormData).get('payload_json') as string);
@@ -47,6 +47,9 @@ describe('the page a reader names', () => {
         ['https://gameonpaper.com/preview/nba', `${ORIGIN}/nba`],
         ['/pro/auth?t=token', `${ORIGIN}/pro/auth`],
         ['/preview/account?email=a@example.com', `${ORIGIN}/account`],
+        ['/leaders?season=2025&preview_key=abc&sort=pass_epa', `${ORIGIN}/leaders?season=2025&sort=pass_epa`],
+        ['/players?q=a@example.com&x=0123456789abcdef0123456789abcdef&pos=QB', `${ORIGIN}/players?pos=QB`],
+        ['/players?ask=best+defenses+since+2015&sig=ab12', `${ORIGIN}/players?ask=best+defenses+since+2015`],
     ])('%s', (raw, url) => { expect(reportedPage(raw, ORIGIN)).toBe(url); });
     test.each(['', 'the Ohio State page', 'https://example.com/game/1', '//example.com/x', '/\\example.com', 'https://gameonpaper.com.example.com/', 'https://a:b@gameonpaper.com/x', 'javascript:alert(1)'])(
         'refused: %s', (raw) => { expect(reportedPage(raw, ORIGIN)).toBeNull(); });
@@ -118,20 +121,29 @@ describe('POST /report-error', () => {
         expect(((await run(post({ wrong: 'x'.repeat(17_000) }))).out as Response).status).toBe(413);
     });
     test('the day is full, no person check, no webhook: nothing sent, and the form says why', async () => {
-        h.slot = false;
+        h.slot = 'spent';
         expect((await run(post())).prep).toMatchObject({ state: 'full', values: good });
-        h.slot = true;
+        h.slot = 'busy';  // a burst: the day is not full, so the form says to try again
+        expect((await run(post())).prep.state).toBe('failed');
+        h.slot = 'taken';
         h.secrets.TURNSTILE_SITE_KEY = 'site'; h.secrets.TURNSTILE_SECRET_KEY = 'secret';
         expect((await run(post())).prep.state).toBe('human');
         h.secrets = {};
         expect((await run(post())).prep.state).toBe('failed');
         expect(fetchMock).not.toHaveBeenCalled();
     });
-    test('Discord refusing or not answering is told apart', async () => {
+    test("without Turnstile's keys only a preview viewer can send one", async () => {
+        expect((await run(post(), false)).prep.state).toBe('failed');
+        expect(fetchMock).not.toHaveBeenCalled();
+        expect((await run(post())).prep.state).toBe('sent');
+    });
+    test('Discord refusing or not answering is told apart, and only a refusal gives the slot back', async () => {
         fetchMock.mockImplementation(async () => new Response('{}', { status: 500 }));
         expect((await run(post())).prep.state).toBe('failed');
+        expect(h.released).toBe(1);
         fetchMock.mockImplementation(async () => { throw new Error('timeout'); });
         expect((await run(post())).prep.state).toBe('unsure');
+        expect(h.released).toBe(1);
     });
 });
 

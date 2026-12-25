@@ -11,7 +11,8 @@ import { beforeAll, describe, expect, test, vi } from 'vitest';
 import type { ProcessedGame } from '../src/resources/python';
 import { chartEmbedCode, chartEmbedPath, isChartEmbedPath } from '../src/utils/chartEmbed';
 import { epChartPlays, wpChartPlays } from '../src/utils/gameCharts';
-import { CSP_POLICY, cspHeader, EMBED_CSP_POLICY, withSecurityHeaders } from '../src/utils/securityHeaders';
+import { CSP_POLICY, cspHeader, EMBED_CSP_POLICY, withPreviewCsp, withSecurityHeaders } from '../src/utils/securityHeaders';
+import { withoutRoot } from './helpers/astroRoot';
 
 const CFB = 401729745, NFL = 401772944;
 const text = (name: string) => gunzipSync(readFileSync(new URL(`./fixtures/${name}`, import.meta.url))).toString();
@@ -62,6 +63,12 @@ describe('who may frame a page', () => {
         expect(EMBED_CSP_POLICY).not.toBe(CSP_POLICY);
         expect(h.get('X-Content-Type-Options')).toBe('nosniff');
     });
+    test("a viewer previewing the enforced policy can still frame a chart, and nothing else", () => {
+        const seen = (framable: boolean, status = 200) => withSecurityHeaders(withPreviewCsp({ preview: true, flagOverrides: { 'csp-enforce': true } }, page(status)), framable).headers.get('Content-Security-Policy');
+        expect(seen(true)).toBe(EMBED_CSP_POLICY);
+        expect(seen(false)).toBe(CSP_POLICY);
+        expect(seen(true, 404)).toBe(CSP_POLICY);
+    });
     test('every other page, and the 404 at a chart address: only this site', () => {
         for (const res of [withSecurityHeaders(page()), withSecurityHeaders(page(404), true)]) {
             expect(res.headers.get('X-Frame-Options')).toBe('SAMEORIGIN');
@@ -81,7 +88,10 @@ describe('the pages', () => {
         return { res, html: await res.text() };
     };
     /** the chart island's props, as the browser gets them */
-    const island = (html: string) => JSON.parse(html.match(/<astro-island[^>]*component-export="default"[^>]* props="([^"]*)"/)?.[1].replaceAll('&quot;', '"').replaceAll('&amp;', '&') ?? 'null');
+    const island = (html: string): Record<string, [number, unknown]> => JSON.parse(html.match(/<astro-island[^>]*component-export="default"[^>]* props="([^"]*)"/)?.[1].replaceAll('&quot;', '"').replaceAll('&amp;', '&') ?? 'null');
+    /** Astro's [type, value] props as plain values: 0 a value or an object of props, 1 a list */
+    const plain = ([type, v]: [number, any]): unknown => type === 1 ? v.map(plain)
+        : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, plain(x as [number, unknown])])) : v;
 
     test('each chart of each league: the game with a link to its page, the chart with its plays, our name, and nothing else', async () => {
         for (const [league, id, home] of [['cfb', CFB, '/'], ['nfl', NFL, '/nfl']] as const) {
@@ -91,11 +101,11 @@ describe('the pages', () => {
                 expect(res.status, `${league} ${chart}`).toBe(200);
                 expect(res.headers.get('X-Robots-Tag')).toContain('noindex');
                 expect(want.length).toBeGreaterThan(50);
-                expect(island(html).plays[1]).toHaveLength(want.length);
+                expect(plain(island(html).plays)).toEqual(JSON.parse(JSON.stringify(want)));
                 expect(html).toContain(`href="https://gameonpaper.com${league === 'nfl' ? '/nfl' : ''}/game/${id}"`);
                 expect(html).toMatch(new RegExp(`href="https://gameonpaper\\.com${home}/?"[^>]*>Game on Paper<`));
                 expect(html).toContain('/assets/css/game-lean.css');
-                expect(html).not.toMatch(/plausible|<nav|<footer|adsbygoogle|undefined at|NaN/);
+                expect(withoutRoot(html)).not.toMatch(/plausible|<nav|<footer|adsbygoogle|undefined at|NaN/);
             }
         }
     });
@@ -113,7 +123,7 @@ describe('the pages', () => {
         expect(unknown.res.status).toBe(200);
         expect(unknown.html).toContain('This game could not be found.');
         route.over = {};
-        for (const [id, chart] of [[CFB, 'other'], ['x', 'win-probability']] as const) expect((await render('cfb', id, chart).catch((e) => ({ html: String(e) }))).html).not.toContain('data-flag="chart-embeds"');
+        for (const [id, chart] of [[CFB, 'other'], ['x', 'win-probability']] as const) await expect(render('cfb', id, chart)).rejects.toThrow('route /404');  // the container has no 404 page to rewrite to
     });
     test('the game page offers the code under both charts with the flag on, and says nothing with it off', async () => {
         const { default: GamePage } = await import('../src/components/game/GamePage.astro');

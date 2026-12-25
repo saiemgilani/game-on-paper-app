@@ -8,6 +8,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
+import { withoutRoot } from './helpers/astroRoot';
 import type { ESPNScheduleEvent } from '../src/resources/espn';
 import type { ProcessedGame } from '../src/resources/python';
 import { homeChance, isLive, lastBigPlay, MAX_GAMES, parseWatchPick, watchConferences, watchGames, watchTeams } from '../src/utils/gameWatch';
@@ -135,7 +136,7 @@ describe('the page', () => {
         expect(main).toMatch(/\(Q3 5:57, [A-Z]+ \+13%\)/);
         expect(html).toContain('auto-update');
         expect(html).toContain('data-rendered-at');
-        expect(html).not.toMatch(/undefined|NaN|\[object/);
+        expect(withoutRoot(html)).not.toMatch(/undefined|NaN|\[object/);
     });
     test('a live game nobody has open, or a copy that does not parse, has no big play line', async () => {
         reads.board = BOWLS;
