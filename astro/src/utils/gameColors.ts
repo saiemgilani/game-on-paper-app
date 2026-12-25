@@ -193,6 +193,13 @@ export const NFL_TEAM_COLOR_OVERRIDES: Record<string, { color?: string, alternat
 /** Two dark colours (each L* below NFL_DARK_L) read as one at chart line width well past ΔE 20: they must be this far apart. */
 export const NFL_DARK_PAIR_MIN_DELTA_E = 30;
 const NFL_DARK_L = 30, NFL_DIM_L = 45;
+/**
+ * Chicago's near-black navy is the one NFL colour that still reads as the opponent's just past 30 on light (ACC-2026-0642:
+ * 32.8 from Green Bay's green). Closer than this, Chicago charts in its orange there; no other team changes. Every ESPN
+ * pairing it touches (CLE, DET, GB, JAX, NYJ) goes from 31.7-32.8 apart to 34.2-56.2.
+ */
+export const NFL_BEARS_NAVY_MIN_DELTA_E = 33;
+const NFL_BEARS_ID = '3';
 /** Philadelphia charts in midnight green or kelly, so its opponent never shows a green of its own. */
 const NFL_ALL_GREEN_ID = '21';
 
@@ -224,11 +231,20 @@ export function pickNflGameColors(home: TeamColorSource | TeamColorSource[], awa
     };
     const h = withOverride(home), a = withOverride(away);
     const base = pickGameColors(h, a);
-    const murky = (p: GameColors, maxL: number) => hexToLab(p.home)[0] < maxL && hexToLab(p.away)[0] < maxL
-        && deltaE2000(p.home, p.away) < NFL_DARK_PAIR_MIN_DELTA_E;
     const light = murky(base.light, NFL_DARK_L), dark = murky(base.dark, NFL_DIM_L);
     const strict = light || dark ? pickGameColors(h, a, GAME_BACKGROUNDS, NFL_DARK_PAIR_MIN_DELTA_E) : base;
     const picked = { light: light ? strict.light : base.light, dark: dark ? strict.dark : base.dark };
+
+    // the Bears: orange in place of a navy too close to the opponent's colour, on light only (the dark theme lifts the navy)
+    const bearsHome = teamId(home) === NFL_BEARS_ID;
+    if (bearsHome || teamId(away) === NFL_BEARS_ID) {
+        const bears = bearsHome ? h : a, side = bearsHome ? 'home' : 'away';
+        const first = (colors: unknown[]) => colors.map(validTeamHex).find((c) => c !== null);
+        const navy = first(bears.map((s) => s?.color)), orange = first(bears.flatMap((s) => [s?.alternateColor, s?.alt_color]));
+        if (orange && picked.light[side] === navy && deltaE2000(picked.light.home, picked.light.away) < NFL_BEARS_NAVY_MIN_DELTA_E) {
+            picked.light = pickGameColors(bearsHome ? { color: orange } : h, bearsHome ? a : { color: orange }, GAME_BACKGROUNDS, NFL_DARK_PAIR_MIN_DELTA_E).light;
+        }
+    }
 
     const eaglesHome = teamId(home) === NFL_ALL_GREEN_ID;
     if (!eaglesHome && teamId(away) !== NFL_ALL_GREEN_ID) return picked;
@@ -241,6 +257,23 @@ export function pickNflGameColors(home: TeamColorSource | TeamColorSource[], awa
         light: isGreen(picked.light[side]) ? swapped.light : picked.light,
         dark: isGreen(picked.dark[side]) ? swapped.dark : picked.dark,
     };
+}
+
+/** Two colours both darker than L* `maxL` and closer than NFL_DARK_PAIR_MIN_DELTA_E: they read as one team. */
+function murky(p: GameColors, maxL: number): boolean {
+    return hexToLab(p.home)[0] < maxL && hexToLab(p.away)[0] < maxL && deltaE2000(p.home, p.away) < NFL_DARK_PAIR_MIN_DELTA_E;
+}
+
+/**
+ * pickGameColors for a basketball game (ACC-2026-0642): on light, a pick of two dark colours takes the NFL's stricter gap, so
+ * the Spurs at the Knicks is black against orange, not black against navy (29.9 apart). The dark theme keeps its pick: it
+ * lifts both colours, and a wider gap there turns reds pink. With ESPN's colours it changes 34 of the NBA's 870 pairings,
+ * 21 of the WNBA's 210 and about 8% of the college ones.
+ */
+export function pickBasketballGameColors(home: TeamColorSource | TeamColorSource[], away: TeamColorSource | TeamColorSource[]): ThemedGameColors {
+    const base = pickGameColors(home, away);
+    if (!murky(base.light, NFL_DARK_L)) return base;
+    return { light: pickGameColors(home, away, GAME_BACKGROUNDS, NFL_DARK_PAIR_MIN_DELTA_E).light, dark: base.dark };
 }
 
 /** '#rrggbb' or null. team_info carries the literal strings 'null' / '#null' for a missing colour. */

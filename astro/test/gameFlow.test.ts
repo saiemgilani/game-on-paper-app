@@ -283,6 +283,12 @@ describe('NbaGameFlow', () => {
             expect(html).not.toMatch(/NaN|undefined|Infinity/);
         });
     }
+    test('ACC-2026-0642: two dark team colours are told apart on light', async () => {
+        const g = gameOf(CAPTURES.ucd);
+        const team = (side: typeof g.home, color: string, alternateColor: string) => ({ ...side, team: { ...side.team, color, alternateColor } });
+        const html = await render({ ...g, home: team(g.home, '1d428a', 'f58426'), away: team(g.away, '000000', 'c4ced4') }, null, 'nba');
+        expect(html).toContain('--flow-home:#f58426;--flow-away:#000000');
+    });
     test('the overtime game: an OT label and five more minutes on the axis', async () => {
         const html = await render(gameOf(CAPTURES.ucd), await reads(CAPTURES.ucd), 'wbb');
         expect(html).toContain('>OT</text>');

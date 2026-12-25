@@ -32,7 +32,7 @@ import NbaGameInfo from './NbaGameInfo.astro';
 import NbaPlayerProps from './NbaPlayerProps.astro';
 import { isFeatureEnabled } from '../../../utils/features';
 import { BBALL_EXPORT_FLAG, plusPieceLive } from '../../../utils/plus';
-import { cleanAbbreviation, pickGameColors } from '../../../utils/misc';
+import { cleanAbbreviation, pickBasketballGameColors } from '../../../utils/misc';
 import { gameHref, scoreboardDayHref, teamHrefFromEspn } from '../../../nba/links';
 import { basketballEventJsonLd } from '../../../basketball/parity';
 import { LEAGUES, leaguePath } from '../../../utils/league';
@@ -123,7 +123,7 @@ const description = `${game.away.team.displayName} at ${game.home.team.displayNa
 const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES[league].shortName, url: leaguePath(league, '/'), active: false }, { title: 'Scoreboard', url: scoreboardDayHref(league, game.date), active: false }, { title: `${cleanAbbreviation(game.away.team)} @ ${cleanAbbreviation(game.home.team)}`, active: true }];
 const side = (s: typeof game.home) => ({ name: s.team.displayName, href: teamHrefFromEspn(s.team, league, game.season), score: s.score });
 const jsonLd = basketballEventJsonLd({ league, path: gameHref(league, game.id), date: game.date, description, venue: game.venue, statusDetail: game.status.detail, home: side(game.home), away: side(game.away) });
-const colors = isFeatureEnabled('game-colours', Astro.locals) ? pickGameColors(game.home.team, game.away.team) : null;
+const colors = isFeatureEnabled('game-colours', Astro.locals) ? pickBasketballGameColors(game.home.team, game.away.team) : null;
 // BB-G2: undefined (the page as without the flag) unless the log flags garbage time; `split` only on `?garbage=out`
 const gt = garbage && garbageView(garbage.reads, impact, garbage.out, league, game.regulation, pickRegulation(cfg.regulation, game.season, game.regulation).periodMinutes);
 const split = gt?.rates ? gt : undefined;
