@@ -3193,3 +3193,18 @@ Every NBA player's 2025-26 regular-season WAR as `[stats.nba.com player id, war]
 `nba_player_war` over the published 2026 files (2026-12-25), three decimals.
 
 **Used by:** `test/nbaCapValue.test.ts`, which holds `SEASON_WAR` and the league's worth to a real season.
+
+## `staff-workspace-mbb-2026.json.gz`
+Behind the staff workspace (`'pro-mbb-staff'`, ACC-2026-0541): the Data API rows its four sheets read for Duke (150) and North
+Carolina (153) in 2025-26, `{table: rows}`, only the columns the page asks for (every column of `team_season_rates` and
+`team_shot_zones`, which it reads whole).
+
+**Provenance:** public sportsdataverse-data release files, downloaded 2026-12-25: `schedule`, `player_box` and `player_value` as
+released; `rated_priors`, `game_team_rates`, `team_strength`, `team_season_rates`, `team_shot_zones` and `lineup_seasons` from the
+sportsdataverse-py functions that fill sdv-db's tables, run over those files. The lineups' names (`ncaa_player_box`,
+`ncaa_player_crosswalk`) are the ones in `lineups-mbb-duke-2026.json.gz`. No value was typed in; decimals are cut to five places.
+
+**Used by:** `test/staffReport.test.ts` (the arithmetic) and `test/staffWorkspace.render.test.ts` (the pages).
+
+**To regenerate:** read each table from `/v1/mbb/<table>` with `season=2026` and the two teams' ids, and keep the columns in
+`routes/basketball/staffWorkspace.ts`. The expected numbers in both tests are this season's final ones.
