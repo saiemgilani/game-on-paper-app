@@ -194,6 +194,20 @@ describe('independent final inventory', () => {
         expect(predictionReview('nfl', { ...scores, excluded: 1 }, scores, inventory).regular.state).toBe('investigate');
     });
 
+    test('failed schedule and optional prior reads preserve independent evidence', async () => {
+        const read = (withSchedule: boolean) => readSchedule(async (path: string) => {
+            if (withSchedule && path.startsWith('mbb/schedule?')) return stamped;
+            throw new Error('request failed');
+        }, 'mbb', 2027);
+        for (const available of [true, false]) {
+            const result = await compareSettlements([settled], 'mbb', 2027, await read(available),
+                () => read(available), [], async () => [settled]);
+            expect(result.regular.scored).toBe(1);
+            expect(result.inventory.state).toBe(available ? 'checked' : 'unavailable');
+            expect(result.calibrationReview.regular.verified).toBe(available ? 1 : null);
+        }
+    });
+
     test('college prior comparisons are aggregate only and suppressed on unstable or invalid data', async () => {
         // SDV mbb.rated_priors, 401909524. Mutate team order and neutral flag to exercise reversal checks.
         const neutral = { ...settled, metadata: { ...settled.metadata, neutral: true } };
@@ -214,6 +228,22 @@ describe('independent final inventory', () => {
         const tbd = { ...prior, game_id: 401940162, home_team_id: -1, away_team_id: -2 };
         expect(await compare([prior, tbd], [tbd, prior]))
             .toMatchObject({ forecastOrder: 1, neutralForecastOrder: 1, scheduleOrder: 0 });
+        const strings = { ...prior, game_id: String(prior.game_id), home_team_id: '130', away_team_id: '269' };
+        expect(await compare([strings], [prior])).toMatchObject({ forecastOrder: 1 });
+        expect(await compare([prior, strings])).toBeNull();
+        for (const home_team_id of ['0130', ' 130', '13e1', '9007199254740993', '269']) {
+            expect(await compare([{ ...prior, home_team_id }])).toBeNull();
+        }
+        const first = await page([prior]);
+        expect(predictionReport([neutral], 'mbb', 2027, first).inventory.regular?.reversalSources).toBeNull();
+        const anomaly = { ...neutral, metadata: { ...neutral.metadata, final: { ...neutral.metadata.final, at: row.at } } };
+        for (const result of [
+            await compareSettlements([neutral], 'mbb', 2027, first, async () => null),
+            await compareSettlements([neutral], 'mbb', 2027, first, async () => first, [], async () => []),
+            await compareSettlements([anomaly], 'mbb', 2027, first, async () => first, [], async () => [anomaly]),
+        ]) {
+            expect(result.inventory.regular?.reversalSources).toBeNull();
+        }
         expect(await compare([tbd, tbd, prior])).toBeNull();
         expect(await compare([{ ...tbd, game_id: game.id }])).toMatchObject({ missing: 1 });
         expect(await compare([{ ...prior, away_team_id: 130, home_team_id: 269 }])).toMatchObject({ scheduleOrder: 1 });
@@ -239,6 +269,17 @@ describe('independent final inventory', () => {
         expect(result.calibrationReview.regular.state).toBe('investigate');
         for (const revision of [{ home_score: 83 }, { away_score: null }, { season_type: 3 }]) {
             expect(check(schedule([{ ...game, ...revision }])).inventory.regular?.matchedSample?.scored).toBe(0);
+        }
+    });
+
+    test('an empty first cut needs stable reads to establish a full shortfall', async () => {
+        const empty = { ...schedule([]), priors: new Map() };
+        const compare = (next: unknown, latest: unknown[] = []) =>
+            compareSettlements([], 'mbb', 2027, empty, async () => next, [], async () => latest);
+        expect((await compare(empty)).calibrationReview.regular).toMatchObject({ verified: 0, shortfall: 250 });
+        for (const result of [await compare(null), await compare(stamped), await compare(empty, [settled])]) {
+            expect(result.inventory.state).toBe('unavailable');
+            expect(result.calibrationReview.regular).toMatchObject({ verified: null, shortfall: null });
         }
     });
 

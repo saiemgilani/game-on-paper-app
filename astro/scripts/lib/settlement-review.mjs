@@ -79,18 +79,21 @@ export function collegePriors(page, season, limit) {
     if (page?.status !== 200 || !Array.isArray(data) || !data.length || data.length >= limit
         || data.length !== count || next !== null) return null;
     const priors = new Map();
+    // Accept canonical decimal IDs only. Validate after normalization so mixed
+    // representations cannot evade the duplicate or identical-team checks.
+    const id = value => typeof value === 'string' && /^(?:[1-9]\d*|-1|-2)$/.test(value) ? Number(value) : value;
     for (const row of data) {
-        if (row?.season !== season || typeof row.neutral_site !== 'boolean'
-            || !Number.isSafeInteger(row.game_id) || row.game_id <= 0 || priors.has(row.game_id)) return null;
+        if (row?.season !== season || typeof row.neutral_site !== 'boolean') return null;
+        const game = id(row.game_id), home = id(row.home_team_id), away = id(row.away_team_id);
+        if (!Number.isSafeInteger(game) || game <= 0 || priors.has(game)) return null;
         // The full season includes scheduled games without identified teams.
         // Preserve their IDs for duplicate detection but never use them as evidence.
-        if (row.home_team_id === -1 && row.away_team_id === -2) {
-            priors.set(row.game_id, null);
+        if (home === -1 && away === -2) {
+            priors.set(game, null);
             continue;
         }
-        if (![row.home_team_id, row.away_team_id].every(id => Number.isSafeInteger(id) && id > 0)
-            || row.home_team_id === row.away_team_id) return null;
-        priors.set(row.game_id, { home_id: row.home_team_id, away_id: row.away_team_id, neutral: row.neutral_site });
+        if (!Number.isSafeInteger(home) || home <= 0 || !Number.isSafeInteger(away) || away <= 0 || home === away) return null;
+        priors.set(game, { home_id: home, away_id: away, neutral: row.neutral_site });
     }
     return priors;
 }

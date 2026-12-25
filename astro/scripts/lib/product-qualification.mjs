@@ -104,12 +104,15 @@ const scheduleLimit = 10_000;
 // Accept only a canonical HTTP date on the actual schedule response.
 export async function readSchedule(get, league, season) {
     const college = league === 'mbb' || league === 'wbb';
-    const [page, priorPage] = await Promise.all([
+    // A failed optional prior read cannot suppress independent schedule evidence.
+    const [schedule, prior] = await Promise.allSettled([
         get(finalSchedulePath(league, season)),
         college ? get(league + '/rated_priors?season=' + season +
             '&select=season,game_id,home_team_id,away_team_id,neutral_site&limit=' + scheduleLimit) : null,
     ]);
-    const stamp = page.lastModified;
+    const page = schedule.status === 'fulfilled' ? schedule.value : null;
+    const priorPage = prior.status === 'fulfilled' ? prior.value : null;
+    const stamp = page?.lastModified;
     const time = typeof stamp === 'string' ? Date.parse(stamp) : NaN;
     const ingestedAt = time > 0 && time <= Date.now() && new Date(time).toUTCString() === stamp
         ? new Date(time).toISOString() : null;
@@ -274,12 +277,11 @@ export async function compareSettlements(keys, league, season, schedule, recheck
     };
     const { regular, postseason } = report.inventory;
     if (!regular || !postseason) return report;
-    // Even if every score matched, a correction between reads could change the paired sample.
-    if (!requested.length && !regular.finals && !postseason.finals && !regular.absentFinal && !postseason.absentFinal) return report;
+    // Even an empty first cut needs confirmation before reporting a full shortfall.
     const again = await recheck();
     // An unavailable or changing prior cannot clear a reversal or invalidate an
     // unrelated score. Publish the corroboration only on two identical cuts.
-    const priors = schedule.priors && isDeepStrictEqual(schedule.priors, again.priors) ? schedule.priors : null;
+    const priors = schedule.priors && isDeepStrictEqual(schedule.priors, again?.priors) ? schedule.priors : null;
     const inventory = reconcile(keys.map(k => k.metadata), league, season, again, priors);
     const ordered = rows => [...rows].sort((a, b) => (a.game_id ?? a.id) - (b.game_id ?? b.id));
     // A correction to any record can change the aggregate even if a requested
