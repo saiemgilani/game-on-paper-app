@@ -175,7 +175,11 @@ export async function runPredictionSnapshot(league: PredictionLeague, clock: () 
         // a run that overlapped this one may have settled the game since the list was read: never replace a final. Only a
         // game already recorded can have been (a final needs a record made before the start): every KV call counts toward
         // the invocation's 1,000, which the six leagues' snapshots share (worker.ts)
-        if (prior && ((await kv().getWithMetadata(predictionKey(league, next.season, next.gameId))).metadata as PredictionRecord | null)?.final) continue;
+        if (prior) {
+            const latest = (await kv().getWithMetadata(predictionKey(league, next.season, next.gameId))).metadata as PredictionRecord | null;
+            // nor a record that run read after this one read its own: its line and projection are the newer ones
+            if (latest?.final || Math.max(latest?.at ?? 0, latest?.line?.at ?? 0) > built.at) continue;
+        }
         await put(next);
         recorded++;
     }

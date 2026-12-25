@@ -213,6 +213,21 @@ describe('the snapshot job: what bots and outages can do to it', () => {
         expect((await listPredictions('cfb', 2026))[0].final).toMatchObject({ home: 1, away: 0 });
     });
 
+    test('a record a later run wrote since the list was read is never replaced by an older read', async () => {
+        board.events = [event('607', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'pre' })];
+        await runPredictionSnapshot('cfb', () => NOW);
+        const key = 'pred:v1:cfb:2026:607';
+        const later = { ...(await listPredictions('cfb', 2026))[0], line: { spread: -6.5, book: 'Later', at: NOW + 2 * HOUR } };
+        // the list this run reads has another margin and no line, so it wants to write; the key holds the later run's line
+        const list = SESSION.list.bind(SESSION);
+        (SESSION as any).list = async (o: any) => ({ ...(await list(o)), keys: (await list(o)).keys.map((k: any) => ({ ...k, metadata: { ...k.metadata, line: undefined, margin: 99 } })) });
+        await SESSION.put(key, '{}', { metadata: later } as any);
+        try {
+            expect(await runPredictionSnapshot('cfb', () => NOW + HOUR)).toEqual({ recorded: 0, settled: 0 });
+            expect(await runPredictionSnapshot('cfb', () => NOW + 3 * HOUR)).toEqual({ recorded: 1, settled: 0 });
+        } finally { (SESSION as any).list = list; }
+    });
+
     test('a completed but cancelled, forfeited, abandoned or postponed game is never settled, whatever its placeholder score', async () => {
         board.events = [event('606', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'pre' })];
         await runPredictionSnapshot('cfb', () => NOW);
