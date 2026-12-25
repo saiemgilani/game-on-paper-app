@@ -2,7 +2,7 @@
 // Starred players kept on a Plus account ('starred-players-sync', ACC-2026-0509): the browser's half against a stand-in
 // for /plus/api/players/<league> that keeps one list, as the route does. The route itself: test/plus.test.ts.
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { initStarredPlayers, starsApi, starsKey, starsPendingKey, starsSyncedKey, starSync } from '../src/utils/starredPlayers';
+import { changeStars, initStarredPlayers, starsApi, starsKey, starsPendingKey, starsSyncedKey, starSync } from '../src/utils/starredPlayers';
 import { PLUS_HINT_KEY } from '../src/utils/plusHint';
 
 const stars = () => JSON.parse(localStorage.getItem(starsKey('nba')) ?? 'null');
@@ -13,7 +13,7 @@ const fetcher = async (url: string, init?: RequestInit): Promise<Response> => {
     calls.push(init?.method ?? 'GET');
     if (fail === 'offline') throw new TypeError('offline');
     if (fail) return Response.json({ ok: false }, { status: fail });
-    if (init?.method === 'PUT') account = JSON.parse(String(init.body)).ids;
+    if (init?.method === 'PUT') account = changeStars(account ?? [], JSON.parse(String(init.body)));
     return Response.json({ ok: true, ids: account ?? [], saved: account !== null });
 };
 const list = { get: () => stars() ?? [], set: keep };
@@ -23,7 +23,7 @@ beforeEach(() => { localStorage.clear(); localStorage.setItem(PLUS_HINT_KEY, '1'
 describe('on load', () => {
     test('a browser never signed into Plus sends nothing', async () => {
         localStorage.removeItem(PLUS_HINT_KEY); keep(['1']);
-        await sync().pull(); await sync().push();
+        await sync().pull(); await sync().push('1', true);
         expect(calls).toEqual([]);
         expect(localStorage.getItem(starsPendingKey('nba'))).toBeNull();
     });
@@ -32,7 +32,7 @@ describe('on load', () => {
         await sync().pull();
         expect(stars()).toEqual(['9', '2', '1']);
         expect(account).toEqual(['9', '2', '1']);
-        expect(calls).toEqual(['GET', 'PUT']);
+        expect(calls).toEqual(['PUT']);
     });
     test('after that the account wins, even an emptied list, and is read at most every five minutes', async () => {
         account = ['9']; await sync().pull();
@@ -51,40 +51,55 @@ describe('on load', () => {
 });
 
 describe('a star', () => {
+    /** a tap: the browser's list changes, then the change is sent */
+    const tap = (s: ReturnType<typeof sync>, id: string, on = true) => { keep(changeStars(list.get(), { add: on ? [id] : [], drop: on ? [] : [id] })); return s.push(id, on); };
+    const pending = () => JSON.parse(localStorage.getItem(starsPendingKey('nba')) ?? 'null');
+
     test('is sent; one made offline is sent on the next load and not overwritten by the account', async () => {
         await sync().pull();
-        keep(['1']); await sync().push();
+        await tap(sync(), '1');
         expect(account).toEqual(['1']);
-        fail = 'offline'; keep(['1', '2']); await sync().push();
-        expect(localStorage.getItem(starsPendingKey('nba'))).toBe('1');
+        fail = 'offline'; await tap(sync(), '2'); await tap(sync(), '1', false);
+        expect(pending()).toEqual({ 1: false, 2: true });
         fail = null; await sync().pull();
-        expect([account, stars()]).toEqual([['1', '2'], ['1', '2']]);
-        expect(localStorage.getItem(starsPendingKey('nba'))).toBeNull();
+        expect([account, stars(), pending()]).toEqual([['2'], ['2'], null]);
+    });
+    test('from a page left open keeps what another device starred since, and takes off only its own', async () => {
+        account = ['1']; const open = sync(); await open.pull();
+        account = ['1', '7', '8'];
+        await tap(open, '2');
+        expect([account, stars()]).toEqual([['1', '7', '8', '2'], ['1', '7', '8', '2']]);
+        account = ['7', '8', '2', '9'];
+        await tap(open, '2', false);
+        expect([account, stars()]).toEqual([['7', '8', '9'], ['7', '8', '9']]);
     });
     test('made before the first sync joins the account\'s list instead of replacing it', async () => {
-        account = ['9']; keep(['1']); await sync().push();
-        expect(account).toEqual(['9', '1']);
+        account = ['9']; keep(['4']); await tap(sync(), '1');
+        expect(account).toEqual(['9', '4', '1']);
     });
-    test('changed while a save is out stays unconfirmed until its own save lands', async () => {
-        await sync().pull();
+    test('changed while a save is out goes in the next one, after it', async () => {
+        await sync().pull(); calls = [];
         const waiting: (() => void)[] = [];
         const slow = sync(async (u, i) => { await new Promise<void>((r) => waiting.push(r)); return fetcher(u, i); });
-        keep(['1']); const first = slow.push();
-        keep(['1', '2']); const second = slow.push();
+        const first = tap(slow, '1');
+        await vi.waitFor(() => expect(waiting).toHaveLength(1));
+        const second = tap(slow, '2');
+        tap(slow, '1', false);
         waiting[0](); await first;
-        expect(localStorage.getItem(starsPendingKey('nba'))).toBe('1');
+        expect([account, stars(), pending()]).toEqual([['1'], ['2'], { 1: false, 2: true }]);
+        await vi.waitFor(() => expect(waiting).toHaveLength(2));
         waiting[1](); await second;
-        expect(localStorage.getItem(starsPendingKey('nba'))).toBeNull();
-        expect(account).toEqual(['1', '2']);
+        expect([account, stars(), pending()]).toEqual([['2'], ['2'], null]);
+        await slow.pull();
+        expect(calls).toEqual(['PUT', 'PUT']);
     });
     test('signed out: the hint goes and the stars stay; a 503 is left for the next load', async () => {
-        localStorage.setItem(starsSyncedKey('nba'), String(clock)); keep(['1']);
-        fail = 503; await sync().push();
+        localStorage.setItem(starsSyncedKey('nba'), String(clock));
+        fail = 503; await tap(sync(), '1');
         expect(localStorage.getItem(PLUS_HINT_KEY)).toBe('1');
-        fail = 401; await sync().push();
+        fail = 401; await sync().pull();
         expect(localStorage.getItem(PLUS_HINT_KEY)).toBeNull();
-        expect(stars()).toEqual(['1']);
-        expect(localStorage.getItem(starsPendingKey('nba'))).toBe('1');
+        expect([stars(), pending()]).toEqual([['1'], { 1: true }]);
     });
 });
 

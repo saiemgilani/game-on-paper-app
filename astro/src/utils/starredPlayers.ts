@@ -19,7 +19,7 @@ export const isStarLeague = (v: unknown): v is StarLeague => (STAR_LEAGUES as re
 export const starsApi = (league: string) => `/plus/api/players/${league}`;
 /** When this browser last read the account's list; absent until its first sync. */
 export const starsSyncedKey = (league: string) => `gop:players:synced:${league}`;
-/** A star this browser changed that the account has not confirmed (offline, a failed save): it wins over the account. */
+/** The stars this browser changed that the account has not confirmed (offline, a failed save), as {id: starred}. */
 export const starsPendingKey = (league: string) => `gop:players:pending:${league}`;
 const SYNC_EVERY_MS = 5 * 60_000;
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
@@ -28,6 +28,13 @@ type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 export function cleanStars(raw: unknown): string[] {
     const ids = (Array.isArray(raw) ? raw : []).map((v) => String(v ?? '')).filter((v) => /^\d{1,12}$/.test(v));
     return [...new Set(ids)].slice(-MAX_STARS);
+}
+
+/** One browser's changes over the stored list: the account keeps a list, a browser sends only what it changed. */
+export interface StarChange { add: string[]; drop: string[] }
+export function changeStars(ids: string[], { add, drop }: StarChange): string[] {
+    const gone = new Set(drop);
+    return cleanStars([...ids.filter((id) => !gone.has(id)), ...add]);
 }
 
 function readStars(store: Store | null, league: string): Set<string> {
@@ -39,15 +46,24 @@ function put(store: Store | null, key: string, value: string | null) {
 }
 
 /**
- * Keeps a league's stars on the Plus account. `pull` runs on load, at most every SYNC_EVERY_MS: an unconfirmed change here
- * is sent, else the account's list replaces the browser's. `push` sends the list after each star. A browser's first sync,
- * whichever comes first, joins the two lists, so signing in never drops a star made before. A 401 (signed out, or Plus
+ * Keeps a league's stars on the Plus account. Each star is sent as a change (`push`), never as this browser's whole list:
+ * a page left open since the morning can't take off what another device starred since. `pull` runs on load, at most every
+ * SYNC_EVERY_MS: unconfirmed changes are sent, else the account's list replaces the browser's. A browser's first sync,
+ * whichever comes first, adds its whole list, so signing in never drops a star made before. A 401 (signed out, or Plus
  * ended) drops the hint and the list stays in the browser. Any other failure is left for the next load.
  */
 export function starSync(league: string, store: Store | null, list: { get(): string[]; set(ids: string[]): void }, fetcher: Fetch, now: () => number = Date.now) {
-    let edits = 0;
-    const hinted = () => { try { return store?.getItem(PLUS_HINT_KEY) === '1'; } catch { return false; } };
     const read = (key: string) => { try { return store?.getItem(key) ?? null; } catch { return null; } };
+    const hinted = () => read(PLUS_HINT_KEY) === '1';
+    const first = () => read(starsSyncedKey(league)) === null;
+    const pending = (): Record<string, boolean> => {
+        try {
+            const v = JSON.parse(read(starsPendingKey(league)) ?? '{}');
+            return v && typeof v === 'object' ? v : {};
+        } catch { return {}; }
+    };
+    const keepPending = (p: Record<string, boolean>) => put(store, starsPendingKey(league), Object.keys(p).length ? JSON.stringify(p) : null);
+    const change = (p: Record<string, boolean>): StarChange => ({ add: Object.keys(p).filter((id) => p[id]), drop: Object.keys(p).filter((id) => !p[id]) });
     const ask = async (init?: RequestInit): Promise<{ ids: string[]; saved: boolean } | null> => {
         try {
             const res = await fetcher(starsApi(league), { credentials: 'same-origin', ...init });
@@ -57,44 +73,41 @@ export function starSync(league: string, store: Store | null, list: { get(): str
             return { ids: cleanStars(j.ids), saved: j.saved === true };
         } catch { return null; }
     };
-    const send = async () => {
-        const at = edits;
-        const done = await ask({ method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: list.get() }) });
-        // a star changed while this save was out is still unconfirmed: its own save clears the mark
-        if (done && at === edits) put(store, starsPendingKey(league), null);
-        if (done) put(store, starsSyncedKey(league), String(now()));
-    };
-    /** This browser's first sync: its list and the account's, joined, on both. */
-    const join = async () => {
-        const account = await ask();
-        if (!account) return;
-        const joined = cleanStars([...account.ids, ...list.get()]);
-        list.set(joined);
-        if (joined.join() !== account.ids.join()) return send();
-        put(store, starsPendingKey(league), null);
+    /** The account's answer, with whatever changed here since it was asked laid over it. */
+    const take = (ids: string[]) => {
+        list.set(changeStars(ids, change(pending())));
         put(store, starsSyncedKey(league), String(now()));
     };
+    const send = async (whole: boolean) => {
+        const sent = pending(), { add, drop } = change(sent);
+        const done = await ask({ method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ add: whole ? [...new Set([...list.get(), ...add])] : add, drop }) });
+        if (!done) return;
+        // a star changed again while this save was out is still unconfirmed
+        keepPending(Object.fromEntries(Object.entries(pending()).filter(([id, on]) => sent[id] !== on)));
+        take(done.ids);
+    };
+    const refresh = async () => {
+        const account = await ask();
+        if (!account) return;
+        if (!account.saved && list.get().length) return send(true);
+        take(account.ids);
+    };
+    // one request at a time: two saves crossing at the account could each miss the other's star
+    let last: Promise<void> = Promise.resolve();
+    const queue = (job: () => Promise<void>) => (last = last.then(job));
     return {
-        async push() {
-            edits++;
-            if (!hinted()) return;
-            put(store, starsPendingKey(league), '1');
-            // before the first sync, sending the browser's list alone would replace stars it has never seen
-            await (read(starsSyncedKey(league)) === null ? join() : send());
+        push(id: string, on: boolean): Promise<void> {
+            if (!hinted()) return last;
+            keepPending({ ...pending(), [id]: on });
+            // a save that was waiting may have carried this change already
+            return queue(async () => { if (first() || Object.keys(pending()).length) await send(first()); });
         },
-        async pull() {
-            if (!hinted()) return;
-            const last = read(starsSyncedKey(league));
-            if (last === null) return join();
-            if (read(starsPendingKey(league)) === '1') return send();
-            if (Math.abs(now() - Number(last)) < SYNC_EVERY_MS) return;
-            const at = edits;
-            const account = await ask();
-            // changed while the read was out: that change has sent the list itself
-            if (!account || at !== edits) return;
-            if (!account.saved && list.get().length) return send();
-            list.set(account.ids);
-            put(store, starsSyncedKey(league), String(now()));
+        pull(): Promise<void> {
+            return queue(async () => {
+                if (!hinted()) return;
+                if (Object.keys(pending()).length || (first() && list.get().length)) return send(first());
+                if (first() || Math.abs(now() - Number(read(starsSyncedKey(league)))) >= SYNC_EVERY_MS) return refresh();
+            });
         },
     };
 }
@@ -140,10 +153,11 @@ export function initStarredPlayers(doc: Document, getStore: () => Store | null, 
             const id = b.dataset.star!;
             // read again first: another tab may have starred someone since this page loaded
             if (store) stars = readStars(store, league);
-            if (!stars.delete(id)) stars.add(id);
+            const on = !stars.delete(id);
+            if (on) stars.add(id);
             save(cleanStars([...stars]));
             render();
-            void sync?.push();
+            void sync?.push(id, on);
         });
     }
     toggle?.addEventListener('click', () => { only = !only; render(); });

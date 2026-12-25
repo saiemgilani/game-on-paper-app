@@ -12,7 +12,7 @@
 
 import { env } from 'cloudflare:workers';
 import { parseSavedTeams, SAVED_TEAM_LEAGUES, type SavedState, type SavedTeamLeague, type SavedTeams } from '../utils/plus';
-import { cleanStars, type StarLeague } from '../utils/starredPlayers';
+import { changeStars, cleanStars, type StarChange, type StarLeague } from '../utils/starredPlayers';
 
 const kv = (): KVNamespace => (env as any).SESSION;
 const teamsKey = (email: string, league: SavedTeamLeague) => `plus:teams:${email}:${league}`;
@@ -64,9 +64,10 @@ export async function readSavedStars(email: string, league: StarLeague): Promise
     return { ids: cleanStars(raw), saved: raw !== null };
 }
 
-/** Replaces one league's starred players; answers what was stored, never what was sent. */
-export async function writeSavedStars(email: string, league: StarLeague, ids: unknown): Promise<{ ids: string[]; saved: boolean }> {
-    const clean = cleanStars(ids);
+/** Adds and drops starred players in one league's list; answers what was stored, never what was sent.
+ * ponytail: read-modify-write, so two devices starring in the same second can lose one star (KV has no compare-and-swap). */
+export async function changeSavedStars(email: string, league: StarLeague, change: StarChange): Promise<{ ids: string[]; saved: boolean }> {
+    const clean = changeStars((await readSavedStars(email, league)).ids, change);
     await kv().put(starsRow(email, league), JSON.stringify(clean));
     return { ids: clean, saved: true };
 }
