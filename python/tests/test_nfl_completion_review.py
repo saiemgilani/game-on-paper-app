@@ -79,7 +79,7 @@ def test_ambiguous_or_disagreeing_totals_are_not_used_as_evidence():
         assert box_completions(box, "12") is None
 
 
-def test_receiver_disputes_from_frozen_2026_summaries():
+def test_receiver_disputes_from_frozen_2026_summaries(tmp_path):
     # Projection of the actual ESPN receiver credits and target plays. No player names needed.
     rows = json.loads(Path(__file__).with_name("fixtures").joinpath("nfl_completion_credits.json").read_text())
     disputes = []
@@ -96,9 +96,26 @@ def test_receiver_disputes_from_frozen_2026_summaries():
         disputes.append((row["game"], diff["player_id"], diff["box_receptions"], len(diff["completion_ids"])))
         if team == "26":
             assert 4018729553001 in diff["other_target_ids"]
+            game = row["game"]
+            frozen = capture(game, {"26": "32/46", "28": "19/31"})
+            frozen["plays"] = plays
+            frozen["boxscore"]["players"][0]["statistics"][1]["athletes"] = athletes
+            path = tmp_path / f"{game}.json.gz"
+            path.write_bytes(gzip.compress(json.dumps(frozen).encode()))
+            files = {game: path}
+            cuts: Rows = {(game, team): {"completions": 31, "season_type": 2},
+                          (game, "28"): {"completions": 19, "season_type": 2}}
+            report = completion_inventory(2026, files, summary_hash(files), cuts, cuts)
+            review, = report["review"]
+            assert review["state"] == "neither_matches"
+            assert review["receivers"] == result
         if team == "13":
             assert 4018730753980 in diff["completion_ids"]
         assert receiver_review({**summary, "plays": plays * 2}, team, *row["totals"]) is None
+        assert receiver_review({**summary, "plays": []}, team, *row["totals"]) is None
+        for invalid in (None, 0, True, "unknown"):
+            broken = [*plays[:-1], {**plays[-1], "start.team.id": invalid}]
+            assert receiver_review({**summary, "plays": broken}, team, *row["totals"]) is None
         athletes.append(athletes[0])
         assert receiver_review(summary, team, *row["totals"]) is None
     assert disputes == [("401872955", "2975863", 1, 0), ("401872958", "4870808", 5, 6), ("401873075", "4382466", 1, 2)]

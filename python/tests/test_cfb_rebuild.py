@@ -296,8 +296,11 @@ def test_stanford_checks_the_whole_score_path_even_when_the_final_matches():
                                   .then(22).otherwise(pl.col("awayScore")).alias("awayScore"))
     failure = play_control(STANFORD, stale)
     assert "scoring sequence" in failure["failure"]
-    assert len(failure["score_differences"]) == 10
-    assert failure["score_differences"][0] == {"play": 401858308407, "away_home": [22, 14]}
+    assert failure["score_differences"] == [
+        {"play": play, "away_home": [22, 14]}
+        for play in (401858308407, 401858308410, 401858308415, 401858308419, 401858308423,
+                     401858308427, 401858308433, 401858308436, 401858308440, 401858308445)
+    ]
     served = corrected.with_columns(pl.col("id").cast(pl.String)).rename({"period": "period.number"})
     assert live_control(STANFORD, lambda _: served.to_dicts())["passed"]
 

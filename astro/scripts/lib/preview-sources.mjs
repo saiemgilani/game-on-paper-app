@@ -27,12 +27,16 @@ function roundState(all, filtered) {
     return found.size === finals.size && [...found].every(key => finals.has(key)) ? 'present' : 'mismatch';
 }
 
-function travelState(page) {
+const seasons = [2025, 2026];
+
+function travelState(page, season) {
     if (page?.status === 404 && page.body?.detail === 'unknown table cfb.game_locations') return 'missing';
     const rows = page?.body?.data;
     if (page?.status !== 200 || !Array.isArray(rows)) return 'unavailable';
     if (!rows.length) return 'missing';
     if (rows.length !== 1 || !LOCATION_COLUMNS.split(',').every(k => Object.hasOwn(rows[0] ?? {}, k))) return 'unavailable';
+    if (!Number.isInteger(rows[0].season)) return 'unavailable';
+    if (rows[0].season !== season) return 'mismatch';
     const { game_id, team_id, opponent_id } = rows[0];
     return [game_id, team_id, opponent_id].every(id => /^[1-9]\d*$/.test(String(id))) && String(team_id) !== String(opponent_id)
         ? 'present' : 'unavailable';
@@ -44,12 +48,12 @@ export async function previewSources(get) {
     };
     const [all, filtered, ...locations] = await Promise.all([
         read(games), read(games + '&round=finals'),
-        ...[2025, 2026].map(year => read('cfb/game_locations?season=' + year + '&select=' + LOCATION_COLUMNS + '&limit=1')),
+        ...seasons.map(year => read('cfb/game_locations?season=' + year + '&select=season,' + LOCATION_COLUMNS + '&limit=1')),
     ]);
     return [
         { source: 'nba/game_finder', season: 2025, state: roundState(all, filtered),
             controlHttp: all?.status ?? null, http: filtered?.status ?? null },
-        ...locations.map((page, i) => ({ source: 'cfb/game_locations', season: 2025 + i,
-            state: travelState(page), http: page?.status ?? null })),
+        ...locations.map((page, i) => ({ source: 'cfb/game_locations', season: seasons[i],
+            state: travelState(page, seasons[i]), http: page?.status ?? null })),
     ];
 }

@@ -109,6 +109,7 @@ function routeBuild(index, flags, route) {
         && first.startsWith(index.commit + '-') && builds.every(build => build === first) ? first : null;
 }
 
+/** @param {{ method: string, commit: string, flags: Record<string, { servedVersions?: Record<string, string[]> }> } | null} [index] */
 export function reviewQueue(cards, groups, index = null) {
     const rows = [], affected = new Map(), sources = new Map();
     for (const card of cards) {

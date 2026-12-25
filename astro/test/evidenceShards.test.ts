@@ -132,6 +132,11 @@ test('propagates only bounded failure counts alongside complete medians', () => 
     reports[0].samples[0] = row;
     expect(combineShards(plan, key, reports, 10).measured.get(duke))
         .toEqual({ ...captured[duke], breaches: 1, ms: 23000 });
+    const local = { ...captured[duke], breaches: 1, clsBreaches: 1, lcpBreaches: null };
+    expect(sample(duke, local, 23000)).toMatchObject(local);
+    expect(() => sample(duke, { ...local, clsBreaches: 0 }, 23000)).toThrow('Invalid Lighthouse metric counts');
+    Object.assign(row, local);
+    expect(() => combineShards(plan, key, reports, 10)).toThrow('Invalid Lighthouse metric counts');
     Object.assign(row, { clsBreaches: 1, lcpBreaches: 1 });
     expect(combineShards(plan, key, reports, 10).measured.get(duke))
         .toEqual({ ...captured[duke], breaches: 1, clsBreaches: 1, lcpBreaches: 1, ms: 23000 });

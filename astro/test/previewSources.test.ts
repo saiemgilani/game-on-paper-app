@@ -8,7 +8,7 @@ const playoffs = [
 ].map(([game_id, athlete_id, pts]) => ({ game_id, athlete_id, pts, season_type: 3, season: 2025 }));
 const page = (data: unknown[]) => ({ status: 200, body: { data, count: data.length } });
 // First row of the 2025 travel control.
-const location = { game_id: 401756849, team_id: 12, opponent_id: 62, is_home: true, dist_from_home_km: 0, tz_shift_from_home: 0, rest_days: null };
+const location = { season: 2025, game_id: 401756849, team_id: 12, opponent_id: 62, is_home: true, dist_from_home_km: 0, tz_shift_from_home: 0, rest_days: null };
 const probe = (rounded: unknown, travel: unknown, control: unknown = page(playoffs)) => previewSources(async (path: string) => {
     if (path.startsWith('cfb/game_locations?')) return travel;
     return path.endsWith('&round=finals') ? rounded : control;
@@ -17,10 +17,25 @@ const probe = (rounded: unknown, travel: unknown, control: unknown = page(playof
 test('requires the captured Finals lines and an independently working broader query', async () => {
     const finals = playoffs.slice(1);
     const rows = await probe(page(finals), page([location]));
-    expect(rows.map(r => r.state)).toEqual(['present', 'present', 'present']);
+    expect(rows.map(r => r.state)).toEqual(['present', 'present', 'mismatch']);
     expect((await probe(page(playoffs), page([])))[0].state).toBe('mismatch');
     expect((await probe(page(finals), page([]), page(finals)))[0].state).toBe('unavailable');
     expect((await probe(page([...finals, finals[0]]), page([])))[0].state).toBe('unavailable');
+});
+
+test('checks both travel filters and requires season evidence from the response', async () => {
+    const requested: string[] = [];
+    const rows = await previewSources(async (path: string) => {
+        if (!path.startsWith('cfb/game_locations?')) return page(playoffs);
+        const params = new URLSearchParams(path.split('?')[1]);
+        const season = params.get('season') ?? '';
+        requested.push(season);
+        if (!params.get('select')?.split(',').includes('season')) return page([]);
+        return season === '2025' ? page([location]) : page([]);
+    });
+    expect(requested.sort()).toEqual(['2025', '2026']);
+    expect(rows.slice(1).map(r => [r.season, r.state])).toEqual([[2025, 'present'], [2026, 'missing']]);
+    expect((await probe(page(playoffs), page([{ ...location, season: null }])))[1].state).toBe('unavailable');
 });
 
 test('separates explicit missing capabilities from network or authentication failures', async () => {

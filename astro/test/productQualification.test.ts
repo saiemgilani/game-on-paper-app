@@ -228,8 +228,10 @@ describe('independent final inventory', () => {
         const { home, away } = neutral.metadata.final;
         const trial = (final: typeof neutral.metadata.final) => compare([prior], [prior], { ...neutral, metadata: { ...neutral.metadata, final } });
         expect((await compare([prior]))?.neutralScores).toEqual({ bySlot: 1, byTeam: 0, tied: 0, conflict: 0, unverified: 0 });
-        expect((await trial({ ...neutral.metadata.final, home: away, away: home }))?.neutralScores.byTeam).toBe(1);
-        expect((await trial({ ...neutral.metadata.final, home: home + 1 }))?.neutralScores.conflict).toBe(1);
+        expect((await trial({ ...neutral.metadata.final, home: away, away: home }))?.neutralScores)
+            .toEqual({ bySlot: 0, byTeam: 1, tied: 0, conflict: 0, unverified: 0 });
+        expect((await trial({ ...neutral.metadata.final, home: home + 1 }))?.neutralScores)
+            .toEqual({ bySlot: 0, byTeam: 0, tied: 0, conflict: 1, unverified: 0 });
         const tbd = { ...prior, game_id: 401940162, home_team_id: -1, away_team_id: -2 };
         expect(await compare([prior, tbd], [tbd, prior]))
             .toMatchObject({ forecastOrder: 1, neutralForecastOrder: 1, scheduleOrder: 0 });
