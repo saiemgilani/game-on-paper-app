@@ -141,7 +141,7 @@ export const football = {
     },
     'football-best-games': {
         leagues: ['cfb', 'nfl'], routes: ['/best-games', '/nfl/best-games', '/game/401760426', '/nfl/game/401772834'],
-        reads: ['cfb/game_excitement', 'cfb/schedule', 'nfl/game_excitement', 'nfl/espn_schedule'], gates: ['owner-decision'], prs: [814],
+        reads: ['cfb/game_excitement', 'cfb/schedule', 'nfl/game_excitement', 'nfl/espn_schedule'], gates: ['owner-decision'], prs: [814, 1039],
     },
     'form': {
         leagues: ['cfb', 'nfl'], // the default view only: a reader without Plus (the job's) is redirected from any other to it (utils/plus.ts plusTeaserDefault)
@@ -283,6 +283,7 @@ export const football = {
         reads: [], sources: ["the board's own cfb/team_summaries rows (no new read)"],
         prs: [GOP_INBOX_PR],
     },
+    'chart-presets': { leagues: ['cfb', 'nfl'], routes: ['/charts/builder', '/nfl/charts/builder'], reads: ['cfb/team_summaries', 'nfl/team_summaries'], gates: ['owner-decision'], prs: [1039] },
     'chart-builder-players': {
         // back to preview 2026-12-13 until Plus launches; promoting it with 'gop-plus' on puts player charts behind the Plus card
         leagues: ['cfb', 'nfl'], routes: ['/charts/builder?entity=player&category=passing&season=2026', '/nfl/charts/builder?entity=player&category=passing'],
@@ -383,10 +384,18 @@ export const football = {
     'cfb-conference-history': { leagues: ['cfb'], routes: ['/conferences/history', '/conferences/history?conference=ACC'], reads: ['cfb/team_summaries'], gates: ['owner-decision'], prs: [1036] },
     'cfb-title-paths': { leagues: ['cfb'], routes: ['/conferences/paths', '/conferences/paths?season=2025'], reads: ['cfb/schedule', 'cfb/ratings_weekly', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1036] },
     'cfb-realignment': { leagues: ['cfb'], routes: ['/realignment'], reads: ['cfb/ratings_weekly', 'cfb/team_summaries', 'cfb/team_info'], gates: ['owner-decision'], prs: [1036] },
+    'cfb-stadiums': { leagues: ['cfb'], routes: ['/stadiums', '/stadiums?sort=crowd'], reads: ['cfb/team_info', 'cfb/schedule'], gates: ['owner-decision'], prs: [1039] },
+    'cfb-territory': { leagues: ['cfb'], routes: ['/territory', '/territory?season=2025'], reads: ['cfb/schedule', 'cfb/team_info'], gates: ['owner-decision'], prs: [1039] },
+    'cfb-game-records': { leagues: ['cfb'], routes: ['/records', '/records?type=bowls'], reads: ['cfb/schedule'], gates: ['owner-decision'], prs: [1039] },
+    'cfb-rivalries': { leagues: ['cfb'], routes: ['/rivalries', '/rivalries?sort=close'], reads: ['cfb/schedule'], gates: ['owner-decision'], prs: [1039] },
+    'cfb-milestones': { leagues: ['cfb'], routes: ['/milestones', '/milestones?season=2025'], reads: ['cfb/player_box', 'cfb/schedule', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1039] },
+    'football-tv-grid': { leagues: ['cfb', 'nfl'], routes: ['/tv', '/nfl/tv'], reads: [], sources: ["ESPN's scoreboard (KV: the scoreboard page's copy)"], gates: ['owner-decision'], prs: [1039] },
     'cfb-poll-ratings': { leagues: ['cfb'], routes: ['/rankings?view=gop&poll=ap&season=2026'], reads: ['cfb/poll_analytics', 'cfb/ratings_weekly', 'cfb/fpi_weekly'], gates: ['owner-decision'], prs: [1036] },
     'cfb-portal-team': {
         leagues: ['cfb'], routes: ['/portal?season=2026&team=61'],
         reads: ['cfb/portal_entries?source=247&in_latest=true&select=season&order=-season'], gates: ['owner-decision'], prs: [1036],
     },
     'cfb-team-pulse': { leagues: ['cfb'], routes: ['/team/61'], reads: ['cfb/schedule', 'cfb/ratings_weekly', 'cfb/portal_entries'], gates: ['owner-decision'], prs: [1036] },
+    'compact-view': { leagues: ['cfb', 'nfl'], routes: ['/kneel', '/charts/trends', '/nfl/charts/trends'], reads: [], sources: ['static (the choice is localStorage in the browser)'], gates: ['owner-decision'], prs: [1039] },
+    'cfb-follow-conferences': { leagues: ['cfb'], routes: ['/', '/standings', '/rivalries'], reads: [], sources: ["the page's own ESPN scoreboard and standings, and static/cfb-rivalries.json"], gates: ['owner-decision'], prs: [1039] },
 } satisfies Partial<Record<FlagName, FlagEvidence>>;

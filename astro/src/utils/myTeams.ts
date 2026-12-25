@@ -102,7 +102,7 @@ export function teamsOnPage(scope: ParentNode): PageTeam[] {
  * `hidden` plus an inline `display: none !important`: a card's column can carry Bootstrap's `.d-flex` (display:flex
  * !important, the full-names layout), which beats the `hidden` attribute; an inline important declaration beats both.
  */
-function hide(el: HTMLElement, off: boolean) {
+export function hide(el: HTMLElement, off: boolean) {
     el.hidden = off;
     if (off) el.style.setProperty('display', 'none', 'important');
     else el.style.removeProperty('display');

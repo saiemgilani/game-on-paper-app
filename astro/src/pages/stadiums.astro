@@ -1,0 +1,13 @@
+---
+/**
+ * College football stadiums (/stadiums), behind 'cfb-stadiums': 404 with the flag off.
+ * components/teamtools/Stadiums.astro renders; routes/whatIf.ts reads.
+ */
+import Stadiums from '../components/teamtools/Stadiums.astro';
+import { prepareStadiums } from '../routes/whatIf';
+import { isFeatureEnabled } from '../utils/features';
+
+if (!isFeatureEnabled('cfb-stadiums', Astro.locals)) return Astro.rewrite('/404');
+const props = await prepareStadiums(Astro);
+---
+<Stadiums {...props} />

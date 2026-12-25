@@ -65,7 +65,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Offense Styles', url: '/styles'
         <div class="row mb-3">
             <div class="col-12">
                 <h1 class="fs-3 m-0">{title}</h1>
-                <p class="m-0 mb-2 text-muted text-small" id="styles-lead">{LEAD[view]}</p>
+                <p data-intro class="m-0 mb-2 text-muted text-small" id="styles-lead">{LEAD[view]}</p>
                 <FreshnessStamp stamp={stamp} />
                 <div class="d-flex flex-wrap gap-2">
                     <select id="styles-view" class="form-select form-select-sm w-auto" aria-label="View" onchange={SELECT_NAV}>

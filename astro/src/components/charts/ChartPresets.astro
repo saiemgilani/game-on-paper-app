@@ -1,0 +1,22 @@
+---
+/** Ready-made charts above the builder, and a sentence that says what is plotted ('chart-presets'). utils/chartPresets.ts holds both. */
+import { carryAdminParams } from '../../utils/adminView';
+import { CHART_PRESETS, chartSentence, presetUrl } from '../../utils/chartPresets';
+import type { League } from '../../utils/league';
+import { keepPreviewSurface } from '../../utils/preview';
+
+interface Props { league: League; season: string | number; x: string; y: string; /** null in player mode, whose axes these are not */ points: readonly { x: unknown; y: unknown }[] | null; registry: boolean }
+const { league, season, x, y, points, registry } = Astro.props;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const sentence = points && chartSentence(league, season, x, y, points, registry);
+---
+<div class="container mb-3" data-flag="chart-presets">
+    <h2 class="fs-6 mb-2" id="chart-presets-heading">Ready-made charts</h2>
+    <nav class="d-flex flex-wrap gap-2 mb-2" aria-labelledby="chart-presets-heading">
+        {CHART_PRESETS.map((p) => {
+            const current = points !== null && p.x === x && p.y === y;
+            return <a class:list={['btn btn-sm', current ? 'btn-primary' : 'btn-outline-primary']} aria-current={current ? 'page' : undefined} href={keepPreviewSurface(carryAdminParams(presetUrl(league, season, p), Astro.url.search), here)}>{p.label}</a>;
+        })}
+    </nav>
+    {sentence && <p class="m-0" id="chart-sentence">{sentence}</p>}
+</div>

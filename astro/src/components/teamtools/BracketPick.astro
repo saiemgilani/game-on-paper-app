@@ -21,7 +21,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Playoff', url: '/playoff', acti
     {board && <DarkModeLogos teamIds={board.teams.map((t) => t.id)} />}
     <div class="container" data-flag="cfb-bracket-picker">
         <h1 class="fs-3 m-0">{title}</h1>
-        <p class="m-0 mb-2 text-muted text-small" id="pick-lead">
+        <p data-intro class="m-0 mb-2 text-muted text-small" id="pick-lead">
             Choose a winner in each game. The number beside a team is its chance to win that game{board?.teams.length === 12 ? ', with the better seed at home in the first round' : ''}. Your bracket is saved in the link.
         </p>
         <select id="pick-season" class="form-select form-select-sm w-auto mb-3" aria-label="Season" onchange={SELECT_NAV}>

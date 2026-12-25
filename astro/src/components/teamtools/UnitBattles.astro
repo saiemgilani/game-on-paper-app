@@ -42,7 +42,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Run and Pass Battles', url: '/b
         <div class="row mb-3">
             <div class="col-12">
                 <h1 class="fs-3 m-0">{title}</h1>
-                <p class="m-0 mb-2 text-muted text-small" id="battles-lead">
+                <p data-intro class="m-0 mb-2 text-muted text-small" id="battles-lead">
                     Each offense's chance, set before kickoff, to play better than the average game against the defense across from it: more than {formatNumber(PAR.run, 2, 2)} EPA a run, more than {formatNumber(PAR.pass, 2, 2)} EPA a pass.
                 </p>
                 <FreshnessStamp stamp={stamp} />

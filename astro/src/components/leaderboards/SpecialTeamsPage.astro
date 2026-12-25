@@ -17,6 +17,7 @@ import { plusMark, PLUS_TEASER_ROWS, teaserCutsBoard } from "../../utils/plus";
 import { datasetJsonLd, plusTeaserJsonLd } from "../../utils/seo";
 import { formatSpecial, SPECIAL_BOARDS, SPECIAL_LIMIT, specialGaps, specialPath, specialSeasons, type SpecialRow, type SpecialView } from "../../utils/specialTeams";
 import "../../styles/bootstrap-icons-subset.css";
+import { compactNote } from "../../utils/compactNote";
 
 type Props = SpecialTeamsLoad;
 
@@ -52,7 +53,7 @@ const minimum = sorted.min && sorted.min[1] > 1 && `at least ${sorted.min[1]} ${
                 <p class="m-0 text-muted"><strong>Seasons covered:</strong> {span}. Regular season and postseason.</p>
                 {gaps && <p class="m-0 text-muted" id="special-teams-gaps">{gaps}</p>}
                 <PhoneFold>
-                <p class="m-0 mb-2 text-muted text-small">The top {SPECIAL_LIMIT} {allTime ? "player-seasons" : "players"} by {sorted.label}{minimum && `, with ${minimum}`}. {view.sort !== (sorted.min?.[0] ?? board.count) && "Ties are listed by most tries. "}A player who changed teams mid-season has a row for each. Click a column heading to sort by it.</p>
+                <p data-intro={compactNote(Astro.locals)} class="m-0 mb-2 text-muted text-small">The top {SPECIAL_LIMIT} {allTime ? "player-seasons" : "players"} by {sorted.label}{minimum && `, with ${minimum}`}. {view.sort !== (sorted.min?.[0] ?? board.count) && "Ties are listed by most tries. "}A player who changed teams mid-season has a row for each. Click a column heading to sort by it.</p>
                 </PhoneFold>
                 <FreshnessStamp stamp={stamp} />
             </div>

@@ -19,7 +19,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'All-Time Roster', url: '/all-ti
     <div class="container" data-flag="cfb-all-time-roster">
         <h1 class="fs-3 m-0">{title}</h1>
         <p class="m-0 mb-2 text-muted text-small" id="roster-lead">
-            Pick one season for each spot. Each menu lists the team's 20 best at the position, and a player fills one spot only. Positions are not known before {SCORE_FIRST_SEASON}, linemen have no numbers, and tackles are not complete enough before 2023 to compare defenders.
+            <span data-intro>Pick one season for each spot. Each menu lists the team's 20 best at the position, and a player fills one spot only. </span>Positions are not known before {SCORE_FIRST_SEASON}, linemen have no numbers, and tackles are not complete enough before 2023 to compare defenders.
         </p>
         {teams.length > 0 && (
             <select id="roster-team" class="form-select form-select-sm w-auto mb-3" aria-label="Team" onchange={SELECT_NAV}>

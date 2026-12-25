@@ -1,0 +1,13 @@
+---
+/**
+ * The college territory map (/territory), behind 'cfb-territory': 404 with the flag off.
+ * components/teamtools/Territory.astro renders; routes/whatIf.ts reads.
+ */
+import Territory from '../components/teamtools/Territory.astro';
+import { prepareTerritory } from '../routes/whatIf';
+import { isFeatureEnabled } from '../utils/features';
+
+if (!isFeatureEnabled('cfb-territory', Astro.locals)) return Astro.rewrite('/404');
+const props = await prepareTerritory(Astro);
+---
+<Territory {...props} />

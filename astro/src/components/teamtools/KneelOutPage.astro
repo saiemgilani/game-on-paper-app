@@ -13,7 +13,7 @@ const timeouts = [0, 1, 2, 3];
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/kneel" breadcrumbs={breadcrumbs} canonicalPath="/kneel">
     <div class="container" data-flag="football-kneel-out">
         <h1 class="fs-3 m-0">{title}</h1>
-        <p class="m-0 mb-3 text-muted text-small" id="kneel-lead">The team with the ball is ahead. Can it kneel on every down it has left until the game is over?</p>
+        <p data-intro class="m-0 mb-3 text-muted text-small" id="kneel-lead">The team with the ball is ahead. Can it kneel on every down it has left until the game is over?</p>
         <KneelOut client:load />
         <section class="mt-4" aria-labelledby="kneel-chart-heading">
             <h2 class="fs-5" id="kneel-chart-heading">The most time that can be kneeled away</h2>

@@ -39,7 +39,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Bowl Eligibility', url: '/bowl-
     <div class="container" data-flag="cfb-bowl-eligibility">
         <h1 class="fs-3 m-0">{title}</h1>
         <p class="m-0 mb-2 text-muted text-small" id="bowls-lead">
-            A team needs {WINS_NEEDED} wins, and only one over an FCS team counts. Teams new to the FBS, academic waivers and 5-7 teams filling an open spot are not considered here.
+            <span data-intro>A team needs {WINS_NEEDED} wins, and only one over an FCS team counts. </span>Teams new to the FBS, academic waivers and 5-7 teams filling an open spot are not considered here.
         </p>
         <div class="d-flex flex-wrap gap-2 mb-3">
             <select id="bowls-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>

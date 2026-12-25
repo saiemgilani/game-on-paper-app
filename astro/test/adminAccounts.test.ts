@@ -186,7 +186,15 @@ describe('sign-in with a named account', () => {
     });
 });
 
+// A real quarter-hour boundary can split a single test's attempts across two windows.
+// Only Date is fixed. The expiry tests advance it, and afterEach restores it.
+function startThrottleWindow() {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-03T12:00:00Z'));
+}
+
 describe('login throttle', () => {
+    beforeEach(startThrottleWindow);
     test('10 failures from one IP lock that IP for the window, even for the right password', async () => {
         for (let i = 0; i < LOGIN_LIMIT.ipFailures; i++) await signIn(`guess-${i}`, 'wrong password!!', '198.51.100.1');
         const locked = await signIn('saiem', OWNER_PW, '198.51.100.1');
@@ -204,8 +212,6 @@ describe('login throttle', () => {
     });
 
     test('the lock ends with its 15-minute window', async () => {
-        vi.useFakeTimers({ toFake: ['Date'] });
-        vi.setSystemTime(new Date('2026-12-03T12:00:00Z'));
         for (let i = 0; i < LOGIN_LIMIT.ipFailures; i++) await signIn('saiem', 'wrong password!!');
         expect((await signIn('saiem', OWNER_PW)).location).toBe('/admin/login?err=locked');
         vi.setSystemTime(new Date('2026-12-03T12:15:00Z'));
@@ -221,6 +227,7 @@ describe('login throttle', () => {
 });
 
 describe('login throttle: bursts, key names and basic auth', () => {
+    beforeEach(startThrottleWindow);
     test('the per-minute rate limiter refuses an attempt before the password is checked', async () => {
         const seen: string[] = [];
         h.rate = { limit: async ({ key }: { key: string }) => { seen.push(key); return { success: false }; } };
@@ -346,7 +353,6 @@ describe('login throttle: bursts, key names and basic auth', () => {
                 { actor: 'saiem', action: 'admin-login', detail: 'throttled', ok: false },
             ]);
             // the next window audits again
-            vi.useFakeTimers({ toFake: ['Date'] });
             vi.setSystemTime(Date.now() + LOGIN_LIMIT.windowS * 1000);
             expect((await signIn('saiem', 'wrong password!!', ip)).audit).toHaveLength(1);
         } finally {

@@ -40,7 +40,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Playoff', url: '/playoff', acti
     <DarkModeLogos teamIds={teams.map((t) => t.id)} />
     <div class="container" data-flag="cfb-playoff-formats">
         <h1 class="fs-3 m-0">{title}</h1>
-        <p class="m-0 mb-2 text-muted text-small" id="formats-lead">
+        <p data-intro class="m-0 mb-2 text-muted text-small" id="formats-lead">
             Every field is the top of the committee's ranking, in its order. No conference gets a guaranteed place, so the 12-team field can differ from the real one.
         </p>
         <div class="d-flex flex-wrap gap-2 mb-3">

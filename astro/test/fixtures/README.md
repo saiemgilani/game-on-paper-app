@@ -3129,6 +3129,31 @@ totals), downloaded 2026-12-24, no edits: Nikola Jokić's and LeBron James's sea
 Behind ACC-2026-0532: `rapm` is every player's 2025-26 regular-season row of the public `nba_player_impact` release (four columns, downloaded 2026-12-24),
 `expected` each regular's expected impact computed apart from the site, in Python with numpy, from the skill scores of the same season.
 
+## `cfb-stadiums.json.gz`
+Behind `/stadiums`: `rows` is every FBS team's row of the public `cfb_team_info` 2026 file (13 columns) and `games` every 2026 game at an FBS team's home from
+`cfb_schedules` (7 columns), both downloaded 2026-12-24, no edits. `python` is a second calculation, in polars: each team's average announced crowd at its most
+used field, and whether that field is the one in `rows`. Positions were checked against us-atlas's state shapes: 137 of 138 stadiums fall inside their own
+state, and Northwestern's old field sits on the lake shore.
+
+## `cfb-game-records.json.gz`
+Behind `/records`, from every public `cfb_schedules` file (2001 to 2026, downloaded 2026-12-24, 13 columns, no edits): `rows` is what the page reads for the
+regular season (either side at 60 points or a crowd of 108,000) and for the bowls (all of them). `python` ranks the same four lists in polars over every
+game between two FBS teams, floors aside.
+
+## `cfb-rivalries.json.gz`
+Behind `/rivalries`: `season2026` is each listed pair's 2026 rows of the public `cfb_schedules` file (10 columns, downloaded 2026-12-24, no edits), and `python`
+each pair's record, last winner, run and last season, counted in polars over all 26 schedule files (2001 to 2026).
+
+## `cfb-milestones.json.gz`
+Behind `/milestones`, for 2025 and 2026, from the public `cfb_player_box`, `cfb_schedules` and `cfb_team_summaries` files (downloaded 2026-12-24): each FBS
+player's passing, rushing and receiving lines once past half the first mark, the unplayed games and the FBS teams. `python` counts, in polars over every
+player, who passed each mark and who is one average game from the next.
+
+## `cfb-territory.json.gz`
+Behind `/territory`, from the public `cfb_schedules` files of 2004, 2012, 2020, 2025 and 2026 and `cfb_team_info` 2026 (downloaded 2026-12-24, no edits): `games` is every
+game between two FBS teams (11 columns) and `places` each of those teams' stadium and color. `python` is a second simulation that keeps an owner for each home
+area, step by step. `near` holds places on the mainland with the 2026 team whose stadium is nearest by great circle, and by how much.
+
 ## `early-events.json.gz`
 The schedule behind ACC-2026-0526: every regular-season game with a note before January 10 in the men's 2025-26 and 2026-27 and the women's 2026-27
 seasons, sixteen columns as `columns` lists them, from the public `espn_mens_college_basketball_schedules` and `espn_womens_college_basketball_schedules`
