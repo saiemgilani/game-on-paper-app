@@ -125,8 +125,3 @@ export async function retrieveTeamResume(league: BasketballLeague, season: numbe
 export function retrieveTeamSims(league: BasketballLeague, season: number, teamId: number, cols: readonly string[]): Promise<SimDay[]> {
     return retrieveRows<SimDay>(league, 'season_sims', { season: String(season), team_id: String(teamId), select: ['as_of_date', ...cols].join(','), order: 'as_of_date', limit: LIMIT }, TTL, true);
 }
-/** The latest of those days, `cols` alone; null before the season's first. Strict. */
-export async function retrieveLatestSim(league: BasketballLeague, season: number, teamId: number, cols: readonly string[]): Promise<SimDay | null> {
-    const rows = await retrieveRows<SimDay>(league, 'season_sims', { season: String(season), team_id: String(teamId), select: ['as_of_date', ...cols].join(','), order: '-as_of_date', limit: '1' }, TTL, true);
-    return rows[0] ?? null;
-}

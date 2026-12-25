@@ -33,8 +33,9 @@ const scaled = (weights: readonly number[], from: number): Chance[] => {
 /** The chance of each win total still possible; null without a simulation, and one sure total once the games are played. */
 export function winSpread(day: SimDay): Chance[] | null {
     const wins = num(day.wins), left = num(day.games_remaining), mean = num(day.proj_wins), sd = num(day.proj_wins_sd);
+    if (wins !== null && left !== null && left <= 0) return [{ at: wins, p: 1 }];
     if (wins === null || left === null || mean === null || sd === null) return null;
-    if (left <= 0 || sd <= 0) return [{ at: Math.round(mean), p: 1 }];
+    if (sd <= 0) return [{ at: Math.round(mean), p: 1 }];
     const share = (mean - wins) / left, coin = left * share * (1 - share);
     // a spread no wider than coin flips of one chance: lopsided games near the end of a season, where the normal curve fits
     const rho = coin > 0 && left > 1 ? ((sd * sd) / coin - 1) / (left - 1) : 0;

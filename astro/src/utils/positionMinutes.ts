@@ -10,8 +10,8 @@ export const SPOTS = ['PG', 'SG', 'SF', 'PF', 'C'] as const;
 export const SPOT_NAMES = ['point guard', 'shooting guard', 'small forward', 'power forward', 'center'] as const;
 /** `assists`: any rate that sorts passers */
 export interface Build { position: string | null; height: number | null; assists: number | null }
-export interface SpotPlayer { id: string; name: string; /** minutes at each spot, in all games counted */ minutes: number[]; /** of the team's minutes at that spot, 0 to 1 */ share: number[]; total: number }
-export interface SpotMinutes { players: SpotPlayer[]; more: number; /** the share of the time on the clock with exactly five players listed, 0 to 1 */ covered: number }
+export interface SpotPlayer { id: string; name: string; /** minutes at each spot, in all games counted, scaled up for the time without exactly five players listed */ minutes: number[]; /** of the team's minutes at that spot, 0 to 1 */ share: number[]; total: number }
+export interface SpotMinutes { players: SpotPlayer[]; more: number; /** the share of the time on the clock with exactly five players listed, 0 to 1: the rest is taken to split the same way */ covered: number }
 
 /** Below this share at every spot a player is left to the count of the rest. */
 const FLOOR = 0.02;
@@ -56,9 +56,10 @@ export function spotMinutes(stints: readonly StintRow[], games: ReadonlySet<stri
     let known = 0;
     for (const [id, s] of seconds) { const b = builds.get(id); if (b?.position && b.height !== null) known += s.reduce((a, b) => a + b, 0); }
     if (known < KNOWN * SPOTS.length * five) return null;
-    const people = [...seconds].map(([id, s]): SpotPlayer => ({ id, name: names.get(id) ?? `#${id}`, minutes: s.map((v) => v / 60), share: s.map((v) => v / five), total: s.reduce((a, b) => a + b, 0) / 60 }));
+    const minutes = all / five / 60;
+    const people = [...seconds].map(([id, s]): SpotPlayer => ({ id, name: names.get(id) ?? `#${id}`, minutes: s.map((v) => v * minutes), share: s.map((v) => v / five), total: s.reduce((a, b) => a + b, 0) * minutes }));
     const players = people.filter((p) => p.share.some((v) => v >= FLOOR));
     // from the smallest spots to the biggest, by where most of a player's minutes were
     const main = (p: SpotPlayer) => p.share.indexOf(Math.max(...p.share));
-    return { players: players.sort((a, b) => main(a) - main(b) || b.total - a.total), more: people.length - players.length, covered: all > 0 ? five / all : 0 };
+    return { players: players.sort((a, b) => main(a) - main(b) || b.total - a.total), more: people.length - players.length, covered: five / all };
 }

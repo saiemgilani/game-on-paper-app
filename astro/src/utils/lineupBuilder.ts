@@ -94,7 +94,8 @@ export function bestFives(pool: readonly PoolPlayer[], ids: readonly number[], t
     const people = [...picked, ...roster], out: BuiltLineup[] = [];
     for (const f of fives) {
         const five = buildLineup(people, f.ids);
-        if (covered && five.notes.length) continue;
+        // a player with no known role could be one ball handler too many
+        if (covered && (five.notes.length || five.players.filter((p) => p.role === null || p.role === 'primary ball handler').length >= 3)) continue;
         out.push({ ...five, players: [...five.players].sort((a, b) => b.net - a.net) });
         if (out.length === FIVES_SHOWN) break;
     }

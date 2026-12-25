@@ -77,7 +77,7 @@ describe('the best fives on a roster', () => {
     test.each(['net', 'offense', 'defense'] as const)('by %s, with every role filled or any five, they are the highest of every five there is', (by) => {
         for (const team of ['DEN', 'BOS']) for (const covered of [true, false]) {
             const roster = styled.filter((p) => p.team === team), held = [roster[3].id];
-            const all = every(team, held).map((ids) => buildLineup(styled, ids)).filter((f) => !covered || f.notes.length === 0).map((f) => f[by]).sort((a, b) => b - a);
+            const all = every(team, held).map((ids) => buildLineup(styled, ids)).filter((f) => !covered || (f.notes.length === 0 && f.players.filter((p) => p.role === null || p.role === 'primary ball handler').length < 3)).map((f) => f[by]).sort((a, b) => b - a);
             const best = bestFives(styled, held, team, by, covered);
             expect(best.map((f) => f[by].toFixed(6))).toEqual(all.slice(0, 5).map((v) => v.toFixed(6)));
             for (const f of best) {

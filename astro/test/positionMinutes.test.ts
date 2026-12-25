@@ -50,6 +50,11 @@ test('Duke\'s come from the roster\'s positions and heights; no games, nothing',
     expect(builds.get('9335976')!.assists).toBeGreaterThan(0);
     const all = STINTS.mbb as StintRow[], got = spotMinutes(all, new Set(all.map((s) => String(s.game_id))), new Map(), builds)!;
     expect(got.covered).toBeGreaterThan(0.9);
+    // a tenth of the clock has four or six players listed: the minutes still add up to five a minute, all but the few left to the count
+    const clock = [...new Set(all.map((s) => `${s.game_id}|${s.period}`))].reduce((n, k) => { const own = all.filter((s) => `${s.game_id}|${s.period}` === k); return n + Math.max(...own.map((s) => Number(s.clock_in))) - Math.min(...own.map((s) => Number(s.clock_out))); }, 0) / 60;
+    const sum = got.players.reduce((n, p) => n + p.total, 0);
+    expect(sum).toBeLessThanOrEqual(5 * clock + 1e-6);
+    expect(sum).toBeGreaterThan(0.95 * 5 * clock);
     expect(got.players.length).toBeGreaterThan(6);
     expect(spotMinutes(all, new Set(), new Map(), builds)).toBeNull();
     // a season whose rosters list no heights, or no positions, has nobody to line up

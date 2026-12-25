@@ -2,7 +2,7 @@
 // src/components/nba/OddsHistory.astro
 // ACC-2026-0529, behind 'bball-odds-history' on the team page: how the season's daily simulations have moved, the projected wins (with the middle 80% for
 // the pros) and the odds. The rows are sdv-db's season_sims (utils/oddsHistory.ts). `data` null: a failed read; an empty list: no simulation yet.
-// The pros also get `today`: the latest simulation's chance of every win total and finishing place (utils/winSpread.ts).
+// The pros also get the latest day's chance of every win total and finishing place (utils/winSpread.ts).
 import type { BasketballLeague } from '../../utils/league';
 import ChanceBars from './ChanceBars.astro';
 import { fmtDec, fmtPct } from '../../nba/format';
@@ -13,10 +13,10 @@ import { ordinal } from '../../utils/misc';
 import { atLeast, likeliest, places, shown, winSpread } from '../../utils/winSpread';
 
 /** `odds`: this viewer gets the odds (college's are 'bball-bracketology-odds'); the projected wins are for everyone */
-interface Props { data: SimDay[] | null; league: BasketballLeague; label: string; teamName: string; odds: boolean; /** null: that read failed */ today?: SimDay | null }
-const { data, league, label, teamName, odds, today } = Astro.props;
+interface Props { data: SimDay[] | null; league: BasketballLeague; label: string; teamName: string; odds: boolean }
+const { data, league, label, teamName, odds } = Astro.props;
 const INK = ['var(--bs-blue)', 'var(--bs-orange)', 'var(--bs-green)'], DASH = [undefined, '7 3', '2 3'];
-const days = data ?? [];
+const days = data ?? [], today = days.at(-1);
 const wins = series(days, 'proj_wins'), low = series(days, 'proj_wins_p10'), high = series(days, 'proj_wins_p90');
 const lines = odds ? oddsLines(league).map((o) => ({ ...o, points: series(days, o.key) })).filter((o) => o.points.length > 1) : [];
 const winPlot = wins.length > 1 ? careerPlot([{ points: wins }, { points: low }, { points: high }], 240) : null;
@@ -33,15 +33,15 @@ const last = <T,>(l: T[]) => l[l.length - 1];
 ---
 <section id="odds-history" class="mb-4" data-flag="bball-odds-history">
   <h2 class="h5">Season outlook</h2>
-  {data === null ? (<p class="text-muted">The {label} outlook is temporarily unavailable.</p>) : !winPlot ? (<p class="text-muted">No {label} projections for {teamName} yet.</p>) : (<Fragment>
+  {data === null ? (<p class="text-muted">The {label} outlook is temporarily unavailable.</p>) : !wins.length ? (<p class="text-muted">No {label} projections for {teamName} yet.</p>) : (<Fragment>
     <h3 class="h6 mb-1">Projected wins: {fmtDec(last(wins).value)}{low.length > 0 && high.length > 0 && `, most likely ${fmtDec(last(low).value, 0)} to ${fmtDec(last(high).value, 0)}`}</h3>
-    <div class="overflow-auto" style="direction: rtl"><svg viewBox={`0 0 ${winPlot.width} ${winPlot.height}`} role="img" aria-label={`${teamName}, projected wins by day, ${label}`} class="d-block w-100 me-auto" style="direction: ltr; min-width: 32rem; max-width: 56rem">
+    {winPlot && (<div class="overflow-auto" style="direction: rtl"><svg viewBox={`0 0 ${winPlot.width} ${winPlot.height}`} role="img" aria-label={`${teamName}, projected wins by day, ${label}`} class="d-block w-100 me-auto" style="direction: ltr; min-width: 32rem; max-width: 56rem">
       {winPlot.yTicks.map((v) => (<g><line x1={winPlot.box.left} x2={winPlot.box.right} y1={winPlot.y(v)} y2={winPlot.y(v)} stroke="currentColor" stroke-opacity="0.12" /><text x={winPlot.box.left - 6} y={winPlot.y(v)} dy="0.32em" text-anchor="end" font-size="12" fill="currentColor" fill-opacity="0.75">{v}</text></g>))}
       {months.map((m) => (<text x={winPlot.x(m)} y={winPlot.box.bottom + 20} text-anchor="middle" font-size="12" fill="currentColor" fill-opacity="0.75">{month(m)}</text>))}
       {low.length > 1 && high.length > 1 && (<polygon points={`${path(high, winPlot)} ${path([...low].reverse(), winPlot)}`} fill="var(--bs-blue)" fill-opacity="0.15" />)}
       <polyline points={path(wins, winPlot)} fill="none" stroke="var(--bs-blue)" stroke-width="2" stroke-linejoin="round" />
       <circle cx={winPlot.x(last(wins).x).toFixed(1)} cy={winPlot.y(last(wins).value).toFixed(1)} r="4" fill="var(--bs-blue)"><title>{`${snapshotDay(dayOf(last(wins).x))}: ${fmtDec(last(wins).value)}`}</title></circle>
-    </svg></div>
+    </svg></div>)}
     {oddsPlot && (<Fragment>
       <ul class="list-inline small mb-1 mt-2" id="odds-history-legend">
         {lines.map((l, i) => (<li class="list-inline-item"><svg width="28" height="10" class="align-middle" aria-hidden="true"><line x1="0" x2="28" y1="5" y2="5" stroke={INK[i]} stroke-width="2" stroke-dasharray={DASH[i]} /></svg> {l.label}: <span class="numeral">{fmtPct(last(l.points).value, 0)}</span></li>))}
@@ -52,7 +52,6 @@ const last = <T,>(l: T[]) => l[l.length - 1];
         {lines.map((l, i) => (<polyline data-odds={l.key} points={path(l.points, oddsPlot)} fill="none" stroke={INK[i]} stroke-width="2" stroke-linejoin="round" stroke-dasharray={DASH[i]} />))}
       </svg></div>
     </Fragment>)}
-    {today === null && (<p class="text-muted mt-2" id="win-spread-unavailable">The chance of each win total is temporarily unavailable.</p>)}
     {totals.length > 1 && (<div id="win-spread" class="mt-3">
       <h3 class="h6 mb-1">Chance of each win total: {likeliest(totals).at} is the likeliest{atLeast(spread!, mark) >= 0.005 && `, ${mark} or more ${fmtPct(atLeast(spread!, mark), 0)}`}</h3>
       <ChanceBars id="win-spread-bars" bars={totals} label={`${teamName}, chance of each win total, ${label}`} head="Wins" name={(n) => `${n} ${n === 1 ? 'win' : 'wins'}`} every={totals.length > 24 ? 5 : totals.length > 14 ? 2 : 1} />
@@ -61,6 +60,6 @@ const last = <T,>(l: T[]) => l[l.length - 1];
       <h3 class="h6 mb-1">Chance of each place in {where}: {ordinal(likeliest(open).at)} is the likeliest</h3>
       <ChanceBars id="place-spread-bars" bars={open} label={`${teamName}, chance of each place in ${where}, ${label}`} head="Place" name={ordinal} />
     </div>)}
-    <p class="small text-muted mb-0">From each day's simulation of the rest of the season, latest {snapshotDay(last(days).as_of_date.slice(0, 10))}.{low.length > 0 && ' The shaded band is the middle 80% of the simulated win totals.'}{totals.length > 1 && " The chance of each total is worked out from the simulated seasons' average and spread."}</p>
+    <p class="small text-muted mb-0">From each day's simulation of the rest of the season, latest {snapshotDay(last(days).as_of_date.slice(0, 10))}.{winPlot && low.length > 0 && ' The shaded band is the middle 80% of the simulated win totals.'}{totals.length > 1 && " The chance of each total is worked out from the simulated seasons' average and spread."}{(totals.length < (spread?.length ?? 0) || open.length < (finish?.length ?? 0)) && ' Totals and places at either end with less than a 0.5% chance are left out.'}</p>
   </Fragment>)}
 </section>
