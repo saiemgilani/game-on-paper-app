@@ -157,8 +157,8 @@ export const basketball = {
     // the game (situational_team_games). Off: no read and the pages are today's, byte for byte.
     'bball-situational': 'preview',
     // The prediction tracker's log by date (ACC-2026-0460) on /<league>/predictions, inside 'prediction-tracker': each day's
-    // record and average miss beside the market line's (game_lines) on the same games. Off: no read and the page is today's,
-    // byte for byte.
+    // record and average miss beside the market line's on the same games: the line saved with the projection before the start,
+    // else game_lines. Off: no read and the page is today's, byte for byte.
     'bball-prediction-log': 'preview',
     // The conference board (ACC-2026-0506), /<mbb|wbb>/conferences?season=&conference=, inside each college league's flag: every
     // conference's average, best and worst quarter by adjusted net rating with a dot for each team, and one conference's
