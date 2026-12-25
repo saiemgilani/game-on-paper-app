@@ -44,7 +44,7 @@ export type ImpactSort = typeof IMPACT_SORTS[number];
 /** The query string both pages read. A season the league has no file for, or none, is its newest finished one. */
 export function parseImpact(q: URLSearchParams, index: ImpactIndex | null): { league: ImpactLeague; season: number | null } {
     const league: ImpactLeague = q.get('league') === 'womens' ? 'womens' : 'mens';
-    const seasons = index?.leagues[league]?.seasons ?? [];
+    const seasons = [...(index?.leagues[league]?.seasons ?? [])].sort((a, b) => b.season - a.season);
     const asked = seasons.find((s) => String(s.season) === q.get('season'));
     return { league, season: (asked ?? seasons.find((s) => s.status === 'final') ?? seasons[0])?.season ?? null };
 }

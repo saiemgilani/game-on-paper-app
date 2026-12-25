@@ -21,13 +21,17 @@ if (isFeatureEnabled('mbb', Astro.locals)) Astro.locals.league = 'mbb'; // the b
 const index = await mbbImpactIndex();
 const { league, season } = parseImpact(Astro.url.searchParams, index);
 const [doc, detail] = season === null ? [null, null] : await Promise.all([mbbImpactSeason(league, season), mbbImpactMoves(league, season)]);
-const row = doc?.teams.find((t) => t.team_id === id);
-if (!doc || !row || season === null) return Astro.rewrite('/404');
+// the files can't be read right now: the board says so. Only a team the season doesn't hold is a 404.
+if (!doc || season === null) return Astro.redirect(impactHref(league, season), 302);
+const row = doc.teams.find((t) => t.team_id === id);
+if (!row) return Astro.rewrite('/404');
 const team = cleanTextForTeam(row.team, row.team_id);
 const label = mbbSeasonLabel(season);
 const final = doc.status === 'final';
 const rated = new Set(doc.teams.map((t) => t.team_id));
-const moves = detail?.moves.filter((m) => m.team_id === id).sort((a, b) => b.talent - a.talent) ?? null;
+const listed = detail?.moves.filter((m) => m.team_id === id).sort((a, b) => b.talent - a.talent) ?? null;
+// the two files are uploaded one after the other: mid-publish, players that don't add up to the totals aren't shown
+const moves = listed?.length === row.transfers_in + row.transfers_out ? listed : null;
 const logoLeague = league === 'womens' ? 'wbb' : 'mbb';
 const people = (n: number) => `${n} ${n === 1 ? 'player' : 'players'}`;
 const tiles: [string, string, string][] = [
@@ -44,7 +48,7 @@ const sections = [
 const trust = impactTrust(doc.accuracy);
 ---
 <GenericPage title={`${team} Transfer Impact | Game on Paper Pro`} subtitle={`${IMPACT_LEAGUES[league]} ${label} transfer impact`} slug={`/pro/mbb/impact/${id}`}
-    breadcrumbs={[{ title: 'Pro', url: '/pro', active: false }, { title: "Men's college basketball", url: '/pro/mbb', active: false },
+    breadcrumbs={[{ title: 'Pro', url: '/pro', active: false }, { title: 'College basketball', url: '/pro/mbb', active: false },
         { title: 'Transfer impact', url: impactHref(league, season), active: false }, { title: team, active: true }]}
     heading={`${team} ${label} transfer impact`}>
     <ProNav league="mbb" active="impact" />

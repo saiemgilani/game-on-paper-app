@@ -10,7 +10,7 @@ vi.mock('astro:env/server', () => ({ getSecret: () => 'test-secret' }));
 vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV')).memEnv }));
 
 import { PRO_BUCKET } from './helpers/memKV';
-import { CACHE_KEY_PARAMS } from '../src/utils/cacheKey';
+import { CACHE_KEY_PARAMS, keyedRequest } from '../src/utils/cacheKey';
 import { impactHref, impactPlot, impactRows, impactTrust, parseImpact, type ImpactIndex, type ImpactSeason } from '../src/utils/proMbbImpact';
 
 const read = <T>(rest: string): T => JSON.parse(readFileSync(new URL(`./fixtures/pro/mbb/impact/${rest}`, import.meta.url)).toString());
@@ -24,11 +24,16 @@ describe('the query', () => {
         expect(parse('season=2027')).toEqual({ league: 'mens', season: 2027 });
         expect(parse('league=womens&season=2027')).toEqual({ league: 'womens', season: 2026 });
         expect(parse('league=__proto__&season=2026e0')).toEqual({ league: 'mens', season: 2026 });
+        const shuffled = { ...index, leagues: { ...index.leagues, mens: { ...index.leagues.mens, seasons: [...index.leagues.mens.seasons].reverse() } } };
+        expect(parseImpact(new URLSearchParams(), shuffled).season).toBe(2026); // by year, not by the file's order
         expect(parseImpact(new URLSearchParams('league=womens'), null)).toEqual({ league: 'womens', season: null });
     });
 
     test('every parameter the pages read survives the Worker\'s cache key', () => {
-        for (const p of ['league', 'season', 'view', 'q', 'conference', 'sort']) expect([...CACHE_KEY_PARAMS], p).toContain(p);
+        const asked = { league: 'womens', season: '2026', view: 'talent', q: 'kan', conference: 'Big 12', sort: 'team' };
+        for (const p of Object.keys(asked)) expect([...CACHE_KEY_PARAMS], p).toContain(p);
+        const kept = new URL(keyedRequest(new Request(`https://gameonpaper.com/pro/mbb/impact?${new URLSearchParams(asked)}`)).url).searchParams;
+        expect(Object.fromEntries(kept)).toEqual(asked);
     });
 
     test('links carry the league and season', () => {
@@ -98,9 +103,12 @@ describe('the pages', () => {
     test('the women\'s page says its gain is only suggestive, and its links stay on the women\'s side', async () => {
         const html = await main('index', '?league=womens');
         expect(html).toContain('only suggestive');
-        expect(html).toContain('/pro/mbb/impact/2305?league=womens');
+        expect(html).toContain('/pro/mbb/impact/2305?league=womens&amp;season=2026');
         expect(html).not.toContain('/pro/mbb/impact/2305?league=mens');
-        expect(await main('team', '?league=womens')).toContain('Women&#39;s basketball, 2025-26');
+        const team = await main('team', '?league=womens');
+        expect(team).toContain('Women&#39;s basketball, 2025-26');
+        expect(team.match(/Synthetic Womanin/g)).toHaveLength(3);
+        expect(team).not.toMatch(/Synthetic (Mover|Leaver)/); // the men's file
     }, 60_000);
 
     test('a season under way shows the forecast and no change', async () => {
@@ -135,5 +143,15 @@ describe('the pages', () => {
         await expect(respond('team', '', '7')).rejects.toThrow('/404'); // Astro.rewrite, which a container has no route for
         await PRO_BUCKET.put('pro/mbb/impact/index.json', JSON.stringify({ ...index, leagues: {} }));
         expect(await main('index')).toContain('id="pro-impact-unavailable"');
+        const away = await respond('team'); // the board says so, and the team is not called missing
+        expect([away.status, away.headers.get('location')]).toEqual([302, '/pro/mbb/impact?league=mens']);
+    }, 60_000);
+
+    test('a player list that does not add up to the team\'s totals, as mid-publish, is not shown', async () => {
+        const file = read<{ moves: unknown[] }>('mens/2026-moves.json');
+        await PRO_BUCKET.put('pro/mbb/impact/mens/2026-moves.json', JSON.stringify({ ...file, moves: file.moves.slice(1) }));
+        const html = await main('team');
+        expect(html).not.toContain('id="pro-impact-in-table"');
+        expect(html).toContain('unavailable right now');
     }, 60_000);
 });

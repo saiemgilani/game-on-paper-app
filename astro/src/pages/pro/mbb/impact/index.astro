@@ -43,7 +43,7 @@ const columns: [ImpactSort, string, string, string][] = [
 const trust = impactTrust(doc?.accuracy ?? null);
 ---
 <GenericPage title="College Basketball Transfer Impact | Game on Paper Pro" subtitle={season === null ? 'Transfer impact' : `${IMPACT_LEAGUES[league]} ${mbbSeasonLabel(season)} transfer impact`} slug="/pro/mbb/impact"
-    breadcrumbs={[{ title: 'Pro', url: '/pro', active: false }, { title: "Men's college basketball", url: '/pro/mbb', active: false }, { title: 'Transfer impact', active: true }]}
+    breadcrumbs={[{ title: 'Pro', url: '/pro', active: false }, { title: 'College basketball', url: '/pro/mbb', active: false }, { title: 'Transfer impact', active: true }]}
     heading="College basketball transfer impact">
     <ProNav league="mbb" active="impact" />
     <div class="container mb-4" data-flag="pro-mbb">
