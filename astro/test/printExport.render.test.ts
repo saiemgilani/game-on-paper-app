@@ -16,8 +16,9 @@ async function render(locals: Record<string, unknown>, props: { game?: boolean }
 
 describe('the print-export gate', () => {
     test('public: every reader gets the button', async () => {
-        expect(await render({})).toContain('data-flag="print-export"');
-        expect(await render({}, { game: true })).toContain('data-flag="print-export"');
+        const button = /<button [^>]*data-print-page[^>]*>Print<\/button>/;
+        expect(await render({})).toMatch(button);
+        expect(await render({}, { game: true })).toMatch(button);
     });
 
     test('off (an admin override): not a byte', async () => {

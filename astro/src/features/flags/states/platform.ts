@@ -82,8 +82,9 @@ export const platform = {
     // Game pages too (football finals, live and pregame; the basketball leagues' live and final pages): the score prints,
     // closed panels print open (All Plays only when opened), both teams' tables print, and a section cut by its menus says so.
     // Public since 2026-12-24 (owner), after printing game pages from Safari on an iPhone simulator (.github/workflows/
-    // ios-print.yml: run it after changing the print styles or button). Turning it off again: final game pages and boards are
-    // cached, so run purge-game-cache with tags=game-completed,season once that deploy is out.
+    // ios-print.yml: run it after changing the print styles or button). After a flip either way, once that deploy is out, run
+    // purge-game-cache with tags=game-completed: final game pages are cached for a year. The boards, team pages and Matchup
+    // Builder turn over by themselves within three days (tags=season,team,matchup,nba,wnba,mbb,wbb to not wait).
     // Off: components/PrintExport.astro renders nothing and every surface is byte-for-byte today's.
     'print-export': 'on',
     // ACC-2026-0454: a "Hide columns" menu above every leaderboard's table, football and basketball. A reader unticks the
