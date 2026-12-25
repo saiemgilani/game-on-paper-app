@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import zlib
 
+from tools.nfl_credit_replay import credit_replay
 from tools.nfl_usage import ContractError, Row
 
 
@@ -143,7 +144,10 @@ def completion_inventory(
                 review.append({"game": game, "team": team, "phase": bucket, "state": state, "box": expected,
                                "before": a if type(a) is int else None, "after": b if type(b) is int else None})
                 if state in {"neither_matches", "baseline_only"} and expected is not None and type(b) is int:
-                    review[-1]["receivers"] = receiver_review(summary, team, participants, expected, b)
+                    receivers = receiver_review(summary, team, participants, expected, b)
+                    review[-1]["receivers"] = receivers
+                    if receivers is not None:
+                        review[-1]["hypothesis"] = credit_replay(summary, team, receivers)
     if digest.hexdigest() != frozen:
         raise ContractError("summaries changed during completion review")
     return {"by_phase": counts, "review": review}

@@ -11,12 +11,13 @@ import DarkModeLogos from '../DarkModeLogos.astro';
 import PredictionLog from '../nba/PredictionLog.astro';
 import { leaguePath, LEAGUES, teamLogoUrl } from '../../utils/league';
 import { roundNumber } from '../../utils/misc';
-import { isFootballTracker, isLeakFree, periodOf, projectedWinner, scorePredictions, trackedSeasons, type PredictionLeague, type PredictionRecord } from '../../utils/predictions';
+import { isFootballTracker, isLeakFree, periodOf, projectedWinner, scorePredictions, trackedSeasons, type CollegeReview, type PredictionLeague, type PredictionRecord } from '../../utils/predictions';
 
 /** `season` and its `records` are the page's read (pages/predictions.astro and its league twins), which also sets the cache policy */
 /** `spreads`: basketball's log by date ('bball-prediction-log'), game id -> the home spread; null when its read failed, absent with the flag off */
-interface Props { league: PredictionLeague; season: number; records: PredictionRecord[]; spreads?: ReadonlyMap<string, number> | null }
-const { league, season, records, spreads } = Astro.props;
+interface Props { league: PredictionLeague; season: number; records: PredictionRecord[]; review?: CollegeReview; spreads?: ReadonlyMap<string, number> | null }
+const { league, season, records, review, spreads } = Astro.props;
+const held = review?.held.size ?? 0;
 
 const seasons = trackedSeasons(league);
 const football = isFootballTracker(league);
@@ -46,6 +47,7 @@ const favorite = (r: PredictionRecord) => (r.margin >= 0
     : { abbr: r.away.abbr, by: -r.margin, p: 1 - r.pHome });
 const now = Date.now();
 const result = (r: PredictionRecord) => {
+    if (review?.held.has(r.gameId)) return 'Unverified';
     // a game ESPN never finished (cancelled, or postponed and not yet rescheduled) is no result, not forever pending
     if (!r.final) return now - Date.parse(r.kickoff) > 2 * 86_400_000 ? 'No result' : 'Pending';
     if (!isLeakFree(r)) return 'Not scored';
@@ -83,14 +85,18 @@ const leagueName = LEAGUES[league].name;
         </div>
         <p>
             {basisText} This page keeps that projection,
-            recorded before {start}, and scores it once the game is final.
+            recorded before {start}, and scores it {league === 'mbb' || league === 'wbb' ? 'once the teams and final score agree with the season schedule.' : 'once the game is final.'}
             {firstLabel ? ` Tracking began ${firstLabel}; earlier games are not included.` : ''}
         </p>
 
+        {held > 0 && <p class="text-muted text-small" id="prediction-unverified">
+            {review?.unavailable ? 'The season schedule is unavailable. ' : ''}
+            {held} {held === 1 ? 'final is' : 'finals are'} unverified. The tracker leaves those games out of its results.
+        </p>}
         {/* outside the scored branch: a season whose every record was excluded still says why nothing is scored */}
         {score.excluded > 0 && <p class="text-muted text-small" id="prediction-excluded">{score.excluded} {score.excluded === 1 ? 'game recorded at or after its start is' : 'games recorded at or after their start are'} left out.</p>}
         {score.scored === 0
-            ? <p id="prediction-empty">No games scored yet. Projections are recorded before {start} from the day this page went live, so the first scores appear {football ? "after that week's games end" : 'once those games end'}.</p>
+            ? held === 0 && <p id="prediction-empty">No games scored yet. Projections are recorded before {start} from the day this page went live, so the first scores appear {football ? "after that week's games end" : 'once those games end'}.</p>
             : (
             <Fragment>
             <div class="table-responsive">
@@ -189,7 +195,7 @@ const leagueName = LEAGUES[league].name;
         {games.length > 0 && (
             <Fragment>
             <h2 class="fs-4 mt-4">Games</h2>
-            {allGames.length > games.length && <p class="text-muted text-small" id="prediction-games-cut">The latest {games.length} of {allGames.length} games; the scores above count every one.</p>}
+            {allGames.length > games.length && <p class="text-muted text-small" id="prediction-games-cut">The latest {games.length} of {allGames.length} games; the results cover all eligible games.</p>}
             <div class="table-responsive">
                 <table class="table table-sm" id="prediction-games">
                     <thead>

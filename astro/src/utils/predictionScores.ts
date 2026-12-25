@@ -41,6 +41,52 @@ export function matchesPredictionTeams(record: PredictionRecord, home: unknown, 
     return matches(home, record.home?.id) && matches(away, record.away?.id) && record.home.id !== record.away.id;
 }
 
+// One complete, season-scoped schedule for the tracker and the independent
+// qualification check. Never fetch individual games from private tracker IDs.
+const COLLEGE_FINAL_LIMIT = 10_000;
+export function collegeFinalQuery(season: number) {
+    return {
+        season: String(season),
+        select: 'season,id,season_type,status_type_completed,status_type_name,home_score,away_score,home_id,away_id',
+        limit: String(COLLEGE_FINAL_LIMIT), status_type_completed: 'true',
+    };
+}
+
+type CollegeSchedule = { data: Record<string, unknown>[]; count?: number; next?: unknown };
+export interface CollegeReview { held: Set<string>; unavailable: boolean }
+
+function collegeFinalIndex(schedule: CollegeSchedule | null, season: number) {
+    if (!schedule || !Array.isArray(schedule.data) || schedule.data.length >= COLLEGE_FINAL_LIMIT
+        || schedule.count !== schedule.data.length || schedule.next !== null) return null;
+    const rows = new Map<string, Record<string, unknown>>();
+    for (const row of schedule.data) {
+        if (row?.season !== season || !Number.isSafeInteger(row.id) || Number(row.id) <= 0 || rows.has(String(row.id))) return null;
+        rows.set(String(row.id), row);
+    }
+    return rows;
+}
+
+/** Read-only. Preserve every pregame projection. A missing, reversed or disputed final cannot determine a winner. */
+export function reviewCollegeFinals(records: PredictionRecord[], league: 'mbb' | 'wbb', season: number, schedule: CollegeSchedule | null) {
+    const rows = collegeFinalIndex(schedule, season);
+    const held = new Set<string>();
+    const checked = records.map(record => {
+        if (!record.final) return record;
+        const row = rows?.get(record.gameId);
+        const { final, ...projection } = record;
+        if (row && record.league === league && record.season === season
+            && row.status_type_completed === true && row.status_type_name === 'STATUS_FINAL'
+            && [1, 2, 3].includes(record.seasonType) && row.season_type === record.seasonType
+            && matchesPredictionTeams(record, row.home_id, row.away_id)
+            && Number.isSafeInteger(final.home) && final.home >= 0 && final.home === row.home_score
+            && Number.isSafeInteger(final.away) && final.away >= 0 && final.away === row.away_score
+            && Number.isSafeInteger(final.at) && final.at >= Date.parse(record.kickoff)) return record;
+        held.add(record.gameId);
+        return projection;
+    });
+    return { records: checked, review: { held, unavailable: rows === null } };
+}
+
 /** Each league's first season with records: the tracker starts from its deploy, never earlier. A season is ESPN's
  * season year: basketball's END year (2027 is 2026-27), a WNBA season its own year (2026's ended before the deploy). */
 export const FIRST_TRACKED_SEASON: Record<PredictionLeague, number> = { cfb: 2026, nfl: 2026, nba: 2027, wnba: 2027, mbb: 2027, wbb: 2027 };

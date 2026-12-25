@@ -11,8 +11,8 @@ const page = await readTrackerPage(Astro.url, 'mbb', predictionTrackerPath('mbb'
 if ('redirect' in page) return Astro.redirect(page.redirect, 301);
 const spreads = await readTrackerSpreads(Astro.locals, 'mbb', page.season, page.records);
 // ten minutes, and twenty more stale, once public (a preview render is never cached: middleware.ts)
-if (Astro.locals.preview !== true && spreads !== null) {
+if (Astro.locals.preview !== true && spreads !== null && !page.review?.unavailable) {
     try { Astro.cache.set({ maxAge: 600, swr: 1200 }); } catch { /* cache provider absent in dev */ }
 }
 ---
-<PredictionTrackerRoute league={'mbb'} season={page.season} records={page.records} {...(spreads !== undefined ? { spreads } : {})} />
+<PredictionTrackerRoute league={'mbb'} season={page.season} records={page.records} review={page.review} {...(spreads !== undefined ? { spreads } : {})} />
