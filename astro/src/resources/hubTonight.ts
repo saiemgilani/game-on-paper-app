@@ -24,6 +24,18 @@ export async function retrieveDayBox(league: BasketballLeague, season: number, d
         .catch(() => []);
 }
 
+// On off days, locate the most recent ingested slate in the same week.
+// Never combine dates or present an old slate as today's games.
+export async function latestBoxDay(league: BasketballLeague, season: number, from: string, to: string) {
+    const rows = await retrieveRowsFrom<{ game_date: string }>(BASKETBALL[league].gamesSource, 'player_box',
+        { season: String(season), game_date__gte: from, game_date__lte: to, select: 'game_date', order: '-game_date', limit: '1' },
+        TTL, false, NBA_READ_TIMEOUT_MS).catch(() => []);
+    const day = rows[0]?.game_date;
+    if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day) || day < from || day >= to) return null;
+    const parsed = Date.parse(day);
+    return Number.isFinite(parsed) && new Date(parsed).toISOString().slice(0, 10) === day ? day : null;
+}
+
 /**
  * ESPN game id -> its home win probability by play, for the finals the nightly has ingested (the hub's first MAX_LINE_READS).
  * play_wp carries ESPN's `game_play_number` alone, so the order the plays were played in comes from the game's pbp (`inPlayOrder`);

@@ -179,6 +179,24 @@ describe('/<league> behind bball-hub-tonight', () => {
         expect(html).toContain('Tuesday, January 14');
         expect(html).not.toContain('data-hub-wp=');
     });
+    test('a holiday gap uses the most recent box day in the same week, labeled with its own date', async () => {
+        sb.mockResolvedValue({ day: '2025-01-17', events: events('nba'), degraded: false });
+        rows.mockImplementation(async (src: any, table: string, q: any) => {
+            if (table === 'player_box' && q.order === '-game_date') return [{ game_date: DAYS.nba }];
+            if (table === 'player_box' && q.game_date !== DAYS.nba) return [];
+            return dataFrom('nba')(src, table, q);
+        });
+        const html = await render('nba');
+        expect(html).toContain('The best individual games of Wednesday, January 15, by game score.');
+        expect(reads('player_box').at(-1)?.game_date).toBe(DAYS.nba);
+    });
+    test('an invalid fallback day cannot trigger a box read outside the week', async () => {
+        const { latestBoxDay } = await import('../../src/resources/hubTonight');
+        for (const game_date of ['2025-02-30', '2024-02-28', '2025-03-03']) {
+            rows.mockResolvedValueOnce([{ game_date }]);
+            expect(await latestBoxDay('nba', 2025, '2025-02-26', '2025-03-03')).toBeNull();
+        }
+    });
     test('failed reads: no standouts section and no sparklines, the hub still renders', async () => {
         sb.mockResolvedValue({ day: DAYS.mbb, events: events('mbb'), degraded: false });
         rows.mockImplementation(async (src: unknown, table: string, q: Record<string, string>) => { if (table !== 'game_lines') throw new Error('503'); return dataFrom('mbb')(src, table, q); });

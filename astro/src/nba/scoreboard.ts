@@ -4,7 +4,7 @@ import { DateTime } from 'luxon';
 import type { ESPNCompetitor, ESPNScheduleEvent, ESPNStatus } from '../resources/espn';
 import { FIRST_SEASON } from './seasonRange';
 import type { DarkLogoStrategy, PeriodKind, ScoreboardGroups } from '../basketball/config';
-import { NBA_LOGO_ABBR, espnLogoLeague, type League } from '../utils/league';
+import { NBA_LOGO_ABBR, espnLogoLeague, teamLogoUrl, type League } from '../utils/league';
 import { endOfPeriodText, finalText, periodShort } from '../basketball/periods';
 
 const LIVE = ['STATUS_IN_PROGRESS', 'STATUS_END_PERIOD', 'STATUS_HALFTIME'];
@@ -119,7 +119,9 @@ export function trimScoreboardEvents(events: ESPNScheduleEvent[]): ESPNScheduleE
 }
 
 /** ESPN gives a college competitor `team.logo` exactly when its logo exists (435 teams measured 2026-10-12); others draw the default shield. */
-export function hasEspnLogo(c: { team?: { logo?: unknown } } | undefined, league: League): boolean {
+export function hasEspnLogo(c: { id?: unknown; team?: { logo?: unknown } } | undefined, league: League): boolean {
+    // The numeric dark override would replace a known fallback or GUID logo with a 404.
+    if (league === 'mbb' && c?.id != null && !teamLogoUrl(league, String(c.id), true).includes('/ncaa/500-dark/')) return false;
     return espnLogoLeague(league) !== 'ncaa' || !!c?.team?.logo;
 }
 

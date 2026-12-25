@@ -29,6 +29,10 @@ describe('logos (Decision 5)', () => {
         const css = darkLogoCss(shown, BASKETBALL.mbb.darkLogo);
         expect(css.match(/img\.team-logo-\d+\{/g)).toHaveLength(13);
         expect(css).not.toContain('126794');
+        // The schedule can still supply an asset for an ID whose numeric dark file is absent.
+        for (const id of ['3079', '3158', '130183']) {
+            expect(hasEspnLogo({ id, team: { logo: 'provided' } }, 'mbb')).toBe(false);
+        }
         expect(hasEspnLogo({ team: {} }, 'nba')).toBe(true); // only the ncaa logo folder has logo-less opponents
     });
 });
