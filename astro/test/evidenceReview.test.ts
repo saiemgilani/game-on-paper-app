@@ -27,13 +27,15 @@ test('shared routes appear once with every affected flag and missing measurement
     const flags = ['bball-lines', 'bball-props'];
     const cards = flags.map(flag => ({ flag, manifest: FLAG_EVIDENCE[flag], automated_state: 'incomplete',
         checks: { E1: { status: 'pass' }, E4: { status: 'pass' }, E2: { loads: [{ route, ok: null }] },
-            E3: { routes: [{ route, status: 'fail', lcp_ms: 4968, cls: 0 }] } } }));
+            E3: { routes: [{ route, status: 'fail', lcp_ms: 4968, cls: 0, failed_runs: 2 }] } } }));
     const queue = reviewQueue(cards, { basketball: { 'bball-lines': 'preview', 'bball-props': 'preview' } });
-    expect(queue.routes).toEqual([{ route, flags, failures: flags, unmeasured: flags, lcp_ms: 4968, cls: 0 }]);
+    expect(queue.routes).toEqual([{ route, flags, failures: flags, unmeasured: flags, lcp_ms: 4968, cls: 0, failed_runs: 2 }]);
     expect(queue.flags.every(f => f.owner === 'basketball')).toBe(true);
     const generated_at = '2026-12-22T10:13:40Z';
     const summary = reviewSummary({ generated_at, commit: '6bb84172b', method: 'production-preview' }, queue, Date.parse(generated_at) + 60_000);
     expect(summary).toContain('1 min ago');
+    expect(summary).toContain('1 affected, 0 without trial counts');
+    expect(summary).toContain(route + '` (2 failed mobile trials)');
     expect(summary).toContain('Failing routes: 1, 1 partially or fully unmeasured');
 });
 

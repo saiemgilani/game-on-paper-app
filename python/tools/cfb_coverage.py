@@ -21,7 +21,9 @@ from tools.cfb_shootouts import COLUMNS
 from tools.nfl_usage import ContractError, Row, ServingHTTPError, api, timestamp
 
 LIMIT = 10_000
-SEASONS = (*range(2007, 2014), 2024)
+SEASONS = (*range(2007, 2014), 2024, 2025)
+# Do not let a missing final fall out of the denominator while checking restored feeds.
+FEED_CONTROLS = {2025: (401754622, 401778314)}
 # Replayed 5,408 real plays from 49 games that stopped before the fourth
 # quarter with cfb_game_story (4baa610a9cb). Seven reached the final.
 # Recheck changed captures before removing a control after a feed repair.
@@ -123,18 +125,20 @@ def ranking(season: int, game: int, play: int, read: Callable = rows) -> Row:
     return report
 
 
-def story_source(game: int, final: Row, story: Row, plays: list[Row]) -> Row:
+def story_source(game: int, final: Row | None, story: Row | None, plays: list[Row]) -> Row:
     """Locate a conflict without reassigning sides or pricing a score-only feed."""
     index(plays, "id")
     if any(play["game_id"] != game for play in plays):
         raise ContractError("unexpected story source game")
     teams = {(play["homeTeamId"], play["awayTeamId"]) for play in plays}
-    schedule = (final["home_id"], final["away_id"])
-    summary = (story["home_team_id"], story["away_team_id"])
+    schedule = (final["home_id"], final["away_id"]) if final is not None else None
+    summary = (story["home_team_id"], story["away_team_id"]) if story is not None else None
     if not plays:
         source = "no plays"
     elif teams == {(None, None)}:
         source = "missing play identities"
+    elif schedule is None:
+        source = "no completed schedule entry"
     elif teams == {schedule}:
         source = "plays match schedule"
     elif teams == {summary} and summary == schedule[::-1]:
@@ -171,18 +175,29 @@ def stories(season: int, read: Callable = rows) -> Row:
     failures = [k for k in CONTROLS if k in schedule and not matches_control(k, data.get(k, {}))]
     absent = sorted(finals.keys() - data.keys())
     gaps = len(absent)
-    controls_ok = projected and not team_conflicts and not conflicts and not failures
+    missing_finals = [game for game in FEED_CONTROLS.get(season, ()) if game not in finals]
+    controls_ok = projected and not team_conflicts and not conflicts and not failures and not missing_finals
     # Bound the extra requests even if a whole season has been re-keyed.
     samples = []
-    for game in sorted(finals.keys() & set(team_conflicts))[:5]:
+    # Always inspect the known missing feeds, even when the story has returned.
+    feeds = set(FEED_CONTROLS.get(season, ()))
+    conflicted = sorted(finals.keys() & set(team_conflicts))[:5]
+    for game in sorted(feeds.union(conflicted)):
         try:
             plays = read(f"pbp?season={season}&game_id={game}&select=game_id,id,homeTeamId,awayTeamId,EPA,wpa")
         except (ServingHTTPError, requests.ConnectionError, requests.Timeout, requests.exceptions.ChunkedEncodingError) as error:
             samples.append({"game": game, "finding": "source unavailable", "error": type(error).__name__})
+            controls_ok = False
             continue
-        samples.append(story_source(game, finals[game], data[game], plays))
+        sample = story_source(game, finals.get(game), data.get(game), plays)
+        if game in feeds and (
+            game not in data or sample["finding"] != "plays match schedule"
+            or not sample["priced_epa"] or not sample["priced_wpa"]
+        ):
+            controls_ok = False
+        samples.append(sample)
     return {"season": season, "finals": len(finals), "without_story": gaps,
-            "missing_story_sample": absent[:10],
+            "missing_story_sample": absent[:10], "missing_control_finals": missing_finals,
             "partial_status_unknown": sum(type(row.get("pbp_partial")) is not bool for row in data.values()),
             "partial": len(partial) if projected else None, "team_conflicts": team_conflicts, "source_samples": samples,
             "score_conflicts": conflicts, "failed_controls": failures,

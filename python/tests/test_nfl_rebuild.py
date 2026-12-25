@@ -59,6 +59,27 @@ def test_require_same_schedule_dimensions_and_unchanged_opportunities():
         changes("adv_player_usage", old, new, True, {})
 
 
+def test_inventory_counts_all_fields_on_shared_keys_only():
+    # The two frozen team usage cuts for 401872931, with identity and null mutations as controls.
+    key = ("401872931", "12")
+    other = ("401872923", "8")
+    old: Rows = {key: {"completions": 16, "extra": None}, other: {"completions": 0}}
+    new: Rows = {key: {"completions": 15}, ("401872931", "8"): {"completions": 0}}
+    result = nfl_rebuild.table_inventory(old, new)
+    assert result["changed"] == {"completions": 1, "extra": 1}
+    assert result["examples"]["completions"] == {"identity": key, "before": 16, "after": 15}
+    assert result["first_removed"] == other and result["added"] == result["removed"] == 1
+    with pytest.raises(ContractError, match="identity drift"):
+        changes("adv_team_usage", old, new, False, {})
+
+
+def test_inventory_is_never_a_release_pass(monkeypatch, capsys):
+    monkeypatch.setattr(nfl_rebuild, "audit", lambda *args, **kw: {"diagnostic_only": kw["inventory"]})
+    monkeypatch.setattr(sys, "argv", ["audit", "2026", "old", "new", "summaries", "--inventory"])
+    assert nfl_rebuild.main() == 2
+    assert json.loads(capsys.readouterr().out) == {"diagnostic_only": True}
+
+
 def test_exclude_preseason_and_reconcile_corrected_yards():
     games = game_index([dict(PLAYER, team_touches=59)], BOARD, 2026, {GAME})
     key = ("8", "3046779")

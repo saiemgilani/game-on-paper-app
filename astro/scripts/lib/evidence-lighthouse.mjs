@@ -4,7 +4,7 @@ import { freemem, tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launchOptions } from './browser.mjs';
-import { lighthouseChallenged, median, onPreview } from './flag-evidence-checks.mjs';
+import { gradeVitals, lighthouseChallenged, median, onPreview } from './flag-evidence-checks.mjs';
 
 const ASTRO = fileURLToPath(new URL('../..', import.meta.url));
 const say = m => console.log('[flag-evidence] ' + m);
@@ -144,11 +144,31 @@ function lighthouseRun(BASE, cli, url, port, reportPath) {
     });
 }
 
+// A missing CLS on one run and missing LCP on another must never produce
+// a complete median. Local builds only grade CLS, as in E3.
+export function summarizeVitals(runs, local = false) {
+    if (runs.length && runs.every(r => r.blocked)) return { blocked: true, runs: 0 };
+    const metric = value => Number.isFinite(value) && value >= 0;
+    const valid = runs.filter(r => !r.error && !r.blocked && metric(r.cls) && (local || metric(r.lcp)));
+    if (!valid.length || valid.length !== runs.length) {
+        const error = runs.find(r => !r.blocked && r.error)?.error;
+        if (!error && valid.length && runs.every(r => r.blocked || valid.includes(r))) {
+            return { error: 'not measured: partial Cloudflare challenge', unmeasured: true, runs: valid.length };
+        }
+        return { error: error ?? 'incomplete Lighthouse sample', runs: valid.length };
+    }
+    const breaches = valid.filter(r => gradeVitals(r.cls, r.lcp, { local }) === 'fail').length;
+    return {
+        cls: median(valid.map(r => r.cls)), lcp: median(valid.map(r => r.lcp)), runs: valid.length,
+        breaches,
+    };
+}
+
 // Always use one fresh browser per path, one at a time on a runner.
 // Session setup and entitlement decisions stay outside the measurement engine.
 export async function measurePaths(paths, {
     chromium, cookies, deployment, base: BASE, runs: RUNS, timing,
-    retries: RETRIES, backoff, deadline: DEADLINE, site403 = new Set(),
+    retries: RETRIES, backoff, deadline: DEADLINE, site403 = new Set(), local = false,
 }) {
     if (!paths.length) return {};
     const cli = findLighthouse();
@@ -221,16 +241,13 @@ export async function measurePaths(paths, {
             }
             if (deployment?.conflicted) return measured;
             const ok = runs.filter((r) => !r.error);
-            measured[path] = ok.length
-                ? { cls: median(ok.map((r) => r.cls)), lcp: median(ok.map((r) => r.lcp)), runs: ok.length }
-                : runs.length && runs.every((r) => r.blocked) ? { blocked: true, runs: 0 }
-                : { error: runs.find((r) => !r.blocked)?.error ?? runs[0]?.error ?? 'no runs', runs: 0 };
+            measured[path] = summarizeVitals(runs, local);
             timing('lighthouse', path, started, measured[path].runs);
             // Log passing controls too, so paired paths can be compared in the same run.
             runs.forEach((run, i) => {
                 if (run.sample) say(`sample ${path} #${i + 1} ${timingSummary([run])} ${JSON.stringify(run.sample)}`);
             });
-            if (ok.length) say(`medians ${path} (observed server/cssEnd/fontEnd/paint, Lighthouse lcp/cls) ${timingSummary(ok)}`);
+            if (measured[path].breaches != null) say(`medians ${path} (observed server/cssEnd/fontEnd/paint, Lighthouse lcp/cls) ${timingSummary(ok)}`);
             // free memory in the log, so the next leak shows as a falling number instead of a runner that vanishes
             say(`lighthouse ${k + 1}/${paths.length} ${path}${measured[path].blocked ? ' (every run blocked by Cloudflare)' : ''} · ${(freemem() / 2 ** 30).toFixed(1)} GiB free`);
         }
