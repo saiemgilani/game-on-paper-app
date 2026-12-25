@@ -73,6 +73,8 @@ export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
     'from', 'to', 'ids', 'venue', 'awaySeason', 'awayTeamId', 'homeSeason', 'homeTeamId', 'x', 'y', 'hl',
     // the chart builder's player mode (routes/charts.ts; 'min' and 'mode' are above)
     'entity', 'category', 'pos',
+    // the wins /win-totals asks about (routes/seasonTools.ts; `week`, `season` and `conference` are above)
+    'wins',
     // the position rooms' room and the player lists' page (utils/positionRooms.ts, utils/playerLists.ts)
     'room', 'page',
     // game pages and share cards

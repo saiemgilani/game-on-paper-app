@@ -3099,6 +3099,17 @@ calculation: every seed's title chance in each format for 2024 and 2026 by recur
 team's bowl chance after Week 9 of 2025 and that season's evenly weighted ranking by table joins,
 and each league's size, distance and rating before and after three moves (`cfb.team_info` has the stadiums of 2026's 138 teams).
 
+### `cfb-season-tools.json.gz`
+
+What the win totals, win path, schedule strength, roster continuity, field matchup, conference comparison and one team's transfers read
+(`test/cfbSeasonTools.test.ts`), stored as `{columns, rows}` a table. Read on 2026-12-25 from the `sportsdataverse-data` releases behind the Data
+API tables: `cfb_schedules` (every 2025 game with an FBS team, and every Big Ten game against the SEC or the Pac-12 since 2004),
+`cfb_ratings_weekly` (2025, and 2024's last week), `cfb_team_summaries` (name, conference and rating, 2014 to 2026; the numbers behind the position
+rooms for 2024 and 2025), `cfb_returning_production` and `cfb_team_portal` (2015 to 2026), `paper_index_games`, `cfb_rosters` and
+`cfb_game_rosters` (Georgia and Indiana, and their players' other teams), and the usage, passing, tackle, punting and kicking tables of those players
+and of the SEC and Big Ten in 2025, so ranks of position rooms are among those 34 teams. `oracle` is a second calculation in Python: the win totals
+by adding up all of the up to 4,096 ways the games left can go, the rest by table joins.
+
 ### `cfp-schedule-2026.json`
 
 All 52 postseason rows of 2026 (`season_type_id` 3: every bowl, the first round and the quarterfinals of the playoff, and the other
@@ -3214,3 +3225,8 @@ Behind ACC-2026-0542, `nba` and `wnba`: `rows`, every regular season of 20 games
 selects from `player_stats_base` (totals, minutes to one decimal), and `bios`, the last two seasons' heights and draft years from `player_bio`, both from the
 public `nba_stats_leaguedash` and `wnba_stats_leaguedash` release files, downloaded 2026-12-24. `expected`, worked out apart from the site in Python: for
 each team id and mark, who averaged it for the team and the first season they did (the 2000 to 2002 Portland Fire is `1611661327 old`).
+
+## `paper-index-refit.json`
+Real college games of 2024, 2025 and 2026 whose Deserved Win % moved most in the December 14, 2026 refit, with one game a season where a team had no scoring
+chance. From the public `espn_cfb_pbp` files (2024 and 2025 of December 14, 2026 of December 24): `saved` is `paper_index.compute` as it was before the refit
+(6f961d28^), `today` is the same function now, and `published` is the home team's `paper_share` in the public `cfb_paper_index_games` files.

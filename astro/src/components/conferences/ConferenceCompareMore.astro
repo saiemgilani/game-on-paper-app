@@ -1,0 +1,51 @@
+---
+/**
+ * The rest of the conference hub's Compare section ('cfb-conference-compare'): the middle team, teams near the top, each conference's
+ * record against everyone else, and the games between the two (utils/conferenceCompare.ts).
+ */
+import type { ConferenceCompare, CompareRecord } from '../../utils/conferenceCompare';
+import { LADDER_FIRST_SEASON } from '../../utils/conferenceLadder';
+import { generateMarginalString } from '../../utils/misc';
+
+interface Props { season: number; conference: string; vs: string; /** null: the schedules could not be read */ compare: ConferenceCompare | null }
+const { season, conference, vs, compare } = Astro.props;
+const record = (r: CompareRecord) => `${r.wins}-${r.losses}`;
+const now = compare?.seasons.find((s) => s.season === season) ?? null;
+const total = compare ? compare.meetings.wins + compare.meetings.losses : 0;
+const lead = compare && total > 0 && (compare.meetings.wins === compare.meetings.losses
+    ? `${conference} and ${vs} teams have split their ${total} games since ${LADDER_FIRST_SEASON}, ${record(compare.meetings)}.`
+    : `${compare.meetings.wins > compare.meetings.losses ? conference : vs} teams lead ${Math.max(compare.meetings.wins, compare.meetings.losses)}-${Math.min(compare.meetings.wins, compare.meetings.losses)} in the ${total} games between the two since ${LADDER_FIRST_SEASON}.`);
+---
+<div class="mb-3" id="conference-compare-more" data-flag="cfb-conference-compare">
+    {!compare ? <p class="m-0 text-muted text-small" id="conference-compare-unavailable">The games between these conferences are unavailable right now. Try again in a few minutes.</p> : (
+        <Fragment>
+            <div class="table-responsive">
+                <table class="table table-sm" id="conference-compare-depth">
+                    <thead><tr><th class="text-left">Depth in {season}</th><th class="text-center">{conference}</th><th class="text-center">{vs}</th></tr></thead>
+                    <tbody>
+                        <tr><th class="text-left" scope="row"><abbr title="The middle team's opponent-adjusted net EPA a play">Middle Team</abbr></th>{compare.sides.map((s) => <td class="numeral text-center">{s.median === null ? '—' : generateMarginalString(s.median, 2, 2)}</td>)}</tr>
+                        <tr><th class="text-left" scope="row"><abbr title="Teams in the first 12 of the FBS by net EPA a play">Top 12</abbr></th>{compare.sides.map((s) => <td class="numeral text-center">{s.top12}</td>)}</tr>
+                        <tr><th class="text-left" scope="row"><abbr title="Teams in the first 25 of the FBS by net EPA a play">Top 25</abbr></th>{compare.sides.map((s) => <td class="numeral text-center">{s.top25}</td>)}</tr>
+                        <tr><th class="text-left" scope="row"><abbr title="Games against FBS teams outside the conference, bowls included">Against Others</abbr></th>{compare.sides.map((s) => <td class="numeral text-center">{record(s.others)}</td>)}</tr>
+                        <tr><th class="text-left" scope="row">Against Each Other</th>{now ? <Fragment><td class="numeral text-center">{record(now)}</td><td class="numeral text-center">{`${now.losses}-${now.wins}`}</td></Fragment> : <td class="text-center text-muted" colspan="2">No games</td>}</tr>
+                    </tbody>
+                </table>
+            </div>
+            {lead ? (
+                <Fragment>
+                    <p class="mb-2" id="conference-compare-lead">{lead}</p>
+                    <details>
+                        <summary class="text-small">By season</summary>
+                        <div class="table-responsive">
+                            <table class="table table-sm mb-0" id="conference-compare-seasons">
+                                <thead><tr><th class="text-left">Season</th><th class="text-center">{conference}</th><th class="text-center">{vs}</th></tr></thead>
+                                <tbody>{compare.seasons.map((s) => <tr><td class="text-left numeral">{s.season}</td><td class="text-center numeral">{s.wins}</td><td class="text-center numeral">{s.losses}</td></tr>)}</tbody>
+                            </table>
+                        </div>
+                        <p class="m-0 text-muted text-small">Wins for each side. A team counts for the conference it was in that season.</p>
+                    </details>
+                </Fragment>
+            ) : <p class="m-0 text-muted text-small">No games between the two since {LADDER_FIRST_SEASON}.</p>}
+        </Fragment>
+    )}
+</div>
