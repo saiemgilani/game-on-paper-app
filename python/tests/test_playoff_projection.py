@@ -9,7 +9,9 @@ import math
 import pathlib
 
 import numpy as np
+import polars as pl
 import pytest
+from sportsdataverse.cfb import cfb_playoff_seeds
 
 import playoff_projection as pp
 
@@ -54,7 +56,7 @@ def test_p4_champions_are_in_and_one_ranked_outside_12_takes_the_last_seed():
     assert last_out == ["t11", "t12", "t13", "t14"]
 
 
-def test_only_the_highest_ranked_g6_champion_gets_the_fifth_bid():
+def test_only_the_highest_ranked_g6_team_gets_the_fifth_bid_champion_or_not():
     order = [f"t{i}" for i in range(1, 31)]
     conf = {
         "t1": "SEC",
@@ -64,8 +66,9 @@ def test_only_the_highest_ranked_g6_champion_gets_the_fifth_bid():
         "t15": "Mountain West",
         "t16": "Sun Belt",
     }
+    # t15 lost its title game; t16 won its own
     seeds, _, auto = pp.select_field(
-        rows_for(order, conf, champs={"t1", "t2", "t3", "t4", "t15", "t16"})
+        rows_for(order, conf, champs={"t1", "t2", "t3", "t4", "t16"})
     )
     assert "t15" in seeds and "t16" not in seeds
     assert auto == {"t1", "t2", "t3", "t4", "t15"}
@@ -284,7 +287,7 @@ FIXTURE_2026_1206 = "playoff_projection_2026_1206.json.gz"
 def _real_2026_after_title_games():
     """The real inputs on 2026-12-06: every conference title game played (Data API schedule
     with its notes, team summaries) and the committee's 2026-12-01 ranking, which ranks no
-    champion of the other six conferences."""
+    team of the other six conferences."""
     path = pathlib.Path(__file__).parent / "fixtures" / FIXTURE_2026_1206
     return json.loads(gzip.decompress(path.read_bytes()))
 
@@ -297,22 +300,18 @@ def test_played_title_games_decide_the_champions_in_both_fields():
     assert {t for t, r in by_id.items() if r["conf_title"] == 1.0} == champs
     # Liberty lost the Conference USA title game to Jacksonville State
     assert by_id["2335"]["conf_title"] == 0.0
-    g6_champs = {"55", "290", "68", "167", "2649", "2636"}
+    g6 = {t for t, r in by_id.items() if r["conference"] in pp.G6}
     for field in (out["field"], out["committee"]["field"]):
         auto = {f["team_id"] for f in field if f["auto"]}
         # the four P4 title game winners (not Miami, ranked above Wake Forest; not Iowa, above Indiana)
         assert {"61", "154", "84", "254"} <= auto and not {"2390", "2294"} & auto
-        assert len(auto & g6_champs) == 1 and "2335" not in auto
-    # unranked Liberty is no longer the committee field's G6 bid, so it is not in it at all
-    assert "2335" not in {f["team_id"] for f in out["committee"]["field"]}
-    # no G6 champion is ranked: the bid goes to the best stand-in among the actual champions
-    ranked = set(out["committee"]["ranking"])
-    stand_in = {
-        t: by_id[t]["rating"] - pp.LOSS_PENALTY * by_id[t]["record"][1]
-        for t in g6_champs - ranked
-    }
-    g6_bid = {f["team_id"] for f in out["committee"]["field"] if f["auto"]} & g6_champs
-    assert g6_bid == {max(stand_in, key=stand_in.__getitem__)}
+        assert len(auto & g6) == 1
+    # the committee ranks no team of the other six conferences: the bid goes to the best stand-in among
+    # them, Liberty, though it lost its title game
+    assert not g6 & set(out["committee"]["ranking"])
+    stand_in = {t: by_id[t]["rating"] - pp.LOSS_PENALTY * by_id[t]["record"][1] for t in g6}
+    g6_bid = {f["team_id"] for f in out["committee"]["field"] if f["auto"]} & g6
+    assert g6_bid == {max(stand_in, key=stand_in.__getitem__)} == {"2335"}
 
 
 def test_project_adds_the_committee_field_only_when_given_a_ranking():
@@ -437,3 +436,25 @@ def test_a_failed_run_is_not_memoized_and_the_next_call_retries(monkeypatch):
         pp.project_once({"n": 3})
     assert pp._running == {}
     assert pp.project_once({"n": 3}) == {"ok": True}
+
+
+def test_the_committee_field_is_sdv_py_s_2026_field():
+    payload = _real_2026_after_title_games()
+    out = pp.project({**payload, "sims": 100, "seed": 1})
+    winners = [t["team_id"] for t in out["teams"] if t["conf_title"] == 1.0]
+    rows = pp.committee_rows(out["committee"]["ranking"], out["teams"], winners)
+    order = sorted(rows, key=lambda t: -rows[t][0])
+    standings = pl.DataFrame(
+        {
+            "sim": 1,
+            "team": order,
+            "conference": [rows[t][1] for t in order],
+            "conf_champ": [rows[t][2] for t in order],
+            **{c: [0.0] * len(order) for c in ("win_pct", "sov", "sos", "pd")},
+        }
+    )
+    ranks = pl.DataFrame({"team": order, "rank": range(1, len(order) + 1)})
+    ours = [f["team_id"] for f in out["committee"]["field"]]
+    for season, same in ((2026, True), (2025, False)):
+        theirs = cfb_playoff_seeds(standings, rankings=ranks, season=season).drop_nulls("seed").sort("seed")
+        assert (theirs["team"].to_list() == ours) is same
