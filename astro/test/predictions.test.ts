@@ -40,7 +40,7 @@ import { FLAGS } from '../src/utils/features';
 import { mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
 import { calculatePredictedPointMargin, calculatePredictedWinProb } from '../src/resources/sdv';
 import {
-    buildPrediction, epaProjector, isLeakFree, isPredictionTrackerPath, predictionKey, predictionTrackerPath, pregameShown,
+    buildPrediction, epaProjector, isLeakFree, isPredictionTrackerPath, mergePrediction, predictionKey, predictionTrackerPath, pregameShown,
     scorePredictions, shouldSnapshot, summaryYearFor, trackedSeasons, type PredictionRecord,
 } from '../src/utils/predictions';
 import { listPredictions, runPredictionSnapshot } from '../src/resources/predictions';
@@ -312,6 +312,21 @@ describe('the market line saved with each projection', () => {
         expect(await stored()).toMatchObject({ margin: -3.1, at: T0 + 3 * HOUR, line: { spread: 6.5, at: T0 + 2 * HOUR } });
     });
 
+    test('the original side owns its spread even if a revised board quotes the same number', () => {
+        const original = buildPrediction(nba, 'nba', flat, T0)!;
+        const unpriced = buildPrediction(reprice(null), 'nba', flat, T0 + HOUR)!;
+        const fresh = buildPrediction(nba, 'nba', flat, T0 + HOUR)!;
+        for (const change of [{ home: original.away, away: original.home }, { away: { ...original.away, id: '9999' } },
+            { seasonType: 3 }, { season: 2028 }, { gameId: '401909524' }]) {
+            expect(mergePrediction(original, { ...unpriced, ...change })).not.toHaveProperty('line');
+            expect(mergePrediction(original, { ...fresh, ...change })?.line?.at).toBe(T0 + HOUR);
+        }
+        const rescheduled = { ...unpriced, kickoff: new Date(Date.parse(original.kickoff) + HOUR).toISOString() };
+        expect(mergePrediction(original, rescheduled)?.line).toEqual(original.line);
+        expect(mergePrediction({ ...original, final: { home: 101, away: 110, at: T0 + HOUR } }, fresh)).toBeNull();
+        expect(original.line?.at).toBe(T0);
+    });
+
     test('holds a reversed or ambiguous final pending without touching the recorded projection or line', async () => {
         prior(-4.2);
         await run(T0, nba);
@@ -321,13 +336,15 @@ describe('the market line saved with each projection', () => {
         final.competitions[0].status.type = { name: 'STATUS_FINAL', state: 'post', completed: true };
         for (const c of final.competitions[0].competitors) c.score = c.homeAway === 'home' ? '101' : '110';
         const at = Date.parse(nba.date) + 3 * HOUR;
-        for (const change of ['reverse', 'missing', 'team', 'replacement']) {
+        for (const change of ['reverse', 'missing', 'team', 'replacement', 'phase', 'season']) {
             const event = structuredClone(final);
             const [a, b] = event.competitions[0].competitors;
             if (change === 'reverse') [a.homeAway, b.homeAway] = [b.homeAway, a.homeAway];
             if (change === 'missing') delete a.homeAway;
             if (change === 'team') a.team.id = b.id;
             if (change === 'replacement') a.id = b.id;
+            if (change === 'phase') event.season.type = 3;
+            if (change === 'season') event.season.year++;
             expect((await run(at, event)).settled, change).toBe(0);
             expect(await stored()).toEqual(forecast);
         }

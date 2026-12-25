@@ -101,7 +101,9 @@ Agreement still requires correction history and owner review.
 
 A mismatch returns at least exit 1. An unavailable verification returns 2.
 The snapshot job leaves a forecast pending if the final lacks explicit matching
-home and away teams. The inventory reports `reversedTeams` as a subset of
+home and away teams, season or phase. Pregame lines stay with the original team
+designation. A new pairing or phase requires a fresh quote for that projection.
+The inventory reports `reversedTeams` as a subset of
 `teamConflict`, even when the two numeric scores happen to agree. Confirm both
 sides against the original scoreboard and gamebook. Do not swap the stored
 forecast, spread or final automatically. Historical records are untouched.
