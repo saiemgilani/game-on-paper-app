@@ -164,8 +164,6 @@ export async function prepareSeries(Astro: AstroGlobal, league: ProLeague): Prom
 
 interface SeriesIndexEntry {
     id: string;
-    round: number | null;
-    roundName: string | null;
     /** the series' latest game row: its score, decided and winner */
     last: SeriesGameRow;
     a: ReturnType<typeof seriesSide>;
@@ -178,31 +176,49 @@ export interface SeriesIndexParams {
     seasons: number[];
     current: number;
     /** newest round first; a round's series in the order of their first game */
-    rounds: { round: number | null; name: string | null; series: SeriesIndexEntry[] }[];
+    rounds: { round: number | null; name: string; series: SeriesIndexEntry[] }[];
     /** the page's ?spoilers=off, carried to each series link */
     spoilerFree: boolean;
 }
 
 export type SeriesIndexPrep = { notFound: true } | { unavailable: true } | SeriesIndexParams;
 
+/** The NBA's four rounds, for the seasons whose headlines say only "PLAYOFFS" (2004 to 2007). */
+const NBA_ROUNDS = ['First Round', 'Conference Semifinals', 'Conference Finals', 'NBA Finals'];
+
+/**
+ * A whole round's heading from one series' headline. ESPN's headline names the series, not the round: its conference ("West
+ * Semifinals"), its number ("WNBA SEMIFINALS 2") or a sponsor ("WNBA FINALS PRESENTED BY ..."). A headline that names no round
+ * falls back to the NBA's round number, then to "Playoffs".
+ */
+export function roundHeading(league: ProLeague, round: number | null, headline: string | null): string {
+    const text = (headline ?? '').toUpperCase();
+    const conference = /\b(EAST|WEST)(ERN)?\b/.test(text) ? 'Conference ' : '';
+    if (/\b(1ST|FIRST) ROUND\b/.test(text)) return 'First Round';
+    if (/\bSECOND ROUND\b/.test(text)) return 'Second Round';
+    if (/\bSEMIFINALS\b/.test(text)) return `${conference}Semifinals`;
+    if (/\bFINALS\b/.test(text)) return conference ? 'Conference Finals' : `${LEAGUES[league].shortName} Finals`;
+    return (league === 'nba' && round != null && NBA_ROUNDS[round - 1]) || 'Playoffs';
+}
+
 /** The season's series from its game rows: each series' latest row, grouped by round, the latest round first (rows are only
  * picked, never summed). Series sort by their first game, so the rounds come out in the order they began. */
-export function seriesIndex(rows: SeriesGameRow[]): SeriesIndexParams['rounds'] {
+export function seriesIndex(league: ProLeague, rows: SeriesGameRow[]): SeriesIndexParams['rounds'] {
     const bySeries = new Map<string, SeriesGameRow[]>();
     for (const r of [...rows].sort((x, y) => x.game_number - y.game_number)) bySeries.set(r.series_id, [...(bySeries.get(r.series_id) ?? []), r]);
     const series = [...bySeries.values()]
         .sort((x, y) => (x[0].game_date ?? '').localeCompare(y[0].game_date ?? '') || x[0].series_id.localeCompare(y[0].series_id))
         .map((gs): SeriesIndexEntry => {
             const last = gs[gs.length - 1];
-            return { id: last.series_id, round: last.round, roundName: last.round_name, last, a: seriesSide(gs, last.team_a_id), b: seriesSide(gs, last.team_b_id) };
+            return { id: last.series_id, last, a: seriesSide(gs, last.team_a_id), b: seriesSide(gs, last.team_b_id) };
         });
-    // an older season has no round numbers: its rounds group by the headline's name
+    // by heading, not by round number, which older seasons don't have
     const rounds = new Map<string, SeriesIndexEntry[]>();
     for (const e of series) {
-        const k = e.round != null ? `r${e.round}` : `n${e.roundName ?? ''}`;
+        const k = roundHeading(league, e.last.round, e.last.round_name);
         rounds.set(k, [...(rounds.get(k) ?? []), e]);
     }
-    return [...rounds.values()].reverse().map((list) => ({ round: list[0].round, name: list[0].roundName, series: list }));
+    return [...rounds].reverse().map(([name, list]) => ({ round: list[0].last.round, name, series: list }));
 }
 
 export async function prepareSeriesIndex(Astro: AstroGlobal, league: ProLeague): Promise<SeriesIndexPrep> {
@@ -234,5 +250,5 @@ export async function prepareSeriesIndex(Astro: AstroGlobal, league: ProLeague):
     }
     // the bare URL's fallback turns into the current season the day its first series lands: hold it an hour, not six
     setCache(Astro, fellBack ? playerCache(league) : seasonCache(league));
-    return { league, season, seasons: all, current, rounds: seriesIndex(rows), spoilerFree: Astro.url.searchParams.get('spoilers') === 'off' };
+    return { league, season, seasons: all, current, rounds: seriesIndex(league, rows), spoilerFree: Astro.url.searchParams.get('spoilers') === 'off' };
 }

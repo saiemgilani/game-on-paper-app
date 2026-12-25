@@ -2193,6 +2193,16 @@ API sends it. Nothing is edited.
 and `/v1/nba/playoff_series_players?season=2025&series_id=2025-11-25` (and the WNBA's for `2025-11-17`), or rerun the producer on
 the same releases.
 
+## `playoff-rounds.json.gz`
+Game 1 of every NBA (2002 to 2026) and WNBA (2003 to 2026) playoff series, as `{nba: [...], wnba: [...]}`: 375 and 168 series, with
+the real `round` and `round_name` of each, which are what the season index's headings are made from. sportsdataverse-py's
+`playoff_series_games` over the ESPN schedule releases, on 2026-12-25, cut to the columns `seriesIndex` reads. Nothing is edited:
+Toronto and Boston in 2020 have two rows, because the first Game 1 was postponed.
+
+**Used by:** `test/playoffSeries.test.ts`.
+
+**To regenerate:** run `playoff_series_games` over `load_nba_schedule` / `load_wnba_schedule` for each season and keep `game_number` 1.
+
 ## `depth-ladder-2025.json.gz`
 BB-G61's depth-ladder reads (`resources/depthLadder.ts`: the team's `roster_tiers` rows and the `roster_tier_shape` rows it reads), as
 `{nba: {rows, shape}, mbb: {rows, shape}}`. They are sportsdataverse-py #1303's own output, written on 2026-11-25: `player_war`
