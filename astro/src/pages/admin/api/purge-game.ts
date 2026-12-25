@@ -23,8 +23,8 @@ export const prerender = false;
 //   ?ids=401856766,401864570      specific games (also resets their regression mark)
 //   ?tags=league-flip             every cached page's Header, after a league flag or a Header flag goes
 //                                 public (TAG_PRESETS below)
-// Both may be combined. The API-layer response cache is keyed on PROCESSOR_VERSION,
-// so a deploy that changes python/ or sportsdataverse-py main already invalidates it;
+// Both may be combined. The API-layer response cache is keyed on the sport's processor
+// version, so a deploy that changes what processes a game already invalidates it;
 // this only has to clear the rendered pages, and an id's settled-final copy in R2.
 // A tag cannot reach those copies: bump python/CACHE_GENERATION to re-key them all.
 const KNOWN_TAGS = new Set(['game-completed', 'game-in-progress', 'game-scheduled-today',

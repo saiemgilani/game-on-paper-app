@@ -73,7 +73,7 @@ export const football = {
         leagues: ['cfb', 'nfl'], requires: ['stat-search', 'season-finder-v2', 'team-season-finder', 'season-finder-ask'],
         routes: ['/search/seasons?ask=lefty+quarterbacks+with+4000+yards'], viewer: 'plus', selector: '#season-finder-ask:has(#season-finder-ask-ignored) ~ .table-responsive #season-finder-table tbody tr td',
         reads: ['cfb/player_seasons_wide'], sources: ['Claude API (POST /api/season-read)'],
-        prs: [1005], gates: ['owner-decision'], todo: 'the owner decides on subscribers; before that, sign by=ai links and count spend in a Durable Object (KV can miss calls made at once)',
+        prs: [1005, 1060], gates: ['owner-decision'], todo: 'the owner decides on subscribers; before that, turn on the shared spend count (SEASON_READER_COUNTER, docs/secrets.md: KV can miss calls made at once)',
     },
     'game-story-partial': {
         leagues: ['cfb'], routes: ['/game/302450005', '/game/272580024', '/game/401628333'], requires: ['game-story'],
@@ -308,6 +308,11 @@ export const football = {
         leagues: ['cfb', 'nfl'], routes: ['/game/401869546', '/nfl/game/401873108'], reads: [],
         sources: ["the game page's own payload (the plays' Fourth Down Bot cards)"],
         prs: [GOP_INBOX_PR],
+    },
+    'game-swipe-tabs': {
+        leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401873094'], reads: [],
+        sources: ["the game page's own payload (no new read: a gesture over the phone layout's tabs)"],
+        requires: ['game-phone-layout'], gates: ['owner-decision'], prs: [1060],
     },
     'cfb-ratings-shelf': {
         // the TeamCard's own team_summaries row: the flag adds no read

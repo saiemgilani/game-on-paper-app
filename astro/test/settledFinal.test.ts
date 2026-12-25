@@ -18,7 +18,7 @@ const failing = new Set<string>();  // keys whose R2 read throws
 // distinct, so the stored metadata is seen to name the processor version, not the app's
 vi.mock('astro:env/server', async (orig) => {
     const real = await orig<typeof import('astro:env/server')>();
-    const versions: Record<string, string> = { APP_VERSION: 'app-test', PROCESSOR_VERSION: 'processor-test' };
+    const versions: Record<string, string> = { APP_VERSION: 'app-test', PROCESSOR_VERSION: 'tree-test', PROCESSOR_VERSION_FOOTBALL: 'processor-test' };
     return { ...real, getSecret: (k: string) => versions[k] ?? real.getSecret(k) };
 });
 

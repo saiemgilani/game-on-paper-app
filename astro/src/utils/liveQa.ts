@@ -191,7 +191,7 @@ export async function livePlayerGames(
     await Promise.all(ids.map(async (id) => {
         try {
             // the game page's live-game maxAge; the cache KEY is TTL-independent
-            // (`.../process?v=<PROCESSOR_VERSION>`), so this shares its entry.
+            // (`.../process?v=<processorVersion>`), so this shares its entry.
             out[id].qa = qaBadge(await retrieveProcessedGame(id, CURRENT_SEASON_CONFIG.liveGameRefreshRate, league,
                 await gameSource(league, id, sourceOverrides), true, 1, false, true));   // a pin, never a ?source=; live: the shared copy
         } catch (e) {

@@ -2,7 +2,7 @@
 # purge reaches Workers Caching; only the Worker can purge itself, so this calls
 # /admin/api/purge-game, from the API host because GitHub runners get a
 # Cloudflare bot challenge on /admin/*. The API-layer response cache is keyed on
-# PROCESSOR_VERSION (the python/ tree + the sportsdataverse-py sha) and is therefore
+# the sport's processor version (python/processor_version.py) and is therefore
 # already invalidated by the deploy that carried the fix, and a settled final's R2 copy
 # re-keys when python/CACHE_GENERATION is bumped -- only the rendered pages need clearing.
 #

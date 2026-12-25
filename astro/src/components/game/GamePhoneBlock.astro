@@ -3,6 +3,8 @@
  * The 'game-phone-layout' block GamePhoneLayout.astro renders when the flag is on (see there). Its own component
  * so the script ships only when it renders: a component's <script> is emitted wherever the component renders.
  */
+import GameSwipeTabs from './GameSwipeTabs.astro';
+
 interface Props {
     /** the span select's options after "Game" */
     spans: { key: string, label: string }[],
@@ -10,8 +12,10 @@ interface Props {
     players: boolean,
     /** the span the page opens on ('game-span-filter'); omitted, the full game */
     startSpan?: string,
+    /** 'game-swipe-tabs' (preview): render the swipe gesture (GameSwipeTabs.astro) */
+    swipe: boolean,
 }
-const { spans, players, startSpan = 'all' } = Astro.props;
+const { spans, players, startSpan = 'all', swipe } = Astro.props;
 const bar = spans.length > 0;
 ---
 <div class:list={["gp-phone", bar && "gp-has-bar"]} data-flag="game-phone-layout" data-gp-phone data-tab="box" data-team="away">
@@ -39,9 +43,12 @@ const bar = spans.length > 0;
         </div>
     )}
     <slot />
+    {swipe && <GameSwipeTabs />}
 </div>
 
 <script>
+    import { holdCollapseScroll } from '../../utils/holdCollapseScroll';
+
     // one block per page; delegated, so it needs nothing from the islands inside it
     for (const root of document.querySelectorAll<HTMLElement>('[data-gp-phone]')) {
         const nav = document.querySelector<HTMLElement>('.game-nav-sticky');
@@ -62,6 +69,7 @@ const bar = spans.length > 0;
         addEventListener('resize', measure);
 
         const phone = matchMedia('(max-width: 767.98px)');
+        holdCollapseScroll(root, phone); // opening a team's section must not carry the reader to its end
         // the last scroll position the nav logic saw; backToTop sets it to its own target, so that jump is not read as
         // the reader scrolling up (which would bring the nav back and push the strips down over the new content)
         let lastY = scrollY;

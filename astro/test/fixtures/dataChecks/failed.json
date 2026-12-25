@@ -1,0 +1,40 @@
+{
+ "cfb": {
+  "games": 941,
+  "passed": 724,
+  "failed": {
+   "down.distance_le_ytg": 1,
+   "ep.offense_td_failed_try_scored_as_made": 2,
+   "flags.int_without_pass": 3,
+   "flags.no_play_yardage_credited": 1,
+   "flags.punt_type_without_punt": 7,
+   "flags.sack_counted_as_pass_attempt": 95,
+   "flags.sack_type_without_sack": 5,
+   "plays.unexplained_drop": 7,
+   "poss.kickoff_receiver_gets_ball": 14,
+   "poss.offense_constant_within_drive": 3,
+   "poss.offense_matches_drive_team": 7,
+   "poss.punt_changes_possession": 8,
+   "score.delta_value": 46,
+   "score.final_matches_header": 1,
+   "score.monotone": 40,
+   "timeouts.second_half_reset": 5,
+   "type.null_id": 4,
+   "wp.final_home_wp_matches_result": 25,
+   "ytg.start_range": 1,
+   "ytg.td_start_eq_yards_gained": 13
+  }
+ },
+ "nfl": {
+  "games": 273,
+  "passed": 226,
+  "failed": {
+   "ep.offense_td_end_not_realized": 1,
+   "flags.completion_on_incomplete_text": 29,
+   "flags.punt_type_without_punt": 15,
+   "score.delta_value": 1,
+   "wp.home_wp_after_complemented": 1,
+   "ytg.start_matches_down_distance_text": 2
+  }
+ }
+}

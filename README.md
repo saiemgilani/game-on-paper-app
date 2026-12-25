@@ -1,16 +1,42 @@
-# Game on Paper
+# **Game on Paper** <a href='https://gameonpaper.com'><img src='https://raw.githubusercontent.com/saiemgilani/game-on-paper-app/main/astro/public/assets/img/favicon.svg' align="right" width="20%" min-width="100px" alt="Game on Paper logo" /></a>
 
-Game on Paper combines live scores, play-by-play, game charts and season
-comparisons. Astro renders the site on Cloudflare Workers, Svelte powers the
-interactive charts and Flask processes games. College football uses the root
-URLs and the NFL uses `/nfl`. The four basketball namespaces follow the current
-[feature flags](astro/src/utils/features.ts).
+Live scores, play-by-play, advanced box scores and season comparisons for college football and the NFL, at
+[gameonpaper.com](https://gameonpaper.com).
+
+<!-- badges: start -->
+
+[![tests](https://img.shields.io/github/actions/workflow/status/saiemgilani/game-on-paper-app/test.yml?branch=main&label=tests&logo=github&style=for-the-badge)](https://github.com/saiemgilani/game-on-paper-app/actions/workflows/test.yml)
+[![deploy](https://img.shields.io/github/actions/workflow/status/saiemgilani/game-on-paper-app/deploy.yml?branch=main&label=deploy&logo=github&style=for-the-badge)](https://github.com/saiemgilani/game-on-paper-app/actions/workflows/deploy.yml)
+[![Contributors](https://img.shields.io/github/contributors/saiemgilani/game-on-paper-app?style=for-the-badge)](https://github.com/saiemgilani/game-on-paper-app/graphs/contributors)
+[![GitHub stars](https://img.shields.io/github/stars/saiemgilani/game-on-paper-app?logo=github&style=for-the-badge)](https://github.com/saiemgilani/game-on-paper-app)
+[![X Follow](https://img.shields.io/twitter/follow/SportsDataverse?color=blue&label=%40SportsDataverse&logo=x&style=for-the-badge)](https://x.com/SportsDataverse)
+
+<!-- badges: end -->
 
 Use the [architecture and contributor guide](docs/README.md) to trace a game
 request, find the module that owns a change and choose checks. The
 [December review](docs/2026-12-16-maintainability.md) records the earlier baseline.
 
-## Prerequisites
+## **Features**
+
+- **Games:** live scoreboards and game pages with win probability and expected points charts, advanced box scores and
+  every play. College football uses the root URLs and the NFL uses `/nfl`.
+- **Season tables:** team, player and coach leaderboards by season and across seasons, rankings and standings.
+- **Charts and tools:** team trends, a chart builder, a matchup builder and a search across player seasons.
+- **In progress:** the four basketball namespaces and other unreleased pages follow the current
+  [feature flags](astro/src/utils/features.ts).
+
+## **Stack**
+
+| Part | Built with | Where |
+| --- | --- | --- |
+| Site | [Astro](https://astro.build/) on Cloudflare Workers, with [Svelte](https://svelte.dev/) for the interactive charts | [`astro/`](astro) |
+| Game processor | Flask and [sportsdataverse-py](https://py.sportsdataverse.org/), in Docker behind nginx | [`python/`](python), [`nginx/`](nginx) |
+| Data | ESPN, [CollegeFootballData](https://collegefootballdata.com) and the [SportsDataverse](https://sportsdataverse.org/) | [`astro/src/resources/`](astro/src/resources) |
+
+## **Run locally**
+
+### Prerequisites
 
 Make sure you have the following installed:
 
@@ -26,8 +52,6 @@ if you do not already have one. Keep credentials out of version control.
   [SportsDataverse web platform](https://www.sportsdataverse.org).
 - Keep `PYTHON_HTTP_TOKEN` in sync with the local value in `docker-compose.yml`.
 - Set `PYTHON_HTTP_URL` to `http://localhost:8080` for the local nginx proxy.
-
-## Setup
 
 ### Quickstart
 
@@ -70,19 +94,7 @@ bash scripts/test-processor-image.sh main
 ```
 
 The script builds once and runs the tests offline in that image. It never
-publishes. The [deploy workflow](.github/workflows/deploy.yml) resolves the
-requested revision or the current upstream main once, verifies the lock and
-installed package, then publishes the tested image and pins Compose by digest.
-The Worker cache version includes the verified library revision.
-
-A failing test stops the deploy before anything is published. When the cause is
-the newest sportsdataverse-py, fix it there, or update this repository in a PR
-when the new behavior is right. To deploy in the meantime, run the deploy
-workflow by hand with `sportsdataverse_py_sha` set to the last good commit. Read
-it from the last green deploy's `sdv-py-sha` artifact
-(`gh run download <run-id> -n sdv-py-sha`), since GitHub masks parts of it in
-the log. A newer push or dispatch replaces a manual run still waiting in the
-queue, so check that yours started.
+publishes.
 
 You can make sure the API is live by sending a HTTP GET to http://localhost:8080/healthcheck via Postman.
 
@@ -91,32 +103,14 @@ Cloudflare frontend. Its explicit HTTPS host allowlist includes
 `sports.core.api.espn.com` for CFB and NFL team information; without that host,
 team pages can return 404 even while the API healthcheck succeeds.
 
-## Worker configuration
-
-Edit bindings and settings in `astro/wrangler.jsonc`. The adapter reads them
-through `astro/cloudflare.config.ts`. The parity test catches any new field
-that needs a translation. Keep secret values in `.dev.vars` for local work.
-
-From `astro/`, run `npm run build` before `npm run preview` or
-checking the deploy package with the same config used in production.
-
-```sh
-npx wrangler deploy --config .cloudflare/output/v1/workers/default/bundle/wrangler.json --dry-run
-```
-
-The build generates this config beside the compiled Worker. Keep the explicit
-`--config` in the deploy workflow. A plain `wrangler deploy` refuses projects
-with Cloudflare Build Output, even when the implicit dry run succeeds.
-Local evidence changes the preview manifest only. Rebuild to reset it.
-
-## Local checks
+### Local checks
 
 Run each block from the repository root. The [test workflow](.github/workflows/test.yml)
 runs each check in its own step. On failure, open the job summary for the command,
 runner platform, revision and a short list of files mentioned in the output.
 The step log contains the full diagnostics.
 
-### Web
+#### Web
 
 ```sh
 cd astro
@@ -165,7 +159,7 @@ Worker context and automatic failure reporting from `waitUntil`. See the
 [review](docs/2026-12-16-maintainability.md#verification) for the baseline
 and [design conventions](docs/design-conventions.md) for visual checks.
 
-### Processor
+#### Processor
 
 Run the [processor checks](python/scripts/verify.sh) on Linux or WSL.
 Telemetry exercises `fcntl` and `/proc`. When sharing a checkout with Windows,
@@ -185,7 +179,44 @@ only to pytest. The processor image keeps pytest for the offline tests and
 omits Ruff and ty. Both tools run against the full processor tree, including
 tests and offline analysis scripts.
 
-## Admin observability
+## **Deploy**
+
+A merge to `main` deploys the API and the site.
+
+The [deploy workflow](.github/workflows/deploy.yml) resolves the
+requested revision or the current upstream main once, verifies the lock and
+installed package, then publishes the tested image and pins Compose by digest.
+The Worker keys processed games on a version per sport, a hash of the code in the
+tested image that processes it ([processor_version.py](python/processor_version.py)).
+
+A failing test stops the deploy before anything is published. When the cause is
+the newest sportsdataverse-py, fix it there, or update this repository in a PR
+when the new behavior is right. To deploy in the meantime, run the deploy
+workflow by hand with `sportsdataverse_py_sha` set to the last good commit. Read
+it from the last green deploy's `sdv-py-sha` artifact
+(`gh run download <run-id> -n sdv-py-sha`), since GitHub masks parts of it in
+the log. A newer push or dispatch replaces a manual run still waiting in the
+queue, so check that yours started.
+
+### Worker configuration
+
+Edit bindings and settings in `astro/wrangler.jsonc`. The adapter reads them
+through `astro/cloudflare.config.ts`. The parity test catches any new field
+that needs a translation. Keep secret values in `.dev.vars` for local work.
+
+From `astro/`, run `npm run build` before `npm run preview` or
+checking the deploy package with the same config used in production.
+
+```sh
+npx wrangler deploy --config .cloudflare/output/v1/workers/default/bundle/wrangler.json --dry-run
+```
+
+The build generates this config beside the compiled Worker. Keep the explicit
+`--config` in the deploy workflow. A plain `wrangler deploy` refuses projects
+with Cloudflare Build Output, even when the implicit dry run succeeds.
+Local evidence changes the preview manifest only. Rebuild to reset it.
+
+## **Admin observability**
 
 `/admin` (named accounts or the shared login at `/admin/login`, see *Admin accounts*
 below; scripts use basic auth with `ADMIN_USER`/`ADMIN_PASS`; enforced in Astro middleware)
@@ -203,7 +234,7 @@ Cloud (tag in `GenericPage.astro`).
 `http://python:7000` fallback is refused by the runtime — `PYTHON_HTTP_URL`
 is a plaintext Worker variable set to the public API URL.
 
-## Admin accounts
+## **Admin accounts**
 
 Each admin signs in at `/admin/login` as themself, so the Audit tab names who did
 what. Accounts live in two Worker secrets (no account UI, nothing in the repo).
@@ -236,7 +267,7 @@ they are sent. On a machine without that folder it refuses to replace a live lis
 unless you pass `-Rebuild` and re-add everyone. `-Reviewers <file>` adds entries reviewers
 made themselves (below), and `-DryRun` builds and validates the list and changes nothing.
 
-**Accounts tab (preview, flag `admin-accounts`, ACC-2026-0141).** The owner can also manage
+**Accounts tab (preview, flag `admin-accounts`).** The owner can also manage
 reviewers from `/admin` → *Accounts* (with the preview cookie while the flag is `preview`): add a
 reviewer (a generated password, shown once as a ready-to-send invite), reset a password, remove
 someone, set the address their flag-ready emails go to, or end anyone's sessions. Those reviewers live
@@ -281,7 +312,7 @@ refuses until the window ends. A locked-out IP writes one *throttled* audit row 
 and account, not one per refused request. To lift a lock early, delete its `admin:fail:*` keys in the
 `GOP_ADMIN` namespace (username buckets are keyed by a hash of the name).
 
-## NBA cap sheet data
+## **NBA cap sheet data**
 
 The `nba-team-cap-sheet` preview page (`/nba/team/<id>/cap`) reads `gop_team_cap.json` from the
 `nba_cap_sheets` release of the private repo `sportsdataverse/nba-cap-data`, server-side, and keeps it
@@ -298,7 +329,7 @@ The `nba-team-cap-sheet` preview page (`/nba/team/<id>/cap`) reads `gop_team_cap
 
 The Python processor never reads it, so `docker-compose.yml` does not carry it.
 
-## Team feedback inbox
+## **Team feedback inbox**
 
 With the `feedback-inbox` flag on, a signed-in admin (the `gop_admin`
 cookie from `/admin/login`) sees a floating **Feedback** button on every page.
@@ -321,3 +352,52 @@ sent the button: an admin's render is never cached. Optional secret:
     `"DISCORD_INBOX_WEBHOOK_URL"` to that list **in your working copy only**. Don't
     commit it: newer wrangler versions refuse to deploy when a required secret is unset,
     and this one is optional.
+
+## **The SportsDataverse**
+
+Game on Paper is built on the SportsDataverse packages, which are free to use in your own work.
+
+| Package | Sport / Scope |
+| --- | --- |
+| [**sportsdataverse-py**](https://py.sportsdataverse.org/) | SportsDataverse data for Python; it processes the games here |
+| [**cfbfastR**](https://cfbfastR.sportsdataverse.org/) | College football data for R |
+| [**sportsdataverse-R**](https://r.sportsdataverse.org/) | The R packages: hoopR, wehoop, cfbfastR, fastRhockey, baseballr and more |
+| [**sportsdataverse.js**](https://js.sportsdataverse.org/) | SportsDataverse data for Node.js and TypeScript |
+
+See the full ecosystem at [sportsdataverse.org](https://sportsdataverse.org/).
+
+## **Follow the [SportsDataverse](https://x.com/SportsDataverse) on X and star this repo**
+
+[![X Follow](https://img.shields.io/twitter/follow/SportsDataverse?color=blue&label=%40SportsDataverse&logo=x&style=for-the-badge)](https://x.com/SportsDataverse)
+[![GitHub stars](https://img.shields.io/github/stars/saiemgilani/game-on-paper-app.svg?color=eee&logo=github&style=for-the-badge&label=Star%20game-on-paper-app&maxAge=2592000)](https://github.com/saiemgilani/game-on-paper-app)
+
+Game on Paper is also on [Bluesky](https://bsky.app/profile/gameonpaper.com) and [X](https://x.com/gameonpaper).
+
+## **Our Authors**
+
+- [Akshay Easwaran](https://github.com/akeaswaran)
+  <a href="https://github.com/akeaswaran" target="blank"><img src="https://img.shields.io/github/followers/akeaswaran?color=eee&logo=Github&style=for-the-badge" alt="@akeaswaran" /></a>
+- [Saiem Gilani](https://x.com/saiemgilani)
+  <a href="https://x.com/saiemgilani" target="blank"><img src="https://img.shields.io/twitter/follow/saiemgilani?color=blue&label=%40saiemgilani&logo=x&style=for-the-badge" alt="@saiemgilani" /></a>
+  <a href="https://github.com/saiemgilani" target="blank"><img src="https://img.shields.io/github/followers/saiemgilani?color=eee&logo=Github&style=for-the-badge" alt="@saiemgilani" /></a>
+
+See everyone who has contributed on the [contributors page](https://github.com/saiemgilani/game-on-paper-app/graphs/contributors).
+
+## **Citations**
+
+To cite [**Game on Paper**](https://gameonpaper.com) in publications, use:
+
+BibTeX Citation
+
+```bibtex
+@misc{easwaran_gilani_game_on_paper,
+  author = {Easwaran, Akshay and Gilani, Saiem},
+  title = {Game on Paper},
+  url = {https://gameonpaper.com}
+}
+```
+
+## **License**
+
+This repository does not include a license file. Please ask the authors before reusing the code. Team names and logos
+belong to their owners, and data belongs to its sources.

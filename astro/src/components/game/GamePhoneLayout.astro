@@ -32,7 +32,9 @@ interface Props {
     players?: boolean,
     /** the span the page opens on ('game-span-filter'); omitted, the full game */
     startSpan?: string,
+    /** 'game-swipe-tabs' (preview): a sideways swipe steps the tabs and the team toggle (GameSwipeTabs.astro) */
+    swipe?: boolean,
 }
-const { on, spans = [], players = false, startSpan } = Astro.props;
+const { on, spans = [], players = false, startSpan, swipe = false } = Astro.props;
 ---
-{on ? <GamePhoneBlock spans={spans} players={players} startSpan={startSpan}><slot /></GamePhoneBlock> : <slot />}
+{on ? <GamePhoneBlock spans={spans} players={players} startSpan={startSpan} swipe={swipe}><slot /></GamePhoneBlock> : <slot />}

@@ -1,0 +1,45 @@
+---
+// The Data & Sources page's "Data checks" section (ACC-2026-0487, flag 'data-checks'): how many of the season's games
+// passed every play-by-play check, and what the failed ones most often found. No colour ramp, as in DataStatusTable.
+import type { DataChecks } from '../utils/dataChecks';
+
+interface Props { checks: DataChecks; leagueName: string }
+const { checks, leagueName } = Astro.props;
+const { season, games, passed, passedPct, checkedAt, problems, resultsUrl } = checks;
+const n = (v: number) => v.toLocaleString('en-US');
+---
+<h2 class="fs-4 mt-4" data-flag="data-checks">Data checks</h2>
+<p>
+    Each time we rebuild a season, automatic checks go through every game's play-by-play. A team's score should never go down, for example, and a sack should never count as a pass attempt.
+</p>
+<p>
+    <strong>{`${n(passed)} of ${n(games)} games`}</strong>{` in the ${season} ${leagueName} season passed every check (${passedPct}%). `}
+    {checkedAt && <Fragment>Last checked <time datetime={checkedAt.iso} data-freshness>{checkedAt.text}</time>.</Fragment>}
+</p>
+{problems.length > 0 && (
+    <table class="table table-sm table-responsive">
+        <caption class="text-small text-muted">The checks that failed in the most games. A failed check points to a mistake in the feed or in how we read it, and the game stays on the site.</caption>
+        <thead>
+            <tr>
+                <th scope="col" class="text-left">What the check found</th>
+                <th scope="col" class="text-center">Games</th>
+                <th scope="col" class="text-center">Share</th>
+            </tr>
+        </thead>
+        <tbody>
+            {problems.map((p) => (
+                <tr>
+                    <td class="text-left">{p.label}</td>
+                    <td class="text-center">{n(p.games)}</td>
+                    <td class="text-center">{p.pct}</td>
+                </tr>
+            ))}
+        </tbody>
+    </table>
+)}
+<p><a href={resultsUrl}>Download the results for every game</a>, back to {leagueName === 'NFL' ? 2002 : 2004}.</p>
+<script>
+    // the check time into the viewer's own zone, as DataStatusTable.astro does; running twice writes the same text
+    import { localizeFreshness } from '../utils/freshness';
+    localizeFreshness(document);
+</script>

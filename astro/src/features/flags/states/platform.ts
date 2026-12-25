@@ -30,6 +30,12 @@ export const platform = {
     // itself; utils/freshness.ts STATUS_SURFACES), plus one "Live from ESPN" row. The page is
     // SSR for this (5 min edge cache); off, its HTML is unchanged and it reads nothing.
     'data-status': 'on',
+    // ACC-2026-0487: on /data-sources and /nfl/data-sources, how many of the season's games passed every play-by-play check,
+    // the problems found most often, and a Source column on the data-status table. The results are the public summary file on
+    // sportsdataverse-data's espn_cfb_qa and espn_nfl_qa releases (resources/dataChecks.ts); when it can't be read the section
+    // is left out. On promotion: purge-game-cache tags=data-sources.
+    // Off: both pages are byte-for-byte today's and nothing is read.
+    'data-checks': 'preview',
     // /for/agents: a guided tour of the free player and team pages with talking points for a player's
     // representatives (the TBA call). Links follow ?player=&season=&team=. No reads, no header link.
     'agent-demo': 'preview',

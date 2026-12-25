@@ -4,7 +4,7 @@ import { getSecret } from "astro:env/server"
 import { env } from 'cloudflare:workers'
 import cacheGenerationFile from '../../../python/CACHE_GENERATION?raw'
 import { apiHeaders, wrappedFetch } from "../utils/telemetry"
-import { type League } from "../utils/league"
+import { BASKETBALL_LEAGUES, type League } from "../utils/league"
 export type * from './footballBox';
 import { CARD_MAX_AGE, cardState, type CardState, type CardVariant } from "../utils/shareTags"
 import { decodeFootballGame } from './footballResponse'
@@ -24,6 +24,12 @@ export const APP_VERSION = getSecret("APP_VERSION") || "dev";
 // APP_VERSION, keeps a deploy that changes neither from re-processing every game:
 // on 2026-10-29 each deploy sent the whole crawl to a cold, ~17-games-a-minute API.
 export const PROCESSOR_VERSION = getSecret("PROCESSOR_VERSION") || APP_VERSION;
+// A processed game keys on its sport's own version, a hash of the code that sport runs (python/processor_version.py), so
+// a basketball change in sportsdataverse-py keeps every processed football game.
+const FOOTBALL_VERSION = getSecret("PROCESSOR_VERSION_FOOTBALL") || PROCESSOR_VERSION;
+const BASKETBALL_VERSION = getSecret("PROCESSOR_VERSION_BASKETBALL") || PROCESSOR_VERSION;
+export const processorVersion = (league: string): string =>
+    league === 'cfb' || league === 'nfl' ? FOOTBALL_VERSION : (BASKETBALL_LEAGUES as readonly string[]).includes(league) ? BASKETBALL_VERSION : PROCESSOR_VERSION;
 
 // The processor mixes offense, defense and official rows. The latter may have no
 // possession key. Leave those in their original order and accept string or numeric ids.
@@ -48,8 +54,8 @@ export const olderCopyMaxAge = (game: ProcessedGame | null | undefined): number 
 const STALE_LIVE = new WeakSet<object>();
 const fallbackInfo = new WeakMap<object, { source: 'live' | 'settled'; ageMs?: number; generationKey?: string; reason?: LiveRead['copyReason'] | 'invalid-payload' | 'processor-error' | 'read-failed'; status?: number }>();
 /** Expose only metadata, never the payload, URL or raw processor error. */
-export function fallbackContext(game: ProcessedGame) {
-    return { processor: PROCESSOR_VERSION, retrySeconds: olderCopyMaxAge(game), ...fallbackInfo.get(game) };
+export function fallbackContext(game: ProcessedGame, league: League) {
+    return { processor: processorVersion(league), retrySeconds: olderCopyMaxAge(game), ...fallbackInfo.get(game) };
 }
 export const isStaleLiveCopy = (game: ProcessedGame | null | undefined): boolean => game != null && STALE_LIVE.has(game);
 
@@ -127,7 +133,7 @@ export async function retrieveProcessedGame(gameId: string | number, cacheTTL: n
         throw e;
     }
     // kept only once it has rendered: a payload this cannot shape must not be kept for good
-    if (key) await writeSettled(key, content);
+    if (key) await writeSettled(league, key, content);
     return pbp;
 }
 
@@ -459,16 +465,15 @@ async function requestProcessorOnce(path: string, cacheTTL: number, query: strin
                 // a 404 can be transient (an ESPN outage, a partial payload at the final whistle:
                 // python/app.py), so it is held a second unless the caller knows better: the game page
                 // holds one ten minutes for a final days old, against a crawl of dead old games
-                // (routes/game.ts). No purge reaches this entry, only a deploy (PROCESSOR_VERSION).
+                // (routes/game.ts). No purge reaches this entry, only a deploy (processorVersion).
                 cacheTtlByStatus: { "200-299": cacheTTL, 404: notFoundTtl, "500-599": 0 },
                 // A completed game's API response is cached for a year. Keying it on the
-                // processor version means a deploy that changes python/ or picks up a new
-                // sportsdataverse-py main invalidates it without any zone purge, and one
-                // that changes neither keeps it; the page-side tag purge then re-renders
+                // sport's processor version means a deploy that changes what processes it
+                // invalidates it without any zone purge, and any other deploy keeps it; the page-side tag purge then re-renders
                 // from a fresh API response.
                 // the shared live copy's refresh (live, TTL 0: resources/liveCopy.ts) keys apart, so it never reads an entry
                 // another read of the game stored; every other key is as it was
-                cacheKey: `${PYTHON_HTTP_URL}/${path}?v=${PROCESSOR_VERSION}${query ? `&${query}` : ''}${live && cacheTTL === 0 ? '&live=1' : ''}`,
+                cacheKey: `${PYTHON_HTTP_URL}/${path}?v=${processorVersion(path.split('/', 1)[0])}${query ? `&${query}` : ''}${live && cacheTTL === 0 ? '&live=1' : ''}`,
             }
         })
         text = await req.text();
@@ -524,7 +529,7 @@ async function requestProcessLive(gameId: string | number, cacheTTL: number, lea
         const text = await requestProcess(gameId, cacheTTL, league, source, fallbackOnRetired, notFoundTtl, capped);
         return { text, stale: false, keep: async () => {} };
     }
-    const read = await sharedLiveCopy(league, gameId, cacheTTL, PROCESSOR_VERSION, async shared => {
+    const read = await sharedLiveCopy(league, gameId, cacheTTL, processorVersion(league), async shared => {
         const text = await requestProcessor(`${league}/${gameId}/process`, shared ? 0 : cacheTTL, '', LIVE_COMPUTE_TIMEOUT_MS, notFoundTtl, true);
         decode(text, forCard); // a malformed refresh can still fall back to a recent valid copy
         return text;
@@ -535,8 +540,8 @@ async function requestProcessLive(gameId: string | number, cacheTTL: number, lea
 /**
  * A settled final (completed, kicked off two days ago or more: routes/game.ts `isSettledFinal`) never
  * changes, so its processed payload is kept in R2 for good, gzipped, keyed on python/CACHE_GENERATION
- * rather than PROCESSOR_VERSION. The edge cache above is per data centre and evictable, and re-keys on
- * every python/ or sportsdataverse-py change; on 2026-11-16 a crawl from ~4,200 IPs re-processed old
+ * rather than processorVersion. The edge cache above is per data centre and evictable, and re-keys on
+ * every change to football's processing; on 2026-11-16 a crawl from ~4,200 IPs re-processed old
  * games colo by colo. This copy is global and outlives deploys: bump CACHE_GENERATION to re-key it. A bump, or a
  * packs-backfill --stale pass, is followed by purge-game-cache tags=game-completed, run by deploy.yml and
  * packs-backfill.yml themselves: a cached lean page's spans.json is bound to the copy it read ('lean-game-html',
@@ -605,13 +610,13 @@ export async function retrieveSettledGame(league: League, gameId: string | numbe
 }
 
 /** the gzipped size written, or null when the write failed (the page goes on without it; the builder reports it) */
-async function writeSettled(key: string, content: string): Promise<number | null> {
+async function writeSettled(league: League, key: string, content: string): Promise<number | null> {
     try {
         return await within((async () => {
             const gz = await new Response(new Blob([content]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
             const bucket = env.PRO_BUCKET;
             if (!bucket) throw new Error('no PRO_BUCKET binding');
-            await bucket.put(key, gz, { customMetadata: { processor: PROCESSOR_VERSION } });
+            await bucket.put(key, gz, { customMetadata: { processor: processorVersion(league) } });
             return gz.byteLength;
         })(), 'write');
     } catch (e) {
@@ -640,7 +645,7 @@ export interface PackResult {
 
 /**
  * Precompute (pages/admin/api/packs.ts): one settled final's R2 copy, built before a crawler's first visit makes the
- * processor do it on the page's clock. A copy this processor wrote (customMetadata.processor === PROCESSOR_VERSION) is
+ * processor do it on the page's clock. A copy this processor wrote (customMetadata.processor === processorVersion) is
  * kept unless `force`, which only rewrites R2 from the processor's answer at this version: the edge may still hold that
  * answer (requestProcessor's cacheKey; no purge reaches it), so `force` repairs a bad copy, not an ESPN correction. Any other copy is processed again and replaced in place, so a processor change marks every copy
  * stale and the builder rewrites them, newest season first, while pages keep serving the copy that is there
@@ -661,7 +666,7 @@ export async function buildSettledPack(league: PackLeague, gameId: string, force
     try {
         const head = await within(Promise.resolve(bucket.head(key)), 'head');
         processor = head?.customMetadata?.processor;
-        if (head && !force && processor === PROCESSOR_VERSION) return { state: 'fresh', processor, gzipBytes: head.size, ms: Date.now() - t0 };
+        if (head && !force && processor === processorVersion(league)) return { state: 'fresh', processor, gzipBytes: head.size, ms: Date.now() - t0 };
         // a status read (the builder's coverage check, the launch gate): what is there, and nothing processed
         if (dryRun) return { state: head ? 'stale' : 'missing', processor, gzipBytes: head?.size, ms: Date.now() - t0 };
     } catch (e) {
@@ -670,7 +675,7 @@ export async function buildSettledPack(league: PackLeague, gameId: string, force
     }
     try {
         // a year at the edge, as a final's page holds it, under the page's own cache entry (same path, no query); the
-        // entry is keyed on PROCESSOR_VERSION, so no stale answer. A bound per id: one stalled game fails alone.
+        // entry is keyed on processorVersion, so no stale answer. A bound per id: one stalled game fails alone.
         const content = await requestProcessor(`${league}/${gameId}/process`, 60 * 60 * 24 * 365, '', PACK_PROCESS_TIMEOUT_MS);
         const game = decodeFootballGame(content, league, gameId);
         shapeProcessedGame(game); // kept only if it renders, as retrieveProcessedGame does
@@ -678,9 +683,9 @@ export async function buildSettledPack(league: PackLeague, gameId: string, force
         if (!isSettledFinal(game.header?.competitions?.[0] ?? {})) {
             return { state: 'failed', processor, error: 'not a settled final (ESPN: not completed, or under two days)', ms: Date.now() - t0 };
         }
-        const gzipBytes = await writeSettled(key, content);
+        const gzipBytes = await writeSettled(league, key, content);
         if (gzipBytes === null) return { state: 'failed', processor, error: 'r2 write failed', ms: Date.now() - t0 };
-        return { state: 'built', processor: PROCESSOR_VERSION, gzipBytes, ms: Date.now() - t0 };
+        return { state: 'built', processor: processorVersion(league), gzipBytes, ms: Date.now() - t0 };
     } catch (e: unknown) {
         return { state: 'failed', processor, status: e instanceof ProcessorError ? e.status : undefined, error: String(e && typeof e === "object" && "message" in e ? e.message ?? e : e).slice(0, 200), ms: Date.now() - t0 };
     }
