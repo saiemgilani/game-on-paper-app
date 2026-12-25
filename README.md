@@ -236,7 +236,7 @@ they are sent. On a machine without that folder it refuses to replace a live lis
 unless you pass `-Rebuild` and re-add everyone. `-Reviewers <file>` adds entries reviewers
 made themselves (below), and `-DryRun` builds and validates the list and changes nothing.
 
-**Accounts tab (preview, flag `admin-accounts`, ACC-2026-0141).** The owner can also manage
+**Accounts tab (preview, flag `admin-accounts`).** The owner can also manage
 reviewers from `/admin` → *Accounts* (with the preview cookie while the flag is `preview`): add a
 reviewer (a generated password, shown once as a ready-to-send invite), reset a password, remove
 someone, set the address their flag-ready emails go to, or end anyone's sessions. Those reviewers live
