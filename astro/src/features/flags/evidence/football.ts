@@ -312,7 +312,7 @@ export const football = {
     'game-swipe-tabs': {
         leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401873094'], reads: [],
         sources: ["the game page's own payload (no new read: a gesture over the phone layout's tabs)"],
-        requires: ['game-phone-layout'], gates: ['owner-decision'], prs: [1057],
+        requires: ['game-phone-layout'], gates: ['owner-decision'], prs: [1060],
     },
     'cfb-ratings-shelf': {
         // the TeamCard's own team_summaries row: the flag adds no read

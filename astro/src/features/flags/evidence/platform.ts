@@ -49,7 +49,7 @@ export const platform = {
     },
     'data-checks': {
         leagues: ['cfb', 'nfl'], routes: ['/data-sources', '/nfl/data-sources'], reads: [], requires: ['data-status'],
-        sources: ['sportsdataverse-data releases: espn_cfb_qa and espn_nfl_qa, the season summary file'], gates: ['owner-decision'], prs: [1057],
+        sources: ['sportsdataverse-data releases: espn_cfb_qa and espn_nfl_qa, the season summary file'], gates: ['owner-decision'], prs: [1060],
     },
     'coach-sort-dir': {
         leagues: ['cfb', 'nfl', 'nba', 'mbb'], routes: ['/year/2025/coaches/fourth-downs?sort=go_rate_when_model_says_kick', '/nfl/coaches/efficiency?dir=asc', '/nba/coaches?sort=def_rtg&dir=desc'],
