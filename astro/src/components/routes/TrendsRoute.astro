@@ -89,7 +89,7 @@ const title = `${LEAGUES[league].name} Stat Trends${selectedPercentiles.length ?
         <!-- Match the 3:2 canvas in TrendsChart before the client island mounts. -->
         <div slot="fallback" class="container">
             <div class="mb-3 d-flex justify-content-center align-items-center" style="aspect-ratio: 3 / 2">
-                <FallbackSpinner />
+                <FallbackSpinner marginBottom={false} />
             </div>
         </div>
     </TrendsChart>

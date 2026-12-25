@@ -85,7 +85,9 @@ test('the loading chart reserves the same 3:2 space and margin as the mounted ca
     const page = JSDOM.fragment(html);
     const slot = page.querySelector<HTMLElement>('astro-island[component-url*="/TrendsChart.svelte"] > .container > .mb-3');
     expect(slot?.style.aspectRatio).toMatch(/^3\s*\/\s*2$/);
-    expect(slot?.querySelector('[role="status"]')?.textContent).toContain('Loading');
+    const spinner = slot?.querySelector('[role="status"]');
+    expect(spinner?.textContent).toContain('Loading');
+    expect(spinner?.closest('.mb-5')).toBeNull();
 });
 
 describe('National Trends with team-season-bands', () => {
