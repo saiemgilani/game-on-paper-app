@@ -165,3 +165,18 @@ Both team stints for Tank Bigsby in the public espn_nfl_usage_players
 usage_players_2025.parquet release, projected to the 15 leaderboard columns.
 SHA-256 29c9b5911a08d7f284590035d9ab951a778db05fb27a132244d36aedd1ecff13.
 Only the 66-opportunity stint qualifies. The profile must include both.
+
+# Box function goldens
+
+`box_goldens/` holds what the game page's box functions return on six real finals, saved by
+`python/tools/box_goldens.py` and compared value for value by `tests/test_box_goldens.py`. Never edit
+one by hand.
+
+| file | game | holds |
+|---|---|---|
+| `cfb_400869270`, `nfl_401872922` `.json.gz` | the finals of `cfb_summary_400869270` and `nfl_summary_401872922` | `all_span_boxes`, `non_garbage_box` (null for the college game, which has no garbage time), `create_situational_stats` for the game and each window |
+| the same two, `.plays.parquet` | the same | the modelled plays those functions read, so a new model does not move them |
+| `nba_401585607`, `wnba_401736325`, `mbb_401820775`, `wbb_401856459` `.json.gz` | the finals of the `<league>_summary_*` fixtures | every frame of `game_page_frames`, without shot cells |
+
+`sdv_py_sha.txt` is the sportsdataverse-py they were saved with. When a `uv.lock` bump changes an
+output on purpose, save again and list the moved values in the pull request.
