@@ -219,6 +219,11 @@ export const basketball = {
     // gets the sheet, a preview viewer without Plus the Plus card; fields the file lists in admin_only_fields are removed
     // server-side for everyone but an admin. Every render is no-store. Stays preview (owner D5).
     'nba-team-cap-sheet': 'preview',
+    // Salary beside value on that sheet (ACC-2026-0474), inside 'nba-team-cap-sheet': a Worth column after this season's
+    // salaries, what each player's wins above replacement (nba_stats.player_war) would cost at the season's league rate
+    // (utils/nbaCapValue.ts), with a team total. Seen by whoever sees the sheet, and gone when admin_only_fields holds the
+    // salaries or the cap. Off: no read and the sheet is today's, byte for byte.
+    'nba-cap-value': 'preview',
     // WAR, VORP and EPV added (BB-G27) inside each league's flag: the player page's Value block, WAR always with its 90%
     // interval, from sdv-db's player_war (BB-D26) and, from 2021-22, epv_player_seasons (sdv-db #223); it closes the
     // Impact panel (a section of its own with 'bball-impact' off), whose own WAR then reads "Impact WAR". Off: no read and the player page is today's, byte for byte.

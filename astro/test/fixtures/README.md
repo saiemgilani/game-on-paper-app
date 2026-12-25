@@ -3179,3 +3179,17 @@ Behind ACC-2026-0542, `nba` and `wnba`: `rows`, every regular season of 20 games
 selects from `player_stats_base` (totals, minutes to one decimal), and `bios`, the last two seasons' heights and draft years from `player_bio`, both from the
 public `nba_stats_leaguedash` and `wnba_stats_leaguedash` release files, downloaded 2026-12-24. `expected`, worked out apart from the site in Python: for
 each team id and mark, who averaged it for the team and the first season they did (the 2000 to 2002 Portland Fire is `1611661327 old`).
+
+## `nba-cap-value.json`
+The value column's reads (`'nba-cap-value'`, ACC-2026-0474) for the synthetic cap sheet above: invented stats ids 1 to 11
+tied to that file's invented players, their made-up WAR, and 40 filler rows that bring the league to 260 (about a third of a
+season). One player has no WAR row and one is below replacement.
+
+**Used by:** `test/nbaCapValue.test.ts`, and the PR-evidence preview beside `nba-team-cap.json`. Keep it synthetic: its ids
+must never be real players', whose value would then print beside an invented salary.
+
+## `nba-player-war-2026.json`
+Every NBA player's 2025-26 regular-season WAR as `[stats.nba.com player id, war]`: public numbers, from sportsdataverse-py's
+`nba_player_war` over the published 2026 files (2026-12-25), three decimals.
+
+**Used by:** `test/nbaCapValue.test.ts`, which holds `SEASON_WAR` and the league's worth to a real season.

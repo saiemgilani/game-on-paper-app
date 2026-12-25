@@ -89,7 +89,7 @@ export function verificationNeeds({ flag, checks }) {
                 /^not measured: needs a verified (plus|pro) test session$/i.test(reason)) needs.add('entitled test session');
         }
     }
-    if (flag === 'nba-team-cap-sheet' && loads.some(l => l.http === 404)) {
+    if (['nba-team-cap-sheet', 'nba-cap-value'].includes(flag) && loads.some(l => l.http === 404)) {
         needs.add('cap token, release and team mapping');
     }
     if (flag === 'nfl-props' && checks.E1.status === 'fail') needs.add('NFL props publisher');
