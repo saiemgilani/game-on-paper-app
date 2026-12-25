@@ -76,6 +76,14 @@ export const subscriptions = {
         requires: ['pro', 'pro-mbb', 'mbb'], prs: [1064],
         todo: 'needs a Pro entitlement to render: measured when the evidence job\'s test customer (the JOURNEY_KEY secret) holds a Pro tier; otherwise the preview cookie alone is redirected to /pricing, which the job leaves not measured',
     },
+    'pro-portal-match': {
+        // paid numbers: never on an Evidence routes line, whose screenshots are public
+        leagues: ['cfb'], routes: ['/pro/portal/match'], reads: [],
+        sources: ['R2: pro/<season>/portal/match/{teams,<team id>}.json (gop-pro match.py) and portal/board.json', 'KV: pro:ent and pro:board'],
+        requires: ['pro'], gates: ['owner-decision'], privateShots: true, prs: [1080],
+        todo: 'before promotion: the portal source terms (ACC-2026-0273), the first publish of portal/match/ and a walkthrough with a '
+            + 'Pro entitlement holding the Portal add-on; the preview cookie alone is redirected to /pricing',
+    },
     'gop-plus': {
         // Check the leaderboard itself on both boards. Guests see five rows with a teaser, subscribers see the full table.
         // (one board stands for the three college and two NFL boards; a card names at most 4 routes)

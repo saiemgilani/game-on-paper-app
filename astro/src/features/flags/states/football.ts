@@ -253,6 +253,11 @@ export const football = {
     // college twin has. ESPN's NFL plays carry air yards on completions only, so each target's air yards come from
     // nflverse's play-by-play (nfl/pbp), matched to the same plays (2006 on). Off: no nfl/pbp read, and the page is today's.
     'nfl-target-depth': 'preview',
+    // ACC-2026-0486: the NFL team-season page's Play Tendencies table: called pass, no-huddle and downfield throw shares from
+    // nflverse's plays (nfl/pbp, regular season, 2006 on), motion, early-down play action and blitz shares from FTN's charting
+    // (nfl/ftn_charting, 2022 on, credited), for offense and defense beside the league average (a committed file). Off: no
+    // read, and the page is today's.
+    'nfl-team-tendencies': 'preview',
     // ACC-2026-0362: the NFL team-season page's Team Breakdowns table: EPA/play and success rate by play type, down and
     // half for offense and defense, each with its league rank. The college Adjusted Breakdowns table on nfl-data's
     // nfl_adjusted_breakdowns (nfl/adjusted_breakdowns, regular season, 1999 on): 17 values shrunk toward the league

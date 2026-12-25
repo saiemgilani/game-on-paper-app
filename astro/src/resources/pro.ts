@@ -39,6 +39,7 @@ import {
 } from '../utils/pro';
 import { featureEvent, gopStorage } from '../utils/telemetry';
 import type { EntitlementRow } from '../utils/entitlements';
+import { isMatchTeams, isTeamMatch } from '../utils/proPortalMatch';
 import type { ImpactIndex, ImpactLeague, ImpactMoves, ImpactSeason } from '../utils/proMbbImpact';
 import { readBuilder, type BuilderDoc, type BuilderFile, type BuilderIndex } from '../utils/proMbbBuilder';
 
@@ -616,6 +617,18 @@ export async function latestBoard(season = PRO_SEASON): Promise<{ season: number
         const board = await proObject<PortalBoard>(`pro/${s}/portal/board.json`);
         if (board) return { season: s, board };
     }
+    return null;
+}
+
+/** The teams of one board's match files and one team's file (gop-pro match.py), both of the board's own season. */
+export const matchTeams = (season: number) => matchFile(`pro/${season}/portal/match/teams.json`, isMatchTeams);
+export const teamMatch = (season: number, teamId: number) => matchFile(`pro/${season}/portal/match/${teamId}.json`, isTeamMatch);
+
+/** One of them, or null (logged) when it parses but isn't the shape its page reads. */
+async function matchFile<T>(key: string, is: (raw: unknown) => raw is T): Promise<T | null> {
+    const raw = await proObject(key);
+    if (raw === null || is(raw)) return raw;
+    console.error(`[pro] ${key} is not a match file`);
     return null;
 }
 
