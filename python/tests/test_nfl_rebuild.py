@@ -8,6 +8,7 @@ import zlib
 import pytest
 
 from tools import nfl_rebuild
+from tools.nfl_credit_review import credit
 
 from tools.nfl_rebuild import Rows, changes, check_credit, game_index, reconcile
 from tools.nfl_usage import ContractError
@@ -137,3 +138,25 @@ def test_frozen_london_correction_keeps_receiving_rank_and_small_epa_drift_visib
          "before": before["epa_per_opportunity"], "after": after["epa_per_opportunity"]},
     ]
     assert not moved["rush_yards"] and not moved["touch_share"]
+
+
+def test_credit_review_never_relaxes_yardage_gate():
+    summary = {"boxscore": BOX, "plays": []}
+    assert credit(PLAYER, "rush_yards", summary)["state"] == "exact"
+    assert credit(dict(PLAYER, rush_yards=-11), "rush_yards", summary)["state"] == "conflict"
+    assert credit(dict(PLAYER, player_id=None), "rush_yards", summary)["state"] == "no-individual-line"
+    with pytest.raises(ContractError):
+        check_credit(dict(PLAYER, rush_yards=-11), "rush_yards", BOX)
+
+
+def test_kneel_difference_has_no_automatic_credit():
+    # New England against Miami, 401873034. Three kneels excluded by usage.
+    row = dict(PLAYER, game_id=401873034, player_id=4431452, pos_team_id=17, rushes=5, rush_yards=8)
+    box = {"players": [{"team": {"id": "17"}, "statistics": [{
+        "name": "rushing", "labels": ["CAR", "YDS"],
+        "athletes": [{"athlete": {"id": "4431452"}, "stats": ["8", "5"]}]}]}]}
+    plays = [{"id": play, "kneel_down": True, "rusher_player_id": 4431452, "yds_rushed": -1}
+             for play in (4018730344196, 4018730344218, 4018730344240)]
+    assert credit(row, "rush_yards", {"boxscore": box, "plays": plays})["state"] == "kneel-difference"
+    with pytest.raises(ContractError):
+        check_credit(row, "rush_yards", box)
