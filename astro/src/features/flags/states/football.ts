@@ -45,6 +45,11 @@ export const football = {
     // partial play-by-play, and none on basketball. Inside 'game-story'. Off: the name and EPA alone, as before.
     // 'on' (owner 2026-12-23).
     'game-story-box-line': 'on',
+    // NM-0172 (owner 2026-12-12: "Remove duplicates"): the NFL game page's "How they won it" panel leaves out the Success Rate
+    // and Turnovers edges, which the Deserved Win % box's Margin table lists right above it; the next largest edges take their
+    // places (utils/gameStory marginEdges). NFL only, and only the edges that game's table has. Inside 'game-story'.
+    // Off: the three largest edges whatever they are, as before.
+    'game-story-no-repeats': 'preview',
     // BB-G57, every league (ACC-2026-0355, owner 2026-12-07): /games/find (college football), /nfl/games/find and
     // /<nba|wnba|mbb|wbb>/games/find?unit=&pts=&...&from=&to=&type=&ha=&res=, the game finder: every player, team or head
     // coach's game with at least the given stats over a season range, home / away, result and season type, the "how many N+

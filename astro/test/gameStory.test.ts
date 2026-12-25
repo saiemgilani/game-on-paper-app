@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { edgeLabel, isRateEdge, momentSwing, momentText, MOMENT_MAX_CHARS, MOMENT_MIN_SWING, storyFromRows, storyMatchesHeader, storyView, STORY_EDGES, type GameStory, type GameStoryRows } from '../src/utils/gameStory';
+import { edgeLabel, isRateEdge, momentSwing, momentText, MOMENT_MAX_CHARS, MOMENT_MIN_SWING, storyFromRows, storyMatchesHeader, storyView, marginEdges, STORY_EDGES, type GameStory, type GameStoryRows } from '../src/utils/gameStory';
 
 // Real games, written by python/game_story.py from sportsdataverse-py's game story (python/tests/fixtures/game_story):
 // a college overtime game, an NFL tie (GB 40, DAL 40) and an NBA game.
@@ -22,6 +22,19 @@ describe('storyView', () => {
         expect(v.performers[0].team_id).toBe(v.winnerId);
         expect(v.unitLabel).toBe('EPA');
         expect(v.moment?.rule).toBe('max_abs_wpa');
+    });
+
+    // NM-0172: the NFL page's Margin table lists success rate and turnovers already
+    it('leaves out the edges the page lists elsewhere, the next largest taking their places', () => {
+        const listed = marginEdges({ success: 0.02, turnovers: 0, havoc: 0.1 });
+        expect(listed).toEqual(['success_rate', 'turnovers']);
+        expect(marginEdges({ success: 0.02, turnovers: null })).toEqual(['success_rate']);
+        expect(marginEdges(undefined)).toEqual([]);
+        expect(storyView(tie, true)!.edges.map((e) => e.edge)).toEqual(['passing', 'red_zone', 'success_rate']);
+        expect(storyView(tie, true, null, listed)!.edges.map((e) => e.edge)).toEqual(['passing', 'red_zone', 'other']);
+        // a story with nothing else keeps what it has: the panel does not vanish
+        const only = { ...tie, edges: tie.edges.filter((e) => listed.includes(e.edge)) };
+        expect(storyView(only, true, null, listed)!.edges.map((e) => e.edge)).toEqual(['success_rate', 'turnovers']);
     });
 
     it('reads a tie from the home side, with no winner', () => {

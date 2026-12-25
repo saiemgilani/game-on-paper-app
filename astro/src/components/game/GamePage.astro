@@ -20,7 +20,7 @@ import TeamPanel from '../../layouts/panel/TeamPanel.astro';
 import TeamPlayerStats from './metrics/TeamPlayerStats.astro';
 import PaperIndex from './metrics/PaperIndex.astro';
 import GameStory from '../GameStory.astro';
-import { storyBoxLines, storyView, visibleStory } from '../../utils/gameStory';
+import { marginEdges, storyBoxLines, storyView, visibleStory } from '../../utils/gameStory';
 import { retrieveGameStory } from '../../resources/gameStory';
 import Linescore from './metrics/Linescore.astro';
 import QuarterEpa from './metrics/QuarterEpa.astro';
@@ -209,7 +209,9 @@ const apiStory = storyOn && !game.provenance ? await retrieveGameStory(leagueSou
 // a story whose teams or final score differ from the header's is not shown (utils/gameStory storyMatchesHeader): the
 // sdv-db one falls back to the processor's, and the processor's to no panel
 const storyHeader = sides[0] && sides[1] ? { homeId: sides[1].team.id, awayId: sides[0].team.id, homeScore: sides[1].score, awayScore: sides[0].score } : null;
-const storyShown = storyOn ? (storyView(apiStory, true, storyHeader) ?? storyView(game.gameStory, true, storyHeader)) : null;
+// 'game-story-no-repeats' (preview, NM-0172): an NFL panel under the Margin table leaves out the two edges that table lists
+const storyRepeats = league === 'nfl' && isFeatureEnabled('game-story-no-repeats', Astro.locals) ? marginEdges(game.paperIndex?.margins) : [];
+const storyShown = storyOn ? (storyView(apiStory, true, storyHeader, storyRepeats) ?? storyView(game.gameStory, true, storyHeader, storyRepeats)) : null;
 // 'game-story-partial' (preview, ACC-2026-0304): a story told on a partial play-by-play (StoryView.partial, with its
 // note) shows only in preview; elsewhere such a game keeps no panel, as before sportsdataverse-py told it
 const storyPanel = visibleStory(storyShown, isFeatureEnabled('game-story-partial', Astro.locals));

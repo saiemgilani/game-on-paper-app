@@ -141,7 +141,7 @@ describe('the NFL game page carries the same v2 blocks as the CFB page (#243 ali
     // and it no longer restates the result the header (and the box above) already give
     // the borrowed story (401772921, teams 6 and 9) is re-pointed at this page's header (DEN 7 home, LV 13 away) with
     // test/helpers/storyFor, and the header's score set to the case's; a story that disagrees is hidden (below)
-    const storyPage = async (home: number, away: number, story: (h: any) => any, row?: (h: any) => any) => {
+    const storyPage = async (home: number, away: number, story: (h: any) => any, row?: (h: any) => any, flags: Record<string, boolean> = {}) => {
         const { retrieveProcessedGame } = await import('../src/resources/python');
         const game: any = await retrieveProcessedGame(GAME_ID, 30, 'nfl');
         game.header.competitions[0].status.type.completed = true;
@@ -156,7 +156,7 @@ describe('the NFL game page carries the same v2 blocks as the CFB page (#243 ali
         return container.renderToString(GamePage, {
             props: { id: GAME_ID, game, league: 'nfl' },
             request: new Request(`https://gameonpaper.com/nfl/game/${GAME_ID}`),
-            locals: renderLocals({ league: 'nfl', preview: true, flagOverrides: { 'game-links': false, 'game-story': true } }),
+            locals: renderLocals({ league: 'nfl', preview: true, flagOverrides: { 'game-links': false, 'game-story': true, ...flags } }),
         });
     };
     const borrowed = () => JSON.parse(readFileSync(new URL('./fixtures/game-story-nfl-401772921.json', import.meta.url), 'utf8'));
@@ -173,6 +173,16 @@ describe('the NFL game page carries the same v2 blocks as the CFB page (#243 ali
         const panel = html.slice(blocks[3], blocks[4]).replace(/<[^>]+>/g, ' ');
         expect(panel).toContain('How they won it');
         expect(panel).not.toMatch(/won by|Tied \d/);
+    }, 60_000);
+    test("'game-story-no-repeats' (NM-0172): the panel leaves out what the Margin table above it lists", async () => {
+        const panel = (html: string) => html.split('id="game-story-panel"')[1].split('id="team-stats-panel"')[0].replace(/<[^>]+>/g, ' ');
+        const on = await storyPage(43, 40, (h) => storyFor(borrowed(), h), undefined, { 'game-story-no-repeats': true });
+        const off = await storyPage(43, 40, (h) => storyFor(borrowed(), h), undefined, { 'game-story-no-repeats': false });
+        expect(panel(off)).toContain('Success Rate');
+        expect(panel(on)).not.toContain('Success Rate');
+        expect(panel(on)).toContain('Other');
+        // the Margin table keeps both
+        for (const html of [on, off]) expect(html.split('id="paper-index-panel"')[1].split('id="game-story-panel"')[0]).toMatch(/Success Rate[\s\S]*Turnovers/);
     }, 60_000);
     // a story that disagrees with the header (another game's teams, or this game's teams on another score: a play feed
     // that missed a score) would name the wrong winner beside the right score: no panel and no nav entry
