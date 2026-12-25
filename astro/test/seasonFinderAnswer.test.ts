@@ -403,7 +403,7 @@ describe('POST /api/season-read', () => {
         onTestFinished(() => { vi.useRealTimers(); });
         const now = new Date();
         const month = now.toISOString().slice(0, 7);
-        const path = 'quota/season-budget/' + month + '.json';
+        const path = 'quota/season-budget/current.json';
         await PRO_BUCKET.put(path, JSON.stringify({ month, calls: 8, microUsd: 49_990_000 }));
         const read = () => monthlyBudget(PRO_BUCKET as unknown as R2Bucket, now);
         const [a, b] = await Promise.all([read(), read()]);
@@ -418,7 +418,7 @@ describe('POST /api/season-read', () => {
         vi.useFakeTimers({ toFake: ['Date'] });
         vi.setSystemTime(new Date('2026-12-24T17:00:00Z'));
         onTestFinished(() => { vi.useRealTimers(); });
-        const path = 'quota/season-budget/2026-12.json';
+        const path = 'quota/season-budget/current.json';
         await PRO_BUCKET.put(path, JSON.stringify({ month: '2026-12', calls: 2, microUsd: 0 }));
         const budget = await monthlyBudget(PRO_BUCKET as unknown as R2Bucket, new Date());
         await PRO_BUCKET.put(path, JSON.stringify({ month: '2026-12', calls: 3, microUsd: 10 }));
@@ -427,6 +427,14 @@ describe('POST /api/season-read', () => {
         expect(await budget.reserve(0.01, 50, Date.now())).toBe(false);
         vi.setSystemTime(new Date('2027-01-01T00:00:00Z'));
         expect(await budget.reserve(0.01, 50, Date.now() + 5000)).toBe(false);
+        const read = () => monthlyBudget(PRO_BUCKET as unknown as R2Bucket, new Date());
+        const next = await Promise.all([read(), read()]);
+        expect(JSON.parse(PRO_BUCKET.m.get(path)!.v).calls).toBe(4);
+        const results = await Promise.all(next.map(b => b.reserve(0.01, 50, Date.now() + 5000)));
+        expect(results).toEqual([true, true]);
+        expect(JSON.parse(PRO_BUCKET.m.get(path)!.v)).toEqual({ month: '2027-01', calls: 2, microUsd: 20_000 });
+        vi.setSystemTime(new Date('2026-12-31T23:59:59Z'));
+        await expect(read()).rejects.toThrow('invalid monthly budget');
     });
 
     test('shared mode requires a seeded counter, keeps the estimate and never falls back to KV', async ({ onTestFinished }) => {
@@ -435,7 +443,7 @@ describe('POST /api/season-read', () => {
         onTestFinished(() => { vi.useRealTimers(); });
         const { claudeSpend } = await import('../src/resources/claude');
         const month = new Date().toISOString().slice(0, 7);
-        const path = 'quota/season-budget/' + month + '.json';
+        const path = 'quota/season-budget/current.json';
         h.counter = 'r2-v1';
         h.said = [message(READ)];
         for (const value of [null, '{}', JSON.stringify({ month: 'old', calls: 0, microUsd: 0 })]) {

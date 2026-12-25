@@ -1,7 +1,7 @@
 import { throttled } from './seasonReadReservation';
 import { readerKV } from './seasonReaderKV';
 
-// Opt-in only. The owner seeds a new month after draining the previous
+// Opt-in only. The owner seeds the counter after draining the previous
 // deployment. Never recreate a missing counter or fall back to stale KV.
 export async function monthlyBudget(bucket: R2Bucket, date: Date) {
     const initial = await readBudget(bucket, date);
@@ -32,12 +32,19 @@ export async function monthlyBudget(bucket: R2Bucket, date: Date) {
 
 async function readBudget(bucket: R2Bucket, date: Date) {
     const month = date.toISOString().slice(0, 7);
-    const path = 'quota/season-budget/' + month + '.json';
+    const path = 'quota/season-budget/current.json';
     const current = await readerKV(bucket.get(path));
     if (!current?.etag) throw new Error('missing monthly budget');
     const state = await readerKV(current.json<{ month: string; calls: number; microUsd: number }>());
-    if (state?.month !== month || !Number.isSafeInteger(state.calls) || state.calls < 0 ||
+    if (typeof state?.month !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(state.month) || state.month > month ||
+        !Number.isSafeInteger(state.calls) || state.calls < 0 ||
         !Number.isSafeInteger(state.microUsd) || state.microUsd < 0) throw new Error('invalid monthly budget');
+    // Start a new month only as part of the first acknowledged debit.
+    // A stale writer cannot reset a newer month because the ETag changed.
+    if (state.month < month) {
+        state.calls = 0;
+        state.microUsd = 0;
+    }
     return {
         calls: state.calls,
         usd: state.microUsd / 1e6,
