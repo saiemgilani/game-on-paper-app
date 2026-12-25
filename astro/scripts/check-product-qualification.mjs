@@ -6,7 +6,8 @@ import { parseArgs, promisify } from 'node:util';
 import { PREDICTION_LEAGUES, predictionPrefix } from '../src/utils/predictionScores.ts';
 import { collegeRegularReport } from './lib/basketball-season-report.mjs';
 import { expectedSeason } from './lib/flag-evidence-checks.mjs';
-import { assetState, coachReport, finalSchedulePath, predictionReport, trackedSeason } from './lib/product-qualification.mjs';
+import { inspect } from './lib/install-shell.mjs';
+import { coachReport, finalSchedulePath, predictionReport, trackedSeason } from './lib/product-qualification.mjs';
 
 const run = promisify(execFile);
 const cwd = fileURLToPath(new URL('../', import.meta.url));
@@ -103,14 +104,17 @@ async function timeline() {
 async function assets() {
     for (const file of ['app.webmanifest', 'sw.js', 'offline.html']) {
         const path = file === 'offline.html' ? '/offline' : '/' + file;
-        let state = 'unavailable', http = null;
+        let state = 'unavailable', http = null, observation = null;
         try {
             const res = await fetch('https://gameonpaper.com' + path, { redirect: 'error', signal: AbortSignal.timeout(15_000) });
             http = res.status;
             const source = await readFile(new URL('../public/' + file, import.meta.url), 'utf8');
-            state = assetState(http, source, http === 200 ? await res.text() : null);
+            const result = inspect(path, { status: http, headers: Object.fromEntries(res.headers), text: await res.text() }, source);
+            observation = { result: result.state, csp: result.csp };
+            if (['match', 'missing', 'mismatch'].includes(result.state)) state = result.state;
+            if (result.state === 'wrong-type') state = 'mismatch';
         } catch { /* Keep blocked reads distinct from mismatched content. */ }
-        out.assets.push({ path, state, http });
+        out.assets.push({ path, state, http, observation });
         record(state);
     }
 }

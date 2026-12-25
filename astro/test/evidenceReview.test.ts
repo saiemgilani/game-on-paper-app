@@ -3,7 +3,7 @@ import { promisify } from 'node:util';
 import { workflowBash } from './helpers/workflowBash';
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { followUps, liveGame, reviewBatches, reviewQueue, reviewSummary, routeOrder } from '../scripts/lib/evidence-review.mjs';
+import { followUps, liveGame, reviewBatches, reviewQueue, reviewSummary, routeOrder, verificationNeeds } from '../scripts/lib/evidence-review.mjs';
 import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
 
 test('new manifest routes lead shared routes and no page is dropped or repeated', () => {
@@ -175,4 +175,19 @@ test('the owner queue preserves gates and groups both missing props probes witho
     expect(actions.grades).toEqual({ pass: 0, warn: 0, fail: 1, unmeasured: 1 });
     expect(actions.otherChecks).toEqual(['admin-access']);
     expect(queue.sources).toHaveLength(2);
+});
+
+test('owner tasks preserve independent source and access gaps without exposing raw messages', () => {
+    const checks = { E1: { status: 'fail' }, E2: { loads: [{ ok: null, http: 404 }] },
+        E5: { complete: false, shots: [{ error: 'not taken: this page requires private visual review' }] } };
+    expect(verificationNeeds({ flag: 'nfl-props', checks })).toEqual([
+        'private visual review', 'entitled test session', 'NFL props publisher',
+    ]);
+    expect(verificationNeeds({ flag: 'nba-team-cap-sheet', checks })).toContain('cap token, release and team mapping');
+    expect(verificationNeeds({ flag: 'admin-access', checks })).toContain('owner login');
+    expect(verificationNeeds({ flag: 'bball-latest-strip', checks: { ...checks,
+        E2: { reason: 'not measured: no live NBA game on the schedule, only the final control was checked', loads: [{ ok: true }] },
+    } })).toContain('live game');
+    expect(verificationNeeds({ flag: 'nba-team-cap-sheet',
+        checks: { E1: { status: 'pass' }, E2: { loads: [{ ok: true, http: 200 }] } } })).toEqual([]);
 });

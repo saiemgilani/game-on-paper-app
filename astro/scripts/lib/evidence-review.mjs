@@ -72,11 +72,34 @@ export function reviewEntry(flag, manifest, groups) {
     return { flag, owner, leagues: manifest.leagues, surfaces, gates, requires: manifest.requires ?? [], todo: manifest.todo ?? null };
 }
 
+// Return only fixed owner actions. The underlying errors can contain
+// provider URLs or protected page details and do not belong in Actions.
+export function verificationNeeds({ flag, checks }) {
+    const needs = new Set();
+    if (checks.E5?.complete === false && checks.E5.shots?.some(s => s.error?.includes('private visual review'))) {
+        needs.add('private visual review');
+    }
+    const loads = checks.E2.loads;
+    if (flag === 'bball-latest-strip' && checks.E2.reason?.includes('no live NBA game')) needs.add('live game');
+    if (loads.some(l => l.ok === null)) {
+        if (flag === 'bball-latest-strip') needs.add('live game');
+        else if (flag.startsWith('admin-')) needs.add('owner login');
+        else if (['pro-odds', 'pro-mbb', 'bball-props', 'bball-lines', 'nfl-props', 'gop-plus'].includes(flag)) {
+            needs.add('entitled test session');
+        }
+    }
+    if (flag === 'nba-team-cap-sheet' && loads.some(l => l.http === 404)) {
+        needs.add('cap token, release and team mapping');
+    }
+    if (flag === 'nfl-props' && checks.E1.status === 'fail') needs.add('NFL props publisher');
+    return [...needs];
+}
+
 export function reviewQueue(cards, groups) {
     const rows = [], affected = new Map(), sources = new Map();
     for (const card of cards) {
         const { flag, manifest, checks } = card;
-        rows.push({ ...reviewEntry(flag, manifest, groups), state: card.automated_state, data: checks.E1.status, tests: checks.E4.status });
+        rows.push({ ...reviewEntry(flag, manifest, groups), verification: verificationNeeds(card), state: card.automated_state, data: checks.E1.status, tests: checks.E4.status });
         // E1 probes a read once, even if several preview flags depend on it.
         // Group the follow-up without changing the original freshness grade.
         for (const read of checks.E1.reads ?? []) {
@@ -136,6 +159,13 @@ export function followUps(queue) {
 export function reviewSummary(index, queue, now = Date.now()) {
     const actions = followUps(queue);
     const failed = queue.routes.filter(r => r.failures.length);
+    const verification = new Map();
+    for (const row of queue.flags) {
+        for (const need of row.verification ?? []) {
+            if (!verification.has(need)) verification.set(need, []);
+            verification.get(need).push(row.flag);
+        }
+    }
     const count = name => queue.flags.filter(f => f.state === name).length;
     return [
         '### Evidence for ' + index.commit + ' (' + index.method + ')',
@@ -145,6 +175,7 @@ export function reviewSummary(index, queue, now = Date.now()) {
         'Data checks: ' + actions.grades.pass + ' passed, ' + actions.grades.warn + ' warned, ' +
             actions.grades.fail + ' failed, ' + actions.grades.unmeasured + ' without a grade.',
         'Failing routes: ' + failed.length + ', ' + queue.routes.filter(r => r.unmeasured.length).length + ' partially or fully unmeasured.',
+        ...[...verification].map(([need, flags]) => '- Verify ' + need + ' (' + flags.length + ') for ' + flags.sort().join(', ')),
         ...failed.slice(0, 15).map(r => '- `' + r.route + '` affects ' + r.failures.length + ' flags'),
         ...actions.sources.map(s => '- `' + s.read + '` (' + s.status + ', ' + s.probes + ' probes, ' + s.flags.join(', ') + ', season ' +
             (Number.isInteger(s.newest_season) ? s.newest_season : 'unknown') + ', ingested ' + ingestionTime(s.ingested_at) + '). ' + s.followUp),

@@ -50,16 +50,38 @@ beforeAll(async () => { container = await AstroContainer.create({ renderers: awa
 beforeEach(() => { feed.calls = []; feed.fail = false; feed.empty = false; });
 const ON = { 'cfb-player-careers': true, 'cfb-similar-seasons': true, 'cfb-running-value': true };
 
-async function page(season: number | null, flagOverrides: Record<string, boolean>, locals: Record<string, unknown> = {}) {
+async function page(season: number | null, flagOverrides: Record<string, boolean>, locals: Record<string, unknown> = {}, position = 'QB') {
     const { loadPlayerSections } = await import('../src/routes/player');
     const { default: Page } = await import('../src/components/player/PlayerPage.astro');
-    const player = { ...smith.identity, espn_id: 4426338, display_name: 'Bo Nix', full_name: 'Bo Nix', position: 'QB', team_id: 2483 };
+    const player = { ...smith.identity, espn_id: 4426338, display_name: 'Bo Nix', full_name: 'Bo Nix', position, team_id: 2483 };
     const { sections } = await loadPlayerSections(player, season, 'cfb', { flagOverrides });
     const html = await container.renderToString(Page, { props: { player, season, sections } as any, locals: { league: 'cfb', flagOverrides, ...locals } as any,
         request: new Request(`https://gameonpaper.com/players/4426338${season ? `?season=${season}` : ''}`) });
     return withoutRoot(html);
 }
 const text = (html: string, id: string) => html.split(`id="${id}"`)[1]?.replace(/^[^>]*>/, '').split('</p>')[0].replace(/\s+/g, ' ').trim();
+
+test('Bo Nix’s 2023 full roster position selects the same preview panels as QB', async () => {
+    // Dec 24 SDV replay of the 2023 passing, usage_players and team_summaries projections.
+    const score = vi.spyOn(await import('../src/resources/playerScores'), 'retrievePlayerScore').mockResolvedValue({
+        position: 'QB', line: 0.5610151847378516, spread: 4.995829855047983, average: 0.08884788257890958,
+        rank: 2, count: 236, player: { id: '4426338', name: 'Bo Nix', teamId: 2483, position: 'QB', plays: 496,
+            epa: 234.3048394843936, value: 14.576415263155571, error: 2.811120772930256, power: true, score: 100, band: 11.253869144842028 },
+    });
+    const flags = { ...ON, 'cfb-player-scores': true };
+    const full = await page(2023, flags, {}, 'Quarterback');
+    const short = await page(2023, flags);
+    for (const name of ['cfb-similar-seasons', 'cfb-player-scores']) {
+        expect(full).toContain(`data-flag="${name}"`);
+        expect(short).toContain(`data-flag="${name}"`);
+    }
+    expect(score).toHaveBeenCalledWith('QB', '4426338', 2023);
+    expect(full).toContain('Quarterback');
+    const hidden = await page(2023, { 'cfb-player-scores': false, 'cfb-similar-seasons': false }, {}, 'Quarterback');
+    expect(hidden).not.toMatch(/data-flag="cfb-(similar-seasons|player-scores)"/);
+    expect(score).toHaveBeenCalledTimes(2);
+    score.mockRestore();
+});
 
 describe('careers', () => {
     test('a transfer quarterback: five seasons, one move, and the draft', () => {

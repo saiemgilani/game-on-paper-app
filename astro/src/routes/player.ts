@@ -9,6 +9,7 @@
  * policy, as `game.ts` / `matchup.ts` / `charts.ts` own theirs.
  */
 import { retrieveSimilarSeasons } from '../resources/cfbSimilarSeasons';
+import { shortPosition } from '../utils/compare';
 import { scoredIn, scorePosition, type PlayerScoreRead } from '../utils/playerScores';
 import { retrievePlayerScore } from '../resources/playerScores';
 import { SIMILAR_FIRST_SEASON, similarGroup, type SimilarRead } from '../utils/cfbSimilarSeasons';
@@ -281,7 +282,12 @@ export async function loadPlayerSections(player: SDVPlayer, season: number | nul
     locals: { preview?: boolean; flagOverrides?: Record<string, boolean> } = {}, page?: SDVPlayerPage):
     Promise<{ sections: PlayerSections, degraded: boolean }> {
     const seasons: Promise<SeasonRow[]> = page ? Promise.resolve(page.seasons) : retrievePlayerSeasons(player.espn_id, league);
-    const scoreAt = scorePosition(player.position);
+    // College roster identities use both the display name ("Quarterback")
+    // and the abbreviation. Leave the original header and roster intact.
+    const short = shortPosition(player.position);
+    const position = typeof short === 'string' ? short.trim().toUpperCase() : null;
+    const scoreAt = scorePosition(position);
+    const group = similarGroup(position);
     const reads = await Promise.allSettled([
         withDeadline(seasons),
         withDeadline(season === null ? Promise.resolve([]) : page ? Promise.resolve(page.games) : retrievePlayerGames(player.espn_id, season, league)),
@@ -316,8 +322,8 @@ export async function loadPlayerSections(player: SDVPlayer, season: number | nul
             : retrievePlayerUsage(player.espn_id, season, league)),
         withDeadline<PlayerSections['career']>(season !== null || league !== 'cfb' || !isFeatureEnabled('cfb-player-careers', locals) ? Promise.resolve(undefined)
             : retrieveCfbPlayerCareer(player.espn_id)),
-        withDeadline<PlayerSections['similar']>(season === null || league !== 'cfb' || season < SIMILAR_FIRST_SEASON || !similarGroup(player.position) || !isFeatureEnabled('cfb-similar-seasons', locals) ? Promise.resolve(undefined)
-            : retrieveSimilarSeasons(similarGroup(player.position)!, String(player.espn_id), season)),
+        withDeadline<PlayerSections['similar']>(season === null || league !== 'cfb' || season < SIMILAR_FIRST_SEASON || !group || !isFeatureEnabled('cfb-similar-seasons', locals) ? Promise.resolve(undefined)
+            : retrieveSimilarSeasons(group, String(player.espn_id), season)),
         withDeadline<PlayerSections['score']>(season === null || league !== 'cfb' || !scoreAt || !scoredIn(scoreAt, season) || !isFeatureEnabled('cfb-player-scores', locals) ? Promise.resolve(undefined)
             : retrievePlayerScore(scoreAt, String(player.espn_id), season)),
     ]);
