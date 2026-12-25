@@ -3190,3 +3190,8 @@ Behind ACC-2026-0542, `nba` and `wnba`: `rows`, every regular season of 20 games
 selects from `player_stats_base` (totals, minutes to one decimal), and `bios`, the last two seasons' heights and draft years from `player_bio`, both from the
 public `nba_stats_leaguedash` and `wnba_stats_leaguedash` release files, downloaded 2026-12-24. `expected`, worked out apart from the site in Python: for
 each team id and mark, who averaged it for the team and the first season they did (the 2000 to 2002 Portland Fire is `1611661327 old`).
+
+## `paper-index-refit.json`
+Real college games of 2024, 2025 and 2026 whose Deserved Win % moved most in the December 14, 2026 refit, with one game a season where a team had no scoring
+chance. From the public `espn_cfb_pbp` files (2024 and 2025 of December 14, 2026 of December 24): `saved` is `paper_index.compute` as it was before the refit
+(6f961d28^), `today` is the same function now, and `published` is the home team's `paper_share` in the public `cfb_paper_index_games` files.

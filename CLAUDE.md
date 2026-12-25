@@ -688,7 +688,10 @@ sportsdataverse version + git sha, calibration and holdout contamination.
 Retrain runbook: after each season's final pbp republish, from `python/`:
 `uv run python tools/fit_paper_index.py --league <lg>` (NFL: add `--pbp-dir`),
 then paste the printed `WEIGHTS[<lg>]` / `LEAGUE_PTS_PER_OPP[<lg>]` / `IMPORTANCE[<lg>]`
-into `paper_index.py` (a test holds `IMPORTANCE` to the oracle's printout) and commit the regenerated oracle fixture. The trainer refuses
+into `paper_index.py` (a test holds `IMPORTANCE` to the oracle's printout), copy `WEIGHTS` and `IMPORTANCE` to
+`astro/src/utils/paperIndex.ts` (`paperIndexRescore.test.ts` holds the two equal), and commit the regenerated oracle fixture.
+The Worker scores a settled final's saved copy again with those weights, so a refit needs no reprocess for the game page
+to agree with the season pages; run `purge-game-cache` with `tags=game-completed` once the refit's deploy is out. The trainer refuses
 to write a fixture that fails a gate; never lower a gate to make one pass. Both
 oracle tests re-assert the gates and the field-position curve fingerprint
 against the installed sportsdataverse, so a silent upstream curve refit fails
