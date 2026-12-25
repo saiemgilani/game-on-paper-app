@@ -1,5 +1,5 @@
 /**
- * ACC-2026-0541's pure steps ('pro-mbb-staff', /pro/mbb/staff): a college staff's scouting report, pregame and postgame
+ * ACC-2026-0541's pure steps (/pro/mbb/staff and /pro/wbb/staff): a college staff's scouting report, pregame and postgame
  * sheets, and rotation builder. Every rate, rank and percentile is the producer's (sdv-db's team_season_rates,
  * team_shot_zones, player_value); this picks the ones worth a sentence, sets one team's offense against the other's
  * defense, ranks one game inside its own team's season, and turns a change of minutes into points.
@@ -150,12 +150,15 @@ export function rotationLines(rot: Rotation, values: readonly PlayerValueRow[]):
 export const TEAM_MINUTES = 200;
 export const GAME_MINUTES = 40;
 /**
- * How much of the box-BPM change shows up on the scoreboard. Measured on every Division I game between two rated teams in
+ * How much of the box-BPM change shows up on the scoreboard, men's and women's. Measured on every Division I game between two rated teams in
  * 2024-25 and 2025-26: each side's box BPM weighted by the minutes its available players usually play, less the same at full
  * strength, against the final margin with the season ratings and home court held. The slope was 0.504 (SE 0.129, 5,750 games)
  * and 0.849 (SE 0.123, 5,747 games), 0.685 pooled (SE 0.09), so a full point of box BPM is worth about 0.7. With it, games
  * where the change was two points or more were missed by 7.96 instead of 8.09 (389 games) and 7.87 instead of 8.07 (483).
- * It was measured from players who missed games, on full-season values.
+ * The same measure on the women's games of 2023-24 to 2025-26 gave 0.533 (SE 0.125, 5,553 games), 0.585 (0.128, 5,584) and
+ * 0.857 (0.126, 5,617), 0.658 pooled (SE 0.073), so the women's page uses the same 0.7: the 1,507 games with a change of two
+ * points or more were missed by 8.69 instead of 8.84.
+ * Both were measured from players who missed games, on full-season values.
  */
 export const MINUTES_SLOPE = 0.7;
 

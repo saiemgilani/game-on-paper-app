@@ -28,6 +28,9 @@ export const subscriptions = {
     // sheet, a postgame sheet and a rotation builder, all from the tables the free pages read. Pro and Program tiers, inside
     // 'pro-mbb' and 'mbb'. Off: the path is the site's 404 and ProNav's row is as before.
     'pro-mbb-staff': 'preview',
+    // The same workspace on the women's tables, /pro/wbb/staff: Pro and Program, inside 'pro' and 'wbb' (not 'pro-mbb', the men's
+    // section). Off: everything under /pro/wbb is the site's 404 and ProNav's league row is as before.
+    'pro-wbb-staff': 'preview',
     // One team's view of the football Portal Board (/pro/portal/match, ACC-2026-0480): its open spots by position, the
     // available players in the order they are most likely to pick it, their expected plays there, and the same saved
     // board. Read from gop-pro match.py's pro/<season>/portal/match/. Inside 'pro' and the Portal add-on. Off: the page
