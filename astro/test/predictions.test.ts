@@ -4,6 +4,7 @@
  * snapshot and scored once the game is final. Nothing is ever recorded for a game that has started: no backfill from
  * after-the-fact data. In-memory KV with metadata; the scoreboard and team summaries are stubbed; no network.
  */
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -249,6 +250,64 @@ describe('the snapshot job: what bots and outages can do to it', () => {
         board.events = [event('605', { home: '10', away: '21', date: '2026-11-28T20:00:00Z', state: 'pre', week: 15 })];
         expect(await runPredictionSnapshot('cfb', () => NOW + HOUR)).toEqual({ recorded: 1, settled: 0 });
         expect((await listPredictions('cfb', 2026))[0]).toMatchObject({ away: { id: '21' }, week: 15 });
+    });
+});
+
+// ACC-2026-0460: ESPN's own boards of 2026-12-25 (03:09 UTC), every priced game then scheduled, plus three women's college
+// games, which ESPN lists without a line. Only the fields the snapshot reads are kept.
+describe('the market line saved with each projection', () => {
+    const LINES = JSON.parse(readFileSync(new URL('./fixtures/scoreboard-lines-2026-12-25.json', import.meta.url), 'utf8')) as Record<'nfl' | 'cfb' | 'nba' | 'mbb' | 'wbb', any[]>;
+    const T0 = Date.parse('2026-12-25T03:10:00Z');
+    const flat = () => ({ margin: 1, pHome: 0.53 });
+    const nba = LINES.nba[0]; // SA at NY, SA -5.5
+    const id = nba.id as string;
+    const reprice = (spread: number | null) => {
+        const e = structuredClone(nba);
+        if (spread === null) delete e.competitions[0].odds; else e.competitions[0].odds[0].spread = spread;
+        return e;
+    };
+    const stored = async () => (await listPredictions('nba', 2027))[0];
+    const run = (at: number, e: any) => { board.today = { ...board.today, events: [e] }; return runPredictionSnapshot('nba', () => at); };
+    const prior = (margin: number) => { board.priors = [{ game_id: Number(id), home_team_id: Number(nba.competitions[0].competitors.find((c: any) => c.homeAway === 'home').id), wp_prior_exp_home_margin: margin, wp_prior_home_prob: 0.4 }]; };
+
+    test("every priced game's home spread, signed as the book lists it; a game with no line has none", () => {
+        let priced = 0;
+        for (const league of ['nfl', 'cfb', 'nba', 'mbb'] as const) for (const e of LINES[league]) {
+            const r = buildPrediction(e, league, flat, T0)!;
+            expect(r.line, `${league} ${e.id}`).toEqual({ spread: Number(e.competitions[0].odds[0].pointSpread.home.close.line), book: 'DraftKings', at: T0 });
+            // KV refuses metadata over 1,024 bytes; the settled record is the largest
+            expect(Buffer.byteLength(JSON.stringify({ ...r, recordedKickoff: r.kickoff, final: { home: 100, away: 100, at: T0 } }))).toBeLessThan(1024);
+            priced++;
+        }
+        expect(priced).toBe(48);
+        for (const e of LINES.wbb) expect(buildPrediction(e, 'wbb', flat, T0)).not.toHaveProperty('line');
+    });
+
+    test('a moved line is saved with its own time and keeps the projection time; an unchanged one is not written again', async () => {
+        prior(-4.2);
+        expect((await run(T0, nba)).recorded).toBe(1);
+        expect(await stored()).toMatchObject({ margin: -4.2, at: T0, line: { spread: 5.5, book: 'DraftKings', at: T0 } });
+        expect((await run(T0 + HOUR, nba)).recorded).toBe(0);
+        expect((await stored()).line!.at).toBe(T0);
+        expect((await run(T0 + 2 * HOUR, reprice(6.5))).recorded).toBe(1);
+        expect(await stored()).toMatchObject({ at: T0, line: { spread: 6.5, at: T0 + 2 * HOUR } });
+        // the projection moves, the line does not: each keeps its own time
+        prior(-3.1);
+        expect((await run(T0 + 3 * HOUR, reprice(6.5))).recorded).toBe(1);
+        expect(await stored()).toMatchObject({ margin: -3.1, at: T0 + 3 * HOUR, line: { spread: 6.5, at: T0 + 2 * HOUR } });
+    });
+
+    test('a line ESPN stops listing is kept, one that appears later is added, and the final keeps it', async () => {
+        prior(-4.2);
+        await run(T0, reprice(null));
+        expect(await stored()).not.toHaveProperty('line');
+        expect((await run(T0 + HOUR, nba)).recorded).toBe(1);
+        expect((await run(T0 + 2 * HOUR, reprice(null))).recorded).toBe(0);
+        const over = reprice(null);
+        over.competitions[0].status.type = { name: 'STATUS_FINAL', state: 'post', completed: true };
+        for (const c of over.competitions[0].competitors) c.score = c.homeAway === 'home' ? '101' : '110';
+        expect((await run(Date.parse(nba.date) + 3 * HOUR, over)).settled).toBe(1);
+        expect(await stored()).toMatchObject({ at: T0, line: { spread: 5.5, at: T0 + HOUR }, final: { home: 101, away: 110 } });
     });
 });
 

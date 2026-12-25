@@ -4,8 +4,8 @@
 //   pred:v1:<league>:<season>:<game id>   metadata = utils/predictions.ts PredictionRecord
 //
 // The cron (worker.ts, every 30 minutes) reads the league's current scoreboard: a scheduled game whose start is still
-// ahead gets the pregame page's projection (written again only when it changes), and a recorded game that is final
-// gets its score. A game that has started and has no record is skipped for good: no backfill.
+// ahead gets the pregame page's projection and the line ESPN lists (written again only when either changes), and a
+// recorded game that is final gets its score. A game that has started and has no record is skipped for good: no backfill.
 
 import { env } from 'cloudflare:workers';
 import { getCurrentScoreboard, getScoreboardForDay, type ESPNScheduleEvent } from './espn';
@@ -16,7 +16,7 @@ import { PRO_LEAGUES, type BasketballLeague } from '../utils/league';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
 import { isFeatureEnabled } from '../utils/features';
 import {
-    buildPrediction, epaProjector, finalScore, FIRST_TRACKED_SEASON, isFootballTracker, predictionKey, predictionPrefix, priorProjector, sameProjection,
+    buildPrediction, epaProjector, finalScore, FIRST_TRACKED_SEASON, isFootballTracker, predictionKey, predictionPrefix, mergePrediction, priorProjector,
     summaryYearFor, trackedSeasons, type FootballTracker, type PredictionLeague, type PredictionRecord, type PriorRow, type Projector,
 } from '../utils/predictions';
 
@@ -167,8 +167,10 @@ export async function runPredictionSnapshot(league: PredictionLeague, clock: () 
         // basketball: a season before the league's first tracked one (a WNBA preseason board, say) is never recorded
         if (!football && season < FIRST_TRACKED_SEASON[league]) continue;
         if (!projectors.has(season)) projectors.set(season, await projectorFor(season));
-        const next = buildPrediction(e, league, projectors.get(season)!, clock());
-        if (!next || (prior && (prior.final || sameProjection(prior, next)))) continue;
+        const built = buildPrediction(e, league, projectors.get(season)!, clock());
+        if (!built || prior?.final) continue;
+        const next = prior ? mergePrediction(prior, built) : built;
+        if (!next) continue;
         if (clock() >= Date.parse(next.kickoff)) continue;
         // a run that overlapped this one may have settled the game since the list was read: never replace a final. Only a
         // game already recorded can have been (a final needs a record made before the start): every KV call counts toward
