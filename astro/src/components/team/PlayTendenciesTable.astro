@@ -1,0 +1,46 @@
+---
+// Behind 'nfl-team-tendencies': how often an NFL team does six things, how often opponents do them against it, and the
+// league average (utils/playTendencies.ts), in the team page's shared table.
+import type { PlayTendencyTable } from '../../utils/playTendencies';
+import { formatPercent } from '../../utils/misc';
+import TeamPlayerTable from './tables/TeamPlayerTable.astro';
+
+interface Props {
+    table: PlayTendencyTable
+    season: number
+}
+
+const { table, season } = Astro.props;
+const { rows, leagueSeason, games, chartedGames } = table;
+const caption = "Defense = opponents' plays against this team. Called Pass = dropbacks, sacks and scrambles included, as a share of plays. No Huddle and Motion = share of plays. Downfield Throw = share of throws of 10+ air yards."
+    + (chartedGames > 0 ? ' Play Action = share of first- and second-down dropbacks. Blitz = share of dropbacks with five or more pass rushers, faced on offense and sent on defense.' : '');
+---
+
+<TeamPlayerTable id="play-tendencies" title="Play Tendencies" show={true} note="Regular season only." caption={caption} flag="nfl-team-tendencies">
+    <Fragment slot="subtitle">
+        Metrics from SportsDataverse.
+        {/* the charting's licence asks for the credit and both links */}
+        {chartedGames > 0 && <>Motion, play action and pass rushers: <a href="https://nflreadr.nflverse.com/reference/load_ftn_charting.html">FTN Data via nflverse</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</>}
+    </Fragment>
+    <div slot="controls">
+        {/* FTN charts a game within about two days of it */}
+        {chartedGames > 0 && chartedGames < games && <p class="text-small text-muted m-0">{`Motion, play action and blitz cover ${chartedGames} of ${games} games.`}</p>}
+        {leagueSeason !== season && <p class="text-small text-muted m-0">{`League averages are from the ${leagueSeason} regular season.`}</p>}
+    </div>
+    <Fragment slot="header">
+        <th rowspan="1" colspan="1"></th>
+        <th rowspan="1" colspan="1" class="text-center">Offense</th>
+        <th rowspan="1" colspan="1" class="text-center">Defense</th>
+        <th rowspan="1" colspan="1" class="text-center">League Avg</th>
+    </Fragment>
+    <Fragment slot="rows">
+        {rows.map((r) => (
+            <tr data-tendency={r.key}>
+                <td class="text-left text-nowrap">{r.label}</td>
+                <td class="numeral text-center">{formatPercent(r.off)}</td>
+                <td class="numeral text-center">{formatPercent(r.def)}</td>
+                <td class="numeral text-center">{formatPercent(r.league)}</td>
+            </tr>
+        ))}
+    </Fragment>
+</TeamPlayerTable>
