@@ -20,7 +20,14 @@ const reads: { source: { namespace: string }; params: any }[] = [];
 let answer: (source: { namespace: string }) => unknown = () => [];
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
-    retrieveRowsFrom: async (source: { namespace: string }, table: string, params: any) => { if (table === 'team_summaries' && params.limit === '5000') { reads.push({ source, params }); return answer(source); } return []; },
+    retrieveRowsFrom: async (source: { namespace: string }, table: string, params: any, _ttl: unknown, _strict: boolean, _timeout: number, check?: (body: { data: unknown }) => boolean) => {
+        if (table !== 'team_summaries' || params.limit !== '5000') return [];
+        reads.push({ source, params });
+        const data = answer(source);
+        // as the real read does, before it caches the answer
+        if (check && !check({ data })) throw new Error('unusable payload');
+        return data;
+    },
     retrieveTeamSummaries: async () => [],
     retrieveTeamSeasonInformation: async () => ({ team: null, events: [] }),
     retrievePlayerSummaries: async () => [],

@@ -135,7 +135,7 @@ const breadcrumbs: PageBreadcrumb[] = [
         </div>
     </div>
     {isFeatureEnabled('panel-toggle-all', Astro.locals) && (
-        <div class="container mb-2 text-end"><PanelToggleAll /></div>
+        <div class="container mb-2 text-end"><PanelToggleAll allOpen /></div>
     )}
     <div class="container mb-3">
         <GenericPanel id="radar" title="Profile" show={true}>

@@ -170,7 +170,10 @@ describe('the game page', () => {
         // a selected Latest hands the phone-width picker back to its placeholder
         const picker = selectElement(now, '#game-section-picker')!;
         picker.querySelector<HTMLOptionElement>('option[value="#latest"]')!.selected = true;
+        let told = 0;
+        now.addEventListener('gop:refreshed', () => told++); // "Open all" counts the panels again
         expect(swapLatest(now, dom(await page(final('nba'), 'nba')))).toBe(false);
+        expect(told).toBe(1);
         expect(picker.selectedIndex).toBe(0);
         expect(now.querySelector('#latest-panel')).toBeNull();
         expect(now.querySelector('[data-latest-poll]')).toBeNull();

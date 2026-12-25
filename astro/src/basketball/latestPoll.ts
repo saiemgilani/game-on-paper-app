@@ -33,6 +33,9 @@ export function swapLatest(page: Document, fetched: Document): boolean {
         const opt = picker?.querySelector<HTMLOptionElement>('option[value="#latest"]');
         if (picker && opt?.selected) picker.selectedIndex = 0;
         opt?.remove();
+        // the "Open all" button counts the panels again, as after a football refresh (components/PanelToggleAll.astro)
+        const win = page.defaultView;
+        if (win) page.dispatchEvent(new win.Event('gop:refreshed'));
         return false;
     }
     el.replaceChildren(...Array.from(next.childNodes, (n) => page.importNode(n, true)));

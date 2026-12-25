@@ -14,6 +14,7 @@ import { fiveFactorColumns, turnoverLuckGated } from '../utils/fiveFactors';
 import { gameSetOf, gameSetTable, seasonTeams, type GameSetTable, type GameSplits } from '../utils/gameSet';
 import type { League } from '../utils/league';
 import { retrieveSimilarTeams } from '../resources/teamSimilarSeasons';
+import { SDVRequestError } from '../resources/sdv/response';
 import { SIMILAR_TEAMS_FIRST_SEASON, type SimilarTeamsRead } from '../utils/teamSimilarSeasons';
 import { TEAM_NEIGHBOR_METRICS, teamNeighborLists, type NeighborList } from '../utils/neighbors';
 import { rankTies, tiesOfRow, type RankTies } from '../utils/misc';
@@ -166,7 +167,8 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     // page keeps its other panels and an early rejection has a handler
     const similarOn = (league === 'cfb' || league === 'nfl') && Number(year) >= SIMILAR_TEAMS_FIRST_SEASON[league] && isFeatureEnabled('similar-team-seasons', Astro.locals);
     const similarRead = similarOn ? retrieveSimilarTeams(league, id, Number(year)).catch((e) => {
-        console.error(`team page: the similar-seasons read failed: ${e}`);
+        // the status, not the message: that one carries the API's own answer
+        console.error(`team page: the similar-seasons read failed: ${e instanceof SDVRequestError ? `HTTP ${e.status}` : e?.name}`);
         return null;
     }) : undefined;
     const leadersFor = (category: SummaryType, limit: number) => summaryRows(retrievePlayerSummaries(
