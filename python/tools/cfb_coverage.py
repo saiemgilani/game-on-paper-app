@@ -146,16 +146,17 @@ def story_source(game: int, final: Row | None, story: Row | None, plays: list[Ro
     else:
         source = "ambiguous play identities"
     return {"game": game, "schedule": schedule, "story": summary, "finding": source, "plays": len(plays),
-            "priced_epa": sum(finite(p["EPA"]) for p in plays), "priced_wpa": sum(finite(p["wpa"]) for p in plays)}
+            "priced_epa": sum(finite(p["EPA"]) for p in plays), "priced_wpa": sum(finite(p["wpa"]) for p in plays),
+            "priced_both": sum(finite(p["EPA"]) and finite(p["wpa"]) for p in plays)}
 
 
 def stories(season: int, read: Callable = rows) -> Row:
-    schedule = index(read(f"schedule?season={season}&select=game_id,completed,home_id,away_id,home_points,away_points"), "game_id")
+    schedule = index(read(f"schedule?season={season}&select=game_id,completed,home_id,away_id,home_points,away_points,fbs_participant"), "game_id")
     finals = {k: v for k, v in schedule.items() if v["completed"] is True}
     data = index(read(f"game_story_summary?season={season}"), "game_id")
-    if not finals or not data:
+    if not finals:
         raise ContractError("empty season")
-    projected = all(type(r.get("pbp_partial")) is bool for r in data.values())
+    projected = bool(data) and all(type(r.get("pbp_partial")) is bool for r in data.values())
     partial = [k for k, v in data.items() if v.get("pbp_partial") is True]
     # A venue reversal can preserve both teams' scores but fail the game's
     # header check. Distinguish it from a scoring error for the data owner.
@@ -175,6 +176,11 @@ def stories(season: int, read: Callable = rows) -> Row:
     failures = [k for k in CONTROLS if k in schedule and not matches_control(k, data.get(k, {}))]
     absent = sorted(finals.keys() - data.keys())
     gaps = len(absent)
+    # The schedule includes lower divisions. FBS participation is a triage cohort,
+    # not a producer eligibility rule, and must never shrink the release denominator.
+    fbs = {game for game, final in finals.items() if final.get("fbs_participant") is True}
+    unknown = {game for game, final in finals.items() if type(final.get("fbs_participant")) is not bool}
+    fbs_gaps = sorted(fbs - data.keys())
     missing_finals = [game for game in FEED_CONTROLS.get(season, ()) if game not in finals]
     controls_ok = projected and not team_conflicts and not conflicts and not failures and not missing_finals
     # Bound the extra requests even if a whole season has been re-keyed.
@@ -192,12 +198,15 @@ def stories(season: int, read: Callable = rows) -> Row:
         sample = story_source(game, finals.get(game), data.get(game), plays)
         if game in feeds and (
             game not in data or sample["finding"] != "plays match schedule"
-            or not sample["priced_epa"] or not sample["priced_wpa"]
+            or not sample["priced_both"]
         ):
             controls_ok = False
         samples.append(sample)
     return {"season": season, "finals": len(finals), "without_story": gaps,
             "missing_story_sample": absent[:10], "missing_control_finals": missing_finals,
+            "fbs_participant": {"finals": len(fbs), "without_story": len(fbs_gaps),
+                                "missing_story_sample": fbs_gaps[:10], "unknown_finals": len(unknown),
+                                "unknown_without_story": len(unknown - data.keys())},
             "partial_status_unknown": sum(type(row.get("pbp_partial")) is not bool for row in data.values()),
             "partial": len(partial) if projected else None, "team_conflicts": team_conflicts, "source_samples": samples,
             "score_conflicts": conflicts, "failed_controls": failures,

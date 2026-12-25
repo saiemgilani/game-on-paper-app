@@ -14,13 +14,13 @@ import { isEspnAthleteId, PLAYER_CATEGORIES, type PlayerCategory, type SeasonRow
 export const MAX_COMPARE = 4;
 
 /**
- * The `?ids=` list: comma-separated ESPN athlete ids, deduped, at most MAX_COMPARE, anything
+ * The `?ids=` list: comma-separated ESPN athlete ids, deduped, at most `max`, anything
  * else dropped. ESPN ids only: they are what the player pages, the search hits and the Data
  * API's player routes key on (an NFL gsis id would need a crosswalk read per id).
  */
-export function parseCompareIds(raw: string | null | undefined): string[] {
+export function parseCompareIds(raw: string | null | undefined, max = MAX_COMPARE): string[] {
     const ids = (raw ?? '').split(',').map((s) => s.trim()).filter(isEspnAthleteId);
-    return [...new Set(ids)].slice(0, MAX_COMPARE);
+    return [...new Set(ids)].slice(0, max);
 }
 
 /** The compare page for these ids (and season, when one is picked). */

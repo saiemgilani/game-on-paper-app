@@ -3,8 +3,11 @@
 // ACC-2026-0509, behind 'bball-starred-players': the script behind the page's StarButtons, and over a table (`bar`) the
 // "Starred only" filter. Without JavaScript the stars and the bar stay invisible, holding their place so nothing shifts
 // (the style is inline: a bundled one would join the page's CSS with the flag off too).
+// 'starred-players-sync' (with 'gop-plus'): `data-star-sync` has the script keep the list on a Plus reader's account too.
+import { isFeatureEnabled } from '../../utils/features';
 interface Props { bar?: boolean }
 const { bar = false } = Astro.props;
+const sync = isFeatureEnabled('starred-players-sync', Astro.locals) && isFeatureEnabled('gop-plus', Astro.locals);
 ---
 {bar && (
   <div id="starred-players" class="d-flex flex-wrap align-items-center gap-2 mb-2" data-flag="bball-starred-players">
@@ -12,6 +15,7 @@ const { bar = false } = Astro.props;
     <span class="small text-muted" data-stars-note aria-live="polite"></span>
   </div>
 )}
+{sync && <span class={bar ? 'd-block small text-muted mb-2' : 'visually-hidden'} data-star-sync data-flag="starred-players-sync">With Plus, your stars follow you to every browser you sign in on.</span>}
 <style is:inline>
   html:not([data-stars]) :is([data-star], #starred-players) { visibility: hidden; }
 </style>

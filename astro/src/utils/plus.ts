@@ -29,6 +29,8 @@ import { BBALL_ALL_TIME_FLAG, bballAllTimeBoardLeague } from './bballAllTime';
 import { isNgsPlusView, ngsLive } from './ngs';
 import { boardsFor } from './leaderboards';
 import { COACH_BOARDS, COACH_VIEW_SEASONS } from './coaches';
+import { STAR_LEAGUES, type StarLeague } from './starredPlayers';
+import { alertsLive } from './followAlerts';
 import { parseSpecial } from './specialTeams';
 import { parseTeamLeaders } from './teamLeaders';
 import { RANKINGS_FLAG, parseRankingsView } from './rankings';
@@ -215,6 +217,9 @@ export function playerSectionLocked(locals: { flagOverrides?: Record<string, boo
 export function isBasketballPlusPage(path: string, query: URLSearchParams, live: (flag: string) => boolean): boolean {
     // the playoff scorers' three-year windows; the one-postseason board stays free
     if (/^\/nba\/series\/scorers\/?$/.test(path)) return query.get('view') === 'windows' && live('nba') && live('bball-playoff-scorers');
+    // the draft page's season-by-season view; the classes and the reader's own board stay free
+    const draft = /^\/(mbb|wbb)\/draft\/?$/.exec(path);
+    if (draft) return query.get('view') === 'seasons' && live(draft[1]) && live('bball-draft-board');
     const m = /^\/(nba|wnba|mbb|wbb)\/(shots|leaderboards)\/?$/.exec(path);
     if (!m || !live(m[1])) return false;
     if (m[2] === 'shots') return live('bball-league-shots');
@@ -305,13 +310,15 @@ export const BBALL_PLUS_PARTS: Record<string, string[]> = {
     'build-your-own player tables': ['bball-player-table'],
     'tournament odds': ['bball-bracketology-odds'],
     'three-year playoff numbers': ['bball-playoff-scorers'],
+    'draft picks’ college seasons': ['bball-draft-board'],
 };
 
 /** A part that renders only on one page, so the card names it only with that page live: the tournament odds are on the college
- *  bracketology view, the three-year playoff numbers on the NBA's playoff scorers. */
+ *  bracketology view, the three-year playoff numbers on the NBA's playoff scorers, the draft picks' seasons on the college draft pages. */
 const BBALL_PART_PAGE: Record<string, (enabled: (flag: string) => boolean) => boolean> = {
     'tournament odds': (enabled) => enabled('bball-bracketology') && (enabled('mbb') || enabled('wbb')),
     'three-year playoff numbers': (enabled) => enabled('nba'),
+    'draft picks’ college seasons': (enabled) => enabled('mbb') || enabled('wbb'),
 };
 
 /** The basketball depth layer's parts (BBALL_PLUS_PARTS) live for the viewer; none without a basketball league live. */
@@ -402,6 +409,11 @@ export function plusLeagues(leagues: readonly PlusPieceLeague[], bballFlag: stri
     return listPhrase(leagues.filter((l) => plusPieceLive(l, bballFlag, enabled)).map((l) => PLUS_LEAGUE_NAMES[l]));
 }
 
+/** The leagues whose starred players a Plus account keeps ('starred-players-sync'). */
+export function starSyncLeagues(enabled: (flag: string) => boolean): StarLeague[] {
+    return enabled('starred-players-sync') && enabled('bball-starred-players') ? STAR_LEAGUES.filter((l) => enabled(l)) : [];
+}
+
 /**
  * Everything the Plus card on /pricing says Plus includes, each part only while its own flags are on for the viewer: the
  * /plus pieces (CSV export and My teams sync: PLUS_EXPORT_LEAGUES, SAVED_TEAM_LEAGUES, basketball with its own flags;
@@ -420,6 +432,8 @@ export function plusCardItems(enabled: (flag: string) => boolean): string[] {
         `the searchable fourth-down decision history for ${listPhrase(fourth)}`,
         ...plusGatedPageNames(enabled),
         `My teams on the ${plusLeagues(SAVED_TEAM_LEAGUES, BBALL_MY_TEAMS_FLAG, enabled)} scoreboards synced to your account`,
+        ...(starSyncLeagues(enabled).length ? [`starred ${listPhrase(starSyncLeagues(enabled).map((l) => PLUS_LEAGUE_NAMES[l]))} players synced to your account`] : []),
+        ...(alertsLive(enabled) ? ['alerts for the teams and players you follow: injury status, big moves in our ratings and season highs'] : []),
         `CSV export of the play-by-play and box score from ${plusLeagues(PLUS_EXPORT_LEAGUES, BBALL_EXPORT_FLAG, enabled)} game pages, for personal use`,
     ];
 }

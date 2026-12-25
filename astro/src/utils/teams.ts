@@ -27,6 +27,11 @@ export function cfbSchoolName(teamId: string | number | null | undefined): strin
     return ((teamsRaw.teams ?? []) as TeamIndex[]).find((t) => String(t.team_id) === String(teamId))?.name ?? null;
 }
 
+/** An NFL team's name from the site's index ("Seattle Seahawks" for 26): the franchise's name now, whatever the season. */
+export function nflTeamName(teamId: string | number | null | undefined): string | null {
+    return ((nflTeamsRaw.teams ?? []) as TeamIndex[]).find((t) => String(t.team_id) === String(teamId))?.name ?? null;
+}
+
 /**
  * ESPN team id for an NFL abbreviation ("LAC" -> 24). The nflverse-backed
  * player game log names an opponent by abbreviation, but every team URL and

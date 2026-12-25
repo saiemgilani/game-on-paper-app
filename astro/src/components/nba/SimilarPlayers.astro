@@ -1,21 +1,31 @@
 ---
 // src/components/nba/SimilarPlayers.astro
-// ACC-2026-0464, behind 'bball-similar-players': the season's nearest regulars by playing style and by shot locations
-// (utils/similarPlayers.ts), the player's own line first. `all` false: three of each (the rest are Plus's). `data` null: a
+// ACC-2026-0464, behind 'bball-similar-players': the nearest regulars of the season, or of every season, by playing style and by shot
+// locations (utils/similarPlayers.ts), the player's own line first. `all` false: three of each, this season (the rest is Plus's). `data` null: a
 // failed read; 'none': he plays too little to match.
 import { basketball, seasonLabelFor } from '../../basketball/config';
 import { fmtDec, fmtInt, fmtPct } from '../../nba/format';
-import { playerHref } from '../../nba/links';
-import type { SimilarPlayers } from '../../utils/similarPlayers';
+import { playerHref, withParams } from '../../nba/links';
+import { AGE_GAP, type SimilarChoice, type SimilarPlayer, type SimilarPlayers } from '../../utils/similarPlayers';
 
-interface Props { data: SimilarPlayers | 'none' | null; all: boolean; season: number; q: string; name: string }
-const { data, all, season, q, name } = Astro.props;
+interface Props { data: SimilarPlayers | 'none' | null; all: boolean; choice?: SimilarChoice; season: number; q: string; name: string }
+const { data, all, choice = { every: false, sameAge: false }, season, q, name } = Astro.props;
 const { league } = basketball(Astro.locals.league);
 const label = seasonLabelFor(league, season);
 const FREE = 3;
+const path = Astro.url.pathname;
+const href = (c: SimilarChoice) => `${withParams(path, { season: String(season), ...(c.every ? { pool: 'all' } : {}), ...(c.sameAge ? { age: String(AGE_GAP) } : {}) })}#similar`;
+const seasonOf = (p: SimilarPlayer) => (p.season === season ? q : `?season=${p.season}`);
+const picks = [
+    { on: !choice.every, text: label, to: { ...choice, every: false } }, { on: choice.every, text: 'Every season', to: { ...choice, every: true } },
+    { on: choice.sameAge, text: `Within ${AGE_GAP} years of age`, to: { ...choice, sameAge: !choice.sameAge } },
+];
 ---
 <section id="similar" aria-label={`Players similar to ${name}`} class="mb-4" data-flag="bball-similar-players">
   <h2 class="h5">Similar players</h2>
+  {all && data !== 'none' && (<div class="d-flex flex-wrap gap-2 mb-3" id="similar-choice">
+    {picks.map((p) => (<a href={href(p.to)} rel="nofollow" class:list={['btn', 'btn-sm', 'btn-outline-secondary', p.on && 'active']} aria-current={p.on ? 'true' : undefined}>{p.text}</a>))}
+  </div>)}
   {data === null ? (<p class="text-muted">Similar players are temporarily unavailable.</p>) : data === 'none' ? (<p class="text-muted">Not enough minutes in {label} to match.</p>) : (<Fragment>
   <div class="row g-3">
     {([['style', 'By playing style'], ['shots', 'By shot locations']] as const).map(([mix, title]) => (
@@ -25,7 +35,8 @@ const FREE = 3;
           <table class="table table-sm align-middle mb-0" id={`similar-${mix}`}>
             <thead><tr>
               <th scope="col">Player</th>
-              <th scope="col" class="text-end"><abbr title="Average gap a stat, in the season's standard deviations; 0 is identical">Gap</abbr></th>
+              {choice.every && <th scope="col">Season</th>}
+              <th scope="col" class="text-end"><abbr title="Average gap a stat, in its season's standard deviations; 0 is identical">Gap</abbr></th>
               <th scope="col" class="text-end"><abbr title="Usage rate">USG%</abbr></th>
               <th scope="col" class="text-end"><abbr title="Assist percentage">AST%</abbr></th>
               <th scope="col" class="text-end"><abbr title="Share of shots at the rim">Rim</abbr></th>
@@ -34,7 +45,8 @@ const FREE = 3;
             <tbody>
               {[data.self, ...(all ? data[mix] : data[mix].slice(0, FREE))].map((p) => (
                 <tr data-player={p.id} class:list={[p === data.self && 'table-active']}>
-                  <th scope="row" class="fw-normal">{p === data.self ? p.name : (<a href={playerHref(p.id, q, league)}>{p.name}</a>)}</th>
+                  <th scope="row" class="fw-normal">{p === data.self ? p.name : (<a href={playerHref(p.id, seasonOf(p), league)}>{p.name}</a>)}</th>
+                  {choice.every && <td class="numeral text-nowrap">{seasonLabelFor(league, p.season)}</td>}
                   <td class="numeral text-end">{p === data.self ? '' : fmtDec(p.distance, 2)}</td>
                   <td class="numeral text-end">{fmtPct(p.usage)}</td><td class="numeral text-end">{fmtPct(p.assists)}</td><td class="numeral text-end">{fmtPct(p.rim)}</td><td class="numeral text-end">{fmtPct(p.three)}</td>
                 </tr>
@@ -45,6 +57,6 @@ const FREE = 3;
       </div>
     ))}
   </div>
-  <p class="small text-muted mt-2 mb-0">Among {fmtInt(data.pool)} regulars, {label} regular season. Style is usage, assists, rebounds, turnovers and shot locations. It says who plays alike, not who is as good.</p>
+  <p class="small text-muted mt-2 mb-0">Among {fmtInt(data.pool)} regulars{choice.every ? "' seasons" : `, ${label} regular season`}. Style is usage, assists, rebounds, turnovers, steals, blocks, fouls, free throws and shot locations. It says who plays alike, not who is as good.</p>
   </Fragment>)}
 </section>

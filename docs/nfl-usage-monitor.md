@@ -77,6 +77,14 @@ table keys and game membership, then exits 2 even for identical tables.
 Invalid inputs stop the command. It does not verify gamebooks, season rollups
 or rankings. Preserve the original audit failure until a fresh strict check succeeds.
 
+Use `tables.adv_team_usage.completion_review` in the inventory to compare
+both cuts against the frozen ESPN summaries. The report groups team games by
+phase and includes unchanged differences. A reference count requires identical
+team and passing-section C/ATT values plus the same number of receiving catches.
+All three come from one provider. A match cannot authorize a correction.
+Investigate `baseline_only`, `neither_matches` and `unavailable` alongside
+candidate repairs. Reconcile the gamebooks and rerun the strict audit.
+
 Each build directory must contain one `TABLE_YEAR.parquet` at its root or
 under `TABLE/` for each of the 11 season boards and all 11 game tables listed
 in `tools.nfl_rebuild.GAME_TABLES`. This includes drives, tackles, special

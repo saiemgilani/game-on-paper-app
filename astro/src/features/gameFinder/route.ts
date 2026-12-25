@@ -49,6 +49,8 @@ export interface GameFinderParams {
     filter: FinderFilter;
     /** null: no threshold or sort yet, so no read */
     body: FinderBody | null;
+    /** the Data API does not answer a search by round yet: the form with a note, no results */
+    noRounds?: boolean;
 }
 
 export type GameFinderPrep = { notFound: true } | { unavailable: true } | GameFinderParams;
@@ -74,6 +76,11 @@ export async function prepareGameFinder(Astro: AstroGlobal, league: League): Pro
     try {
         body = await retrieveGameFinder(league, finderQuery(filter));
     } catch (e: any) {
+        // ponytail: an API deployed before sdv-db's `round` filter answers 400 to it. Drop this branch once that is live.
+        if (filter.round && e?.status === 400) {
+            uncacheable(Astro);
+            return { league, seasons, current, teams, filter, body: null, noRounds: true };
+        }
         console.error(`ERROR while loading the ${league} game finder: ${e}, ${e?.stack}`);
         uncacheable(Astro);
         return { unavailable: true };
