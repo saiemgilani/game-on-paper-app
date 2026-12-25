@@ -358,6 +358,13 @@ export const LEADERBOARD_COPY: Record<string, LeaderboardCopy> = {
         description: (s, l) => `Every ${poolNoun(l)} team in ${s} by points per drive for and against, ${l === 'nfl' ? '' : 'opponent-adjusted EPA per drive, '}drives per game and the strength of the offenses and defenses it faced.`,
         intro: 'Points per drive counts what each possession produced. Adjusted EPA per drive values every drive by the expected points it added and corrects for opponent and home field, and the strength-faced columns show how hard the schedule was on each side of the ball.',
     },
+    // behind 'special-teams-board', both leagues
+    'special-teams': {
+        h1: (s, l) => `${s} ${sportTitle(l)} Special Teams Rankings`,
+        title: (s, l) => `${s} ${sportTitle(l)} Special Teams Rankings: Punting, Kickoffs, Returns, Field Goals | Game on Paper`,
+        description: (s, l) => `Every ${poolNoun(l)} team in ${s} by special teams EPA per game, with EPA per punt, kickoff, punt return and kick return and field goal percentage over expected.`,
+        intro: 'Special teams EPA is the expected points a team\'s punts, kickoffs and returns added compared with an average team\'s. Field goals are graded on their own, against a model\'s chance of making each kick.',
+    },
     // behind 'cfb-defense-vs-position' (college) and 'nfl-defense-vs-position'
     'position-defense': {
         h1: (s, l) => `${s} ${sportTitle(l)} Position Defense Rankings`,

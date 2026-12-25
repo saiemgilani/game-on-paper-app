@@ -5,6 +5,7 @@
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import PlusTeaser from '../plus/PlusTeaser.astro';
+import WorthCell from '../nba/WorthCell.astro';
 import { teamLogoUrl } from '../../utils/league';
 import { assetUrl } from '../../utils/assetUrl';
 import type { Team } from '../../nba/data/teams';
@@ -12,9 +13,10 @@ import {
     capSeasonLabel, depthChart, salaryKnown, fmtAsOf, fmtMoney, overUnder, picksNeedReview, playerBadges, salaryCell, STATUS_BADGE, STATUS_LABEL,
     teamSalaryLabel, tradeKicker, type CapSheet,
 } from '../../utils/nbaCap';
+import { fmtMillions, type CapValue } from '../../utils/nbaCapValue';
 
-interface Props { team: Team; sheet?: CapSheet; notice?: string; teaser?: boolean }
-const { team, sheet, notice } = Astro.props;
+interface Props { team: Team; sheet?: CapSheet; notice?: string; teaser?: boolean; /** 'nba-cap-value': absent with the flag off, null when the numbers can't be had */ value?: CapValue | null; valueTeaser?: boolean }
+const { team, sheet, notice, value, valueTeaser = false } = Astro.props;
 const title = `${team.name} cap sheet | Game on Paper`;
 const subtitle = `${team.name} salaries, cap lines, depth chart and draft picks.`;
 const breadcrumbs: PageBreadcrumb[] = [
@@ -30,6 +32,13 @@ const capLines: [string, number | null | undefined][] = lines
     : [];
 const money = (v: number | null | undefined) => (v === null || v === undefined ? '' : fmtMoney(v));
 const tone = (v: number | null | undefined) => (v !== null && v !== undefined && v < 0 ? 'numeral text-center text-danger' : 'numeral text-center');
+// The value column sits right after the season it is compared with, on every row; `value` missing, no row has it.
+const worthOf = (id: number) => value?.byAthlete.get(id);
+const atWorth = (s: number) => !!value && s === sheet?.season;
+const worthNote = value ? (value.onPace ? 'on pace' : value.season === sheet?.season ? 'this season' : `from ${value.seasonLabel}`) : '';
+const worthText = value ? `Worth is what a player's wins would cost at this season's league rate, about ${fmtMillions(value.perWin)} a win. `
+    + `Wins are above what a replacement player would add (WAR), ${value.onPace ? 'projected to a full season from the games so far' : `from the ${value.seasonLabel} regular season`}, with every team a player was on. `
+    + 'Blank means no games on record. The team row adds up the players listed.' : '';
 const depth = depthChart(players);
 const picks = sheet?.team.picks ?? [];
 // A field in admin_only_fields is gone from the sheet, so its card goes too rather than claiming the data is missing.
@@ -45,7 +54,8 @@ const showPicks = sheet?.team.picks !== undefined;
             <h1 class="h3 mb-0">{team.name}</h1>
         </div>
         {notice && <p class="alert alert-warning small" role="status" id="nba-cap-notice">{notice}</p>}
-        {!sheet && !notice && <PlusTeaser inPanel rest={`the ${team.name} cap sheet`} />}
+        {!sheet && !notice && !valueTeaser && <PlusTeaser inPanel rest={`the ${team.name} cap sheet`} />}
+        {!sheet && !notice && valueTeaser && <div data-flag="nba-cap-value"><PlusTeaser inPanel rest={`the ${team.name} cap sheet and what each player's wins are worth`} /></div>}
         {sheet && (
             <Fragment>
                 {sheet.as_of_date && <p class="text-muted mb-2">As of {fmtAsOf(sheet.as_of_date)}</p>}
@@ -62,7 +72,7 @@ const showPicks = sheet?.team.picks !== undefined;
                                 <th class="text-left">Player</th>
                                 <th class="text-center">Age</th>
                                 <th class="text-center text-nowrap">Yrs w/ team</th>
-                                {seasons.map((s) => <th class="text-center">{capSeasonLabel(s)}</th>)}
+                                {seasons.map((s) => <Fragment><th class="text-center">{capSeasonLabel(s)}</th>{atWorth(s) && <th class="text-center" data-flag="nba-cap-value">Worth<span class="d-block text-muted small text-nowrap fw-normal">{worthNote}</span></th>}</Fragment>)}
                                 <th class="text-center text-nowrap">Trade kicker</th>
                                 <th class="text-left">Flags</th>
                             </tr>
@@ -75,9 +85,10 @@ const showPicks = sheet?.team.picks !== undefined;
                                     <td class="numeral text-center">{p.years_with_team ?? ''}</td>
                                     {seasons.map((s) => {
                                         const c = salaryCell(p, s);
-                                        return c.kind === 'amount' ? <td class="numeral text-center text-nowrap">{fmtMoney(c.amount)}</td>
+                                        const cell = c.kind === 'amount' ? <td class="numeral text-center text-nowrap">{fmtMoney(c.amount)}</td>
                                             : c.kind === 'under-contract' ? <td class="text-center text-muted small text-nowrap">under contract</td>
                                             : <td></td>;
+                                        return atWorth(s) ? <Fragment>{cell}<WorthCell value={worthOf(p.espn_athlete_id)} /></Fragment> : cell;
                                     })}
                                     <td class="numeral text-center text-nowrap">{tradeKicker(p)}</td>
                                     <td class="text-left">{playerBadges(p).map((b) => <span class="badge bg-secondary me-1">{b}</span>)}</td>
@@ -90,18 +101,19 @@ const showPicks = sheet?.team.picks !== undefined;
                                 {/* "N under contract" may wrap, so it never widens a season column past its amounts */}
                                 {seasons.map((s) => {
                                     const row = bySeason(s); const k = row?.team_salary != null ? salaryKnown(row) : null;
-                                    return <td class={`numeral text-center${row?.team_salary != null ? ' text-nowrap' : ''}`}>{teamSalaryLabel(row)}{k && <span class="d-block text-muted small text-wrap nba-cap-salary-known">Salary known for {k.known} of {k.rostered} players</span>}</td>;
+                                    const cell = <td class={`numeral text-center${row?.team_salary != null ? ' text-nowrap' : ''}`}>{teamSalaryLabel(row)}{k && <span class="d-block text-muted small text-wrap nba-cap-salary-known">Salary known for {k.known} of {k.rostered} players</span>}</td>;
+                                    return atWorth(s) ? <Fragment>{cell}<WorthCell value={value?.total} /></Fragment> : cell;
                                 })}
                                 <td></td><td></td>
                             </tr>
                             <tr>
                                 <th class="text-left text-nowrap">Over/(under) cap</th><td></td><td></td>
-                                {seasons.map((s) => { const v = overUnder(bySeason(s)?.cap_space); return <td class={`${tone(v)} text-nowrap`}>{money(v)}</td>; })}
+                                {seasons.map((s) => { const v = overUnder(bySeason(s)?.cap_space); return <Fragment><td class={`${tone(v)} text-nowrap`}>{money(v)}</td>{atWorth(s) && <td></td>}</Fragment>; })}
                                 <td></td><td></td>
                             </tr>
                             <tr>
                                 <th class="text-left text-nowrap">Over/(under) tax</th><td></td><td></td>
-                                {seasons.map((s) => { const v = overUnder(bySeason(s)?.tax_space); return <td class={`${tone(v)} text-nowrap`}>{money(v)}</td>; })}
+                                {seasons.map((s) => { const v = overUnder(bySeason(s)?.tax_space); return <Fragment><td class={`${tone(v)} text-nowrap`}>{money(v)}</td>{atWorth(s) && <td></td>}</Fragment>; })}
                                 <td></td><td></td>
                             </tr>
                             <tr>
@@ -109,13 +121,15 @@ const showPicks = sheet?.team.picks !== undefined;
                                 {seasons.map((s) => {
                                     const row = bySeason(s); const st = row?.status;
                                     // the payroll counts only players with a known salary, so the status is a floor
-                                    return <td class="text-center">{st && <span class={`badge ${STATUS_BADGE[st]}`}>{STATUS_LABEL[st]}</span>}{st && salaryKnown(row)?.lowerBound && <span class="d-block text-muted small nba-cap-lower-bound">lower bound</span>}</td>;
+                                    return <Fragment><td class="text-center">{st && <span class={`badge ${STATUS_BADGE[st]}`}>{STATUS_LABEL[st]}</span>}{st && salaryKnown(row)?.lowerBound && <span class="d-block text-muted small nba-cap-lower-bound">lower bound</span>}</td>{atWorth(s) && <td></td>}</Fragment>;
                                 })}
                                 <td></td><td></td>
                             </tr>
                         </tfoot>
                     </table>
                 </div>
+                {value && <p class="text-muted small" id="nba-cap-worth-note">{worthText}</p>}
+                {value === null && <p class="text-muted small" id="nba-cap-worth-note" data-flag="nba-cap-value">What each player's wins are worth is unavailable right now.</p>}
                 <div class="row g-3 mb-3">
                     {showDepth && <div class="col-12 col-md-6">
                         <div class="card border rounded h-100" id="nba-cap-depth">

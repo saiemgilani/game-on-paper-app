@@ -378,7 +378,7 @@ export function verdictDigest(checks, prs, noteRev = null, gates = {}, method = 
 // The public and preview screenshots are shared across flags. A paid panel
 // needs its own, unrecorded root check on the exact manifest game or cap URL.
 export function panelTier(flag, route) {
-    if (flag === 'nba-team-cap-sheet' && /^\/nba\/team\/\d+\/cap$/.test(route)) return 'plus';
+    if (['nba-team-cap-sheet', 'nba-cap-value'].includes(flag) && /^\/nba\/team\/\d+\/cap$/.test(route)) return 'plus';
     if (flag === 'nfl-props' && /^\/nfl\/game\/\d+$/.test(route)) return 'pro';
     if (['bball-lines', 'bball-props'].includes(flag) && /^\/(nba|wnba|mbb)\/game\/\d+$/.test(route)) return 'pro';
     return null;
@@ -393,6 +393,7 @@ export function panelSessionPath(base, flag, opens, route) {
 
 export function panelSelector(flag) {
     if (flag === 'nba-team-cap-sheet') return '#nba-cap-grid';
+    if (flag === 'nba-cap-value') return '#nba-cap-grid [data-flag="nba-cap-value"]';
     if (flag === 'bball-lines') return '#lines-body';
     if (flag === 'bball-props' || flag === 'nfl-props') return '#player-props';
     return null;
@@ -495,7 +496,7 @@ function gradePage(flag, route, device, load, { selector, board, entitled }, tie
         if (load.status !== 200) problems.push(`HTTP ${load.status}`);
         if (ownerRoute(route)) problems.push('expected the owner login redirect to /admin/login');
         else if (!onPreview(load.final)) problems.push(`left the preview surface for ${load.final}`);
-        if (flag === 'nba-team-cap-sheet' && load.status === 404) {
+        if (['nba-team-cap-sheet', 'nba-cap-value'].includes(flag) && load.status === 404) {
             problems.push('verify NBA_CAP_DATA_TOKEN access, the current release and the requested team');
         }
         if (result.errors.length) problems.push(`${result.errors.length} console errors: ${result.errors[0]}`);

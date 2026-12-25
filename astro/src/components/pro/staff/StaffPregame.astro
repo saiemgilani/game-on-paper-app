@@ -1,0 +1,60 @@
+---
+/** The staff workspace's pregame sheet: the projection, each offense against the other defense, the keys and past meetings. */
+import type { PregameData, TeamBlock } from '../../../routes/basketball/staffWorkspace';
+import { FACTOR, factorMatchups, lastGames } from '../../../utils/staffReport';
+import { ordinal } from '../../../utils/misc';
+import MatchupProjection from '../../nba/MatchupProjection.astro';
+import SeriesHistory from '../../nba/SeriesHistory.astro';
+import Panel from '../../../layouts/panel/GenericPanel.astro';
+import StaffGames from './StaffGames.astro';
+
+/** `href`: this sheet's URL without its venue */
+interface Props { us: TeamBlock; them: TeamBlock; data: PregameData; label: string; href: string }
+const { us, them, data, label, href } = Astro.props;
+const teams = [us.team, them.team];
+const ends = us.rates && them.rates ? [
+    { id: 'staff-our-offense', off: us.team, def: them.team, lines: factorMatchups(us.rates, them.rates) },
+    { id: 'staff-their-offense', off: them.team, def: us.team, lines: factorMatchups(them.rates, us.rates) },
+] : [];
+const cell = (key: keyof typeof FACTOR, c: { value: number | null; rank: number | null }) => (c.value === null ? '-' : `${FACTOR[key].format(c.value)}${c.rank === null ? '' : ` (${ordinal(Math.floor(c.rank))})`}`);
+---
+<MatchupProjection data={data.projection} teams={teams} label={label} href={href} />
+<Panel id="staff-keys" title="Keys to the game" show={true} class="mb-3">
+    <Fragment slot="panel-body">
+        {data.edges === null ? <p class="m-0 text-muted">There are no season rates for both teams yet.</p> : (
+            <div class="row g-3">
+                {([[us.team, data.edges.us], [them.team, data.edges.them]] as const).map(([team, edges]) => (
+                    <div class="col-md-6">
+                        <h3 class="h6">{`Favors ${team.name}`}</h3>
+                        {edges.length === 0 ? <p class="m-0 text-muted">No wide gap.</p> : <ul class="mb-0 ps-3">{edges.map((e) => <li>{e.text}</li>)}</ul>}
+                    </div>
+                ))}
+            </div>
+        )}
+    </Fragment>
+</Panel>
+{ends.length > 0 && (
+    <div class="row">
+        {ends.map((e) => (
+            <div class="col-lg-6">
+                <Panel id={e.id} title={`When ${e.off.tricode} has the ball`} show={true} class="mb-3">
+                    <Fragment slot="panel-body">
+                        <div class="table-responsive">
+                            <table class="table table-sm mb-0">
+                                <thead><tr><th scope="col" class="text-left">Factor</th><th scope="col" class="text-center">{e.off.tricode} offense</th><th scope="col" class="text-center">{e.def.tricode} defense</th></tr></thead>
+                                <tbody>
+                                    {e.lines.map((l) => (<tr><th scope="row" class="text-left fw-normal">{FACTOR[l.key].label}</th><td class="text-center numeral">{cell(l.key, l.offense)}</td><td class="text-center numeral">{cell(l.key, l.defense)}</td></tr>))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </Fragment>
+                </Panel>
+            </div>
+        ))}
+    </div>
+)}
+<div class="row">
+    {[us, them].map((b, i) => <div class="col-lg-6"><StaffGames id={i === 0 ? 'staff-our-last' : 'staff-their-last'} team={b.team} rows={lastGames(b.rows)} /></div>)}
+</div>
+<SeriesHistory data={data.series} teams={teams} />
+<p class="text-muted text-small">Ranks are among Division I teams, and 1st is the best. A key is a factor where one side's rank is at least a quarter of Division I better than the other's.</p>

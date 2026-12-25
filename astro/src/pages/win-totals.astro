@@ -1,0 +1,13 @@
+---
+/**
+ * How many games each college team will win (/win-totals), behind 'cfb-win-totals': 404 with the flag off.
+ * components/teamtools/WinTotals.astro renders; routes/seasonTools.ts reads.
+ */
+import WinTotals from '../components/teamtools/WinTotals.astro';
+import { prepareWinTotals } from '../routes/seasonTools';
+import { isFeatureEnabled } from '../utils/features';
+
+if (!isFeatureEnabled('cfb-win-totals', Astro.locals)) return Astro.rewrite('/404');
+const props = await prepareWinTotals(Astro);
+---
+<WinTotals {...props} />

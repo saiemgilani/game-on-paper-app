@@ -17,7 +17,7 @@ import type { FeatureState } from './features';
 import { LEAGUES, leaguePath } from './league';
 import { cleanAbbreviation } from './misc';
 import {
-    FIRST_TRACKED_SEASON, PREDICTION_LEAGUES, isFootballTracker, latestPredictionSeason,
+    FIRST_TRACKED_SEASON, PREDICTION_LEAGUES, isFootballTracker, latestPredictionSeason, matchesPredictionTeams,
     type FootballTracker, type PredictionLeague, type PredictionRecord,
 } from './predictionScores';
 
@@ -146,9 +146,15 @@ export function buildPrediction(e: ESPNScheduleEvent, league: PredictionLeague, 
 
 /**
  * What to store for a game already recorded, or null when nothing changed. An unchanged projection keeps the time it was
- * first recorded, and an unchanged line the time it was first read; a line ESPN stopped listing is kept.
+ * first recorded. Retain the first read of an unchanged or dropped line only for the same teams and designation.
  */
 export function mergePrediction(prior: PredictionRecord, next: PredictionRecord): PredictionRecord | null {
+    if (prior.final) return null;
+    // A spread is relative to the home team at capture. A new designation needs
+    // its own quote, even when the book and numeric spread happen to be equal.
+    if (prior.league !== next.league || prior.season !== next.season || prior.seasonType !== next.seasonType
+        || prior.gameId !== next.gameId || !matchesPredictionTeams(prior, next.home.id, next.away.id)
+        || (prior.line && prior.line.at >= Date.parse(next.kickoff))) return next;
     const same = sameProjection(prior, next);
     const moved = next.line !== undefined && (next.line.spread !== prior.line?.spread || next.line.book !== prior.line.book);
     if (same && !moved) return null;
@@ -161,6 +167,18 @@ function sameProjection(a: PredictionRecord, b: PredictionRecord): boolean {
     const { at: _a, final: _af, line: _al, ...x } = a;
     const { at: _b, final: _bf, line: _bl, ...y } = b;
     return JSON.stringify(x) === JSON.stringify(y);
+}
+
+/** A final must name both original sides explicitly. Never rely on array order here. */
+export function canSettlePrediction(record: PredictionRecord, e: ESPNScheduleEvent): boolean {
+    const competitors = e.competitions?.[0]?.competitors;
+    if (competitors?.length !== 2 || record.gameId !== String(e.id)
+        || record.season !== Number(e.season?.year) || record.seasonType !== Number(e.season?.type)) return false;
+    const { home, away } = sides(e);
+    return home?.homeAway === 'home' && away?.homeAway === 'away'
+        && matchesPredictionTeams(record, home.id, away.id)
+        && (home.team?.id == null || String(home.team.id) === record.home.id)
+        && (away.team?.id == null || String(away.team.id) === record.away.id);
 }
 
 /** A game that was not played out: ESPN can mark one `completed` with a placeholder score (0-0, 1-0). */
