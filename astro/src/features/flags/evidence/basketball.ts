@@ -58,7 +58,7 @@ export const basketball = {
         leagues: PRO, routes: ['/nba/daily', '/wnba/daily'], reads: games(['current_impact', 'player_impact', 'game_lines'], PRO), prs: [945],
     },
     'bball-mini-games': {
-        leagues: PRO, routes: ['/nba/play', '/wnba/play'], reads: stats(['player_stats_base', 'player_bio'], PRO), prs: [],
+        leagues: PRO, routes: ['/nba/play', '/wnba/play'], reads: stats(['player_stats_base', 'player_bio'], PRO), prs: [1059],
     },
     'bball-bracketology': {
         leagues: COLLEGE, routes: ['/mbb/bracketology', '/wbb/bracketology'],
