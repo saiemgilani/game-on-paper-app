@@ -6,7 +6,8 @@
  */
 import type { AstroGlobal } from 'astro';
 import { retrieveRows } from '../../resources/sdv';
-import type { CoachRow } from '../../utils/coaches';
+import { coachOpenDir, parseCoachDir, type CoachRow, type CoachSortDir } from '../../utils/coaches';
+import { isFeatureEnabled } from '../../utils/features';
 import { BBALL_COACH_FIRST_SEASON, bballCoachBoard, bballCoachSelect, bballCoachSort, type BballCoachLeague } from '../../utils/bballCoaches';
 import { LEAGUES } from '../../utils/league';
 import { seasonCache, setCache, uncacheable } from './cache';
@@ -28,6 +29,8 @@ export interface BasketballCoachesParams {
     season: number | null;
     board: string;
     sort: string;
+    /** the way the rows run, `?dir=` or the column's own; undefined (best first, no second way) with 'coach-sort-dir' off */
+    dir?: CoachSortDir;
     rows: CoachRow[];
 }
 
@@ -40,7 +43,9 @@ export async function prepareBasketballCoaches(Astro: AstroGlobal, league: Bball
     const asked = Number(sp.get('season'));
     const season = seasons.includes(asked) ? asked : null;
     const board = bballCoachBoard(sp.get('board'));
-    const sort = bballCoachSort(board, sp.get('sort')).key;
+    const column = bballCoachSort(board, sp.get('sort'));
+    const sort = column.key;
+    const dir = isFeatureEnabled('coach-sort-dir', Astro.locals) ? parseCoachDir(sp.get('dir')) ?? coachOpenDir(column) : undefined;
     const select = bballCoachSelect(season === null);
     let rows: CoachRow[];
     try {
@@ -55,5 +60,5 @@ export async function prepareBasketballCoaches(Astro: AstroGlobal, league: Bball
     // an empty season is not ingested yet: never hold the empty page for the season window
     if (rows.length > 0) setCache(Astro, seasonCache(league));
     else uncacheable(Astro);
-    return { league, seasons, season, board: board.slug, sort, rows };
+    return { league, seasons, season, board: board.slug, sort, ...(dir ? { dir } : {}), rows };
 }

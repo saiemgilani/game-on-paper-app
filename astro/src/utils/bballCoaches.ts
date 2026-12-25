@@ -8,7 +8,7 @@
  * the cohort (a coach-season under half the most games any team played; a career under one full season) has a null
  * rank. The page sorts and formats; it never ranks.
  */
-import type { CoachBoard, CoachBoardColumn, CoachRow } from './coaches';
+import type { CoachBoard, CoachBoardColumn, CoachRow, CoachSortDir } from './coaches';
 import { numericValue, sortCoachRows } from './coaches';
 
 export type BballCoachLeague = 'nba' | 'wnba' | 'mbb' | 'wbb';
@@ -143,8 +143,8 @@ export function bballCoachSelect(careers: boolean): string {
  * The rows in board order: the producer's cohort (a non-null `win_pct_rank`; every row has a W-L) first, sorted by the
  * column, then the rest below a divider, unranked, as football's partial seasons.
  */
-export function splitBballCoachRows<T extends CoachRow>(rows: T[], column: CoachBoardColumn): { qualified: T[]; partial: T[] } {
-    const sorted = sortCoachRows(rows, column);
+export function splitBballCoachRows<T extends CoachRow>(rows: T[], column: CoachBoardColumn, dir?: CoachSortDir): { qualified: T[]; partial: T[] } {
+    const sorted = sortCoachRows(rows, column, dir);
     return {
         qualified: sorted.filter((r) => numericValue(r, 'win_pct_rank') !== null),
         partial: sorted.filter((r) => numericValue(r, 'win_pct_rank') === null),

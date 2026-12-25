@@ -71,3 +71,18 @@ export async function checkEveryColumn(page: string, url: string, { locked }: { 
     for (const row of rows) expect(gone(row)).toEqual(gone(last));
     return p;
 }
+
+/** the page as it is without its picker: the picker's own markup and script cut out, nothing else */
+export const cutPicker = (html: string) => html.replace(/<div class="[^"]*" data-flag="hide-columns"[\s\S]*?<\/div>\s*<script>\(function \(doc, root\)[\s\S]*?<\/script>/, '');
+
+/** A page that got the menu under 'hide-columns-more': with the flag (or 'hide-columns') off it is the same page without the menu, and with it on every column hides. */
+export async function checkMoreBoard(render: (flags: Record<string, boolean>) => Promise<string>, url: string, { names, locked = [] }: { names: string[]; locked?: string[] }) {
+    const on = await render({ 'hide-columns-more': true });
+    const off = await render({ 'hide-columns-more': false });
+    expect(off).not.toContain('data-flag="hide-columns"');
+    expect(on.split('data-flag="hide-columns"')).toHaveLength(2);
+    expect(cutPicker(on).replace(/\s+/g, '')).toBe(off.replace(/\s+/g, ''));
+    expect(await render({ 'hide-columns-more': true, 'hide-columns': false })).toBe(off);
+    const p = await checkEveryColumn(on, url, { locked });
+    expect(p.boxes().map((b) => b.nextElementSibling!.textContent!.replace(' (sorted)', ''))).toEqual(names);
+}

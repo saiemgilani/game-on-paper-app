@@ -42,6 +42,15 @@ export const platform = {
             + 'follows made from fabricated endpoints (Turnstile on a first follow, or a global cap); '
             + 'after the promoting deploy, purge-game-cache tags=league-flip',
     },
+    'hide-columns-more': {
+        leagues: ['cfb', 'nfl', 'nba', 'wnba', 'mbb', 'wbb'], routes: ['/best-games?season=2025', '/nfl/teams', '/rankings', '/nfl/rankings'],
+        reads: [], requires: ['hide-columns'], sources: ["client-side only: the menu reads the page's own table"], selector: '[data-flag="hide-columns"]',
+        gates: ['owner-decision'], prs: [1056],
+    },
+    'coach-sort-dir': {
+        leagues: ['cfb', 'nfl', 'nba', 'mbb'], routes: ['/year/2025/coaches/fourth-downs?sort=go_rate_when_model_says_kick', '/nfl/coaches/efficiency?dir=asc', '/nba/coaches?sort=def_rtg&dir=desc'],
+        reads: ['cfb/coach_tendencies', 'nfl/coach_careers', 'nba/coach_careers'], gates: ['owner-decision'], prs: [1056],
+    },
     'agent-demo': {
         leagues: ['cfb'], routes: ['/for/agents', '/for/agents?player=4428993&season=2025'], reads: [],
         sources: ['links into the free player and team pages; no read of its own'], prs: [469],

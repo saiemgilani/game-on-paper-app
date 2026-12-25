@@ -7,8 +7,12 @@ import {
     coachBoard,
     coachBoardColumn,
     coachBoardColumns,
+    coachBestDir,
     coachBoardSlugs,
     coachGamesFloor,
+    coachNextDir,
+    coachOpenDir,
+    parseCoachDir,
     coachMetricColumns,
     coachRankedCount,
     coachSourceColumns,
@@ -243,6 +247,26 @@ describe('situations board', () => {
         for (const r of qualified) expect(numericValue(r, 'games_one_score_game')!).toBeGreaterThanOrEqual(15);
         // under the old 5-game floor he was rank 1
         expect(splitByMinPlays(sortCoachRows(sx.cfb_coach_careers, one), COACH_MIN_PLAYS.careers, { key: floor.key, min: 5 }).qualified[0]).toBe(moore);
+    });
+
+    test("both ways ('coach-sort-dir'): the rows turn round, blanks stay last, and a heading's link flips only the sorted column", () => {
+        const kick = COACH_BOARDS['fourth-downs'].columns.find((c) => c.key === 'go_rate_when_model_says_kick')!;
+        const go = COACH_BOARDS['fourth-downs'].columns.find((c) => c.key === 'go_rate')!;
+        const opener = board.columns.find((c) => c.key === 'win_rate_opener')!;
+        // low is best for this one, and it opens highest first all the same
+        expect([coachBestDir(kick), coachOpenDir(kick), coachBestDir(go), coachOpenDir(go)]).toEqual(['asc', 'desc', 'desc', 'desc']);
+        const values = (dir?: 'asc' | 'desc') => sortCoachRows(sx.nfl_coach_careers, opener, dir).map((r) => numericValue(r, opener.key));
+        const known = (v: (number | null)[]) => v.filter((x): x is number => x !== null);
+        const blanks = values().length - known(values()).length;
+        expect(blanks).toBeGreaterThan(0);
+        for (const dir of ['asc', 'desc'] as const) {
+            const v = values(dir);
+            expect(v.slice(-blanks).every((x) => x === null), dir).toBe(true);
+            expect(known(v)).toEqual([...known(v)].sort((a, b) => (dir === 'asc' ? a - b : b - a)));
+        }
+        expect(values()).toEqual(values('desc'));
+        expect([coachNextDir(go, 'go_rate', 'desc'), coachNextDir(go, 'go_rate', 'asc'), coachNextDir(kick, 'go_rate', 'asc'), coachNextDir(kick, kick.key, 'desc')]).toEqual(['asc', undefined, undefined, 'asc']);
+        expect(['asc', 'desc', 'ASC', '', null].map(parseCoachDir)).toEqual(['asc', 'desc', undefined, undefined, undefined]);
     });
 
     test('a ?sort the league lacks falls back to the default', () => {

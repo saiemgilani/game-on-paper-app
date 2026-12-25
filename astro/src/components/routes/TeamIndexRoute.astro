@@ -4,6 +4,7 @@
 import GenericPage from "../../layouts/GenericPage.astro";
 import { LEAGUES, leaguePath, type League } from '../../utils/league';
 import { cleanField } from "../../utils/misc";
+import ColumnPicker from '../leaderboards/ColumnPicker.astro';
 import TeamLogoPicture from '../TeamLogoPicture.astro';
 import { type TeamIndex, retrieveAllTeams } from "../../utils/teams";
 import { assetUrl } from '../../utils/assetUrl';
@@ -33,7 +34,7 @@ const teams: TeamIndex[] = retrieveAllTeams(league)
         </div>
         <div class="row mb-3">
             <div class="col-12">
-                <div class="table-responsive">
+                <ColumnPicker board="teams/index" more /><div class="table-responsive">
                     <table class="table table-sm table-responsive table-fix-first-col text-center">
                         <thead>
                             <tr>

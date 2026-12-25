@@ -4,10 +4,10 @@
 // fills the list from the table's own header, so it needs no column list.
 import { columnPickerScript } from '../../utils/columnPicker';
 import COLUMN_PICKER from '../../utils/columnPicker.inline.js?raw';
-interface Props { board: string; table?: string; lock?: number[] }
-const { board, table, lock } = Astro.props;
+interface Props { board: string; table?: string; lock?: number[]; name?: number }
+const { board, table, lock, name } = Astro.props;
 ---
-<div class="d-flex justify-content-end mb-2 d-print-none invisible" data-flag="hide-columns" data-board={board} data-table={table} data-lock={lock?.join(',')}>
+<div class="d-flex justify-content-end mb-2 d-print-none invisible" data-flag="hide-columns" data-board={board} data-table={table} data-lock={lock?.join(',')} data-name={name}>
     <div class="dropdown">
         <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" data-bs-display="static" data-bs-auto-close="outside" aria-expanded="false" data-columns-button>Hide columns</button>
         <div class="dropdown-menu dropdown-menu-end p-3" role="group" aria-label="Columns to show" style="max-height: 60vh; overflow-y: auto">

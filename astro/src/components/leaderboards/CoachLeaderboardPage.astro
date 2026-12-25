@@ -3,7 +3,7 @@ import { SELECT_NAV } from "../../utils/adminView";
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
 import { retrieveCoachCareers, retrieveCoachTendencies, retrieveTeamSummaries } from "../../resources/sdv";
 import { CURRENT_YEAR, METRIC_YEAR } from "../../utils/constants";
-import { COACH_ALL_TIME_LIMIT, COACH_BOARDS, COACH_EARLY_SEASON_MIN_RANKED, COACH_MIN_PLAYS, COACH_SEASON_VIEW_CURRENT, COACH_VIEW_SEASONS, coachBoardColumns, coachBoardSlugs, coachColumnSources, coachGamesFloor, coachRankedCount, numericValue, resolveCoachSort, teamsWithoutCoach, withDerivedColumns, withSchoolNames, type CoachRow } from "../../utils/coaches";
+import { COACH_ALL_TIME_LIMIT, COACH_BOARDS, COACH_EARLY_SEASON_MIN_RANKED, COACH_MIN_PLAYS, COACH_SEASON_VIEW_CURRENT, COACH_VIEW_SEASONS, coachBestDir, coachBoardColumns, coachBoardSlugs, coachColumnSources, coachGamesFloor, coachOpenDir, coachRankedCount, numericValue, resolveCoachSort, teamsWithoutCoach, withDerivedColumns, withSchoolNames, type CoachRow, type CoachSortDir } from "../../utils/coaches";
 import { isFeatureEnabled } from "../../utils/features";
 import { LEAGUES, leaguePath } from "../../utils/league";
 import { cleanField } from "../../utils/misc";
@@ -21,9 +21,11 @@ interface Props {
     seasonView?: typeof COACH_SEASON_VIEW_CURRENT
     /** the all-time view's rows (?view=seasons, 'coach-all-time'), read by the page; null is a failed read, absent every other view */
     allSeasons?: CoachRow[] | null
+    /** 'coach-sort-dir': `?dir=` as asked for; ignored with the flag off */
+    dir?: CoachSortDir
 }
 
-const { season: requestedSeason, board, metric, seasonView, allSeasons } = Astro.props;
+const { season: requestedSeason, board, metric, seasonView, allSeasons, dir: askedDir } = Astro.props;
 const league = Astro.locals.league ?? 'cfb';
 const cfg = LEAGUES[league];
 const allTime = allSeasons !== undefined;
@@ -131,12 +133,16 @@ const breadcrumbs: PageBreadcrumb[] = careers
 // the games floor of the column the board is sorted by, stated by name ("fewer than 15 one-score games")
 const sortColumn = coachBoardColumns(def, league, allTime).find((c) => c.key === sortKey);
 const floor = sortColumn && coachGamesFloor(def, sortColumn, careers);
+// 'coach-sort-dir': the way the rows run, the asked one or the column's own; undefined (best first, no second way) with the flag off
+const dir = sortColumn && isFeatureEnabled('coach-sort-dir', Astro.locals) ? askedDir ?? coachOpenDir(sortColumn) : undefined;
+// the all-time list is cut after sorting, so listed the other way it is not the top of anything
+const cutWords = !dir || !sortColumn || dir === coachBestDir(sortColumn) ? 'The top' : dir === 'asc' ? 'The lowest' : 'The highest';
 const minGamesText = (n: number, label: string) => (n === 1 ? `no ${label}` : `fewer than ${n} ${label}`);
 const hasRecords = def.columns.some((c) => c.record);
 // the fallback's note: why this is last season, and the way to the sparse current board
 // (its own sort kept). The page is a copy of last season's board, so it canonicalises there.
 const earlyFloors = floor ? `${COACH_MIN_PLAYS.season} plays and ${floor.min === 1 ? `any ${floor.label}` : `${floor.min} ${floor.label}`}` : `${COACH_MIN_PLAYS.season} plays`;
-const earlyHref = early && `${leaguePath(league, `/year/${early.season}/coaches/${board}`)}?${new URLSearchParams([...(sortKey !== def.defaultSort ? [['sort', sortKey]] : []), ['season_view', COACH_SEASON_VIEW_CURRENT]]).toString()}`;
+const earlyHref = early && `${leaguePath(league, `/year/${early.season}/coaches/${board}`)}?${new URLSearchParams([...(sortKey !== def.defaultSort ? [['sort', sortKey]] : []), ...(dir && sortColumn && dir !== coachOpenDir(sortColumn) ? [['dir', dir]] : []), ['season_view', COACH_SEASON_VIEW_CURRENT]]).toString()}`;
 const subtitle = allTime ? `The top head coach seasons by ${def.title.toLowerCase()}` : careers ? `Head coach ${def.title.toLowerCase()} across every season` : `Head coach ${def.title.toLowerCase()} during the ${season} season`;
 ---
 
@@ -151,7 +157,7 @@ const subtitle = allTime ? `The top head coach seasons by ${def.title.toLowerCas
                 <p class="m-0 mb-2 text-muted">{copy.intro}</p>
                 <p class="m-0 text-muted text-small">
                     {allTime
-                        ? <Fragment>The top {COACH_ALL_TIME_LIMIT} seasons since {seasons.at(-1)}. A season needs at least {COACH_MIN_PLAYS.season} plays{floor && ` and ${floor.min} ${floor.label}`}. Ties are listed by most plays. Cells are shaded by rank among every season that qualifies.{league === 'cfb' && ' Team seasons without a credited head coach are left out.'}</Fragment>
+                        ? <Fragment>{`${cutWords} ${COACH_ALL_TIME_LIMIT}`} seasons since {seasons.at(-1)}. A season needs at least {COACH_MIN_PLAYS.season} plays{floor && ` and ${floor.min} ${floor.label}`}. Ties are listed by most plays. Cells are shaded by rank among every season that qualifies.{league === 'cfb' && ' Team seasons without a credited head coach are left out.'}</Fragment>
                         : careers
                         ? <Fragment>Coaches with fewer than {COACH_MIN_PLAYS.careers} plays are listed below the divider without a rank.</Fragment>
                         : <Fragment>Coaches with fewer than {COACH_MIN_PLAYS.season} plays are listed below the divider without a rank.</Fragment>}
@@ -159,7 +165,7 @@ const subtitle = allTime ? `The top head coach seasons by ${def.title.toLowerCas
                     {hasRecords && (league === 'nfl' ? ' A situation shows the wins out of its games and the share won; a tie is not a win.' : ' A situation shows the record (wins–losses) and the share won; losses are games not won.')}
                     {league === 'cfb' && " Includes all games (including bowls/CFP and those against FCS opponents)."}{league === 'nfl' && " Regular season and playoffs."}
                 </p>
-                <p class="m-0 mb-2 text-muted text-small">Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>; head coaches per {league === 'cfb' ? <a href="https://collegefootballdata.com">CFBD</a> : "the nflverse schedule"}. Click a column heading to sort by it. Rows with no clock data show "—".</p>
+                <p class="m-0 mb-2 text-muted text-small">Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>; head coaches per {league === 'cfb' ? <a href="https://collegefootballdata.com">CFBD</a> : "the nflverse schedule"}. Click a column heading to sort by it{dir && ', and again to reverse it'}. Rows with no clock data show "—".</p>
                 {league === 'cfb' && (
                     <p class="m-0 mb-2 text-muted text-small">A season counts for a head coach only when he led at least 80% of the team's games.{uncoached.length > 0 && ` Not listed: ${uncoached.join(', ')}.`}</p>
                 )}
@@ -192,6 +198,6 @@ const subtitle = allTime ? `The top head coach seasons by ${def.title.toLowerCas
     </div>
     {allSeasons === null
         ? <div class="container"><p class="text-muted" id="coach-seasons-unavailable">This leaderboard is unavailable right now. Try again in a few minutes.</p></div>
-        : <CoachLeaderboardTable season={season} board={board} metric={metric} rows={rows} seasonView={seasonView} allTime={allTime} limit={teaser ? PLUS_TEASER_ROWS : undefined} />}
-    {teaser && <PlusTeaser rest={`the rest of the top ${COACH_ALL_TIME_LIMIT}`} />}
+        : <CoachLeaderboardTable season={season} board={board} metric={metric} rows={rows} seasonView={seasonView} allTime={allTime} limit={teaser ? PLUS_TEASER_ROWS : undefined} dir={dir} />}
+    {teaser && <PlusTeaser rest={cutWords === 'The top' ? `the rest of the top ${COACH_ALL_TIME_LIMIT}` : `the rest of the ${COACH_ALL_TIME_LIMIT}`} />}
 </GenericPage>

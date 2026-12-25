@@ -96,6 +96,17 @@ export const platform = {
     // its league), so run purge-game-cache with tags=season,nba,wnba,mbb,wbb once that deploy is out.
     // Off: components/leaderboards/ColumnPicker.astro renders nothing and every board is byte-for-byte today's.
     'hide-columns': 'on',
+    // ACC-2026-0454: the same menu on the tables that aren't leaderboards: Best Games (every league), the football team index,
+    // /rankings (today's polls, and the Volatility and GoP vs Polls views) and /nfl/rankings. The column a page is ranked by
+    // stays. Inside 'hide-columns', and inside each page's own flag. On promotion: purge-game-cache tags=season,nba,wnba,mbb,wbb.
+    // Off: those pages are byte-for-byte today's.
+    'hide-columns-more': 'preview',
+    // ACC-2026-0627: the head coach boards sort both ways, football's and basketball's. A click on the sorted column's heading
+    // turns it round (?dir=asc|desc, left out when the column runs its own way), the arrow and aria-sort say which way, and
+    // rank 1 and the shading stay with the best value. "Went When Told Kick" opens highest first. The All-Time view is cut
+    // after sorting, so turned round it lists the other end.
+    // Off: ?dir= is ignored, a second click changes nothing, and every coach board is byte-for-byte today's.
+    'coach-sort-dir': 'preview',
     // ACC-2026-0141: admin accounts managed in /admin instead of the owner's script (the spec is in the PR that
     // added this flag). Reviewer accounts live in KV (GOP_ADMIN admin:account:<user>,
     // utils/adminAccounts.ts) beside the ADMIN_ACCOUNTS secret, which keeps the owner and always wins on a name.

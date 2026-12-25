@@ -5,6 +5,7 @@
  */
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
 import DarkModeLogos from "../DarkModeLogos.astro";
+import ColumnPicker from "../leaderboards/ColumnPicker.astro";
 import PlusTeaser from "../plus/PlusTeaser.astro";
 import type { PowerRankingsParams } from "../../routes/rankings";
 import { SELECT_NAV, carryAdminParams } from "../../utils/adminView";
@@ -61,7 +62,7 @@ const teamHref = (id: string) => carryAdminParams(`/nfl/year/${season}/team/${id
             <div class="row">
                 <div class="col-lg-8 col-12">
                     <p class="text-muted text-small mb-2">Teams are ranked by opponent-adjusted net EPA/play over every game before {said(week!)}. {moveNote}</p>
-                    <table class="table table-sm text-center align-middle" id="power-rankings">
+                    <ColumnPicker board="rankings" lock={[4]} more /><table class="table table-sm text-center align-middle" id="power-rankings">
                         <thead>
                             <tr>
                                 <th>Rk</th>

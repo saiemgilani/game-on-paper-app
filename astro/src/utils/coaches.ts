@@ -43,6 +43,8 @@ export interface CoachBoardColumn {
     minGames?: { season: number; careers: number };
     /** a season total that is best when low: over every season the shortest would lead, so the All-Time view leaves it out */
     notAllTime?: boolean;
+    /** opens highest first though low is better ('coach-sort-dir'): the end readers look for */
+    highFirst?: boolean;
 }
 
 export interface CoachBoard {
@@ -174,7 +176,7 @@ export const COACH_BOARDS: Record<string, CoachBoard> = {
             style(pct('go_rate', 'Go Rate', 'Share of fourth-down decisions where the offense went for it')),
             pct('fourth_agreement_rate', 'Model Agreement', 'Share of fourth-down decisions matching the model\'s exact call: go, field goal or punt'),
             pct('go_rate_when_model_says_go', 'Went When Told Go', 'Go rate on the fourth downs where the model said go'),
-            pct('go_rate_when_model_says_kick', 'Went When Told Kick', 'Go rate on the fourth downs where the model said kick or punt', true),
+            { ...pct('go_rate_when_model_says_kick', 'Went When Told Kick', 'Go rate on the fourth downs where the model said kick or punt', true), highFirst: true },
             pct('fourth_conversion_rate', 'Conversion Rate', 'Share of fourth-down attempts converted'),
             { key:'fourth_wp_left_per_decision', label:'WP Left/Decision', hover:'Win probability left on the field per fourth-down decision, in percentage points; lower is better', format: 'pct_format', lowerIsBetter: true },
             { ...num('fourth_wp_left', 'Total WP Left', 'Win probability left on the field over every fourth-down decision, in percentage points; lower is better', 'num1', true), notAllTime: true },
@@ -426,9 +428,28 @@ export function formatCoachCell(row: CoachRow, column: CoachBoardColumn, league:
     return column.record ? formatCoachRecord(row, column, league) : formatCoachValue(numericValue(row, column.key), column.format);
 }
 
-/** Sort by a column: nulls last, descending unless the column says lower is better. Stable. */
-export function sortCoachRows<T extends CoachRow>(rows: T[], column: CoachBoardColumn): T[] {
-    const dir = column.lowerIsBetter ? 1 : -1;
+export type CoachSortDir = 'asc' | 'desc';
+
+/** `?dir=`, or undefined for anything else (the column then opens its own way). */
+export const parseCoachDir = (dir: string | null | undefined): CoachSortDir | undefined => (dir === 'asc' || dir === 'desc' ? dir : undefined);
+
+/** The direction that puts a column's rank 1 on top. */
+export const coachBestDir = (column: CoachBoardColumn): CoachSortDir => (column.lowerIsBetter ? 'asc' : 'desc');
+
+/** The direction a column opens in: best first, except a column marked `highFirst`. */
+export const coachOpenDir = (column: CoachBoardColumn): CoachSortDir => (column.highFirst ? 'desc' : coachBestDir(column));
+
+/** The `dir` a heading's link asks for: a click on the sorted column turns it round. Undefined (no parameter) when the link opens the column its own way. */
+export function coachNextDir(column: CoachBoardColumn, sortKey: string, dir: CoachSortDir): CoachSortDir | undefined {
+    const opens = coachOpenDir(column);
+    if (column.key !== sortKey) return undefined;
+    const next = dir === 'asc' ? 'desc' : 'asc';
+    return next === opens ? undefined : next;
+}
+
+/** Sort by a column: nulls last either way, best first unless a direction is given. Stable. */
+export function sortCoachRows<T extends CoachRow>(rows: T[], column: CoachBoardColumn, order: CoachSortDir = coachBestDir(column)): T[] {
+    const dir = order === 'asc' ? 1 : -1;
     return rows
         .map((row, i) => ({ row, i, v: numericValue(row, column.key) }))
         .sort((a, b) => {

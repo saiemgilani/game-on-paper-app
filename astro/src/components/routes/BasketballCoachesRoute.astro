@@ -10,7 +10,7 @@ import ColumnPicker from '../leaderboards/ColumnPicker.astro';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import type { BasketballCoachesParams } from '../../routes/basketball/coaches';
-import { formatCoachValue, formatSeasonSpan, numericValue, type CoachRow } from '../../utils/coaches';
+import { coachBestDir, coachNextDir, coachOpenDir, formatCoachValue, formatSeasonSpan, numericValue, type CoachRow } from '../../utils/coaches';
 import { BBALL_COACH_BOARDS, BBALL_COACH_BOARD_SLUGS, BBALL_COACH_UNCREDITED, DEFAULT_BBALL_COACH_BOARD, bballCoachBoard, bballCoachFlag, bballCoachGames, bballCoachSort, bballCoachSourcing, bballShortSeason, splitBballCoachRows } from '../../utils/bballCoaches';
 import { formatRank, generateColorRampValue, tiedRanks } from '../../utils/misc';
 import { LEAGUES, leaguePath, smallTeamLogo } from '../../utils/league';
@@ -19,7 +19,7 @@ import { teamHrefFromEspn, withParams } from '../../nba/links';
 import "../../styles/bootstrap-icons-subset.css";
 
 interface Props { data: BasketballCoachesParams }
-const { league, seasons, season, board, sort, rows } = Astro.props.data;
+const { league, seasons, season, board, sort, dir, rows } = Astro.props.data;
 const careers = season === null;
 const shortName = LEAGUES[league].shortName;
 const def = bballCoachBoard(board);
@@ -30,8 +30,8 @@ const sourcing = bballCoachSourcing(league);
 const shortSeason = bballShortSeason(league, season);
 
 // every select keeps the other parameters; a default leaves its parameter out (the canonical URL)
-const params: Record<string, string> = { season: season === null ? '' : String(season), board, sort };
-const defaults = { season: '', board: DEFAULT_BBALL_COACH_BOARD, sort: def.defaultSort };
+const params: Record<string, string> = { season: season === null ? '' : String(season), board, sort, ...(dir && dir !== coachOpenDir(sortColumn) ? { dir } : {}) };
+const defaults = { season: '', board: DEFAULT_BBALL_COACH_BOARD, sort: def.defaultSort, dir: '' };
 const url = (p: Record<string, string>) => withParams(path, { ...params, ...p }, defaults);
 // on the uncacheable /preview surface (utils/preview.ts keepPreviewSurface) stay on it, as the standings selects do
 const NAV = SELECT_NAV;
@@ -47,12 +47,15 @@ const breadcrumbs: PageBreadcrumb[] = [
     ...(careers ? [] : [{ title: label, active: true }]),
 ];
 
-const { qualified, partial } = splitBballCoachRows(rows, sortColumn);
+const { qualified, partial } = splitBballCoachRows(rows, sortColumn, dir);
 const shade = (row: CoachRow, key: string) => generateColorRampValue(numericValue(row, `${key}_pct`), 100) ?? '';
 // the producer rank's ties over the board's rows (tiedRanks)
 const sortTies = tiedRanks(rows.map((row) => numericValue(row, `${sortColumn.key}_rank`)), league);
 const rank = (row: CoachRow) => { const r = numericValue(row, `${sortColumn.key}_rank`); return r === null ? '—' : formatRank(r, sortTies); };
-const arrow = sortColumn.lowerIsBetter ? 'up' : 'down';
+const arrow = (dir ?? coachBestDir(sortColumn)) === 'asc' ? 'up' : 'down';
+// 'coach-sort-dir': only the sorted heading says which way it runs, and carries the flag's root
+const ariaSort = (key: string) => (dir && key === sortColumn.key ? (dir === 'asc' ? 'ascending' : 'descending') : undefined);
+const sortHref = (c: (typeof def.columns)[number]) => url(dir ? { sort: c.key, dir: coachNextDir(c, sortColumn.key, dir) ?? '' } : { sort: c.key });
 const record = (row: CoachRow) => `${numericValue(row, 'wins') ?? '—'}-${numericValue(row, 'losses') ?? '—'}`;
 // the season's ESPN team (logo, team page) through the league's module: stats.nba.com ids for the pros, ESPN ids for college
 const teamOf = (row: CoachRow) => (season === null ? undefined : BASKETBALL[league].teams.inSeason(Number(row.team_id), season));
@@ -63,7 +66,7 @@ const teamCount = (row: CoachRow) => (teamsText(row) ? teamsText(row).split(',')
 const totalColumns = (careers ? 6 : 5) + def.columns.length;
 const cutoff = careers ? 'one full season of games' : "half the most games any team played";
 ---
-<GenericPage title={title} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} heading={heading} canonicalPath={url({})}>
+<GenericPage title={title} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} heading={heading} canonicalPath={url(dir ? { dir: '' } : {})}>
     {/* both flag names spelled out: test/flagEvidence.test.ts finds a page's flag root by its literal name */}
     <div class="container" data-flag={bballCoachFlag(league) === 'bball-college-coaches' ? 'bball-college-coaches' : 'bball-coaches'}>
         <div class="row mb-3">
@@ -71,7 +74,7 @@ const cutoff = careers ? 'one full season of games' : "half the most games any t
                 <h3>{heading}</h3>
                 <p class="m-0 mb-2 text-muted">{sourcing.scope}</p>
                 <p class="m-0 text-muted text-small">Ranked among coaches with at least {cutoff}; the rest are listed below the divider without a rank. Ratings and the four factors come from the games with play-by-play.</p>
-                <p class="m-0 mb-2 text-muted text-small">Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>; head coaches per {sourcing.source}. Click a column heading to sort by it.</p>
+                <p class="m-0 mb-2 text-muted text-small">Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>; head coaches per {sourcing.source}. Click a column heading to sort by it{dir && ', and again to reverse it'}.</p>
                 {shortSeason && <p class="m-0 mb-2 text-muted text-small" id="coach-short-season">{shortSeason}</p>}
                 {sourcing.college ? (
                     <p class="m-0 mb-2 text-muted text-small" id="coach-coverage">A season counts for a head coach only when the card's record agrees with the team's, so most seasons that changed coach mid-way have no row: {BBALL_COACH_UNCREDITED[league]} of {shortName} team-seasons are left out{careers ? ', so careers count only the credited games' : ''}.</p>
@@ -95,7 +98,7 @@ const cutoff = careers ? 'one full season of games' : "half the most games any t
                             <label class="visually-hidden" for="coach-board">Leaderboard option</label>
                             <select id="coach-board" class="form-select form-select-md" onchange={NAV}>
                                 {BBALL_COACH_BOARD_SLUGS.map((b) => (
-                                    <option value={url({ board: b, sort: BBALL_COACH_BOARDS[b].defaultSort })} selected={b === board}>{BBALL_COACH_BOARDS[b].title}</option>
+                                    <option value={url({ board: b, sort: BBALL_COACH_BOARDS[b].defaultSort, ...(dir ? { dir: '' } : {}) })} selected={b === board}>{BBALL_COACH_BOARDS[b].title}</option>
                                 ))}
                             </select>
                         </div>
@@ -129,8 +132,8 @@ const cutoff = careers ? 'one full season of games' : "half the most games any t
                                 <th class="text-center"><abbr title={careers ? 'Games credited as head coach' : "Games credited as head coach, of the team's games"}>G</abbr></th>
                                 <th class="text-center"><abbr title="Wins and losses in those games">W-L</abbr></th>
                                 {def.columns.map((c) => (
-                                    <th class="text-center">
-                                        <a class="text-reset text-decoration-none" href={url({ sort: c.key })}><abbr title={sourcing.college && c.key === 'pace' ? 'Possessions per 40 minutes' : c.hover}>{c.label}</abbr></a>
+                                    <th class="text-center" aria-sort={ariaSort(c.key)} data-flag={ariaSort(c.key) && 'coach-sort-dir'}>
+                                        <a class="text-reset text-decoration-none" href={sortHref(c)}><abbr title={sourcing.college && c.key === 'pace' ? 'Possessions per 40 minutes' : c.hover}>{c.label}</abbr></a>
                                         <i class={`bi bi-arrow-${arrow}`} hidden={c.key !== sortColumn.key}></i>
                                     </th>
                                 ))}

@@ -165,6 +165,36 @@ describe('the template', () => {
         expect(html).toContain('<option value="/nba/coaches?season=2025" selected>2024-25</option>');
         expect(html).toContain('href="/nba/coaches?season=2025&amp;sort=def_rtg"');
     });
+    test("'coach-sort-dir': the other way round, the producer's ranks with their coaches; the default way is left out of the address", async () => {
+        const data = { league: 'nba' as const, seasons: seasonsOf('nba'), season: 2025, board: 'ratings', sort: 'net_rtg', rows: fx.nba.seasons };
+        const trs = (html: string) => html.slice(html.indexOf('<tbody')).split('<tr').slice(1);
+        const off = await render(data), down = await render({ ...data, dir: 'desc' }), up = await render({ ...data, dir: 'asc' });
+        expect(off).not.toContain('coach-sort-dir');
+        expect(off.slice(off.indexOf('<table'), off.indexOf('</table>'))).not.toMatch(/aria-sort|dir=/); // aria-sort is also a word in the page's scripts
+        expect(trs(down)).toEqual(trs(off));
+        expect(down).toMatch(/aria-sort="descending" data-flag="coach-sort-dir">\s*<a [^>]*href="\/nba\/coaches\?season=2025&amp;dir=asc"/);
+        expect(down).toContain('href="/nba/coaches?season=2025&amp;sort=def_rtg"');
+        expect(up).toMatch(/aria-sort="ascending" data-flag="coach-sort-dir">\s*<a [^>]*href="\/nba\/coaches\?season=2025"/);
+        // another column, or another board, opens its own way
+        expect(up).toContain('href="/nba/coaches?season=2025&amp;sort=def_rtg"');
+        expect(up).not.toMatch(/sort=\w+&amp;dir=/);
+        expect(trs(up)[24]).toContain('Mark Daigneault');
+        expect(trs(up)[24]).toMatch(/<td class="text-right">1<\/td>/);
+        expect(trs(up).slice(0, 25)).toHaveLength(25);
+        expect(trs(up)[25]).toContain('coach-partial-divider');
+        expect(up).toMatch(/<link rel="canonical" href="[^"]*\/nba\/coaches\?season=2025"/);
+
+        rows.fn = () => fx.nba.seasons;
+        const prep = async (q: string, on: boolean) => {
+            const A = astroFor(`https://gameonpaper.com/nba/coaches?season=2025${q}`);
+            A.locals.flagOverrides = { 'coach-sort-dir': on };
+            return await prepareBasketballCoaches(A, 'nba') as BasketballCoachesParams;
+        };
+        expect(await prep('&dir=asc', false)).not.toHaveProperty('dir');
+        expect((await prep('&dir=asc', true)).dir).toBe('asc');
+        expect((await prep('&dir=up', true)).dir).toBe('desc');
+        expect((await prep('&sort=def_rtg', true)).dir).toBe('asc');
+    });
     test('a tied producer rank prints as a tie (the WNBA 2025 win% cohort)', async () => {
         const html = await render({ league: 'wnba', seasons: seasonsOf('wnba'), season: 2025, board: 'ratings', sort: 'win_pct', rows: fx.wnba.seasons });
         expect(html).toContain('about 45% of WNBA regular-season games');
