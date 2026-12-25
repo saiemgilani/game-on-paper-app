@@ -58,8 +58,9 @@ const { game = false } = Astro.props;
     .panel-heading { break-inside: avoid; }
     .panel-heading::after { content: ""; display: block; height: 1.75in; margin-bottom: -1.75in; }
     .panel:has(> #shots) > .panel-heading::after { height: 3.5in; margin-bottom: -3.5in; }
+    .panel:has(> #flow) > .panel-heading::after { height: 2.75in; margin-bottom: -2.75in; }
     /* a flex row moves whole to the next page, leaving its heading behind; a block splits between table rows */
-    .panel-body > .row:has(> .table-responsive), .panel-body [data-view] > .row { display: block; }
+    .panel-body > .row:has(> .table-responsive), .panel-body [data-view] > .row, #team-grid { display: block; }
     tr:has(+ .stat-line-row), tr:has(> .gt_group_heading) { break-after: avoid; }
     .panel-group { break-inside: auto; }
     /* paper is as wide as a small tablet: its tables and both teams, not the phone's tabs with one of each showing

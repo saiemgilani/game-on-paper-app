@@ -102,6 +102,14 @@ describe('game pages (<PrintExport game />)', () => {
         expect(css).toContain('astro-island:has(.nba-chart):not(:has(.nba-chart g))::after { content: "The charts here had not loaded when this page was printed."');
     });
 
+    test('basketball team stats and player views split between pages, so no heading is left alone on one', async () => {
+        const css = gameCss(await render({ preview: true }, { game: true }))!;
+        expect(css).toContain('.panel-body [data-view] > .row, #team-grid { display: block; }');
+        const src = (f: string) => readFileSync(new URL(`../src/components/nba/game/${f}`, import.meta.url), 'utf8');
+        expect(src('NbaTeamGrid.astro')).toContain('<div class="row g-4" id="team-grid">');
+        expect(src('NbaPlayerBoxViews.astro')).toContain('<div class="pbv-view" data-view={v}>');
+    });
+
     // an iPhone lays paper out under its screen's width in the media queries: the phone's stacked play rows would print,
     // and their flex table leaves half-page gaps (scripts/ios-print prints one to check)
     test('a play prints as a table row, whatever the phone layout made of it', async () => {
