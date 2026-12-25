@@ -187,9 +187,14 @@ def test_diagnostic_checks_both_cuts_even_without_yardage_edits(tmp_path):
     change, = result["team_touch_edits"]
     assert (change["game"], change["team"], change["before"], change["after"]) == (GAME, "8", 59, 60)
     assert change["player_delta"] == 0 and change["unexplained_delta"] == 1
-    assert len(change["players"]) == 2
+    assert result["touch_fields"] == ["rushes", "receptions", "touches"]
+    assert change["players"] == [
+        {"identity": (GAME, "8", "3046779"), "before": (2, 0, 2), "after": None},
+        {"identity": (GAME, "8", "999"), "before": None, "after": (2, 0, 2)},
+    ]
     added, = run(dict(row, receptions=1, touches=3, team_touches=60), [])["team_touch_edits"]
     assert added["unexplained_delta"] == 0 and added["player_delta"] == 1
+    assert added["players"] == [{"identity": (GAME, "8", "3046779"), "before": (2, 0, 2), "after": (2, 1, 3)}]
     with pytest.raises(ContractError, match="invalid player touches"):
         run(dict(row, touches=3), [])
     with pytest.raises(ContractError, match="invalid play"):

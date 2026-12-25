@@ -251,6 +251,8 @@ def test_scenario_requires_the_original_retained_plays():
     rankings = _rankings(baseline, changes)
     assert rankings["EPA"]["target"] == target["EPA"][0]
     assert rankings["wpa"]["baseline_missing"] == 0
+    play_ids = [r["play"] for r in rankings["control_changes"]]
+    assert len(play_ids) == len(set(play_ids))
     edits = {r["play"]: r["changes"] for r in rankings["control_changes"]}
     assert edits[40185852876]["type.text"][1] == "Pass Reception"
     assert edits[40185852876]["EPA"][1] == 1.3149855136871338
