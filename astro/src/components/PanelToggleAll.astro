@@ -45,6 +45,7 @@ const { allOpen = false, class: className } = Astro.props;
             sync();
         });
     }
-    for (const type of ['shown.bs.collapse', 'hidden.bs.collapse']) document.addEventListener(type, sync);
+    // and after a live page took a new render in place (utils/liveRefresh.ts): it can bring a panel, closed
+    for (const type of ['shown.bs.collapse', 'hidden.bs.collapse', 'gop:refreshed']) document.addEventListener(type, sync);
     sync();
 </script>
