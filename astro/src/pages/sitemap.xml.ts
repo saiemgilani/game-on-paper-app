@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { retrieveAllTeams } from '../utils/teams';
+import { winPathSeasons } from '../utils/winPath';
 import { AVAILABLE_SEASONS, CFB_FLAGGED_TEAM_CATEGORIES, CURRENT_YEAR, METRIC_YEAR, NFL_FLAGGED_TEAM_CATEGORIES, teamCategoryFirstSeason } from '../utils/constants';
 import { BASKETBALL_LEAGUES, LEAGUES, leaguePath, nflPostseasonWeeks, teamCategoriesFor } from '../utils/league';
 import { LEADERBOARD_CATEGORIES, PLAYER_LEADERBOARD_CATEGORIES } from '../utils/seo';
@@ -217,7 +218,7 @@ function buildEntries(): SitemapEntry[] {
             // its history (ACC-2026-0550) once the flag is public
             if (FLAGS['team-history'] === 'on') out.push({ loc: lp(`/team/${team.team_id}/history`), lastmod: today, changefreq: 'weekly', priority: '0.5' });
             if (league === 'cfb' && FLAGS['cfb-season-review'] === 'on') out.push({ loc: `/team/${team.team_id}/review`, lastmod: today, changefreq: 'weekly', priority: '0.5' });
-            if (league === 'cfb' && FLAGS['cfb-win-path'] === 'on') out.push({ loc: `/team/${team.team_id}/wins`, lastmod: today, changefreq: 'weekly', priority: '0.5' });
+            if (league === 'cfb' && FLAGS['cfb-win-path'] === 'on' && winPathSeasons(team).length > 0) out.push({ loc: `/team/${team.team_id}/wins`, lastmod: today, changefreq: 'weekly', priority: '0.5' });
             // one entry per season the team actually played, so we never advertise a
             // team-season page that would render empty
             for (const year of team.seasons ?? []) {

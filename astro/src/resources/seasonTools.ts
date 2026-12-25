@@ -40,11 +40,12 @@ export async function retrieveContinuity(): Promise<ContinuityTables> {
     const from = (season: number) => ({ season__gte: String(season) });
     const [teams, returning, portal] = await Promise.all([
         readSeason<ContinuityTeamRow>('team_summaries', null, 'season,team_id,pos_team,conference,net_adj_epa', { ...from(CONTINUITY_FIRST_SEASON - 1), division: 'fbs' }),
-        readSeason<ContinuityReturningRow>('returning_production', null, 'season,team_id,off_returning,def_returning', from(CONTINUITY_FIRST_SEASON)),
+        readSeason<ContinuityReturningRow & { is_estimated?: boolean | null }>('returning_production', null, 'season,team_id,off_returning,def_returning,is_estimated', from(CONTINUITY_FIRST_SEASON)),
         readSeason<ContinuityPortalRow>('team_portal', null, 'season,team_id,portal_share', from(CONTINUITY_FIRST_SEASON)),
     ]);
     if (!teams.length || !returning.length || !portal.length) throw new Error('a roster table answered without rows');
-    return { teams, returning, portal };
+    // python/tools/fit_roster_continuity.py leaves estimated rows out, so the page does too
+    return { teams, returning: returning.filter((r) => !r.is_estimated), portal };
 }
 
 const GAME = 'game_id,season,start_date,completed,home_id,home_conference,home_points,away_id,away_conference,away_points';

@@ -109,8 +109,8 @@ export interface TransferClassProps {
     players?: {
         /** every FBS team of the season by name */
         teams: { id: number; name: string }[];
-        /** the team the URL picks; `moves` null for a reader without Plus */
-        picked: { id: number; name: string; moves: TransferMoves | null; schools: ReadonlyMap<number, string> } | null;
+        /** the team the URL picks; `moves` null for a reader without Plus, undefined when the names could not be read */
+        picked: { id: number; name: string; moves: TransferMoves | null | undefined; schools: ReadonlyMap<number, string> } | null;
     };
 }
 export async function prepareTransferClasses(Astro: AstroGlobal): Promise<TransferClassProps> {
@@ -125,7 +125,12 @@ export async function prepareTransferClasses(Astro: AstroGlobal): Promise<Transf
         if (!named || !read || !board) return { ...view, board };
         const list = teams.map((t) => ({ id: t.team_id, name: t.name })).sort((a, b) => a.name.localeCompare(b.name)), team = list.find((t) => String(t.id) === asked);
         if (!team || locked) return { ...view, board, players: { teams: list, picked: team ? { ...team, moves: null, schools: new Map() } : null } };
-        const more = await retrieveTransferNames(season, String(team.id));
+        // the names are a section under the board: without them the board is still shown, and not cached
+        const more = await retrieveTransferNames(season, String(team.id)).catch((e) => { console.error(`ERROR while reading the ${season} transfers of team ${team.id}: ${e}`); return null; });
+        if (!more) {
+            uncacheable(Astro);
+            return { ...view, board, players: { teams: list, picked: { ...team, moves: undefined, schools: new Map() } } };
+        }
         // too many tackles name nobody before TACKLES_FIRST_SEASON, so none is shown for those seasons
         const stats = (s: number, of: typeof read.was) => (s < TACKLES_FIRST_SEASON ? { ...of, tackles: [] } : of);
         const moves = transferMoves(team.id, read, more.named, { before: stats(season - 1, read.was), now: stats(season, read.is) }, {

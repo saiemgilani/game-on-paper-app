@@ -40,9 +40,10 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     sdvIngestStamp: async () => '2026-12-23T22:21:00Z',
 }));
 const { likelyRange, winBoard, winChances, blendedWeeks } = await import('../src/utils/winForecast');
-const { winChart } = await import('../src/utils/winPath');
+const { winChart, winPath, winPathSeasons } = await import('../src/utils/winPath');
 const { scheduleStrength } = await import('../src/utils/scheduleStrength');
 const { initialed } = await import('../src/utils/fieldMatchup');
+const { GROUPS } = await import('../src/utils/depthChart');
 const { transferMoves, usageLines } = await import('../src/utils/transferMoves');
 const { retrieveForecast } = await import('../src/resources/seasonTools');
 const { prepareConferenceCompare, prepareContinuity, prepareField, prepareStrength, prepareWinPath, prepareWinTotals } = await import('../src/routes/seasonTools');
@@ -155,9 +156,35 @@ describe('win path', () => {
     test('the chart starts at nothing, ends at the totals and keeps its labels apart', async () => {
         const { path } = await prepareWinPath(at().astro) as any, chart = winChart(path, true);
         expect(chart.lines.map((l) => l.key)).toEqual(['won', 'preseason', 'pregame', 'deserved']);
-        for (const l of chart.lines) { expect(l.points.split(' ')).toHaveLength(path.counted + 1); expect(l.points.startsWith('26,246 ')).toBe(true); }
+        const most = Math.ceil(Math.max(...Object.values(path.total) as number[]));
+        for (const l of chart.lines) {
+            const points = l.points.split(' ');
+            expect(points).toHaveLength(path.counted + 1);
+            expect(points[0]).toBe('26,246');
+            const [x, y] = points.at(-1)!.split(',').map(Number);
+            expect(x).toBe(chart.right);
+            expect(y).toBeCloseTo(246 - (234 * path.total[l.key]) / most, 0);
+        }
         const labels = chart.lines.map((l) => l.labelY).sort((a, b) => a - b);
         labels.slice(1).forEach((y, i) => expect(y - labels[i]).toBeGreaterThanOrEqual(15.9));
+    });
+    test('before a season has any Deserved Win % the other lines are drawn without it', async () => {
+        const props = await prepareWinPath(at().astro) as any, read = (await retrieveForecast(2025))!;
+        const ratings = blendedWeeks(read.weeks, read.before, read.names.map((t) => ({ id: String(t.team_id), name: t.pos_team!, conference: t.conference })));
+        const path = winPath('61', read.games, ratings, [], NOW)!;
+        expect(path.total).toEqual({ ...props.path.total, deserved: null });
+        expect(path.counted).toBe(props.path.counted);
+        expect(path.turned).toEqual([]);
+        expect(winChart(path, true).lines.map((l) => l.key)).toEqual(['won', 'preseason', 'pregame']);
+        const page = await html(PathPage, { ...props, path }, at().path);
+        expect(shown(page)).toContain('No Deserved Win % is in for these games yet.');
+        expect(page).not.toContain('Deserved</abbr>');
+        whole(page);
+    });
+    test('a team without a season from 2005 on has no page to link', () => {
+        expect(winPathSeasons({ seasons: [2003, 2004] })).toEqual([]);
+        expect(winPathSeasons({ seasons: [2004, 2005, 2026, 2027] })).toEqual([2026, 2005]);
+        expect(winPathSeasons({})).toEqual([]);
     });
     test('without Plus the deserved line, column and results are not in the page', async () => {
         const locked = { flagOverrides: { 'gop-plus': true, 'cfb-win-path': true } }, { astro, path, cache } = at(undefined, locked);
@@ -211,7 +238,11 @@ describe('schedule strength', () => {
         whole(page);
         expect(held(cache)).toBe(true);
         const byRecord = await prepareStrength(request('/schedule-strength?season=2025&sort=record&dir=asc').astro);
-        expect(byRecord.board!.teams[0].record!.rank).toBe(Math.max(...Object.values(oracle.strength).map((s) => s[10])));
+        expect(byRecord.board!.teams.map((t) => t.record!.rank)).toEqual(Object.values(oracle.strength).map((s) => s[10]).sort((a, b) => b - a));
+        const byOffense = await prepareStrength(request('/schedule-strength?season=2025&sort=offense').astro), faced = byOffense.board!.teams.map((t) => t.offense!);
+        expect(faced[0].rank).toBe(1);
+        // the hardest schedule for an offense met the defenses that allow the least
+        faced.slice(1).forEach((f, i) => expect(f.value).toBeGreaterThanOrEqual(faced[i].value - 1e-9));
     });
 });
 
@@ -278,6 +309,9 @@ describe('the movers strip', () => {
         const page = await html(MoversStrip, { season: 2025, week: 8 }, '/year/2025/type/2/week/8');
         expect([...page.matchAll(/data-mover="(\d+)"/g)].map((m) => Number(m[1]))).toEqual([...order.slice(0, 4), ...order.slice(-4).reverse()]);
         expect(shown(page)).toContain('Texas Tech -0.106 still #1');
+        const change = (t: number) => { const v = is.get(t)! - was.get(t)!; return `${v > 0 ? '+' : ''}${v.toFixed(3)}`; };
+        const cards = [...page.matchAll(/data-mover="(\d+)"[\s\S]*?<span class="numeral">([^<]+)</g)].map((m) => [Number(m[1]), m[2]]);
+        expect(cards).toEqual([...order.slice(0, 4), ...order.slice(-4).reverse()].map((t) => [t, change(t)]));
         whole(page);
         expect(await html(MoversStrip, { season: 2025, week: 40 }, '/')).not.toContain('week-movers');
         quiet(); feed.fail = ['ratings_weekly'];
@@ -293,7 +327,12 @@ describe('field matchup', () => {
         for (const side of [uga, iu]) {
             expect(side.offense.flatMap((s) => s.players)).toHaveLength(11);
             expect(side.defense.flatMap((s) => s.players)).toHaveLength(11);
-            for (const p of [...side.offense, ...side.defense].flatMap((s) => s.players)) expect(p.starts).toBe(starts.get(p.id) ?? 0);
+            expect(side.offense.map((s) => [s.key, s.players.length])).toEqual([['WR', 3], ['TE', 1], ['OL', 5], ['QB', 1], ['RB', 1]]);
+            expect(side.defense.map((s) => [s.key, s.players.length])).toEqual([['DB', 4], ['LB', 3], ['DL', 4]]);
+            for (const spot of [...side.offense, ...side.defense]) for (const p of spot.players) {
+                expect(p.starts).toBe(starts.get(p.id) ?? 0);
+                expect(GROUPS.find((g) => g.key === spot.key)!.positions).toContain(DATA.rosters.find((r) => r.season === 2025 && String(r.athlete_id) === p.id)!.position_abbreviation);
+            }
         }
         // each defense stands across from the other offense
         const on = (id: string) => DATA.rosters.filter((r) => r.season === 2025 && String(r.athlete_id) === id).map((r) => r.team_id);
@@ -323,6 +362,16 @@ describe('field matchup', () => {
 
 describe('one team\'s transfers', () => {
     const on = { flagOverrides: { 'cfb-transfer-players': true } }, path = '/transfers?season=2025&team=84';
+    test('the board stays when only the names fail, and the page is not held', async () => {
+        quiet(); feed.fail = ['team_info'];
+        const { astro, cache } = request(path, on), props = await prepareTransferClasses(astro);
+        expect(props.board).toBeTruthy();
+        const page = await html(TransfersPage, props, path, on);
+        expect(page).toContain('id="transfer-players-unavailable"');
+        expect(page).not.toContain('id="transfer-players-plus"');
+        // Astro takes the last word on the cache
+        expect(cache.at(-1)?.maxAge ?? 0).toBe(0);
+    });
     const line = (l: Row | null) => l && [l.touches, l.dropbacks, l.tackles];
     test('who came and who left, with both seasons, agree with the second calculation', async () => {
         const { players } = await prepareTransferClasses(request(path, on).astro), { into, out } = players!.picked!.moves!;

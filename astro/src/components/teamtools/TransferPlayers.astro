@@ -39,7 +39,8 @@ const lists = picked?.moves ? [
             {teams.map((t) => <option value={href(t.id)} selected={t.id === picked?.id}>{cleanTextForTeam(t.name, t.id)}</option>)}
         </select>
     </div>
-    {picked && !picked.moves && <PlusTeaser inPanel id="transfer-players-plus" rest={`who ${cleanTextForTeam(picked.name, picked.id)} gained and lost in ${season}, by name,`} />}
+    {picked && picked.moves === undefined && <p class="text-muted" id="transfer-players-unavailable">These names are temporarily unavailable. Please try again shortly.</p>}
+    {picked && picked.moves === null && <PlusTeaser inPanel id="transfer-players-plus" rest={`who ${cleanTextForTeam(picked.name, picked.id)} gained and lost in ${season}, by name,`} />}
     {lists.length > 0 && (
         <Fragment>
             <div class="row">

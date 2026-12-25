@@ -18,7 +18,7 @@ import { CONTINUITY_FIRST_SEASON, CONTINUITY_SORTS, continuity, sortContinuity, 
 import { STRENGTH_FIRST_SEASON, STRENGTH_SORTS, scheduleStrength, sortStrength, type StrengthBoard, type StrengthSort } from '../utils/scheduleStrength';
 import { retrieveAllTeams, type TeamIndex } from '../utils/teams';
 import { DEFAULT_WINS, TOTALS_FIRST_SEASON, WIN_CHOICES, blendedWeeks, winBoard, type WinBoard } from '../utils/winForecast';
-import { WIN_PATH_FIRST_SEASON, winPath, type WinPath } from '../utils/winPath';
+import { winPath, winPathSeasons, type WinPath } from '../utils/winPath';
 import { uncacheable } from './basketball/cache';
 import { failed, held, seasonOf } from './programBoards';
 
@@ -53,7 +53,7 @@ export interface WinPathProps {
 export async function prepareWinPath(Astro: AstroGlobal): Promise<WinPathProps | { notFound: true }> {
     Astro.locals.league = 'cfb';
     const team = retrieveAllTeams('cfb').find((t) => String(t.team_id) === Astro.params.id);
-    const seasons = (team?.seasons ?? []).filter((s) => s >= WIN_PATH_FIRST_SEASON && s <= METRIC_YEAR).sort((a, b) => b - a);
+    const seasons = winPathSeasons(team);
     if (!team || !seasons.length) { uncacheable(Astro); return { notFound: true }; }
     const season = seasons.find((s) => String(s) === Astro.url.searchParams.get('season')) ?? seasons[0];
     try {

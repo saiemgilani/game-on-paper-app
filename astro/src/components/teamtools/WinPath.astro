@@ -37,6 +37,7 @@ const url = (s: number) => (s === seasons[0] ? slug : `${slug}?season=${s}`);
 const index = new Map(retrieveAllTeams('cfb').map((t) => [String(t.team_id), t]));
 const day = (iso: string) => new Date(`${easternDay(iso)}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 const one = (v: number) => formatNumber(v, 1, 1);
+const deserved = path?.total.deserved ?? null;
 const chart = path ? winChart(path, !locked) : null;
 const SITE = { home: '', away: 'at ', neutral: 'vs. ' } as const;
 const opponent = (g: PathGame) => ({ name: index.get(g.opponent.id)?.name ?? g.opponent.name, abbr: index.get(g.opponent.id)?.abbr ?? g.opponent.name });
@@ -87,12 +88,13 @@ const breadcrumbs: PageBreadcrumb[] = [
                 </div></div>
                 {locked
                     ? <div class="mb-3"><PlusTeaser inPanel id="win-path-plus" rest={`how many games ${name} deserved to win in ${season}`} /></div>
+                    : deserved === null ? <p id="win-path-deserved">No Deserved Win % is in for these games yet.</p>
                     : (
                         <p id="win-path-deserved">
-                            {`By how the games were played, ${name} deserved ${one(path.total.deserved)}.`}{' '}
+                            {`By how the games were played, ${name} deserved ${one(deserved)}.`}{' '}
                             {path.turned.length === 0
                                 ? 'No result went clearly against how the game was played.'
-                                : <Fragment>Results that went clearly against how the game was played:{' '}{path.turned.map((g, i) => <Fragment>{i > 0 && ', '}<a href={keep(`/game/${g.gameId}`)}>{`${g.won ? 'beat' : 'lost to'} ${cleanTextForTeam(opponent(g).name, g.opponent.id)} at ${pct(g.counted!.deserved)}`}</a></Fragment>)}.</Fragment>}
+                                : <Fragment>Results that went clearly against how the game was played:{' '}{path.turned.map((g, i) => <Fragment>{i > 0 && ', '}<a href={keep(`/game/${g.gameId}`)}>{`${g.won ? 'beat' : 'lost to'} ${cleanTextForTeam(opponent(g).name, g.opponent.id)} at ${pct(g.counted!.deserved!)}`}</a></Fragment>)}.</Fragment>}
                         </p>
                     )}
                 <div class="table-responsive sticky-table" tabindex="0" role="region" aria-label={`${name}'s ${season} games and chances`}>
@@ -101,7 +103,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                             <th class="text-left">Opponent</th><th class="text-center">Date</th><th class="text-center">Result</th>
                             <th class="text-center"><abbr title="Chance of winning on the ratings from before the season">Preseason</abbr></th>
                             <th class="text-center"><abbr title="Chance of winning on the ratings of that week">Pregame</abbr></th>
-                            {!locked && <th class="text-center"><abbr title="Deserved Win %: the chance of winning a game played like that one">Deserved</abbr></th>}
+                            {!locked && deserved !== null && <th class="text-center"><abbr title="Deserved Win %: the chance of winning a game played like that one">Deserved</abbr></th>}
                         </tr></thead>
                         <tbody>
                             {path.games.map((g, i) => (
@@ -111,7 +113,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                                     <td class="text-center text-nowrap numeral"><strong class={g.won ? 'hulk-text-green' : 'hulk-text-purple'}>{g.won ? 'W' : 'L'}</strong>{' '}<a href={keep(`/game/${g.gameId}`)}>{g.score}</a></td>
                                     <td class="text-center numeral">{g.counted ? pct(g.counted.preseason) : '—'}</td>
                                     <td class="text-center numeral">{g.counted ? pct(g.counted.pregame) : '—'}</td>
-                                    {!locked && <td class="text-center numeral">{g.counted ? pct(g.counted.deserved) : '—'}</td>}
+                                    {!locked && deserved !== null && <td class="text-center numeral">{g.counted ? pct(g.counted.deserved!) : '—'}</td>}
                                 </tr>
                             ))}
                         </tbody>
