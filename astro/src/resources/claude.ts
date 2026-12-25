@@ -2,6 +2,7 @@
  * The Worker's Claude API calls (ANTHROPIC_API_KEY, docs/secrets.md), with a monthly ceiling. One caller: the season finders'
  * question reader (features/seasonFinder/read.ts). Without the key nothing is called.
  */
+import { monthlyBudget } from './seasonMonthlyBudget';
 import { readerKV } from './seasonReaderKV';
 import Anthropic from '@anthropic-ai/sdk';
 import { getSecret } from 'astro:env/server';
@@ -22,8 +23,18 @@ const TIMEOUT_MS = 25_000;
 const spendKey = (now: Date) => `claude:spend:${now.toISOString().slice(0, 7)}`;
 
 export interface ClaudeSpend { usd: number; calls: number }
-/** This month's spend. null when KV can't say: then nothing is asked, since the ceiling could not hold. */
+/** The configured counter, including nonrefundable estimates in shared mode. */
 export async function claudeSpend(now = new Date()): Promise<ClaudeSpend | null> {
+    const counter = getSecret('SEASON_READER_COUNTER');
+    if (counter === undefined) return kvSpend(now);
+    if (counter !== 'r2-v1') return null;
+    try {
+        const { calls, usd } = await monthlyBudget(env.PRO_BUCKET, now);
+        return { calls, usd };
+    } catch { return null; }
+}
+
+async function kvSpend(now: Date): Promise<ClaudeSpend | null> {
     try {
         const text = await readerKV(env.GOP_ADMIN.get(spendKey(now), 'text'));
         if (text === null) return { usd: 0, calls: 0 };
@@ -46,8 +57,8 @@ export const claudeMost = (model: ClaudeModel, system: string, user: string, sch
 type ClaudeRequest = { startBy?: number; model: ClaudeModel; system: string; user: string; schema: Record<string, unknown> };
 
 // Different questions have different R2 claims. Keep their KV debits and
-// corrections from overlapping inside this isolate. Other Workers can
-// still race, so retain the provider limit and admin-only access.
+// corrections from overlapping inside this isolate. KV mode still races
+// across Workers. Retain the provider limit and admin-only access in both modes.
 let spending = false;
 export async function askClaude(request: ClaudeRequest): Promise<ClaudeAnswer> {
     // The standalone evaluator has an isolated mock KV and its own held +
@@ -70,7 +81,11 @@ async function requestClaude({ model, system, user, schema, startBy }: ClaudeReq
     // outside the reservation window. The offline evaluator has no lease.
     const expired = () => startBy !== undefined && Date.now() >= startBy;
     const stale = { ok: false, reason: 'unavailable', detail: 'reservation deadline', usd: 0 } as const;
-    const spent = await claudeSpend(now);
+    const counter = startBy === undefined ? undefined : getSecret('SEASON_READER_COUNTER');
+    const budget = counter === 'r2-v1'
+        ? await monthlyBudget(env.PRO_BUCKET, now).catch(() => null)
+        : null;
+    const spent = counter === undefined ? await kvSpend(now) : budget;
     if (expired()) return stale;
     if (!spent || spent.calls === Number.MAX_SAFE_INTEGER || spent.usd >= CLAUDE_MONTHLY_USD) return { ok: false, reason: 'ceiling', detail: spent ? undefined : 'the spend could not be read', usd: 0 };
     const price = CLAUDE_MODELS[model];
@@ -79,11 +94,20 @@ async function requestClaude({ model, system, user, schema, startBy }: ClaudeReq
     const most = claudeMost(model, system, user, schema);
     if (spent.usd + most > CLAUDE_MONTHLY_USD) return { ok: false, reason: 'ceiling', usd: 0 };
     const write = (usd: number) => readerKV(env.GOP_ADMIN.put(spendKey(now), JSON.stringify({ usd: spent.usd + usd, calls: spent.calls + 1 }), { expirationTtl: 400 * 86_400 }));
-    try { await write(most); } catch { return { ok: false, reason: 'ceiling', detail: 'the spend could not be written', usd: 0 }; }
+    try {
+        if (budget) {
+            if (!await budget.reserve(most, CLAUDE_MONTHLY_USD)) return { ok: false, reason: 'ceiling', usd: 0 };
+        } else await write(most);
+    } catch { return { ok: false, reason: 'ceiling', detail: 'the spend could not be written', usd: 0 }; }
     // If the provisional spend write took too long, keep the conservative
     // debit. A stale refund could overwrite a newer spend total.
-    if (expired()) return stale;
-    const record = async (usd: number) => { try { await write(usd); } catch { console.error('season spend: correction failed'); } return usd; };
+    if (expired() || (budget && spendKey(new Date()) !== spendKey(now))) return stale;
+    const record = async (usd: number) => {
+        if (!budget) {
+            try { await write(usd); } catch { console.error('season spend: correction failed'); }
+        }
+        return usd;
+    };
     let message: Anthropic.Message;
     try {
         // no retry: a request that timed out here may still be running, and billed, there

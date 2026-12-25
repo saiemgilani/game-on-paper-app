@@ -61,7 +61,14 @@ and pruned on subsequent writes to that shard. They can remain at rest until the
 claims to retry a request. A duplicate, missing binding or storage error returns 503 without another call.
 A cache hit needs no reservation. A skipped call or an HTTP rejection recorded as unbilled releases its claim
 early. A late spend write stops the provider call and leaves the conservative debit for reconciliation. This protects a
-bounded retry interval and does not make the monthly spend counter atomic across different questions.
+bounded retry interval. The default KV counter can still race across different questions.
+
+**Optional shared season reader counter** (owner operation, disabled by default)
+
+- Leave `SEASON_READER_COUNTER` unset for the current KV path. Keep the reader admin-only and the provider limit in place. The app reserves an estimate and cannot enforce the provider's actual bill.
+- To migrate, stop and drain all callers, including old deployments. Reconcile KV, pending charges and provider usage. In the private `PRO_BUCKET`, seed `quota/season-budget/YYYY-MM.json` with the UTC month string `month`, cumulative integer `calls` and conservative integer `microUsd` (millionths of a dollar rounded up). Do not overwrite an active month. Use `r2-v1` on every Worker before resuming.
+- Each request must win a conditional update. Missing or invalid month data, storage failure, contention and unknown settings stop the call. No prompts or identifiers enter the counter. The full estimate remains reserved even for a refusal or timeout. Reported reservations can exceed actual costs.
+- Seed each new UTC month before use. For rollback, drain again and reconcile the shared total into KV before unsetting the option. Running mixed modes or reverting to a stale total can double the available budget.
 
 For first deployment, or rollback to a version without reservations, pause admin AI reads before the
 switch. Allow outstanding requests and the retry window to drain. Resume only after all traffic is on
