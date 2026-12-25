@@ -36,6 +36,8 @@ const sides: ProjectedTeam[] = game ? [game.away, game.home] : [];
 const box = (grades?.lines ?? []).filter((l): l is Grade & { average: number } => l.average !== null), play = grades?.lines.find((l) => l.stat === 'play');
 // two decimals: the misses on threes and steals differ from the average's in the second
 const miss = (v: number) => fmtDec(v, 2);
+// measured once, on 2026-27 to December 23 (project files, basketball/projected-minutes/RESULT.md). It goes once a game shown here has been graded: only those count then
+const NIGHT_BEFORE = "What this page shows before a game comes from the night before's injury report, and misses by more. On 2026-27 to December 23 that was 4.53 minutes and 4.42 points a player, and a Brier score of 0.108.";
 const when = (at: string) => `${fmtDate(at.slice(0, 10))}, ${easternClock(at)}`;
 ---
 <GenericPage title={`${title} | NBA | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={path}>
@@ -100,7 +102,8 @@ const when = (at: string) => `${fmtDate(at.slice(0, 10))}, ${easternClock(at)}`;
               <tbody>{box.map((l) => (<tr data-stat={l.stat}><th scope="row" class="fw-normal">{NAMES[l.stat]}</th><td class="text-center numeral">{miss(l.error)}</td><td class="text-center numeral">{miss(l.average)}</td></tr>))}</tbody>
             </table>
           </div>
-          <p class="small text-muted">Average miss per player over {fmtInt(box[0].n)} player games on {fmtInt(grades.days)} {grades.days === 1 ? 'day' : 'days'}.{play && ` The chance of playing has a Brier score of ${fmtDec(play.error, 3)} (0 is perfect).`} {grades.ahead ? 'Only projections made before tip-off count.' : 'These were projected after the games, from what was known before each tip-off.'}</p>
+          <p class="small text-muted">Average miss per player over {fmtInt(box[0].n)} player games on {fmtInt(grades.days)} {grades.days === 1 ? 'day' : 'days'}.{play && ` The chance of playing has a Brier score of ${fmtDec(play.error, 3)} (0 is perfect).`} {grades.ahead ? 'Only projections made before tip-off count.' : 'These were projected after the games, from the last injury report before each tip-off.'}</p>
+          {!grades.ahead && (<p class="small text-muted" id="projected-night">{NIGHT_BEFORE}</p>)}
         </section>
       )}
     </Fragment>)}

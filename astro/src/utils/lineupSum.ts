@@ -26,6 +26,8 @@ export function sumOfFive(ratings: FiveRatings, ids: readonly (string | number |
 
 export const SUM_LABEL = 'Players';
 export const SUM_HOVER = "The five players' daily ratings added up: points per 100 possessions against an average team";
+/** The ratings are the season's latest: they are built from the games the lineup's own net counts, so the two agreeing is no forecast. */
+const SEEN = "The ratings already include these games, so read the column as what the five are worth, not as a forecast of the net beside it.";
 export const sumNote = (day: string, { scale }: Pick<FiveRatings, 'scale'>) => (scale
-    ? `Players adds up the five players' daily ratings of ${day} and takes ${Math.round(100 * scale)}% of it: from 2023 to 2026 the plain sum made good lineups look too good and bad ones too bad.`
-    : `Players adds up the five players' daily ratings of ${day}. In 2025-26 that guessed a lineup's later games much better than the lineup's own net did.`);
+    ? `Players adds up the five players' daily ratings of ${day} and takes ${Math.round(100 * scale)}% of it: from 2023 to 2026 the plain sum made good lineups look too good and bad ones too bad. ${SEEN}`
+    : `Players adds up the five players' daily ratings of ${day}. In 2025-26 that guessed a lineup's later games much better than the lineup's own net did. ${SEEN}`);

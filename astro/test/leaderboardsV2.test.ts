@@ -679,6 +679,7 @@ describe("the fives' Players column ('bball-lineup-sum')", () => {
         const w = fiveRatings('2026-09-01', I.currentRows, 'wnba');
         expect(sumOfFive(w, ids)).toBeCloseTo(0.85 * sumOfFive(fiveRatings('2026-09-01', I.currentRows), ids)!, 9);
         expect(sumNote('September 1, 2026', w)).toContain('takes 85% of it');
+        for (const r of [w, fiveRatings('2026-04-07', I.currentRows)]) expect(sumNote('April 7, 2026', r)).toContain('already include these games');
         expect(sumNote('April 7, 2026', fiveRatings('2026-04-07', I.currentRows))).not.toContain('%');
     });
 });

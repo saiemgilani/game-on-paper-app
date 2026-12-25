@@ -81,7 +81,8 @@ describe('/nba/projections', () => {
         expect(html.match(/data-team="/g)).toHaveLength(2);
         expect(html).toContain('Injury report of Dec 24, 12:00 AM ET. Not every team had filed for this game. Projected Dec 25, 4:16 AM ET. It stops changing at tip-off.');
         expect(html).toContain('56 days');
-        expect(html).toContain('These were projected after the games');
+        expect(html).toContain('These were projected after the games, from the last injury report before each tip-off.');
+        expect(html).toContain('injury report, and misses by more');
         expect(html).not.toMatch(/>[^<]*(NaN|undefined)[^<]*</);
         expect(sdv.from.mock.calls.find((c) => c[1] === 'projected_box')![2]).toMatchObject({ game_date__gte: '2026-12-24', season: '2027' });
         expect(sdv.from).toHaveBeenCalledTimes(2);
@@ -99,6 +100,13 @@ describe('/nba/projections', () => {
         expect(past).not.toMatch(/>[^<]*(NaN|undefined)[^<]*</);
         // a day nobody played is today's page
         expect(await text('?date=2026-12-24')).toContain('id="projected-day">December 25, 2026');
+    });
+    test('once a game was projected ahead, the season\'s misses are those games\' and the night-before note goes', async () => {
+        const real = sdv.from.getMockImplementation()!;
+        sdv.from.mockImplementation(async (...a: unknown[]) => (a[1] === 'projected_box_grades' ? F.grades.map((r: any) => ({ ...r, before_tip: r.game_date === '2026-12-23' })) : real(...a)));
+        const html = await text();
+        expect(html).toContain('Only projections made before tip-off count.');
+        expect(html).not.toContain('projected-night');
     });
     test('before the season\'s first projections the page says so; a failed read is the 503', async () => {
         sdv.from.mockResolvedValue([]);
