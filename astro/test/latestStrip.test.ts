@@ -146,7 +146,7 @@ describe('the game page', () => {
             expect(withoutRoot(s)).not.toMatch(/NaN|undefined|Infinity/);
         });
     }
-    test('ACC-2026-0642: the win probability chart and the strip paint the Knicks orange against the Spurs on light', async () => {
+    test('ACC-2026-0642: a game whose teams carry the Knicks and Spurs colors serves orange for the first of them on light, in the chart and the strip', async () => {
         const g = live('nba');
         const team = (side: typeof g.home, color: string, alternateColor: string) => ({ ...side, team: { ...side.team, color, alternateColor } });
         const html = await page({ ...g, home: team(g.home, '1d428a', 'f58426'), away: team(g.away, '000000', 'c4ced4') }, 'nba', true);
