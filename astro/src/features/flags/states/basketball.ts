@@ -348,6 +348,11 @@ export const basketball = {
     // /<league>/tournaments/<run_id> (one team's run in the NCAA tournament, a conference tournament, the NIT ...), from
     // tournament_run_games / _teams / _players.
     'bball-series': 'preview',
+    // Early-season tournaments (ACC-2026-0526) inside each college league's flag: /<mbb|wbb>/tournaments/early lists a season's
+    // events with their fields and winners, and /tournaments/early/<season>-<event> shows one event's brackets by round, each game
+    // against its projection, and the standings. From the schedule's notes, rated_priors and team_strength. The Tournaments page
+    // links it ('bball-series'). Off: both routes are the site's 404 and that page has no link.
+    'bball-early-events': 'preview',
     // BB-G58: four-factor point accounting, inside 'bball-team-season' (the season block's factor-points table) and
     // 'bball-lineups' (a Four-factor points basis): the net rating per 100 split into eFG, turnover, rebounding and
     // free-throw points against the league average, for offense and defense, read from sdv-db's team_season_rates and

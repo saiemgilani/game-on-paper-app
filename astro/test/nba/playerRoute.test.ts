@@ -26,12 +26,13 @@ const gameRows = playerGames[PID].map((g: any) => ({
     fg3a: g.fg3a, fg3m: g.fg3m, game_date: g.date, opponent_id: g.opponent_id, opponent: g.opponent, venue: g.venue, win: g.win,
 }));
 const state: { fail: Set<string>; nullDates: boolean; games: any[] | null } = { fail: new Set(), nullDates: false, games: null };
+const asked: boolean[] = []; // whether each shots read named the clock
 const guard = (name: string) => { if (state.fail.has(name)) throw new Error(`${name} down`); };
 vi.mock('../../src/resources/nbaShots', async (orig) => ({
     ...(await orig<typeof import('../../src/resources/nbaShots')>()),
     retrieveLeagueContextRows: async () => { guard('context'); return contextRows; },
     retrieveSeasonPlayerRows: async () => { guard('players'); return playerRows; },
-    retrievePlayerShots: async (_s: number, id: number) => { guard('shots'); return shots.filter((s: any) => s.person_id === id); },
+    retrievePlayerShots: async (_s: number, id: number, _lg: string, timed = false) => { asked.push(timed); guard('shots'); return shots.filter((s: any) => s.person_id === id); },
     retrievePlayerGameRows: async () => { guard('games'); return state.games ?? (state.nullDates ? gameRows.map((r: any) => ({ ...r, game_date: null })) : gameRows); },
     retrievePlayerSeasons: async () => { guard('seasons'); return [2024, 2025, 2026]; },
 }));
@@ -132,10 +133,12 @@ describe("'bball-shot-views'", () => {
     };
     test('off, on, and with a failed read', async () => {
         state.fail = new Set();
+        asked.length = 0;
         const off = await at(false);
         expect(Object.keys(off.explorer).sort()).toEqual(['games', 'league', 'seasonFgPct', 'shots']);
         expect([shotViewReads.ranks.mock.calls.length, shotViewReads.garbage.mock.calls.length]).toEqual([0, 0]);
         const on = await at(true);
+        expect(asked).toEqual([false, true]);
         const late = garbageMatcher(season.garbage);
         const his = shots.filter((s: any) => s.person_id === PID);
         const teams = [...new Set(his.map((s: any) => s.team_id))];

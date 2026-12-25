@@ -59,9 +59,13 @@ describe('garbage time', () => {
             const { possessions: log, teams: { home, away } } = gz(`${name}.json.gz`) as { possessions: any[]; teams: { home: number; away: number } };
             expect(hasGarbageFlag(log), name).toBe(true);
             const w = garbageWindows({ teams: { home, away }, rows: log, splits: [] }, league, regulation, minutes)!;
-            const flagged = log.filter((r) => [true, 1, '1', 'True', 'true'].includes(r.is_garbage_time)).length;
-            expect(flagged).toBeGreaterThan(0);
-            expect(w.home.length + w.away.length, name).toBe(flagged);
+            const flagged = log.filter((r) => [true, 1, '1', 'True', 'true'].includes(r.is_garbage_time));
+            for (const [side, id] of [['home', home], ['away', away]] as const) {
+                const his = flagged.filter((r) => Number(r.offense_team_id ?? r.poss_team_espn_team_id) === id).map((r) => Number(r.period)).sort();
+                expect(his.length, `${name} ${side}`).toBeGreaterThan(0);
+                expect(w[side].map((x) => x.period).sort(), `${name} ${side}`).toEqual(his);
+            }
+            expect(w.home.length + w.away.length, name).toBe(flagged.length);
             for (const x of [...w.home, ...w.away]) expect(x.from).toBeGreaterThanOrEqual(x.to);
             expect(garbageWindows({ teams: { home, away }, rows: log.map(({ is_garbage_time: _, ...r }) => r), splits: [] }, league, regulation, minutes)).toBeNull();
         }

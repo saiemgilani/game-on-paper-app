@@ -1,0 +1,9 @@
+---
+// The pregame projection under an early-season tournament game ('bball-early-events'): the favorite and the margin, or nothing.
+import type { EventGame } from '../../utils/earlyEvents';
+
+interface Props { game: EventGame; away: string; home: string }
+const { game, away, home } = Astro.props;
+const margin = game.projected === null ? null : Math.round(Math.abs(game.projected) * 10) / 10;
+---
+{margin !== null && (<span class="text-small text-muted">Projected: {margin === 0 ? 'even' : <>{game.projected! > 0 ? home : away} by <span class="numeral">{margin.toFixed(1)}</span></>}</span>)}

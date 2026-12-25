@@ -7,6 +7,7 @@ import { apiSeasonPlayerRows } from './rows';
 const read = (name: string) => JSON.parse(readFileSync(new URL(`../fixtures/nba/${name}.json`, import.meta.url)).toString());
 const oracle = read('league_context');
 const shots = read('shots') as any[]; // blazing's 2,000-row Nets 2025-26 dump
+const asked: boolean[] = []; // whether each shots read named the clock
 const feed = { playersFail: false, contextFail: false, shotsFail: false, shotsEmpty: false };
 vi.mock('../../src/resources/nbaShots', async (orig) => ({
     ...(await orig<typeof import('../../src/resources/nbaShots')>()),
@@ -19,6 +20,7 @@ vi.mock('../../src/resources/nbaShots', async (orig) => ({
         ];
     },
     retrieveTeamShots: async (_s: number, teamId: number, _lg: string, timed = false) => {
+        asked.push(timed);
         if (feed.shotsFail) throw new Error('down');
         return feed.shotsEmpty ? [] : shots.filter((s) => s.team_id === teamId).map((s) => ({ game_id: s.game_id, x_legacy: s.x_legacy, y_legacy: s.y_legacy, shot_distance: s.shot_distance, shot_value: s.shot_value, shot_result: s.shot_result, ...(timed ? { period: s.period, clock: s.clock, team_id: s.team_id } : {}) }));
     },
@@ -100,12 +102,15 @@ describe('prepareNbaTeam', () => {
 // ACC-2026-0531: with 'bball-shot-views' off the reads and the prep are today's; on, the shots ride packed beside the league
 describe("'bball-shot-views'", () => {
     test('off: no shotViews, nothing read; on: the packed season and both menus', async () => {
+        asked.length = 0;
         const off = fakeAstro(String(NETS_TEAM_ID), '?season=2026');
         expect('shotViews' in ok(await prepareNbaTeam(off.astro))).toBe(false);
         expect(shotViewReads.ranks).not.toHaveBeenCalled();
+        expect(asked).toEqual([false]);
         const on = fakeAstro(String(NETS_TEAM_ID), '?season=2026&shot_view=hexes');
         on.astro.locals = { preview: true, flagOverrides: bballOnly('bball-shot-views') };
         const r = ok(await prepareNbaTeam(on.astro));
+        expect(asked).toEqual([false, true]);
         expect(unpackShots(r.shotViews!.shots)).toHaveLength(r.line.attempts);
         expect(r.shotViews!.setup).toMatchObject({ garbage: true, start: { view: 'hexes' }, opponents: { teams: 30 } });
         expect(on.cache).toEqual([PLAYER_CACHE]);

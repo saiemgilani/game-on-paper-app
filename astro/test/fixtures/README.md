@@ -3128,3 +3128,10 @@ totals), downloaded 2026-12-24, no edits: Nikola Jokić's and LeBron James's sea
 ## `skill-impact-nba-2026.json.gz`
 Behind ACC-2026-0532: `rapm` is every player's 2025-26 regular-season row of the public `nba_player_impact` release (four columns, downloaded 2026-12-24),
 `expected` each regular's expected impact computed apart from the site, in Python with numpy, from the skill scores of the same season.
+
+## `early-events.json.gz`
+The schedule behind ACC-2026-0526: every regular-season game with a note before January 10 in the men's 2025-26 and 2026-27 and the women's 2026-27
+seasons, sixteen columns as `columns` lists them, from the public `espn_mens_college_basketball_schedules` and `espn_womens_college_basketball_schedules`
+release files (downloaded 2026-12-24, no edits). `projections` is `[game_id, exp_home_margin]` from sportsdataverse-py's `mbb_pregame_projections` (the
+function that fills sdv-db's `rated_priors`) on the same releases. `records` is each team's wins, losses and average margin under each event's name,
+campus games left out, worked out apart from the site in Python with polars.

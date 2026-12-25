@@ -8,11 +8,14 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import ShotDashboard from '../../src/components/nba/ShotDashboard.svelte';
 import GameShotFilters from '../../src/components/nba/charts/GameShotFilters.svelte';
 import { NO_FILTERS, shotLine, type FilterShot } from '../../src/basketball/shotFilters';
+import { leagueContextFromRows } from '../../src/nba/adapters';
+import { onDrawnCourt } from '../../src/nba/charts/gameShotChart';
+import { describeHex } from '../../src/nba/charts/hexShotChart';
 import { DENSITY_LEVELS, renderDensityChart } from '../../src/nba/charts/densityChart';
 import { leagueContext } from '../../src/nba/dashboard';
 import { shootingLine } from '../../src/nba/data/aggregate';
 import { fmtInt } from '../../src/nba/format';
-import { DEFAULT_VIEW, dot, filterViewShots, GAME_VIEW, garbageMatcher, isoClockSeconds, opponentRanks, packLeague, packShots, type ShotViewState, type ViewShot } from '../../src/nba/shotViews';
+import { baselineOf, buildShotView, DEFAULT_VIEW, dot, filterViewShots, GAME_VIEW, garbageMatcher, isoClockSeconds, opponentRanks, packLeague, packShots, seasonContext, type ShotViewState, type ViewShot } from '../../src/nba/shotViews';
 import { selectElement } from '../../src/utils/selectElement';
 
 const fx = JSON.parse(gunzipSync(readFileSync(`${process.cwd()}/test/fixtures/nba/shot_views_nets_2026.json.gz`)).toString());
@@ -23,6 +26,8 @@ const shots: ViewShot[] = fx.shots.map((r: any[]) => {
 });
 const opponents = opponentRanks(fx.ranks, fx.opponents.map(([game_id, opponent_id]: [string, number]) => ({ game_id, opponent_id })))!;
 const league = leagueContext(shots); // any real context: the page's own is the league's
+const nba = leagueContextFromRows(JSON.parse(readFileSync(`${process.cwd()}/test/fixtures/nba/league_context.json`).toString()).hexes
+    .map((h: any) => ({ season: 2026, kind: 'hex', key1: h.i, key2: h.j, attempts: h.attempts, makes: h.makes, fg3a: 0, fg3m: 0 })));
 
 let app: Record<string, unknown> | null = null;
 let target: HTMLElement;
@@ -44,8 +49,8 @@ const choose = (label: string, value: string) => {
 const chart = () => target.querySelector('#nba-hex svg, svg.nba-chart')!;
 
 describe('ShotDashboard', () => {
-    const start = (start: ShotViewState = DEFAULT_VIEW, packed = true) => {
-        app = mount(ShotDashboard, { target, props: { shots: packed ? packShots(shots) : shots, league: packed ? packLeague(league) : league, setup: { opponents, garbage: true, start }, subject: 'Brooklyn Nets 2025-26', subjectLabel: 'Team' } });
+    const start = (start: ShotViewState = DEFAULT_VIEW, packed = true, against = league) => {
+        app = mount(ShotDashboard, { target, props: { shots: packed ? packShots(shots) : shots, league: packed ? packLeague(against) : against, setup: { opponents, garbage: true, start }, subject: 'Brooklyn Nets 2025-26', subjectLabel: 'Team' } });
         flushSync();
     };
     test('each view draws its own marks, and only the views with bins offer a size', () => {
@@ -62,9 +67,9 @@ describe('ShotDashboard', () => {
         press('Density');
         expect([chart().querySelectorAll('.density path').length, size()]).toEqual([DENSITY_LEVELS.length, false]);
         press('Makes and misses');
-        const makes = shootingLine(shots).makes;
+        const drawn = shots.map(dot).filter((x) => onDrawnCourt(x));
         expect(size()).toBe(true);
-        expect(chart().querySelectorAll('circle').length).toBeGreaterThan(makes * 0.95);
+        expect([chart().querySelectorAll('.made circle').length, chart().querySelectorAll('.missed path').length]).toEqual([drawn.filter((x) => x.made).length, drawn.filter((x) => !x.made).length]);
         expect(target.textContent).toContain('Filled circles went in');
         // the drawing's own cleanup leaves the svg's name and words for a screen reader
         expect(chart().querySelector('desc')!.textContent).toMatch(/field goals made/);
@@ -101,11 +106,18 @@ describe('ShotDashboard', () => {
     });
     test('against the full season every chart names the season, never the league', () => {
         history.replaceState(null, '', '/nba/team/1610612751');
-        start({ ...DEFAULT_VIEW, vs: 'season', garbage: 'only' }, false);
+        const asked: ShotViewState = { ...DEFAULT_VIEW, vs: 'season', garbage: 'only' };
+        start(asked, false, nba);
+        const kept = filterViewShots(shots, asked, opponents);
+        const words = (vs: 'season' | 'league') => describeHex(buildShotView(kept, asked, vs === 'season' ? seasonContext(shots) : nba, undefined, null, vs === 'season' ? shots : undefined).hex, baselineOf(vs));
+        // the numbers behind the words are his season's, then the league's
+        expect(chart().querySelector('desc')!.textContent).toBe(words('season'));
         const said = [...target.querySelectorAll('svg')].map((s) => s.textContent!).join(' ');
         expect(said).toMatch(/full season/i);
         expect(said).not.toMatch(/league|\blg\b/i);
         choose('Compare with', 'league');
+        expect(chart().querySelector('desc')!.textContent).toBe(words('league'));
+        expect(words('league').replace(/league/gi, '')).not.toBe(words('season').replace(/the full season|full season/gi, ''));
         expect([...target.querySelectorAll('svg')].map((s) => s.textContent!).join(' ')).toMatch(/league/i);
     });
     test('no shots at all says so and draws nothing', () => {
