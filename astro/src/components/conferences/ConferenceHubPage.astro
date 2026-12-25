@@ -3,10 +3,12 @@
  * TFD-4, the conference hub (/conference/<slug>, 'cfb-conference-hub'): a season at a glance, member schools, top
  * defenses, a second conference beside it, and every season the conference played (utils/conferenceHub.ts).
  */
+import ConferenceCompareMore from "./ConferenceCompareMore.astro";
 import DarkModeLogos from "../DarkModeLogos.astro";
 import FreshnessStamp from "../FreshnessStamp.astro";
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
 import type { freshnessStamp } from "../../utils/freshness";
+import type { ConferenceCompare } from "../../utils/conferenceCompare";
 import { fbsTeams, hubPath, hubSeasons, members, topDefenses, type HubSeason } from "../../utils/conferenceHub";
 import { conferenceSlug } from "../../utils/conferenceFilter";
 import { isFeatureEnabled } from "../../utils/features";
@@ -20,9 +22,11 @@ interface Props {
     /** null: the read failed, and the page says the hub is unavailable */
     view: { rows: LadderTeamRow[]; stats: ConferenceSeason[]; season: number; vs: string | null; seasons: number[] } | null
     stamp: ReturnType<typeof freshnessStamp> | null
+    /** 'cfb-conference-compare': the games behind the Compare section, null when their read failed; absent with the flag off or no second conference */
+    compare?: ConferenceCompare | null
 }
 
-const { conference, view, stamp } = Astro.props;
+const { conference, view, stamp, compare } = Astro.props;
 const season = view?.season ?? null;
 const history: HubSeason[] = view ? hubSeasons(view.stats, conference) : [];
 const current = history.find((h) => h.season === season) ?? null;
@@ -194,6 +198,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                     </div>
                     )
                     : <p class="m-0 mb-3 text-muted text-small" id="conference-hub-compare-empty">Pick a second conference above to set its {season} beside this one.</p>}
+                {other && compare !== undefined && <ConferenceCompareMore season={season!} conference={conference} vs={other.conference} compare={compare} />}
 
                 <h2 class="h5">By Season</h2>
                 <div class="table-responsive mb-3" id="conference-hub-seasons">

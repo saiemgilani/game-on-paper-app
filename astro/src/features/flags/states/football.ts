@@ -973,4 +973,28 @@ export const football = {
     // win chance ten points: chosen teams, a conference, or the closest games (utils/gameWatch.ts). A Plus page while 'gop-plus' is on. Reads
     // the scoreboard and the shared live copies, never the processor. Off: a 404, and no link.
     'football-game-watch': 'preview',
+    // ACC-2026-0579: after any week since 2022, each college team's projected regular-season wins, the range they should land in, the chance
+    // of the number the reader picks, and the game that moves it most (/win-totals, utils/winForecast.ts). No betting lines. Off: a 404.
+    'cfb-win-totals': 'preview',
+    // ACC-2026-0583: a college team's wins through a season against its preseason and pregame chances, and its deserved wins (Plus)
+    // (/team/<id>/wins, utils/winPath.ts), linked from the team page and the season review. Off: a 404 and no link.
+    'cfb-win-path': 'preview',
+    // ACC-2026-0551: how hard each FBS team's schedule has been, by side of the ball, and what is left of it (/schedule-strength,
+    // utils/scheduleStrength.ts). Off: a 404.
+    'cfb-schedule-strength': 'preview',
+    // ACC-2026-0552: how much of each FBS roster came back, as one number since 2015, and what it has been worth (/continuity,
+    // utils/rosterContinuity.ts). Off: a 404.
+    'cfb-roster-continuity': 'preview',
+    // ACC-2026-0548: the conference hub's Compare section also shows each side's middle team, top teams, record against everyone else and the
+    // games between the two (utils/conferenceCompare.ts). It needs 'cfb-conference-hub'. Off: the section as it was, without the schedule reads.
+    'cfb-conference-compare': 'preview',
+    // ACC-2026-0562: the college teams whose ratings moved most that week, under the scoreboard and week pages
+    // (components/schedule/WeekMovers.astro). Off: no strip and no read.
+    'cfb-movers-cards': 'preview',
+    // ACC-2026-0553: two college teams' usual starters across from each other on a field, by position group with its rank (/field-matchup,
+    // utils/fieldMatchup.ts). Off: a 404.
+    'cfb-field-matchup': 'preview',
+    // ACC-2026-0565: one team's transfers by name on /transfers, in and out, with what each did before and after (utils/transferMoves.ts). A
+    // Plus section; it needs 'cfb-transfer-classes'. Off: the page without the section, and ?team= ignored.
+    'cfb-transfer-players': 'preview',
 } as const satisfies Record<string, FeatureState>;

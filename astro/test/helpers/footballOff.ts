@@ -31,6 +31,7 @@ export const FOOTBALL_DEC22_OFF: Record<string, boolean> = {
     'data-error-report': false, // a line in every page's footer
     'chart-embeds': false, // a copy button under the game page's charts
     'cfb-follow-conferences': false, // a panel over the college scoreboard and standings
+    'cfb-movers-cards': false, // a strip under the college scoreboard and week pages
 };
 
 /** Runs `fn` with them back at 'preview' in FLAGS, for what reads FLAGS directly (the sitemap, the glossary). */

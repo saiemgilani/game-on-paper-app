@@ -1,0 +1,13 @@
+---
+/**
+ * How hard each college team's schedule is (/schedule-strength), behind 'cfb-schedule-strength': 404 with the flag off.
+ * components/teamtools/ScheduleStrength.astro renders; routes/seasonTools.ts reads.
+ */
+import ScheduleStrength from '../components/teamtools/ScheduleStrength.astro';
+import { prepareStrength } from '../routes/seasonTools';
+import { isFeatureEnabled } from '../utils/features';
+
+if (!isFeatureEnabled('cfb-schedule-strength', Astro.locals)) return Astro.rewrite('/404');
+const props = await prepareStrength(Astro);
+---
+<ScheduleStrength {...props} />
