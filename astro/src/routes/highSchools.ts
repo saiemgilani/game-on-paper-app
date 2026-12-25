@@ -54,7 +54,8 @@ export async function prepareHighSchools(Astro: AstroGlobal): Promise<HighSchool
         const state = places.find((p) => p.key.toLowerCase() === params.get('state')?.toLowerCase())?.key ?? null;
         const slug = params.get('school'), q = (params.get('q') ?? '').trim().slice(0, 60);
         const inState = state ? ranked(board.schools.filter((s) => s.state === state)) : board.schools;
-        if (next === null) uncacheable(Astro);
+        // a failed draft read, or rosters not loaded yet, must not stay on the page for hours
+        if (next === null || !rows.length) uncacheable(Astro);
         else setCache(Astro, HOLD);
         return {
             season, seasons, ready: rows.length > 0, draft: next === null ? null : next.length ? season + 1 : undefined, state, q, places,

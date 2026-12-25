@@ -8,6 +8,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { withoutRoot } from './helpers/astroRoot';
+import { nameKey } from '../src/utils/officialBox';
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 type Row = Record<string, any>;
@@ -284,10 +285,17 @@ describe('high schools', () => {
         for (const s of board.schools) expect(s.rank).toBe(1 + board.schools.filter((o) => o.players.length > s.players.length || (o.players.length === s.players.length && o.fbs > s.fbs)).length);
     });
     test('picks go to the player of that name at that college, and to one player each', () => {
-        const found = board.schools.flatMap((s) => s.players.flatMap((p) => (p.pick ? [{ pick: p.pick, college: p.college.id }] : [])));
+        const found = board.schools.flatMap((s) => s.players.flatMap((p) => (p.pick ? [{ pick: p.pick, college: p.college.id, name: p.name }] : [])));
         expect(found).toHaveLength(board.picks);
         expect(new Set(found.map((f) => f.pick.pick)).size).toBe(found.length);
         expect(found.every((f) => f.pick.school!.id === f.college)).toBe(true);
+        // the player's own name, or a shorter or longer first name with the same last name (Cam and Cameron)
+        const parts = (s: string) => { const w = nameKey(s).split(' '); return [w[0], w.slice(1).join(' ')]; };
+        for (const f of found) {
+            const [a, last] = parts(f.pick.name), [b, own] = parts(f.name);
+            expect(own, f.name).toBe(last);
+            expect(a.startsWith(b) || b.startsWith(a), `${f.pick.name} and ${f.name}`).toBe(true);
+        }
         const numbers = new Set(found.map((f) => f.pick.pick));
         expect(oracle.exactPicks.filter((n) => !numbers.has(n))).toEqual([]);
     });

@@ -61,7 +61,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'High Schools', url: '/high-scho
                             <option value={url({ state: null, q: '' })} selected={!v.state}>All States</option>
                             {v.places.map((p) => <option value={url({ state: p.key })} selected={p.key === v.state}>{place(p.key)}</option>)}
                         </select>
-                        <form action="/high-schools" method="get" class="d-flex gap-2" role="search" id="high-school-search">
+                        <form action={keepPreviewSurface('/high-schools', here)} method="get" class="d-flex gap-2" role="search" id="high-school-search">
                             {carried.map(([name, value]) => <input type="hidden" name={name} value={value} />)}
                             {v.season !== METRIC_YEAR && <input type="hidden" name="season" value={v.season} />}
                             {v.state && <input type="hidden" name="state" value={v.state} />}
