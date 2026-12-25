@@ -3,7 +3,7 @@
  * offense, what opponents do against its defense, and the league average. Six shares of regular-season plays:
  * - three from nflverse's play-by-play (nfl/pbp): dropbacks, no-huddle snaps and throws of 10+ air yards, 2006 on (the
  *   first season whose play text carries air yards, as Passing Direction's is)
- * - three from FTN's charting (nfl/ftn_charting, CC BY-SA 4.0, credited under the table): motion, play action and five or
+ * - three from FTN's charting (nfl/ftn_charting, CC BY-SA 4.0, credited in the panel's subtitle): motion, play action and five or
  *   more pass rushers, 2022 on. FTN charts a game within about two days, so in a season under way the last game can be
  *   missing: a charted share divides by charted plays only, and the panel says how many games it stands on.
  * The league averages are static/nfl-play-tendencies.json, counted the same way by python/tools/build_nfl_play_tendencies.py

@@ -39,12 +39,19 @@ PBP_COLUMNS = [
 FTN_COLUMNS = ["nflverse_game_id", "nflverse_play_id", "is_motion", "is_play_action", "n_pass_rushers"]
 
 
+def write_whole(path: Path, data: bytes) -> None:
+    """Write beside `path`, then rename over it: a stopped run leaves no cut-off file for the next one to trust."""
+    part = path.with_name(path.name + ".part")
+    part.write_bytes(data)
+    part.replace(path)
+
+
 def read(cache: Path, tag: str, name: str, columns: list[str], inputs: dict[str, str]) -> pl.DataFrame:
     path = cache / name
     if not path.exists():
         cache.mkdir(parents=True, exist_ok=True)
         with urllib.request.urlopen(f"{RELEASES}/{tag}/{name}", timeout=120) as r:  # noqa: S310 (a fixed https host)
-            path.write_bytes(r.read())
+            write_whole(path, r.read())
     inputs[name] = hashlib.sha256(path.read_bytes()).hexdigest()
     return pl.read_parquet(path, columns=columns)
 
@@ -99,7 +106,7 @@ def main() -> None:
         seasons[str(y)] = season_rates(pbp, ftn)
         print(y, seasons[str(y)])
     out = {"source": "nflverse play-by-play; FTN Data via nflverse (CC BY-SA 4.0)", "inputs": inputs, "seasons": seasons}
-    OUT.write_text(json.dumps(out, indent=2) + "\n")
+    write_whole(OUT, (json.dumps(out, indent=2) + "\n").encode())
 
 
 if __name__ == "__main__":
