@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nba/team/1610612751?season=2027&p=1629008&s=on": [
-   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
+   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
   ],
   "/wbb/team/36?season=2027": [
-   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
+   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
   ],
   "/mbb/team/150?season=2027": [
-   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
+   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
   ]
  },
  "flag": "bball-lineup-shotchart",
- "generated_at": "2026-12-25T15:21:00.945Z",
+ "generated_at": "2026-12-25T20:08:37.022Z",
  "base": "https://gameonpaper.com",
- "commit": "25cc9c7cf315a5119e9fb078810f7441181808ad",
+ "commit": "7e545bc09b545b55677a8d81e14d70fff5085155",
  "method": "production-preview",
  "summary": "The team page's lineup shot chart (BB-G52) on /<league>/team/[id], inside each league's flag: the team's offense or defense season shots with up to five of its players on or off the floor, by square or zone against the league (sdv-db's shot_lineups, filtered in the route). Off: no read and the team page is today's, byte for byte.",
  "manifest": {
@@ -191,12 +191,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612751?season=2027&p=1629008&s=on: CLS 0.000, LCP 3030 ms; /wbb/team/36?season=2027: CLS 0.000, LCP 3171 ms; /mbb/team/150?season=2027: CLS 0.000, LCP 2589 ms",
+   "reason": "/nba/team/1610612751?season=2027&p=1629008&s=on: CLS 0.000, LCP 2895 ms; /wbb/team/36?season=2027: CLS 0.000, LCP 3174 ms; /mbb/team/150?season=2027: CLS 0.000, LCP 2620 ms",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2027&p=1629008&s=on",
      "cls": 0,
-     "lcp_ms": 3030.0066499999994,
+     "lcp_ms": 2895.1266000000005,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -207,7 +207,7 @@
     {
      "route": "/wbb/team/36?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3170.7146000000002,
+     "lcp_ms": 3173.6228,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -218,7 +218,7 @@
     {
      "route": "/mbb/team/150?season=2027",
      "cls": 0,
-     "lcp_ms": 2589.3080999999997,
+     "lcp_ms": 2620.3998,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -249,8 +249,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "25cc9c7cf315a5119e9fb078810f7441181808ad",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51805004169"
+    "sha": "7e545bc09b545b55677a8d81e14d70fff5085155",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51840041162"
    }
   },
   "E6": {
@@ -264,7 +264,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T15:21:00.945Z"
+   "generated_at": "2026-12-25T20:08:37.022Z"
   },
   "E5": {
    "status": "n/a",

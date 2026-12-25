@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/wbb": [
-   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
+   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
   ],
   "/wbb/teams": [
-   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
+   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
   ]
  },
  "flag": "wbb",
- "generated_at": "2026-12-25T15:21:00.945Z",
+ "generated_at": "2026-12-25T20:08:37.022Z",
  "base": "https://gameonpaper.com",
- "commit": "25cc9c7cf315a5119e9fb078810f7441181808ad",
+ "commit": "7e545bc09b545b55677a8d81e14d70fff5085155",
  "method": "production-preview",
  "summary": "Women's college basketball (pages/wbb/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit: the sitemap then lists /wbb, the Header's pages and the season's 363 team pages (D38).",
  "manifest": {
@@ -116,7 +116,7 @@
      "read": "wbb/shot_rows",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-24T16:04:01.948938+00:00",
+     "ingested_at": "2026-12-25T16:21:23.340953+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -124,7 +124,7 @@
      "read": "wbb/shot_player_games",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-24T16:05:38.897678+00:00",
+     "ingested_at": "2026-12-25T16:22:43.224548+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -132,7 +132,7 @@
      "read": "wbb/shot_season_players",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-24T16:05:12.097018+00:00",
+     "ingested_at": "2026-12-25T16:22:21.306529+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -140,7 +140,7 @@
      "read": "wbb/shot_team_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-24T16:05:55.550007+00:00",
+     "ingested_at": "2026-12-25T16:22:55.321027+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -148,7 +148,7 @@
      "read": "wbb/shot_league_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-24T16:04:27.273436+00:00",
+     "ingested_at": "2026-12-25T16:21:44.441108+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -156,7 +156,7 @@
      "read": "wbb/shot_coverage",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-24T16:04:03.745856+00:00",
+     "ingested_at": "2026-12-25T16:21:26.489579+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -224,7 +224,7 @@
     {
      "route": "/wbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2427.3683169677734,
+     "lcp_ms": 2451.3859999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -235,12 +235,12 @@
     {
      "route": "/wbb/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2313.5061000000005,
+     "lcp_ms": 2300.5808000000006,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0,
      "status": "pass"
     }
    ]
@@ -449,8 +449,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "25cc9c7cf315a5119e9fb078810f7441181808ad",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51805004169"
+    "sha": "7e545bc09b545b55677a8d81e14d70fff5085155",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51840041162"
    }
   },
   "E6": {
@@ -463,7 +463,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T15:21:00.945Z"
+   "generated_at": "2026-12-25T20:08:37.022Z"
   },
   "E5": {
    "status": "n/a",

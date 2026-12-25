@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/all-time-roster": [
-   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
+   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
   ],
   "/all-time-roster?team=333": [
-   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
+   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
   ]
  },
  "flag": "cfb-all-time-roster",
- "generated_at": "2026-12-25T15:21:00.945Z",
+ "generated_at": "2026-12-25T20:08:37.022Z",
  "base": "https://gameonpaper.com",
- "commit": "25cc9c7cf315a5119e9fb078810f7441181808ad",
+ "commit": "7e545bc09b545b55677a8d81e14d70fff5085155",
  "method": "production-preview",
  "summary": "ACC-2026-0599: build one team's lineup from its real player seasons since 2014 and share it as a link (/all-time-roster, utils/lineup.ts). Off: a 404.",
  "manifest": {
@@ -52,7 +52,7 @@
      "read": "cfb/passing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-25T15:36:14.529943+00:00",
+     "ingested_at": "2026-12-25T20:49:25.155958+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -76,7 +76,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-25T15:36:17.977474+00:00",
+     "ingested_at": "2026-12-25T20:53:54.981865+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -128,7 +128,7 @@
     {
      "route": "/all-time-roster",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2189.1947,
+     "lcp_ms": 1975.056,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -139,7 +139,7 @@
     {
      "route": "/all-time-roster?team=333",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2188.0860000000007,
+     "lcp_ms": 2305.3981,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -158,8 +158,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "25cc9c7cf315a5119e9fb078810f7441181808ad",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51805004169"
+    "sha": "7e545bc09b545b55677a8d81e14d70fff5085155",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51840041162"
    }
   },
   "E6": {
@@ -170,7 +170,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T15:21:00.945Z"
+   "generated_at": "2026-12-25T20:08:37.022Z"
   },
   "E5": {
    "status": "n/a",

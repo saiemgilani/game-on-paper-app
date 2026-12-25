@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/mbb/bracketology/pick": [
-   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
+   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
   ],
   "/wbb/bracketology/pick": [
-   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
+   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
   ]
  },
  "flag": "bball-bracket-picker",
- "generated_at": "2026-12-25T15:21:00.945Z",
+ "generated_at": "2026-12-25T20:08:37.022Z",
  "base": "https://gameonpaper.com",
- "commit": "25cc9c7cf315a5119e9fb078810f7441181808ad",
+ "commit": "7e545bc09b545b55677a8d81e14d70fff5085155",
  "method": "production-preview",
  "summary": "Bracket simulator (ACC-2026-0527), inside 'bball-bracketology': /<mbb|wbb>/bracketology/pick, the projected field to fill in or simulate, with each game's margin and chance from the rated_priors ratings; the picks live in the link. The bracketology page links it. Off: both routes are the site's 404 and that page has no link.",
  "manifest": {
@@ -133,12 +133,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/mbb/bracketology/pick: CLS 0.000, LCP 3330 ms; /wbb/bracketology/pick: CLS 0.000, LCP 3055 ms",
+   "reason": "/mbb/bracketology/pick: CLS 0.000, LCP 2896 ms; /wbb/bracketology/pick: CLS 0.000, LCP 3034 ms",
    "routes": [
     {
      "route": "/mbb/bracketology/pick",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3330.06405,
+     "lcp_ms": 2896.07445,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -149,7 +149,7 @@
     {
      "route": "/wbb/bracketology/pick",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3055.0229999999997,
+     "lcp_ms": 3034.225300000001,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -174,8 +174,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "25cc9c7cf315a5119e9fb078810f7441181808ad",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51805004169"
+    "sha": "7e545bc09b545b55677a8d81e14d70fff5085155",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51840041162"
    }
   },
   "E6": {
@@ -186,7 +186,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T15:21:00.945Z"
+   "generated_at": "2026-12-25T20:08:37.022Z"
   },
   "E5": {
    "status": "n/a",

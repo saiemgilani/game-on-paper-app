@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/records": [
-   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
+   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
   ],
   "/records?type=bowls": [
-   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
+   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
   ]
  },
  "flag": "cfb-game-records",
- "generated_at": "2026-12-25T15:21:00.945Z",
+ "generated_at": "2026-12-25T20:08:37.022Z",
  "base": "https://gameonpaper.com",
- "commit": "25cc9c7cf315a5119e9fb078810f7441181808ad",
+ "commit": "7e545bc09b545b55677a8d81e14d70fff5085155",
  "method": "production-preview",
  "summary": "ACC-2026-0396: College game records (/records): the most points, biggest margins, highest totals and biggest crowds since 2001, regular season or bowls.",
  "manifest": {
@@ -40,7 +40,7 @@
      "read": "cfb/schedule",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-25T15:36:16.898118+00:00",
+     "ingested_at": "2026-12-25T20:53:12.688280+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -86,30 +86,30 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "warn",
+   "reason": "/records: CLS 0.000, LCP 3023 ms; /records?type=bowls: CLS 0.000, LCP 2739 ms",
    "routes": [
     {
      "route": "/records",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2485.1488999999997,
+     "lcp_ms": 3022.6837499999983,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/records?type=bowls",
-     "cls": 0.0003222094554528555,
-     "lcp_ms": 2453.7948000000006,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2738.6807499999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     }
    ]
   },
@@ -120,8 +120,8 @@
    "naming": [],
    "main": {
     "conclusion": "success",
-    "sha": "25cc9c7cf315a5119e9fb078810f7441181808ad",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51805004169"
+    "sha": "7e545bc09b545b55677a8d81e14d70fff5085155",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51840041162"
    }
   },
   "E6": {
@@ -132,7 +132,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T15:21:00.945Z"
+   "generated_at": "2026-12-25T20:08:37.022Z"
   },
   "E5": {
    "status": "n/a",
@@ -190,5 +190,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "42701140fe8b816f5a970fc625c59932c1b3f25f9cde54c6f8f93dad121d6e8f"
+ "verdict_digest": "0b047aafbd27cf58b609be1b1d626d625e75e21c062dfe25f3f784a089ba620e"
 }

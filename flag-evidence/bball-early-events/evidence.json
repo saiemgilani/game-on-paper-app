@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/mbb/tournaments/early?season=2026": [
-   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
+   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
   ],
   "/mbb/tournaments/early/2026-southwest-maui-invitational": [
-   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
+   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
   ]
  },
  "flag": "bball-early-events",
- "generated_at": "2026-12-25T15:21:00.945Z",
+ "generated_at": "2026-12-25T20:08:37.022Z",
  "base": "https://gameonpaper.com",
- "commit": "25cc9c7cf315a5119e9fb078810f7441181808ad",
+ "commit": "7e545bc09b545b55677a8d81e14d70fff5085155",
  "method": "production-preview",
  "summary": "Early-season tournaments (ACC-2026-0526) inside each college league's flag: /<mbb|wbb>/tournaments/early lists a season's events with their fields and winners, and /tournaments/early/<season>-<event> shows one event's brackets by round, each game against its projection, and the standings. From the schedule's notes, rated_priors and team_strength. The Tournaments page links it ('bball-series'). Off: both routes are the site's 404 and that page has no link.",
  "manifest": {
@@ -129,24 +129,24 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/mbb/tournaments/early?season=2026: CLS 0.000, LCP 2874 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/mbb/tournaments/early?season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2874.4611000000004,
+     "lcp_ms": 2320.4972,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/mbb/tournaments/early/2026-southwest-maui-invitational",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2452.0885999999996,
+     "lcp_ms": 2309.77665,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -169,8 +169,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "25cc9c7cf315a5119e9fb078810f7441181808ad",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51805004169"
+    "sha": "7e545bc09b545b55677a8d81e14d70fff5085155",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51840041162"
    }
   },
   "E6": {
@@ -181,7 +181,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T15:21:00.945Z"
+   "generated_at": "2026-12-25T20:08:37.022Z"
   },
   "E5": {
    "status": "n/a",
@@ -239,5 +239,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "4238f538ebff8fa88c019d8c67aa4b054294c5eac077b673bd71dbc2c04bddf1"
+ "verdict_digest": "0732c745bcb4dde75cf082bc336f3f70d49660b8d6e18ea39a0b4a8e131888c5"
 }

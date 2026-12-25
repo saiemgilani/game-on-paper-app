@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/nba/players/1629008?season=2026&shot_view=hexes": [
-   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
+   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
   ],
   "/nba/team/1610612751?season=2026&shot_garbage=out": [
-   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
+   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
   ],
   "/mbb/team/150?season=2026&shot_view=density": [
-   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
+   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
   ],
   "/nba/game/401909088": [
-   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
+   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
   ]
  },
  "flag": "bball-shot-views",
- "generated_at": "2026-12-25T15:21:00.945Z",
+ "generated_at": "2026-12-25T20:08:37.022Z",
  "base": "https://gameonpaper.com",
- "commit": "25cc9c7cf315a5119e9fb078810f7441181808ad",
+ "commit": "7e545bc09b545b55677a8d81e14d70fff5085155",
  "method": "production-preview",
  "summary": "ACC-2026-0531: one set of shot chart controls on /<league>/players/[id], /<league>/team/[id] and its lineup shot chart: the view (squares, hexes, zones, density, makes and misses), the bin size, the league or the full season to compare with, the opponent's published rank (team_strength) and garbage time (the producer's is_garbage_time on the pros' possessions; college's shots have no clock, so no menu there), kept in the URL (`?shot_view=` and the rest). A game's shot filters ('bball-shot-filters') gain the density and zone views and the garbage-time menu. Off: no read, the shot reads are today's and so is every page, byte for byte.",
  "manifest": {
@@ -113,7 +113,7 @@
      "read": "wbb/shot_player_games",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-24T16:05:38.897678+00:00",
+     "ingested_at": "2026-12-25T16:22:43.224548+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -244,12 +244,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/players/1629008?season=2026&shot_view=hexes: CLS 0.000, LCP 2718 ms; /nba/team/1610612751?season=2026&shot_garbage=out: CLS 0.000, LCP 3019 ms; /mbb/team/150?season=2026&shot_view=density: CLS 0.000, LCP 2605 ms; /nba/game/401909088: CLS 0.000, LCP 3005 ms",
+   "reason": "/nba/players/1629008?season=2026&shot_view=hexes: CLS 0.000, LCP 2657 ms; /nba/team/1610612751?season=2026&shot_garbage=out: CLS 0.000, LCP 3176 ms; /mbb/team/150?season=2026&shot_view=density: CLS 0.000, LCP 2598 ms; /nba/game/401909088: CLS 0.000, LCP 3297 ms",
    "routes": [
     {
      "route": "/nba/players/1629008?season=2026&shot_view=hexes",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2718.0862999999995,
+     "lcp_ms": 2656.586549999999,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -260,7 +260,7 @@
     {
      "route": "/nba/team/1610612751?season=2026&shot_garbage=out",
      "cls": 0,
-     "lcp_ms": 3018.5351,
+     "lcp_ms": 3176.1674164335964,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -271,7 +271,7 @@
     {
      "route": "/mbb/team/150?season=2026&shot_view=density",
      "cls": 0,
-     "lcp_ms": 2604.659399999999,
+     "lcp_ms": 2597.8393499999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -282,12 +282,12 @@
     {
      "route": "/nba/game/401909088",
      "cls": 0,
-     "lcp_ms": 3004.5245999999997,
+     "lcp_ms": 3296.5183999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.000005140184493747981,
      "status": "warn"
     }
    ]
@@ -310,8 +310,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "25cc9c7cf315a5119e9fb078810f7441181808ad",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51805004169"
+    "sha": "7e545bc09b545b55677a8d81e14d70fff5085155",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51840041162"
    }
   },
   "E6": {
@@ -322,7 +322,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T15:21:00.945Z"
+   "generated_at": "2026-12-25T20:08:37.022Z"
   },
   "E5": {
    "status": "n/a",

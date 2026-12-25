@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/tv": [
-   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
+   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
   ],
   "/nfl/tv": [
-   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
+   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
   ]
  },
  "flag": "football-tv-grid",
- "generated_at": "2026-12-25T15:21:00.945Z",
+ "generated_at": "2026-12-25T20:08:37.022Z",
  "base": "https://gameonpaper.com",
- "commit": "25cc9c7cf315a5119e9fb078810f7441181808ad",
+ "commit": "7e545bc09b545b55677a8d81e14d70fff5085155",
  "method": "production-preview",
  "summary": "ACC-2026-0607: The week on TV (/tv, /nfl/tv): the scoreboard's current games by day, network and kickoff window, Eastern time, ranked games in bold.",
  "manifest": {
@@ -79,13 +79,13 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "warn",
+   "reason": "/nfl/tv: CLS 0.000, LCP 2619 ms",
    "routes": [
     {
      "route": "/tv",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2168.3059999999996,
+     "lcp_ms": 2306.0915,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -96,13 +96,13 @@
     {
      "route": "/nfl/tv",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2163.8643,
+     "lcp_ms": 2619.04,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     }
    ]
   },
@@ -113,8 +113,8 @@
    "naming": [],
    "main": {
     "conclusion": "success",
-    "sha": "25cc9c7cf315a5119e9fb078810f7441181808ad",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51805004169"
+    "sha": "7e545bc09b545b55677a8d81e14d70fff5085155",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51840041162"
    }
   },
   "E6": {
@@ -125,7 +125,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T15:21:00.945Z"
+   "generated_at": "2026-12-25T20:08:37.022Z"
   },
   "E5": {
    "status": "n/a",
@@ -183,5 +183,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "c36f4444724340da6ae0648562950a587df245b390e814fabbcb2b250ab09aee"
+ "verdict_digest": "e888df9b35876313b1105673fc0682dd9b03c8c1c68bf1c12d5c960518a2ede5"
 }

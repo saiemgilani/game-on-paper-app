@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/guides/rules": [
-   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
+   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
   ],
   "/guides/playoff": [
-   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
+   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
   ],
   "/nfl/guides/formations": [
-   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
+   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
   ],
   "/nfl/guides/playoff": [
-   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
+   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
   ]
  },
  "flag": "guides",
- "generated_at": "2026-12-25T15:21:00.945Z",
+ "generated_at": "2026-12-25T20:08:37.022Z",
  "base": "https://gameonpaper.com",
- "commit": "25cc9c7cf315a5119e9fb078810f7441181808ad",
+ "commit": "7e545bc09b545b55677a8d81e14d70fff5085155",
  "method": "production-preview",
  "summary": "Guides (/guides and /nfl/guides, utils/guides.ts): the rules, the positions, the formations and the playoff in plain words, linked to our numbers and rewritten each season. Free. Off: a 404.",
  "manifest": {
@@ -125,7 +125,7 @@
     {
      "route": "/guides/rules",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2298.732,
+     "lcp_ms": 2330.8781499999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -136,7 +136,7 @@
     {
      "route": "/guides/playoff",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 1968.7878,
+     "lcp_ms": 2157.6991500000004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -147,7 +147,7 @@
     {
      "route": "/nfl/guides/formations",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2129.302,
+     "lcp_ms": 2159.80905,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -157,8 +157,8 @@
     },
     {
      "route": "/nfl/guides/playoff",
-     "cls": 0,
-     "lcp_ms": 2163.2024999999994,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2232.9929999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -179,8 +179,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "25cc9c7cf315a5119e9fb078810f7441181808ad",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51805004169"
+    "sha": "7e545bc09b545b55677a8d81e14d70fff5085155",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51840041162"
    }
   },
   "E6": {
@@ -191,7 +191,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T15:21:00.945Z"
+   "generated_at": "2026-12-25T20:08:37.022Z"
   },
   "E5": {
    "status": "n/a",
