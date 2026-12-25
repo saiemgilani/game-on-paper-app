@@ -29,6 +29,15 @@ const markup = read(/\.(astro|svelte)$/);
 const code = read(/\.(ts|astro|svelte)$/);
 
 describe('flag evidence manifest', () => {
+    test('the prediction tracker checks both college schedules where it grades finals', () => {
+        const tracker = FLAG_EVIDENCE['prediction-tracker'];
+        expect(tracker.routes).toEqual(expect.arrayContaining(['/mbb/predictions', '/wbb/predictions']));
+        expect(tracker.reads.filter(r => r.endsWith('/schedule')).sort()).toEqual(['mbb/schedule', 'wbb/schedule']);
+        const log = FLAG_EVIDENCE['bball-prediction-log'];
+        expect(log.requires).toContain('prediction-tracker');
+        expect([...tracker.routes, ...log.routes]).toContain('/nba/predictions');
+    });
+
     test('the NBA sort probe reads careers from the same stats schema as the coach board', () => {
         const careers = FLAG_EVIDENCE['coach-sort-dir'].reads.filter(r => r.endsWith('/coach_careers'));
         expect(careers).toEqual(['nfl/coach_careers', LEAGUES.nba.sdvSchema + '/coach_careers']);
