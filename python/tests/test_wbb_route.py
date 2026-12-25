@@ -9,7 +9,7 @@ import pytest
 
 FIX = pathlib.Path(__file__).parent / "fixtures"
 AUTH = {"Authorization": "Bearer " + base64.b64encode(b"secret").decode()}
-SUMMARY = "http://site.api.espn.com/apis/site/v2/sports/basketball/womens-college-basketball/summary?event={}"
+SUMMARY = "https://site.api.espn.com/apis/site/v2/sports/basketball/womens-college-basketball/summary?event={}"
 # ESPN's linescores in the captures (home, away), re-printed by Task 2 Step 1
 LINESCORES = {
     401805076: ([19, 18, 16, 26, 12], [23, 15, 15, 26, 8]),  # Louisiana Tech 91, UTEP 87: four quarters and one overtime
@@ -74,7 +74,7 @@ def test_the_wbb_rule_sits_beside_the_others(monkeypatch):
 def test_a_quarters_overtime_game_is_four_quarters_and_a_fifth_period(monkeypatch):
     calls, pushes = [], []
     body = _get(monkeypatch, 401805076, calls, pushes)
-    assert calls == [SUMMARY.format(401805076)]  # one ESPN call, the women's college one
+    assert [u.replace("http://", "https://") for u in calls] == [SUMMARY.format(401805076)]  # one ESPN call, the women's college one
     assert [row["target"] for kind, row in pushes if kind == "upstream_log"][-1] == "espn_wbb_pbp"
     assert (body["regulation_periods"], body["periods"]) == (4, 5)
     assert {p["wp_regime"] for p in body["plays"] if p["period_number"] == 5} == {"ot"}

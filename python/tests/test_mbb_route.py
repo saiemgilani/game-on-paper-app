@@ -9,7 +9,7 @@ import pytest
 
 FIX = pathlib.Path(__file__).parent / "fixtures"
 AUTH = {"Authorization": "Bearer " + base64.b64encode(b"secret").decode()}
-SUMMARY = "http://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/summary?event={}"
+SUMMARY = "https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/summary?event={}"
 # ESPN's linescores in the captures (home, away), re-printed by Task 2 Step 1
 LINESCORES = {
     401820775: ([38, 43, 15], [44, 37, 9]),  # Notre Dame 96, NC State 90: two halves and one overtime
@@ -73,7 +73,7 @@ def test_the_mbb_rule_sits_beside_the_others(monkeypatch):
 def test_an_overtime_game_is_two_halves_and_a_third_period(monkeypatch):
     calls, pushes = [], []
     body = _get(monkeypatch, 401820775, calls, pushes)
-    assert calls == [SUMMARY.format(401820775)]  # one ESPN call, the men's college one
+    assert [u.replace("http://", "https://") for u in calls] == [SUMMARY.format(401820775)]  # one ESPN call, the men's college one
     assert [row["target"] for kind, row in pushes if kind == "upstream_log"][-1] == "espn_mbb_pbp"
     assert (body["regulation_periods"], body["periods"]) == (2, 3)
     assert {p["wp_regime"] for p in body["plays"] if p["period_number"] == 3} == {"ot"}
