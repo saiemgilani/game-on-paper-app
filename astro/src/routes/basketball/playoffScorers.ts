@@ -8,7 +8,7 @@ import { listedSeasons } from '../../basketball/config';
 import { espnIdInSeason } from '../../nba/data/teams';
 import { retrieveDefenses, retrievePlayerIds, retrieveSeriesLines } from '../../resources/playoffScorers';
 import { isFeatureEnabled } from '../../utils/features';
-import { defensesOf, FIRST_POSTSEASON, MIN_GAMES, scorers, WINDOW_METRICS, WINDOW_SEASONS, windowScorers, type Scorer, type WindowMetric, type WindowScorer } from '../../utils/playoffScorers';
+import { defensesOf, FIRST_POSTSEASON, MIN_GAMES, opponentOf, scorers, WINDOW_METRICS, WINDOW_SEASONS, windowScorers, type Scorer, type WindowMetric, type WindowScorer } from '../../utils/playoffScorers';
 import { playerCache, seasonCache, setCache, uncacheable } from './cache';
 
 const SCORER_SORTS = ['points', 'adjusted', 'ts', 'edge', 'added'] as const;
@@ -46,7 +46,9 @@ export async function preparePlayoffScorers(Astro: AstroGlobal): Promise<Playoff
         const defenses = defensesOf(allowed, espnIdInSeason);
         const pairs = await Promise.all((windows ? [season - 2, season - 1, season] : [season]).map(retrievePlayerIds)).then((r) => r.flat()).catch((e: any) => { console.error(`ERROR while loading the nba ${season} player ids for the playoff scorers: ${e}`); return null; });
         const ids = new Map((pairs ?? []).flatMap((r) => (r.espn_athlete_id && r.nba_player_id ? [[Number(r.espn_athlete_id), Number(r.nba_player_id)] as const] : [])));
-        if (lines.length && pairs) setCache(Astro, fellBack ? playerCache('nba') : seasonCache('nba'));
+        // a load caught part way (a team's season not in yet) drops the players who met that team: show it, but don't keep it
+        const covered = lines.every((l) => defenses.get(Number(l.season))?.teams.has(opponentOf(l) ?? NaN));
+        if (lines.length && covered && pairs) setCache(Astro, fellBack ? playerCache('nba') : seasonCache('nba'));
         else uncacheable(Astro);
         const shared = { season, seasons, current, ids };
         if (windows) {

@@ -129,7 +129,8 @@ export function windowScorers(lines: readonly SeriesLine[], defenses: Defenses, 
         if (own) own.push(l);
         else bySeason.set(Number(l.season), [l]);
     }
-    const ends = [...bySeason.keys()].filter((s) => s >= FIRST_POSTSEASON + WINDOW_SEASONS - 1);
+    // a stretch needs all of its postseasons: two of three would be ranked as if they were three
+    const ends = [...bySeason.keys()].filter((s) => Array.from({ length: WINDOW_SEASONS }, (_, i) => s - i).every((y) => bySeason.has(y)));
     const at = (end: number) => scorers(Array.from({ length: WINDOW_SEASONS }, (_, i) => bySeason.get(end - i) ?? []).flat(), defenses, WINDOW_MIN_GAMES);
     const all = ends.flatMap(at);
     const sorted = Object.fromEntries(WINDOW_METRICS.map((m) => [m, all.map((w) => w[m]).sort((a, b) => a - b)])) as Record<WindowMetric, number[]>;
