@@ -6,6 +6,7 @@
     import { buildDashboard } from '../../nba/dashboard';
     import { rollingLines, shootingLine } from '../../nba/data/aggregate';
     import { fmtDate, fmtInt, fmtPct } from '../../nba/format';
+    import { isPackedLeague, unpackLeague } from '../../nba/shotViews';
     import { GAME_PRESETS, PRESET_LABELS, presetGames, selectedView, withTypedDate, type DateWindow, type GamePreset } from '../../nba/selection';
     import Dashboard from './Dashboard.svelte';
     import ShotDashboard from './ShotDashboard.svelte';
@@ -37,7 +38,8 @@
     const choose = (preset: GamePreset) => { if (games) selected = new Set(presetGames(games, preset)); };
     const activePreset = $derived(games ? GAME_PRESETS.find((p) => { const ids = presetGames(games, p); return ids.length === selected.size && ids.every((id) => selected.has(id)); }) : undefined);
     const view = $derived(selectedView(data, selected, dateWindow));
-    const dashboard = $derived(buildDashboard(view.shots, data.league, data.court, data.placeholder ?? null));
+    const league = $derived(isPackedLeague(data.league) ? unpackLeague(data.league) : data.league);
+    const dashboard = $derived(buildDashboard(view.shots, league, data.court, data.placeholder ?? null));
     const rolling = $derived({ points: view.view ? rollingLines(view.view, n) : [], seasonFgPct: data.seasonFgPct, n });
     const line = $derived(shootingLine(view.shots));
     const neutral = games ? games.filter((g) => g.venue === 'neutral').length : 0;

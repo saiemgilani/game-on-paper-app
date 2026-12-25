@@ -8,7 +8,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, test } from 'vitest';
 import NbaPlaysTable from '../src/components/nba/game/NbaPlaysTable.astro';
 import { fromDataApi, fromProcessor, type NbaGame } from '../src/resources/nbaGame';
-import { BIG_SWING, isLiveGame, newestFirstFor, playControls, playKinds, PLAY_KINDS } from '../src/basketball/playControls';
+import { BIG_SWING, isLiveGame, newestFirstFor, playAthletes, playControls, playKinds, PLAY_KINDS } from '../src/basketball/playControls';
 import { isSettle } from '../src/nba/data/game';
 import { FLAGS } from '../src/utils/features';
 import type { BasketballLeague } from '../src/utils/league';
@@ -57,6 +57,26 @@ describe('BB-G40 play-by-play controls', () => {
             const box = new Set([...game.home.players, ...game.away.players].map((r) => r.athlete_id));
             for (const g of c.players) for (const o of g.options) { expect(box.has(o.id)).toBe(true); expect(o.n).toBeGreaterThan(0); }
         }
+    });
+
+    test("the player filter counts a play's second player too: the stealer, the blocker, the man subbed out", async () => {
+        const game = fromDataApi(read('nba', 'game_401766458_api'), 'nba');
+        const c = playControls(game);
+        const playOf = (text: string) => game.plays.find((p) => p.text === text)!;
+        const YOUNG = 4277905, BLACK = 4712849;
+        expect(playAthletes(playOf('Franz Wagner bad pass (Trae Young steals)'))).toEqual([4566434, YOUNG]);
+        expect(playAthletes(playOf('Caris LeVert enters the game for Trae Young'))).toContain(YOUNG);
+        expect(playAthletes(playOf("Anthony Black blocks Trae Young 's 5-foot driving layup"))).toEqual([YOUNG, BLACK]);
+        // a play nobody is on names nobody; the same man in both fields counts once
+        expect(playAthletes({ athleteId: null, athleteId2: null } as any)).toEqual([]);
+        expect(playAthletes({ athleteId: YOUNG, athleteId2: YOUNG } as any)).toEqual([YOUNG]);
+        // the menu's number is the number of rows the filter leaves, for every player in it
+        const html = await render(game);
+        const rows = [...html.matchAll(/<tr [^>]*?data-player(?:="([^"]*)")?[ >]/g)].map((m) => (m[1] ?? '').split(' '));
+        expect(rows).toHaveLength(game.plays.length);
+        for (const g of c.players) for (const o of g.options) expect(rows.filter((r) => r.includes(String(o.id))), o.name).toHaveLength(o.n);
+        const young = c.players.flatMap((g) => g.options).find((o) => o.id === YOUNG)!;
+        expect(young.n).toBeGreaterThan(game.plays.filter((p) => p.athleteId === YOUNG).length);
     });
 
     test('event kinds read ESPN type text across feeds', () => {

@@ -1,4 +1,4 @@
-// BB-G26 / BB-G46: the basketball game page's EPV box behind 'bball-epv', all four leagues, with the NBA's biggest plays (GOP Q35). The reads (the id mapping and
+// BB-G26 / BB-G46: the basketball game page's EPV box behind 'bball-epv', all four leagues, with its biggest plays (GOP Q35). The reads (the id mapping and
 // every query season-filtered and capped), the side split, the page-side step (the flag, the season, and a final gate the
 // read; a failed read keeps the page and is never cached) and the template, on real rows (fixtures/README.md:
 // epv-box-{nba,wnba,mbb,wbb}-2025.json.gz). Every Data API read here is mocked.
@@ -57,7 +57,7 @@ vi.mock('../src/resources/nbaGames', async (orig) => ({ ...(await orig<typeof im
 
 import NbaEpvBox from '../src/components/nba/game/NbaEpvBox.astro';
 import NbaGameRoute from '../src/components/routes/NbaGameRoute.astro';
-import { EMPTY_EPV, EPV_FIRST_SEASON, epvSide, hasEpv, playClock, retrieveEpvBox, type EpvBoxReads } from '../src/resources/epvBox';
+import { EMPTY_EPV, EPV_FIRST_SEASON, epvSide, hasEpv, playClock, playText, retrieveEpvBox, type EpvBoxReads } from '../src/resources/epvBox';
 import { fromDataApi } from '../src/resources/nbaGame';
 import { prepareBasketballGame } from '../src/routes/basketball/game';
 import { FLAGS } from '../src/utils/features';
@@ -193,6 +193,23 @@ describe('playClock', () => {
         expect(playClock({ period: 5, seconds_remaining: 61 })).toBe('OT 1:01');
         expect(playClock({ period: 4, seconds_remaining: null })).toBe('Q4');
     });
+    test("men's college plays halves: period 2 is H2 and period 3 is overtime", () => {
+        expect(playClock({ period: 1, seconds_remaining: 1 }, 2, 'half')).toBe('H1 0:01');
+        expect(playClock({ period: 2, seconds_remaining: 725 }, 2, 'half')).toBe('H2 12:05');
+        expect(playClock({ period: 3, seconds_remaining: 61 }, 2, 'half')).toBe('OT 1:01');
+    });
+});
+
+describe('playText', () => {
+    test("stats.ncaa.org's run-together words and qualifiers are spelled out", () => {
+        expect(playText('Jayshayne Woodard, 2pt layup 2ndchance;pointsinthepaint;  made')).toBe('Jayshayne Woodard, 2pt layup (2nd chance, in the paint) made');
+        expect(playText('Dani Carnegie, 3pt jumpshot fromturnover;fastbreak;  made - Chazadi Wright, assist')).toBe('Dani Carnegie, 3pt jump shot (from a turnover, fast break) made - Chazadi Wright, assist');
+        expect(playText('Cam Hayes, 3pt stepbackjumpshot   made')).toBe('Cam Hayes, 3pt step-back jump shot made');
+    });
+    test("every college play of the captures reads as words, and the pros' text is untouched", () => {
+        for (const l of ['mbb', 'wbb'] as const) for (const p of MORE[l].plays) expect(playText(p.description), l).not.toMatch(/;|  |jumpshot|2ndchance|fastbreak|fromturnover/);
+        for (const p of [...CAP.plays, ...MORE.wnba.plays]) expect(playText(p.description)).toBe(p.description.replace(/\s+/g, ' ').trim());
+    });
 });
 
 describe('epvSide', () => {
@@ -234,8 +251,8 @@ describe('BB-G46: the WNBA and college', () => {
         const r = await more('wnba');
         expect(api.calls[0]).toEqual({ schema: 'wnba', table: 'schedule_crosswalk', query: { season: '2025', espn_game_id: '401736116', select: 'wnba_game_id,wnba_home_team_id,wnba_away_team_id', limit: '1' } });
         const by = Object.fromEntries(gameCalls().slice(1).map((c) => [c.table, c]));
-        expect(Object.keys(by).sort()).toEqual(['epv_player_games', 'epv_team_games', 'player_crosswalk']);
-        for (const t of ['epv_player_games', 'epv_team_games']) expect(by[t]).toMatchObject({ schema: 'wnba_stats', query: { season: '2025', game_id: '1022500005' } });
+        expect(Object.keys(by).sort()).toEqual(['epv_player_games', 'epv_plays', 'epv_team_games', 'player_crosswalk']);
+        for (const t of ['epv_player_games', 'epv_team_games', 'epv_plays']) expect(by[t]).toMatchObject({ schema: 'wnba_stats', query: { season: '2025', game_id: '1022500005' } });
         // one read per season, not per game: no game filter, capped
         expect(by.player_crosswalk).toEqual({ schema: 'wnba', table: 'player_crosswalk', query: { season: '2025', select: 'wnba_player_id,wnba_player_name', limit: '600' } });
         expect(r.teams).toEqual({ home: 1611661313, away: 1611661319 });
@@ -248,7 +265,7 @@ describe('BB-G46: the WNBA and college', () => {
             const r = await more(l);
             expect(api.calls[0]).toEqual({ schema: l, table: 'ncaa_player_box', query: { season: '2025', espn_game_id: c.espnGameId, select: 'contest_id,player_id,clean_name,player', limit: '80' } });
             for (const x of gameCalls().slice(1)) expect(x).toMatchObject({ schema: l, query: { season: '2025', game_id: c.box[0].contest_id } });
-            expect(gameCalls().slice(1).map((x) => x.table).sort()).toEqual(['epv_player_games', 'epv_team_games']);
+            expect(gameCalls().slice(1).map((x) => x.table).sort()).toEqual(['epv_player_games', 'epv_plays', 'epv_team_games']);
             expect(r.teams).toEqual({ home: c.home, away: c.away });
         }
     });
@@ -361,7 +378,8 @@ describe('prepareBasketballGame with the flag', () => {
 
 function render(epv: EpvBoxReads | null, league = 'nba', homeAbbr = 'ORL', awayAbbr = 'CHA') {
     const game = fromDataApi(gameApi(), 'nba');
-    const g = { ...game, home: { ...game.home, team: { ...game.home.team, abbreviation: homeAbbr, displayName: homeAbbr === 'ORL' ? 'Orlando Magic' : homeAbbr } }, away: { ...game.away, team: { ...game.away.team, abbreviation: awayAbbr, displayName: awayAbbr === 'CHA' ? 'Charlotte Hornets' : awayAbbr } } };
+    // men's college plays two halves
+    const g = { ...game, ...(league === 'mbb' ? { regulation: 2, periodKind: 'half' as const } : {}), home: { ...game.home, team: { ...game.home.team, abbreviation: homeAbbr, displayName: homeAbbr === 'ORL' ? 'Orlando Magic' : homeAbbr } }, away: { ...game.away, team: { ...game.away.team, abbreviation: awayAbbr, displayName: awayAbbr === 'CHA' ? 'Charlotte Hornets' : awayAbbr } } };
     return container.renderToString(NbaEpvBox, { props: { game: g, epv }, locals: { league } as App.Locals });
 }
 function table(html: string, label: string) { return html.split(`aria-label="${label}"`)[1].split('</table>')[0]; }
@@ -392,6 +410,20 @@ describe('NbaEpvBox', () => {
         expect(first).toContain('+2.83');
         expect(plays).toContain('ORL'); // Isaac's dunk, the event team mapped to its side
         expect(plays.indexOf('Martin 24')).toBeLessThan(plays.indexOf('Salaün 26'));
+    });
+    test("the WNBA's and college's biggest plays: ten each, the men's by half, every team one of the two, no raw text", async () => {
+        for (const [l, home, away, period] of [['wnba', 'NY', 'LV', /Q[1-4] \d+:\d\d|OT /], ['mbb', 'ECU', 'UNCW', /H[12] \d+:\d\d|OT /], ['wbb', 'GT', 'WIN', /Q[1-4] \d+:\d\d|OT /]] as const) {
+            const c = MORE[l]; api.cap = c;
+            const r = await retrieveEpvBox(l, c.season, c.espnGameId, c.home, c.away);
+            expect(r.plays, l).toHaveLength(10);
+            const rows = table(await render(r, l, home, away), 'Biggest plays by EPV added').split('<tr').slice(2);
+            expect(rows, l).toHaveLength(10);
+            for (const row of rows) {
+                expect(row, l).toMatch(period);
+                expect(row, l).toMatch(new RegExp(`>\\s*(${home}|${away})\\s*<`));
+                expect(row, l).not.toMatch(/undefined|NaN|jumpshot|;fastbreak/);
+            }
+        }
     });
     test('no plays rows (the plays table not built for the game): no list, the box still renders', async () => {
         const html = await render({ ...(await reads()), plays: [] });

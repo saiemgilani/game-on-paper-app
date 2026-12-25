@@ -1,0 +1,39 @@
+---
+/**
+ * College football's daily games (/play, 'cfb-daily-games'): a day's four games. The island is cfbplay/DailyGames.svelte;
+ * routes/cfbDailyGames.ts reads and utils/cfbDailyGames.ts deals.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import DarkModeLogos from '../DarkModeLogos.astro';
+import DailyGames from '../cfbplay/DailyGames.svelte';
+import { cfbPlayHref, type CfbDailyGamesProps } from '../../routes/cfbDailyGames';
+import { carryAdminParams } from '../../utils/adminView';
+import { snapshotDay } from '../../utils/bracketology';
+import { addDays } from '../../utils/miniGames';
+import { keepPreviewSurface } from '../../utils/preview';
+
+type Props = CfbDailyGamesProps;
+const { day, live, games } = Astro.props;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+const title = 'College Football Daily Games';
+const description = "Four college football games a day: tell two teams apart by résumé alone, call player seasons higher or lower, name the player, and pick the playoff committee's top four.";
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Daily Games', url: '/play', active: true }];
+const dayLabel = snapshotDay(day);
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/play" breadcrumbs={breadcrumbs} canonicalPath="/play">
+    {games?.four && <DarkModeLogos teamIds={games.four.teams.map((t) => t.id)} />}
+    <div class="container" data-flag="cfb-daily-games">
+        <h1 class="fs-3 m-0">{title}</h1>
+        <p class="text-muted mb-3" id="play-day">
+            {live ? `Games for ${dayLabel}. New ones come at midnight Eastern.` : `Games for ${dayLabel}.`}{' '}
+            {live ? (<a href={keep(cfbPlayHref(addDays(day, -1)))}>Play yesterday's</a>) : (<a href={keep(cfbPlayHref(null))}>Play today's</a>)}
+        </p>
+        {games ? (
+            <Fragment>
+                <DailyGames client:load day={day} dayLabel={dayLabel} url={`https://gameonpaper.com${cfbPlayHref(day)}`} games={games} />
+                <p class="small text-muted mt-3">Finished seasons only, from 2014 on. A few box scores from those years are missing, so a player's total can be short of the official one. Your moves are saved in this browser only.</p>
+            </Fragment>
+        ) : <p class="text-muted" id="play-unavailable">The games are unavailable right now. Try again in a minute.</p>}
+    </div>
+</GenericPage>

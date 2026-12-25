@@ -13,8 +13,8 @@ import { retrieveRowsFrom } from './sdv';
 
 const LIMIT = 20_000;
 /** One season of a table, or all of it (`season` null) for one that has no season column. */
-export async function readSeason<T>(table: string, season: number | null, select: string, more: Record<string, string> = {}, limit = LIMIT): Promise<T[]> {
-    const rows = await withDeadline(retrieveRowsFrom<T>(leagueSource('cfb'), table, { ...(season === null ? {} : { season: String(season) }), ...more, select, limit: String(limit) }, 24 * 60 * 60, true, 12_000), 14_000, `the ${season ?? 'whole'} ${table} read`);
+export async function readSeason<T>(table: string, season: number | null, select: string, more: Record<string, string> = {}, limit = LIMIT, ttl: number | ((body: { data: unknown[] }) => number) = 24 * 60 * 60): Promise<T[]> {
+    const rows = await withDeadline(retrieveRowsFrom<T>(leagueSource('cfb'), table, { ...(season === null ? {} : { season: String(season) }), ...more, select, limit: String(limit) }, ttl, true, 12_000), 14_000, `the ${season ?? 'whole'} ${table} read`);
     // the API cuts a read at `limit` without saying so
     if (rows.length >= limit) throw new Error(`${table} reached the ${limit}-row limit: the read is truncated`);
     return rows;

@@ -7,7 +7,7 @@ import type { GameShot } from './charts/gameShotChart';
 import type { HexShotChartData } from './charts/hexShotChart';
 import { FULL_SEASON, LEAGUE, type Baseline } from './charts/theme';
 import { buildDashboard, HEX_RADIUS, leagueContext, SQUARE_SIDE, type DashboardData, type LeagueContext } from './dashboard';
-import { binsVsLeague, hexbinShots, leagueHexes, LEAGUE_PRIOR_ATTEMPTS, makesOf, squarebinShots } from './data/aggregate';
+import { binsVsLeague, hexbinShots, leagueHexes, LEAGUE_PRIOR_ATTEMPTS, makesOf, squarebinShots, type LeagueHex } from './data/aggregate';
 import { COURT } from './data/court';
 import { placeholderSplit, type PlaceholderLocation } from './data/placeholder';
 import type { ShotLite } from './data/shots';
@@ -149,8 +149,9 @@ export const seasonContext = (all: ShotLite[], court: Court = COURT, placeholder
 
 /**
  * buildDashboard for `kept`, with the shot chart in the state's view and bin size. `against` is the league's context, or
- * `seasonContext(all)` with `all` given: the full season's own bins are then exact, where the league's larger bins are
- * rebuilt from its 1.5 ft hexes. A bin with fewer than 25 shots behind it takes its zone's rate, as the charts always have.
+ * `seasonContext(all)` with `all` given: the full season's own bins are then exact. The league's small squares are exact when
+ * `against` carries them; its larger bins are rebuilt from its 1.5 ft hexes. A bin with fewer than 25 shots behind it takes its
+ * zone's rate, as the charts always have.
  */
 export function buildShotView(kept: ShotLite[], s: Pick<ShotViewState, 'view' | 'size'>, against: LeagueContext, court: Court = COURT, placeholder: PlaceholderLocation | null = null, all?: ShotLite[]): ShotViewData {
     const base = buildDashboard(kept, against, court, placeholder);
@@ -215,8 +216,8 @@ export function unpackShots({ games, counts, shots, odd = [] }: PackedShots): Vi
     }));
 }
 
-/** The league's context for the island, its hexes as `i,j,attempts,makes` text: most of the props' size otherwise. */
-export type PackedLeague = Omit<LeagueContext, 'hexIndex'> & { hexIndex: Omit<LeagueContext['hexIndex'], 'hexes'> & { hexes: string } };
+/** The league's context for the island, its hexes and squares as `i,j,attempts,makes` text: most of the props' size otherwise. */
+export type PackedLeague = Omit<LeagueContext, 'hexIndex' | 'squares'> & { squares?: string; hexIndex: Omit<LeagueContext['hexIndex'], 'hexes'> & { hexes: string } };
 
 /** d3-hexbin's lattice at this radius: a cell (i, j) sits at ((i + (j & 1) / 2) * dx, j * dy), as `leagueContextFromRows` rebuilds it. */
 const lattice = (radius: number) => ({ dx: radius * 2 * Math.sin(Math.PI / 3), dy: radius * 1.5 });
@@ -227,7 +228,9 @@ export function packLeague(league: LeagueContext): PackedLeague {
         const j = Math.round(h.y / dy);
         return `${Math.round(h.x / dx - (j & 1) / 2)},${j},${h.attempts},${Math.round(makesOf(h))}`;
     };
-    return { ...league, hexIndex: { ...league.hexIndex, hexes: hexes.map(cell).join(';') } };
+    const square = (c: LeagueHex) => `${c.x / SQUARE_SIDE},${c.y / SQUARE_SIDE},${c.attempts},${Math.round(makesOf(c))}`;
+    const { squares, ...rest } = league;
+    return { ...rest, hexIndex: { ...league.hexIndex, hexes: hexes.map(cell).join(';') }, ...(squares ? { squares: squares.map(square).join(';') } : {}) };
 }
 
 export function unpackLeague(league: PackedLeague): LeagueContext {
@@ -237,7 +240,13 @@ export function unpackLeague(league: PackedLeague): LeagueContext {
         // `|| 0` folds -0 into 0 so equal hexes share one key
         return { x: (i + (j & 1) / 2) * dx || 0, y: j * dy || 0, attempts, fgPct: attempts > 0 ? makes / attempts : null };
     };
-    return { ...league, hexIndex: { ...league.hexIndex, hexes: league.hexIndex.hexes === '' ? [] : league.hexIndex.hexes.split(';').map(cell) } };
+    const square = (text: string) => {
+        const [i, j, attempts, makes] = text.split(',').map(Number);
+        return { x: i * SQUARE_SIDE || 0, y: j * SQUARE_SIDE || 0, attempts, fgPct: attempts > 0 ? makes / attempts : null };
+    };
+    const cells = <T>(text: string, read: (cell: string) => T): T[] => (text === '' ? [] : text.split(';').map(read));
+    const { squares, ...rest } = league;
+    return { ...rest, hexIndex: { ...league.hexIndex, hexes: cells(league.hexIndex.hexes, cell) }, ...(squares ? { squares: cells(squares, square) } : {}) };
 }
 
 export const isPackedLeague = (league: LeagueContext | PackedLeague): league is PackedLeague => typeof league.hexIndex.hexes === 'string';

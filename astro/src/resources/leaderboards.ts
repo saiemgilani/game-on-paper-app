@@ -42,7 +42,7 @@ export const LINEUP_FLOOR: Record<BasketballLeague, number> = { nba: 150, wnba: 
 export const POE_FLOOR: Record<BasketballLeague, number> = { nba: 100, wnba: 50, mbb: 40, wbb: 40 };
 
 /** Producer columns with no `_rank` / `_pct`: counts and samples. Every other column a board shows is ranked by the producer. */
-const UNRANKED = new Set(['games', 'poss', 'pts', 'opp_pts', 'wins', 'minutes', 'plus_minus', 'runs_10', 'opp_runs_10', 'kills', 'double_kills']);
+const UNRANKED = new Set(['games', 'gp', 'min', 'off_poss', 'def_poss', 'poss', 'pts', 'opp_pts', 'wins', 'minutes', 'plus_minus', 'runs_10', 'opp_runs_10', 'kills', 'double_kills']);
 
 /** The read's `select`: the board's columns on every basis, their producer rank and percentile, the identity columns and what marks a qualifier. */
 export function selectFor(spec: BoardSpec, identity: readonly string[], ranked: boolean): string {
@@ -151,7 +151,7 @@ export async function retrieveBoard(league: BasketballLeague, season: number, bo
         // parseControls already offered the view only where it shows (the WNBA's behind 'wnba-current-impact')
         if (impact === 'current' && impactViewsFor(league, true).includes('current')) return retrieveSeasonVsCurrent(league, s, q);
         const rows = pro
-            ? await retrieveRowsFrom<BoardRow>(BASKETBALL[league].gamesSource, 'player_impact', { ...q, season_type: 'Regular Season', select: selectFor(spec, PRO_IMPACT_IDENTITY, false) }, TTL, true, undefined, boardChecks.players)
+            ? await retrieveRowsFrom<BoardRow>(BASKETBALL[league].gamesSource, 'player_impact', { ...q, season_type: 'Regular Season', select: selectFor(spec, PRO_IMPACT_IDENTITY, true) }, TTL, true, undefined, boardChecks.players)
             : await retrieveRows<BoardRow>(league, 'ncaa_rapm', { ...q, estimand: 'league', select: selectFor(spec, COLLEGE_IMPACT_IDENTITY, false) }, TTL, true, boardChecks.players);
         return { rows, names: new Map() };
     }

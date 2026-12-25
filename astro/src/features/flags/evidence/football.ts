@@ -466,4 +466,5 @@ export const football = {
     },
     'cfb-stay-or-go': { leagues: ['cfb'], routes: ['/stay-or-go', '/stay-or-go?picks=20-5'], reads: ['nfl/contracts', 'nfl/players'], gates: ['owner-decision'], prs: [1064] },
     'similar-team-seasons': { leagues: ['cfb', 'nfl'], routes: ['/year/2025/team/61', '/nfl/year/2025/team/12'], reads: ['cfb/team_summaries', 'nfl/team_summaries'], gates: ['owner-decision'], prs: [1102] },
+    'cfb-daily-games': { leagues: ['cfb'], routes: ['/play'], reads: ['cfb/poll_analytics', 'cfb/schedule', 'cfb/team_summaries', 'cfb/player_seasons_wide'], gates: ['owner-decision'], prs: [1105] },
 } satisfies Partial<Record<FlagName, FlagEvidence>>;

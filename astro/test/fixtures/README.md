@@ -1928,6 +1928,10 @@ id and name rows are sportsdataverse-py `origin/main` loaders on the sportsdatav
   away, box, players, teams, score}`: `box` is `load_ncaa_{mbb,wbb}_player_box(2025)`'s rows for the contest
   (`contest_id`, `player_id`, `clean_name`, `player`), what `ncaa_player_box?season=2025&espn_game_id=...` serves; `home`,
   `away` and `score` are `load_{mbb,wbb}_schedule(2025)`'s ESPN ids, names and scores.
+- **`plays`** (each file, added 2026-12-25): the game's ten plays with the most EPV added, in `epv_plays`'s columns. Built
+  with sportsdataverse-py's own `{wnba,mbb}_epv_*` scoring on the published 2025 play-by-play releases, the whole season
+  scored at once (the level is fitted to the season's date), not read from the Data API. Summed by team, the scored plays
+  are within 0.013 (WNBA), 0.14 (men) and 0.31 (women) of this file's `teams`: the releases had moved since those rows.
 
 Added 2026-11-13 for Q31's player links, captured live with exactly the Impact box's queries (the `data` arrays, no
 edits), in all four `epv-box-*-2025` files: `pages` is `/v1/<nba_stats|wnba_stats|mbb|wbb>/shot_season_players?season=2025&select=person_id&limit=50000`
@@ -2019,7 +2023,7 @@ Real Data API reads of 2025-26 `shot_league_context` captured 2026-11-05, after 
 `/v1/mbb/shot_league_context?season=2026&kind=square&limit=1500` (468 rows, 707,869 attempts). Each read is one page
 (`next: null`). The response's `data` arrays, concatenated, no edits.
 
-**Used by:** `test/basketball/leagueShots.test.ts`.
+**Used by:** `test/basketball/leagueShots.test.ts`, `test/basketball/leagueShotsChart.test.ts`, `test/shotViews.test.ts`.
 
 **To regenerate:** re-fetch the URLs with a read key and write the `data` arrays (zone rows first for the NBA file).
 
@@ -2055,6 +2059,18 @@ the captured lineups use. `reads` lists each query and its row count:
 **To regenerate:** rerun the reads above (season filter and limit as listed, never unfiltered), filter the two name reads to
 the lineups' player ids, write `{nbaImpact, mbbImpact, wnbaRates, wnbaStrength, wnbaFlow, mbbRates, nbaLineups, nbaNames,
 mbbLineups, mbbNames, reads, captured}` as JSON and gzip.
+
+## `leaderboards-impact-ranks-2026.json.gz`
+
+player_impact's rows with the producer's ranks, as `{nba, wnba}`: every regular-season row of the 2026 season over the Impact
+board's read floor (250 offensive possessions in the NBA, 100 in the WNBA; 495 and 207 rows), most possessions first, the
+identity and sample columns and each measure with its `_rank` and `_pct`. Read on 2026-12-25 from the sportsdataverse-data
+releases `nba_player_impact` / `wnba_player_impact` (the 2026 parquet files), the files sdv-db loads into
+`/v1/{nba,wnba}/player_impact`; no value is edited. 332 and 135 of the rows carry a RAPM rank.
+
+**Used by:** `test/leaderboardsV2.test.ts`.
+
+**To regenerate:** read the two parquet files, filter and select as above, and gzip `{nba, wnba}` (`mtime=0`).
 
 ## `war-boards-2026.json.gz`
 The rows behind BB-G27's two leaderboards (`resources/leaderboards.ts`, boards `value` and `poe`), as `{nbaWar, mbbWar, nbaPoe}`
@@ -2119,9 +2135,10 @@ The NBA Impact board's Season vs Current view (#463 Q18), the `data` arrays of t
 
 Live Data API reads, unedited apart from the column selection.
 
-- `nba/player_impact_2026_bkn.json` (2026-11-12): `GET /v1/nba/player_impact?season=2026&season_type=Regular Season&team_id=1610612751`
-  (the 20 Brooklyn rows, 2025-26) with `select=player_id,o_rapm,d_rapm,rapm,ospm,dspm,spm,off_poss`: the RAPM and SPM
-  columns the player view plots and the offensive possessions its impact bar reads.
+- `nba/player_impact_2026_bkn.json` (2026-12-25): the 20 Brooklyn rows of 2025-26 (`season_type` "Regular Season") from the
+  published `player_impact` file that `/v1/nba/player_impact` is loaded from, with
+  `player_id,o_rapm,d_rapm,rapm,ospm,dspm,spm,obpm,dbpm,bpm,off_poss`: the RAPM, SPM and BPM columns the player view plots
+  and the offensive possessions its impact bar reads.
 - `nba/team_strength_2026.json` (2026-11-05): `GET /v1/nba_stats/team_strength?season=2026` with the team view's `select` (all 30 teams).
 
 **Used by:** `test/nba/impactScatter.test.ts`.
@@ -3304,6 +3321,12 @@ Behind ACC-2026-0542, `nba` and `wnba`: `rows`, every regular season of 20 games
 selects from `player_stats_base` (totals, minutes to one decimal), and `bios`, the last two seasons' heights and draft years from `player_bio`, both from the
 public `nba_stats_leaguedash` and `wnba_stats_leaguedash` release files, downloaded 2026-12-24. `expected`, worked out apart from the site in Python: for
 each team id and mark, who averaged it for the team and the first season they did (the 2000 to 2002 Portland Fire is `1611661327 old`).
+
+## `cfb-daily-games.json.gz`
+Behind ACC-2026-0542, college football: `ranks`, every playoff committee ranking from 2014 on (`cfb_poll_analytics`), `games`, the finished seasons'
+regular-season games with an FBS team (`cfb_schedules`), `teams`, each season's teams and conferences (`cfb_team_summaries`), and `players`, every season since
+2014 of 3,000 passing, 1,000 rushing or 1,000 receiving yards, in the columns the page selects, from the public release files, read 2026-12-25. `expected`,
+worked out apart from the site in Python (polars): the résumé of every ranked team in every ranking through 2025.
 
 ## `follow-alerts.json.gz`
 Behind ACC-2026-0612: `nba`, `nfl` (December 24 and 25, 2026) and `wnba` (December 20 and 21, 2026), two days of the public ESPN injury report release

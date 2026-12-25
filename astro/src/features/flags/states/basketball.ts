@@ -519,7 +519,7 @@ export const basketball = {
     'bball-ingame-lineups': 'preview',
     // BB-G26's EPV box: on /<league>/game/[id] for a final from 2021-22 on, each side's EPV added with the ball and allowed
     // and each player's EPV added on their own events and on-court EPV +/- (sdv-db's epv_player_games / epv_team_games,
-    // BB-D24). All four leagues (BB-G46 added the WNBA and college). Off: no read and the game page is today's, byte for byte.
+    // BB-D24), then the ten biggest plays (epv_plays). All four leagues (BB-G46 added the WNBA and college). Off: no read and the game page is today's, byte for byte.
     'bball-epv': 'preview',
     // BB-G42's Game info on /<league>/game/[id], pregame, live and final: the officiating crew with each official's season
     // profile (official_seasons, BB-D34) against the league's games-weighted average, and availability: the pros' injury
@@ -550,13 +550,15 @@ export const basketball = {
     'bball-wp-lenses': 'preview',
     // The team page's lineup shot chart (BB-G52) on /<league>/team/[id], inside each league's flag: the team's offense or
     // defense season shots with up to five of its players on or off the floor, by square or zone against the league (sdv-db's
-    // shot_lineups, filtered in the route). Off: no read and the team page is today's, byte for byte.
+    // shot_lineups, filtered in the route), after the Lineups and On/Off sections. Off: no read and the team page is today's,
+    // byte for byte.
     'bball-lineup-shotchart': 'preview',
     // ACC-2026-0531: one set of shot chart controls on /<league>/players/[id], /<league>/team/[id] and its lineup shot chart:
     // the view (squares, hexes, zones, density, makes and misses), the bin size, the league or the full season to compare
     // with, the opponent's published rank (team_strength) and garbage time (the producer's is_garbage_time on the pros'
     // possessions; college's shots have no clock, so no menu there), kept in the URL (`?shot_view=` and the rest). A game's
-    // shot filters ('bball-shot-filters') gain the density and zone views and the garbage-time menu. Off: no read, the shot
+    // shot filters ('bball-shot-filters') gain the density and zone views and the garbage-time menu. The small squares are
+    // set against the league's own 2.5 ft squares (shot_league_context's `square` rows). Off: no read, the shot
     // reads are today's and so is every page, byte for byte.
     'bball-shot-views': 'preview',
     // The NBA Cup (BB-G30): /nba/cup inside 'nba', linked from /nba/standings and, in the Cup window (November and
@@ -606,7 +608,7 @@ export const basketball = {
     // Off: no read and the boards are today's, byte for byte.
     'bball-leaderboards-conference': 'preview',
     // The scatter's impact and team views (BB-G10) on /nba/scatter and /wnba/scatter, inside each league's flag: the player
-    // view adds player_impact's RAPM and SPM families (O- and D-RAPM, never the offset o_adj_rapm / d_adj_rapm) to the shooting
+    // view adds player_impact's RAPM, SPM and BPM families (O- and D-RAPM, never the offset o_adj_rapm / d_adj_rapm) to the shooting
     // axes and opens on O-RAPM against D-RAPM with the median crosshair; `?view=teams` plots team_strength's ratings
     // and four factors. A season with nothing on the impact axes yet (no rows, or nobody at the possessions bar early in the
     // season) opens on the shooting axes with a note saying which (routes/basketball/scatter.ts ImpactUnrated). Off: no read
@@ -615,7 +617,7 @@ export const basketball = {
     // BB-G10's views on /mbb/scatter and /wbb/scatter (ACC-2026-0366), inside each league's flag: the player view adds
     // ncaa_rapm's league-wide O-, D- and net RAPM (joined to the page's ESPN ids through ncaa_player_crosswalk, season by
     // season) to the shooting axes and opens on O-RAPM against D-RAPM; `?view=teams` plots team_strength's ratings and four
-    // factors. Both keep the conference filter. College has no SPM, so its impact axes are RAPM's three; a season with none
+    // factors. Both keep the conference filter. College has no SPM or BPM, so its impact axes are RAPM's three; a season with none
     // yet opens on the shooting axes with a note, as the pros' do. Off: no read and the scatter page is today's, byte for byte.
     'bball-college-impact-scatter': 'preview',
     // ACC-2026-0374 (BB-G64), inside 'bball-college-impact-scatter': the college team view of one conference

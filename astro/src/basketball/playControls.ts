@@ -46,10 +46,13 @@ export interface PlayControls {
     /** game order (oldest first) */
     plays: ControlledPlay[]
     kinds: { kind: PlayKind; label: string; n: number }[]
-    /** athletes in the play-by-play, by side, most plays first; named from the box, else skipped */
+    /** athletes in the play-by-play (as the play's first or second player), by side, most plays first; named from the box, else skipped */
     players: { side: 'away' | 'home'; options: { id: number; name: string; n: number }[] }[]
     big: number
 }
+
+/** Who a play belongs to in the player filter: its first player and its second (the passer on an assist, the blocker, the stealer, the player subbed out). */
+export const playAthletes = (p: NbaPlay): number[] => [...new Set([p.athleteId, p.athleteId2])].filter((id): id is number => id != null);
 
 export function playControls(game: NbaGame): PlayControls {
     const plays: ControlledPlay[] = [];
@@ -61,7 +64,7 @@ export function playControls(game: NbaGame): PlayControls {
     }
     const kinds = (Object.keys(PLAY_KINDS) as PlayKind[]).map((kind) => ({ kind, label: PLAY_KINDS[kind], n: plays.filter((c) => c.kinds.includes(kind)).length })).filter((k) => k.n > 0);
     const count = new Map<number, number>();
-    for (const p of game.plays) if (p.athleteId != null) count.set(p.athleteId, (count.get(p.athleteId) ?? 0) + 1);
+    for (const p of game.plays) for (const id of playAthletes(p)) count.set(id, (count.get(id) ?? 0) + 1);
     const players = (['away', 'home'] as const).map((side) => ({
         side,
         options: game[side].players.filter((r) => count.has(r.athlete_id)).map((r) => ({ id: r.athlete_id, name: r.name, n: count.get(r.athlete_id)! }))

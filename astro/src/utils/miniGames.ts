@@ -4,6 +4,7 @@
  * that are finished, so nothing changes while the day is on. The rules the page plays by are here too.
  */
 import { foldText } from '../nba/format';
+import { emptyMoves, keptMoves, resultsText, withMove, type DoneOf, type MovesOf, type RulesOf } from './playMoves';
 
 export type PlayLeague = 'nba' | 'wnba';
 /** One player's regular season as `player_stats_base` has it (totals; a traded player has one row, under the season's last team). */
@@ -62,7 +63,7 @@ export function seeded(seed: string): () => number {
         return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
 }
-function shuffled<T>(list: readonly T[], random: () => number): T[] {
+export function shuffled<T>(list: readonly T[], random: () => number): T[] {
     const out = [...list];
     for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
     return out;
@@ -216,14 +217,10 @@ export function findNames(names: readonly string[], typed: string, most = 8): nu
 // Playing: a game is the list of its moves
 export const GAMES = [{ key: 'mystery', label: 'Mystery player' }, { key: 'overUnder', label: 'Over or under' }, { key: 'grid', label: 'Fill the grid' }, { key: 'five', label: 'Perfect five' }] as const;
 export type GameKey = (typeof GAMES)[number]['key'];
-export type Moves = Record<GameKey, number[]>;
-export const noMoves = (): Moves => ({ mystery: [], overUnder: [], grid: [], five: [] });
-/** The moves a browser kept, up to the first one the day's games don't allow. */
-export function readMoves(games: MiniGames, saved: string | null): Moves {
-    let from: unknown;
-    try { from = JSON.parse(saved ?? ''); } catch { return noMoves(); }
-    const { mystery: m, overUnder: o, grid: g, five: f } = games;
-    const legal: Record<GameKey, (move: number, before: number[]) => boolean> = {
+export type Moves = MovesOf<GameKey>;
+/** Which move may follow which, in the day's games. */
+export function movesAllowed({ mystery: m, overUnder: o, grid: g, five: f }: MiniGames): RulesOf<GameKey> {
+    return {
         mystery: (move, before) => !!m && move < m.players.length && before.length < MYSTERY_GUESSES && !before.includes(move) && !before.includes(m.answer),
         overUnder: (move, before) => move < 2 && before.length < o.length,
         grid: (move, before) => {
@@ -233,28 +230,13 @@ export function readMoves(games: MiniGames, saved: string | null): Moves {
         },
         five: (move, before) => !!f && before.length < f.teams.length && move < 5 * f.teams[before.length].players.length && !before.some((b) => b % 5 === move % 5),
     };
-    return Object.fromEntries(GAMES.map(({ key }) => {
-        const list: unknown = from && typeof from === 'object' ? (from as Record<string, unknown>)[key] : null, kept: number[] = [];
-        for (const move of Array.isArray(list) ? list : []) { if (!Number.isInteger(move) || move < 0 || !legal[key](move, kept)) break; kept.push(move); }
-        return [key, kept];
-    })) as Moves;
 }
-/**
- * A move on top of what the browser holds by now, which another tab may have added to. `record` is what to keep: only this game's moves
- * change in it, so a game the page couldn't deal keeps its own. It is null, and nothing is added, when the game has moved on from what the
- * reader was shown, or the move isn't allowed.
- */
-export function addMove(games: MiniGames, saved: string | null, shown: Moves, game: GameKey, move: number): { moves: Moves; record: string | null } {
-    const now = readMoves(games, saved);
-    if (now[game].join() !== shown[game].join()) return { moves: now, record: null };
-    let kept: unknown;
-    try { kept = JSON.parse(saved ?? ''); } catch { /* nothing kept yet */ }
-    const record = JSON.stringify({ ...noMoves(), ...(kept && typeof kept === 'object' ? kept : {}), [game]: [...now[game], move] }), moves = readMoves(games, record);
-    return moves[game].length > now[game].length ? { moves, record } : { moves: now, record: null };
-}
+export const noMoves = (): Moves => emptyMoves(movesAllowed({ mystery: null, overUnder: [], grid: null, five: null }));
+export const readMoves = (games: MiniGames, saved: string | null): Moves => keptMoves(movesAllowed(games), saved);
+export const addMove = (games: MiniGames, saved: string | null, shown: Moves, game: GameKey, move: number) => withMove(movesAllowed(games), saved, shown, game, move);
 const gridFit = (g: Grid, move: number) => g.cells[Math.floor(move / g.names.length)].some(([who]) => who === move % g.names.length);
 /** Each finished game's one-line result; null while it is still on. */
-export function summaries({ mystery: m, overUnder: o, grid: g, five: f }: MiniGames, moves: Moves): Record<GameKey, string | null> {
+export function summaries({ mystery: m, overUnder: o, grid: g, five: f }: MiniGames, moves: Moves): DoneOf<GameKey> {
     const found = m ? moves.mystery.includes(m.answer) : false;
     return {
         mystery: m && (found || moves.mystery.length >= MYSTERY_GUESSES) ? `${found ? moves.mystery.length : 'X'}/${MYSTERY_GUESSES}` : null,
@@ -263,6 +245,4 @@ export function summaries({ mystery: m, overUnder: o, grid: g, five: f }: MiniGa
         five: f && moves.five.length >= f.teams.length ? `${moves.five.reduce((s, v, i) => s + pickPoints(f.teams[i].players[Math.floor(v / 5)].stats[STATS[v % 5]], STATS[v % 5], f.tops), 0)} of ${f.best}` : null,
     };
 }
-/** What "Copy my results" copies: scores only, so nobody's day is spoiled. */
-export const shareText = (league: string, day: string, url: string, done: Record<GameKey, string | null>) =>
-    [`Game on Paper ${league} mini games, ${day}`, ...GAMES.filter((g) => done[g.key]).map((g) => `${g.label}: ${done[g.key]}`), url].join('\n');
+export const shareText = (league: string, day: string, url: string, done: DoneOf<GameKey>) => resultsText(`${league} mini games`, day, url, GAMES, done);

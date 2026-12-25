@@ -128,6 +128,27 @@ describe('the charts', () => {
     test("squares at the charts' own size are today's dashboard", () => {
         expect(buildShotView(shots, state(), league)).toEqual(buildDashboard(shots, league));
     });
+    test("the league's own 2.5 ft squares behind the small squares, those rebuilt from its hexes without them", () => {
+        const squareRows = json('nba/league_context_squares_2026.json');
+        const all = [...ctxRows, ...squareRows];
+        const exact = leagueContextFromRows(all, true), rebuilt = leagueContextFromRows(all);
+        // a flag-off page and a season without square rows carry none
+        expect('squares' in rebuilt).toBe(false);
+        expect('squares' in leagueContextFromRows(ctxRows, true)).toBe(false);
+        const theirs = new Map<string, any>(squareRows.filter((r: any) => r.kind === 'square').map((r: any) => [`${r.key1 * 25},${r.key2 * 25}`, r]));
+        const cells = buildShotView(shots, state(), exact).hex.squares, before = buildShotView(shots, state(), rebuilt).hex.squares;
+        const busy = cells.filter((c) => theirs.get(`${c.x},${c.y}`).attempts >= 25);
+        expect(busy.length).toBeGreaterThan(150);
+        for (const c of busy) { const r = theirs.get(`${c.x},${c.y}`); expect(c.leagueFgPct, `${c.x},${c.y}`).toBe(r.makes / r.attempts); }
+        // only the league's side moves, and only the small squares take it
+        expect(cells.map(({ leagueFgPct: _, ...c }) => c)).toEqual(before.map(({ leagueFgPct: _, ...c }) => c));
+        expect(cells).not.toEqual(before);
+        for (const s of [{ size: 'medium' }, { view: 'hexes' }] as Partial<ShotViewState>[]) expect(buildShotView(shots, state(s), exact).hex).toEqual(buildShotView(shots, state(s), rebuilt).hex);
+        // the island gets them packed: exactly the same squares, about a dozen characters each
+        const packed = packLeague(exact);
+        expect(unpackLeague(packed)).toEqual(exact);
+        expect(packed.squares!.length / exact.squares!.length).toBeLessThan(14);
+    });
     test('every bin size keeps every on-court shot, and the league keeps every attempt', () => {
         const drawn = (s: Partial<ShotViewState>) => buildShotView(shots, state(s), league).hex;
         const n = drawn({}).squares.reduce((a, c) => a + c.attempts, 0);

@@ -14,6 +14,7 @@ import {
   vsLeague,
   ZONES,
   type DistanceBin,
+  type LeagueHex,
   type LeagueHexIndex,
   type SideBin,
 } from "./data/aggregate";
@@ -34,6 +35,8 @@ export const BAR_BIN_FT = 3;
 /** League-wide aggregates every dashboard compares against. */
 export interface LeagueContext {
   hexIndex: LeagueHexIndex;
+  /** The league's exact squares at SQUARE_SIDE ('bball-shot-views'); absent, they are rebuilt from the hexes. */
+  squares?: LeagueHex[];
   byFoot: DistanceBin[];
   byBin: DistanceBin[];
   sides: SideBin[];
@@ -69,7 +72,7 @@ export function buildDashboard(subject: ShotLite[], league: LeagueContext, court
   const zones = statsByZone(located, court);
   return {
     hex: {
-      squares: squaresVsLeague(located, league.hexIndex, SQUARE_SIDE, LEAGUE_PRIOR_ATTEMPTS, court),
+      squares: squaresVsLeague(located, league.hexIndex, SQUARE_SIDE, LEAGUE_PRIOR_ATTEMPTS, court, league.squares),
       side: SQUARE_SIDE,
       zones: Object.fromEntries(ZONES.map((z) => [z, { player: zones[z], league: league.hexIndex.zones[z] }])) as HexShotChartData["zones"],
       // only a non-NBA court rides along: the NBA team page's island props stay byte-identical (plan #4's island rule)

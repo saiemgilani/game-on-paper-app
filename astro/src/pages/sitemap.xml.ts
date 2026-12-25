@@ -211,6 +211,7 @@ function buildEntries(): SitemapEntry[] {
         if (league === 'cfb' && FLAGS['cfb-rank-builder'] === 'on') out.push({ loc: '/rankings/build', lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (league === 'cfb' && FLAGS['cfb-award-ballot'] === 'on') out.push({ loc: '/ballot', lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (league === 'cfb' && FLAGS['cfb-all-time-roster'] === 'on') out.push({ loc: '/all-time-roster', lastmod: today, changefreq: 'weekly', priority: '0.5' });
+        if (league === 'cfb' && FLAGS['cfb-daily-games'] === 'on') out.push({ loc: '/play', lastmod: today, changefreq: 'daily', priority: '0.5' });
         if (league === 'cfb' && FLAGS['football-kneel-out'] === 'on') out.push({ loc: '/kneel', lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (league === 'cfb' && FLAGS['cfb-stay-or-go'] === 'on') out.push({ loc: '/stay-or-go', lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (league === 'cfb' && FLAGS['cfb-conference-history'] === 'on') out.push({ loc: '/conferences/history', lastmod: today, changefreq: 'weekly', priority: '0.5' });

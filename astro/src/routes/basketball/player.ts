@@ -47,6 +47,7 @@ import { playerPlayStyles, type PlayStyleChip } from '../../utils/playStyles';
 import { playerCache, setCache, uncacheable } from './cache';
 import { readCoverageNote, resolveBasketballSeason } from './season';
 import { readShotViews, shotViewsOn } from './shotViews';
+import { packLeague } from '../../nba/shotViews';
 
 export interface BasketballPlayerParams {
     season: number;
@@ -166,7 +167,7 @@ export async function prepareBasketballPlayer(Astro: AstroGlobal, league: Basket
     // a past season of a handful of shots is a thin page: noindex, and the player sitemap leaves it out (same rows, same rule)
     if (isThinPlayerSeason(seasonFga(rows).get(String(personId)) ?? 0, season, resolved.current)) setNoindex(Astro);
     const shots = shotsFromRows(shotsR.value);
-    const context = leagueContextFromRows(contextR.value);
+    const context = leagueContextFromRows(contextR.value, viewsOn);
     const court = courtFor(league, season);
     const placeholder = placeholderFor(league, season); // R22: null after `through` and for the NBA
     const line = shootingLine(shots);
@@ -314,7 +315,7 @@ export async function prepareBasketballPlayer(Astro: AstroGlobal, league: Basket
         headshot: headshotsFromRows(rows).get(personId) ?? null,
         prev: i > 0 ? roster[i - 1] : null,
         next: i >= 0 && i < roster.length - 1 ? roster[i + 1] : null,
-        explorer: { shots: views?.shots ?? shots, games, league: context, seasonFgPct: line.fgPct, ...(court === COURT ? {} : { court }), ...(placeholder ? { placeholder } : {}), ...(views ? { views: views.setup } : {}) },
+        explorer: { shots: views?.shots ?? shots, games, league: views ? packLeague(context) : context, seasonFgPct: line.fgPct, ...(court === COURT ? {} : { court }), ...(placeholder ? { placeholder } : {}), ...(views ? { views: views.setup } : {}) },
         ranks: rankSummaries(players, personId, 5, min),
         min,
         hisSeasons,

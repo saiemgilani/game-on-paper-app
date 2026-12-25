@@ -11,7 +11,7 @@ import { BOARD_CAP, CLASS_CAP, retrieveBoard, retrieveNcaaPlayerTeams, type Boar
 import { retrieveConferenceRows } from '../../resources/nbaShots';
 import { retrieveClassIds } from '../../resources/playerClass';
 import { inClass, parseClass, type PlayerClass } from '../../utils/classFilter';
-import { boardsFor, boardSpec, hasPercentiles, isQualified, parseControls, sortRows, SUM_COL, SUM_KEY, withSum, type Board, type BoardSpec, type Controls } from '../../utils/leaderboards';
+import { boardsFor, boardSpec, hasPercentiles, isQualified, parseControls, rankedSpec, sortRows, SUM_COL, SUM_KEY, withSum, type Board, type BoardSpec, type Controls } from '../../utils/leaderboards';
 import { isFeatureEnabled, hasPlusView, isFlagLive, isPlusLaunched } from '../../utils/features';
 import type { BasketballLeague } from '../../utils/league';
 import { sumOfFive, type FiveRatings } from '../../utils/lineupSum';
@@ -144,7 +144,7 @@ export async function prepareLeaderboards(Astro: AstroGlobal, league: Basketball
     // a failed read keeps every basis: the page says the board is unavailable, not that a basis is
     const read = pool ?? [];
     const controls = parseControls(sp, league, (spec, basis) => hasPercentiles(read, spec, basis), war, pool ?? undefined, bpmOnly, wnbaCurrent);
-    const board = boardSpec(controls.board, league, controls.group, controls.impact, bpmOnly), summed = sum && controls.view === 'values';
+    const board = rankedSpec(boardSpec(controls.board, league, controls.group, controls.impact, bpmOnly), controls.board, read), summed = sum && controls.view === 'values';
     const spec = summed ? withSum(board) : board;
     if (summed && sp.get('sort') === SUM_KEY) controls.sort = SUM_KEY;
     const sortCol = spec.cols.find((c) => c.key === controls.sort)!;

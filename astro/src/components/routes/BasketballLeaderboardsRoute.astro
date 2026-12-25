@@ -146,14 +146,16 @@ const sample = board === 'value'
     : board === 'poe'
     ? `Players with at least ${fmtInt(qualified ? spec.gate!.min[league] : POE_FLOOR[league])} field-goal attempts for a team; a traded player has a row per team.`
     : board === 'impact'
-    ? `Players with at least ${fmtInt(qualified ? IMPACT_QUALIFIED_POSS[league] : IMPACT_FLOOR[league])} offensive possessions${qualified ? ' (the board’s qualifier: the producer ranks no player yet)' : ''}.`
+    ? (qualified && spec.qualifiedBy ? `Players with enough possessions for the producer to rank their ${bpmOnly ? 'BPM' : 'RAPM'}.`
+        : `Players with at least ${fmtInt(qualified ? IMPACT_QUALIFIED_POSS[league] : IMPACT_FLOOR[league])} offensive possessions${qualified ? ' (the board’s qualifier: the producer ranks no player yet)' : ''}.`)
     : board === 'lineups'
         ? (qualified ? `Units with at least ${fmtInt(spec.gate!.min[league])} offensive plus defensive possessions.` : `Units with at least ${fmtInt(LINEUP_FLOOR[league])} offensive possessions.`)
         : (qualified ? 'Teams the producer ranks.' : 'Every team the producer rates.');
 const scope = board === 'impact' ? (pro ? 'Regular season.' : 'Every game.') : (board === 'teams' || board === 'value' || board === 'poe') && pro ? 'Regular season.' : '';
 // player_war ranks every player of the season (sdv-py attach_ranks with no qualifier); lineup_seasons ranks a rating only past a
-// larger sample than the board's qualifier; BB-G8's other boards rank qualifiers
-const among = board === 'value' ? 'the season’s players' : board === 'lineups' ? 'the units ranked on that measure, fewer than the board lists' : 'qualifiers';
+// larger sample than the board's qualifier; player_impact ranks each measure past its own sample, and WAR without one;
+// BB-G8's other boards rank qualifiers
+const among = board === 'value' ? 'the season’s players' : board === 'lineups' ? 'the units ranked on that measure, fewer than the board lists' : board === 'impact' && pro ? `the players ranked on that measure${vsCurrent || bpmOnly ? '' : ' (every player for WAR)'}` : 'qualifiers';
 // the impact board keeps player_impact's WAR beside the WAR board's (Q41 B); college VORP reads above WAR by definition (Q43 A)
 const unitNote = board === 'impact' ? (vsCurrent || bpmOnly ? 'Per 100 possessions.' : 'Per 100 possessions, WAR in wins.')
     : board === 'value' ? `Rating per 100 possessions; VORP and WAR are season totals, WAR in wins with its 90% interval (Low to High).${pro ? '' : ' College seasons are short, so VORP (a full season one point per 100 above replacement is 1) reads above WAR (wins); both are the producer’s.'}`

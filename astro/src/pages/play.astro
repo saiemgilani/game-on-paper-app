@@ -1,0 +1,14 @@
+---
+/**
+ * College football's daily games (/play), behind 'cfb-daily-games': 404 with the flag off, and for a day that isn't one.
+ * components/teamtools/DailyGames.astro renders; routes/cfbDailyGames.ts reads.
+ */
+import DailyGames from '../components/teamtools/DailyGames.astro';
+import { prepareCfbDailyGames } from '../routes/cfbDailyGames';
+import { isFeatureEnabled } from '../utils/features';
+
+if (!isFeatureEnabled('cfb-daily-games', Astro.locals)) return Astro.rewrite('/404');
+const props = await prepareCfbDailyGames(Astro);
+if (!props) return Astro.rewrite('/404');
+---
+<DailyGames {...props} />

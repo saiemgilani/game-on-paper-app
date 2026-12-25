@@ -43,9 +43,9 @@ const keepParams = keepConference || teamView ? { ...keepConference, ...(teamVie
 const pro = PRO_LEAGUES.includes(league);
 // ACC-2026-0383 ('bball-scatter-full-logos'): college team logos draw whole while the plot is not crowded (scatterChart.ts logosUncrowded)
 const fullLogos = !pro && teamView && isFeatureEnabled('bball-scatter-full-logos', Astro.locals);
-// college: the impact axes are ncaa_rapm's three (no SPM), and the team view plots the chosen conference's teams
-const impactMetrics = pro ? IMPACT_METRICS : IMPACT_METRICS.filter((m) => !m.endsWith('spm'));
-const impactNames = pro ? 'RAPM and SPM' : 'RAPM';
+// college: the impact axes are ncaa_rapm's three (no SPM or BPM), and the team view plots the chosen conference's teams
+const impactMetrics = pro ? IMPACT_METRICS : IMPACT_METRICS.filter((m) => /rapm$/i.test(m));
+const impactNames = pro ? 'RAPM, SPM and BPM' : 'RAPM';
 const confLabel = conference && conference.selected !== 'all' ? conference.options.find((o) => o.slug === conference.selected)?.label : undefined;
 const teamLead = pro ? `Every ${name} team's ${label} regular season.` : `Every ${confLabel ?? 'D-I'} team's ${label} season, postseason included.`;
 // Q30: the impact axes' possessions bar (the shooting axes keep the FGA bar)
@@ -62,7 +62,7 @@ const viewProps = !view ? {}
         impactPopulation: pro ? `players with ${poss}+ offensive possessions` : `players with ${poss}+ offensive possessions and ${min.fga}+ FGA`,
         lead: pro ? `Players with ${poss}+ offensive possessions on the impact axes and ${min.fga}+ FGA on the shooting axes.`
           : `Players with ${min.fga}+ FGA; the impact axes also need ${poss}+ offensive possessions.`,
-        tail: pro ? 'RAPM and SPM are points per 100 possessions over the regular season; shooting is season stats where the release has them, shots otherwise.'
+        tail: pro ? 'RAPM, SPM and BPM are points per 100 possessions over the regular season; shooting is season stats where the release has them, shots otherwise.'
           : 'RAPM is points per 100 possessions over the season, postseason included, from stats.ncaa.org lineups; shooting is season stats where the release has them, shots otherwise.' };
 // 'bball-scatter-extras': a shared link's ?x=&y= (this view's axes only) is the server's first view too, so the page
 // opens on them rather than switching after hydration; a chosen conference names itself in the generated title

@@ -77,7 +77,7 @@ export interface BoardSpec {
     cols: readonly Col[];
     defaultSort: string;
     defaultBasis: Basis;
-    /** the producer `_rank` column whose presence marks a qualifier; null: the board's own gate (`gate`, else impact's) */
+    /** the producer `_rank` column whose presence marks a qualifier; null: the board's own gate (`gate`, else impact's). `rankedSpec` drops it for a season the producer has not ranked */
     qualifiedBy: string | null;
     /** BB-G27: the board's own gate when it is not impact's offensive possessions: a sample column and its per-league floor */
     gate?: { col: string; min: Record<BasketballLeague, number> };
@@ -246,10 +246,11 @@ export function boardSpec(board: Board, league: BasketballLeague, group: TeamGro
     // season totals beside per-100 rates: one basis, and a qualifier is the board's own gate
     if (board === 'value') return { cols: pro ? VALUE_PRO : VALUE, defaultSort: 'war', defaultBasis: 'totals', qualifiedBy: null, gate: { col: 'poss', min: IMPACT_QUALIFIED_POSS } };
     if (board === 'poe') return { cols: POE, defaultSort: 'poe', defaultBasis: 'totals', qualifiedBy: null, gate: { col: 'attempts', min: POE_QUALIFIED_FGA } };
-    if (bpmOnly && pro) return { cols: IMPACT_BPM, defaultSort: 'bpm', defaultBasis: 'per100', qualifiedBy: null };
+    if (bpmOnly && pro) return { cols: IMPACT_BPM, defaultSort: 'bpm', defaultBasis: 'per100', qualifiedBy: 'bpm_rank' };
     if (impact === 'current' && impactViewsFor(league, true).includes('current')) return { cols: IMPACT_CURRENT, defaultSort: 'current', defaultBasis: 'per100', qualifiedBy: null };
-    // every impact measure is already per 100 possessions and WAR a season total: one basis, and a qualifier is the board's own gate
-    return { cols: pro ? IMPACT_PRO : IMPACT_COLLEGE, defaultSort: 'rapm', defaultBasis: 'per100', qualifiedBy: null };
+    // every impact measure is already per 100 possessions and WAR a season total: one basis. The pros' qualifiers are the
+    // players player_impact ranks on the headline column; college's ncaa_rapm has no ranks, so its board keeps its own gate
+    return { cols: pro ? IMPACT_PRO : IMPACT_COLLEGE, defaultSort: 'rapm', defaultBasis: 'per100', qualifiedBy: pro ? 'rapm_rank' : null };
 }
 
 /** The producer column a column shows on a basis; null: the producer ships none for that basis (the cell is a dash). */
@@ -355,11 +356,20 @@ export function parseControls(sp: URLSearchParams, league: BasketballLeague, pct
 }
 
 /**
- * The impact board's qualifier: the producer ranks no player yet, so the board gates on offensive possessions. A quarter
- * of a team's season possessions, roughly (NBA ~8,300, WNBA ~3,500, college ~2,400).
- * ponytail: a fixed gate per league; the producer's `_rank`/`_pct` among qualifiers replace it once player_impact ships them.
+ * The impact boards' own gate, in offensive possessions: college (ncaa_rapm has no ranks), Season vs Current, the WAR board,
+ * and a pro season whose rows carry no rank (rankedSpec). A quarter of a team's season possessions, roughly (NBA ~8,300,
+ * WNBA ~3,500, college ~2,400).
  */
 export const IMPACT_QUALIFIED_POSS: Record<BasketballLeague, number> = { nba: 2000, wnba: 800, mbb: 600, wbb: 600 };
+
+/**
+ * The impact board's spec for the rows read: a season with no producer rank at all (a pro season's first weeks, when nobody
+ * has the possessions a rank needs) falls back to the board's own gate, as before the producer ranked players.
+ */
+export function rankedSpec(spec: BoardSpec, board: Board, rows: readonly Record<string, unknown>[]): BoardSpec {
+    const by = spec.qualifiedBy;
+    return board === 'impact' && by && !rows.some((r) => numberOrNull(r[by]) != null) ? { ...spec, qualifiedBy: null } : spec;
+}
 
 export function isQualified(row: Record<string, unknown>, spec: BoardSpec, league: BasketballLeague): boolean {
     if (spec.qualifiedBy) return numberOrNull(row[spec.qualifiedBy]) != null;

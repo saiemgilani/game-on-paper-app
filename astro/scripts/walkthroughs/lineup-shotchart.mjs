@@ -29,6 +29,13 @@ export default async (page, base) => {
   const opp = await page.locator('#lineup-op1 option').nth(1).getAttribute('value');
   await page.selectOption('#lineup-op1', opp);
   await apply();
-  await page.locator('#lineup-shots-chart button', { hasText: 'Zones' }).click();
+  // 'bball-shot-views' puts the view in the form; without it the chart has its own Zones button
+  const view = page.locator('#lineup-shots-form select[name=shot_view]');
+  if (await view.count()) {
+    await view.selectOption('zones');
+    await apply();
+  } else {
+    await page.locator('#lineup-shots-chart button', { hasText: 'Zones' }).click();
+  }
   await page.waitForTimeout(1500);
 };
