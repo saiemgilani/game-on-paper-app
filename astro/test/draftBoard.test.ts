@@ -46,6 +46,12 @@ describe('the class', () => {
         expect(picks({ ...flagg, athlete_uid: `s:40~l:46~a:${other.player_id}` })[0].id).toBe(FLAGG);
         expect(picks({ ...flagg, athlete_uid: `s:40~l:46~a:${other.player_id}`, college_id: null })[0]).toMatchObject({ id: null, last: null });
     });
+    test('a name that fits two teammates is nobody', () => {
+        // Cody Martin went 36th in 2019; his twin Caleb was at Nevada with him
+        const cody = { ...DRAFT.mbb.find((r) => r.season === 2019 && r.athlete_full_name === 'Cody Martin')!, athlete_uid: null };
+        const id = (name: string) => draftClass('mbb', 2019, [{ ...cody, athlete_full_name: name }], VALUES.mbb)[0].id;
+        expect([id('Cody Martin'), id('Caleb Martin'), id('C. Martin')]).toEqual(['3138161', '3138160', null]);
+    });
     test('a season listed twice keeps the row with more minutes', () => {
         const row = VALUES.mbb.find((v) => String(v.player_id) === FLAGG)!;
         expect(seasonsByPlayer([{ ...row, min: 60, box_bpm: -5 }, row, { ...row, min: 70 }]).get(FLAGG)).toEqual([row]);
