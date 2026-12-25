@@ -8,6 +8,7 @@
 //   pro:ent:<email>      {tier, expires, team?, ...}  written from /admin and the Stripe webhook through
 //                                                     updateEntitlement (utils/entitlements.ts; tier `plus` = Plus only)
 //   plus:teams:<email>:<league>  [id...]              a Plus viewer's saved teams, one key per SAVED_TEAM_LEAGUES league (resources/plus.ts)
+//   plus:players:<email>:<league>  [id...]            their starred basketball players, one key per STAR_LEAGUES league
 //   pro:tok:<hex>        <email>, 15-minute TTL       one magic link (spent by its R2 marker)
 //   pro:board:<email>    ["<entrantKey>", ...]        "Save to my board"
 //   pro:board-mbb:<email>  the same, for the men's college basketball board ('pro-mbb')

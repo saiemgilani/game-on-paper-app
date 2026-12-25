@@ -23,6 +23,13 @@ export const subscriptions = {
         todo: 'before promotion: sign into Plus on a phone and a desktop browser, check the gold shield on a cached page and '
             + 'on /plus, then sign out and check it turns blue; after the promoting deploy, purge-game-cache tags=league-flip',
     },
+    'starred-players-sync': {
+        // the page renders one line and the script; the list itself moves between the browser and KV after a sign-in
+        leagues: ['nba', 'wnba', 'mbb', 'wbb'], routes: ['/nba/players', '/nba/players/1629008'], reads: [],
+        sources: ["the viewer's own localStorage", 'SESSION KV plus:players:<email>:<league> (Plus viewers)'],
+        requires: ['gop-plus', 'bball-starred-players'], prs: [1019],
+        todo: 'before promotion: star a player signed into Plus in one browser, open the same page signed in on another, and check the star is there',
+    },
     'pro': {
         // PricingRoute and the Pro report pages make no direct Data API reads.
         // proObject in resources/pro.ts loads precomputed reports after checking access.

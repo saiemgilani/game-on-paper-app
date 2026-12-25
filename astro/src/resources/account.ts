@@ -16,6 +16,7 @@ import {
 } from '../utils/account';
 import { entitlementParts } from '../utils/entitlements';
 import { SAVED_TEAM_LEAGUES } from '../utils/plus';
+import { STAR_LEAGUES } from '../utils/starredPlayers';
 import { isEmail, PRO_TOKEN_TTL_S } from '../utils/pro';
 import { applySubscriptions, subscriptionState } from '../utils/billing';
 import { expireOpenCheckouts, getSubscription, stripe, StripeError, subscriptionsFor, withHolds } from './billing';
@@ -185,7 +186,8 @@ export async function claimChangeSend(email: string, now = new Date()): Promise<
 /** The KV rows kept under an address, copied to the new one when it changes (the entitlement row is merged; open
  * checkouts, bill:open, are expired instead). */
 const ROWS = (e: string) => [`pro:cust:${e}`, `bill:subs:${e}`, `pro:acct:${e}`, `pro:board:${e}`, `pro:board-mbb:${e}`,
-    `pro:filters:${e}`, ...SAVED_TEAM_LEAGUES.map((lg) => `plus:teams:${e}:${lg}`)];
+    `pro:filters:${e}`, ...SAVED_TEAM_LEAGUES.map((lg) => `plus:teams:${e}:${lg}`),
+    ...STAR_LEAGUES.map((lg) => `plus:players:${e}:${lg}`)];
 /** The download and export counters (R2, keyed by a hash of the address): moved too, so a new address is no new quota. */
 const QUOTAS = async (e: string) => { const h = await sha256Hex(e); return [`quota/dl/${h}.json`, `quota/plus/${h}.json`]; };
 const ENDED = new Set(['canceled', 'incomplete_expired']);
@@ -479,6 +481,7 @@ export async function exportAccount(email: string, now = new Date()): Promise<Re
             board_mbb: await json(`pro:board-mbb:${email}`),
             filters: await json(`pro:filters:${email}`),
             teams: Object.fromEntries(await Promise.all(SAVED_TEAM_LEAGUES.map(async (lg) => [lg, await json(`plus:teams:${email}:${lg}`)]))),
+            players: Object.fromEntries(await Promise.all(STAR_LEAGUES.map(async (lg) => [lg, await json(`plus:players:${email}:${lg}`)]))),
         },
         invoices: invoices.slice(0, EXPORT_INVOICES),
         invoices_complete: invoicesComplete,

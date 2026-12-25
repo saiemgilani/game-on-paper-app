@@ -125,6 +125,7 @@ const seedOld = async () => {
     await kv.put('pro:board:old@example.com', '["x"]');
     await kv.put('pro:board-mbb:old@example.com', '["y"]');
     await kv.put('plus:teams:old@example.com:cfb', '["333"]');
+        await kv.put('plus:players:old@example.com:nba', '["2544"]');
     await memEnv.PRO_BUCKET.put(`quota/dl/${await sha256Hex('old@example.com')}.json`, '{"day":"2026-12-06","n":40}');
 };
 
@@ -213,6 +214,7 @@ describe('/account profile: email change', () => {
             expect(await kv.get(`${k}:old@example.com`)).toBeNull();
         }
         expect(await kv.get('plus:teams:new@example.com:cfb')).toBe('["333"]');
+        expect(await kv.get('plus:players:new@example.com:nba')).toBe('["2544"]');
         // the plan: Stripe's fresh period, not the old row's stale date
         const ent = await kv.get('pro:ent:new@example.com', 'json');
         expect(ent.tier).toBe('pro');

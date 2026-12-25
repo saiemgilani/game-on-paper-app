@@ -861,6 +861,41 @@ describe('CSV', () => {
         }, 60_000);  // a hundred claims and several processed games: slow under a full parallel run
 });
 
+describe('starred players (starred-players-sync, ACC-2026-0509)', () => {
+    const route = async () => import('../src/pages/plus/api/players/[league].ts');
+    const locals = (email: string | null, flagOverrides: Record<string, boolean> = {}) => ({
+        plus: email && { email, ...plusRow() }, flagOverrides: { nba: true, mbb: true, 'bball-starred-players': true, 'starred-players-sync': true, ...flagOverrides } });
+    const json = { 'content-type': 'application/json', origin: 'https://gameonpaper.com' };
+    const put = async (league: string, body: string, who: any = locals('stars@example.com'), headers: Record<string, string> = json) => ((await route()).PUT as any)({
+        params: { league }, locals: who, request: new Request(`https://gameonpaper.com/plus/api/players/${league}`, { method: 'PUT', body, headers }) }) as Response;
+    const get = async (league: string, who: any = locals('stars@example.com')) => ((await route()).GET as any)({ params: { league }, locals: who }) as Response;
+
+    test('each league keeps its own list, cleaned, under the address', async () => {
+        expect(await (await get('nba')).json()).toEqual({ ok: true, ids: [], saved: false });
+        expect(await (await put('nba', JSON.stringify({ ids: ['1629008', 'x', '1629008', '2544'] }))).json()).toEqual({ ok: true, ids: ['1629008', '2544'], saved: true });
+        expect(await (await get('nba')).json()).toEqual({ ok: true, ids: ['1629008', '2544'], saved: true });
+        expect((await (await get('mbb')).json()).saved).toBe(false);
+        expect((await (await get('nba', locals('other@example.com'))).json()).ids).toEqual([]);
+        expect(SESSION.m.get('plus:players:stars@example.com:nba')!.v).toBe('["1629008","2544"]');
+        // cleared is a saved empty list, not "never kept"
+        expect(await (await put('nba', '{"ids":[]}')).json()).toEqual({ ok: true, ids: [], saved: true });
+        // the longest list the page keeps fits the body cap
+        const full = Array.from({ length: 200 }, (_, i) => String(100000000000 + i));
+        expect((await (await put('nba', JSON.stringify({ ids: full }))).json()).ids).toEqual(full);
+    });
+    test('refusals: no entitlement, another league, a flag off, another site, not JSON, no list, too large', async () => {
+        expect((await get('nba', locals(null))).status).toBe(401);
+        expect((await put('nba', '{"ids":[]}', locals(null))).status).toBe(401);
+        for (const l of ['nfl', 'constructor', '']) expect((await get(l)).status, l).toBe(404);
+        for (const f of ['nba', 'bball-starred-players', 'starred-players-sync']) expect((await put('nba', '{"ids":[]}', locals('stars@example.com', { [f]: false }))).status, f).toBe(404);
+        expect((await put('nba', '{"ids":[]}', undefined, { ...json, origin: 'https://evil.example' })).status).toBe(403);
+        expect((await put('nba', '{"ids":[]}', undefined, { origin: json.origin })).status).toBe(415);
+        for (const b of ['{', 'null', '{}', '{"ids":"1"}']) expect((await put('nba', b)).status, b).toBe(400);
+        const big = await put('nba', JSON.stringify({ ids: ['1'.repeat(5000)] }));
+        expect([big.status, big.headers.get('Cache-Control')]).toEqual([413, 'no-store']);
+    });
+});
+
 describe('saved teams', () => {
     /** every SAVED_TEAM_LEAGUES league with no team (basketball's since ACC-2026-0360) */
     const NO_TEAMS = { cfb: [], nfl: [], nba: [], wnba: [], mbb: [], wbb: [] };
