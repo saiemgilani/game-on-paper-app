@@ -6,7 +6,7 @@ import type { SideBin, Split } from "../data/aggregate";
 import { DEFAULT_WIDTH } from "./court";
 import type { BarMetric } from "./distanceBars";
 import { fmtPct } from "../format";
-import { drawNotes, FONT_PX, motionMs, setViewBox, tooltip, TOKENS } from "./theme";
+import { drawNotes, FONT_PX, LEAGUE, motionMs, setViewBox, tooltip, TOKENS, type Baseline } from "./theme";
 
 /** `statsBySide` for the player and for the league, same `binFt`. */
 export interface SideChartData {
@@ -101,7 +101,7 @@ export function sideLayout(data: SideChartData, metric: BarMetric, width: number
 export function renderSideChart(
   svg: SVGSVGElement,
   data: SideChartData,
-  { metric, width, animate = true }: { metric: BarMetric; width: number; animate?: boolean },
+  { metric, width, animate = true, versus = LEAGUE }: { metric: BarMetric; width: number; animate?: boolean; versus?: Baseline },
 ): () => void {
   const { rows } = sideLayout(data, metric, width);
   const W = width;
@@ -114,7 +114,7 @@ export function renderSideChart(
   head.append("text").attr("x", mid).attr("y", 14).attr("text-anchor", "middle").text("centre");
   head.append("text").attr("x", mid + CENTRE_W / 2 + 4).attr("y", 14).text("right →");
   head.append("text").attr("x", M.left - 6).attr("y", 30).attr("text-anchor", "end").text("distance");
-  head.append("text").attr("x", W - M.right).attr("y", 30).attr("text-anchor", "end").text("| = league");
+  head.append("text").attr("x", W - M.right).attr("y", 30).attr("text-anchor", "end").text(`| = ${versus.text}`);
   root
     .append("g")
     .selectAll("line")
@@ -176,7 +176,7 @@ export function renderSideChart(
       tip.show(mid, r.y + ROW, [
         r.label,
         ...r.bars.map(
-          (b) => `${b.side}: ${fmtPct(b.value)} (league ${fmtPct(b.league)}), ${r.player[b.side].makes}/${r.player[b.side].attempts}`,
+          (b) => `${b.side}: ${fmtPct(b.value)} (${versus.text} ${fmtPct(b.league)}), ${r.player[b.side].makes}/${r.player[b.side].attempts}`,
         ),
       ]);
       emitDistance(svg, binCursor(r.player.distance, data.binFt));
@@ -202,10 +202,10 @@ export function renderSideChart(
 }
 
 /** A text version for assistive tech: each distance row's left / centre / right values. */
-export function describeSides(data: SideChartData, metric: BarMetric): string {
+export function describeSides(data: SideChartData, metric: BarMetric, versus: Baseline = LEAGUE): string {
   const { rows } = sideLayout(data, metric);
   const what = metric === "share" ? "share of shots" : "FG%";
-  return `${what} left, centre and right of the hoop (league in brackets): ${rows
+  return `${what} left, centre and right of the hoop (${versus.text} in brackets): ${rows
     .filter((r) => r.bars.some((b) => b.value !== null && b.value > 0))
     .map((r) => `${r.label} ${r.bars.map((b) => `${b.side} ${fmtPct(b.value)} (${fmtPct(b.league)})`).join(", ")}`)
     .join("; ")}.`;

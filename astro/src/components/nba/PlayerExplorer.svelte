@@ -8,6 +8,7 @@
     import { fmtDate, fmtInt, fmtPct } from '../../nba/format';
     import { GAME_PRESETS, PRESET_LABELS, presetGames, selectedView, withTypedDate, type DateWindow, type GamePreset } from '../../nba/selection';
     import Dashboard from './Dashboard.svelte';
+    import ShotDashboard from './ShotDashboard.svelte';
     import GameStrip from './charts/GameStrip.svelte';
     import NbaPanel from './NbaPanel.svelte';
     import RollingChart from './charts/RollingChart.svelte';
@@ -83,7 +84,7 @@
 
 <div id="charts" class="mb-3">
     <p class="small text-muted numeral">{caption}</p>
-    {#if empty}<p class="alert alert-secondary small">{NO_GAMES}</p>{:else}<Dashboard data={dashboard} {subject} />{/if}
+    {#if empty && !data.views}<p class="alert alert-secondary small">{NO_GAMES}</p>{:else if data.views}<ShotDashboard shots={view.shots} all={data.shots} league={data.league} setup={data.views} court={data.court} placeholder={data.placeholder ?? null} {subject} none={NO_GAMES} />{:else}<Dashboard data={dashboard} {subject} />{/if}
 </div>
 
 {#if games}

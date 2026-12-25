@@ -58,8 +58,9 @@ const { game = false } = Astro.props;
     .panel-heading { break-inside: avoid; }
     .panel-heading::after { content: ""; display: block; height: 1.75in; margin-bottom: -1.75in; }
     .panel:has(> #shots) > .panel-heading::after { height: 3.5in; margin-bottom: -3.5in; }
+    .panel:has(> #flow) > .panel-heading::after { height: 2.75in; margin-bottom: -2.75in; }
     /* a flex row moves whole to the next page, leaving its heading behind; a block splits between table rows */
-    .panel-body > .row:has(> .table-responsive) { display: block; }
+    .panel-body > .row:has(> .table-responsive), .panel-body [data-view] > .row, #team-grid { display: block; }
     tr:has(+ .stat-line-row), tr:has(> .gt_group_heading) { break-after: avoid; }
     .panel-group { break-inside: auto; }
     /* paper is as wide as a small tablet: its tables and both teams, not the phone's tabs with one of each showing
@@ -73,17 +74,32 @@ const { game = false } = Astro.props;
     .d-none.d-md-block, .gp-phone [data-ptab]:not(.d-md-none, details:not([open])), .gp-phone #player-stats > div:not(.gp-teams) { display: block !important; }
     .d-xl-table-cell { display: table-cell !important; }
     #team-stats .col-md-4 { flex: 0 0 auto; width: 33.3333%; }
-    .col-lg-6:has(.nba-chart) { flex: 0 0 auto; width: 50%; break-inside: avoid; }
+    /* a team's shot chart, signature and distance bars can be taller than what is left of a page: they split between
+       charts, each heading keeping room for its own, or the panel's heading would stay behind alone */
+    .col-lg-6:has(.nba-chart) { flex: 0 0 auto; width: 50%; }
+    .nba-chart, .col-lg-6:has(.nba-chart) h4 { break-inside: avoid; }
+    .col-lg-6:has(.nba-chart) div:has(> h4) { display: block !important; }
+    .col-lg-6:has(.nba-chart) h4::after { content: ""; display: block; height: 3in; margin-bottom: -3in; }
+    /* an iPhone prints with its screen's width in the media queries, so a play would print as the phone's stacked row
+       (PbpTextRowStyle.astro), whose flex table also leaves half-page gaps. No !important on a row's display: the
+       filters hide rows with an inline one */
+    table.pbp-tr.pbp-tr { display: table; overflow: visible; }
+    table.pbp-tr.pbp-tr > thead { display: table-header-group; }
+    table.pbp-tr.pbp-tr > tbody { display: table-row-group; }
+    table.pbp-tr.pbp-tr > * > tr:not(.accordion-body), table.pbp-tr.pbp-tr > tbody > tr.accordion-body.show { display: table-row; }
+    table.pbp-tr.pbp-tr > tbody > tr.accordion-body > td { display: table-cell; }
+    table.pbp-tr.pbp-tr > tbody > tr:not(.accordion-body) > td:not(.pbp-text) { border-bottom-width: 1px; }
+    table.pbp-tr.pbp-tr > thead .pbp-text { width: auto; height: auto; padding: .25rem; margin: 0; overflow: visible; clip: auto; }
     /* two charts and their headings to a page */
     canvas, .nba-chart { max-height: 3in !important; }
     /* browsers leave row shading off paper by default, so the drives' key explains nothing; their Result column says the same */
     caption:has(> ul > li > .text-danger) { display: none !important; }
     .target-tree svg { max-height: 2.75in; }
     .target-tree, .card { break-inside: avoid; }
-    /* a shot chart draws once scrolled to: the Print button waits for it, the browser's own menu can't. One that still
-       has not loaded says so instead of leaving a blank box */
-    astro-island[ssr] .nba-chart { display: none !important; }
-    astro-island[ssr]:has(.nba-chart)::after { content: "The charts here had not loaded when this page was printed."; display: block; }
+    /* a shot chart draws once scrolled to: the Print button waits for it, the browser's own menu can't. One with nothing
+       drawn (not loaded, or loaded as the page was being printed) says so instead of leaving a blank box */
+    .nba-chart:not(:has(g)) { display: none !important; }
+    astro-island:has(.nba-chart):not(:has(.nba-chart g))::after { content: "The charts here had not loaded when this page was printed."; display: block; }
 }
 </style>}
 <script>

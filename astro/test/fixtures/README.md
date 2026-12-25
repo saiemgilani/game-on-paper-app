@@ -3153,3 +3153,10 @@ player, who passed each mark and who is one average game from the next.
 Behind `/territory`, from the public `cfb_schedules` files of 2004, 2012, 2020, 2025 and 2026 and `cfb_team_info` 2026 (downloaded 2026-12-24, no edits): `games` is every
 game between two FBS teams (11 columns) and `places` each of those teams' stadium and color. `python` is a second simulation that keeps an owner for each home
 area, step by step. `near` holds places on the mainland with the 2026 team whose stadium is nearest by great circle, and by how much.
+
+## `early-events.json.gz`
+The schedule behind ACC-2026-0526: every regular-season game with a note before January 10 in the men's 2025-26 and 2026-27 and the women's 2026-27
+seasons, sixteen columns as `columns` lists them, from the public `espn_mens_college_basketball_schedules` and `espn_womens_college_basketball_schedules`
+release files (downloaded 2026-12-24, no edits). `projections` is `[game_id, exp_home_margin]` from sportsdataverse-py's `mbb_pregame_projections` (the
+function that fills sdv-db's `rated_priors`) on the same releases. `records` is each team's wins, losses and average margin under each event's name,
+campus games left out, worked out apart from the site in Python with polars.

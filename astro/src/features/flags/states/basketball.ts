@@ -348,6 +348,11 @@ export const basketball = {
     // /<league>/tournaments/<run_id> (one team's run in the NCAA tournament, a conference tournament, the NIT ...), from
     // tournament_run_games / _teams / _players.
     'bball-series': 'preview',
+    // Early-season tournaments (ACC-2026-0526) inside each college league's flag: /<mbb|wbb>/tournaments/early lists a season's
+    // events with their fields and winners, and /tournaments/early/<season>-<event> shows one event's brackets by round, each game
+    // against its projection, and the standings. From the schedule's notes, rated_priors and team_strength. The Tournaments page
+    // links it ('bball-series'). Off: both routes are the site's 404 and that page has no link.
+    'bball-early-events': 'preview',
     // BB-G58: four-factor point accounting, inside 'bball-team-season' (the season block's factor-points table) and
     // 'bball-lineups' (a Four-factor points basis): the net rating per 100 split into eFG, turnover, rebounding and
     // free-throw points against the league average, for offense and defense, read from sdv-db's team_season_rates and
@@ -504,6 +509,13 @@ export const basketball = {
     // defense season shots with up to five of its players on or off the floor, by square or zone against the league (sdv-db's
     // shot_lineups, filtered in the route). Off: no read and the team page is today's, byte for byte.
     'bball-lineup-shotchart': 'preview',
+    // ACC-2026-0531: one set of shot chart controls on /<league>/players/[id], /<league>/team/[id] and its lineup shot chart:
+    // the view (squares, hexes, zones, density, makes and misses), the bin size, the league or the full season to compare
+    // with, the opponent's published rank (team_strength) and garbage time (the producer's is_garbage_time on the pros'
+    // possessions; college's shots have no clock, so no menu there), kept in the URL (`?shot_view=` and the rest). A game's
+    // shot filters ('bball-shot-filters') gain the density and zone views and the garbage-time menu. Off: no read, the shot
+    // reads are today's and so is every page, byte for byte.
+    'bball-shot-views': 'preview',
     // The NBA Cup (BB-G30): /nba/cup inside 'nba', linked from /nba/standings and, in the Cup window (November and
     // December, utils/nbaCup.ts isCupWindow), from the NBA Header. sdv-db's daily Cup
     // snapshots (cup_standings, cup_sims): the six groups in the Cup's tiebreak order, the wild-card race, the knockout

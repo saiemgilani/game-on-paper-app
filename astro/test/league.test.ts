@@ -64,6 +64,8 @@ describe('teamLogoUrl', () => {
     const fallback = 'https://a.espncdn.com/i/teamlogos/default-team-logo-500.png';
     expect(teamLogoUrl('mbb', '3079', false)).toBe(fallback);
     expect(teamLogoUrl('mbb', 3079, true)).toBe(fallback);
+    expect(teamLogoUrl('mbb', 3158, false)).toBe(fallback);
+    expect(teamLogoUrl('mbb', '3158', true)).toBe(fallback);
     expect(teamLogoUrl('cfb', 3079, false)).toBe('https://a.espncdn.com/i/teamlogos/ncaa/500/3079.png');
     expect(teamLogoUrl('mbb', 150, true)).toBe('https://a.espncdn.com/i/teamlogos/ncaa/500-dark/150.png');
   });

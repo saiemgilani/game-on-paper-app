@@ -1,6 +1,7 @@
 // test/nba/playerRoute.test.ts
 import { describe, expect, test, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 
 const read = (name: string) => JSON.parse(readFileSync(new URL(`../fixtures/nba/${name}.json`, import.meta.url)).toString());
 const players = read('season_players');
@@ -25,16 +26,25 @@ const gameRows = playerGames[PID].map((g: any) => ({
     fg3a: g.fg3a, fg3m: g.fg3m, game_date: g.date, opponent_id: g.opponent_id, opponent: g.opponent, venue: g.venue, win: g.win,
 }));
 const state: { fail: Set<string>; nullDates: boolean; games: any[] | null } = { fail: new Set(), nullDates: false, games: null };
+const asked: boolean[] = []; // whether each shots read named the clock
 const guard = (name: string) => { if (state.fail.has(name)) throw new Error(`${name} down`); };
 vi.mock('../../src/resources/nbaShots', async (orig) => ({
     ...(await orig<typeof import('../../src/resources/nbaShots')>()),
     retrieveLeagueContextRows: async () => { guard('context'); return contextRows; },
     retrieveSeasonPlayerRows: async () => { guard('players'); return playerRows; },
-    retrievePlayerShots: async (_s: number, id: number) => { guard('shots'); return shots.filter((s: any) => s.person_id === id); },
+    retrievePlayerShots: async (_s: number, id: number, _lg: string, timed = false) => { asked.push(timed); guard('shots'); return shots.filter((s: any) => s.person_id === id); },
     retrievePlayerGameRows: async () => { guard('games'); return state.games ?? (state.nullDates ? gameRows.map((r: any) => ({ ...r, game_date: null })) : gameRows); },
     retrievePlayerSeasons: async () => { guard('seasons'); return [2024, 2025, 2026]; },
 }));
 
+const season = JSON.parse(gunzipSync(readFileSync(new URL('../fixtures/nba/shot_views_nets_2026.json.gz', import.meta.url))).toString());
+const shotViewReads = vi.hoisted(() => ({ ranks: vi.fn(), garbage: vi.fn() }));
+vi.mock('../../src/resources/shotViews', () => ({ retrieveRankRows: shotViewReads.ranks, retrieveGarbageWindows: shotViewReads.garbage }));
+shotViewReads.ranks.mockResolvedValue(season.ranks);
+shotViewReads.garbage.mockResolvedValue(season.garbage);
+
+import { bballOnly } from '../helpers/flags';
+import { garbageMatcher, isoClockSeconds } from '../../src/nba/shotViews';
 import { prepareNbaPlayer } from '../../src/routes/nba/player';
 import { PLAYER_CACHE } from '../../src/routes/nba/cache';
 import { LAST_KNOWN_SEASON } from '../../src/nba/seasonRange';
@@ -109,5 +119,36 @@ describe('prepareNbaPlayer', () => {
             expect(cache, label).toEqual([false]);
             expect(headers.get('Cache-Control'), label).toBe('no-store');
         }
+    });
+});
+
+// ACC-2026-0531: off, the explorer's props are today's and nothing more is read; on, his garbage-time shots are marked from his team's possessions
+describe("'bball-shot-views'", () => {
+    const at = async (on: boolean) => {
+        const f = fakeAstro(`/nba/players/${PID}?season=2026&shot_garbage=out`, String(PID));
+        f.astro.locals = { preview: true, flagOverrides: { ...bballOnly('bball-shot-views'), 'bball-shot-views': on } };
+        const r = await prepareNbaPlayer(f.astro);
+        if ('notFound' in r || 'unavailable' in r) throw new Error('expected params');
+        return { explorer: r.explorer, cache: f.cache };
+    };
+    test('off, on, and with a failed read', async () => {
+        state.fail = new Set();
+        asked.length = 0;
+        const off = await at(false);
+        expect(Object.keys(off.explorer).sort()).toEqual(['games', 'league', 'seasonFgPct', 'shots']);
+        expect([shotViewReads.ranks.mock.calls.length, shotViewReads.garbage.mock.calls.length]).toEqual([0, 0]);
+        const on = await at(true);
+        expect(asked).toEqual([false, true]);
+        const late = garbageMatcher(season.garbage);
+        const his = shots.filter((s: any) => s.person_id === PID);
+        const teams = [...new Set(his.map((s: any) => s.team_id))];
+        expect(shotViewReads.garbage.mock.calls.map((c) => c[2])).toEqual(teams);
+        expect(on.explorer.shots.map((s) => s.garbage === true)).toEqual(his.map((s: any) => late(s.game_id, s.period, isoClockSeconds(s.clock))));
+        expect(on.explorer.shots.map(({ garbage: _, ...s }) => s)).toEqual(off.explorer.shots);
+        expect(on.explorer.views!.opponents!.teams).toBe(30);
+        expect(on.cache).toEqual([PLAYER_CACHE]);
+        shotViewReads.garbage.mockRejectedValueOnce(new Error('down'));
+        const bad = await at(true);
+        expect([bad.explorer.views!.garbage, bad.explorer.views!.start.garbage, bad.cache.at(-1)]).toEqual([false, '', false]);
     });
 });

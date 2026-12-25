@@ -26,9 +26,11 @@ async function read<T>(league: BasketballLeague, table: string, query: Record<st
  * shooting opponents' for the opponent filter). The pros' regular
  * season only (the game_id prefix); college every game, the same scope as the team page's dashboard.
  */
-export function retrieveLineupShotRows(season: number, teamId: number, side: LineupSide, league: BasketballLeague): Promise<LineupShotRow[]> {
+export function retrieveLineupShotRows(season: number, teamId: number, side: LineupSide, league: BasketballLeague, views = false): Promise<LineupShotRow[]> {
     const key = side === 'offense' ? 'team_id' : 'opp_team_id';
-    const select = ['game_id', 'x_legacy', 'y_legacy', 'shot_value', 'made', ...(side === 'offense' ? five('off_player_') : [...five('def_player_'), ...five('off_player_')])].join(',');
+    // the shot views' filters ('bball-shot-views'): the other team, and the pros' clock for the garbage-time possessions
+    const filters = views ? [side === 'offense' ? 'opp_team_id' : 'team_id', ...(isNcaaDashboards(league) ? [] : ['period', 'clock_seconds'])] : [];
+    const select = ['game_id', 'x_legacy', 'y_legacy', 'shot_value', 'made', ...(side === 'offense' ? five('off_player_') : [...five('def_player_'), ...five('off_player_')]), ...filters].join(',');
     return read<LineupShotRow>(league, 'shot_lineups', { season: String(season), [key]: String(teamId), ...regularOnly(league), select });
 }
 

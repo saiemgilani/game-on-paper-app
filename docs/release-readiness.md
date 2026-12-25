@@ -25,6 +25,19 @@ Keep the Paper Index weights fixed until the final CFB play release. Check `tool
 
 For NFL usage, compare both the published season boards and official game credits after the scheduled warehouse load. A passing leaderboard diff does not close a credit discrepancy. Coordinate producer correction and republication with the rebuild owner.
 
+## Owner checks
+
+Use the verification list in the evidence summary to group private screenshots,
+session checks and publisher follow-up. A cap 404 can mean a missing token,
+a stale or unavailable release or an absent team. Only the owner should verify
+the binding and release. Keep these checks separate from the viewer’s entitlement.
+The list does not grant access or change any result.
+
+Use the install observation to separate interstitials, unexpected MIME types
+and asset drift. CSP observations apply only to matching app responses. For
+a challenge, compare the same path and time in the edge logs with the browser
+probe before changing a rule. Never exempt a whole route family.
+
 ## Product and device qualification
 
 From `astro`, use the repository Node version with dependencies installed. Supply the normal read-only `SDV_AUTH_TOKEN` and authenticate Wrangler for read access to the app's remote `SESSION` binding. With multiple accounts, set `CLOUDFLARE_ACCOUNT_ID` for this process. Set `DEPLOYED_BUILD_UTC` to the actual UTC timestamp of the served build because football rolls over on the first build from August 20 onward. Never include credentials or individual KV entries in a report.
@@ -39,6 +52,19 @@ The report is a read-only sample across independent services. Exit 0 means the a
 - **College coaches.** Check both current and previous seasons for MBB and WBB. A coach row count cannot prove team coverage. After the season require the producer's 95% check on the coach and roster capture, an explicit build for that season, and a new report. Keep the previous season label until verified.
 - **Cumulative EPA.** Check the six historical windows. If the independent calculation fails, rerun `node scripts/check-team-epa.mjs` to see the assertion. Leave [#147](https://github.com/saiemgilani/game-on-paper-app/issues/147) parked until the owner chooses retirement or a mobile and desktop review.
 - **Install and push.** The shell check compares three deployed text assets with this revision, normalizing CRLF. Confirm blocked reads in an ordinary browser. The device checklist stays unverified until an authorized tester with a consenting recipient records results separately for Android Chrome and iOS 16.4+ Home Screen. Use a non-admin session, open a saved final offline, exercise permission rejection and grant, follow a game, verify just one alert despite repeated polls, open its game link, unsubscribe and verify silence after revocation. The command never registers a subscription or sends a notification.
+
+For a score conflict, compare `inventory.regular.comparison` or its postseason counterpart.
+Both columns cover only the same settled, leak-free games with matching phases and
+complete schedule scores. The schedule column estimates the effect of a revision.
+The operator repeats the schedule read after listing predictions and suppresses
+the comparison if either snapshot is unavailable or the schedule changes. Even
+matching reads cannot prove which source changed first.
+It never updates a settlement or changes the calibration decision. A missing comparison
+can also indicate unverifiable evidence or a clock anomaly.
+
+A college action of `verify-coach-build` requires a working previous season, a
+current final, current RAPM and a matching repeat of the season and ingestion metadata. Check the coach producer for that season before
+any reload. Other sources and the producer coverage threshold remain independent.
 
 ## Interpreting qualification
 

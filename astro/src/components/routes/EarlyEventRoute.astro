@@ -1,0 +1,94 @@
+---
+// src/components/routes/EarlyEventRoute.astro
+// /<mbb|wbb>/tournaments/early/<season>-<event> (ACC-2026-0526, behind 'bball-early-events'): one early-season tournament, each of
+// its brackets by round with every game's score and projection, then the bracket's standings. utils/earlyEvents.ts groups the games.
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import TeamLogoPicture from '../TeamLogoPicture.astro';
+import EventGameCard from '../nba/EventGameCard.astro';
+import { earlyEventHref, earlyEventsHref, type EarlyEventsParams } from '../../routes/basketball/earlyEvents';
+import { basketball, seasonLabelFor } from '../../basketball/config';
+import { teamHrefFromEspn } from '../../nba/links';
+import { assetUrl } from '../../utils/assetUrl';
+import { record } from '../../utils/bracketology';
+import { dayRange, eventTeams, eventVenues, type EarlyEvent } from '../../utils/earlyEvents';
+import { isFeatureEnabled } from '../../utils/features';
+import { LEAGUES, leaguePath } from '../../utils/league';
+import { cleanName, generateMarginalString } from '../../utils/misc';
+
+interface Props { data: EarlyEventsParams & { event: EarlyEvent } }
+const { league, season, current, event, ratings } = Astro.props.data;
+const cfg = basketball(league);
+const label = seasonLabelFor(league, season);
+const name = LEAGUES[league].name;
+const url = earlyEventHref(league, season, event.slug);
+const title = `${event.name}, ${label}`;
+const teams = eventTeams(event).length;
+const venues = eventVenues(event);
+const description = `${event.name}, ${label}: every game by round, the scores against the projections, and each team's record.`;
+const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES[league].shortName, url: leaguePath(league, '/'), active: false },
+    ...(isFeatureEnabled('bball-series', Astro.locals) ? [{ title: 'Tournaments', url: leaguePath(league, '/tournaments'), active: false }] : []),
+    { title: 'Early season', url: earlyEventsHref(league, season, current), active: false }, { title: event.name, active: true }];
+const teamOf = (t: { id: number | null; name: string; abbreviation: string }) => {
+    const known = t.id === null ? undefined : cfg.teams.inSeason(t.id, season) ?? cfg.teams.byEspnId(t.id);
+    return { name: known ? cleanName(known) : t.name, tricode: known?.tricode ?? t.abbreviation, logo: known ? t.id : null };
+};
+const dash = '—';
+const signed = (v: number | null) => (v === null ? dash : generateMarginalString(v, 1, 1));
+const heading = (i: number) => event.brackets[i].name ?? (event.brackets.length > 1 ? `Bracket ${i + 1}` : null);
+const projections = event.brackets.some((b) => b.standings.some((t) => t.vsProjection !== null));
+---
+<GenericPage title={`${title} | ${name} | Game on Paper`} subtitle={description} slug={url} breadcrumbs={breadcrumbs} description={description} canonicalPath={url}>
+  <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+  <div class="container my-4" data-flag="bball-early-events">
+    <h1 class="fs-3 mb-1">{title}</h1>
+    <p class="text-muted mb-3">{dayRange(event.from, event.to)}, {teams} teams{venues.length > 0 && venues.length <= 3 && `, ${venues.join(' and ')}`}</p>
+    {event.brackets.map((b, i) => (
+      <section class="mb-4" data-bracket={i + 1}>
+        {heading(i) && (<h2 class="fs-5 mb-2">{heading(i)} <span class="text-muted text-small fw-normal">{dayRange(b.from, b.to)}</span></h2>)}
+        <div class:list={['row', 'row-cols-1', b.rounds.length > 1 && 'row-cols-md-2', b.rounds.length > 2 && `row-cols-lg-${Math.min(b.rounds.length, 4)}`, 'g-3', 'mb-3']}>
+          {b.rounds.map((games, r) => (
+            <div class="col d-flex flex-column" data-round={r + 1}>
+              <h3 class="fs-6 text-muted">Round {r + 1}</h3>
+              <ol class="list-unstyled d-flex flex-column justify-content-around gap-2 flex-grow-1 mb-0">
+                {games.map((g) => (<li><EventGameCard league={league} game={g} away={teamOf(g.away)} home={teamOf(g.home)} /></li>))}
+              </ol>
+            </div>
+          ))}
+        </div>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle table-fix-first-col">
+            <thead><tr>
+              <th scope="col">Team</th>
+              <th scope="col" class="text-center">Record</th>
+              <th scope="col" class="text-center"><abbr title="Average margin in these games">Margin</abbr></th>
+              {projections && (<th scope="col" class="text-center"><abbr title="Average margin minus the projected margin">vs. projected</abbr></th>)}
+              <th scope="col" class="text-center"><abbr title="Adjusted net rating for the season, points per 100 possessions">Adj. net</abbr></th>
+              <th scope="col" class="text-center"><abbr title="National rank by adjusted net rating">Rank</abbr></th>
+            </tr></thead>
+            <tbody>
+              {b.standings.map((t) => { const who = teamOf(t); const href = teamHrefFromEspn({ id: t.id }, league, season); const rating = ratings.get(t.id); return (
+                <tr data-team={t.id}>
+                  <th scope="row" class="fw-normal text-nowrap">{who.logo !== null && <TeamLogoPicture league={league} id={t.id} class="me-1" size={18} lazy small />}{href ? <a href={href}><span class="d-md-none">{who.tricode}</span><span class="d-none d-md-inline">{who.name}</span></a> : <><span class="d-md-none">{who.tricode}</span><span class="d-none d-md-inline">{who.name}</span></>}{t.id === b.champion && <span class="text-muted text-small ms-2">Champion</span>}</th>
+                  <td class="text-center text-nowrap numeral">{record(t.wins, t.losses)}</td>
+                  <td class="text-center numeral">{signed(t.margin)}</td>
+                  {projections && (<td class="text-center numeral">{signed(t.vsProjection)}</td>)}
+                  <td class="text-center numeral">{signed(rating?.net ?? null)}</td>
+                  <td class="text-center numeral">{rating?.rank ?? dash}</td>
+                </tr>); })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    ))}
+    {event.others.length > 0 && (
+      <section class="mb-4" id="event-others">
+        <h2 class="fs-5">Other games</h2>
+        <ul class="list-unstyled row row-cols-1 row-cols-md-2 row-cols-lg-3 g-2">
+          {event.others.map((g) => (<li class="col"><EventGameCard league={league} game={g} away={teamOf(g.away)} home={teamOf(g.home)} /></li>))}
+        </ul>
+        <p class="small text-muted">Played under the tournament's name but outside its brackets, campus games included. They don't count in the records above.</p>
+      </section>
+    )}
+    <p class="small text-muted">A round is each team's first, second or third game here. Names, pairings and scores are from ESPN's schedule, and a champion is shown only when it labels the title game.</p>
+  </div>
+</GenericPage>

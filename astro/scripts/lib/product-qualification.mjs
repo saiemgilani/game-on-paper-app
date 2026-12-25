@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import {
     isLeakFree, isFootballTracker, latestPredictionSeason, predictionKey, scorePredictions,
 } from '../../src/utils/predictionScores.ts';
@@ -117,6 +118,9 @@ function reconcile(records, league, season, response) {
     function compare(phase) {
         const counts = { finals: 0, incompleteScores: 0, untracked: 0, pending: 0, excluded: 0,
             matched: 0, scoreConflict: 0, phaseConflict: 0, absentFinal: 0, earliestAbsentStart: null };
+        // Re-score only the same settled, leak-free pairs. Never infer a
+        // result for a missing final or expose individual predictions.
+        const stored = [], scheduled = [];
         for (const [id, game] of finals) {
             if (game.phase !== phase) continue;
             counts.finals++;
@@ -129,8 +133,12 @@ function reconcile(records, league, season, response) {
             else if (r.seasonType !== phase) counts.phaseConflict++;
             else if (!r.final) counts.pending++;
             else if (!isLeakFree(r)) counts.excluded++;
-            else if (game.home !== r.final.home || game.away !== r.final.away) counts.scoreConflict++;
-            else counts.matched++;
+            else {
+                stored.push(r);
+                scheduled.push({ ...r, final: { ...r.final, home: game.home, away: game.away } });
+                if (game.home !== r.final.home || game.away !== r.final.away) counts.scoreConflict++;
+                else counts.matched++;
+            }
         }
         for (const r of records) {
             if (r.seasonType !== phase) continue;
@@ -143,7 +151,12 @@ function reconcile(records, league, season, response) {
             }
         }
         const conflict = counts.incompleteScores || counts.pending || counts.scoreConflict || counts.phaseConflict || counts.absentFinal;
-        return { state: conflict ? 'mismatch' : 'checked', ...counts };
+        function metrics(sample) {
+            const { scored, decided, correct, accuracy, marginMae, brier } = scorePredictions(sample);
+            return { scored, decided, correct, accuracy, marginMae, brier };
+        }
+        const comparison = counts.scoreConflict ? { stored: metrics(stored), scheduled: metrics(scheduled) } : null;
+        return { state: conflict ? 'mismatch' : 'checked', ...counts, comparison };
     }
     const regular = compare(2), postseason = compare(3);
     const mismatch = regular.state === 'mismatch' || postseason.state === 'mismatch';
@@ -168,6 +181,9 @@ export function predictionReport(keys, league, season, schedule = null) {
     const clockAnomalies = all.filter(r => r.final && r.final.at < Math.max(Date.parse(r.kickoff), r.at)).length;
     const calibrationReview = predictionReview(league, regular, postseason, clockAnomalies);
     const inventory = reconcile(all, league, season, schedule);
+    if (clockAnomalies && inventory.state !== 'unavailable') {
+        inventory.regular.comparison = inventory.postseason.comparison = null;
+    }
     for (const phase of ['regular', 'postseason']) {
         if (inventory[phase]?.state !== 'checked') calibrationReview[phase].state = 'investigate';
     }
@@ -182,6 +198,25 @@ export function predictionReport(keys, league, season, schedule = null) {
     };
 }
 
+// Schedule and tracker reads are not atomic. Bracket the tracker with two
+// independent reads before offering a counterfactual. A changed cut leaves
+// the mismatch in place but must not assign an effect to a score revision.
+export async function compareSettlements(keys, league, season, schedule, recheck) {
+    const report = predictionReport(keys, league, season, schedule);
+    const { regular, postseason } = report.inventory;
+    if (!regular?.comparison && !postseason?.comparison) return report;
+    const again = await recheck();
+    const inventory = predictionReport(keys, league, season, again).inventory;
+    const ordered = rows => [...rows].sort((a, b) => (a.game_id ?? a.id) - (b.game_id ?? b.id));
+    if (inventory.state === 'unavailable'
+        || !isDeepStrictEqual(ordered(schedule.body.data), ordered(again.body.data))) {
+        regular.comparison = postseason.comparison = null;
+        report.inventory.state = 'unavailable';
+        report.calibrationReview.regular.state = report.calibrationReview.postseason.state = 'investigate';
+    }
+    return report;
+}
+
 // A missing producer build is different from an unverifiable response. The
 // presence of served rows alone cannot certify producer team coverage.
 export function coachReport({ league, season, regular, control, sources, incomplete }) {
@@ -190,6 +225,19 @@ export function coachReport({ league, season, regular, control, sources, incompl
     const state = incomplete || states.includes('unavailable') ? 'unavailable'
         : states.includes('missing') ? 'missing' : states.includes('waiting') ? 'waiting' : 'present';
     return { league, season, control, state, regular, coaches: coach_seasons, rapm: ncaa_rapm };
+}
+
+// The prior season distinguishes a specific missing build from a broken
+// source. A row count is never the producer's eligible-team denominator.
+/** @param {unknown} [repeat] Independently observed report for the same season. */
+export function coachAction(current, prior, repeat = null) {
+    if (current.control !== false || current.state === 'unavailable' || prior?.control !== true
+        || current.league !== prior.league || prior.season !== current.season - 1
+        || prior.state !== 'present' || prior.regular.coach_seasons !== 'present') return 'verify-sources';
+    if (!current.regular.firstCompleted) return 'await-first-final';
+    if (current.regular.coach_seasons === 'present') return 'verify-producer-coverage';
+    return current.regular.coach_seasons === 'missing' && current.regular.ncaa_rapm === 'present'
+        && isDeepStrictEqual(current, repeat) ? 'verify-coach-build' : 'verify-sources';
 }
 
 export function assetState(http, expected, actual) {

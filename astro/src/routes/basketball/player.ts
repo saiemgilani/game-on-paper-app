@@ -46,6 +46,7 @@ import { espnPartners, topPartners, type PlayerOnOff } from '../../utils/playerO
 import { playerPlayStyles, type PlayStyleChip } from '../../utils/playStyles';
 import { playerCache, setCache, uncacheable } from './cache';
 import { readCoverageNote, resolveBasketballSeason } from './season';
+import { readShotViews, shotViewsOn } from './shotViews';
 
 export interface BasketballPlayerParams {
     season: number;
@@ -137,10 +138,11 @@ export async function prepareBasketballPlayer(Astro: AstroGlobal, league: Basket
     const { season } = resolved;
 
     const coverageP = readCoverageNote(league, season);
+    const viewsOn = shotViewsOn(Astro); // ACC-2026-0531: his shots are read with their clock, for the garbage-time filter
     const reads = await Promise.allSettled([
         retrieveSeasonPlayerRows(season, league),
         retrieveLeagueContextRows(season, league),
-        retrievePlayerShots(season, personId, league),
+        retrievePlayerShots(season, personId, league, ...(viewsOn ? [true] : [])),
         retrievePlayerGameRows(season, personId, league),
         retrievePlayerSeasons(personId, league),
     ]);
@@ -196,6 +198,10 @@ export async function prepareBasketballPlayer(Astro: AstroGlobal, league: Basket
         degraded = true;
         console.error(`player ${personId}: the seasons read failed: ${seasonsR.reason}`);
     }
+
+    // ACC-2026-0531: decorative too; the teams he shot for are on the rows of a timed read (none in college)
+    const viewsP = viewsOn ? readShotViews(Astro, league, season, shotsR.value, shots, [...new Set(shotsR.value.flatMap((r) => (r.team_id == null ? [] : [Number(r.team_id)])))],
+        gamesR.status === 'fulfilled' ? Promise.resolve(gamesR.value) : Promise.reject(gamesR.reason)) : undefined;
 
     // BB-G6: the same rule as BB-G15's below, started first so the two reads run together
     // college reads through ncaa_player_crosswalk (BB-D37); utils/playerImpact.ts COLLEGE_IMPACT is its kill switch
@@ -288,6 +294,9 @@ export async function prepareBasketballPlayer(Astro: AstroGlobal, league: Basket
         }
     }
 
+    const views = await viewsP;
+    if (views?.failed) degraded = true;
+
     // seasonFgPct (line) still counts every shot: D29 "counted"
     const n = placeholderSplit(shots, placeholder).unlocated;
     const min = rankMins(league, season);
@@ -305,7 +314,7 @@ export async function prepareBasketballPlayer(Astro: AstroGlobal, league: Basket
         headshot: headshotsFromRows(rows).get(personId) ?? null,
         prev: i > 0 ? roster[i - 1] : null,
         next: i >= 0 && i < roster.length - 1 ? roster[i + 1] : null,
-        explorer: { shots, games, league: context, seasonFgPct: line.fgPct, ...(court === COURT ? {} : { court }), ...(placeholder ? { placeholder } : {}) },
+        explorer: { shots: views?.shots ?? shots, games, league: context, seasonFgPct: line.fgPct, ...(court === COURT ? {} : { court }), ...(placeholder ? { placeholder } : {}), ...(views ? { views: views.setup } : {}) },
         ranks: rankSummaries(players, personId, 5, min),
         min,
         hisSeasons,

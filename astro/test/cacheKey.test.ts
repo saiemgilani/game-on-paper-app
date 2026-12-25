@@ -66,10 +66,10 @@ describe('CACHE_KEY_PARAMS covers every parameter src/ reads', () => {
         // client-side reads (window.location) see the browser's URL, not the keyed one, and are skipped
         for (const re of [read, constant, wrapped]) for (const m of text.matchAll(re)) names.set(m[1], f.slice(src.length));
     }
-    for (const m of readFileSync(join(src, 'basketball/shotFilters.ts'), 'utf8').matchAll(/'(shot_\w+)'/g)) names.set(m[1], 'basketball/shotFilters.ts');
+    for (const f of ['basketball/shotFilters.ts', 'nba/shotViews.ts']) for (const m of readFileSync(join(src, f), 'utf8').matchAll(/'(shot_\w+)'/g)) names.set(m[1], f);
 
     test('the scan finds the reads it is meant to (a broken regex would pass vacuously)', () => {
-        for (const n of ['season', 'awaySeason', 'shot_zone', 'shift_on', 'view', 'order', 'preview_key', 'flags', 'conference', 'impact', 'date']) expect(names.has(n), n).toBe(true);
+        for (const n of ['season', 'awaySeason', 'shot_zone', 'shot_opp', 'shift_on', 'view', 'order', 'preview_key', 'flags', 'conference', 'impact', 'date']) expect(names.has(n), n).toBe(true);
     });
     test('every scanned name is kept', () => {
         const missing = [...names].filter(([n]) => !CACHE_KEY_PARAMS.has(n)).map(([n, f]) => `${n} (${f})`);
