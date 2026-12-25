@@ -1,7 +1,7 @@
 // Data API reads for one NBA game (the ESPN-keyed `nba` schema) and the processor call.
 import { shareGameRead } from './shareGameRead';
 import { retrieveRowsFrom } from './sdv';
-import { requestProcessor, ProcessorError, PROCESSOR_VERSION } from './python';
+import { requestProcessor, ProcessorError, processorVersion } from './python';
 import { liveCopyOn, sharedLiveCopy } from './liveCopy';
 import { BASKETBALL } from '../basketball/config';
 import { LEAGUES, PRO_LEAGUES, type BasketballLeague } from '../utils/league';
@@ -105,7 +105,7 @@ export async function retrieveNbaProcessedGame(id: string, cacheTTL: number, lea
     const path = `${league}/${id}/process`;
     const capped = live && liveCopyOn();
     const got = capped && !source
-        ? await sharedLiveCopy(league, id, cacheTTL, PROCESSOR_VERSION, (shared) => requestProcessor(path, shared ? 0 : cacheTTL, '', NBA_PROCESSOR_TIMEOUT_MS, 1, true))
+        ? await sharedLiveCopy(league, id, cacheTTL, processorVersion(league), (shared) => requestProcessor(path, shared ? 0 : cacheTTL, '', NBA_PROCESSOR_TIMEOUT_MS, 1, true))
         : { text: await requestProcessor(path, cacheTTL, query, NBA_PROCESSOR_TIMEOUT_MS, 1, capped), keep: async () => {} };
     const json = JSON.parse(got.text);
     if (json?.status === 'bad' || !Array.isArray(json?.plays)) throw new ProcessorError(502, `processor: ${json?.message ?? 'no plays'} for ${id}`);

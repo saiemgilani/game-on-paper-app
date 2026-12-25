@@ -220,7 +220,7 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
                     service: 'astro', level: 'warn', message: isStaleLiveCopy(game) ? 'live game served from its last shared copy' : 'settled final served from an older generation copy',
                     stack: null, path: leaguePath(league, `/game/${id}`), game_id: String(id),
                     context: JSON.stringify({
-                        league, gameState: comp0.status?.type?.state, ...fallbackContext(game),
+                        league, gameState: comp0.status?.type?.state, ...fallbackContext(game, league),
                         policyTags: guarded.regressed || headerFallback || pinUnknown ? [] : config.tags,
                     }) } });
             }

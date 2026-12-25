@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { auditAdmin } from '../../../utils/telemetry';
 import { brokenUpload, capRequest, tooLarge } from '../../../utils/feedback';
-import { buildSettledPack, CACHE_GENERATION, PACK_LEAGUES, PROCESSOR_VERSION, type PackLeague, type PackResult } from '../../../resources/python';
+import { buildSettledPack, CACHE_GENERATION, PACK_LEAGUES, processorVersion, type PackLeague, type PackResult } from '../../../resources/python';
 
 export const prerender = false;
 
@@ -50,5 +50,5 @@ export const POST: APIRoute = async ({ request, locals }) => {
         const n = (s: string) => results.filter((r) => r.state === s).length;
         auditAdmin(locals as any, 'packs-build', `${league} ${ids.join(',')}${force ? ' force' : ''}: built ${n('built')}, fresh ${n('fresh')}, failed ${n('failed')}`, n('failed') === 0);
     }
-    return Response.json({ ok: true, processor: PROCESSOR_VERSION, generation: CACHE_GENERATION, results }, { headers: noStore });
+    return Response.json({ ok: true, processor: processorVersion(league), generation: CACHE_GENERATION, results }, { headers: noStore });
 };

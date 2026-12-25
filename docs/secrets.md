@@ -20,8 +20,8 @@ Rules that hold for all of them:
 | `GOP_INGEST_KEY` | `GOP_INGEST_KEY` | ingest endpoints shared with the API |
 | `TELEMETRY_ENABLED` | `TELEMETRY_ENABLED` | telemetry switch (not secret, kept with them) |
 
-`APP_VERSION` and `PROCESSOR_VERSION` are plain vars from the same step; `PYTHON_HTTP_URL` and `SEASON_MODE` are plain
-vars in `astro/wrangler.jsonc`.
+`APP_VERSION`, `PROCESSOR_VERSION`, `PROCESSOR_VERSION_FOOTBALL` and `PROCESSOR_VERSION_BASKETBALL` are plain vars from
+the same step; `PYTHON_HTTP_URL` and `SEASON_MODE` are plain vars in `astro/wrangler.jsonc`.
 
 ## Worker secrets set by hand
 No workflow sets these. Set or rotate one with `npx wrangler secret put <NAME>` from `astro/`; it takes effect on the
