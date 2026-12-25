@@ -242,7 +242,7 @@ export const basketball = {
     },
     'bball-lineup-sum': {
         leagues: PRO, routes: ['/nba/lineups/find?team=1610612738&season=2026', '/nba/team/1610612738?season=2026', '/nba/leaderboards?board=lineups&season=2026', '/wnba/leaderboards?board=lineups&season=2026'],
-        reads: [...stats(['lineup_seasons', 'game_lineups_used'], PRO), ...games(['current_impact'], PRO)], requires: ['bball-current-impact', 'wnba-current-impact', 'bball-lineups', 'bball-lineup-finder', 'bball-leaderboards-v2'], prs: [1034, 1092],
+        reads: [...stats(['lineup_seasons', 'game_lineups_used'], PRO), ...games(['current_impact'], PRO)], requires: ['bball-current-impact', 'wnba-current-impact', 'bball-lineups', 'bball-lineup-finder', 'bball-leaderboards-v2'], prs: [1034, 1092, 1099],
     },
     'bball-series-history': {
         leagues: BB, routes: ['/nba/teams/compare?ids=1610612738,1610612752&season=2026', '/mbb/teams/compare?ids=150,153&season=2026'],

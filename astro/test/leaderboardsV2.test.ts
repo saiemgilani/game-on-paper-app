@@ -22,6 +22,9 @@ const FX = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/leaderboards-v
 // the per-game and per-75 columns (#413 Q25), captured 2026-11-13: 2026 for all four leagues, and WNBA 2024 (not backfilled)
 const BX = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/leaderboards-v2-bases-2026.json.gz', import.meta.url))).toString()) as Record<string, Row[]>;
 
+// every NBA and WNBA five of 2025-26 / 2026 over the board's read floor, as the producer ranks them since its rating gates
+const FIVES = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/lineups-fives-2026.json.gz', import.meta.url))).toString()) as Record<'nba' | 'wnba', Row[]>;
+
 const sdv = vi.hoisted(() => ({ rows: vi.fn(), from: vi.fn() }));
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
@@ -37,7 +40,7 @@ import BasketballLeaderboardsRoute from '../src/components/routes/BasketballLead
 import Header from '../src/components/Header.astro';
 import NbaLeadersRoute from '../src/components/routes/NbaLeadersRoute.astro';
 import type { NbaLeadersParams } from '../src/routes/nba/leaders';
-import { BASES, BOARDS, TEAM_GROUPS, boardSpec, cellOf, IMPACT_QUALIFIED_POSS, isQualified, ncaaName, offeredBases, parseControls, shown, sortRows, srcFor, type Basis, type View } from '../src/utils/leaderboards';
+import { BASES, BOARDS, TEAM_GROUPS, boardSpec, cellOf, IMPACT_QUALIFIED_POSS, isQualified, LINEUP_QUALIFIED_POSS, ncaaName, offeredBases, parseControls, shown, sortRows, srcFor, type Basis, type View } from '../src/utils/leaderboards';
 import { FLAGS } from '../src/utils/features';
 import { fiveRatings, sumNote, sumOfFive } from '../src/utils/lineupSum';
 import { generateColorRampValue, generateMarginalString } from '../src/utils/misc';
@@ -295,12 +298,41 @@ describe('the boards', () => {
         expect(cells(q.html)[0][0]).toMatch(/^\S.* [A-Z]{3}/); // the best RAPM first, with the team
         expect(q.data.rows![0].rapm).toBe(Math.max(...q.data.rows!.map((r) => Number(r.rapm))));
     });
-    test("lineups and teams: qualified is the producer's rank", async () => {
-        const spec = boardSpec('lineups', 'nba', 'ratings');
-        for (const r of FX.nbaLineups) expect(isQualified(r, spec, 'nba')).toBe(r.net_rtg_rank != null);
+    test("teams: qualified is the producer's rank", () => {
+        const spec = boardSpec('teams', 'wnba', 'ratings');
+        for (const r of FX.wnbaRates) expect(isQualified(r, spec, 'wnba')).toBe(r.net_rtg_rank != null);
+    });
+    test('college lineups: every captured unit qualifies and is named', async () => {
         const { data, html } = await board('mbb', '?board=lineups');
-        expect(data.rows!.length).toBe(FX.mbbLineups.filter((r) => r.net_rtg_rank != null).length);
+        expect(data.rows!.length).toBe(FX.mbbLineups.filter((r) => r.poss + r.opp_poss >= LINEUP_QUALIFIED_POSS.mbb).length);
         expect(html).not.toMatch(/>#\d+/); // every player named
+    });
+    // the producer ranks a five past its rating gate only when ten fives of the season get there: no NBA five has a rank
+    test.each([['nba', 0, 85, 'at least 400 offensive plus defensive', 'Unshaded: too few units'], ['wnba', 11, 62, 'at least 200 offensive plus defensive', 'among the units ranked on that measure']] as const)('%s fives: %i ranked by the producer, %i qualify', async (lg, ranked, qualified, sample, shade) => {
+        const all = FIVES[lg];
+        sdv.rows.mockImplementation(async (_: string, table: string, q: Record<string, string>) => {
+            // the API answers with the asked columns only, so a gate the select leaves out would empty the board
+            const want = q.select.split(',');
+            return table === 'lineup_seasons' ? all.map((r) => Object.fromEntries(want.map((c) => [c, r[c]]))) : [];
+        });
+        expect(all.filter((r) => r.net_rtg_rank != null)).toHaveLength(ranked);
+        const { data, html } = await board(lg, '?season=2026&board=lineups');
+        expect(data.controls.qualified).toBe(true);
+        expect(data.rows).toHaveLength(qualified);
+        expect(data.rows!.map((r) => r.lineup_id).sort()).toEqual(all.filter((r) => r.poss + r.opp_poss >= LINEUP_QUALIFIED_POSS[lg]).map((r) => r.lineup_id).sort());
+        expect(html).not.toContain('id="lb-empty"');
+        // a unit the producer left unranked is listed plain: no rank in its title, no shade
+        const net = colIndex(data, 'net');
+        const drawn = [...html.matchAll(/<tr[^>]*>\s*(<td[\s\S]*?)<\/tr>/g)].map((m) => [...m[1].matchAll(/<td([^>]*)>/g)][net][1]);
+        expect(drawn).toHaveLength(qualified);
+        data.rows!.forEach((r, i) => {
+            expect(drawn[i].includes('title="Rank ')).toBe(r.net_rtg_rank != null);
+            expect(drawn[i].match(/hulk-bg-level-\d+/)?.[0] ?? null).toBe(r.net_rtg_pct == null ? null : generateColorRampValue(r.net_rtg_pct as number, 100));
+        });
+        const caption = html.match(/id="lb-caption"[^>]*>([\s\S]*?)<\/p>/)![1];
+        expect(caption).toContain(sample);
+        expect(caption).toContain(shade);
+        expect((await board(lg, '?season=2026&board=lineups&qualified=all')).data.rows).toHaveLength(all.length);
     });
     test.each(['nba', 'wnba', 'mbb', 'wbb'] as const)('teams, ratings, %s: no possessions column; the lineups board keeps its own', (lg) => {
         expect(boardSpec('teams', lg, 'ratings').cols.map((c) => c.key)).toEqual(['games', 'off', 'def', 'net', 'pace']);
@@ -662,8 +694,13 @@ describe("the fives' Players column ('bball-lineup-sum')", () => {
         expect(html).toContain('daily ratings of April 7, 2026');
         expect(html).toContain(generateMarginalString(sums[0], 1, 1));
     });
-    test('not on pairs, totals, percentiles, another league\'s board or with a locked rating; a failed read leaves the board without it', async () => {
+    test('on the board as it opens; not on pairs, totals, percentiles, another league\'s board or with a locked rating; a failed read leaves the board without it', async () => {
         rated();
+        // the board as it opens ("Qualified only"), on the fives as the producer ranks them now
+        sdv.rows.mockImplementation(async () => FIVES.nba);
+        const opened = (await board('nba', '?season=2026&board=lineups')).html;
+        expect(opened).toContain('id="lb-sum-note" data-flag="bball-lineup-sum"');
+        sdv.rows.mockImplementation(async (lg: string, table: string, q: Record<string, string>) => serve(lg, table, q));
         for (const q of ['&unit=2', '&basis=totals', '&view=percentiles']) expect((await board('nba', `?season=2026&board=lineups${q}`)).html, q).not.toContain('data-col="players"');
         sdv.from.mockClear();
         expect((await board('mbb', '?season=2026&board=lineups')).html).not.toContain('data-col="players"');

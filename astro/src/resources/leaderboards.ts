@@ -34,9 +34,8 @@ const NAME_CAP = '6000';
 /** The impact read's floor, in offensive possessions: below it a player is never listed, even with "all players". */
 export const IMPACT_FLOOR: Record<BasketballLeague, number> = { nba: 250, wnba: 100, mbb: 100, wbb: 100 };
 /**
- * The lineup read's floor, in offensive possessions: about half the producer's rank gate (400 offensive plus defensive
- * possessions in the NBA, 200 in the WNBA and college; sdv-py nba_lineup_seasons `_MIN_POSS`), so "all units" adds the
- * near-misses and the qualified view is exactly the producer's ranked units.
+ * The lineup read's floor, in offensive possessions: about half the board's qualifier (LINEUP_QUALIFIED_POSS, 400
+ * offensive plus defensive possessions in the NBA, 200 in the WNBA and college), so "all units" adds the near-misses.
  */
 export const LINEUP_FLOOR: Record<BasketballLeague, number> = { nba: 150, wnba: 75, mbb: 75, wbb: 75 };
 /** BB-G27's POE read floor, in field-goal attempts: a third of the board's qualifier (POE_QUALIFIED_FGA). */
@@ -45,11 +44,11 @@ export const POE_FLOOR: Record<BasketballLeague, number> = { nba: 100, wnba: 50,
 /** Producer columns with no `_rank` / `_pct`: counts and samples. Every other column a board shows is ranked by the producer. */
 const UNRANKED = new Set(['games', 'poss', 'pts', 'opp_pts', 'wins', 'minutes', 'plus_minus', 'runs_10', 'opp_runs_10', 'kills', 'double_kills']);
 
-/** The read's `select`: the board's columns on every basis, their producer rank and percentile, and the identity columns. */
+/** The read's `select`: the board's columns on every basis, their producer rank and percentile, the identity columns and what marks a qualifier. */
 export function selectFor(spec: BoardSpec, identity: readonly string[], ranked: boolean): string {
     const srcs = spec.cols.flatMap((c) => BASES.map((b) => srcFor(c, b))).filter((s): s is string => s != null);
     const rankCols = ranked ? srcs.filter((s) => !UNRANKED.has(s)).flatMap((s) => [`${s}_rank`, `${s}_pct`]) : [];
-    return [...new Set([...identity, ...srcs, ...rankCols, ...(spec.qualifiedBy ? [spec.qualifiedBy] : [])])].join(',');
+    return [...new Set([...identity, ...srcs, ...rankCols, ...(spec.qualifiedBy ? [spec.qualifiedBy] : []), ...(spec.gate ? [spec.gate.col] : [])])].join(',');
 }
 
 export type BoardRow = Record<string, unknown>;
