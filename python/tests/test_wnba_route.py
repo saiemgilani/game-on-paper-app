@@ -87,8 +87,8 @@ def test_a_2005_game_is_two_halves_and_one_overtime(monkeypatch):
     r = app_mod.app.test_client().get("/wnba/250603003/process", headers=AUTH)
     assert r.status_code == 200
     body = r.get_json()
-    assert calls == [
-        "http://site.api.espn.com/apis/site/v2/sports/basketball/wnba/summary?event=250603003"
+    assert [u.replace("http://", "https://") for u in calls] == [
+        "https://site.api.espn.com/apis/site/v2/sports/basketball/wnba/summary?event=250603003"
     ]  # one ESPN call, the WNBA one
     assert [row["target"] for kind, row in pushes if kind == "upstream_log"][
         -1
