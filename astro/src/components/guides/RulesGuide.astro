@@ -1,0 +1,88 @@
+---
+/** The rules guide. Checked against the 2026 NCAA Football Rules Book and the 2026 NFL Official Playing Rules. */
+import GuideMetrics from "./GuideMetrics.astro";
+import type { FootballLeague } from "../../utils/teamLeaders";
+
+interface Props { league: FootballLeague }
+const { league } = Astro.props;
+const nfl = league === "nfl";
+---
+<section class="mb-4" id="downs">
+    <h2 class="fs-5">Downs</h2>
+    <p>The offense gets four downs, or plays, to gain 10 yards. Each time it does, it earns a first down and four new plays. On fourth down it can go for it, punt, or try a field goal. If it goes for it and comes up short, the other team takes over at that spot.</p>
+    <GuideMetrics league={league} slugs={["offense-success-rate", "offense-yards-per-play"]} />
+</section>
+<section class="mb-4" id="scoring">
+    <h2 class="fs-5">Scoring</h2>
+    <div class="table-responsive">
+        <table class="table table-sm w-auto">
+            <thead><tr><th class="text-start">Score</th><th class="text-center">Points</th><th class="text-start">How</th></tr></thead>
+            <tbody>
+                <tr><td class="text-start text-nowrap">Touchdown</td><td class="text-center numeral">6</td><td class="text-start">Carry or catch the ball into the end zone.</td></tr>
+                <tr><td class="text-start text-nowrap">Extra point</td><td class="text-center numeral">1</td><td class="text-start">{nfl ? "A kick after a touchdown, snapped at the 15-yard line." : "A kick after a touchdown, snapped at the 3-yard line."}</td></tr>
+                <tr><td class="text-start text-nowrap">Two-point try</td><td class="text-center numeral">2</td><td class="text-start">{nfl ? "One play from the 2-yard line after a touchdown." : "One play from the 3-yard line after a touchdown."}</td></tr>
+                <tr><td class="text-start text-nowrap">Field goal</td><td class="text-center numeral">3</td><td class="text-start">A kick through the uprights.</td></tr>
+                <tr><td class="text-start text-nowrap">Safety</td><td class="text-center numeral">2</td><td class="text-start">Stop the offense in its own end zone. The defense also gets the ball back.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <GuideMetrics league={league} slugs={["net-adjusted-epa", "offense-epa-per-play"]} label="What a play is worth in points" />
+</section>
+<section class="mb-4" id="clock">
+    <h2 class="fs-5">The Clock</h2>
+    <p>A game is four 15-minute quarters. The play clock is 40 seconds from the end of the last play, or 25 after a timeout or a penalty. Each team has three timeouts a half.</p>
+    {nfl
+        ? <p>The clock stops for an incomplete pass, a score, a timeout and the two-minute warning in each half. Out of bounds stops it too, but it starts again on the referee's signal until late in the half.</p>
+        : <p>The clock stops for an incomplete pass, a score, a timeout and the two-minute timeout in the second and fourth quarters. After that timeout it also stops on every first down until the ball is ready. Before it, a first down doesn't stop the clock.</p>}
+</section>
+<section class="mb-4" id="overtime">
+    <h2 class="fs-5">Overtime</h2>
+    {nfl ? <Fragment>
+        <p>Both teams get the ball at least once, even if the first one scores a touchdown. The one exception is a safety on the first possession, which ends the game. If it is still tied after both have had the ball, the next score wins.</p>
+        <p>In the regular season there is one 10-minute period. When it runs out the game is over, even if it is tied or the second team never got the ball. In the playoffs the teams play 15-minute periods until someone wins.</p>
+    </Fragment> : <Fragment>
+        <p>Each team gets the ball at the opponent's 25-yard line, with four downs to start and no game clock. If they are still tied after both have had it, they do it again.</p>
+        <p>From the second overtime a team that scores a touchdown has to go for two. From the third, each team runs one two-point play from the 3-yard line instead. Games can't end in a tie.</p>
+    </Fragment>}
+</section>
+<section class="mb-4" id="kickoffs">
+    <h2 class="fs-5">Kickoffs</h2>
+    {nfl
+        ? <p>The ball is kicked from the 35. Most players line up close together downfield and can't move until it lands or is touched. The kick has to come down between the goal line and the 20, or the receiving team starts at its 40. A kick that flies into the end zone and is downed there comes out to the 35. One that lands short of the goal line first and then is downed in the end zone comes out to the 20.</p>
+        : <p>The ball is kicked from the 35. A kick downed in the end zone, or a fair catch inside the 25, gives the receiving team the ball at its own 25.</p>}
+</section>
+<section class="mb-4" id="penalties">
+    <h2 class="fs-5">Penalties to Know</h2>
+    <ul class="mb-2">
+        <li><strong>Holding</strong> costs the offense 10 yards.{nfl ? " On the defense it is 5 yards and a first down." : " On the defense it is 10 yards and a first down."}</li>
+        <li><strong>Offside and false start</strong> cost 5 yards.</li>
+        {nfl
+            ? <li><strong>Pass interference</strong> on the defense puts the ball where the foul happened, however far downfield. On the offense it costs 10 yards.</li>
+            : <li><strong>Pass interference</strong> on the defense costs up to 15 yards and gives a first down. On the offense it costs 10 yards.</li>}
+        {!nfl && <li><strong>Targeting</strong> is a hit with the crown of the helmet, or a hit to the head of a player who can't protect themselves. It costs 15 yards and the player is ejected.</li>}
+        <li><strong>Roughing the passer</strong> costs 15 yards and gives a first down.</li>
+    </ul>
+</section>
+<section class="mb-4" id="differences">
+    <h2 class="fs-5">{nfl ? "How the NFL Differs From College" : "How College Differs From the NFL"}</h2>
+    <ul class="mb-2">
+        <li><strong>Catches:</strong> college needs one foot in bounds, the NFL needs two.</li>
+        <li><strong>Down:</strong> in college a runner is down as soon as a knee touches the ground. In the NFL a defender has to have touched them.</li>
+        <li><strong>Hash marks:</strong> college's are 40 feet apart, the NFL's 18 and a half, so college teams have more room on one side of the field.</li>
+        <li><strong>Overtime:</strong> college trades possessions from the 25, the NFL plays on with a kickoff.</li>
+    </ul>
+</section>
+<section class="mb-4" id="new">
+    <h2 class="fs-5">New in 2026</h2>
+    {nfl ? <ul class="mb-2">
+        <li>A team can declare an onside kick at any point in the game, whatever the score.</li>
+        <li>A kickoff from the 50 that goes for a touchback comes out to the 20.</li>
+        <li>The receiving team needs five players on the front line of a kickoff, down from six.</li>
+        <li>The league office can have a player ejected for a flagrant act the officials didn't flag.</li>
+    </ul> : <ul class="mb-2">
+        <li>After a fair catch, a team can try a field goal from that spot, with the other team 10 yards back. It is worth three points.</li>
+        <li>Offensive pass interference is 10 yards, down from 15.</li>
+        <li>A coach has two replay challenges, and a third for winning one of them.</li>
+        <li>A first targeting foul costs a player the rest of that game only. A second in the season also costs the first half of the next game, and a third costs a full game.</li>
+    </ul>}
+</section>

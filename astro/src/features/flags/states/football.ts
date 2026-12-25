@@ -52,7 +52,8 @@ export const football = {
     'game-story-no-repeats': 'preview',
     // BB-G57, every league (ACC-2026-0355, owner 2026-12-07): /games/find (college football), /nfl/games/find and
     // /<nba|wnba|mbb|wbb>/games/find?unit=&pts=&...&from=&to=&type=&ha=&res=, the game finder: every player, team or head
-    // coach's game with at least the given stats over a season range, home / away, result and season type, the "how many N+
+    // coach's game with at least the given stats over a season range, home / away, result and season type
+    // (or, in basketball, one playoff round: type=<round>), the "how many N+
     // games" table and the game rows linking to their game pages, all from one read of sdv-db's /v1/<league>/game_finder
     // (BB-D41; football and the coach unit sdv-db #372: the totals and counts are the route's). Coaches for every league
     // (college from coaching-staffs-data's head coach per game: football 2004, men's 2010, women's 2011). While 'gop-plus' is on it is a Plus page (utils/plus.ts
@@ -884,6 +885,12 @@ export const football = {
     // Position rooms (/rooms): every FBS team's rooms ranked by what they produced, one room in detail, and each team's starters
     // above the typical one (utils/positionRooms.ts). The numbers behind a rank are a Plus section once Plus launched. Off: a 404.
     'cfb-position-rooms': 'preview',
+    // Metric pages (/metrics and /nfl/metrics, utils/metricPages.ts): each stat of the season leaderboards at an address of its own,
+    // with what it means, its season and conference boards and the five best seasons. Free. Off: a 404.
+    'metric-pages': 'preview',
+    // Guides (/guides and /nfl/guides, utils/guides.ts): the rules, the positions, the formations and the playoff in plain words,
+    // linked to our numbers and rewritten each season. Free. Off: a 404.
+    'guides': 'preview',
     // Movers (/movers): the teams and players that changed most since the week before (utils/movers.ts). The players are a Plus
     // section once Plus launched. Off: a 404.
     'cfb-movers': 'preview',

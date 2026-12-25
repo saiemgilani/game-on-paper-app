@@ -8,7 +8,7 @@ import { collegeRegularReport } from './lib/basketball-season-report.mjs';
 import { expectedSeason } from './lib/flag-evidence-checks.mjs';
 import { finalRequests, readFinal } from './lib/settlement-review.mjs';
 import { inspect } from './lib/install-shell.mjs';
-import { coachAction, coachReport, compareSettlements, readSchedule, trackedSeason } from './lib/product-qualification.mjs';
+import { coachAction, coachReport, compareSettlements, deploymentTimestamp, readSchedule, trackedSeason } from './lib/product-qualification.mjs';
 
 const run = promisify(execFile);
 const cwd = fileURLToPath(new URL('../', import.meta.url));
@@ -22,8 +22,8 @@ if (!requests) {
     console.error('Use --verify-final league/ESPN_ID for up to 20 distinct public games.');
     process.exit(2);
 }
-const builtAt = new Date(values['built-at'] ?? NaN);
-if (!Number.isFinite(builtAt.getTime()) || builtAt > now) {
+const builtAt = deploymentTimestamp(values['built-at'], now);
+if (!builtAt) {
     console.error('Pass --built-at with the deployed build timestamp in UTC.');
     process.exit(2);
 }
@@ -149,7 +149,7 @@ await Promise.all([predictions(), college(), timeline(), assets()]);
 out.manual = {
     install: out.assets.every(asset => asset.state === 'match') ? 'verify-on-devices'
         : out.assets.some(asset => asset.observation?.result === 'challenge') ? 'compare-edge-logs' : 'verify-assets',
-    predictions: 'Use matchedSample for schedule-matched calibration only. Investigate conflicts and excluded games before any claim. Minimums are advisory. No backfill or automatic launch.',
+    predictions: 'Review verified shortfalls by phase. Investigate team conflicts, reversals and excluded games before any claim. Minimums are advisory. No backfill or automatic launch.',
     settlements: 'Recheck beforeStart omissions after the next schedule load. Investigate other missing finals and score conflicts separately. Preserve the original forecasts.',
     college: 'After the season, prove at least 95% coach coverage at the producer and verify the explicitly built season.',
     timeline: 'Keep #147 in preview. Verify the series and totals on mobile and desktop before an owner decision.',

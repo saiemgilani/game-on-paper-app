@@ -29,6 +29,8 @@ import { BBALL_ALL_TIME_FLAG, bballAllTimeBoardLeague } from './bballAllTime';
 import { isNgsPlusView, ngsLive } from './ngs';
 import { boardsFor } from './leaderboards';
 import { COACH_BOARDS, COACH_VIEW_SEASONS } from './coaches';
+import { STAR_LEAGUES, type StarLeague } from './starredPlayers';
+import { alertsLive } from './followAlerts';
 import { parseSpecial } from './specialTeams';
 import { parseTeamLeaders } from './teamLeaders';
 import { RANKINGS_FLAG, parseRankingsView } from './rankings';
@@ -402,6 +404,11 @@ export function plusLeagues(leagues: readonly PlusPieceLeague[], bballFlag: stri
     return listPhrase(leagues.filter((l) => plusPieceLive(l, bballFlag, enabled)).map((l) => PLUS_LEAGUE_NAMES[l]));
 }
 
+/** The leagues whose starred players a Plus account keeps ('starred-players-sync'). */
+export function starSyncLeagues(enabled: (flag: string) => boolean): StarLeague[] {
+    return enabled('starred-players-sync') && enabled('bball-starred-players') ? STAR_LEAGUES.filter((l) => enabled(l)) : [];
+}
+
 /**
  * Everything the Plus card on /pricing says Plus includes, each part only while its own flags are on for the viewer: the
  * /plus pieces (CSV export and My teams sync: PLUS_EXPORT_LEAGUES, SAVED_TEAM_LEAGUES, basketball with its own flags;
@@ -420,6 +427,8 @@ export function plusCardItems(enabled: (flag: string) => boolean): string[] {
         `the searchable fourth-down decision history for ${listPhrase(fourth)}`,
         ...plusGatedPageNames(enabled),
         `My teams on the ${plusLeagues(SAVED_TEAM_LEAGUES, BBALL_MY_TEAMS_FLAG, enabled)} scoreboards synced to your account`,
+        ...(starSyncLeagues(enabled).length ? [`starred ${listPhrase(starSyncLeagues(enabled).map((l) => PLUS_LEAGUE_NAMES[l]))} players synced to your account`] : []),
+        ...(alertsLive(enabled) ? ['alerts for the teams and players you follow: injury status, big moves in our ratings and season highs'] : []),
         `CSV export of the play-by-play and box score from ${plusLeagues(PLUS_EXPORT_LEAGUES, BBALL_EXPORT_FLAG, enabled)} game pages, for personal use`,
     ];
 }

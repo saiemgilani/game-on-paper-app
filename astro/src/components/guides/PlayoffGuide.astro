@@ -1,0 +1,70 @@
+---
+/** The playoff guide: the 2026 season's format, dates and sites. */
+import { carryAdminParams } from "../../utils/adminView";
+import { isFeatureEnabled } from "../../utils/features";
+import { keepPreviewSurface } from "../../utils/preview";
+import type { FootballLeague } from "../../utils/teamLeaders";
+
+interface Props { league: FootballLeague }
+const { league } = Astro.props;
+const nfl = league === "nfl";
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), Astro.originPathname ?? Astro.url.pathname);
+const ROUNDS = nfl ? [
+    ["Wild Card", "January 16 to 18", "The better seed's stadium"],
+    ["Divisional", "January 23 and 24", "The better seed's stadium"],
+    ["Conference Championships", "January 31", "The better seed's stadium"],
+    ["Super Bowl LXI", "February 14", "SoFi Stadium, Inglewood"],
+] : [
+    ["First Round", "December 18 and 19", "The better seed's campus"],
+    ["Quarterfinals", "December 30 and January 1", "Fiesta, Cotton, Peach and Rose Bowls"],
+    ["Semifinals", "January 14 and 15", "Orange and Sugar Bowls"],
+    ["National Championship", "January 25", "Allegiant Stadium, Las Vegas"],
+];
+const LINKS = (nfl ? [
+    [isFeatureEnabled("nfl-playoff-picture", Astro.locals), "/nfl/playoff-picture", "Playoff picture"],
+    [true, "/nfl/standings", "Standings"],
+] : [
+    [isFeatureEnabled("playoff-projection", Astro.locals), "/playoff", "Playoff projection"],
+    [isFeatureEnabled("cfb-playoff-history", Astro.locals), "/playoff/history", "Past playoffs"],
+    [true, "/rankings", "Rankings"],
+    [true, "/standings", "Standings"],
+]).filter(([on]) => on) as [boolean, string, string][];
+---
+<section class="mb-4" id="field">
+    <h2 class="fs-5">Who Gets In</h2>
+    {nfl ? <Fragment>
+        <p>Fourteen teams, seven from each conference. The four division winners get in, whatever their record. The three best records left in the conference take the wild cards.</p>
+        <p>Teams with the same record are split by tiebreakers. Between two teams in a division, the first is the games they played against each other.</p>
+    </Fragment> : <Fragment>
+        <p>Twelve teams. A committee ranks the top 25 after the conference title games, and the field comes from that ranking:</p>
+        <ul class="mb-2">
+            <li>The champions of the ACC, Big Ten, Big 12 and SEC.</li>
+            <li>The highest-ranked team from the American, Conference USA, the MAC, the Mountain West, the Pac-12 and the Sun Belt. It doesn't have to have won its conference.</li>
+            <li>Notre Dame, if it is in the top 12.</li>
+            <li>The highest-ranked teams left, until there are twelve.</li>
+        </ul>
+    </Fragment>}
+</section>
+<section class="mb-4" id="seeds">
+    <h2 class="fs-5">Seeds and Byes</h2>
+    {nfl ? <Fragment>
+        <p>Division winners are seeded 1 to 4 and wild cards 5 to 7, each by record. Only the top seed in each conference skips the first round. The others play 2 against 7, 3 against 6 and 4 against 5.</p>
+        <p>The bracket isn't fixed. In the second round the top seed plays the lowest seed still alive, and the other two winners play each other. The better seed hosts every game before the Super Bowl.</p>
+    </Fragment> : <Fragment>
+        <p>Teams are seeded in the order the committee ranks them. A guaranteed team ranked below the top 12 takes a seed at the bottom. Winning a conference doesn't earn a bye by itself: seeds 1 to 4 skip the first round, whoever they are.</p>
+        <p>Seeds 5 to 8 host 12, 11, 10 and 9 on their own campuses. The bracket is fixed from there, so 1 plays the winner of 8 against 9, and 4 plays the winner of 5 against 12.</p>
+    </Fragment>}
+</section>
+<section class="mb-4" id="rounds">
+    <h2 class="fs-5">Rounds</h2>
+    <div class="table-responsive">
+        <table class="table table-sm w-auto">
+            <thead><tr><th class="text-start">Round</th><th class="text-start">Dates</th><th class="text-start">Where</th></tr></thead>
+            <tbody>{ROUNDS.map(([round, dates, where]) => <tr><td class="text-start">{round}</td><td class="text-start">{dates}</td><td class="text-start">{where}</td></tr>)}</tbody>
+        </table>
+    </div>
+</section>
+<section class="mb-4" id="follow">
+    <h2 class="fs-5">Follow the Race</h2>
+    <p class="mb-0">{LINKS.map(([, path, name]) => <Fragment><a class="d-inline-block me-3 mb-2" href={keep(path)}>{name}</a>{" "}</Fragment>)}</p>
+</section>

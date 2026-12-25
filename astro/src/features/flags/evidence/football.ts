@@ -35,7 +35,7 @@ export const football = {
         viewer: 'plus', selector: '#game-finder-table tbody tr[data-game-id]',
         reads: [...(['cfb', 'nfl'] as const).map((l) => `${LEAGUES[l].sdvSchema}/game_finder`), ...games(['game_finder'])]
             .flatMap((r) => [`${r}?${FINDER_PROBE}`, `${r}?${FINDER_COACH_PROBE}`]),
-        prs: [507, 746, 994], evidence: [746],
+        prs: [507, 746, 994, 1074], evidence: [746],
     },
 
     // both are Plus pages while 'gop-plus' is on (see 'game-finder' above). The rows come through POST /v1/graphql, which the job
@@ -397,6 +397,14 @@ export const football = {
     'cfb-position-rooms': {
         leagues: ['cfb'], routes: ['/rooms', '/rooms?season=2025&room=qb', '/rooms?season=2025&view=starters'],
         reads: ['cfb/team_summaries', 'cfb/passing', 'cfb/usage_players', 'cfb/usage_st_kickers', 'cfb/usage_st_punters'], gates: ['owner-decision'], prs: [1032],
+    },
+    'metric-pages': {
+        leagues: ['cfb', 'nfl'], routes: ['/metrics/offense-epa-per-play', '/metrics/passing-epa/2025/sec', '/nfl/metrics/offense-epa-per-play', '/nfl/metrics'],
+        reads: ['cfb/team_summaries', 'cfb/passing', 'nfl/team_summaries'], gates: ['owner-decision'], prs: [1073],
+    },
+    'guides': {
+        leagues: ['cfb', 'nfl'], routes: ['/guides/rules', '/guides/playoff', '/nfl/guides/formations', '/nfl/guides/playoff'],
+        reads: [], sources: ['rules only: nothing is read'], gates: ['owner-decision'], prs: [1073],
     },
     'cfb-movers': { leagues: ['cfb'], routes: ['/movers'], reads: ['cfb/ratings_weekly', 'cfb/rolling_windows', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1032] },
     'cfb-talent-results': { leagues: ['cfb'], routes: ['/talent', '/talent?view=coach'], reads: ['cfb/team_talent', 'cfb/team_summaries', 'cfb/coach_tendencies', 'nfl/players', 'cfb/team_info'], gates: ['owner-decision'], prs: [1036, 1072] },
