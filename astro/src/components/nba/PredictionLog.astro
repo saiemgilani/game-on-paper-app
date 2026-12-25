@@ -2,7 +2,7 @@
 // src/components/nba/PredictionLog.astro
 // ACC-2026-0460, behind 'bball-prediction-log': the basketball prediction tracker's log by date (utils/predictionLog.ts), the
 // projection's record and average miss, then the same beside the market line's over the games that had one. `spreads`
-// null: the lines read failed, so those columns are left out.
+// null: the lines read failed, so only the lines saved with the projections are left; with none, those columns go.
 import { predictionLog, type LogLine } from '../../utils/predictionLog';
 import { type PredictionRecord } from '../../utils/predictions';
 import { shortDay } from '../../nba/scoreboard';
@@ -17,7 +17,7 @@ const lined = season.line.games > 0;
 ---
 <section id="prediction-log" data-flag="bball-prediction-log">
   <h2 class="fs-4 mt-4">By date</h2>
-  <p class="text-muted text-small">Miss is the average distance between the projected and the final margin, in points; lower is better.{lined && ' The columns on the right cover only the games that had a market line.'}{spreads === null && ' The market lines are temporarily unavailable.'}</p>
+  <p class="text-muted text-small">Miss is the average distance between the projected and the final margin, in points; lower is better.{lined && ' The columns on the right cover only the games that had a market line: the last one saved before tip-off, or, for games without a saved one, the closing line (the opening line if no close was listed).'}{spreads === null && (lined ? ' Some market lines are temporarily unavailable.' : ' The market lines are temporarily unavailable.')}</p>
   <div class="table-responsive">
     <table class="table table-sm">
       <thead>
