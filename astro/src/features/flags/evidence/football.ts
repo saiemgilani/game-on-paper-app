@@ -191,12 +191,12 @@ export const football = {
         todo: 'Check the 2026 table after a game day, when FTN has not charted the last game yet, and one Rams season (LA also matches the Chargers in the charting read).',
     },
     'game-live-refresh': {
-        leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401873094'], reads: [], sources: ['the page itself, fetched again each minute'], prs: [1089],
+        leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401873094'], reads: [], sources: ['the page itself, fetched again each minute'], prs: [1090],
         selectors: { [CFB_FINAL]: 'body:not(:has([data-flag="game-live-refresh"])) #all-plays-panel', '/nfl/game/401873094': 'body:not(:has([data-flag="game-live-refresh"])) #all-plays-panel' },
         gates: ['live-game-check'], todo: 'During a live game, open All Plays and sort the drives: a new play must arrive with both still as left. A final checks absence only.',
     },
     'game-broadcast-delay': {
-        leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401873094'], reads: [], sources: ["the viewer's own localStorage", 'the page itself, fetched again each minute'], prs: [1089],
+        leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401873094'], reads: [], sources: ["the viewer's own localStorage", 'the page itself, fetched again each minute'], prs: [1090],
         selectors: { [CFB_FINAL]: 'body:not(:has([data-flag="game-broadcast-delay"])) #all-plays-panel', '/nfl/game/401873094': 'body:not(:has([data-flag="game-broadcast-delay"])) #all-plays-panel' },
         gates: ['live-game-check'], todo: 'Pick a delay during a live game and check that a play shows that much later. A final checks absence only.',
     },
