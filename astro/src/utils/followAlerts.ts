@@ -214,7 +214,7 @@ export interface AlertState {
     highs: Record<string, Highs>;
     /** the last player looked at for a season high, so a long list is read a part at a time */
     highAt?: string;
-    /** `at`: when the changes were found, in ms */
+    /** `at`: when the changes were found, in ms. `after`: a digest, never an account address. */
     pending?: { events: AlertEvents; after: string; at: number } | null;
 }
 export const emptyState = (): AlertState => ({ reports: {}, weeks: {}, highs: {} });
@@ -226,7 +226,7 @@ export const PENDING_MAX_MS = 6 * 3_600_000;
 export function parseState(raw: unknown): AlertState {
     const s = raw && typeof raw === 'object' ? raw as Partial<AlertState> : {};
     const obj = <T extends object>(v: T | undefined) => (v && typeof v === 'object' ? v : {} as T);
-    const pending = s.pending && typeof s.pending.after === 'string' && typeof s.pending.at === 'number' && s.pending.events && typeof s.pending.events === 'object' ? s.pending : null;
+    const pending = s.pending && typeof s.pending.after === 'string' && /^[0-9a-f]{32}$/.test(s.pending.after) && typeof s.pending.at === 'number' && s.pending.events && typeof s.pending.events === 'object' ? s.pending : null;
     return { reports: { ...obj(s.reports) }, weeks: { ...obj(s.weeks) }, highs: { ...obj(s.highs) }, ...(s.highAt ? { highAt: String(s.highAt) } : {}), pending };
 }
 
@@ -262,8 +262,11 @@ export function alertsFor(doc: AlertDoc, events: AlertEvents, teamPath: AlertDep
 export async function runFollowAlerts(deps: AlertDeps): Promise<AlertRun> {
     const max = deps.maxSends ?? 100;
     const run: AlertRun = { accounts: 0, events: 0, sent: 0, failed: 0, gone: 0, left: false };
-    const accounts = (await deps.subscribers()).filter((a) => a.doc.devices.length && a.doc.follows.length)
-        .toSorted((a, b) => (a.email < b.email ? -1 : a.email > b.email ? 1 : 0));
+    // The shared event cache must not retain a reader's email. Order by the same digest we save as the cursor
+    // so the next pass resumes even if the last account was deleted or stopped following in the meantime.
+    const active = (await deps.subscribers()).filter((a) => a.doc.devices.length && a.doc.follows.length);
+    const accounts = await Promise.all(active.map(async (a) => ({ ...a, cursor: await subscriptionId(`follow-cursor:${a.email}`) })));
+    accounts.sort((a, b) => (a.cursor < b.cursor ? -1 : a.cursor > b.cursor ? 1 : 0));
     run.accounts = accounts.length;
     if (!accounts.length) return run;
     const state = parseState(await deps.state.read());
@@ -272,13 +275,13 @@ export async function runFollowAlerts(deps: AlertDeps): Promise<AlertRun> {
     run.events = Object.keys(pending.events).length;
     const batch: { email: string; device: Subscription; alerts: PushAlert[] }[] = [];
     let sends = 0, after = pending.after;
-    for (const { email, doc } of accounts) {
-        if (email <= pending.after) continue;
+    for (const { email, doc, cursor } of accounts) {
+        if (cursor <= pending.after) continue;
         const alerts = alertsFor(doc, pending.events, deps.teamPath), size = alerts.length * doc.devices.length;
         // an account goes whole or waits; the first always goes, so a full one can't hold up the rest
         if (sends && sends + size > max) { run.left = true; break; }
         sends += size;
-        after = email;
+        after = cursor;
         if (alerts.length) batch.push(...doc.devices.map((device) => ({ email, device, alerts })));
     }
     await deps.state.write({ ...state, pending: run.left ? { ...pending, after } : null });

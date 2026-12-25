@@ -12,6 +12,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({
 }));
 vi.mock('../src/resources/rankings', async (orig) => ({ ...await orig<object>(), retrieveCfbRatingsByWeek: async () => rows.ratings() }));
 
+import { subscriptionId } from '../src/utils/webPush';
 import { detectEvents } from '../src/resources/followAlerts';
 import {
     alertsFor, alertTypes, ALERT_LEAGUES, emptyState, followPath, followSendingOn, highEvent, MAX_ALERT_FOLLOWS, MAX_DEVICES, parseAlerts, parseFollow, parseState, PENDING_MAX_MS,
@@ -203,7 +204,10 @@ describe('the pass', () => {
         const all = ['a', 'b', 'c'].map((n) => ({ email: `${n}@x.com`, doc: { ...doc(['1', '2']), devices: [device(n)] } }));
         const { run, log, state } = setup(all, { max: 4 });
         expect(await run()).toMatchObject({ sent: 4, left: true });
-        expect(state().pending?.after).toBe('b@x.com');
+        expect(state().pending?.after).toBe(await subscriptionId('follow-cursor:b@x.com'));
+        expect(JSON.stringify(state())).not.toContain('@x.com');
+        all.splice(1, 1);   // the last account sent to is gone between passes
+        all.reverse();
         expect(await run()).toMatchObject({ sent: 2, left: false });
         expect(log.detects).toBe(1);
         expect(log.posts.map((u) => u.at(-1))).toEqual(['a', 'a', 'b', 'b', 'c', 'c']);
@@ -214,11 +218,12 @@ describe('the pass', () => {
         let now = 1_000;
         const { run, log, state } = setup(all, { max: 1, now: () => now });
         await run();
-        expect(state().pending).toMatchObject({ after: 'a@x.com', at: 1_000 });
+        const after = await subscriptionId('follow-cursor:a@x.com');
+        expect(state().pending).toMatchObject({ after, at: 1_000 });
         now += PENDING_MAX_MS;
         await run();
         expect(log.detects).toBe(2);
-        expect(state().pending).toMatchObject({ after: 'a@x.com', at: now });
+        expect(state().pending).toMatchObject({ after, at: now });
     });
     test('an account larger than the cap still goes', async () => {
         const { run } = setup([{ email: 'a@x.com', doc: doc(['1', '2'], 3) }], { max: 2 });
@@ -239,6 +244,7 @@ describe('the pass', () => {
         expect(log).toMatchObject({ detects: 0, order: [] });
     });
     test('a broken stored state is a first look', () => {
+        expect(parseState({ pending: { events, after: 'a@x.com', at: 100 } }).pending).toBeNull();
         expect(parseState('x')).toEqual({ reports: {}, weeks: {}, highs: {}, pending: null });
         expect(parseState({ highs: 3, pending: { after: 1 } })).toEqual({ reports: {}, weeks: {}, highs: {}, pending: null });
     });

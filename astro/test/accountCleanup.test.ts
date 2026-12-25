@@ -252,7 +252,11 @@ describe('an account with no record of a plan', () => {
 
     test('an account with only starred players or only alerts is found too', async () => {
         await kv.put('plus:players:a@example.com:nba', '["1"]');
+        await kv.put('plus:players:a@example.com:wnba', '["22"]');
         await kv.put('plus:alerts:b@example.com', '{"follows":[],"devices":[]}');
+        const before = everything();
+        expect(await run('count')).toMatchObject({ addresses: 2, due: 0, marked: 0 });
+        expect(everything()).toBe(before);
         expect(await run()).toMatchObject({ addresses: 2, marked: 2 });
         expect(await run('1', NOW + 366 * DAY)).toMatchObject({ due: 2, deleted: 2 });
         expect([...left('a@example.com'), ...left('b@example.com')]).toEqual([]);
