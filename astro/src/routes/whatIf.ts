@@ -21,12 +21,12 @@ import { cleanTextForTeam } from '../utils/misc';
 import { MILESTONES, MILESTONE_FIRST_SEASON, milestones, type MilestoneBoard, type MilestoneStat } from '../utils/milestones';
 import { FORMATS, FORMATS_FIRST_SEASON, newestRanking, playoffFormats, type Format, type PlayoffFormats } from '../utils/playoffFormats';
 import { RANK_FIRST_SEASON, rankBoard, type RankBoard } from '../utils/rankBuilder';
-import type { RealignTeam } from '../utils/realignment';
+import type { RealignRivalry, RealignTeam } from '../utils/realignment';
 import { RIVALRY_SORTS, rivalries, type Rivalry, type RivalryEntry, type RivalrySort } from '../utils/rivalries';
 import { SWAP_FIRST_SEASON, scheduleSwap, type ScheduleSwap } from '../utils/scheduleSwap';
 import { STADIUM_SORTS, sortStadiums, stadiums, type Stadium, type StadiumSort } from '../utils/stadiums';
 import { teamAbbr } from '../utils/teams';
-import { PATH_CONFERENCES, PATH_FIRST_SEASON, pathBoard, type PathBoard } from '../utils/titlePaths';
+import { PATH_FIRST_SEASON, pathBoard, pathConferences, type PathBoard } from '../utils/titlePaths';
 import { TERRITORY_FIRST_SEASON, territory, type TerritoryBoard } from '../utils/territory';
 import type { RatedTeam } from '../utils/whatIf';
 import { setCache, uncacheable } from './basketball/cache';
@@ -184,7 +184,8 @@ export interface PathsProps {
 }
 export async function preparePaths(Astro: AstroGlobal): Promise<PathsProps> {
     const q = Astro.url.searchParams;
-    const view = { ...seasonOf(Astro, PATH_FIRST_SEASON), conference: PATH_CONFERENCES.find((c) => c === q.get('conference')) ?? 'SEC' };
+    const years = seasonOf(Astro, PATH_FIRST_SEASON);
+    const view = { ...years, conference: pathConferences(years.season).find((c) => c === q.get('conference')) ?? 'SEC' };
     try {
         const [rows, ratings] = await Promise.all([retrieveSeasonSchedule(view.season), retrieveWeeklyRatings(view.season)]);
         const found = ratings && pathBoard(rows, ratings, view.conference, Number(q.get('week')) || null, Date.now());
@@ -195,13 +196,13 @@ export async function preparePaths(Astro: AstroGlobal): Promise<PathsProps> {
     }
 }
 
-export interface RealignProps { season: number; /** by name. null: the read failed. undefined: no ratings yet */ teams: RealignTeam[] | null | undefined }
+export interface RealignProps { season: number; /** by name. null: the read failed. undefined: no ratings yet */ teams: RealignTeam[] | null | undefined; /** between two of the teams, by title */ rivalries: RealignRivalry[] }
 export async function prepareRealignment(Astro: AstroGlobal): Promise<RealignProps> {
     Astro.locals.league = 'cfb';
     const season = METRIC_YEAR;
     try {
         const [rated, stadiums] = await Promise.all([retrieveSeasonRatings(season), retrieveStadiums()]);
-        if (!rated) { uncacheable(Astro); return { season, teams: undefined }; }
+        if (!rated) { uncacheable(Astro); return { season, teams: undefined, rivalries: [] }; }
         const at = new Map(stadiums.map((s) => [String(s.team_id), s]));
         const teams = rated.teams.map((t): RealignTeam => {
             const s = at.get(t.id);
@@ -209,10 +210,13 @@ export async function prepareRealignment(Astro: AstroGlobal): Promise<RealignPro
             if (s?.latitude == null || s.longitude == null || !t.conference) throw new Error(`no stadium or conference for ${t.name}`);
             return { id: t.id, name: cleanTextForTeam(t.name, t.id), abbr: cleanTextForTeam(teamAbbr('cfb', t.id, t.name), t.id), conference: t.conference, rating: Math.round(t.rating * 1e4) / 1e4, lat: Number(s.latitude), lon: Number(s.longitude) };
         }).sort((a, b) => a.name.localeCompare(b.name));
+        const ids = new Set(teams.map((t) => t.id));
+        const rivals = (rivalryList as unknown as { rivalries: RivalryEntry[] }).rivalries.map((r) => ({ title: r.name ?? r.trophy ?? '', a: String(r.a), b: String(r.b) }))
+            .filter((r) => ids.has(r.a) && ids.has(r.b)).sort((a, b) => a.title.localeCompare(b.title));
         setCache(Astro, HOLD);
-        return { season, teams };
+        return { season, teams, rivalries: rivals };
     } catch (e) {
-        return { season, teams: failed(Astro, 'the conferences', e) };
+        return { season, teams: failed(Astro, 'the conferences', e), rivalries: [] };
     }
 }
 

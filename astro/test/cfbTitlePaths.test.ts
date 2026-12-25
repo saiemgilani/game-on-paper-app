@@ -1,5 +1,5 @@
-// Paths to a conference title game (/conferences/paths, 'cfb-title-paths') on every league game of the ACC, Big 12, Big Ten and SEC from 2024
-// to 2026 (test/fixtures/README.md, cfb-title-paths.json.gz). The tiebreaks are held to the 12 title games those leagues really played.
+// Paths to a conference title game (/conferences/paths, 'cfb-title-paths') on every league game of its eight leagues from 2024 to 2026
+// (test/fixtures/README.md, cfb-title-paths.json.gz). The tiebreaks are held to the 22 title games those leagues really played.
 import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { gunzipSync } from 'node:zlib';
@@ -22,7 +22,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({
         return DATA[table].filter((r) => String(r.season) === query.season);
     },
 }));
-const { PATH_CONFERENCES, decodePaths, encodePaths, pathBoard, pathOdds, pickedStandings, standings } = await import('../src/utils/titlePaths');
+const { decodePaths, encodePaths, pathBoard, pathConferences, pathOdds, pickedStandings, standings, titleTeams } = await import('../src/utils/titlePaths');
 const { preparePaths } = await import('../src/routes/whatIf');
 const { default: Page } = await import('../src/components/teamtools/TitlePathsPage.astro');
 
@@ -42,17 +42,20 @@ const real = (b: ReturnType<typeof boardOf>['board']) => Object.fromEntries(b.op
 const name = (b: ReturnType<typeof boardOf>['board'], i: number) => b.teams[i].name;
 
 describe('the tiebreaks', () => {
-    test('give the real title game in all 12 league seasons', () => {
+    test('give the real title game in all 22 league seasons, from every week', () => {
         let checked = 0;
-        for (const season of [2024, 2025, 2026]) for (const conference of PATH_CONFERENCES) {
-            const { board } = boardOf(season, conference, 11);
-            const two = pickedStandings(board, real(board)).slice(0, 2);
-            expect(two.map((p) => board.teams[p.team].id).sort(), `${season} ${conference}`).toEqual([...board.finalists!].sort());
-            // none of them needed our rating to settle it
-            expect(two.every((p) => p.by !== 'unbroken'), `${season} ${conference}`).toBe(true);
+        for (const season of [2024, 2025, 2026]) for (const conference of pathConferences(season)) {
+            for (const week of boardOf(season, conference, null).weeks) {
+                const { board } = boardOf(season, conference, week);
+                const all = pickedStandings(board, real(board));
+                const two = titleTeams(all);
+                expect(two.map((t) => board.teams[t].id).sort(), `${season} ${conference} ${week}`).toEqual([...board.finalists!].sort());
+                // none of them needed our rating to settle it
+                expect(all.flat().filter((p) => two.includes(p.team)).every((p) => p.by !== 'unbroken'), `${season} ${conference}`).toBe(true);
+            }
             checked++;
         }
-        expect(checked).toBe(12);
+        expect(checked).toBe(22);
     });
     test('by hand: head to head, a sweep of three, common opponents and an unbreakable tie', () => {
         // 0 and 1 both 1-1, and 0 beat 1
@@ -71,10 +74,33 @@ describe('the tiebreaks', () => {
     });
     test('every team has one place, and a shorter list is the top of the full one', () => {
         const { board } = boardOf(2025, 'SEC', 11);
-        const all = pickedStandings(board, real(board));
+        const [all] = pickedStandings(board, real(board));
         expect(new Set(all.map((p) => p.team)).size).toBe(16);
         const results = [...board.over, ...board.open].map((g): [number, number] => (g.actual ? [g.home, g.away] : [g.away, g.home]));
         expect(standings(16, results, 2)).toEqual(all.slice(0, 2));
+    });
+    test('the Sun Belt sends a team from each division, whatever the league table says', () => {
+        const { board } = boardOf(2026, 'Sun Belt', 11);
+        expect(board.divisions!.map((d) => d.teams.length)).toEqual([7, 7]);
+        const all = pickedStandings(board, real(board));
+        expect(all.map((t) => t.length)).toEqual([7, 7]);
+        expect(titleTeams(all).map((t) => board.teams[t].name)).toEqual(['Georgia Southern', 'Louisiana Tech']);
+        const odds = pathOdds(board, {});
+        for (const d of board.divisions!) expect(d.teams.reduce((n, t) => n + odds.title[t], 0)).toBeCloseTo(1, 9);
+        // by hand: 0 and 1 share the lead and never met; 0 lost inside the division, 1 outside it
+        const [first] = standings(6, [[0, 4], [0, 5], [2, 0], [1, 2], [1, 3], [4, 1]], 1, { members: [0, 1, 2, 3] });
+        expect(first).toMatchObject({ team: 1, by: 'division record' });
+    });
+    test('the Mid-American keeps a team that lost to both teams it is tied with, as in 2025', () => {
+        const { board } = boardOf(2025, 'Mid-American', 12);
+        const [all] = pickedStandings(board, real(board));
+        expect(all.slice(0, 2).map((p) => [board.teams[p.team].name, p.by])).toEqual([['Western Michigan', 'record'], ['Miami (OH)', 'common opponents']]);
+        const results = [...board.over, ...board.open].map((g): [number, number] => (g.actual ? [g.home, g.away] : [g.away, g.home]));
+        expect(board.teams[standings(board.teams.length, results)[1].team].name).not.toBe('Miami (OH)');
+    });
+    test('the Pac-12 can be opened from 2026, its first season with a title game again', () => {
+        expect(pathConferences(2025)).not.toContain('Pac-12');
+        expect(pathConferences(2026)).toContain('Pac-12');
     });
 });
 
@@ -87,7 +113,7 @@ describe('the chances', () => {
         for (let m = 0; m < 2 ** n; m++) {
             const picks = Object.fromEntries(board.open.map((g, i) => [g.id, Boolean(m & (1 << i))]));
             const p = board.open.reduce((q, g, i) => q * (m & (1 << i) ? g.chance : 1 - g.chance), 1);
-            for (const { team } of pickedStandings(board, picks).slice(0, 2)) exact[team] += p;
+            for (const { team } of pickedStandings(board, picks)[0].slice(0, 2)) exact[team] += p;
         }
         const odds = pathOdds(board, {});
         expect(odds.title.reduce((a, b) => a + b, 0)).toBeCloseTo(2, 9);

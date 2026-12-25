@@ -1,0 +1,211 @@
+{
+  "source": "nflverse play-by-play; FTN Data via nflverse (CC BY-SA 4.0)",
+  "inputs": {
+    "play_by_play_2006.parquet": "78a1f320575b8a8f5678f50a4d57e2fc847ac2bdcc180202b4ebb2dc92202928",
+    "play_by_play_2007.parquet": "44b1ae45868d6e86ee41abcebc60c4a2574817a60e2b6f1a84065c18d9f98cfb",
+    "play_by_play_2008.parquet": "ec3bf1fd5d7ba77be313635568c55981dd7ce68cdfce3ae3fbc59cdf7a73d547",
+    "play_by_play_2009.parquet": "2cd62a5e629219fad7fdcec125126051e370b08894792250fa3612f38f51bac0",
+    "play_by_play_2010.parquet": "3cde8e856a5b26652cd8419e35476f9e68139f0bca65e2f05c1087f778366ea0",
+    "play_by_play_2011.parquet": "cf8385a1c160b5b4148a73adb4b1898300119b1fdec5346d874c55801364df6d",
+    "play_by_play_2012.parquet": "5ef7dfde98d5f14131d42ee8d161bd69616694952f93c577ed074d5974684988",
+    "play_by_play_2013.parquet": "4fb81b357bc309385fd816139f3c60c1d98fd689a57684430bd02c3beac5a7dc",
+    "play_by_play_2014.parquet": "27f73b65f29256b9ba030035407fa9b7b9539d7656f257ab13417288fb800f1f",
+    "play_by_play_2015.parquet": "88e7e4aa8284ce74bcd7dac513ea1f6cfcd37c5dbe70597328ebc5006f7c86b7",
+    "play_by_play_2016.parquet": "38d95978904775106a5687e35595049da688df73b820c7f654631aacc28edf2a",
+    "play_by_play_2017.parquet": "0d7f3508ce655da12672c92341159e058640f80b3d8f0c8b1b649b77e4b520e2",
+    "play_by_play_2018.parquet": "f7094b6b7e823a7fbd77702200a96596ca8ae838764eb43237df2b4f2f3006dc",
+    "play_by_play_2019.parquet": "c336c366cdbc64eed18ada671a8dbe916051ea975f87ca2c454827633ed5353d",
+    "play_by_play_2020.parquet": "05542194fdf3eed4b99d52847bba784bea3bea77448efa3b3acd6b640b5ab554",
+    "play_by_play_2021.parquet": "4fa691f7e5db3c4ddb61b244f221e993779380166ed6cd20da7673a5bf3cc176",
+    "play_by_play_2022.parquet": "0016adff5a7aa07463042cabea026fd2e002d2fa013f54ee7a4650b90181e59f",
+    "ftn_charting_2022.parquet": "0263c7fcd6ba29c000f4807e87734e9444c9afa62ff0de8dd5ce8fc3d37d2217",
+    "play_by_play_2023.parquet": "9e829a9dc15d240de5254e4c1dc965507a980bc30db59ec80293505c09c0005f",
+    "ftn_charting_2023.parquet": "0c569b9014ad2a513a48c9b25b19f0b12f61ac6d456c9f33b5d9bb4195704aeb",
+    "play_by_play_2024.parquet": "21965d501d33380e2f20a0b3330be18317c0111eb22e0b58e06f58c8dbc628d9",
+    "ftn_charting_2024.parquet": "490dee660a9c14e5d44d45a0d2cf6baeedd4322cb76a4a6a025c2ce28cbe4946",
+    "play_by_play_2025.parquet": "2630195f81ef6ddbcc163fd9167eff2ea7a6a0a2bfc38fefbaaa59e7f5897321",
+    "ftn_charting_2025.parquet": "aa94296bbe096e0fdf445d12f8c9b9d62a7bf129699aaa40b40c1c6afab802d7"
+  },
+  "seasons": {
+    "2006": {
+      "plays": 31509,
+      "called_pass": 0.571234,
+      "no_huddle": 0.035831,
+      "downfield": 0.341636,
+      "motion": null,
+      "play_action_early": null,
+      "blitz": null
+    },
+    "2007": {
+      "plays": 31657,
+      "called_pass": 0.58581,
+      "no_huddle": 0.036674,
+      "downfield": 0.336058,
+      "motion": null,
+      "play_action_early": null,
+      "blitz": null
+    },
+    "2008": {
+      "plays": 31204,
+      "called_pass": 0.577394,
+      "no_huddle": 0.040027,
+      "downfield": 0.331142,
+      "motion": null,
+      "play_action_early": null,
+      "blitz": null
+    },
+    "2009": {
+      "plays": 31755,
+      "called_pass": 0.583971,
+      "no_huddle": 0.051488,
+      "downfield": 0.333924,
+      "motion": null,
+      "play_action_early": null,
+      "blitz": null
+    },
+    "2010": {
+      "plays": 31857,
+      "called_pass": 0.594657,
+      "no_huddle": 0.037888,
+      "downfield": 0.340902,
+      "motion": null,
+      "play_action_early": null,
+      "blitz": null
+    },
+    "2011": {
+      "plays": 32060,
+      "called_pass": 0.598503,
+      "no_huddle": 0.056644,
+      "downfield": 0.357738,
+      "motion": null,
+      "play_action_early": null,
+      "blitz": null
+    },
+    "2012": {
+      "plays": 32413,
+      "called_pass": 0.6034,
+      "no_huddle": 0.066887,
+      "downfield": 0.350825,
+      "motion": null,
+      "play_action_early": null,
+      "blitz": null
+    },
+    "2013": {
+      "plays": 32839,
+      "called_pass": 0.612869,
+      "no_huddle": 0.12138,
+      "downfield": 0.34586,
+      "motion": null,
+      "play_action_early": null,
+      "blitz": null
+    },
+    "2014": {
+      "plays": 32307,
+      "called_pass": 0.61058,
+      "no_huddle": 0.124957,
+      "downfield": 0.34352,
+      "motion": null,
+      "play_action_early": null,
+      "blitz": null
+    },
+    "2015": {
+      "plays": 32501,
+      "called_pass": 0.620381,
+      "no_huddle": 0.131842,
+      "downfield": 0.34499,
+      "motion": null,
+      "play_action_early": null,
+      "blitz": null
+    },
+    "2016": {
+      "plays": 32287,
+      "called_pass": 0.619228,
+      "no_huddle": 0.114349,
+      "downfield": 0.338364,
+      "motion": null,
+      "play_action_early": null,
+      "blitz": null
+    },
+    "2017": {
+      "plays": 31984,
+      "called_pass": 0.605146,
+      "no_huddle": 0.086981,
+      "downfield": 0.340811,
+      "motion": null,
+      "play_action_early": null,
+      "blitz": null
+    },
+    "2018": {
+      "plays": 31753,
+      "called_pass": 0.619438,
+      "no_huddle": 0.077127,
+      "downfield": 0.33735,
+      "motion": null,
+      "play_action_early": null,
+      "blitz": null
+    },
+    "2019": {
+      "plays": 32046,
+      "called_pass": 0.619079,
+      "no_huddle": 0.079448,
+      "downfield": 0.342052,
+      "motion": null,
+      "play_action_early": null,
+      "blitz": null
+    },
+    "2020": {
+      "plays": 32444,
+      "called_pass": 0.614351,
+      "no_huddle": 0.09444,
+      "downfield": 0.324781,
+      "motion": null,
+      "play_action_early": null,
+      "blitz": null
+    },
+    "2021": {
+      "plays": 33985,
+      "called_pass": 0.611976,
+      "no_huddle": 0.107253,
+      "downfield": 0.316473,
+      "motion": null,
+      "play_action_early": null,
+      "blitz": null
+    },
+    "2022": {
+      "plays": 33649,
+      "called_pass": 0.600612,
+      "no_huddle": 0.104282,
+      "downfield": 0.323041,
+      "motion": 0.375851,
+      "play_action_early": 0.278238,
+      "blitz": 0.20206
+    },
+    "2023": {
+      "plays": 33836,
+      "called_pass": 0.611568,
+      "no_huddle": 0.091707,
+      "downfield": 0.321039,
+      "motion": 0.452033,
+      "play_action_early": 0.275944,
+      "blitz": 0.252997
+    },
+    "2024": {
+      "plays": 33335,
+      "called_pass": 0.60345,
+      "no_huddle": 0.121824,
+      "downfield": 0.322041,
+      "motion": 0.492515,
+      "play_action_early": 0.303326,
+      "blitz": 0.267674
+    },
+    "2025": {
+      "plays": 32813,
+      "called_pass": 0.601408,
+      "no_huddle": 0.098619,
+      "downfield": 0.33051,
+      "motion": 0.550788,
+      "play_action_early": 0.309431,
+      "blitz": 0.268117
+    }
+  }
+}

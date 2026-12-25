@@ -6,7 +6,7 @@
 import type { AstroGlobal } from 'astro';
 import { retrieveTeamInformation, type ESPNTeam } from '../resources/espn';
 import {
-    SummaryType, resolveEspnAthleteId, retrievePlayerSummaries,retrieveSeasonOpponentSplits, retrieveTeamAdjustedBreakdowns, retrieveTeamAdjustmentLedger, retrieveTeamOpponentSplits, retrieveTeamPassPlays, retrieveTeamSummaries, retrieveTeamSeasonInformation, retrieveTeamSpecialTeamsPhase, retrieveTeamRatingsWeekly, retrieveTeamSeasonUsage, retrieveTeamTendencies, teamSummaryColumns,
+    SummaryType, resolveEspnAthleteId, retrievePlayerSummaries,retrieveSeasonOpponentSplits, retrieveTeamAdjustedBreakdowns, retrieveTeamAdjustmentLedger, retrieveTeamOpponentSplits, retrieveTeamPassPlays, retrieveTeamPlayTendencies, retrieveTeamSummaries, retrieveTeamSeasonInformation, retrieveTeamSpecialTeamsPhase, retrieveTeamRatingsWeekly, retrieveTeamSeasonUsage, retrieveTeamTendencies, teamSummaryColumns,
     type SDVPassingSummary, type SDVReceivingSummary, type SDVRushingSummary, type SDVTeamSeasonInformation, type SDVTeamSummary, type SDVTeamTendency,
 } from '../resources/sdv';
 import { isFeatureEnabled } from '../utils/features';
@@ -19,6 +19,7 @@ import { teamSplitColumns } from '../utils/teamSplits';
 import { LEADER_HEADSHOT_FIRST_SEASON, leaderEspnIds, topByPlays } from '../utils/players';
 import type { LedgerRow } from '../utils/scheduleEffect';
 import { passDirectionFirstSeason, type TeamPassPlays } from '../utils/passDirection';
+import { PLAY_TENDENCIES_FIRST_SEASON, playTendencyTable, type PlayTendencyTable } from '../utils/playTendencies';
 import { breakdownsFirstSeason, type BreakdownRow } from '../utils/adjustedBreakdowns';
 import { specialTeamsFirstSeason, type SpecialTeamsRow } from '../utils/specialTeamsPhase';
 import type { RatingWeek } from '../utils/ratingTrajectory';
@@ -57,6 +58,8 @@ export interface SeasonTeamData {
     ledger?: LedgerRow[] | null;
     /** 'team-pass-direction' (NFL: 'nfl-pass-direction') only: the team-season's pass attempts, its own and its opponents'; null with the flag off (no read) or when either read failed */
     passPlays?: TeamPassPlays | null;
+    /** 'nfl-team-tendencies' only (NFL): the Play Tendencies rows; null with the flag off (no read), before 2006, before the team's first game or when the play reads failed */
+    playTendencies?: PlayTendencyTable | null;
     /** 'cfb-adjusted-breakdowns' (NFL: 'nfl-team-breakdowns') only: the team-season's breakdowns row ([] when the season does not rate the team); null with the flag off (no read), before the league's first season or when the read failed */
     breakdowns?: BreakdownRow[] | null;
     /** 'cfb-special-teams-phase' (NFL: 'nfl-special-teams-phase') only: the team-season's special-teams row ([] when the season does not rate the team); null with the flag off (no read), before the league's first season or when the read failed */
@@ -140,6 +143,9 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     // 'nfl-target-depth': every target's air yards on the NFL panel's plays, from a second read a side
     const targetDepthOn = passDirectionOn && league === 'nfl' && isFeatureEnabled('nfl-target-depth', Astro.locals);
     const passPlaysRead = passDirectionOn ? retrieveTeamPassPlays(Number(year), id, league, ...(targetDepthOn ? [true] : [])) : undefined;
+    // the same for the play tendencies ('nfl-team-tendencies')
+    const tendenciesOn = league === 'nfl' && Number(year) >= PLAY_TENDENCIES_FIRST_SEASON && isFeatureEnabled('nfl-team-tendencies', Astro.locals);
+    const playTendenciesRead = tendenciesOn ? retrieveTeamPlayTendencies(Number(year), id) : undefined;
     // the same for the breakdowns row; the college release starts in 2004, the NFL's in 1999: no read before it
     const breakdownsOn = Number(year) >= breakdownsFirstSeason(league)
         && ((league === 'cfb' && isFeatureEnabled('cfb-adjusted-breakdowns', Astro.locals)) || (league === 'nfl' && isFeatureEnabled('nfl-team-breakdowns', Astro.locals)));
@@ -206,6 +212,12 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     if (passDirectionOn && (passPlays == null || (targetDepthOn && !passPlays.targetAir))) {
         dontCache();
     }
+    const tendencyPlays = playTendenciesRead ? await playTendenciesRead : null;
+    // a failed play read drops the panel (a failed charting read its charted rows): keep that render out of the cache too
+    if (tendenciesOn && (tendencyPlays == null || tendencyPlays.charted == null)) {
+        dontCache();
+    }
+    const playTendencies = tendencyPlays && playTendencyTable(tendencyPlays, Number(year));
     const seasonTendencies = await tendencies;
     const teamTendency = seasonTendencies?.find((t) => String(t.pos_team_id) === id);
     // Nearby ranks ('rank-neighbors'): one season-wide read, the same URL (so the
@@ -262,5 +274,5 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
             try { Astro.cache?.set({ maxAge: projectionTtl(projSchedule.remaining, Date.now()), tags: ['season'] }); } catch { /* as above */ }
         }
     }
-    return { league, year, id, team, teamSeason, teamSummaries, passers, rushers, receivers, leaderEspnIds: leaders.ids, opponentSplits, teamTendency, seasonTendencies, neighborLists, summaryTies, gameSet, ledger, passPlays, breakdowns, specialTeams, ratingWeeks, projSchedule, targetTree };
+    return { league, year, id, team, teamSeason, teamSummaries, passers, rushers, receivers, leaderEspnIds: leaders.ids, opponentSplits, teamTendency, seasonTendencies, neighborLists, summaryTies, gameSet, ledger, passPlays, playTendencies, breakdowns, specialTeams, ratingWeeks, projSchedule, targetTree };
 }

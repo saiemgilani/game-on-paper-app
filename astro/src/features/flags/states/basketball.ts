@@ -198,7 +198,9 @@ export const basketball = {
     // read and both pages are today's, byte for byte.
     'bball-play-styles': 'preview',
     // Where a player's RAPM comes from (ACC-2026-0470) on the NBA and WNBA player pages, wherever 'bball-impact' is on for the
-    // viewer: the four factors on each end with their standard errors, from player_factor_rapm. Off: likewise.
+    // viewer: the season rating as a box-score expectation plus what results added (player_impact, with the share of Current impact
+    // that is still its starting estimate while that rating shows), then the four factors on each end with their standard errors and
+    // the same RAPM split by transition, from player_factor_rapm (the split once the table is rebuilt with it). Off: likewise.
     'bball-impact-factors': 'preview',
     // Roles on the player page (ACC-2026-0502, 0503) inside each league's flag: his play-style archetypes by season with the
     // runner-up, and in the NBA from 2017-18 who he guarded: his matchup possessions by the other player's role, against the 30

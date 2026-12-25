@@ -3,12 +3,13 @@
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import Realignment from './Realignment.svelte';
+import outline from '../../static/us-states.json';
 import type { RealignProps } from '../../routes/whatIf';
 
 type Props = RealignProps;
-const { season, teams } = Astro.props;
+const { season, teams, rivalries } = Astro.props;
 const title = 'Try a Realignment';
-const description = 'Move college football teams between conferences and see how far apart and how good each league becomes.';
+const description = 'Move college football teams between conferences and see how far apart and how good each league becomes, and which rivalries stay league games.';
 const breadcrumbs: PageBreadcrumb[] = [{ title: 'Conferences', url: '/conferences', active: false }, { title: 'Realignment', url: '/realignment', active: true }];
 ---
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/realignment" breadcrumbs={breadcrumbs} canonicalPath="/realignment">
@@ -18,8 +19,10 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Conferences', url: '/conference
         <p data-intro class="m-0 mb-3 text-muted text-small" id="realign-lead">Start from the {season} conferences and move any team. Your moves are saved in the link.</p>
         {teams
             ? <Fragment>
-                <Realignment client:load teams={teams} />
-                <p class="text-muted text-small" id="realign-note">Miles are straight lines between home stadiums, averaged over every pair of members, so a real trip is longer. Net EPA is per play, adjusted for opponents, through the {season} regular season. Independents play in no league, so they have no distance.</p>
+                <Realignment client:load teams={teams} rivalries={rivalries}>
+                    <svg viewBox={`0 0 ${outline.width} ${outline.height}`} class="d-block w-100" aria-hidden="true"><path d={outline.path} fill="none" stroke="currentColor" stroke-opacity="0.3" stroke-width="1" /></svg>
+                </Realignment>
+                <p class="text-muted text-small" id="realign-note">Miles are straight lines between home stadiums, averaged over every pair of members, so a real trip is longer. Net EPA is per play, adjusted for opponents, through the {season} regular season. Independents play in no league, so they have no distance. Rivalries are the {rivalries.length} on <a href="/rivalries">our list</a> with a name or a trophy, counted when both teams are in the league. Two members don't always meet every year.</p>
             </Fragment>
             : teams === null
                 ? <p class="text-muted" id="realign-unavailable">The conferences are unavailable right now. Try again in a minute.</p>
