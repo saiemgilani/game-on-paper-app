@@ -69,7 +69,7 @@ final class PrintTests: XCTestCase {
         for _ in 0..<90 where !FileManager.default.fileExists(atPath: file + ".txt") { sleep(1) }
         let text = try? String(contentsOfFile: file + ".txt", encoding: .utf8)
         note("\(name) PDF: \(text ?? "never written")")
-        XCTAssertNotNil(text)
+        XCTAssertTrue(text?.hasPrefix("waited") == true, "\(name): \(text ?? "no PDF")")
     }
 
     // basketball first: the one order in which Safari, just installed, once never opened its print sheet

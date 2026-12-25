@@ -48,8 +48,8 @@ final class Printer: NSObject, WKNavigationDelegate {
             renderer.prepare(forDrawingPages: NSRange(location: 0, length: pages))
             for i in 0..<pages { UIGraphicsBeginPDFPage(); renderer.drawPage(at: i, in: UIGraphicsGetPDFContextBounds()) }
             UIGraphicsEndPDFContext()
-            data.write(toFile: out, atomically: true)
             note += ", \(pages) pages"
+            if !data.write(toFile: out, atomically: true) { note = "failed: the PDF was not saved" }
             try? note.write(toFile: out + ".txt", atomically: true, encoding: .utf8)
         }
     }

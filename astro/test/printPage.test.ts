@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // What the Print button waits for on a basketball game page ('print-export'): utils/printPage.ts.
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { DRAW_MS, HOLD_MS, LOAD_MS, printPage } from '../src/utils/printPage';
+import { DRAW_MS, LOAD_MS, START_MS, printPage } from '../src/utils/printPage';
 
 const chart = (island = '', svg = '<g></g>') => `<astro-island ${island}><div><svg class="nba-chart">${svg}</svg></div></astro-island>`;
 const panel = (cls: string, body: string) => `<div class="panel"><div class="${cls}">${body}</div></div>`;
@@ -83,21 +83,50 @@ test('waits for a drawing that is still growing in, or not there yet, up to the 
     expect(prints).toHaveLength(2);
 });
 
-// Safari on iOS: print() returns at once, and the page is laid out for paper a second or two later
+// Safari on iOS: print() returns at once, and the page is laid out for paper seconds later, 18 in one logged print that
+// Safari asked about first
 test.each([['printed', true], ['refused in the dialog', false]])('a print that starts after print() returned (%s): panels stay open for it, then close', async (_, goes) => {
     document.body.innerHTML = panel('collapse', chart());
     let calls = 0;
     window.print = () => { calls++; };
     const done = printPage();
-    await vi.advanceTimersByTimeAsync(DRAW_MS);
+    await vi.advanceTimersByTimeAsync(DRAW_MS + START_MS + 100);
     await done;
     expect(calls).toBe(1);
+    await vi.advanceTimersByTimeAsync(60_000);
     expect($('.panel > div').className).toBe('collapse print-open');
     if (goes) {
         window.dispatchEvent(new Event('beforeprint'));
         expect($('.panel > div').className).toBe('collapse print-open');
         window.dispatchEvent(new Event('afterprint'));
-    } else await vi.advanceTimersByTimeAsync(HOLD_MS);
+    } else $('svg').dispatchEvent(new Event('click'));
+    expect($('.panel > div').className).toBe('collapse');
+});
+
+test('beforeprint inside print(), layout later: panels stay open until afterprint', async () => {
+    document.body.innerHTML = panel('collapse', chart());
+    window.print = () => { window.dispatchEvent(new Event('beforeprint')); };
+    const done = printPage();
+    await vi.runAllTimersAsync();
+    await done;
+    expect($('.panel > div').className).toBe('collapse print-open');
+    window.dispatchEvent(new Event('afterprint'));
+    expect($('.panel > div').className).toBe('collapse');
+});
+
+test('the button stays busy until a late print starts, so a second tap cannot ask for another', async () => {
+    document.body.innerHTML = panel('collapse', chart());
+    window.print = () => { prints.push('called'); };
+    let busy = true;
+    const done = printPage().then(() => { busy = false; });
+    await vi.advanceTimersByTimeAsync(2000);
+    expect([prints, busy]).toEqual([['called'], true]);
+    window.dispatchEvent(new Event('beforeprint'));
+    await vi.advanceTimersByTimeAsync(100);
+    await done;
+    expect(busy).toBe(false);
+    expect($('.panel > div').className).toBe('collapse print-open');
+    window.dispatchEvent(new Event('afterprint'));
     expect($('.panel > div').className).toBe('collapse');
 });
 
@@ -106,6 +135,7 @@ test("the browser's own print during the wait is the only one", async () => {
     const done = printPage();
     await vi.advanceTimersByTimeAsync(500);
     window.dispatchEvent(new Event('beforeprint'));
+    window.dispatchEvent(new Event('afterprint'));
     await vi.runAllTimersAsync();
     await done;
     expect(prints).toEqual([]);
