@@ -1,0 +1,13 @@
+---
+/**
+ * Move college teams between conferences (/realignment), behind 'cfb-realignment': 404 with the flag off.
+ * components/teamtools/RealignmentPage.astro renders; routes/whatIf.ts reads.
+ */
+import RealignmentPage from '../components/teamtools/RealignmentPage.astro';
+import { prepareRealignment } from '../routes/whatIf';
+import { isFeatureEnabled } from '../utils/features';
+
+if (!isFeatureEnabled('cfb-realignment', Astro.locals)) return Astro.rewrite('/404');
+const props = await prepareRealignment(Astro);
+---
+<RealignmentPage {...props} />

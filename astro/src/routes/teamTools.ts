@@ -1,6 +1,6 @@
 /**
  * Page-side step of the football team pages: Roster Make-up ('cfb-roster-board'), team compare ('team-compare'), all-time
- * series ('team-series'), team history ('team-history') and roster and depth ('cfb-depth-chart'). The view from the URL, the reads and the cache policy run in the
+ * series ('team-series'), team history ('team-history'), season review ('cfb-season-review') and roster and depth ('cfb-depth-chart'). The view from the URL, the reads and the cache policy run in the
  * page frontmatter while the response headers are open. A read that failed is `null` in the props: the page still renders its
  * controls, answers 503 and is never cached.
  */
@@ -8,11 +8,14 @@ import type { AstroGlobal } from 'astro';
 import { retrieveDepthRows } from '../resources/depthChart';
 import { retrieveRosterTeams } from '../resources/rosterBoard';
 import { retrieveTeamSummaries, type SDVTeamSummary } from '../resources/sdv';
+import { retrieveSeasonReview } from '../resources/seasonReview';
 import { retrieveSeriesRows, retrieveTeamGameRows } from '../resources/teamGames';
 import { METRIC_YEAR } from '../utils/constants';
 import { depthChart } from '../utils/depthChart';
 import { ROSTER_FIRST_SEASON, rosterSort, type RosterMetric, type RosterTeam } from '../utils/rosterBoard';
+import { REVIEW_FIRST_SEASON, seasonReview, type NameOf, type SeasonReview } from '../utils/seasonReview';
 import { COMPARE_COLUMNS, parsePicks, type TeamPick } from '../utils/teamCompare';
+import { cleanTextForTeam } from '../utils/misc';
 import { retrieveAllTeams, type TeamIndex } from '../utils/teams';
 import { recordOf, teamGames, type FootballLeague, type TeamGame } from '../utils/teamGames';
 import { setCache, uncacheable } from './basketball/cache';
@@ -185,11 +188,44 @@ export async function prepareTeamDepth(Astro: AstroGlobal): Promise<TeamDepthPro
     const latest = Math.max(...team.seasons);
     const season = team.seasons.find((s) => String(s) === Astro.url.searchParams.get('season')) ?? latest;
     try {
-        const chart = depthChart(await retrieveDepthRows(season, String(team.team_id)));
-        if (chart.players) setCache(Astro, { ...HOLD, tags: ['season', 'cfb'] });
+        const rows = await retrieveDepthRows(season, String(team.team_id));
+        const chart = depthChart(rows, String(team.team_id));
+        if (chart.players && !rows.previousFailed) setCache(Astro, { ...HOLD, tags: ['season', 'cfb'] });
         else uncacheable(Astro);
         return { team, season, chart };
     } catch (e) {
         return { team, season, chart: failed(Astro, `the ${season} roster of team ${team.team_id}`, e) };
+    }
+}
+
+export interface SeasonReviewProps {
+    team: TeamIndex;
+    /** every season the team has played, newest first */
+    seasons: number[];
+    season: number;
+    /** null: a read failed. undefined: the team has played no game that season */
+    review: SeasonReview | null | undefined;
+}
+export async function prepareSeasonReview(Astro: AstroGlobal): Promise<SeasonReviewProps | { notFound: true }> {
+    Astro.locals.league = 'cfb';
+    const index = retrieveAllTeams('cfb'), team = index.find((t) => String(t.team_id) === Astro.params.id);
+    if (!team) { uncacheable(Astro); return { notFound: true }; }
+    const id = String(team.team_id), asked = Astro.url.searchParams.get('season');
+    const every = Array.from({ length: METRIC_YEAR - REVIEW_FIRST_SEASON + 1 }, (_, i) => METRIC_YEAR - i);
+    const wanted = every.find((s) => String(s) === asked);
+    try {
+        const { rows, held } = await retrieveTeamGameRows('cfb', id), games = teamGames(rows, id);
+        const seasons = every.filter((s) => games.some((g) => g.season === s));
+        // no season asked for: the last one the team played, so the page is not empty all summer
+        const season = wanted ?? seasons[0] ?? METRIC_YEAR;
+        if (!seasons.includes(season)) { uncacheable(Astro); return { team, seasons, season, review: undefined }; }
+        const names = new Map(index.map((t) => [String(t.team_id), t.name]));
+        const nameOf: NameOf = (o) => cleanTextForTeam(names.get(o.id) ?? o.name, o.id);
+        const review = seasonReview({ id, name: cleanTextForTeam(team.name, team.team_id) }, season, METRIC_YEAR, games, await retrieveSeasonReview(season), nameOf);
+        if (held) setCache(Astro, { ...HOLD, tags: ['season', 'cfb'] });
+        else uncacheable(Astro);
+        return { team, seasons, season, review: review ?? undefined };
+    } catch (e) {
+        return { team, seasons: every, season: wanted ?? METRIC_YEAR, review: failed(Astro, `the season of team ${id}`, e) };
     }
 }

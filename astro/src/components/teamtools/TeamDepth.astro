@@ -1,6 +1,6 @@
 ---
 /** Roster and depth ('cfb-depth-chart', /team/<id>/roster): one table a position, players in the order they were used
- *  (utils/depthChart.ts), reserves muted. */
+ *  (utils/depthChart.ts), reserves muted, with the roster's make-up in tiles above and filters over the rows. */
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import Panel from '../../layouts/panel/GenericPanel.astro';
 import FreshnessStamp from '../FreshnessStamp.astro';
@@ -29,6 +29,14 @@ const dated = season >= ROSTER_DETAIL_FIRST_SEASON;
 const thin = (LOW_ATTRIBUTION_SEASONS.cfb ?? []).includes(season);
 const columnsOf = (g: { key: string; columns: StatColumn[] }) => g.columns.filter((c) => !(thin && c.key === 'epa' && g.key !== 'QB'));
 const listed = chart?.listedGames ?? 0;
+const makeUp = chart?.players ? chart.makeUp : null;
+const transfers = makeUp?.transfers ?? null;
+const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+/** what the row filter can show: each needs somebody to show */
+const shows = [
+    { value: '', label: 'All Players' }, { value: 'regular', label: 'Starters' }, { value: 'played', label: 'Everyone Who Played' },
+    ...(transfers?.n ? [{ value: 'transfer', label: 'Transfers In' }] : []),
+];
 const title = `${season} ${name} Roster and Depth Chart`;
 const description = `The ${season} ${name} football roster by position, in the order players were used, with starts, ${dated ? 'class, size, ' : ''}hometown and stats.`;
 const breadcrumbs: PageBreadcrumb[] = [
@@ -40,29 +48,67 @@ const breadcrumbs: PageBreadcrumb[] = [
         <h1 class="d-flex align-items-center"><TeamLogoPicture league="cfb" id={id} size={50} small class="me-2" /><span>{season} {name} Roster</span></h1>
         <p class="m-0 mb-2 text-muted text-small" id="depth-note">Players are listed in the order they were used this season, not from the school's depth chart: starts first, then dropbacks, touches, targets, tackles or kicks. {listed > 0 ? `Starters are known for ${listed} ${listed === 1 ? 'game' : 'games'}. A starter started at least half of them, and a reserve has no start or stat, though he may have played.` : 'No starters are listed for this season, so the order is by workload alone. A reserve has no stat, though he may have played.'}{!dated && ` Class, size and number are shown from ${ROSTER_DETAIL_FIRST_SEASON}, the first season the source kept them year by year.`}{thin && ' EPA per opportunity is left off: this season names receivers mostly on catches, which overstates it.'}</p>
         <FreshnessStamp stamp={stamp} />
-        <select id="depth-season" class="form-select form-select-md w-auto mb-3" aria-label="Season" onchange={SELECT_NAV}>
-            {team.seasons.toSorted((a, b) => b - a).map((s) => <option value={href(s)} selected={s === season}>{s}</option>)}
-        </select>
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            <select id="depth-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>
+                {team.seasons.toSorted((a, b) => b - a).map((s) => <option value={href(s)} selected={s === season}>{s}</option>)}
+            </select>
+            {chart && chart.players > 0 && <Fragment>
+                <select class="form-select form-select-md w-auto" aria-label="Position" data-depth-filter="group" disabled>
+                    <option value="">All Positions</option>
+                    {chart.groups.map((g) => <option value={g.key}>{g.title}</option>)}
+                </select>
+                {dated && makeUp && makeUp.classes.length > 0 && <select class="form-select form-select-md w-auto" aria-label="Class" data-depth-filter="class" disabled>
+                    <option value="">All Classes</option>
+                    {makeUp.classes.map((c) => <option value={c.key}>{c.label}</option>)}
+                </select>}
+                <select class="form-select form-select-md w-auto" aria-label="Players shown" data-depth-filter="show" disabled>
+                    {shows.map((s) => <option value={s.value}>{s.label}</option>)}
+                </select>
+            </Fragment>}
+        </div>
+        {makeUp && <div class="row g-2 mb-3" id="depth-makeup">
+            <div class="col-6 col-lg-3"><div class="card border rounded h-100"><div class="card-body p-2">
+                <h2 class="fs-6 text-muted mb-1">Players</h2>
+                <p class="mb-0"><strong class="numeral">{chart!.players}</strong></p>
+                {listed > 0 && <p class="text-muted text-small mb-0">{count(makeUp.starters, 'regular starter')}</p>}
+            </div></div></div>
+            {transfers && <div class="col-6 col-lg-3"><div class="card border rounded h-100" id="depth-transfers"><div class="card-body p-2">
+                <h2 class="fs-6 text-muted mb-1">Transfers In</h2>
+                <p class="mb-0"><strong class="numeral">{transfers.n}</strong></p>
+                {listed > 0 && <p class="text-muted text-small mb-0">{count(transfers.starters, 'regular starter')}</p>}
+            </div></div></div>}
+            {dated && makeUp.classes.length > 0 && <div class="col-6 col-lg-3"><div class="card border rounded h-100" id="depth-classes"><div class="card-body p-2">
+                <h2 class="fs-6 text-muted mb-1">Classes</h2>
+                <p class="mb-0">{makeUp.classes.map((c, i) => <Fragment>{i > 0 && ', '}<span class="text-nowrap"><strong class="numeral">{c.n}</strong> {c.key}</span></Fragment>)}</p>
+            </div></div></div>}
+            {makeUp.states.length > 0 && <div class="col-6 col-lg-3"><div class="card border rounded h-100" id="depth-states"><div class="card-body p-2">
+                <h2 class="fs-6 text-muted mb-1">Top Home States</h2>
+                <p class="mb-0">{makeUp.states.map((s, i) => <Fragment>{i > 0 && ', '}<span class="text-nowrap"><strong class="numeral">{s.n}</strong> {s.state}</span></Fragment>)}</p>
+            </div></div></div>}
+        </div>}
+        <p class="text-muted" id="depth-nobody" hidden>No players match.</p>
         {chart === null && <p class="text-muted" id="depth-unavailable">The roster is temporarily unavailable. Please try again shortly.</p>}
         {chart?.players === 0 && <p class="text-muted" id="depth-empty">No roster for {season} yet.</p>}
         {chart?.groups.map((g) => (
-            <div class="mb-3"><Panel id={`depth-${g.key.toLowerCase()}`} title={g.title} show={true}>
+            <div class="mb-3" data-depth-group={g.key}><Panel id={`depth-${g.key.toLowerCase()}`} title={g.title} show={true}>
                 <div slot="panel-body" class="table-responsive" tabindex="0" role="region" aria-label={g.title}>
                     <table class="table table-sm mb-0" data-group={g.key}>
                         <thead><tr>
-                            {dated && <th class="text-center">#</th>}<th class="text-left">Player</th><th class="text-left">Role</th><th class="text-center">Starts</th>
+                            {dated && <th class="text-center">#</th>}<th class="text-left">Player</th><th class="text-left">Role</th><th class="text-center"><abbr title="Games with a stat here, or starts when that is more">Games</abbr></th><th class="text-center">Starts</th>
                             {columnsOf(g).map((c) => <th class="text-center">{c.hover ? <abbr title={c.hover}>{c.label}</abbr> : c.label}</th>)}
-                            {dated && <><th class="text-center">Class</th><th class="text-center"><abbr title="Height, weight in pounds">Size</abbr></th></>}<th class="text-left">Hometown</th>
+                            {dated && <><th class="text-center">Class</th><th class="text-center"><abbr title="Height, weight in pounds">Size</abbr></th></>}<th class="text-left">Hometown</th>{transfers && <th class="text-left"><abbr title={`The college team whose ${season - 1} roster lists him`}>Previous Team</abbr></th>}
                         </tr></thead>
                         <tbody>
                             {g.players.map((p) => (
-                                <tr data-player={p.id} class:list={{ 'text-muted': p.role === 'Reserve' }}>
+                                <tr data-player={p.id} data-class={dated ? p.year : null} data-role={p.role} data-transfer={p.previous ? 'true' : null}
+                                    class:list={{ 'text-muted': p.role === 'Reserve' }}>
                                     {dated && <td class="text-center numeral">{p.jersey ?? ''}</td>}
                                     <td class="text-left text-nowrap">{p.linked ? <a href={link(playerPath('cfb', p.id, season))}>{cleanTextForTeam(p.name, id)}</a> : cleanTextForTeam(p.name, id)}</td>
                                     <td class="text-left text-nowrap">{p.role === 'Starter' ? <strong>{p.role}</strong> : p.role}</td>
+                                    <td class="text-center numeral">{p.games || '—'}</td>
                                     <td class="text-center numeral">{listed > 0 ? p.starts : '—'}</td>
                                     {columnsOf(g).map((c) => <td class="text-center numeral">{statText(c, p.stats[c.key])}</td>)}
-                                    {dated && <><td class="text-center">{p.year ?? ''}</td><td class="text-center text-nowrap numeral">{p.size ?? ''}</td></>}<td class="text-left text-nowrap">{p.hometown ?? ''}</td>
+                                    {dated && <><td class="text-center">{p.year ?? ''}</td><td class="text-center text-nowrap numeral">{p.size ?? ''}</td></>}<td class="text-left text-nowrap">{p.hometown ?? ''}</td>{transfers && <td class="text-left text-nowrap">{p.previous && cleanTextForTeam(p.previous.name, p.previous.id)}</td>}
                                 </tr>
                             ))}
                         </tbody>
@@ -72,3 +118,33 @@ const breadcrumbs: PageBreadcrumb[] = [
         ))}
     </div>
 </GenericPage>
+
+<script>
+    // Bundled, not is:inline: it runs once the tables exist. The filters stay disabled without it, and hold their place until it runs.
+    const filters = [...document.querySelectorAll('select[data-depth-filter]')] as unknown as HTMLSelectElement[];
+    const picked = (name: string) => filters.find((f) => f.dataset.depthFilter === name)?.value ?? '';
+    const apply = () => {
+        const group = picked('group'), year = picked('class'), show = picked('show');
+        let left = 0;
+        for (const panel of document.querySelectorAll<HTMLElement>('[data-depth-group]')) {
+            let rows = 0;
+            for (const tr of panel.querySelectorAll<HTMLElement>('tr[data-player]')) {
+                const { role, transfer } = tr.dataset;
+                const on = (!year || tr.dataset.class === year)
+                    && (!show || (show === 'regular' ? role === 'Starter' : show === 'played' ? role !== 'Reserve' : transfer === 'true'));
+                tr.hidden = !on;
+                if (on) rows++;
+            }
+            panel.hidden = rows === 0 || (group !== '' && panel.dataset.depthGroup !== group);
+            if (!panel.hidden) left += rows;
+        }
+        const nobody = document.getElementById('depth-nobody');
+        if (nobody) nobody.hidden = left > 0;
+    };
+    for (const f of filters) {
+        f.disabled = false;
+        f.addEventListener('change', apply);
+    }
+    // a browser restores the picks on reload and going back
+    if (filters.some((f) => f.value)) apply();
+</script>

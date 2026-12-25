@@ -820,8 +820,9 @@ export const football = {
     // biggest wins, worst losses and shutouts, from the same table. Linked from the team page. Off: the site's 404 and no link.
     'team-history': 'preview',
     // ACC-2026-0558 and 0559: /team/<id>/roster, a college team's roster by position with players in the order they were used: starts,
-    // then workload (utils/depthChart.ts). It is not a school's depth chart, and says so. Linked from the team page. Off: the site's 404
-    // and no link.
+    // then workload (utils/depthChart.ts). It is not a school's depth chart, and says so. Tiles give the roster's make-up (classes, home
+    // states, players who were on another college roster the season before), and filters narrow the rows. Linked from the team page.
+    // Off: the site's 404 and no link.
     'cfb-depth-chart': 'preview',
 
     // ACC-2026-0561: a college player's career page shows his role season by season. A Role by Season panel lists each
@@ -849,4 +850,71 @@ export const football = {
     // Movers (/movers): the teams and players that changed most since the week before (utils/movers.ts). The players are a Plus
     // section once Plus launched. Off: a 404.
     'cfb-movers': 'preview',
+    // Talent against results (/talent): each FBS team's recruiting talent beside its adjusted net EPA a play, the season's line through
+    // them and every team's distance from it (utils/talentResults.ts). Off: a 404.
+    'cfb-talent-results': 'preview',
+    // Hometowns (/hometowns): the states FBS players grew up in as a tile map, the teams that recruit a picked state, and how close to
+    // home each team recruits (utils/hometowns.ts). Off: a 404.
+    'cfb-hometowns': 'preview',
+    // Role changes (/roles): the players whose share of their team's carries or targets moved most over its last three games
+    // (utils/roleChanges.ts). Off: a 404.
+    'cfb-role-changes': 'preview',
+    // Transfer classes (/transfers): how each season's transfers turned out, by team: their share of the touches, dropbacks and tackles,
+    // who came back, and how often a big role survived a move (utils/transferClasses.ts). Totals only and free. Off: a 404.
+    'cfb-transfer-classes': 'preview',
+    // Offense styles (/styles): each offense on its opening drives of a half against the rest of them, its pace in close games with the
+    // defenses it faced taken out, and its style in five numbers with the closest teams (utils/teamStyles.ts). Off: a 404.
+    'cfb-team-styles': 'preview',
+    // ACC-2026-0580: the GoP vs Polls view of /rankings also shows each team's move since the poll before, ESPN's FPI rank from the same
+    // week, its preseason place, and the teams both ratings have above or below the poll (utils/pollRatings.ts). Part of a Plus view, and
+    // it needs 'rankings-analytics'. Off: that view as it was, without the FPI read.
+    'cfb-poll-ratings': 'preview',
+    // Run and pass battles (/battles): a week's games with the chance before kickoff that each offense runs and passes better than the
+    // average game against that defense, graded after it, and the season's record (utils/unitBattles.ts). Off: a 404.
+    'cfb-unit-battles': 'preview',
+    // ACC-2026-0587: a college team's season review (/team/<id>/review): its season in sentences filled in by fixed rules, every game
+    // with its net EPA per play and excitement, its ranks, its luck (Plus) and what came back the year after (utils/seasonReview.ts),
+    // linked from the team page. Off: a 404 and no link.
+    'cfb-season-review': 'preview',
+    // ACC-2026-0592: every College Football Playoff bracket since 2014 with its scores, records by seed, school and conference, and the
+    // upsets (/playoff/history, utils/cfpHistory.ts), linked from /playoff. Off: a 404 and no link.
+    'cfb-playoff-history': 'preview',
+    // ACC-2026-0595: move college teams between conferences and see how far apart and how good each league becomes (/realignment,
+    // utils/realignment.ts), shared as a link. Off: a 404.
+    'cfb-realignment': 'preview',
+    // ACC-2026-0589: pick the league games that are left, with the standings after each league's tiebreaks, each team's title game chance and
+    // who to root for (/conferences/paths, utils/titlePaths.ts): ACC, Big 12, Big Ten and SEC from 2024. Off: a 404.
+    'cfb-title-paths': 'preview',
+    // ACC-2026-0596: each conference's members by season since 2004, every change of conference, and the teams' ranks before and after one
+    // (/conferences/history, utils/conferenceHistory.ts). Off: a 404.
+    'cfb-conference-history': 'preview',
+    // ACC-2026-0601: whether an offense can kneel out the clock from the time, the down and the defense's timeouts, by rules college and the
+    // NFL share (/kneel, utils/kneelOut.ts). Off: a 404.
+    'football-kneel-out': 'preview',
+    // ACC-2026-0599: build one team's lineup from its real player seasons since 2014 and share it as a link (/all-time-roster,
+    // utils/lineup.ts). Off: a 404.
+    'cfb-all-time-roster': 'preview',
+    // ACC-2026-0600: fill in an All-America team from a season's leaders at each position and share it as a link (/ballot, utils/lineup.ts).
+    // Off: a 404.
+    'cfb-award-ballot': 'preview',
+    // ACC-2026-0597: weigh results, schedule, efficiency and margin to rank every FBS team, set beside the committee's order and graded on the
+    // season's bowls (/rankings/build, utils/rankBuilder.ts). Off: a 404.
+    'cfb-rank-builder': 'preview',
+    // ACC-2026-0588: after each week, the college teams with six countable wins, the ones that can still get there with their chance, and the
+    // ones that can't (/bowl-eligibility, utils/bowlEligibility.ts). Off: a 404.
+    'cfb-bowl-eligibility': 'preview',
+    // ACC-2026-0594: two college teams with each other's regular season, game by game (/schedule-swap, utils/scheduleSwap.ts). Off: a 404.
+    'cfb-schedule-swap': 'preview',
+    // ACC-2026-0591: each ranked team's title chance with a 4, 12, 16 or 24-team playoff, from the committee's own order (/playoff/formats,
+    // utils/playoffFormats.ts), linked from /playoff. Off: a 404 and no link.
+    'cfb-playoff-formats': 'preview',
+    // ACC-2026-0590: fill in a College Football Playoff bracket, see the chance that every pick comes true, and share it as a link
+    // (/playoff/pick, utils/bracketPick.ts), linked from /playoff. Off: a 404 and no link.
+    'cfb-bracket-picker': 'preview',
+    // ACC-2026-0483: pick a team on /portal for its own losses and gains by position, linked from the team page's strip. Counts only and
+    // free: the players stay on the Pro board. Off: the page without the team picker, and ?team= ignored. Preview: Saiem's decision.
+    'cfb-portal-team': 'preview',
+    // ACC-2026-0571: a strip under the heading of a college team page: the next game, the team's transfer portal losses and gains, and how
+    // far its rating moved with its latest counted game. Free. Off: the page without the strip and without its reads. Preview: Saiem's decision.
+    'cfb-team-pulse': 'preview',
 } as const satisfies Record<string, FeatureState>;

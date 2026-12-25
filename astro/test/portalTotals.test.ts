@@ -59,6 +59,7 @@ const DEC_24 = new Date('2026-12-24T05:30:00Z');
 const render = async (path: string, rows: PortalRow[] | Error, locals: Record<string, unknown> = {}, now = DEC_24) => {
     reads.mockImplementation(async () => { if (rows instanceof Error) throw rows; return rows; });
     const { astro, cache } = fakeAstro(path);
+    Object.assign(astro.locals, locals);
     const props = await preparePortalTotals(astro, now);
     const html = await container.renderToString(PortalTotalsPage, { props: props as any, request: new Request(astro.url), locals: { league: 'cfb', ...locals } as any });
     return { html, props, astro, cache };
@@ -256,6 +257,45 @@ const netCell = (html: string, id: number) => {
 };
 /** The active column's header link. */
 const sortLink = (html: string) => html.match(/aria-sort="descending"[^>]*>\s*<a[^>]*href="([^"]*)"/)![1].replace(/&#38;|&amp;/g, '&');
+
+// 'cfb-portal-team': one team's own losses and gains by position
+describe('one team', () => {
+    const only = (id: number, position: string | null = null) => portalTotals(ROWS, 2026, easternDay, position, id);
+    test('counts its own side of each move, and the teams add up to the whole', () => {
+        const georgia = only(GEORGIA), osu = only(OHIO_STATE);
+        expect(georgia.total).toEqual({ losses: 2, gains: 0, net: -2, open: 1 });
+        expect(georgia.withdrawn).toBe(2);
+        expect(georgia.positions.map((p) => [p.position, p.losses, p.gains])).toEqual([['QB', 2, 0]]);
+        // the quarterback it took from Georgia is its gain, not a loss, and not from outside FBS
+        expect(osu.positions.map((p) => [p.position, p.losses, p.gains, p.open])).toEqual([['QB', 0, 1, 0], ['IOL', 1, 0, 0], ['CB', 1, 0, 1]]);
+        expect([osu.fromBelow, only(HAWAII).fromBelow]).toEqual([0, 1]);
+        const all = totals(), teams = portalTeams(2026).map((t) => only(t.team_id));
+        for (const key of ['losses', 'gains', 'net', 'open'] as const) expect(teams.reduce((n, t) => n + t.total[key], 0)).toBe(all.total[key]);
+        expect(teams.reduce((n, t) => n + t.withdrawn, 0)).toBe(all.withdrawn);
+    });
+    const text = (html: string) => withoutRoot(html).replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+    test('the page names the team, its positions and its row, and the other controls keep the pick', async () => {
+        const { html, props } = await render(`/portal?season=2026&team=${GEORGIA}&pos=WR`, ROWS, { preview: true });
+        expect(props.team).toMatchObject({ id: GEORGIA, name: 'Georgia' });
+        expect(text(html)).toContain('georgia lost 2 players and added no one, all positions counted. 1 of the losses has no new team yet. Another 2 withdrew and stayed.');
+        expect(text(html)).toContain('By Position: georgia');
+        expect([...html.matchAll(/data-position="([^"]+)"/g)].map((m) => m[1])).toEqual(['QB']);
+        expect(html).toMatch(new RegExp(`<tr data-team="${GEORGIA}" class="table-active"`));
+        expect(html.match(/<tr data-team=/g)).toHaveLength(portalTeams(2026).length);
+        expect(sortLink(html)).toContain(`team=${GEORGIA}`);
+        const running = await render(`/portal?season=2027&team=${GEORGIA}`, ROWS, { preview: true });
+        expect(text(running.html)).toContain('georgia has lost 2 players and added no one.');
+    });
+    test('a team it does not know shows every team, and with the flag off the page has no picker and ignores ?team=', async () => {
+        expect((await render('/portal?season=2026&team=149', ROWS, { preview: true })).props.team).toBeNull();
+        const off = await render(`/portal?season=2026&team=${GEORGIA}`, ROWS), plain = await render('/portal?season=2026', ROWS);
+        expect(off.props.team).toBeNull();
+        expect(off.html).not.toContain('cfb-portal-team');
+        const same = (h: string) => h.replace(/uid="[^"]*"/g, '');
+        expect(same(off.html)).toBe(same(plain.html));
+        expect((await render(`/portal?season=2026&team=${GEORGIA}`, new Error('down'), { preview: true })).props).toMatchObject({ totals: null, team: null });
+    });
+});
 
 describe('the page', () => {
     test('a past season: summary, both tables, sort links that keep the view', async () => {

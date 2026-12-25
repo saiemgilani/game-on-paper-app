@@ -1,0 +1,55 @@
+/**
+ * Try a realignment (/realignment, 'cfb-realignment'): this season's FBS conferences with any teams moved, and what that does to the distance
+ * between members and to how good each league is. Miles are straight lines between home stadiums. The same code runs on the server and in the
+ * browser, and the moves fit in a link.
+ */
+import { milesBetween } from './hometowns';
+
+export interface RealignTeam { id: string; name: string; abbr: string; conference: string; /** opponent-adjusted net EPA per play */ rating: number; lat: number; lon: number }
+/** a team's new conference, by id */
+export type Moves = Record<string, string>;
+export interface League { name: string; teams: RealignTeam[]; /** average miles between every pair of members; null with fewer than two */ miles: number | null; rating: number | null }
+export interface LeagueChange { name: string; now: League; was: League }
+export const INDEPENDENT = 'FBS Independents';
+/** Moves in one link. */
+export const MOST_MOVES = 40;
+
+const mean = (v: readonly number[]): number | null => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : null);
+const miles = (a: RealignTeam, b: RealignTeam) => milesBetween([a.lat, a.lon], [b.lat, b.lon]);
+function league(name: string, teams: RealignTeam[]): League {
+    const pairs = teams.flatMap((a, i) => teams.slice(i + 1).map((b) => miles(a, b)));
+    // independents share a label and no league, so the distance between them means nothing
+    return { name, teams, miles: name === INDEPENDENT ? null : mean(pairs), rating: mean(teams.map((t) => t.rating)) };
+}
+export const conferenceNames = (teams: readonly RealignTeam[]): string[] =>
+    [...new Set(teams.map((t) => t.conference))].sort((a, b) => Number(a === INDEPENDENT) - Number(b === INDEPENDENT) || a.localeCompare(b));
+
+/** Every conference as it is and as the moves leave it. */
+export function realign(teams: readonly RealignTeam[], moves: Moves): LeagueChange[] {
+    const after = (t: RealignTeam) => moves[t.id] ?? t.conference;
+    return conferenceNames(teams).map((name) => ({
+        name, was: league(name, teams.filter((t) => t.conference === name)), now: league(name, teams.filter((t) => after(t) === name)),
+    }));
+}
+/** The average miles from a team to the other members of its league, before and after the moves. */
+export function trip(teams: readonly RealignTeam[], moves: Moves, id: string): { was: number | null; now: number | null } {
+    const me = teams.find((t) => t.id === id)!;
+    const to = (of: (t: RealignTeam) => string) => { const home = of(me); return home === INDEPENDENT ? null : mean(teams.filter((t) => t.id !== id && of(t) === home).map((t) => miles(me, t))); };
+    return { was: to((t) => t.conference), now: to((t) => moves[t.id] ?? t.conference) };
+}
+/** The moves with one more; sending a team back home drops its move. */
+export function moveTeam(teams: readonly RealignTeam[], moves: Moves, id: string, conference: string): Moves {
+    const { [id]: _was, ...rest } = moves;
+    return teams.find((t) => t.id === id)!.conference === conference ? rest : { ...rest, [id]: conference };
+}
+/** "61.3-333.0": team ids and the conference's place in the list. */
+export const encodeMoves = (teams: readonly RealignTeam[], moves: Moves): string => { const names = conferenceNames(teams); return Object.entries(moves).map(([id, c]) => `${id}.${names.indexOf(c)}`).join('-'); };
+export function decodeMoves(teams: readonly RealignTeam[], text: string | null): Moves {
+    const names = conferenceNames(teams);
+    let moves: Moves = {};
+    for (const part of (text ?? '').split('-').slice(0, MOST_MOVES)) {
+        const m = /^(\d+)\.(\d{1,2})$/.exec(part);
+        if (m && teams.some((t) => t.id === m[1]) && names[Number(m[2])]) moves = moveTeam(teams, moves, m[1], names[Number(m[2])]);
+    }
+    return moves;
+}

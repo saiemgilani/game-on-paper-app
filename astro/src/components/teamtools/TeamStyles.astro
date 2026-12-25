@@ -1,0 +1,231 @@
+---
+/**
+ * How college football offenses play (/styles, 'cfb-team-styles') in three views: the opening drives of each half against the rest, pace
+ * in close games, and style in five numbers. utils/teamStyles.ts computes; routes/programBoards.ts reads.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import FreshnessStamp from '../FreshnessStamp.astro';
+import TeamLink from './TeamLink.astro';
+import type { StylesProps } from '../../routes/programBoards';
+import { sdvIngestStamp } from '../../resources/sdv';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { freshnessStamp } from '../../utils/freshness';
+import { cleanTextForTeam, formatNumber, generateColorRampValue } from '../../utils/misc';
+import { keepPreviewSurface } from '../../utils/preview';
+import { scatterLabels } from '../../utils/scatterLabels';
+import { AXES, STYLES_H, STYLES_W, STYLE_MIN_GAMES, STYLE_SORTS, STYLE_VIEWS, sortStyles, type StyleSort, type StyleView } from '../../utils/teamStyles';
+import { teamAbbr } from '../../utils/teams';
+
+type Props = StylesProps;
+const { season, seasons, view, sort, board } = Astro.props;
+const stamp = board ? freshnessStamp(await sdvIngestStamp('cfb', 'team_tendencies')) : null;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+const url = (over: { season?: number; view?: StyleView; sort?: StyleSort }) => {
+    const to = { season, view, sort, ...over };
+    const q = [to.view !== STYLE_VIEWS[0] && `view=${to.view}`, to.season !== seasons[0] && `season=${to.season}`, to.sort !== STYLE_SORTS[to.view][0] && `sort=${to.sort}`].filter(Boolean).join('&');
+    return `/styles${q ? `?${q}` : ''}`;
+};
+const VIEWS: Record<StyleView, string> = { script: 'Opening drives', tempo: 'Tempo', style: 'Style' };
+const SORTS: Record<StyleView, Partial<Record<StyleSort, string>>> = {
+    script: { first: 'Opening drives', rest: 'Later drives', change: 'Change', points: 'Points on opening drives', def: 'Defense on opening drives' },
+    tempo: { pace: 'Adjusted pace', all: 'Pace, all drives', plays: 'Plays a game', allowed: 'Opponents\' pace' },
+    style: { pass: 'Pass rate', pace: 'Pace', explosive: 'Explosive plays', success: 'Success rate', go: 'Fourth-down tries' },
+};
+const LEAD: Record<StyleView, string> = {
+    script: 'A team\'s first two drives of each half, the ones it can plan ahead of time, beside every other drive.',
+    tempo: 'Seconds between plays on drives that started with the game in doubt: each team\'s chance of winning between 20% and 80%.',
+    style: 'What an offense chooses to do, whatever the results: how fast it plays, how often it passes with the game in doubt, and when it goes for it.',
+};
+const signed = (v: number | null, d = 2) => (v === null ? '-' : `${Number(v.toFixed(d)) > 0 ? '+' : ''}${formatNumber(v, d, d)}`);
+const num = (v: number | null, d = 1) => (v === null ? '-' : formatNumber(v, d, d));
+const pct = (v: number | null) => (v === null ? '-' : `${formatNumber(v * 100, 0, 0)}%`);
+const abbr = (id: number, name: string) => cleanTextForTeam(teamAbbr('cfb', id, name), id);
+const clean = (t: { id: number; name: string }) => cleanTextForTeam(t.name, t.id);
+const rows = board ? sortStyles(board.teams, view, sort) : [];
+const n = rows.length;
+const shaded = (rank: number | null) => (rank === null ? null : generateColorRampValue(rank, n, true));
+/** The fastest, slowest, most pass-heavy and most run-heavy teams carry their abbreviation on the chart. */
+const EDGE = 4;
+const styled = view === 'style' ? rows.flatMap((t) => (t.style ? [{ id: t.id, name: t.name, ...t.style }] : [])) : [];
+const byPace = [...styled].sort((a, b) => a.values.pace - b.values.pace), byPass = [...styled].sort((a, b) => a.values.pass - b.values.pass);
+const edge = [...new Set([byPace.slice(0, EDGE), byPace.slice(-EDGE), byPass.slice(0, EDGE), byPass.slice(-EDGE)].flat())];
+const labels = board?.chart ? scatterLabels(edge.map((t) => ({ id: t.id, text: abbr(t.id, t.name), x: t.x, y: t.y })), board.chart.right) : [];
+const named = new Set(labels.map((l) => l.id));
+/** Five bars, one an axis, as high as the share of teams below: one path a row keeps the page small. */
+const bars = (share: Record<(typeof AXES)[number], number>) => AXES.map((a, k) => { const h = Math.max(1, Math.round(share[a] * 20)); return `M${k * 11} 20v-${h}h9v${h}z`; }).join('');
+const title = `${season} College Football Offense Styles`;
+const description = 'How college football offenses play: opening drives against the rest, tempo in close games, and which teams play alike.';
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Offense Styles', url: '/styles', active: true }];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/styles" breadcrumbs={breadcrumbs} canonicalPath={url({ season: seasons[0], sort: STYLE_SORTS[view][0] })}>
+    <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+    <div class="container" data-flag="cfb-team-styles">
+        <div class="row mb-3">
+            <div class="col-12">
+                <h1 class="fs-3 m-0">{title}</h1>
+                <p class="m-0 mb-2 text-muted text-small" id="styles-lead">{LEAD[view]}</p>
+                <FreshnessStamp stamp={stamp} />
+                <div class="d-flex flex-wrap gap-2">
+                    <select id="styles-view" class="form-select form-select-sm w-auto" aria-label="View" onchange={SELECT_NAV}>
+                        {STYLE_VIEWS.map((v) => <option value={url({ view: v, sort: STYLE_SORTS[v][0] })} selected={v === view}>{VIEWS[v]}</option>)}
+                    </select>
+                    <select id="styles-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>
+                        {seasons.map((s) => <option value={url({ season: s })} selected={s === season}>{s}</option>)}
+                    </select>
+                    <select id="styles-sort" class="form-select form-select-sm w-auto" aria-label="Sort by" onchange={SELECT_NAV}>
+                        {STYLE_SORTS[view].map((k) => <option value={url({ sort: k })} selected={k === sort}>{SORTS[view][k]}</option>)}
+                    </select>
+                </div>
+            </div>
+        </div>
+        {board === null && <p class="text-muted" id="styles-unavailable">The play numbers are temporarily unavailable. Please try again shortly.</p>}
+        {board === undefined && <p class="text-muted" id="styles-empty">Not enough teams have played {STYLE_MIN_GAMES} games in {season} yet.</p>}
+        {board && view === 'script' && (
+            <Fragment>
+                <p class="mb-2" id="styles-summary">
+                    All {n} offenses together: {signed(board.first, 3)} EPA a play on opening drives, {signed(board.rest, 3)} on the others.
+                </p>
+                <div class="table-responsive" tabindex="0" role="region" aria-label="Opening drives against the rest, by team">
+                    <table class="table table-sm table-fix-first-col mb-2" id="styles-table">
+                        <thead>
+                            <tr><th></th><th class="text-center" colspan="8">Offense</th><th class="text-center" colspan="3">Defense</th></tr>
+                            <tr>
+                                <th class="text-left">Team</th>
+                                <th class="text-center"><abbr title="EPA a play on the first two drives of each half">Opening</abbr></th>
+                                <th class="text-center"><abbr title="EPA a play on every other drive">Later</abbr></th>
+                                <th class="text-center"><abbr title="Later drives less opening drives">Change</abbr></th>
+                                <th class="text-center"><abbr title="Points a drive on opening drives, then on later ones">Points/drive</abbr></th>
+                                <th class="text-center"><abbr title="Success rate on opening drives, then on later ones">Success</abbr></th>
+                                <th class="text-center"><abbr title="EPA a play in the first half">1st half</abbr></th>
+                                <th class="text-center"><abbr title="EPA a play in the second half">2nd half</abbr></th>
+                                <th class="text-center">Games</th>
+                                <th class="text-center"><abbr title="EPA a play allowed on opponents' first two drives of each half">Opening</abbr></th>
+                                <th class="text-center"><abbr title="EPA a play allowed on every other drive">Later</abbr></th>
+                                <th class="text-center"><abbr title="Later drives less opening drives: below zero is a defense that got better">Change</abbr></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {rows.map((t, i) => (
+                                <tr data-team={t.id}>
+                                    <td class="text-left text-nowrap"><TeamLink league="cfb" id={t.id} name={t.name} abbr={abbr(t.id, t.name)} href={keep(`/year/${season}/team/${t.id}`)} lazy={i > 15} /></td>
+                                    <td class:list={['text-center numeral text-nowrap', shaded(t.script.off.rank)]}>{signed(t.script.off.first)} <small style="opacity: 50%">#{t.script.off.rank}</small></td>
+                                    <td class="text-center numeral">{signed(t.script.off.rest)}</td>
+                                    <td class="text-center numeral">{signed(t.script.off.change)}</td>
+                                    <td class="text-center numeral text-nowrap">{num(t.script.off.firstPoints)} / {num(t.script.off.restPoints)}</td>
+                                    <td class="text-center numeral text-nowrap">{pct(t.script.off.firstSuccess)} / {pct(t.script.off.restSuccess)}</td>
+                                    <td class="text-center numeral">{signed(t.script.off.half1)}</td>
+                                    <td class="text-center numeral">{signed(t.script.off.half2)}</td>
+                                    <td class="text-center numeral">{t.games}</td>
+                                    <td class:list={['text-center numeral text-nowrap', shaded(t.script.def.rank)]}>{signed(t.script.def.first)} <small style="opacity: 50%">#{t.script.def.rank}</small></td>
+                                    <td class="text-center numeral">{signed(t.script.def.rest)}</td>
+                                    <td class="text-center numeral">{signed(t.script.def.change)}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                <p class="text-muted text-small" id="styles-note">
+                    Not adjusted for opponents. A team's change from opening to later drives has said almost nothing about its change the next season (a correlation of 0.03 from 2014 to 2026), so read it as what happened, not as a coach's skill.
+                </p>
+            </Fragment>
+        )}
+        {board && view === 'tempo' && (
+            <Fragment>
+                <div class="table-responsive" tabindex="0" role="region" aria-label="Tempo by team">
+                    <table class="table table-sm table-fix-first-col mb-2" id="styles-table">
+                        <thead><tr>
+                            <th class="text-left">Team</th>
+                            <th class="text-center"><abbr title="Seconds a play with the game in doubt, less what the defenses faced usually do to one">Adjusted</abbr></th>
+                            <th class="text-center"><abbr title="Seconds a play with the game in doubt">In doubt</abbr></th>
+                            <th class="text-center"><abbr title="Seconds a play on every drive">All drives</abbr></th>
+                            <th class="text-center"><abbr title="Offensive plays a game">Plays/game</abbr></th>
+                            <th class="text-center"><abbr title="Seconds a play by its opponents with the game in doubt">Opponents</abbr></th>
+                            <th class="text-center">Games</th>
+                        </tr></thead>
+                        <tbody>
+                            {rows.map((t, i) => (
+                                <tr data-team={t.id}>
+                                    <td class="text-left text-nowrap"><TeamLink league="cfb" id={t.id} name={t.name} abbr={abbr(t.id, t.name)} href={keep(`/year/${season}/team/${t.id}`)} lazy={i > 15} /></td>
+                                    <td class:list={['text-center numeral text-nowrap', shaded(t.pace.rank)]}>{num(t.pace.adjusted)}{t.pace.rank !== null && <Fragment>{' '}<small style="opacity: 50%">#{t.pace.rank}</small></Fragment>}</td>
+                                    <td class="text-center numeral">{num(t.pace.neutral)}</td>
+                                    <td class="text-center numeral">{num(t.pace.all)}</td>
+                                    <td class="text-center numeral">{num(t.pace.plays)}</td>
+                                    <td class="text-center numeral">{num(t.pace.allowed)}</td>
+                                    <td class="text-center numeral">{t.games}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                <p class="text-muted text-small" id="styles-note">
+                    #1 is the fastest, which is a choice and not a grade. Pace belongs to the offense: in recent seasons a defense has moved it by about half a second a play, so the adjustment is small.
+                    {season === 2005 && ' Half of the 2005 drives have no clock times, so treat that season as a rough guide.'}
+                </p>
+            </Fragment>
+        )}
+        {board && view === 'style' && !board.chart && <p class="text-muted" id="styles-empty">Not enough {season} teams have all five numbers yet.</p>}
+        {board?.chart && view === 'style' && (
+            <Fragment>
+                <p class="mb-2" id="styles-summary">
+                    Fastest: {clean(byPace[0])}. Slowest: {clean(byPace[byPace.length - 1])}. Passes most: {clean(byPass[byPass.length - 1])}. Runs most: {clean(byPass[0])}.
+                </p>
+                <div class="row mb-3"><div class="col-lg-8">
+                    <svg viewBox={`0 0 ${STYLES_W} ${STYLES_H}`} role="img" aria-labelledby="styles-chart-title" aria-describedby="styles-summary" class="w-100 h-auto d-block" id="styles-chart">
+                        <title id="styles-chart-title">{`Pass rate and seconds a play with the game in doubt, ${season}`}</title>
+                        {board.chart.yTicks.map((t) => (
+                            <g>
+                                <line x1={board.chart!.left} x2={board.chart!.right} y1={t.y} y2={t.y} stroke="currentColor" opacity="0.12" />
+                                <text x={board.chart!.left - 6} y={t.y + 4} text-anchor="end" font-size="13" fill="currentColor">{t.v}</text>
+                            </g>
+                        ))}
+                        {board.chart.xTicks.map((t) => <text x={t.x} y={board.chart!.bottom + 16} text-anchor="middle" font-size="13" fill="currentColor">{pct(t.v)}</text>)}
+                        <text x={(board.chart.left + board.chart.right) / 2} y={STYLES_H - 4} text-anchor="middle" font-size="13" fill="currentColor">Pass rate</text>
+                        <text x={12} y={(board.chart.top + board.chart.bottom) / 2} text-anchor="middle" font-size="13" fill="currentColor" transform={`rotate(-90 12 ${(board.chart.top + board.chart.bottom) / 2})`}>Seconds a play (faster is higher)</text>
+                        {styled.map((t) => (
+                            <circle cx={t.x} cy={t.y} r={named.has(t.id) ? 5 : 4} fill="currentColor" opacity={named.has(t.id) ? '1' : '0.4'}><title>{`${clean(t)}: passes ${pct(t.values.pass)}, ${num(t.values.pace)} seconds a play`}</title></circle>
+                        ))}
+                        {labels.map((l) => (
+                            <text x={l.end ? l.right - 14 : l.left + 14} y={l.y + 4} text-anchor={l.end ? 'end' : 'start'} font-size="13" fill="currentColor">{l.text}</text>
+                        ))}
+                    </svg>
+                </div></div>
+                <div class="table-responsive" tabindex="0" role="region" aria-label="Offense style by team">
+                    <table class="table table-sm table-fix-first-col mb-2" id="styles-table">
+                        <thead><tr>
+                            <th class="text-left">Team</th>
+                            <th class="text-center"><abbr title="Share of teams below it in pace, pass rate, explosive plays, success rate and fourth-down tries, left to right">Shape</abbr></th>
+                            <th class="text-center"><abbr title="Seconds a play with the game in doubt, adjusted for opponents">Pace</abbr></th>
+                            <th class="text-center"><abbr title="Pass rate with the game in doubt">Pass</abbr></th>
+                            <th class="text-center"><abbr title="Share of plays that were explosive">Explosive</abbr></th>
+                            <th class="text-center"><abbr title="Share of plays that were successful">Success</abbr></th>
+                            <th class="text-center"><abbr title="Share of fourth downs it ran a play on instead of kicking">4th go</abbr></th>
+                            <th class="text-left">In the top or bottom quarter</th>
+                            <th class="text-left">Plays most like</th>
+                        </tr></thead>
+                        <tbody>
+                            {rows.map((t, i) => (
+                                <tr data-team={t.id}>
+                                    <td class="text-left text-nowrap"><TeamLink league="cfb" id={t.id} name={t.name} abbr={abbr(t.id, t.name)} href={keep(`/year/${season}/team/${t.id}`)} lazy={i > 15} /></td>
+                                    <td class="text-center">{t.style && <svg width="53" height="20" viewBox="0 0 53 20" aria-hidden="true"><path d={bars(t.style.share)} fill="currentColor" opacity="0.7" /></svg>}</td>
+                                    <td class="text-center numeral">{num(t.style?.values.pace ?? null)}</td>
+                                    <td class="text-center numeral">{pct(t.style?.values.pass ?? null)}</td>
+                                    <td class="text-center numeral">{t.style ? `${num(t.style.values.explosive * 100)}%` : '-'}</td>
+                                    <td class="text-center numeral">{pct(t.style?.values.success ?? null)}</td>
+                                    <td class="text-center numeral">{pct(t.style?.values.go ?? null)}</td>
+                                    <td class="text-left text-nowrap text-small">{t.style ? t.style.labels.join(', ') || 'Balanced' : '-'}</td>
+                                    <td class="text-left text-nowrap text-small">{t.style ? t.style.close.map((c) => abbr(c.id, c.name)).join(', ') : '-'}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                <p class="text-muted text-small" id="styles-note">
+                    "Plays most like" compares all five numbers, each on the same scale. It says how teams play, not how good they are.
+                </p>
+            </Fragment>
+        )}
+        {board && board.short.length > 0 && <p class="text-muted text-small" id="styles-short">Fewer than {STYLE_MIN_GAMES} games: {board.short.join(', ')}.</p>}
+    </div>
+</GenericPage>

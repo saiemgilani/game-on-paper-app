@@ -1,0 +1,13 @@
+---
+/**
+ * Every College Football Playoff bracket and the records in it (/playoff/history), behind 'cfb-playoff-history': 404 with the flag off.
+ * components/teamtools/CfpHistory.astro renders; routes/cfpHistory.ts reads.
+ */
+import CfpHistory from '../../components/teamtools/CfpHistory.astro';
+import { prepareCfpHistory } from '../../routes/cfpHistory';
+import { isFeatureEnabled } from '../../utils/features';
+
+if (!isFeatureEnabled('cfb-playoff-history', Astro.locals)) return Astro.rewrite('/404');
+const props = await prepareCfpHistory(Astro);
+---
+<CfpHistory {...props} />

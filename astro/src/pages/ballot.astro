@@ -1,0 +1,13 @@
+---
+/**
+ * An All-America ballot (/ballot), behind 'cfb-award-ballot': 404 with the flag off.
+ * components/teamtools/AwardBallot.astro renders. routes/lineup.ts reads.
+ */
+import AwardBallot from '../components/teamtools/AwardBallot.astro';
+import { prepareBallot } from '../routes/lineup';
+import { isFeatureEnabled } from '../utils/features';
+
+if (!isFeatureEnabled('cfb-award-ballot', Astro.locals)) return Astro.rewrite('/404');
+const props = await prepareBallot(Astro);
+---
+<AwardBallot {...props} />

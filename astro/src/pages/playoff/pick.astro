@@ -1,0 +1,13 @@
+---
+/**
+ * Fill in a College Football Playoff bracket (/playoff/pick), behind 'cfb-bracket-picker': 404 with the flag off.
+ * components/teamtools/BracketPick.astro renders; routes/whatIf.ts reads.
+ */
+import BracketPick from '../../components/teamtools/BracketPick.astro';
+import { prepareBracketPicker } from '../../routes/whatIf';
+import { isFeatureEnabled } from '../../utils/features';
+
+if (!isFeatureEnabled('cfb-bracket-picker', Astro.locals)) return Astro.rewrite('/404');
+const props = await prepareBracketPicker(Astro);
+---
+<BracketPick {...props} />

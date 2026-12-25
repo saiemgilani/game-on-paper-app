@@ -108,7 +108,7 @@ const islandProps = (html: string): Record<string, unknown> => {
 
 describe('team profile route', () => {
     async function render(preview: boolean) {
-        const locals = (preview ? { preview: true } : {}) as App.Locals;
+        const locals = (preview ? { preview: true, flagOverrides: { 'cfb-team-pulse': false } } : {}) as App.Locals;
         const { loadTeamProfile } = await import('../src/routes/teamProfile');
         const data = await loadTeamProfile({ params: { id: '2509' }, locals, cache: { set: () => {} } } as any, 'cfb');
         if ('notFound' in data) throw new Error('not found');

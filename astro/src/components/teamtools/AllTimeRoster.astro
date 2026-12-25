@@ -1,0 +1,38 @@
+---
+/** The all-time roster's page (/all-time-roster, 'cfb-all-time-roster'): the team select and the picker (LineupPicker.svelte). routes/lineup.ts reads. */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import LineupPicker from './LineupPicker.svelte';
+import type { RosterProps } from '../../routes/lineup';
+import { SELECT_NAV } from '../../utils/adminView';
+import { cleanTextForTeam } from '../../utils/misc';
+import { SCORE_FIRST_SEASON } from '../../utils/playerScores';
+
+type Props = RosterProps;
+const { team, teams, groups, options } = Astro.props;
+const url = (id: string) => `/all-time-roster?team=${id}`;
+const name = (t: { id: string; name: string }) => cleanTextForTeam(t.name, t.id);
+const title = team ? `Your ${name(team)} Roster Since ${SCORE_FIRST_SEASON}` : `Your All-Time Roster Since ${SCORE_FIRST_SEASON}`;
+const description = `Build a college football team's best lineup from its real player seasons since ${SCORE_FIRST_SEASON} and share it as a link.`;
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'All-Time Roster', url: '/all-time-roster', active: true }];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/all-time-roster" breadcrumbs={breadcrumbs} canonicalPath={team ? url(team.id) : '/all-time-roster'}>
+    <div class="container" data-flag="cfb-all-time-roster">
+        <h1 class="fs-3 m-0">{title}</h1>
+        <p class="m-0 mb-2 text-muted text-small" id="roster-lead">
+            Pick one season for each spot. Each menu lists the team's 20 best at the position, and a player fills one spot only. Positions are not known before {SCORE_FIRST_SEASON}, linemen have no numbers, and tackles are not complete enough before 2023 to compare defenders.
+        </p>
+        {teams.length > 0 && (
+            <select id="roster-team" class="form-select form-select-sm w-auto mb-3" aria-label="Team" onchange={SELECT_NAV}>
+                {teams.map((t) => <option value={url(t.id)} selected={t.id === team?.id}>{name(t)}</option>)}
+            </select>
+        )}
+        {options
+            ? <Fragment>
+                <LineupPicker client:load groups={groups} options={options} show="season" noun="Player season" />
+                <p class="text-muted text-small mt-3">Passing numbers count games between two FBS teams. The rest count every game.</p>
+            </Fragment>
+            : options === null
+                ? <p class="text-muted" id="roster-unavailable">These seasons are unavailable right now. Try again in a minute.</p>
+                : <p class="text-muted" id="roster-empty">There are no player seasons for this team.</p>}
+    </div>
+</GenericPage>

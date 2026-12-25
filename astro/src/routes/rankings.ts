@@ -5,11 +5,12 @@
  */
 import type { AstroGlobal } from 'astro';
 import { withDeadline } from '../resources/footballBestGames';
-import { retrieveCfbRatingsByWeek, retrieveNflRatingsByWeek, retrievePolls, retrievePollSummaries } from '../resources/rankings';
+import { retrieveCfbRatingsByWeek, retrieveFpiByWeek, retrieveNflRatingsByWeek, retrievePolls, retrievePollSummaries } from '../resources/rankings';
 import { carryAdminParams } from '../utils/adminView';
 import { METRIC_YEAR } from '../utils/constants';
 import { isFeatureEnabled } from '../utils/features';
 import { LEAGUES } from '../utils/league';
+import { POLL_RATINGS_FLAG, pollRatings, type FpiRank, type PollRatings } from '../utils/pollRatings';
 import { keepPreviewSurface } from '../utils/preview';
 import {
     POLL_KEYS, RANKINGS_FLAG, bumpSeries, comparePoll, compareWeeks, isFinal, parseRankingsView, pickPoll, pickSeries, pickWeek, pollChanges, pollTable, pollWeeks,
@@ -26,7 +27,7 @@ type RankingsData =
     | { view: 'movement'; weeks: PollWeek[]; series: BumpSeries[]; show: string; lines: BumpSeries[]; changes: PollChange[] }
     | { view: 'volatility'; summaries: PollSummary[] }
     /** `final`: the season has a final poll, which is never compared (utils/rankings.ts compareWeeks) */
-    | { view: 'gop'; weeks: CompareWeek[]; week: CompareWeek; comparison: Comparison; final: boolean }
+    | { view: 'gop'; weeks: CompareWeek[]; week: CompareWeek; comparison: Comparison; final: boolean; ratings?: PollRatings }
     | { view: 'empty' };
 export interface RankingsParams {
     view: Exclude<RankingsView, 'poll'>;
@@ -85,10 +86,13 @@ export async function prepareRankings(Astro: AstroGlobal): Promise<null | { notF
     const seasons = seasonsOf('cfb');
     if (view === 'poll') return preparePollTable(Astro, season, seasons, askedPoll);
     try {
-        const [rows, ratings, summaries] = await Promise.all([
+        const beside = view === 'gop' && isFeatureEnabled(POLL_RATINGS_FLAG, Astro.locals);
+        const [rows, ratings, summaries, fpi] = await Promise.all([
             view === 'volatility' ? [] : retrievePolls(season),
             view === 'gop' ? retrieveCfbRatingsByWeek(season) : [],
             view === 'volatility' ? retrievePollSummaries(season) : [],
+            // the page is whole without ESPN's column, so its failed read costs the column, not the page
+            beside ? retrieveFpiByWeek(season).catch((e): null => { console.error(`ERROR while reading the ${season} weekly FPI: ${e}`); return null; }) : ([] as FpiRank[]),
         ]);
         const polls = POLL_KEYS.filter((p) => (view === 'volatility' ? summaries : rows).some((r) => r.poll === p));
         const { poll, known } = pickPoll(polls, asked);
@@ -105,7 +109,11 @@ export async function prepareRankings(Astro: AstroGlobal): Promise<null | { notF
             const weeks = compareWeeks(rows, ratings, poll);
             const picked = pickWeek(weeks, query.get('week'), weekSlug);
             exact &&= picked.known;
-            if (picked.week) data = { view, weeks, week: picked.week, comparison: comparePoll(rows, ratings, picked.week), final: own.some(isFinal) };
+            exact &&= fpi !== null;
+            if (picked.week) {
+                const comparison = comparePoll(rows, ratings, picked.week);
+                data = { view, weeks, week: picked.week, comparison, final: own.some(isFinal), ...(beside && { ratings: pollRatings(rows, fpi ?? [], season, picked.week, comparison) }) };
+            }
         }
         // neither an empty season nor the stand-in for a poll, week or team it does not have is kept
         if (exact && data.view !== 'empty') setCache(Astro, RANKINGS_CACHE);

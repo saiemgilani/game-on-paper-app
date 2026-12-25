@@ -1,0 +1,13 @@
+---
+/**
+ * Paths to a conference title game (/conferences/paths), behind 'cfb-title-paths': 404 with the flag off.
+ * components/teamtools/TitlePathsPage.astro renders; routes/whatIf.ts reads.
+ */
+import TitlePathsPage from '../../components/teamtools/TitlePathsPage.astro';
+import { preparePaths } from '../../routes/whatIf';
+import { isFeatureEnabled } from '../../utils/features';
+
+if (!isFeatureEnabled('cfb-title-paths', Astro.locals)) return Astro.rewrite('/404');
+const props = await preparePaths(Astro);
+---
+<TitlePathsPage {...props} />

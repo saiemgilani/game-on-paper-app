@@ -1,0 +1,13 @@
+---
+/**
+ * A season's playoff with 4, 12, 16 and 24 teams (/playoff/formats), behind 'cfb-playoff-formats': 404 with the flag off.
+ * components/teamtools/PlayoffFormats.astro renders; routes/whatIf.ts reads.
+ */
+import PlayoffFormats from '../../components/teamtools/PlayoffFormats.astro';
+import { prepareFormats } from '../../routes/whatIf';
+import { isFeatureEnabled } from '../../utils/features';
+
+if (!isFeatureEnabled('cfb-playoff-formats', Astro.locals)) return Astro.rewrite('/404');
+const props = await prepareFormats(Astro);
+---
+<PlayoffFormats {...props} />

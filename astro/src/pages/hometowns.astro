@@ -1,0 +1,13 @@
+---
+/**
+ * Where players come from in college football (/hometowns), behind 'cfb-hometowns': 404 with the flag off. components/teamtools/Hometowns.astro renders;
+ * routes/programBoards.ts reads.
+ */
+import Hometowns from '../components/teamtools/Hometowns.astro';
+import { prepareHometowns } from '../routes/programBoards';
+import { isFeatureEnabled } from '../utils/features';
+
+if (!isFeatureEnabled('cfb-hometowns', Astro.locals)) return Astro.rewrite('/404');
+const props = await prepareHometowns(Astro);
+---
+<Hometowns {...props} />

@@ -1,0 +1,13 @@
+---
+/**
+ * Two college teams with each other's schedule (/schedule-swap), behind 'cfb-schedule-swap': 404 with the flag off.
+ * components/teamtools/ScheduleSwap.astro renders; routes/whatIf.ts reads.
+ */
+import ScheduleSwap from '../components/teamtools/ScheduleSwap.astro';
+import { prepareSwap } from '../routes/whatIf';
+import { isFeatureEnabled } from '../utils/features';
+
+if (!isFeatureEnabled('cfb-schedule-swap', Astro.locals)) return Astro.rewrite('/404');
+const props = await prepareSwap(Astro);
+---
+<ScheduleSwap {...props} />

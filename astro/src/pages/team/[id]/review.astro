@@ -1,0 +1,15 @@
+---
+/** /team/<id>/review: one college team's season in tables and fixed-rule sentences ('cfb-season-review'). Flag off: the site's 404. */
+import SeasonReview from '../../../components/teamtools/SeasonReview.astro';
+import { prepareSeasonReview } from '../../../routes/teamTools';
+import { isFeatureEnabled } from '../../../utils/features';
+
+if (!isFeatureEnabled('cfb-season-review', Astro.locals)) {
+    return Astro.rewrite('/404');
+}
+const props = await prepareSeasonReview(Astro);
+if ('notFound' in props) {
+    return Astro.rewrite('/404');
+}
+---
+<SeasonReview {...props} />

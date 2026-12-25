@@ -1,0 +1,107 @@
+---
+/**
+ * Talent against results (/talent, 'cfb-talent-results'): a server-drawn scatter of recruiting talent and adjusted net EPA a play with the
+ * season's line, and every team by its distance from it. utils/talentResults.ts fits; routes/programBoards.ts reads.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import FreshnessStamp from '../FreshnessStamp.astro';
+import TeamLink from './TeamLink.astro';
+import type { TalentProps } from '../../routes/programBoards';
+import { sdvIngestStamp } from '../../resources/sdv';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { freshnessStamp } from '../../utils/freshness';
+import { cleanTextForTeam, formatNumber, generateColorRampValue } from '../../utils/misc';
+import { keepPreviewSurface } from '../../utils/preview';
+import { scatterLabels } from '../../utils/scatterLabels';
+import { TALENT_H, TALENT_W } from '../../utils/talentResults';
+import { teamAbbr } from '../../utils/teams';
+
+type Props = TalentProps;
+const { season, seasons, board, missing } = Astro.props;
+const stamp = board ? freshnessStamp(await sdvIngestStamp('cfb', 'team_summaries')) : null;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+const signed = (v: number) => `${Number(v.toFixed(3)) > 0 ? '+' : ''}${formatNumber(v, 3, 3)}`;
+const abbr = (id: number, name: string) => cleanTextForTeam(teamAbbr('cfb', id, name), id);
+const clean = (t: { id: number; name: string }) => cleanTextForTeam(t.name, t.id);
+/** The teams furthest from the line carry their abbreviation on the chart. */
+const LABELS = 6;
+const far = board ? [...board.teams.slice(0, LABELS), ...board.teams.slice(-LABELS).reverse()] : [];
+const labels = scatterLabels(far.map((t) => ({ id: t.id, text: abbr(t.id, t.name), x: t.x, y: t.y })), board?.right ?? 0);
+const named = new Set(labels.map((l) => l.id));
+const title = `${season} College Football Talent and Results`;
+const description = 'Which college football teams play above or below their recruiting talent.';
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Talent and Results', url: '/talent', active: true }];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/talent" breadcrumbs={breadcrumbs} canonicalPath="/talent">
+    <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+    <div class="container" data-flag="cfb-talent-results">
+        <div class="row mb-3">
+            <div class="col-12">
+                <h1 class="fs-3 m-0">{title}</h1>
+                <p class="m-0 mb-2 text-muted text-small">Talent is the roster's recruiting composite. The result is opponent-adjusted net EPA a play. The line is the average result at each talent level that season.</p>
+                <FreshnessStamp stamp={stamp} />
+                <select id="talent-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>
+                    {seasons.map((s) => <option value={s === seasons[0] ? '/talent' : `/talent?season=${s}`} selected={s === season}>{s}</option>)}
+                </select>
+            </div>
+        </div>
+        {board === null && <p class="text-muted" id="talent-unavailable">The ratings are temporarily unavailable. Please try again shortly.</p>}
+        {board === undefined && <p class="text-muted" id="talent-empty">There are not enough {season} results to compare yet.</p>}
+        {board && (
+            <Fragment>
+                <p class="mb-2" id="talent-summary">
+                    Talent accounts for {formatNumber(board.share * 100, 0, 0)}% of the difference between teams in {season}. Furthest above the line: {clean(board.teams[0])}. Furthest below: {clean(board.teams[board.teams.length - 1])}.
+                </p>
+                <div class="row mb-3"><div class="col-lg-8">
+                    <svg viewBox={`0 0 ${TALENT_W} ${TALENT_H}`} role="img" aria-labelledby="talent-chart-title" aria-describedby="talent-summary" class="w-100 h-auto d-block" id="talent-chart">
+                        <title id="talent-chart-title">{`Talent and adjusted net EPA a play, ${season}`}</title>
+                        {board.yTicks.map((t) => (
+                            <g>
+                                <line x1={board.left} x2={board.right} y1={t.y} y2={t.y} stroke="currentColor" opacity={t.v === 0 ? '0.4' : '0.12'} />
+                                <text x={board.left - 6} y={t.y + 4} text-anchor="end" font-size="13" fill="currentColor">{formatNumber(t.v, 1, 1)}</text>
+                            </g>
+                        ))}
+                        {board.xTicks.map((t) => <text x={t.x} y={board.bottom + 16} text-anchor="middle" font-size="13" fill="currentColor">{t.v}</text>)}
+                        <text x={(board.left + board.right) / 2} y={TALENT_H - 4} text-anchor="middle" font-size="13" fill="currentColor">Talent composite</text>
+                        <text x={12} y={(board.top + board.bottom) / 2} text-anchor="middle" font-size="13" fill="currentColor" transform={`rotate(-90 12 ${(board.top + board.bottom) / 2})`}>Net EPA a play</text>
+                        <line x1={board.line.x1} y1={board.line.y1} x2={board.line.x2} y2={board.line.y2} stroke="currentColor" stroke-width="2" stroke-dasharray="6 5" opacity="0.6" />
+                        {board.teams.map((t) => (
+                            <circle cx={t.x} cy={t.y} r={named.has(t.id) ? 5 : 4} fill="currentColor" opacity={named.has(t.id) ? '1' : '0.4'}><title>{`${clean(t)}: talent #${t.talentRank}, result #${t.netRank}, ${signed(t.over)} against the line`}</title></circle>
+                        ))}
+                        {labels.map((l) => (
+                            <text x={l.end ? l.right - 14 : l.left + 14} y={l.y + 4} text-anchor={l.end ? 'end' : 'start'} font-size="13" fill="currentColor">{l.text}</text>
+                        ))}
+                    </svg>
+                </div></div>
+                <div class="table-responsive" tabindex="0" role="region" aria-label="Teams by result against talent">
+                    <table class="table table-sm table-fix-first-col mb-2" id="talent-table">
+                        <thead><tr>
+                            <th class="text-left">Team</th>
+                            <th class="text-center"><abbr title="Adjusted net EPA a play, less what the line expects at that talent">Vs. talent</abbr></th>
+                            <th class="text-center">Talent</th>
+                            <th class="text-center"><abbr title="Opponent-adjusted net EPA a play">Net EPA</abbr></th>
+                            <th class="text-center"><abbr title="Net EPA a play the line gives a team of that talent">Expected</abbr></th>
+                        </tr></thead>
+                        <tbody>
+                            {board.teams.map((t, i) => (
+                                <tr data-team={t.id}>
+                                    <td class="text-left text-nowrap"><TeamLink league="cfb" id={t.id} name={t.name} abbr={abbr(t.id, t.name)} href={keep(`/year/${season}/team/${t.id}`)} lazy={i > 15} /></td>
+                                    <td class:list={['text-center numeral', generateColorRampValue(i + 1, board.teams.length, true)]}>{signed(t.over)}</td>
+                                    <td class="text-center numeral text-nowrap">{formatNumber(t.talent, 0, 0)} <small style="opacity: 50%">#{t.talentRank}</small></td>
+                                    <td class="text-center numeral text-nowrap">{signed(t.net)} <small style="opacity: 50%">#{t.netRank}</small></td>
+                                    <td class="text-center numeral">{signed(t.expected)}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                <p class="text-muted text-small" id="talent-note">
+                    One season is a small sample: luck, injuries and transfers all move a team off the line, and teams far from it tend to come part of the way back the next year.
+                    {missing.length > 0 && <span id="talent-missing"> No talent number: {missing.join(', ')}.</span>}
+                </p>
+            </Fragment>
+        )}
+    </div>
+</GenericPage>

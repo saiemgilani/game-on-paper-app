@@ -1,5 +1,5 @@
 {
-  "source": "sportsdataverse-data releases espn_cfb_rosters, espn_cfb_game_rosters, espn_cfb_usage_players, espn_cfb_passing, espn_cfb_usage_tackles, espn_cfb_usage_st_kickers and espn_cfb_usage_st_punters, 2026, some of one team's players, read 2026-12-24",
+  "source": "sportsdataverse-data releases espn_cfb_rosters, espn_cfb_game_rosters, espn_cfb_usage_players, espn_cfb_passing, espn_cfb_usage_tackles, espn_cfb_usage_st_kickers and espn_cfb_usage_st_punters, 2026, some of one team's players, read 2026-12-24; previous is the same players in espn_cfb_rosters 2025",
   "roster": [
     {"athlete_id": 5141671, "full_name": "Talyn Taylor", "jersey": "1", "position_abbreviation": "WR", "experience_abbreviation": "SO", "height": 72.0, "weight": 190.0, "birth_place_city": "Geneva", "birth_place_state": "IL", "birth_place_country": "USA"},
     {"athlete_id": 5159032, "full_name": "Zykie Helton", "jersey": "55", "position_abbreviation": "C", "experience_abbreviation": "FR", "height": 75.0, "weight": 300.0, "birth_place_city": "Carrollton", "birth_place_state": "GA", "birth_place_country": "USA"},
@@ -162,5 +162,33 @@
   ],
   "punting": [
     {"player_id": 5145507, "punts": 33, "punt_avg": 44.666666666666664, "punt_inside_20": 16, "games": 13}
+  ],
+  "previous": [
+    {"athlete_id": 5141671, "team_id": 61, "team_location": "Georgia"},
+    {"athlete_id": 4870874, "team_id": 61, "team_location": "Georgia"},
+    {"athlete_id": 5218582, "team_id": 61, "team_location": "Georgia"},
+    {"athlete_id": 4685578, "team_id": 61, "team_location": "Georgia"},
+    {"athlete_id": 5079679, "team_id": 61, "team_location": "Georgia"},
+    {"athlete_id": 5141602, "team_id": 61, "team_location": "Georgia"},
+    {"athlete_id": 5218581, "team_id": 61, "team_location": "Georgia"},
+    {"athlete_id": 5229348, "team_id": 61, "team_location": "Georgia"},
+    {"athlete_id": 5079561, "team_id": 61, "team_location": "Georgia"},
+    {"athlete_id": 5084047, "team_id": 61, "team_location": "Georgia"},
+    {"athlete_id": 5172095, "team_id": 61, "team_location": "Georgia"},
+    {"athlete_id": 5218583, "team_id": 61, "team_location": "Georgia"},
+    {"athlete_id": 4914220, "team_id": 61, "team_location": "Georgia"},
+    {"athlete_id": 5077226, "team_id": 61, "team_location": "Georgia"},
+    {"athlete_id": 5306297, "team_id": 61, "team_location": "Georgia"},
+    {"athlete_id": 5145507, "team_id": 61, "team_location": "Georgia"},
+    {"athlete_id": 5293624, "team_id": 61, "team_location": "Georgia"},
+    {"athlete_id": 5145410, "team_id": 61, "team_location": "Georgia"},
+    {"athlete_id": 5079334, "team_id": 61, "team_location": "Georgia"},
+    {"athlete_id": 5141464, "team_id": 61, "team_location": "Georgia"},
+    {"athlete_id": 5146895, "team_id": 61, "team_location": "Georgia"},
+    {"athlete_id": 5079617, "team_id": 61, "team_location": "Georgia"},
+    {"athlete_id": 5141474, "team_id": 61, "team_location": "Georgia"},
+    {"athlete_id": 5141681, "team_id": 61, "team_location": "Georgia"},
+    {"athlete_id": 5150381, "team_id": 61, "team_location": "Georgia"},
+    {"athlete_id": 5300518, "team_id": 2535, "team_location": "Samford"}
   ]
 }

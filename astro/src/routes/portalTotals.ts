@@ -6,9 +6,10 @@ import type { AstroGlobal } from 'astro';
 import { easternDay } from '../resources/footballBestGames';
 import { retrievePortalRows } from '../resources/portalTotals';
 import { SDVRequestError } from '../resources/sdv/response';
+import { isFeatureEnabled } from '../utils/features';
 import {
     nextDay, PORTAL_FIRST_SEASON, PORTAL_POSITIONS, portalRunning, portalSeasonOn, portalSort, portalTotals, portalWindowText,
-    type PortalSort, type PortalTotals,
+    type PortalSort, type PortalTeamCount, type PortalTotals,
 } from '../utils/portalTotals';
 import { setCache, uncacheable } from './basketball/cache';
 
@@ -23,6 +24,8 @@ export interface PortalParams {
     ascending: boolean;
     /** null: the read failed, and the page says so */
     totals: PortalTotals | null;
+    /** one team's own totals ('cfb-portal-team'), every position whatever the position picked; null: no team picked */
+    team: { id: number; name: string; totals: PortalTotals } | null;
 }
 
 /** Seconds to midnight in the East, 1 at least. No day the page turns on is one the clocks change on. */
@@ -52,7 +55,9 @@ export async function preparePortalTotals(Astro: AstroGlobal, now = new Date()):
         if (rows.length === 0 && asked === undefined && latest > PORTAL_FIRST_SEASON) rows = await retrievePortalRows(--season);
         if (rows.length > 0) setCache(Astro, { ...(turns() ? { maxAge: Math.min(60 * 60, secondsLeftToday(now)), swr: 0 } : { maxAge: 60 * 60, swr: 6 * 60 * 60 }), tags: ['season'] });
         else uncacheable(Astro);
-        return { ...view, season, totals: portalTotals(rows, season, easternDay, position) };
+        const totals = portalTotals(rows, season, easternDay, position);
+        const picked: PortalTeamCount | undefined = isFeatureEnabled('cfb-portal-team', Astro.locals) ? totals.teams.find((t) => String(t.id) === params.get('team')) : undefined;
+        return { ...view, season, totals, team: picked ? { id: picked.id, name: picked.name, totals: portalTotals(rows, season, easternDay, null, picked.id) } : null };
     } catch (e) {
         // the API's answer by its status alone: its text is never copied into the log, since the table is a paid one
         console.error(`ERROR while reading the ${season} portal totals: ${e instanceof SDVRequestError ? `HTTP ${e.status}` : e}`);
@@ -60,6 +65,6 @@ export async function preparePortalTotals(Astro: AstroGlobal, now = new Date()):
         // an outage is a 503 monitoring can see; the page still renders its controls
         Astro.response.status = 503;
         Astro.response.headers.set('Retry-After', '60');
-        return { ...view, season, totals: null };
+        return { ...view, season, totals: null, team: null };
     }
 }

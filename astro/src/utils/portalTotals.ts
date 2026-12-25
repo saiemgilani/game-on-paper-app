@@ -89,9 +89,13 @@ export interface PortalTotals {
 const blank = (): PortalCount => ({ losses: 0, gains: 0, net: 0, open: 0 });
 export const nextDay = (day: string): string => new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 
-/** One season's rows as totals. `position` narrows the teams, the days and the headline; the position table keeps every position. */
-export function portalTotals(rows: PortalRow[], season: number, dayOf: (iso: string | null) => string | null, position: string | null = null): PortalTotals {
-    const teams = new Map(portalTeams(season).map((t) => [t.team_id, { id: t.team_id, name: t.name, ...blank() }]));
+/**
+ * One season's rows as totals. `position` narrows the teams, the days and the headline; the position table keeps every position.
+ * `only` counts one team's own losses and gains, by its id, in all of it.
+ */
+export function portalTotals(rows: PortalRow[], season: number, dayOf: (iso: string | null) => string | null, position: string | null = null, only: number | null = null): PortalTotals {
+    const fbs = new Map(portalTeams(season).map((t) => [t.team_id, { id: t.team_id, name: t.name, ...blank() }]));
+    const teams = only === null ? fbs : new Map([...fbs].filter(([id]) => id === only));
     const positions = new Map<string, PortalPositionCount>();
     const total = blank();
     const byDay = new Map<string, number>();
@@ -128,7 +132,7 @@ export function portalTotals(rows: PortalRow[], season: number, dayOf: (iso: str
         }
         if (to) {
             add('gains', to);
-            if (!from && shown && r.from_school?.trim()) fromBelow++;
+            if ((fromId === null || !fbs.has(fromId)) && shown && r.from_school?.trim()) fromBelow++;
         }
     }
     const net = <T extends PortalCount>(c: T): T => { c.net = c.gains - c.losses; return c; };
