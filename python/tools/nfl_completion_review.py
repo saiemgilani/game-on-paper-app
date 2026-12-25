@@ -71,6 +71,11 @@ def receiver_review(summary: Row, team: str, expected: int, candidate: int) -> R
         other: dict[str, list[int]] = defaultdict(list)
         seen: set[int] = set()
         for play in summary["plays"]:
+            # Event IDs are game-wide, even for untargeted plays and the other possession.
+            event = play["id"]
+            if type(event) is not int or event <= 0 or event in seen:
+                return None
+            seen.add(event)
             receiver = play["receiver_player_id"]
             if receiver is None and play["completion"] is False:
                 continue
@@ -79,16 +84,13 @@ def receiver_review(summary: Row, team: str, expected: int, candidate: int) -> R
                 return None
             if str(possession) != team:
                 continue
-            event = play["id"]
-            if (type(receiver) is not int or receiver <= 0 or type(event) is not int or event <= 0
-                    or event in seen or type(play["completion"]) is not bool):
+            if type(receiver) is not int or receiver <= 0 or type(play["completion"]) is not bool:
                 return None
-            seen.add(event)
             target = completions if play["completion"] else other
             target[str(receiver)].append(event)
     except (IndexError, KeyError, TypeError, ValueError):
         return None
-    if not seen and (expected or candidate):
+    if not completions and not other and (expected or candidate):
         return None
     counted = sum(map(len, completions.values()))
     return {

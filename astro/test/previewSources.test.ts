@@ -25,14 +25,19 @@ test('requires the captured Finals lines and an independently working broader qu
 
 test('checks both travel filters and requires season evidence from the response', async () => {
     const requested: string[] = [];
+    const limits: (string | null)[] = [];
     const rows = await previewSources(async (path: string) => {
-        if (!path.startsWith('cfb/game_locations?')) return page(playoffs);
         const params = new URLSearchParams(path.split('?')[1]);
+        if (path.startsWith('nba/game_finder?')) {
+            limits.push(params.get('limit'));
+            return page(playoffs);
+        }
         const season = params.get('season') ?? '';
         requested.push(season);
         if (!params.get('select')?.split(',').includes('season')) return page([]);
         return season === '2025' ? page([location]) : page([]);
     });
+    expect(limits).toEqual(['100', '100']);
     expect(requested.sort()).toEqual(['2025', '2026']);
     expect(rows.slice(1).map(r => [r.season, r.state])).toEqual([[2025, 'present'], [2026, 'missing']]);
     expect((await probe(page(playoffs), page([{ ...location, season: null }])))[1].state).toBe('unavailable');

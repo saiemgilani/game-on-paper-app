@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { collegeRegularReport, seasonContext } from '../scripts/lib/basketball-season-report.mjs';
-import { assetState, coachAction, coachReport, compareSettlements, deploymentTimestamp, finalSchedulePath, predictionReport, predictionReview, readSchedule, trackedSeason } from '../scripts/lib/product-qualification.mjs';
+import { assetState, coachAction, coachReport, compareSettlements, deploymentTimestamp, finalSchedulePath, predictionReport, predictionReview, readCollegeMetadata, readSchedule, trackedSeason } from '../scripts/lib/product-qualification.mjs';
 import { finalRequests } from '../scripts/lib/settlement-review.mjs';
 import { predictionKey } from '../src/utils/predictionScores';
 
@@ -105,6 +105,16 @@ describe('read-only qualification', () => {
         expect(check.regular).toMatchObject({ coach_seasons: 'waiting', ncaa_rapm: 'waiting' });
         expect(check.incomplete).toBe(true);
         expect(coachReport(check).state).toBe('unavailable');
+    });
+
+    test('only a successful metadata read can supply college ingestion timestamps', async () => {
+        const datasets = { 'mbb.ncaa_rapm': '2026-12-22T15:05:10.044768+00:00' };
+        const read = (status: number) => readCollegeMetadata(async (path: string) => {
+            expect(path).toBe('meta');
+            return { status, body: { datasets } };
+        });
+        expect(await read(200)).toEqual(datasets);
+        for (const status of [206, 400, 404, 503]) expect(await read(status)).toBeNull();
     });
 
     test('college controls distinguish verified gaps from missing evidence', () => {

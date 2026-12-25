@@ -2,7 +2,7 @@
 // A server that ignores round can return a convincing 200 with all 87 rows.
 import { LOCATION_COLUMNS } from '../../src/utils/travel.ts';
 
-const games = 'nba/game_finder?unit=player&season_from=2025&season_to=2025&pts__gte=30&season_type=3&order=-pts';
+const games = 'nba/game_finder?unit=player&season_from=2025&season_to=2025&pts__gte=30&season_type=3&order=-pts&limit=100';
 const finals = new Set(['401766126/4593803/40', '401766122/4278073/38', '401766125/4278073/35',
     '401766123/4278073/34', '401766126/4278073/31']);
 

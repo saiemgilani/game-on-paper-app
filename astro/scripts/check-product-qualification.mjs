@@ -8,7 +8,7 @@ import { collegeRegularReport } from './lib/basketball-season-report.mjs';
 import { expectedSeason } from './lib/flag-evidence-checks.mjs';
 import { finalRequests, readFinal } from './lib/settlement-review.mjs';
 import { inspect } from './lib/install-shell.mjs';
-import { coachAction, coachReport, compareSettlements, deploymentTimestamp, readSchedule, trackedSeason } from './lib/product-qualification.mjs';
+import { coachAction, coachReport, compareSettlements, deploymentTimestamp, readCollegeMetadata, readSchedule, trackedSeason } from './lib/product-qualification.mjs';
 import { previewSources } from './lib/preview-sources.mjs';
 
 const run = promisify(execFile);
@@ -83,7 +83,7 @@ async function get(path) {
 }
 
 async function college() {
-    const meta = (await get('meta')).body?.datasets;
+    const meta = await readCollegeMetadata(get);
     for (const league of ['mbb', 'wbb']) {
         const current = expectedSeason(league, now);
         const pair = [];
@@ -101,7 +101,7 @@ async function college() {
         let repeat = null;
         if (latest.regular?.coach_seasons === 'missing' && latest.regular.ncaa_rapm === 'present') {
             try {
-                const fresh = (await get('meta')).body?.datasets;
+                const fresh = await readCollegeMetadata(get);
                 repeat = coachReport(await collegeRegularReport(league, current, current, fresh, get));
             } catch { /* An unavailable repeat must not identify a specific build gap. */ }
             if (coachAction(latest, prior, repeat) === 'verify-sources') record('unavailable');

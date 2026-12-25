@@ -96,6 +96,13 @@ def test_receiver_disputes_from_frozen_2026_summaries(tmp_path):
         disputes.append((row["game"], diff["player_id"], diff["box_receptions"], len(diff["completion_ids"])))
         if team == "26":
             assert 4018729553001 in diff["other_target_ids"]
+            completed = next(play for play in plays if play["completion"])
+            opponent = {**completed, "start.team.id": 28}
+            untargeted = {**completed, "receiver_player_id": None, "completion": False}
+            for duplicate in (opponent, untargeted):
+                for broken_order in ([duplicate, *plays], [*plays, duplicate]):
+                    assert receiver_review({**summary, "plays": broken_order}, team, *row["totals"]) is None
+            assert receiver_review({**summary, "plays": [opponent]}, team, *row["totals"]) is None
             game = row["game"]
             frozen = capture(game, {"26": "32/46", "28": "19/31"})
             frozen["plays"] = plays

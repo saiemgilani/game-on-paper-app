@@ -332,6 +332,11 @@ export async function compareSettlements(keys, league, season, schedule, recheck
     return report;
 }
 
+export async function readCollegeMetadata(get) {
+    const response = await get('meta');
+    return response?.status === 200 ? response.body?.datasets : null;
+}
+
 // A missing producer build is different from an unverifiable response. The
 // presence of served rows alone cannot certify producer team coverage.
 export function coachReport({ league, season, regular, control, sources, incomplete }) {
