@@ -167,6 +167,35 @@ describe('independent final inventory', () => {
         compareSettlements([record], 'mbb', 2027, page, async () => next,
             [{ input: 1, gameId: row.gameId, header: event }], async () => again);
 
+    test('computes a separate matched calibration sample without grading reversed or disputed results', async () => {
+        const matched = (await verify()).inventory.regular?.matchedSample;
+        expect(matched).toMatchObject({ scored: 1, decisions: 1, accuracy: 1, binned: 1 });
+        expect(matched?.brier).toBeCloseTo((1 - row.pHome) ** 2);
+        expect(JSON.stringify(matched)).not.toContain(row.gameId);
+        const neutral = { ...settled, metadata: { ...settled.metadata, neutral: true } };
+        const reversed = schedule([{ ...game, home_id: 269, away_id: 130 }]);
+        const result = await compareSettlements([neutral], 'mbb', 2027, reversed, async () => reversed, [], async () => [neutral]);
+        expect(result.inventory.regular).toMatchObject({
+            reversedTeams: 1, reversedNeutralForecasts: 1, reversedScoreSlots: 1, matchedSample: { scored: 0, brier: null },
+        });
+        expect(result.regular.scored).toBe(1);
+        expect(result.calibrationReview.regular.state).toBe('investigate');
+        for (const revision of [{ home_score: 83 }, { away_score: null }, { season_type: 3 }]) {
+            expect(check(schedule([{ ...game, ...revision }])).inventory.regular?.matchedSample?.scored).toBe(0);
+        }
+    });
+
+    test('suppresses paired results when an unrequested final moves or the second read fails', async () => {
+        for (const next of [[], null, [{ ...settled, metadata: { ...settled.metadata, margin: 1 } }]]) {
+            const result = await compareSettlements([settled], 'mbb', 2027, stamped, async () => stamped, [], async () => next);
+            expect(result.inventory).toMatchObject({
+                state: 'unavailable', regular: { state: 'unavailable', matchedSample: null }, postseason: { matchedSample: null },
+            });
+        }
+        const revised = await compareSettlements([settled], 'mbb', 2027, stamped, async () => schedule([]));
+        expect(revised.inventory.regular?.matchedSample).toBeNull();
+    });
+
     test('only explicit, bounded public IDs are used for ESPN reads', () => {
         expect(finalRequests(['mbb/401909524'])?.[0].url)
             .toBe('https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/summary?event=401909524');

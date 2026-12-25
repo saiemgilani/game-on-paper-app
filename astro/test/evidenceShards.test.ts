@@ -125,3 +125,15 @@ test('the real coordinator stops before writing any cards after a worker loses t
         rmSync(dir, { recursive: true, force: true });
     }
 }, 60_000);
+
+test('propagates only bounded failure counts alongside complete medians', () => {
+    const reports = parts();
+    const row = sample(duke, { ...captured[duke], breaches: 1, secret: 'omit' }, 23000);
+    reports[0].samples[0] = row;
+    expect(combineShards(plan, key, reports, 10).measured.get(duke))
+        .toEqual({ ...captured[duke], breaches: 1, ms: 23000 });
+    for (const breaches of [-1, 1.1, 4, null]) {
+        Object.assign(row, { breaches });
+        expect(() => combineShards(plan, key, reports, 10)).toThrow('Invalid Lighthouse failure count');
+    }
+});
