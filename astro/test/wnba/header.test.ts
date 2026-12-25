@@ -27,6 +27,7 @@ describeBballNav('wnba', {
         '  Coaches /wnba/coaches',
         'Season ▾',
         '  The Daily /wnba/daily',
+        '  Mini Games /wnba/play',
         '  Standings /wnba/standings',
         '  Playoffs /wnba/series',
         '  Best Games /wnba/best-games',
@@ -90,6 +91,7 @@ describeBballNav('wnba', {
         'bball-daily': [
             '  The Daily /wnba/daily',
         ],
+        'bball-mini-games': ['  Mini Games /wnba/play'],
         'bball-compare': [
             '  Compare Players /wnba/players/compare',
         ],
