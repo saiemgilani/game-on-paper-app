@@ -380,11 +380,11 @@ export const football = {
     },
     'metric-pages': {
         leagues: ['cfb', 'nfl'], routes: ['/metrics/offense-epa-per-play', '/metrics/passing-epa/2025/sec', '/nfl/metrics/offense-epa-per-play', '/nfl/metrics'],
-        reads: ['cfb/team_summaries', 'cfb/passing', 'nfl/team_summaries'], gates: ['owner-decision'], prs: [1060],
+        reads: ['cfb/team_summaries', 'cfb/passing', 'nfl/team_summaries'], gates: ['owner-decision'], prs: [1073],
     },
     'guides': {
         leagues: ['cfb', 'nfl'], routes: ['/guides/rules', '/guides/playoff', '/nfl/guides/formations', '/nfl/guides/playoff'],
-        reads: [], sources: ['rules only: nothing is read'], gates: ['owner-decision'], prs: [1060],
+        reads: [], sources: ['rules only: nothing is read'], gates: ['owner-decision'], prs: [1073],
     },
     'cfb-movers': { leagues: ['cfb'], routes: ['/movers'], reads: ['cfb/ratings_weekly', 'cfb/rolling_windows', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1032] },
     'cfb-talent-results': { leagues: ['cfb'], routes: ['/talent'], reads: ['cfb/team_talent', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1036] },

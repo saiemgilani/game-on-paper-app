@@ -27,7 +27,7 @@ export const subscriptions = {
         // the page renders one line and the script; the list itself moves between the browser and KV after a sign-in
         leagues: ['nba', 'wnba', 'mbb', 'wbb'], routes: ['/nba/players', '/nba/players/1629008'], reads: [],
         sources: ["the viewer's own localStorage", 'SESSION KV plus:players:<email>:<league> (Plus viewers)'],
-        requires: ['gop-plus', 'bball-starred-players'], prs: [1019],
+        requires: ['gop-plus', 'bball-starred-players'], prs: [1073],
         todo: 'before promotion: star a player signed into Plus in one browser, open the same page signed in on another, and check the star is there',
     },
     'follow-alerts': {
@@ -36,7 +36,7 @@ export const subscriptions = {
         sources: ['SESSION KV plus:alerts:<email> (Plus viewers)', 'KV: ESPN_API_CACHE push:follow-state (what the last check saw)',
             'the hourly check: espn_injuries, player_crosswalk, ratings_weekly, player games and player_box',
             'secrets: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY; FOLLOW_ALERTS_SEND (go-live switch)'],
-        requires: ['gop-plus', 'web-push', 'pwa'], gates: ['owner-decision'], prs: [1060],
+        requires: ['gop-plus', 'web-push', 'pwa'], gates: ['owner-decision'], prs: [1073],
         todo: 'before promotion: signed into Plus on a phone, follow a team and a player, set FOLLOW_ALERTS_SEND=1 with WEB_PUSH_SEND=1, '
             + 'and see an injury status change arrive once; the Plus card names the alerts, so the switch goes on with the flag',
     },
