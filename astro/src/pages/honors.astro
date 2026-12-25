@@ -1,0 +1,14 @@
+---
+/**
+ * College football's national awards and consensus All-America teams (/honors), behind 'cfb-honors': 404 with the flag off.
+ * components/teamtools/Honors.astro renders static/cfb-honors.json.
+ */
+import Honors from '../components/teamtools/Honors.astro';
+import { setCache } from '../routes/basketball/cache';
+import { isFeatureEnabled } from '../utils/features';
+
+if (!isFeatureEnabled('cfb-honors', Astro.locals)) return Astro.rewrite('/404');
+Astro.locals.league = 'cfb';
+setCache(Astro, { maxAge: 24 * 60 * 60, swr: 24 * 60 * 60, tags: ['season'] });
+---
+<Honors />
