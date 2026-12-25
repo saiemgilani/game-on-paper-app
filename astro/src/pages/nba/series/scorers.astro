@@ -1,0 +1,16 @@
+---
+// src/pages/nba/series/scorers.astro: playoff scorers against the defenses they faced (ACC-2026-0475), behind 'bball-playoff-scorers'
+import PlayoffScorers from '../../../components/nba/PlayoffScorers.astro';
+import { preparePlayoffScorers } from '../../../routes/basketball/playoffScorers';
+import { unavailable } from '../../../routes/basketball/cache';
+
+const r = await preparePlayoffScorers(Astro);
+if ('unavailable' in r) {
+    return unavailable('nba', 'The playoff scorers are temporarily unavailable. Please try again shortly.');
+}
+if ('notFound' in r) {
+    return Astro.rewrite('/404');
+}
+---
+
+<PlayoffScorers data={r} />

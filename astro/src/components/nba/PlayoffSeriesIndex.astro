@@ -5,6 +5,8 @@
  */
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import { seasonLabelFor } from '../../basketball/config';
+import { carryAdminParams } from '../../utils/adminView';
+import { isFeatureEnabled } from '../../utils/features';
 import { LEAGUES, leaguePath } from '../../utils/league';
 import { seriesHref, seriesIndexHref, seriesStatus, type SeriesIndexParams } from '../../routes/basketball/series';
 
@@ -32,6 +34,7 @@ const breadcrumbs: PageBreadcrumb[] = [
             </select>
             <noscript><button type="submit" class="btn btn-sm btn-outline-secondary">Apply</button></noscript>
         </form>
+        {league === 'nba' && isFeatureEnabled('bball-playoff-scorers', Astro.locals) && <p><a href={carryAdminParams(leaguePath(league, `/series/scorers?season=${season}`), Astro.url.search)}>{season} playoff scorers</a></p>}
         {rounds.length === 0 && <p class="text-muted" id="series-empty">No {label} playoff series yet.</p>}
         {rounds.map((r) => (
             <section class="mb-4" data-series-round={r.round ?? r.name}>
