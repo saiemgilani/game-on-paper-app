@@ -46,7 +46,7 @@ final class PrintTests: XCTestCase {
             note("\(name) tap \(round): print sheet \(opened ? "opened" : "did NOT open") within \(String(format: "%.1f", Date().timeIntervalSince(t))) s (the test's own polling included)")
             sleep(3)
             shot("\(name)-\(round)-sheet")
-            try? safari.debugDescription.write(toFile: "\(out)/\(name)-\(round)-tree.txt", atomically: true, encoding: .utf8)
+            if !opened { try? safari.debugDescription.write(toFile: "\(out)/\(name)-\(round)-tree.txt", atomically: true, encoding: .utf8) }
             XCTAssertTrue(opened, "the print sheet did not open on \(path), tap \(round)")
             guard opened else { return }
             if round == 1 && pages > 0 {
@@ -72,10 +72,9 @@ final class PrintTests: XCTestCase {
         XCTAssertNotNil(text)
     }
 
-    func test1FootballSafari() { safariPrint("football", "/game/401752696", rounds: 2) }
-    func test2FootballWaitSafari() { safariPrint("football-wait", "/game/401752696?p=wait") }
-    func test3BasketballSafari() { safariPrint("basketball", "/mbb/game/401820775", pages: 16) }
-    func test4BasketballDirectSafari() { safariPrint("basketball-direct", "/mbb/game/401820775?p=direct") }
-    func test5BasketballWaitSafari() { safariPrint("basketball-wait", "/mbb/game/401820775?p=wait") }
-    func test6BasketballPDF() { pdf("basketball-iphone", "/mbb/game/401820775") }
+    // basketball first: the one order in which Safari, just installed, never opened its print sheet
+    func test1BasketballSafari() { safariPrint("basketball-first", "/mbb/game/401820775") }
+    func test2BasketballSafari() { safariPrint("basketball-again", "/mbb/game/401820775") }
+    func test3BasketballSafari() { safariPrint("basketball-third", "/mbb/game/401820775") }
+    func test4FootballSafari() { safariPrint("football", "/game/401752696") }
 }
