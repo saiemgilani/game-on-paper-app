@@ -6,7 +6,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 
-const secrets: Record<string, string | undefined> = { ADMIN_PASS: 'test-secret' };
+const secrets: Record<string, string | undefined> = vi.hoisted(() => ({ ADMIN_PASS: 'test-secret' }));
 vi.mock('astro:env/server', () => ({ getSecret: (k: string) => secrets[k] }));
 vi.mock('astro:middleware', () => ({ defineMiddleware: (fn: unknown) => fn }));
 const PLUS_VIEWER = { tier: 'plus', email: 'reader@example.test' };

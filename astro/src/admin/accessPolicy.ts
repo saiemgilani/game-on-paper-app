@@ -98,6 +98,7 @@ export const samples: Sample[] = [
     // 2027 MBB WAR pairs Flory Bidunga (5044426) with team 97. Keep saved boards and files policy-only.
     page('Men\'s college basketball player profile', '/pro/mbb/players/5044426', 'pro-mbb'),
     page('Men\'s college basketball roster report', '/pro/mbb/rosters/97', 'pro-mbb'),
+    page('Men\'s college basketball staff workspace', '/pro/mbb/staff', 'pro-mbb-staff'),
     policy('Men\'s college basketball roster PDF', '/pro/file/pro/mbb/2027/rosters/97.pdf', 'pro-mbb'),
     policy('Men\'s college basketball portal board', '/pro/mbb/portal', 'pro-mbb'),
     policy('Men\'s college basketball board CSV', '/pro/file/pro/mbb/2027/portal/board.csv', 'pro-mbb'),

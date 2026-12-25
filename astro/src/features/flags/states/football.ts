@@ -965,6 +965,10 @@ export const football = {
     // ACC-2026-0509: follow college conferences and rivalries, free and kept in the browser. Their games come first on the scoreboard and week
     // pages, followed conferences first on /standings, followed rivalries first on /rivalries (utils/followGroups.client.ts). Off: none of it.
     'cfb-follow-conferences': 'preview',
+    // ACC-2026-0572: staying in college against entering the NFL draft: rookie pay by pick, the college pay that makes up for waiting a year,
+    // and career odds by pick range (/stay-or-go, utils/stayOrGo.ts). Free only: its contracts may not be on a paid page. The reader types
+    // the college offer; the page shows no college dollar figure. Off: a 404. Preview: Saiem's decision.
+    'cfb-stay-or-go': 'preview',
     // ACC-2026-0579: after any week since 2022, each college team's projected regular-season wins, the range they should land in, the chance
     // of the number the reader picks, and the game that moves it most (/win-totals, utils/winForecast.ts). No betting lines. Off: a 404.
     'cfb-win-totals': 'preview',
