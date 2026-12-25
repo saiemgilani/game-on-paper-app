@@ -112,7 +112,7 @@ describe('who opens it', () => {
         const here = matchHref(9001, { pos: 'WR', sort: 'plays', show: 'all' });
         expect((await post(here)).headers.get('Location')).toBe(here);
         expect(await SESSION.get('pro:board:coach@example.edu', 'json')).toEqual(['2']);
-        for (const bad of ['/pro/portal/matchx', '/pro/portal/match/../x', '//evil.example/pro/portal/match', '/pro/portal/match?a=\\evil']) expect((await post(bad)).headers.get('Location'), bad).toBe('/pro/portal');
+        for (const bad of ['/pro/portal/matchx', '/pro/portal/match/../x', '//evil.example/pro/portal/match', '/pro/portal/match?a=\\evil', '/pro/portal/match?a\r\nX-Injected: yes', '/pro/portal/match?a=\u00e9\u2026']) expect((await post(bad)).headers.get('Location'), bad).toBe('/pro/portal');
     });
 });
 
@@ -260,5 +260,24 @@ describe('the page', () => {
         const html = await render('?team=9001');
         expect(html).toContain('id="pro-match-unavailable"');
         expect(html).not.toContain('id="pro-match-team"');
+    });
+
+    test('files that parse but are the wrong shape count as not there', async () => {
+        for (const bad of [{}, { ...state, needs: null }, { ...state, players: null }]) {
+            await PRO_BUCKET.put('pro/2026/portal/match/9001.json', JSON.stringify(bad));
+            expect(await render('?team=9001')).toContain('id="pro-match-no-file"');
+        }
+        for (const bad of [{}, { teams: {} }, []]) {
+            await PRO_BUCKET.put('pro/2026/portal/match/teams.json', JSON.stringify(bad));
+            expect(await render('?team=9001')).toContain('id="pro-match-unavailable"');
+        }
+    });
+
+    test('My Board that can\'t be read costs only its own section', async () => {
+        const get = vi.spyOn(SESSION, 'get').mockRejectedValue(new Error('KV down'));
+        const html = await render('?team=9001').finally(() => get.mockRestore());
+        expect(keys(html)).toEqual(['1006', '2', '1012', '1002']);
+        expect(html).toContain('id="pro-my-board-unavailable"');
+        expect(html).not.toContain('id="pro-my-board-empty"');
     });
 });

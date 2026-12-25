@@ -35,9 +35,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
     } else {
         return new Response('Bad request', { status: 400 });
     }
-    // same-site board views only, so the form cannot be turned into an open redirect
+    // same-site board views only, so the form cannot be turned into an open redirect; printable characters only (no
+    // backslash), since a line break or an accented letter in Location throws after the save is made
     const back = String(form.get('back') ?? '');
     const home = mbb ? '/pro/mbb/portal' : '/pro/portal';
-    const location = (mbb ? /^\/pro\/mbb\/portal(\?[^\\]*)?$/ : /^\/pro\/portal(\/match)?(\?[^\\]*)?$/).test(back) ? back : home;
+    const location = (mbb ? /^\/pro\/mbb\/portal(\?[!-[\]-~]*)?$/ : /^\/pro\/portal(\/match)?(\?[!-[\]-~]*)?$/).test(back) ? back : home;
     return new Response(null, { status: 303, headers: { Location: location, 'Cache-Control': 'no-store' } });
 };

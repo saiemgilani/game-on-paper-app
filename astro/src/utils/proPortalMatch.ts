@@ -33,6 +33,13 @@ export interface TeamMatch {
     players: Record<string, MatchRow>
 }
 
+/** The parts the page can't do without; anything else missing shows as a gap. */
+export const isMatchTeams = (raw: unknown): raw is MatchTeams => Array.isArray((raw as MatchTeams | null)?.teams);
+export const isTeamMatch = (raw: unknown): raw is TeamMatch => {
+    const file = raw as TeamMatch | null;
+    return Array.isArray(file?.needs) && typeof file.players === 'object' && file.players !== null;
+};
+
 /** A board entrant with this team's numbers. */
 export interface MatchPlayer {
     entrant: BoardEntrant; group: string; times: number; place: number

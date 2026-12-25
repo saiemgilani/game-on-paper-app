@@ -30,10 +30,11 @@ const params = Astro.url.searchParams;
 const picked = index?.teams.find((t) => String(t.team_id) === params.get('team')) ?? null;
 const [file, saved] = await Promise.all([
     picked && latest ? teamMatch(latest.season, picked.team_id) : null,
-    readBoard(viewer.email),
+    // the lists don't need My Board, so a failed read costs only that section
+    readBoard(viewer.email).catch((err) => { console.error(`[pro] read My Board: ${err}`); return null; }),
 ]);
 const entrants = latest?.board.entrants ?? [];
-const savedSet = new Set(saved);
+const savedSet = new Set(saved ?? []);
 const here = Astro.url.pathname + Astro.url.search;
 
 const team = picked ? cleanTextForTeam(picked.team, picked.team_id) : '';
@@ -184,7 +185,9 @@ const ORDER: Record<MatchSort, string> = {
         </div>
 
         <h2 class="fs-5">My Board</h2>
-        {mine.length === 0
+        {saved === null
+            ? <p class="text-muted text-small" id="pro-my-board-unavailable">Your saved players can't be loaded right now.</p>
+            : mine.length === 0
             ? <p class="text-muted text-small" id="pro-my-board-empty">Nothing saved yet. Save a player above to keep them here and on the Portal Board.</p>
             : (
             <div class="table-responsive">
