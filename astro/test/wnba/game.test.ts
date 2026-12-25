@@ -106,8 +106,8 @@ describe.each(GAMES)('wnba $id ($label): processor and Data API', (g) => {
 });
 
 describe('a neutral site is its own prior source (D13)', () => {
-    test('priorSource keeps spread and neutral, everything else is hfa', () => {
-        expect(['spread', 'neutral', 'hfa', null, undefined, '', 'Neutral'].map(priorSource)).toEqual(['spread', 'neutral', 'hfa', 'hfa', 'hfa', 'hfa', 'hfa']);
+    test('priorSource keeps spread, rated and neutral, everything else is hfa', () => {
+        expect(['spread', 'rated', 'neutral', 'hfa', null, undefined, '', 'Neutral'].map(priorSource)).toEqual(['spread', 'rated', 'neutral', 'hfa', 'hfa', 'hfa', 'hfa', 'hfa']);
     });
     test('401736325: 0.5 from both adapters, never relabelled home-court', () => {
         const api = fromDataApi(read('game_401736325_api'), 'wnba');
