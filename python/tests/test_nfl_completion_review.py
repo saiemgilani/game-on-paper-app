@@ -1,0 +1,65 @@
+"""Box totals and board projections from the two frozen 2026 NFL cuts."""
+
+import gzip
+import json
+
+import pytest
+
+from tools.nfl_completion_review import box_completions, completion_inventory
+from tools.nfl_rebuild import Rows, summary_hash
+from tools.nfl_usage import ContractError
+
+
+def capture(game, lines):
+    # Keep only the ESPN team and passing/receiving totals used by the audit.
+    return {
+        "header": {"id": game, "season": {"year": 2026, "type": 2}, "competitions": [{
+            "status": {"type": {"completed": True}}, "competitors": [{"team": {"id": team}} for team in lines],
+        }]},
+        "boxscore": {
+            "teams": [{"team": {"id": team}, "statistics": [{"name": "completionAttempts", "displayValue": record}]}
+                      for team, record in lines.items()],
+            "players": [{"team": {"id": team}, "statistics": [
+                {"name": "passing", "labels": ["C/ATT"], "totals": [record]},
+                {"name": "receiving", "labels": ["REC"], "totals": [record.split("/")[0]]},
+            ]} for team, record in lines.items()],
+        },
+    }
+
+
+def test_unchanged_completion_errors_are_visible_alongside_candidate_repairs(tmp_path):
+    files = {}
+    before: Rows = {}
+    for game, lines, counts in [
+        ("401872931", {"7": "17/28", "12": "15/27"}, {"7": 17, "12": 16}),
+        ("401872955", {"26": "32/46", "28": "19/31"}, {"26": 31, "28": 19}),
+    ]:
+        files[game] = tmp_path / f"{game}.json.gz"
+        files[game].write_bytes(gzip.compress(json.dumps(capture(game, lines)).encode()))
+        for team, count in counts.items():
+            before[game, team] = {"completions": count, "season_type": 2}
+    after = {**before, ("401872931", "12"): {"completions": 15, "season_type": 2}}
+    digest = summary_hash(files)
+    result = completion_inventory(2026, files, digest, before, after)
+    assert result["by_phase"]["regular"] == {"both_match": 2, "candidate_only": 1, "neither_matches": 1}
+    assert [(r["team"], r["before"], r["after"], r["box"]) for r in result["review"]] == [
+        ("12", 16, 15, 15), ("26", 31, 31, 32),
+    ]
+    after["401872931", "12"]["season_type"] = 1
+    assert completion_inventory(2026, files, digest, before, after)["review"][0]["state"] == "unavailable"
+    files["401872931"].write_bytes(b"changed")
+    with pytest.raises(ContractError, match="summaries changed"):
+        completion_inventory(2026, files, digest, before, after)
+    unstable = completion_inventory(2026, files, summary_hash(files), before, after)
+    assert unstable["by_phase"]["unknown"]["unavailable"] == 2
+
+
+def test_ambiguous_or_disagreeing_totals_are_not_used_as_evidence():
+    box = capture("401872931", {"7": "17/28", "12": "15/27"})["boxscore"]
+    assert box_completions(box, "12") == 15
+    assert box_completions(box, "13") is None
+    assert box_completions(dict(box, teams=box["teams"] * 2), "12") is None
+    receiving = box["players"][1]["statistics"][1]
+    for value in [["16"], [], "15", None]:
+        receiving["totals"] = value
+        assert box_completions(box, "12") is None

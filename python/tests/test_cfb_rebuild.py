@@ -15,7 +15,7 @@ from tools.cfb_coverage import live_control, stories, story_source
 from tools.cfb_play_controls import STANFORD, play_control
 from tools.cfb_rebuild import _conditional, _query_pin, _rankings, _served, candidate, scenario, story_controls
 from tools.cfb_shootouts import COLUMNS, CONTROLS, check_sequence, shootout
-from tools.nfl_usage import ContractError, ServingHTTPError
+from tools.nfl_usage import ContractError, Row, ServingHTTPError
 
 FIXTURE = Path(__file__).parent / "fixtures" / "cfb_rebuild.json.gz"
 REPLAY = FIXTURE.with_name("cfb_2026_stanford_replay.parquet")
@@ -127,6 +127,35 @@ def test_2025_missing_feeds_cannot_disappear_from_the_schedule_check():
     assert not result["passed"] and not result["without_story"]
 
 
+def test_fbs_cohort_includes_mixed_divisions_without_narrowing_the_schedule():
+    # SDV Dec 25. Mixed FBS/FCS game 401754622 and FBS/FBS game 401778314
+    # both lacked stories. A missing marker must never be read as false.
+    finals = [
+        {"game_id": 401752665, "completed": True, "home_id": 52, "away_id": 333,
+         "home_points": 31, "away_points": 17, "fbs_participant": True},
+        {"game_id": 401754622, "completed": True, "home_id": 59, "away_id": 2241, "fbs_participant": True},
+        {"game_id": 401778314, "completed": True, "home_id": 135, "away_id": 167, "fbs_participant": True},
+    ]
+    story = {"game_id": 401752665, "home_team_id": 52, "away_team_id": 333,
+             "home_score": 31, "away_score": 17, "pbp_partial": False}
+
+    def read(path):
+        if path.startswith("schedule?"):
+            assert "fbs_participant" in path
+            return finals
+        return [] if path.startswith("pbp?") else [story]
+
+    cohort = stories(2025, read)["fbs_participant"]
+    assert cohort == {"finals": 3, "without_story": 2, "missing_story_sample": [401754622, 401778314],
+                      "unknown_finals": 0, "unknown_without_story": 0}
+    finals[1]["fbs_participant"] = False
+    del finals[2]["fbs_participant"]
+    report = stories(2025, read)
+    assert report["fbs_participant"]["without_story"] == 0
+    assert report["fbs_participant"]["unknown_without_story"] == 1
+    assert report["without_story"] == 2 and not report["passed"]
+
+
 def test_feed_controls_need_priced_plays_even_after_stories_return():
     # Observed schedule, simulating the two possible stages of a producer repair.
     finals = [{"game_id": game, "completed": True, "home_id": home, "away_id": away,
@@ -134,7 +163,7 @@ def test_feed_controls_need_priced_plays_even_after_stories_return():
               for game, home, away, a, b in [(401754622, 59, 2241, 59, 12), (401778314, 135, 167, 20, 17)]]
     summaries = [{"game_id": r["game_id"], "home_team_id": r["home_id"], "away_team_id": r["away_id"],
                   "home_score": r["home_points"], "away_score": r["away_points"], "pbp_partial": False} for r in finals]
-    plays = {}
+    plays: dict[int, list[Row]] = {}
 
     def read(path):
         if path.startswith("schedule?"):
@@ -154,6 +183,12 @@ def test_feed_controls_need_priced_plays_even_after_stories_return():
     recovered = stories(2025, read)
     assert recovered["controls_passed"] and recovered["passed"]
     assert recovered["source_samples"][0]["priced_epa"] == 2
+    assert recovered["source_samples"][0]["priced_both"] == 2
+    plays[401754622][0]["wpa"] = None
+    plays[401754622][1]["EPA"] = None
+    disjoint = stories(2025, read)
+    assert disjoint["source_samples"][0]["priced_both"] == 0
+    assert not disjoint["controls_passed"] and not disjoint["passed"]
 
 
 def test_reversed_2024_bowl_teams_are_distinct_from_score_errors():
