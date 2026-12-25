@@ -96,7 +96,20 @@ export function verificationNeeds({ flag, checks }) {
     return [...needs];
 }
 
-export function reviewQueue(cards, groups) {
+// Keep the observed deployment next to each route in the run artifact.
+// Even for a shared route, never attach a build from just one of its cards.
+function routeBuild(index, flags, route) {
+    if (index?.method !== 'production-preview') return null;
+    const builds = flags.map(flag => {
+        const observed = index.flags[flag]?.servedVersions?.[route];
+        return Array.isArray(observed) && observed.length === 1 ? observed[0] : null;
+    });
+    const first = builds[0];
+    return typeof first === 'string' && /^[a-f0-9]{40}-[0-9]+$/.test(first)
+        && first.startsWith(index.commit + '-') && builds.every(build => build === first) ? first : null;
+}
+
+export function reviewQueue(cards, groups, index = null) {
     const rows = [], affected = new Map(), sources = new Map();
     for (const card of cards) {
         const { flag, manifest, checks } = card;
@@ -117,6 +130,11 @@ export function reviewQueue(cards, groups) {
         for (const item of routes) {
             const row = affected.get(item.route) ?? { route: item.route, flags: [], failures: [], unmeasured: [],
                 lcp_ms: item.lcp_ms, cls: item.cls, failed_runs: item.failed_runs ?? null };
+            if (index) {
+                row.runs = item.runs ?? null;
+                row.failed_cls = item.failed_cls ?? null;
+                row.failed_lcp = item.failed_lcp ?? null;
+            }
             row.flags.push(flag);
             const loads = checks.E2.loads.filter(l => l.route === item.route);
             if (item.status === 'fail' || loads.some(l => l.ok === false)) row.failures.push(flag);
@@ -124,6 +142,7 @@ export function reviewQueue(cards, groups) {
             affected.set(item.route, row);
         }
     }
+    if (index) for (const row of affected.values()) row.servedBuild = routeBuild(index, row.flags, row.route);
     return { flags: rows, ...reviewBatches(rows, groups), sources: [...sources.values()].sort((a, b) => b.flags.length - a.flags.length), routes: [...affected.values()].sort((a, b) => b.failures.length - a.failures.length) };
 }
 
@@ -180,7 +199,9 @@ export function reviewSummary(index, queue, now = Date.now()) {
             queue.routes.filter(r => r.failed_runs > 0).length + ' affected, ' +
             queue.routes.filter(r => r.failed_runs == null).length + ' without trial counts.',
         ...queue.routes.filter(r => r.failed_runs > 0).slice(0, 20)
-            .map(r => '- `' + r.route + '` (' + r.failed_runs + ' failed mobile trial' + (r.failed_runs === 1 ? '' : 's') + ')'),
+            .map(r => '- `' + r.route + '` (' + r.failed_runs + ' failed mobile trial' + (r.failed_runs === 1 ? '' : 's')
+                + (r.failed_cls == null ? '' : ', CLS ' + r.failed_cls)
+                + (r.failed_lcp == null ? '' : ', LCP ' + r.failed_lcp) + ')'),
         ...[...verification].map(([need, flags]) => '- Verify ' + need + ' (' + flags.length + ') for ' + flags.sort().join(', ')),
         ...failed.slice(0, 15).map(r => '- `' + r.route + '` affects ' + r.failures.length + ' flags'),
         ...actions.sources.map(s => '- `' + s.read + '` (' + s.status + ', ' + s.probes + ' probes, ' + s.flags.join(', ') + ', season ' +

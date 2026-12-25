@@ -161,6 +161,8 @@ export function summarizeVitals(runs, local = false) {
     return {
         cls: median(valid.map(r => r.cls)), lcp: median(valid.map(r => r.lcp)), runs: valid.length,
         breaches,
+        clsBreaches: valid.filter(r => gradeVitals(r.cls, 0) === 'fail').length,
+        lcpBreaches: local ? null : valid.filter(r => gradeVitals(0, r.lcp) === 'fail').length,
     };
 }
 

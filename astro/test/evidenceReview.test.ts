@@ -28,6 +28,16 @@ test('shared routes appear once with every affected flag and missing measurement
     const cards = flags.map(flag => ({ flag, manifest: FLAG_EVIDENCE[flag], automated_state: 'incomplete',
         checks: { E1: { status: 'pass' }, E4: { status: 'pass' }, E2: { loads: [{ route, ok: null }] },
             E3: { routes: [{ route, status: 'fail', lcp_ms: 4968, cls: 0, failed_runs: 2 }] } } }));
+    const commit = 'be2051c81eb30909aa73a478210cc46d4532f7fc';
+    const build = commit + '-51684439790';
+    const index = { commit, method: 'production-preview', flags: Object.fromEntries(
+        flags.map(flag => [flag, { servedVersions: { [route]: [build] } }])) };
+    const observed = () => reviewQueue(cards, {}, index).routes[0];
+    expect(observed()).toMatchObject({ servedBuild: build, failed_runs: 2, failed_cls: null });
+    index.flags[flags[1]].servedVersions[route] = [commit + '-1'];
+    expect(observed().servedBuild).toBeNull();
+    index.flags[flags[1]].servedVersions[route] = [];
+    expect(observed().servedBuild).toBeNull();
     const queue = reviewQueue(cards, { basketball: { 'bball-lines': 'preview', 'bball-props': 'preview' } });
     expect(queue.routes).toEqual([{ route, flags, failures: flags, unmeasured: flags, lcp_ms: 4968, cls: 0, failed_runs: 2 }]);
     expect(queue.flags.every(f => f.owner === 'basketball')).toBe(true);

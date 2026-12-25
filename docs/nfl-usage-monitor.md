@@ -122,3 +122,13 @@ For every nonzero `epa_max_abs`, inspect `epa_peak_rows` in the same table for t
 Archive the report with the input hashes. Repeat on the final coordinated
 cut, get approval for publication, ingestion and rollback, then use the
 live monitor above to check serving parity. This command never publishes.
+
+### Receiver reconciliation
+
+In the frozen inventory, a candidate completion count that disagrees with
+the verified team box now includes a `receivers` diagnostic. Compare each
+receiver's `box_receptions` with the number of `completion_ids`. Review
+`other_target_ids` too, especially a scoring play marked incomplete or a
+nullified touchdown. A null diagnostic means receiver evidence was missing
+or inconsistent. Agreement with the play feed alone cannot settle a dispute.
+Keep the release blocked pending gamebook adjudication and a new strict run.

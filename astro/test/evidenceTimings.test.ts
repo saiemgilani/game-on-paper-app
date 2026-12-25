@@ -68,5 +68,8 @@ test('rejects mismatched samples while keeping local CLS and blocked-page rules'
     expect(summarizeVitals([run, { blocked: true }])).toMatchObject({ unmeasured: true, runs: 1 });
     expect(summarizeVitals([{ blocked: true }])).toEqual({ blocked: true, runs: 0 });
     expect(summarizeVitals([{ ...run, lcp: null }], true)).toMatchObject({ runs: 1, cls: run.cls, breaches: 0 });
-    expect(summarizeVitals([run, run, { ...run, cls: 0.11, lcp: 4001 }])).toEqual({ ...run, runs: 3, breaches: 1 });
+    expect(summarizeVitals([run, run, { ...run, cls: 0.11, lcp: 4001 }])).toEqual({ ...run, runs: 3, breaches: 1, clsBreaches: 1, lcpBreaches: 1 });
+    expect(summarizeVitals([run, { ...run, cls: 0.11 }, { ...run, lcp: 4001 }]))
+        .toMatchObject({ breaches: 2, clsBreaches: 1, lcpBreaches: 1 });
+    expect(summarizeVitals([{ ...run, lcp: 4001 }], true)).toMatchObject({ breaches: 0, lcpBreaches: null });
 });

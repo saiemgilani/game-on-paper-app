@@ -218,13 +218,18 @@ describe('independent final inventory', () => {
             expect(path).toBe('mbb/rated_priors?season=2027&select=season,game_id,home_team_id,away_team_id,neutral_site&limit=10000');
             return schedule(rows);
         }, 'mbb', 2027);
-        async function compare(rows: unknown[], repeat = rows) {
-            const result = await compareSettlements([neutral], 'mbb', 2027, await page(rows), () => page(repeat), [], async () => [neutral]);
+        async function compare(rows: unknown[], repeat = rows, record = neutral) {
+            const result = await compareSettlements([record], 'mbb', 2027, await page(rows), () => page(repeat), [], async () => [record]);
             expect(result.calibrationReview.regular).toMatchObject({ verified: 0, shortfall: 250, bins: [], state: 'investigate' });
             expect(result.inventory.regular?.teamConflict).toBe(1);
             expect(JSON.stringify(result)).not.toContain(String(game.id));
             return result.inventory.regular?.reversalSources;
         }
+        const { home, away } = neutral.metadata.final;
+        const trial = (final: typeof neutral.metadata.final) => compare([prior], [prior], { ...neutral, metadata: { ...neutral.metadata, final } });
+        expect((await compare([prior]))?.neutralScores).toEqual({ bySlot: 1, byTeam: 0, tied: 0, conflict: 0, unverified: 0 });
+        expect((await trial({ ...neutral.metadata.final, home: away, away: home }))?.neutralScores.byTeam).toBe(1);
+        expect((await trial({ ...neutral.metadata.final, home: home + 1 }))?.neutralScores.conflict).toBe(1);
         const tbd = { ...prior, game_id: 401940162, home_team_id: -1, away_team_id: -2 };
         expect(await compare([prior, tbd], [tbd, prior]))
             .toMatchObject({ forecastOrder: 1, neutralForecastOrder: 1, scheduleOrder: 0 });

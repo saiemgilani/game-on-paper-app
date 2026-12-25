@@ -634,6 +634,7 @@ function e3(flag) {
         // the job's own trouble (its deadline, an entitlement it lacks, a Chrome that did not start), never the page's
         if (v.outOfTime || v.entitlement || v.unmeasured) return { route: r, cls: null, lcp_ms: null, runs: 0, failed_runs: null, status: undefined, error: v.error };
         return { route: r, cls: v.cls ?? null, lcp_ms: v.lcp ?? null, runs: v.runs ?? 0, failed_runs: v.breaches ?? null,
+              failed_cls: v.clsBreaches ?? null, failed_lcp: v.lcpBreaches ?? null,
               cls_observed: pages[r]?.preview?.mobile?.cls_observed ?? null,
             status: v.error ? 'fail' : gradeVitals(v.cls, v.lcp, { local: LOCAL }), ...(v.error ? { error: v.error } : {}) };
     });
@@ -730,7 +731,7 @@ for (const flag of flags) {
     index.flags[flag] = { ...served, generated_at, commit, manifestDigest, method: METHOD, ...methodNote, summary: card.summary, routes: entries[flag].routes, automated_state: card.automated_state, statuses: Object.fromEntries(Object.entries(checks).map(([k, v]) => [k, v.status ?? null])), verdict_digest: card.verdict_digest };
 }
 writeFileSync(join(OUT, 'index.json'), JSON.stringify(index, null, 1) + '\n');
-const queue = reviewQueue(cards.values(), flagGroups);
+const queue = reviewQueue(cards.values(), flagGroups, index);
 writeFileSync(join(OUT, 'review.json'), JSON.stringify({ generated_at, commit, method: METHOD, ...queue }, null, 1));
 return queue;
 }

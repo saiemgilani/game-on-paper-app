@@ -2,10 +2,11 @@
 
 import gzip
 import json
+from pathlib import Path
 
 import pytest
 
-from tools.nfl_completion_review import box_completions, completion_inventory
+from tools.nfl_completion_review import box_completions, completion_inventory, receiver_review
 from tools.nfl_rebuild import Rows, summary_hash
 from tools.nfl_usage import ContractError
 
@@ -76,3 +77,28 @@ def test_ambiguous_or_disagreeing_totals_are_not_used_as_evidence():
     for value in [["16"], [], "15", None]:
         receiving["totals"] = value
         assert box_completions(box, "12") is None
+
+
+def test_receiver_disputes_from_frozen_2026_summaries():
+    # Projection of the actual ESPN receiver credits and target plays. No player names needed.
+    rows = json.loads(Path(__file__).with_name("fixtures").joinpath("nfl_completion_credits.json").read_text())
+    disputes = []
+    for row in rows:
+        team = row["team"]
+        athletes = [{"athlete": {"id": pid}, "stats": [rec]} for pid, rec in row["receptions"]]
+        players = {"team": {"id": team}, "statistics": [{"name": "receiving", "athletes": athletes}]}
+        plays = [{"id": event, "start.team.id": int(team), "receiver_player_id": pid, "completion": complete}
+                 for event, pid, complete in row["targets"]]
+        summary = {"plays": plays, "boxscore": {"players": [players]}}
+        result = receiver_review(summary, team, *row["totals"])
+        assert result and result["agrees_with_candidate"]
+        diff, = result["differences"]
+        disputes.append((row["game"], diff["player_id"], diff["box_receptions"], len(diff["completion_ids"])))
+        if team == "26":
+            assert 4018729553001 in diff["other_target_ids"]
+        if team == "13":
+            assert 4018730753980 in diff["completion_ids"]
+        assert receiver_review({**summary, "plays": plays * 2}, team, *row["totals"]) is None
+        athletes.append(athletes[0])
+        assert receiver_review(summary, team, *row["totals"]) is None
+    assert disputes == [("401872955", "2975863", 1, 0), ("401872958", "4870808", 5, 6), ("401873075", "4382466", 1, 2)]

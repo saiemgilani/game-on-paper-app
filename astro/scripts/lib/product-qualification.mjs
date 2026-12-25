@@ -181,7 +181,7 @@ function reconcile(records, league, season, response, priors = null) {
                 counts.teamConflict++;
                 if (sameTeams(r, { home_id: game.row.away_id, away_id: game.row.home_id })) {
                     counts.reversedTeams++;
-                    reversed.push(r);
+                    reversed.push({ record: r, home: game.home, away: game.away });
                     if (r.neutral === true) counts.reversedNeutralForecasts++;
                     // A numeric match by slot is not a match by team. Never transpose the forecast or score.
                     if (r.final && isLeakFree(r) && r.final.home === game.home && r.final.away === game.away) {

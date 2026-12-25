@@ -39,7 +39,16 @@ def play_control(game: int, plays: pl.DataFrame) -> Row:
     ordered = plays.sort("game_play_number")
     rows = ordered.select(SCORE_PATH).write_csv(include_header=False, line_terminator="\n")
     if hashlib.sha256(rows.encode()).hexdigest() != STANFORD_SHA256:
-        return {**report, "failure": "Stanford play inventory, teams or scoring sequence changed"}
+        # The full digest still decides the result. Localize the ten known stale
+        # credits by immutable ID, even if a producer has reordered the plays.
+        window = (401858308407, 401858308410, 401858308415, 401858308419, 401858308423,
+                  401858308427, 401858308433, 401858308436, 401858308440, 401858308445)
+        observed = ordered.filter(pl.col("id").is_in(window)).select("id", "awayScore", "homeScore").rows()
+        scores = {pid: [away, home] for pid, away, home in observed}
+        return {**report, "failure": "Stanford play inventory, teams or scoring sequence changed",
+                "expected_away_home": [23, 14],
+                "score_differences": [{"play": pid, "away_home": scores.get(pid)}
+                                      for pid in window if scores.get(pid) != [23, 14]]}
     if ordered["home_wp_after"][-1] != 0:
         return {**report, "failure": "missing terminal win probability for Stanford"}
     return {**report, "passed": True}

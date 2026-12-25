@@ -195,3 +195,30 @@ coordination, retry semantics and spend review before any wider rollout.
 Keep the reader admin-only. A digest reservation protects repeats across Workers. The spend check rejects malformed monthly totals and estimates that exceed the remaining budget. A second uncached question in the same isolate gets an unavailable response while a debit is in progress. Review counts of `season read: claim unavailable`, `spend in progress`, `season reservation` storage failures and `season spend: correction failed` without collecting prompt text or digests. A provider timeout keeps the provisional amount.
 
 Independent Workers can still see the same old KV total. Before expanding access, confirm the provider-side ceiling, agree on a shared quota mechanism and verify contention, lost responses, delayed writes and month rollover against an isolated store. Run model evaluation separately with approved data and spend.
+
+## Interpreting a qualification run during a rollout
+
+The read-only qualification command also probes the 2025 NBA Finals filter
+and the 2025 and 2026 CFB travel tables. In `previewSources`, `missing` means
+a known unsupported parameter, an unknown table or an empty travel sample.
+`unavailable` means the client could not verify the response. Check the
+unfiltered NBA query first. The five qualifying 30-point player games must
+also appear there, together with games from earlier rounds. A successful
+response that ignores the round filter is a mismatch. A travel sample checks
+availability and columns only. Verify coverage and miles separately.
+
+For neutral games, `reversalSources.neutralScores` breaks down the subset
+where two stable prior reads support the saved team order. `bySlot` means
+the numeric scores agree in home/away order despite reversed team IDs.
+`byTeam` means they agree for the same teams. Ties cannot distinguish the
+two. Check the event and final with the source owner before any correction.
+None of these games enter the matched calibration sample.
+
+In the production evidence artifact, compare each route's `servedBuild`
+with the expected deployment **and** the published `lastFullProduction.build`.
+A null route build means the cards do not establish a single matching preview
+build. A run artifact alone does not certify publication. Inspect `failed_cls`
+and `failed_lcp` beside `runs` and `failed_runs` for NFL Trends, Conference
+Paths and playoff formats. A trial can fail both metrics and counts only once
+in `failed_runs`. A null metric count is unknown. Recheck intermittent failures
+even when the median passes. Local runs do not grade LCP.

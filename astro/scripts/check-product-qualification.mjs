@@ -9,6 +9,7 @@ import { expectedSeason } from './lib/flag-evidence-checks.mjs';
 import { finalRequests, readFinal } from './lib/settlement-review.mjs';
 import { inspect } from './lib/install-shell.mjs';
 import { coachAction, coachReport, compareSettlements, deploymentTimestamp, readSchedule, trackedSeason } from './lib/product-qualification.mjs';
+import { previewSources } from './lib/preview-sources.mjs';
 
 const run = promisify(execFile);
 const cwd = fileURLToPath(new URL('../', import.meta.url));
@@ -77,7 +78,7 @@ async function get(path) {
         const res = await fetch('https://data.sportsdataverse.org/v1/' + path, {
             headers: { Authorization: 'Bearer ' + token }, redirect: 'error', signal: AbortSignal.timeout(15_000),
         });
-        return { status: res.status, lastModified: res.headers.get('last-modified'), body: res.ok ? await res.json() : null };
+        return { status: res.status, lastModified: res.headers.get('last-modified'), body: res.ok || [400, 404].includes(res.status) ? await res.json() : null };
     } catch { return { status: null, body: null }; }
 }
 
@@ -145,7 +146,9 @@ async function assets() {
     }
 }
 
-await Promise.all([predictions(), college(), timeline(), assets()]);
+const [sources] = await Promise.all([previewSources(get), predictions(), college(), timeline(), assets()]);
+out.previewSources = sources;
+for (const source of sources) record(source.state);
 out.manual = {
     install: out.assets.every(asset => asset.state === 'match') ? 'verify-on-devices'
         : out.assets.some(asset => asset.observation?.result === 'challenge') ? 'compare-edge-logs' : 'verify-assets',
