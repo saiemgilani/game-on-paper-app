@@ -322,6 +322,11 @@ describe('entitlementRedirect / missingRoots', () => {
             const u = new URL(r, 'https://x.y');
             expect(entitlementRedirect(r, '/preview/pricing'), r).toBe(isPlusGatedPage(u.pathname, { preview: true }, u.searchParams));
         }
+        // the live games page, held to the gate itself (src/utils/plus.ts isGameWatchPage)
+        for (const r of ['/watch', '/nfl/watch/', '/watch?games=401869533', '/nba/watch', '/watch/x', '/watchlist']) {
+            const u = new URL(r, 'https://x.y');
+            expect(entitlementRedirect(r, '/preview/pricing'), r).toBe(isPlusGatedPage(u.pathname, { preview: true }, u.searchParams));
+        }
         // a week's NFL Next Gen Stats board is a Plus page (src/utils/ngs.ts isNgsPlusView); the season board and an invalid week are free
         for (const r of ['/nfl/year/2025/ngs/receiving?week=3', '/nfl/year/2016/ngs/rushing/?week=21&sort=efficiency']) {
             expect(entitlementRedirect(r, '/preview/pricing'), r).toBe(true);

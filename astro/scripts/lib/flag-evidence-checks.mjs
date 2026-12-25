@@ -125,6 +125,8 @@ function entitlementGated(route) {
         || (/^(\/nfl)?\/coaches\/[a-z-]+$/.test(path) && q.get('view') === 'seasons')
         // the game finder of every league (src/utils/plus.ts isGameFinderPage)
         || /^(\/(nfl|nba|wnba|mbb|wbb))?\/games\/find$/.test(path)
+        // several live football games on one page (src/utils/plus.ts isGameWatchPage)
+        || /^(\/nfl)?\/watch$/.test(path)
         // the season Usage boards from 2005, USAGE_FIRST_SEASON (src/utils/plus.ts isUsageBoardPage; test/flagEvidenceChecks.test.ts pins it)
         || Number(/^(?:\/nfl)?\/year\/(\d{4})\/players\/usage$/.exec(path)?.[1] ?? 0) >= 2005
         // the Form page (src/utils/plus.ts isFormPlusPage), every season and the /form index
