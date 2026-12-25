@@ -52,7 +52,9 @@ def summary_evidence(raw: bytes, game: str, year: int) -> tuple[int | None, set[
         return None, set(), {}
 
 
-def receiver_review(summary: Row, team: str, expected: int, candidate: int) -> Row | None:
+def receiver_review(
+    summary: Row, team: str, participants: set[str], expected: int, candidate: int,
+) -> Row | None:
     """Locate disputed credits without choosing a scoring rule or changing the totals."""
     try:
         players, = [r for r in summary["boxscore"]["players"] if str(r["team"]["id"]) == team]
@@ -80,7 +82,7 @@ def receiver_review(summary: Row, team: str, expected: int, candidate: int) -> R
             if receiver is None and play["completion"] is False:
                 continue
             possession = play["start.team.id"]
-            if type(possession) is not int or possession <= 0:
+            if type(possession) is not int or str(possession) not in participants:
                 return None
             if str(possession) != team:
                 continue
@@ -141,7 +143,7 @@ def completion_inventory(
                 review.append({"game": game, "team": team, "phase": bucket, "state": state, "box": expected,
                                "before": a if type(a) is int else None, "after": b if type(b) is int else None})
                 if state in {"neither_matches", "baseline_only"} and expected is not None and type(b) is int:
-                    review[-1]["receivers"] = receiver_review(summary, team, expected, b)
+                    review[-1]["receivers"] = receiver_review(summary, team, participants, expected, b)
     if digest.hexdigest() != frozen:
         raise ContractError("summaries changed during completion review")
     return {"by_phase": counts, "review": review}

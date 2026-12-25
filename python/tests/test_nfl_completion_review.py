@@ -85,12 +85,13 @@ def test_receiver_disputes_from_frozen_2026_summaries(tmp_path):
     disputes = []
     for row in rows:
         team = row["team"]
+        participants = {team, row["opponent"]}
         athletes = [{"athlete": {"id": pid}, "stats": [rec]} for pid, rec in row["receptions"]]
         players = {"team": {"id": team}, "statistics": [{"name": "receiving", "athletes": athletes}]}
         plays = [{"id": event, "start.team.id": int(team), "receiver_player_id": pid, "completion": complete}
                  for event, pid, complete in row["targets"]]
         summary = {"plays": plays, "boxscore": {"players": [players]}}
-        result = receiver_review(summary, team, *row["totals"])
+        result = receiver_review(summary, team, participants, *row["totals"])
         assert result and result["agrees_with_candidate"]
         diff, = result["differences"]
         disputes.append((row["game"], diff["player_id"], diff["box_receptions"], len(diff["completion_ids"])))
@@ -101,8 +102,9 @@ def test_receiver_disputes_from_frozen_2026_summaries(tmp_path):
             untargeted = {**completed, "receiver_player_id": None, "completion": False}
             for duplicate in (opponent, untargeted):
                 for broken_order in ([duplicate, *plays], [*plays, duplicate]):
-                    assert receiver_review({**summary, "plays": broken_order}, team, *row["totals"]) is None
-            assert receiver_review({**summary, "plays": [opponent]}, team, *row["totals"]) is None
+                    broken_summary = {**summary, "plays": broken_order}
+                    assert receiver_review(broken_summary, team, participants, *row["totals"]) is None
+            assert receiver_review({**summary, "plays": [opponent]}, team, participants, *row["totals"]) is None
             game = row["game"]
             frozen = capture(game, {"26": "32/46", "28": "19/31"})
             frozen["plays"] = plays
@@ -118,11 +120,11 @@ def test_receiver_disputes_from_frozen_2026_summaries(tmp_path):
             assert review["receivers"] == result
         if team == "13":
             assert 4018730753980 in diff["completion_ids"]
-        assert receiver_review({**summary, "plays": plays * 2}, team, *row["totals"]) is None
-        assert receiver_review({**summary, "plays": []}, team, *row["totals"]) is None
-        for invalid in (None, 0, True, "unknown"):
+        assert receiver_review({**summary, "plays": plays * 2}, team, participants, *row["totals"]) is None
+        assert receiver_review({**summary, "plays": []}, team, participants, *row["totals"]) is None
+        for invalid in (None, 0, True, "unknown", 35):
             broken = [*plays[:-1], {**plays[-1], "start.team.id": invalid}]
-            assert receiver_review({**summary, "plays": broken}, team, *row["totals"]) is None
+            assert receiver_review({**summary, "plays": broken}, team, participants, *row["totals"]) is None
         athletes.append(athletes[0])
-        assert receiver_review(summary, team, *row["totals"]) is None
+        assert receiver_review(summary, team, participants, *row["totals"]) is None
     assert disputes == [("401872955", "2975863", 1, 0), ("401872958", "4870808", 5, 6), ("401873075", "4382466", 1, 2)]
