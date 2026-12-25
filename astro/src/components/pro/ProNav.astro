@@ -10,7 +10,7 @@ import { PLUS_HINT_CLEAR } from '../../utils/plusLogo';
 interface Props {
     /** whose sections the row lists; the pages both leagues share (Odds, Methodology) list football's */
     league?: 'cfb' | 'mbb'
-    active?: 'players' | 'compare' | 'portal' | 'teams' | 'rosters' | 'positions' | 'market' | 'roles' | 'odds' | 'staff' | 'methodology'
+    active?: 'players' | 'compare' | 'portal' | 'teams' | 'rosters' | 'positions' | 'market' | 'roles' | 'impact' | 'builder' | 'fit' | 'odds' | 'staff' | 'methodology'
 }
 const { active, league = 'cfb' } = Astro.props;
 const viewer = Astro.locals.pro ?? null;
@@ -18,6 +18,9 @@ const mbbLinks: [string, string, Props['active']][] = [
     ['/pro/mbb', 'Players', 'players'],
     ['/pro/mbb/portal', 'Portal Board', 'portal'],
     ['/pro/mbb/rosters', 'Rosters', 'rosters'],
+    ['/pro/mbb/impact', 'Transfer Impact', 'impact'],
+    ['/pro/mbb/builder', 'Roster Builder', 'builder'],
+    ['/pro/mbb/fit', 'Transfer Fit', 'fit'],
     ['/pro/mbb/staff', 'Staff', 'staff'],
     ['/pro/methodology#mens-basketball', 'Methodology', 'methodology'],
 ];
@@ -59,7 +62,7 @@ const showNav = isFeatureEnabled('pro', Astro.locals) || !isFeatureEnabled('gop-
         {viewer
             ? (
             <form method="post" action="/pro/logout" class="ms-auto mb-0 d-flex align-items-center gap-2" onsubmit={PLUS_HINT_CLEAR}>
-                <span class="text-muted text-small d-none d-md-inline">{viewer.email}</span>
+                <span class="text-muted text-small d-none d-md-inline d-print-none">{viewer.email}</span>
                 <button class="btn btn-sm btn-outline-secondary" type="submit">Sign out</button>
             </form>
             )
