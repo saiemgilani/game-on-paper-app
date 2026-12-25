@@ -1289,6 +1289,9 @@ describe('the basketball depth layer (G-B, ACC-2026-0181)', () => {
         const live = (flags: string[]) => (f: string) => flags.includes(f);
         const q = (s = '') => new URLSearchParams(s);
         expect(isBasketballPlusPage('/nba/shots', q(), live(['nba', 'bball-league-shots']))).toBe(true);
+        expect(isBasketballPlusPage('/nba/series/scorers', q('view=windows'), live(['nba', 'bball-playoff-scorers']))).toBe(true);
+        expect(isBasketballPlusPage('/nba/series/scorers', q('season=2026'), live(['nba', 'bball-playoff-scorers'])), 'one postseason is free').toBe(false);
+        expect(isBasketballPlusPage('/nba/series/scorers', q('view=windows'), live(['nba'])), 'off: its 404').toBe(false);
         expect(isBasketballPlusPage('/wbb/games/find/', q(), live(['wbb', 'game-finder'])), 'the finder is isGameFinderPage').toBe(false);
         expect(isBasketballPlusPage('/mbb/leaderboards', q('board=value'), live(['mbb', 'bball-leaderboards-v2', 'bball-war-boards']))).toBe(true);
         expect(isBasketballPlusPage('/mbb/leaderboards', q('board=value'), live(['mbb', 'bball-war-boards'])), 'leaderboards off: its 404').toBe(false);

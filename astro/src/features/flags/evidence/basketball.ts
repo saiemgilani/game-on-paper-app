@@ -157,6 +157,10 @@ export const basketball = {
         leagues: COLLEGE, routes: ['/mbb/tournaments/early?season=2026', '/mbb/tournaments/early/2026-southwest-maui-invitational'],
         reads: [...games(['schedule', 'rated_priors'], COLLEGE), ...stats(['team_strength'], COLLEGE)], prs: [1040],
     },
+    'bball-playoff-scorers': {
+        leagues: ['nba'], routes: ['/nba/series/scorers?season=2026', '/nba/series/scorers?view=windows&season=2026'],
+        reads: [...games(['playoff_series_players', 'player_crosswalk'], ['nba']), ...stats(['team_season_rates'], ['nba'])], prs: [1048],
+    },
     'bball-lineup-builder': {
         leagues: ['nba'], routes: ['/nba/lineups/build?ids=1629008,1628369,1627759,1628401'],
         reads: [...games(['current_impact', 'player_impact'], ['nba']), ...stats(['player_play_styles', 'lineup_seasons'], ['nba'])], requires: ['bball-current-impact'], prs: [1029],

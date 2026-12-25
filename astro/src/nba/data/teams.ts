@@ -73,6 +73,21 @@ export function teamByEspnId(espnId: number): Team | undefined {
   return BY_ESPN_ID.get(espnId);
 }
 
+/**
+ * The id ESPN files a team's games under in a season (end year). It is the current one, but for the Hornets who left Charlotte in 2002:
+ * ESPN keeps their earlier seasons under New Orleans, the league under Charlotte. Undefined for a team that didn't exist yet.
+ */
+export function espnIdInSeason(teamId: number, season: number): number | undefined {
+  if (season <= 2002 && teamId === 1610612766) return BY_ID.get(1610612740)!.espn_id;
+  return season <= 2002 && teamId === 1610612740 ? undefined : BY_ID.get(teamId)?.espn_id;
+}
+
+/** The abbreviation, in that season, of the team ESPN filed under this id. */
+export function tricodeByEspnId(espnId: number, season: number): string | undefined {
+  const t = TEAMS.find((x) => espnIdInSeason(x.team_id, season) === espnId);
+  return t && (formerTricode(t.team_id, season) ?? t.tricode);
+}
+
 export function teamById(teamId: number): Team | undefined {
   return BY_ID.get(teamId);
 }

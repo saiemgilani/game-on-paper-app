@@ -353,6 +353,11 @@ export const basketball = {
     // against its projection, and the standings. From the schedule's notes, rated_priors and team_strength. The Tournaments page
     // links it ('bball-series'). Off: both routes are the site's 404 and that page has no link.
     'bball-early-events': 'preview',
+    // Playoff scorers (ACC-2026-0475): /nba/series/scorers, one postseason's scorers (2002 on) with points and true shooting against
+    // what each opponent allowed, and ?view=windows, the same over three postseasons with percentiles since 2002, a Plus page once Plus
+    // launches (utils/plus.ts). From playoff_series_players and team_season_rates. The playoff series page links it ('bball-series').
+    // Off: the route is the site's 404 and that page has no link.
+    'bball-playoff-scorers': 'preview',
     // BB-G58: four-factor point accounting, inside 'bball-team-season' (the season block's factor-points table) and
     // 'bball-lineups' (a Four-factor points basis): the net rating per 100 split into eFG, turnover, rebounding and
     // free-throw points against the league average, for offense and defense, read from sdv-db's team_season_rates and

@@ -208,6 +208,8 @@ export function playerSectionLocked(locals: { flagOverrides?: Record<string, boo
  * serves today.
  */
 export function isBasketballPlusPage(path: string, query: URLSearchParams, live: (flag: string) => boolean): boolean {
+    // the playoff scorers' three-year windows; the one-postseason board stays free
+    if (/^\/nba\/series\/scorers\/?$/.test(path)) return query.get('view') === 'windows' && live('nba') && live('bball-playoff-scorers');
     const m = /^\/(nba|wnba|mbb|wbb)\/(shots|leaderboards)\/?$/.exec(path);
     if (!m || !live(m[1])) return false;
     if (m[2] === 'shots') return live('bball-league-shots');
@@ -291,12 +293,14 @@ export const BBALL_PLUS_PARTS: Record<string, string[]> = {
     'the shot finder': ['bball-shot-filters', 'bball-league-shots'],
     'build-your-own player tables': ['bball-player-table'],
     'tournament odds': ['bball-bracketology-odds'],
+    'three-year playoff numbers': ['bball-playoff-scorers'],
 };
 
-/** A part that renders only on one page: the tournament odds live on the college bracketology view, so the card names them
- *  only with that page live. */
+/** A part that renders only on one page, so the card names it only with that page live: the tournament odds are on the college
+ *  bracketology view, the three-year playoff numbers on the NBA's playoff scorers. */
 const BBALL_PART_PAGE: Record<string, (enabled: (flag: string) => boolean) => boolean> = {
     'tournament odds': (enabled) => enabled('bball-bracketology') && (enabled('mbb') || enabled('wbb')),
+    'three-year playoff numbers': (enabled) => enabled('nba'),
 };
 
 /** The basketball depth layer's parts (BBALL_PLUS_PARTS) live for the viewer; none without a basketball league live. */

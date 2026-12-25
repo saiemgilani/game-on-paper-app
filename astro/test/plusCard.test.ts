@@ -121,7 +121,7 @@ describe('the Plus card (plusCardItems)', () => {
             // every other flag on: the part's name drops out with its own flags
             expect(card(flags).filter((l) => l.startsWith('basketball')).join(' | '), name).not.toMatch(new RegExp(`(basketball |, | and )${name.replace(/[/()]/g, '\\$&')}(,| and|$)`));
         }
-        expect(card([...BBALL_PLUS_FLAGS, 'bball-leaderboards-v2']).some((l) => l.startsWith('basketball'))).toBe(false);
+        expect(card([...BBALL_PLUS_FLAGS, 'bball-leaderboards-v2', 'bball-playoff-scorers']).some((l) => l.startsWith('basketball'))).toBe(false);
     });
 
     test('the NFL drops out of the football lines with the NFL site off', () => {

@@ -1,0 +1,84 @@
+---
+// src/components/nba/PlayoffScorers.astro
+// /nba/series/scorers (ACC-2026-0475, behind 'bball-playoff-scorers'): a postseason's scorers measured against what each opponent
+// allowed in the regular season, and the three-year windows of the same with percentiles since 2002. The numbers are utils/playoffScorers.ts.
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import { listedSeasons, seasonLabelFor } from '../../basketball/config';
+import { tricodeByEspnId } from '../../nba/data/teams';
+import { fmtDec, fmtInt, fmtPct } from '../../nba/format';
+import { playerHref, seasonQuery, withParams } from '../../nba/links';
+import { SCORER_ROWS, type PlayoffScorersParams } from '../../routes/basketball/playoffScorers';
+import { carryAdminParams, SELECT_NAV } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { isFeatureEnabled } from '../../utils/features';
+import { leaguePath } from '../../utils/league';
+import { generateColorRampValue, generateMarginalString } from '../../utils/misc';
+import { FIRST_POSTSEASON, MIN_ATTEMPTS, MIN_GAMES, WINDOW_MIN_GAMES, WINDOW_SEASONS, type Scorer, type WindowMetric } from '../../utils/playoffScorers';
+import { plusMark } from '../../utils/plus';
+
+interface Props { data: PlayoffScorersParams }
+const { data } = Astro.props;
+const { season, seasons, current, view, sort, players, qualified, ids } = data;
+const path = leaguePath('nba', '/series/scorers');
+const span = (end: number) => `${end - WINDOW_SEASONS + 1} to ${end}`;
+const state = { season: String(season), view, sort };
+const url = (over: Partial<Record<keyof typeof state, string>>) => {
+    const next = { ...state, ...over };
+    return carryAdminParams(withParams(path, next, { view: 'season', sort: next.view === 'windows' ? 'share' : 'points' }), Astro.url.search);
+};
+const title = view === 'windows' ? `Playoff scorers, ${span(season)}` : `${season} playoff scorers`;
+const description = view === 'windows' ? `NBA playoff scoring, shooting and passing over three postseasons, ${span(season)}, against the defenses faced and every such stretch since ${FIRST_POSTSEASON}.` : `The ${seasonLabelFor('nba', season)} NBA playoffs' scorers, measured against what each opponent allowed.`;
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'NBA', url: leaguePath('nba', '/'), active: false },
+    ...(isFeatureEnabled('bball-series', Astro.locals) ? [{ title: 'Playoff series', url: leaguePath('nba', '/series'), active: false }] : []), { title: 'Scorers', active: true }];
+const newest = listedSeasons('nba').at(-1)!;
+const signed = (v: number, digits = 1) => generateMarginalString(v, 1, digits);
+const COLUMNS = [
+    { key: 'points', label: 'PTS', hover: 'Points a game', text: (p: Scorer) => fmtDec(p.points) },
+    { key: 'adjusted', label: 'Adj. PTS', hover: 'Points a game against a defense that allows the league average', text: (p: Scorer) => fmtDec(p.adjusted) },
+    { key: 'ts', label: 'TS%', hover: 'True shooting: points over twice the shot attempts, free throws included', text: (p: Scorer) => fmtPct(p.ts) },
+    { key: 'edge', label: 'vs. allowed', hover: 'True shooting minus what his opponents allowed in the regular season, in percentage points', text: (p: Scorer) => signed(100 * p.edge) },
+    { key: 'added', label: 'Added', hover: 'Points a game beyond the same attempts at the rate his opponents allowed', text: (p: Scorer) => signed(p.added) },
+];
+const WINDOW_COLUMNS: { key: WindowMetric; label: string; hover: string; text: (p: Scorer) => string }[] = [
+    { key: 'share', label: 'Scoring', hover: 'Points per 48 minutes, as a share of the points his opponents allowed a game', text: (p) => fmtPct(p.share) },
+    { key: 'edge', label: 'Shooting', hover: 'True shooting minus what his opponents allowed, in percentage points', text: (p) => signed(100 * p.edge) },
+    { key: 'assists', label: 'Passing', hover: 'Assists per 36 minutes', text: (p) => fmtDec(p.assists) },
+];
+const rows = players.map((p) => ({ p, id: ids.get(p.id) }));
+const windowed = data.view === 'windows' ? new Map(data.players.map((p) => [p.id, p.pct])) : null;
+---
+<GenericPage title={`${title} | NBA | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={path}>
+  <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+  <div class="container my-4" id="playoff-scorers" data-flag="bball-playoff-scorers">
+    <h1 class="fs-3">{title}</h1>
+    <ul class="nav nav-tabs mb-3">
+      <li class="nav-item"><a class:list={['nav-link', { active: view === 'season' }]} aria-current={view === 'season' ? 'page' : undefined} href={url({ view: 'season', sort: 'points' })}>One postseason</a></li>
+      <li class="nav-item"><a class:list={['nav-link', { active: view === 'windows' }]} aria-current={view === 'windows' ? 'page' : undefined} href={url({ view: 'windows', sort: 'share', season: String(Math.max(season, FIRST_POSTSEASON + WINDOW_SEASONS - 1)) })}>Three years{plusMark(`${path}?view=windows`, Astro.locals)}</a></li>
+    </ul>
+    <div class="mb-3">
+      <label class="visually-hidden" for="scorers-season">{view === 'windows' ? 'Three years ending' : 'Season'}</label>
+      <select id="scorers-season" class="form-select w-auto" onchange={SELECT_NAV}>{[...seasons].reverse().map((s) => (<option value={url({ season: String(s) })} selected={s === season}>{view === 'windows' ? span(s) : seasonLabelFor('nba', s)}</option>))}</select>
+    </div>
+    {players.length === 0 ? (<p class="text-muted" id="playoff-scorers-empty">{season === current ? 'Nobody has played enough playoff games yet.' : 'No playoff numbers for this season.'}</p>) : (<Fragment>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle table-fix-first-col mb-2" id="playoff-scorers-table">
+          <thead><tr>
+            <th scope="col">Player</th><th scope="col">Team</th><th scope="col" class="text-center"><abbr title="Playoff games">G</abbr></th>
+            {windowed && (<th scope="col" class="text-center"><abbr title="Points a game">PTS</abbr></th>)}
+            {(windowed ? WINDOW_COLUMNS : COLUMNS).map((c) => (<th scope="col" class="text-center text-nowrap" aria-sort={sort === c.key ? 'descending' : undefined}><a href={url({ sort: c.key })} title={c.hover} class:list={{ 'fw-bold': sort === c.key, 'fw-normal': sort !== c.key }}>{c.label}</a></th>))}
+            {windowed && (<th scope="col" class="text-center"><abbr title="Turnovers per 36 minutes">TO</abbr></th>)}
+          </tr></thead>
+          <tbody>{rows.map(({ p, id }) => (
+            <tr data-player={p.id}>
+              <th scope="row" class="fw-normal text-nowrap">{id ? <a href={playerHref(id, seasonQuery(p.season, newest), 'nba')}>{p.name}</a> : p.name}</th>
+              <td>{tricodeByEspnId(p.team, p.season)}</td><td class="text-center numeral">{p.games}</td>
+              {windowed && (<td class="text-center numeral">{fmtDec(p.points)}</td>)}
+              {windowed ? WINDOW_COLUMNS.map((c) => { const pct = windowed.get(p.id)![c.key]; return (<td class:list={['text-center', 'numeral', 'text-nowrap', generateColorRampValue(pct, 100)]}>{c.text(p)} <span class="text-small">({fmtInt(pct)})</span></td>); }) : COLUMNS.map((c) => (<td class="text-center numeral">{c.text(p)}</td>))}
+              {windowed && (<td class="text-center numeral">{fmtDec(p.turnovers)}</td>)}
+            </tr>))}</tbody>
+        </table>
+      </div>
+      <p class="small text-muted">{qualified > SCORER_ROWS ? `The top ${SCORER_ROWS} of ${fmtInt(qualified)} players` : 'Players'} with at least {windowed ? WINDOW_MIN_GAMES : MIN_GAMES} playoff games and {MIN_ATTEMPTS} true shot attempts a game (field goal attempts plus 0.44 for each free throw). What a team allowed is its opponents' scoring and true shooting in that regular season, weighted by the player's own games or shots against it. Play-in games don't count.{data.view === 'windows' && ` In parentheses is the percentile among all ${fmtInt(data.windows)} three-year stretches since ${FIRST_POSTSEASON} that qualify. Scoring is a share of what opponents allowed, so slow and fast eras compare; passing is not adjusted.`}</p>
+    </Fragment>)}
+  </div>
+</GenericPage>
