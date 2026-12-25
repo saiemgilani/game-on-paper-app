@@ -10,6 +10,7 @@ import type { ResultTeamRow, TalentTeamRow } from '../utils/talentResults';
 import { METRIC_YEAR } from '../utils/constants';
 import { STYLE_COLUMNS, type StyleGameRow, type StyleTeamRow, type TendencyRow } from '../utils/teamStyles';
 import type { ClassRosterRow, ClassStatRow, ClassStats } from '../utils/transferClasses';
+import type { NamedRosterRow } from '../utils/transferMoves';
 import { BATTLE_GAME_COLUMNS, BATTLE_LOG_COLUMNS, type BattleGameRow, type BattleLogRow } from '../utils/unitBattles';
 import { readSeason, retrieveListTeams } from './playerScores';
 
@@ -66,15 +67,24 @@ async function classStats(season: number): Promise<ClassStats | null> {
         from.map((r) => ({ player: Number(r.player_id), team: Number(r[team]), value: of.reduce((a, c) => a + (Number(r[c]) || 0), 0) }));
     return whole(season, [usage, passing, tackles]) && { touches: rows(usage, 'pos_team_id', 'touches'), dropbacks: rows(passing, 'team_id', 'dropbacks'), tackles: rows(tackles, 'def_pos_team_id', 'tackles', 'assists') };
 }
-export async function retrieveTransferClasses(season: number): Promise<{ before: ClassRosterRow[]; now: ClassRosterRow[]; next: ClassRosterRow[] | null; was: ClassStats; is: ClassStats; teams: RoomTeamRow[] } | null> {
+/** `everyone` reads the season's rosters in every division, for where a team's own players went; the classes are the same either way. */
+export async function retrieveTransferClasses(season: number, everyone = false): Promise<{ before: ClassRosterRow[]; now: ClassRosterRow[]; next: ClassRosterRow[] | null; was: ClassStats; is: ClassStats; teams: RoomTeamRow[] } | null> {
     const [before, now, next, was, is, teams] = await Promise.all([
-        classRosters(season - 1), classRosters(season, { division: 'fbs' }), season < METRIC_YEAR ? classRosters(season + 1) : null,
+        classRosters(season - 1), classRosters(season, everyone ? {} : { division: 'fbs' }), season < METRIC_YEAR ? classRosters(season + 1) : null,
         classStats(season - 1), classStats(season), retrieveListTeams(season),
     ]);
     // rosters fill before the first game
     if (!is || !teams.length) return null;
     if (!was || !before.length || !now.length || next?.length === 0) throw new Error(`a table beside the ${season} rosters answered without rows`);
     return { before, now, next, was, is, teams };
+}
+
+/** One team's players by name in a season and the one before it, that season's FBS teams, and every school's name ('cfb-transfer-players'). */
+export async function retrieveTransferNames(season: number, team: string): Promise<{ named: NamedRosterRow[]; before: RoomTeamRow[]; schools: Map<number, string> }> {
+    const names = (s: number) => readSeason<NamedRosterRow>('rosters', s, 'athlete_id,team_id,full_name,position_abbreviation', { team_id: team });
+    const [was, is, before, schools] = await Promise.all([names(season - 1), names(season), retrieveListTeams(season - 1), readSeason<{ team_id: number; school: string }>('team_info', null, 'team_id,school')]);
+    if (!is.length || !before.length || !schools.length) throw new Error(`a table beside the ${season} rosters answered without rows`);
+    return { named: [...was, ...is], before, schools: new Map(schools.map((s) => [Number(s.team_id), s.school])) };
 }
 
 /** One row a team, every division; the schedule says who each defense faced. */

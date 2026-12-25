@@ -1,0 +1,45 @@
+---
+/**
+ * The teams whose ratings moved most in a week, under the college scoreboard and week pages ('cfb-movers-cards'): utils/movers.ts's list,
+ * the first few each way. The scoreboard names its week before any of it is played, so there it is the newest full week; a week page shows
+ * its own week or nothing. Rendered with the page, so nothing moves after load.
+ */
+import TeamLink from '../teamtools/TeamLink.astro';
+import { withDeadline } from '../../resources/footballBestGames';
+import { retrieveListTeams, retrieveTeamWeeks } from '../../resources/playerScores';
+import { METRIC_YEAR } from '../../utils/constants';
+import { isFeatureEnabled } from '../../utils/features';
+import { formatNumber } from '../../utils/misc';
+import { moverWeeks, openingWeek, teamMoves, type TeamMove } from '../../utils/movers';
+import { teamAbbr } from '../../utils/teams';
+
+interface Props { season: number; week: number; isScoreboard?: boolean }
+const { season, isScoreboard } = Astro.props;
+const SHOWN = 4;
+// a failed or slow read is no strip: the scores above never wait on it for long
+const [rows, teams] = await withDeadline(Promise.all([retrieveTeamWeeks(season), retrieveListTeams(season)]), 3000, 'the movers strip').catch((e) => { console.error(`movers strip: ${e}`); return [[], []]; });
+const names = new Map(teams.map((t) => [Number(t.team_id), t.pos_team ?? '']));
+const week = isScoreboard ? openingWeek(rows, names) : moverWeeks(rows).find((w) => w === Astro.props.week) ?? null;
+const moves = week === null ? null : teamMoves(rows, names, week);
+const lists: { title: string; teams: TeamMove[] }[] = moves ? [{ title: 'Up', teams: moves.up.slice(0, SHOWN) }, { title: 'Down', teams: moves.down.slice(0, SHOWN) }].filter((l) => l.teams.length > 0) : [];
+const signed = (v: number) => `${v > 0 ? '+' : ''}${formatNumber(v, 3, 3)}`;
+const more = season === METRIC_YEAR && isFeatureEnabled('cfb-movers', Astro.locals);
+---
+{lists.length > 0 && (
+    <section aria-labelledby="week-movers-heading" id="week-movers" class="mb-3" data-flag="cfb-movers-cards">
+        <h2 id="week-movers-heading" class="h4">Biggest movers, week {week}</h2>
+        <p class="text-muted small mb-2">Change in opponent-adjusted net EPA a play since the week before.{more && <Fragment>{' '}<a href={`/movers?week=${week}`}>All movers</a></Fragment>}</p>
+        <div class="row">
+            {lists.map((l) => (
+                <div class="col-12 col-md-6">
+                    <h3 class="h6 m-0">{l.title}</h3>
+                    <ul class="list-unstyled mb-2">
+                        {l.teams.map((t) => (
+                            <li class="mb-1" data-mover={t.teamId}><TeamLink league="cfb" id={t.teamId} name={t.name} abbr={teamAbbr('cfb', t.teamId, t.name)} href={`/year/${season}/team/${t.teamId}`} lazy />{' '}<span class="numeral">{signed(t.change)}</span>{' '}<small class="text-muted">{t.before === t.rank ? `still #${t.rank}` : `#${t.before} to #${t.rank}`}{!t.played && ', did not play'}</small></li>
+                        ))}
+                    </ul>
+                </div>
+            ))}
+        </div>
+    </section>
+)}

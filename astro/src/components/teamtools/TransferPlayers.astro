@@ -1,0 +1,82 @@
+---
+/**
+ * One team's transfers by name, on the transfer classes page (/transfers?team=, 'cfb-transfer-players'): who came and who left, with what
+ * each did the season before the move and the season after. A Plus section: a reader without Plus sees the picker and the Plus card
+ * (utils/plus.ts CFB_BOARD_PLUS_FLAGS). utils/transferMoves.ts lists.
+ */
+import PlusTeaser from '../plus/PlusTeaser.astro';
+import type { TransferClassProps } from '../../routes/programBoards';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { shortPosition } from '../../utils/compare';
+import { cleanTextForTeam } from '../../utils/misc';
+import { playerPath } from '../../utils/players';
+import { keepPreviewSurface } from '../../utils/preview';
+import { TACKLES_FIRST_SEASON, type ClassStat } from '../../utils/transferClasses';
+import type { MoveLine, TransferMove } from '../../utils/transferMoves';
+
+interface Props extends NonNullable<TransferClassProps['players']> { season: number; href: (team: number | null) => string }
+const { season, teams, picked, href } = Astro.props;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+const UNIT: Record<ClassStat, string> = { touches: 'touch', dropbacks: 'dropback', tackles: 'tackle' };
+const line = (l: MoveLine | null, main: ClassStat) => (!l ? '—' : l[main] === 0 ? 'None' : `${l[main]} ${UNIT[main]}${l[main] === 1 ? '' : main === 'touches' ? 'es' : 's'}`);
+/** Only a carry, a catch or a dropback gives a player a page here. */
+const linked = (m: TransferMove) => [m.before, m.after].some((l) => l && l.touches + l.dropbacks > 0);
+const school = (m: TransferMove) => m.teams.map((t) => picked?.schools.get(t) ?? 'another school').join(', ');
+/** The rows shown before the rest fold away. */
+const SHOWN = 12;
+const busy = (m: TransferMove) => (m.before?.[m.main] ?? 0) + (m.after?.[m.main] ?? 0) > 0;
+const lists = picked?.moves ? [
+    { id: 'in', title: 'Came In', from: 'From', moves: picked.moves.into, none: 'Nobody came in from another Division I team.' },
+    { id: 'out', title: 'Left', from: 'To', moves: picked.moves.out, none: 'Nobody left for another Division I team.' },
+].map((l) => { const first = l.moves.filter(busy).slice(0, SHOWN); return { ...l, first, rest: l.moves.filter((m) => !first.includes(m)) }; }) : [];
+---
+<section class="mb-4" aria-labelledby="transfer-players-heading" id="transfer-players" data-flag="cfb-transfer-players">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <h2 class="fs-5 m-0" id="transfer-players-heading">One Team's Transfers</h2>
+        <select id="transfers-team" class="form-select form-select-sm w-auto" aria-label="Team" onchange={SELECT_NAV}>
+            <option value={href(null)} selected={!picked}>Pick a team...</option>
+            {teams.map((t) => <option value={href(t.id)} selected={t.id === picked?.id}>{cleanTextForTeam(t.name, t.id)}</option>)}
+        </select>
+    </div>
+    {picked && !picked.moves && <PlusTeaser inPanel id="transfer-players-plus" rest={`who ${cleanTextForTeam(picked.name, picked.id)} gained and lost in ${season}, by name,`} />}
+    {lists.length > 0 && (
+        <Fragment>
+            <div class="row">
+                {lists.map((l) => (
+                    <div class="col-12 col-lg-6">
+                        <h3 class="fs-6">{`${l.title} (${l.moves.length})`}</h3>
+                        {l.moves.length === 0 ? <p class="text-muted text-small">{l.none}</p> : (
+                            <Fragment>
+                                {l.first.length > 0 && (
+                                    <div class="table-responsive"><table class="table table-sm mb-2" id={`transfers-${l.id}`}>
+                                        <thead><tr><th class="text-left">Player</th><th class="text-left">{l.from}</th><th class="text-center">{season - 1}</th><th class="text-center">{season}</th></tr></thead>
+                                        <tbody>
+                                            {l.first.map((m) => (
+                                                <tr data-player={m.id}>
+                                                    <td class="text-left">{linked(m) ? <a href={keep(playerPath('cfb', m.id))}>{m.name}</a> : m.name}{' '}<small class="text-muted">{shortPosition(m.position)}</small></td>
+                                                    <td class="text-left">{school(m)}</td>
+                                                    <td class="text-center numeral text-nowrap">{line(m.before, m.main)}</td>
+                                                    <td class="text-center numeral text-nowrap">{line(m.after, m.main)}</td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table></div>
+                                )}
+                                {l.rest.length > 0 && (
+                                    <details class="mb-2">
+                                        <summary class="text-small">{l.first.length ? `${l.rest.length} more` : `${l.rest.length} with nothing on the stat sheet`}</summary>
+                                        <ul class="text-small mb-0">{l.rest.map((m) => <li>{m.name}{' '}<span class="text-muted">{[shortPosition(m.position), `${l.from.toLowerCase()} ${school(m)}`].filter(Boolean).join(', ')}</span></li>)}</ul>
+                                    </details>
+                                )}
+                            </Fragment>
+                        )}
+                    </div>
+                ))}
+            </div>
+            <p class="text-muted text-small">
+                {`Each player's main number at his old school and at his new one: touches, dropbacks${season >= TACKLES_FIRST_SEASON ? ' or tackles' : ''}. A dash is a school outside the FBS, whose box scores are not all on record. Players who left Division I are not listed.`}
+            </p>
+        </Fragment>
+    )}
+</section>

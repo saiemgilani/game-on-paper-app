@@ -184,6 +184,10 @@ function buildEntries(): SitemapEntry[] {
         if (league === 'cfb' && FLAGS['cfb-bracket-picker'] === 'on') out.push({ loc: '/playoff/pick', lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (league === 'cfb' && FLAGS['cfb-playoff-formats'] === 'on') out.push({ loc: '/playoff/formats', lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (league === 'cfb' && FLAGS['cfb-schedule-swap'] === 'on') out.push({ loc: '/schedule-swap', lastmod: today, changefreq: 'weekly', priority: '0.5' });
+        if (league === 'cfb' && FLAGS['cfb-win-totals'] === 'on') out.push({ loc: '/win-totals', lastmod: today, changefreq: 'weekly', priority: '0.5' });
+        if (league === 'cfb' && FLAGS['cfb-schedule-strength'] === 'on') out.push({ loc: '/schedule-strength', lastmod: today, changefreq: 'weekly', priority: '0.5' });
+        if (league === 'cfb' && FLAGS['cfb-roster-continuity'] === 'on') out.push({ loc: '/continuity', lastmod: today, changefreq: 'weekly', priority: '0.5' });
+        if (league === 'cfb' && FLAGS['cfb-field-matchup'] === 'on') out.push({ loc: '/field-matchup', lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (league === 'cfb' && FLAGS['cfb-bowl-eligibility'] === 'on') out.push({ loc: '/bowl-eligibility', lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (league === 'cfb' && FLAGS['cfb-rank-builder'] === 'on') out.push({ loc: '/rankings/build', lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (league === 'cfb' && FLAGS['cfb-award-ballot'] === 'on') out.push({ loc: '/ballot', lastmod: today, changefreq: 'weekly', priority: '0.5' });
@@ -213,6 +217,7 @@ function buildEntries(): SitemapEntry[] {
             // its history (ACC-2026-0550) once the flag is public
             if (FLAGS['team-history'] === 'on') out.push({ loc: lp(`/team/${team.team_id}/history`), lastmod: today, changefreq: 'weekly', priority: '0.5' });
             if (league === 'cfb' && FLAGS['cfb-season-review'] === 'on') out.push({ loc: `/team/${team.team_id}/review`, lastmod: today, changefreq: 'weekly', priority: '0.5' });
+            if (league === 'cfb' && FLAGS['cfb-win-path'] === 'on') out.push({ loc: `/team/${team.team_id}/wins`, lastmod: today, changefreq: 'weekly', priority: '0.5' });
             // one entry per season the team actually played, so we never advertise a
             // team-season page that would render empty
             for (const year of team.seasons ?? []) {

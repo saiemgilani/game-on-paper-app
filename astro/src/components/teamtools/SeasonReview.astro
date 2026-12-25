@@ -51,6 +51,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                 {seasons.map((s) => <option value={url(s)} selected={s === season}>{s}</option>)}
             </select>
             <a href={keep(`/year/${season}/team/${id}`)}>Full {season} stats</a>
+            {isFeatureEnabled('cfb-win-path', Astro.locals) && <a href={keep(`/team/${id}/wins?season=${season}`)}>Wins vs. expected</a>}
             {isFeatureEnabled('team-history', Astro.locals) && <a href={keep(`/team/${id}/history`)}>Records and history</a>}
         </div>
         {review === null && <p class="text-muted" id="season-review-unavailable">This season review is temporarily unavailable. Please try again shortly.</p>}
