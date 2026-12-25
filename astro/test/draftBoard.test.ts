@@ -10,7 +10,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vi
 const FIX = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/draft-board.json.gz', import.meta.url))).toString());
 const sdv = vi.hoisted(() => ({ from: vi.fn() }));
 vi.mock('../src/resources/sdv', async (orig) => ({ ...(await orig<typeof import('../src/resources/sdv')>()), retrieveRowsFrom: (...a: unknown[]) => sdv.from(...a) }));
-import { BOARD_SIZE, boardStore, boardText, draftClass, draftPool, moveTo, nameWords, packPlayers, RATED_MINUTES, readBoard, seasonsByPlayer, unpackPlayers, writeBoard, type BoardPlayer, type DraftLeague, type DraftRow, type ValueRow } from '../src/utils/draftBoard';
+import { BOARD_SIZE, boardStore, boardText, draftClass, draftHeld, draftPool, moveTo, nameWords, packPlayers, RATED_MINUTES, readBoard, seasonsByPlayer, typedPlayer, unpackPlayers, writeBoard, type BoardPlayer, type DraftLeague, type DraftRow, type ValueRow } from '../src/utils/draftBoard';
 import { bballOnly } from './helpers/flags';
 import { withoutRoot } from './helpers/astroRoot';
 
@@ -52,6 +52,13 @@ describe('the class', () => {
         const id = (name: string) => draftClass('mbb', 2019, [{ ...cody, athlete_full_name: name }], VALUES.mbb)[0].id;
         expect([id('Cody Martin'), id('Caleb Martin'), id('C. Martin')]).toEqual(['3138161', '3138160', null]);
     });
+    test('a draft is held once its last round has a named pick', () => {
+        const year = (season: number, keep = (_: DraftRow) => true) => DRAFT.wbb.filter((r) => r.season === 2026 && keep(r)).map((r) => ({ ...r, season }));
+        expect(draftHeld([...year(2026), ...year(2027)], 2027)).toBe(true);
+        expect(draftHeld([...year(2026), ...year(2027, (r) => r.round < 3)], 2027)).toBe(false);
+        expect(draftHeld([...year(2026), ...year(2027).map((r) => ({ ...r, athlete_full_name: null }))], 2027)).toBe(false);
+        expect(draftHeld(year(2026), 2027)).toBe(false);
+    });
     test('a season listed twice keeps the row with more minutes', () => {
         const row = VALUES.mbb.find((v) => String(v.player_id) === FLAGG)!;
         expect(seasonsByPlayer([{ ...row, min: 60, box_bpm: -5 }, row, { ...row, min: 70 }]).get(FLAGG)).toEqual([row]);
@@ -74,6 +81,13 @@ describe("the reader's board", () => {
     test('a past class stays whole: a short or repeated record is filled in draft order', () => {
         const short = writeBoard([players[4], players[4], players[2]]);
         expect(keys(readBoard(short, players, false))).toEqual([players[4], players[2], ...players.filter((_, i) => i !== 4 && i !== 2)].map((p) => p.key));
+    });
+    test("a typed name that is a listed player's is that player, not a second one", () => {
+        expect(typedPlayer(' cooper  FLAGG ', players)).toBe(players[0]);
+        const jr = players.find((p) => / Jr\.$/.test(p.name))!;
+        expect(typedPlayer(jr.name.replace(' Jr.', ''), players)).toBe(jr);
+        expect(typedPlayer('Someone  Abroad', players)).toEqual({ key: 'x:someone abroad', name: 'Someone Abroad', team: '', bpm: null, pick: null });
+        expect(typedPlayer('李月汝', players)).toMatchObject({ key: 'x:李月汝', name: '李月汝' });
     });
     test('an upcoming board holds what the reader added, and keeps a player who left the search', () => {
         const typed = { key: 'x:someone abroad', name: 'Someone Abroad', team: '', bpm: null, pick: null };
@@ -105,10 +119,10 @@ describe("the reader's board", () => {
 
 describe("the page, 'bball-draft-board'", () => {
     let container: Awaited<ReturnType<typeof AstroContainer.create>>;
-    let down = '', held: number[] = [];
+    let down = '', held: number[] = [], through = 9; // the newest class's last round listed
     beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
     beforeEach(() => {
-        [down, held] = ['', []];
+        [down, held, through] = ['', [], 9];
         vi.spyOn(console, 'error').mockImplementation(() => {});
         sdv.from.mockReset();
         sdv.from.mockImplementation(async ({ schema }: { schema: string }, table: string, p: Record<string, string>) => {
@@ -117,7 +131,7 @@ describe("the page, 'bball-draft-board'", () => {
                 const league = schema === 'wnba' ? 'wbb' : 'mbb';
                 // the newest class held is a real one moved to the asked years
                 const last = Math.max(...DRAFT[league].map((r) => r.season));
-                return [...DRAFT[league], ...held.flatMap((y) => DRAFT[league].filter((r) => r.season === last).map((r) => ({ ...r, season: y })))].filter((r) => r.season >= Number(p.season__gte) && r.season <= Number(p.season__lte));
+                return [...DRAFT[league], ...held.flatMap((y) => DRAFT[league].filter((r) => r.season === last && (y !== Math.max(...held) || r.round <= through)).map((r) => ({ ...r, season: y })))].filter((r) => r.season >= Number(p.season__gte) && r.season <= Number(p.season__lte));
             }
             if (table === 'player_value') return VALUES[schema as DraftLeague].filter((v) => v.season === Number(p.season) && v.min >= Number(p.min__gte));
             return [];
@@ -183,7 +197,10 @@ describe("the page, 'bball-draft-board'", () => {
         expect(html).toContain('My 2027 NBA draft board');
         expect(html).toContain('id="draft-add"');
         expect(html).not.toContain('<tr data-key');
-        // once ESPN lists the draft, a bare board is that class
+        // after the first round the board is still the reader's own; with the last one, a bare board is that class
+        [held, through] = [[current - 1, current], 1];
+        expect((await get('/mbb/draft?view=board')).html).toContain('id="draft-add"');
+        through = 9;
         held = [current - 1, current];
         const drafted = await get('/mbb/draft?view=board');
         expect(drafted.html).toContain('<tr data-key');
@@ -202,10 +219,12 @@ describe("the page, 'bball-draft-board'", () => {
         const { prepareDraft } = await import('../src/routes/basketball/draftBoard');
         const kept = async (season: number) => {
             const set = vi.fn(), r = await prepareDraft({ locals: { ...ON }, url: new URL(`https://gameonpaper.com/mbb/draft?season=${season}`), response: { headers: new Headers() }, cache: { set } } as any, 'mbb');
-            return { year: 'year' in r && r.year, last: set.mock.lastCall![0] };
+            return { year: 'year' in r && r.year, picks: 'picks' in r && r.picks.length, last: set.mock.lastCall![0] };
         };
-        expect(await kept(2025)).toMatchObject({ year: 2025, last: { tags: ['mbb'] } });
-        expect(await kept(2012)).toEqual({ year: 2012, last: false });
+        expect(await kept(2025)).toMatchObject({ year: 2025, picks: 59, last: { tags: ['mbb'] } });
+        const rows = sdv.from.getMockImplementation()!;
+        sdv.from.mockImplementation(async (s: unknown, table: string, p: unknown) => (table === 'player_value' ? [] : rows(s, table, p)));
+        expect(await kept(2025)).toEqual({ year: 2025, picks: 59, last: false });
     });
     test("an admin's overrides stay on the page's links", async () => {
         const { html } = await get('/mbb/draft?season=2025&flags=bball-draft-board:on');

@@ -6,7 +6,7 @@
  */
 import type { AstroGlobal } from 'astro';
 import { retrieveDrafts, retrievePlayerValues } from '../../resources/draftBoard';
-import { DRAFT_FIRST_YEAR, draftClass, draftPool, HISTORY_BACK, LAST_SEASON_BACK, RATINGS_FIRST_SEASON, seasonsByPlayer, type DraftLeague, type DraftPick, type ValueRow } from '../../utils/draftBoard';
+import { DRAFT_FIRST_YEAR, draftClass, draftHeld, draftPool, HISTORY_BACK, LAST_SEASON_BACK, RATINGS_FIRST_SEASON, seasonsByPlayer, type DraftLeague, type DraftPick, type ValueRow } from '../../utils/draftBoard';
 import { isFeatureEnabled } from '../../utils/features';
 import { LEAGUES, leaguePath } from '../../utils/league';
 import { seasonCache, setCache, uncacheable } from './cache';
@@ -20,7 +20,7 @@ export interface DraftParams {
     year: number;
     /** the drafts held, newest first */
     years: number[];
-    /** the draft still to come, once its college season has begun */
+    /** the draft still to come or under way, once its college season has begun */
     next: number | null;
     /** the college season under way or last finished */
     current: number;
@@ -49,7 +49,7 @@ export async function prepareDraft(Astro: AstroGlobal, league: DraftLeague): Pro
     const asked = /^\d{4}$/.test(q.get('season') ?? '') ? Number(q.get('season')) : NaN;
     try {
         const recent = await retrieveDrafts(league, current - 1, current);
-        const next = recent.some((r) => Number(r.season) === current) ? null : current;
+        const next = draftHeld(recent, current) ? null : current;
         const years = Array.from({ length: (next ? current - 1 : current) - first + 1 }, (_, i) => (next ? current - 1 : current) - i);
         const listed = years.includes(asked) || (view === 'board' && asked === next);
         const year = listed ? asked : view === 'board' && next ? next : years[0];

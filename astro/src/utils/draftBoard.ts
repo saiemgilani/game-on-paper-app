@@ -78,6 +78,13 @@ export const nameWords = (name: string): string[] =>
     foldText(name).replace(/[.'’‘`]/g, '').replace(/[^a-z]+/g, ' ').split(' ').filter((w) => w && !SUFFIX.has(w));
 const uidOf = (uid: string | null) => /a:(\d+)$/.exec(uid ?? '')?.[1] ?? null;
 
+/** Whether a year's draft is over: a pick is named in the last round the draft before it had. ESPN lists the order before any pick, and a draft can take two days. */
+export function draftHeld(rows: readonly DraftRow[], year: number): boolean {
+    const named = rows.filter((r) => r.athlete_full_name);
+    const rounds = Math.max(1, ...named.filter((r) => r.season === year - 1).map((r) => r.round));
+    return named.some((r) => r.season === year && r.round >= rounds);
+}
+
 /** Every player's seasons, newest first; a season listed twice (a transfer's leftovers) keeps the row with more minutes. */
 export function seasonsByPlayer(rows: readonly ValueRow[]): Map<string, ValueRow[]> {
     const out = new Map<string, Map<number, ValueRow>>();
@@ -153,6 +160,12 @@ export const unpackPlayers = (packed: string): BoardPlayer[] =>
         const [key, name, team, bpm, pick] = line.split(FIELD);
         return { key, name, team, bpm: bpm === '' ? null : Number(bpm), pick: pick === '' ? null : Number(pick) };
     });
+
+/** The listed player a typed name belongs to, or a player of its own. */
+export function typedPlayer(typed: string, listed: readonly BoardPlayer[]): BoardPlayer {
+    const name = typed.replace(/\s+/g, ' ').trim().slice(0, 60), words = nameWords(name).join(' ');
+    return (words && listed.find((p) => nameWords(p.name).join(' ') === words)) || { key: `x:${name.toLowerCase()}`, name, team: '', bpm: null, pick: null };
+}
 
 export const boardStore = (league: DraftLeague, year: number, upcoming: boolean) => `gop-draft-${league}-${year}${upcoming ? '-next' : ''}`;
 export const writeBoard = (board: readonly BoardPlayer[]): string => JSON.stringify(board.map((p) => [p.key, p.name, p.team]));

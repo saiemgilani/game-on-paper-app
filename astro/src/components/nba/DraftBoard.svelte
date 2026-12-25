@@ -3,7 +3,7 @@
     // for the next draft to fill from a search. Drag a row by its handle, use the arrow keys on it, or type a rank. Kept in this browser only.
     import { onMount, tick } from 'svelte';
     import NameSearch from './play/NameSearch.svelte';
-    import { BOARD_SIZE, boardStore, boardText, moveTo, readBoard, unpackPlayers, writeBoard, type BoardPlayer, type DraftLeague } from '../../utils/draftBoard';
+    import { BOARD_SIZE, boardStore, boardText, moveTo, readBoard, typedPlayer, unpackPlayers, writeBoard, type BoardPlayer, type DraftLeague } from '../../utils/draftBoard';
     import { generateMarginalString } from '../../utils/statDisplay';
     interface Props { league: DraftLeague; year: number; upcoming: boolean; title: string; url: string; packed: string }
     const { league, year, upcoming, title, url, packed }: Props = $props();
@@ -16,6 +16,7 @@
     let unsaved = $state(false);
     let copied = $state<'no' | 'yes' | 'failed'>('no');
     let said = $state('');
+    let already = $state('');
     let drag = $state<{ from: number; to: number } | null>(null);
     let body = $state<HTMLTableSectionElement | null>(null);
     const on = $derived(new Set(board.map((p) => p.key)));
@@ -39,6 +40,7 @@
         board = next;
         before = undo;
         copied = 'no';
+        already = '';
         try { localStorage.setItem(store, writeBoard(next)); unsaved = false; } catch { unsaved = true; }
     }
     async function move(from: number, to: number, refocus = '') {
@@ -62,8 +64,9 @@
         said = `${p.name} added at number ${board.length}`;
     }
     function addTyped(typed: string) {
-        const name = typed.slice(0, 60);
-        add({ key: `x:${name.toLowerCase()}`, name, team: '', bpm: null, pick: null });
+        const p = typedPlayer(typed, [...board, ...open]);
+        if (on.has(p.key)) already = `${p.name} is already on your board.`;
+        else add(p);
     }
     function remove(i: number) { said = `${board[i].name} removed`; keep(board.filter((_, j) => j !== i), board); }
     function reset() { said = upcoming ? 'Board cleared' : 'Back to the draft order'; keep(readBoard(null, players, upcoming), board); }
@@ -105,6 +108,7 @@
     {#if upcoming}
         <div class="mb-3">
             <NameSearch id="draft-add" label="Add a player" names={open.map((p) => p.name)} notes={open.map((p) => p.team)} disabled={!ready || full} pick={(i) => add(open[i])} other={addTyped} />
+            <p class="small text-muted mt-1 mb-0" id="draft-already" aria-live="polite">{already}</p>
             {#if full}<p class="small text-muted mt-1 mb-0">A board holds {BOARD_SIZE} players. Remove one to add another.</p>{/if}
         </div>
     {/if}
