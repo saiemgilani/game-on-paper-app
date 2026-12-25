@@ -77,7 +77,7 @@ export const subscriptions = {
         // paid numbers: never on an Evidence routes line, whose screenshots are public
         leagues: ['cfb'], routes: ['/pro/budget'], reads: [],
         sources: ['R2: pro/<season>/budget.json (gop-pro budget.py)', 'KV: pro:ent'],
-        requires: ['pro'], gates: ['owner-decision'], privateShots: true, prs: [1084],
+        requires: ['pro'], gates: ['owner-decision'], privateShots: true, prs: [1087],
         todo: 'before promotion: counsel on pay figures (NM-0116), the first publish of budget.json and a walkthrough with a Pro '
             + 'entitlement; the preview cookie alone is redirected to /pricing',
     },
