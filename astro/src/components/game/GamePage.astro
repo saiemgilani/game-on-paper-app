@@ -43,6 +43,10 @@ import { latestDriveSubtitle } from '../../utils/latestDrive';
 import GameHeader from './GameHeader.astro';
 import PrintExport from '../PrintExport.astro';
 import GameUpdatedStamp from './GameUpdatedStamp.astro';
+import LiveRefresh from './LiveRefresh.astro';
+import BroadcastDelayPicker from '../BroadcastDelayPicker.astro';
+import BroadcastHold from '../nba/game/BroadcastHold.astro';
+import { mayHold } from '../../basketball/broadcastDelay';
 import { LEAGUES, leaguePath, leagueSource, type League } from '../../utils/league';
 import SituationalSection from './metrics/SituationalSection.svelte';
 import DecisionSummary from './metrics/DecisionSummary.astro';
@@ -179,6 +183,14 @@ const previewUrlParams = new URLSearchParams({
 // Live and halftime only: once the game is final the whole page is the recap,
 // and a "Latest" strip repeating the last five plays is noise.
 const latestPlays = gameStatus.type.completed === true ? [] : fullGamePlays.slice(-5).toReversed();
+// 'game-live-refresh' (preview, ACC-2026-0495): a live page takes each new render in place (LiveRefresh.astro); off, it reloads
+// every minute (auto-update.js). 'game-broadcast-delay' (preview, same row) holds those renders for the reader's delay, so it
+// needs the first; its cover hides a page opened during the game, or up to 5 hours after kickoff, for that long.
+const refreshes = game.plays.length > 0 && gameStatus.type.completed != true;
+const inPlace = isFeatureEnabled('game-live-refresh', Astro.locals);
+const delayOn = inPlace && isFeatureEnabled('game-broadcast-delay', Astro.locals);
+const kickoff = game.header.competitions[0].date;
+const holds = delayOn && game.plays.length > 0 && mayHold(gameStatus.type.completed != true, kickoff, Date.now());
 // Quarters actually played, so overtime only offers a button when it happened.
 // 'game-span-filter' (preview, ACC-2026-0275): ?span= limits the play lists, drives, fourth downs and the team and player
 // boxes to one quarter, half, overtime or clock range; the bar is GameSpanBar.astro. Off, or without a span: the full game.
@@ -433,7 +445,7 @@ if (wpGeiExtras?.boardHref) wpGeiExtras.boardHref = carryAdminParams(wpGeiExtras
         {phoneLayout && <GamePhoneStyles />}
     </head>
     <body class={goldAA ? 'gold-aa' : undefined} data-flag={goldAA ? 'championship-gold-contrast' : undefined}>
-        <PlayMarkSprite />
+        {holds && <BroadcastHold football live={gameStatus.type.completed != true} tip={kickoff} title={gameTitleText(awayTeam, homeTeam)} />}<PlayMarkSprite />
         <div class="container-fluid">
             <GameHeader game={game} /><PrintExport game />
         </div>
@@ -449,7 +461,7 @@ if (wpGeiExtras?.boardHref) wpGeiExtras.boardHref = carryAdminParams(wpGeiExtras
                     <div class="col-md-12 ms-sm-auto col-lg-12 px-md-4">
                         <Panel id="latest" title="Latest" show={true}>
                             <GameUpdatedStamp slot="panel-subtitle" status={gameStatus} updatedAt={game.updatedAt} />
-                            <p class="text-small" slot="panel-subtitle">{latestSubtitle}</p>
+                            <p class="text-small" slot="panel-subtitle">{latestSubtitle}</p>{delayOn && <BroadcastDelayPicker slot="panel-body" flag="game-broadcast-delay" pages="football" />}
                             <div class="row" slot="panel-body">
                                 <PlaysTable plays={latestPlays} prefix="latest" expandable={false} />
                             </div>
@@ -664,9 +676,7 @@ if (wpGeiExtras?.boardHref) wpGeiExtras.boardHref = carryAdminParams(wpGeiExtras
         <Footer />
         <Scripts />
         {
-            (game.plays.length > 0) && (gameStatus.type.completed != true) && (
-                <script is:inline src={assetUrl('/assets/js/auto-update.js')} />
-            )
+            refreshes && (inPlace ? <LiveRefresh /> : <script is:inline src={assetUrl('/assets/js/auto-update.js')} />)
         }
     </body>
 </html>

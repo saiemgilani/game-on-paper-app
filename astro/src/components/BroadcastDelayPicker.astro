@@ -1,0 +1,17 @@
+---
+// ACC-2026-0495: "Match my broadcast", the reader's delay on live game pages (basketball/broadcastDelay.ts initDelayPicker
+// shows it, so without scripts there is no dead control). One saved choice for every sport.
+import { DELAY_CHOICES } from '../basketball/broadcastDelay';
+import type { FlagName } from '../features/flags/registry';
+
+interface Props { flag: FlagName; pages: string }
+const { flag, pages } = Astro.props;
+---
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2 small" data-flag={flag} data-broadcast-delay hidden>
+  <label for="broadcast-delay">Match my broadcast</label>
+  <select id="broadcast-delay" class="form-select form-select-sm w-auto" aria-describedby="broadcast-delay-note">
+    <option value="0">No delay</option>
+    {DELAY_CHOICES.map((s) => (<option value={s}>{s} seconds behind</option>))}
+  </select>
+  <span id="broadcast-delay-note" class="text-muted">{`Holds new plays on live ${pages} game pages. Scoreboards still show the latest score.`}</span>
+</div>

@@ -24,9 +24,9 @@ const { id, windows, start } = Astro.props;
     // the windows are the bar's siblings (both sit in the panel body)
     for (const bar of document.querySelectorAll<HTMLElement>('[data-player-span-bar]')) {
         const sel = bar.querySelector('select');
-        const windows = bar.parentElement?.querySelectorAll<HTMLElement>(':scope > [data-player-span]') ?? [];
         sel?.addEventListener('change', () => {
-            for (const w of windows) w.hidden = w.dataset.playerSpan !== sel.value;
+            // read on each pick: a live page's refresh adds a quarter's window when it starts
+            for (const w of bar.parentElement?.querySelectorAll<HTMLElement>(':scope > [data-player-span]') ?? []) w.hidden = w.dataset.playerSpan !== sel.value;
         });
     }
 </script>

@@ -1,4 +1,5 @@
 <script>
+import { untrack } from 'svelte';
 import Chart from 'chart.js/auto';
 import { leagueFromLocation, retryLightLogoOnce, teamLogoUrl } from '../../utils/league';
 import {LineController} from "chart.js";
@@ -18,7 +19,9 @@ const homeTeam = $derived(homeComp.team);
 const awayTeam = $derived(awayComp.team);
 
 // BB-G45: the lens shown (our model first), and the pinned play / dragged stretch the readout describes (chart x indices)
-let lens = $derived(lenses?.[0]?.key ?? 'model');
+// its default is read apart, so a refresh with the same lenses keeps the reader's pick
+const firstLens = $derived(lenses?.[0]?.key ?? 'model');
+let lens = $derived(firstLens);
 let readout = $state('');
 let pinned = null, stretch = null, dragFrom = null, dragTo = null;
 const lensValues = (key) => (lenses?.find((l) => l.key === key) ?? lenses?.[0])?.values ?? [];
@@ -374,6 +377,7 @@ async function generateChart() {
             ]
         },
         options: {
+            ...(still ? { animation: false } : {}),
             responsive: true,
             // BB-G45: hovering anywhere over a play reads it (WP and margin together)
             ...(moments ? { interaction: { mode: 'index', intersect: false } } : {}),
@@ -495,6 +499,18 @@ async function waitToGenerateChart() {
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
     Chart.getChart("wpChart")?.destroy()
     waitToGenerateChart()
+})
+
+// new plays on a live page (utils/liveRefresh.ts gives the island its new props): redraw, without the opening animation
+let opened = false, still = false;
+$effect(() => {
+    void [plays, gameStatus, lenses, spanShade];
+    if (!opened) { opened = true; return; }
+    untrack(() => {
+        still = true;
+        Chart.getChart("wpChart")?.destroy()
+        waitToGenerateChart()
+    });
 })
 
 if (document.readyState !== 'loading') {

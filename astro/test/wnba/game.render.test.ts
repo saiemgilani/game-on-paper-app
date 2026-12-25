@@ -51,6 +51,17 @@ function common(html: string) {
 }
 
 describe('/wnba/game/[id] render (real captures)', () => {
+    test('250603003 started from our own rating: the header says so, and never home court (ACC-2026-0229)', async () => {
+        // the captured rows, with the two columns sdv-db writes once the game starts from its rated_priors row (0.7184, sdv-py's rating of it)
+        const rows = read('game_250603003_api');
+        rows.play_wp = rows.play_wp.map((r: object) => ({ ...r, prior_source: 'rated', pregame_home_prob: 0.7184208231830165 }));
+        const game = fromDataApi(rows, 'wnba')!;
+        expect(game.prior).toMatchObject({ source: 'rated', homeWinProb: 0.7184208231830165, gameSpreadAvailable: false });
+        prep.mockResolvedValueOnce({ game });
+        const html = await render('250603003');
+        expect(plain(html)).toContain('pregame prior DET 72% (from our team ratings)');
+        expect(html).not.toContain('home-court advantage');
+    });
     test('250603003, 2005: two halves and an overtime, labelled as halves everywhere (D14, Review Focus 1)', async () => {
         const game = fromProcessor(read('game_250603003_processor'), 'wnba');
         prep.mockResolvedValueOnce({ game });

@@ -1,6 +1,6 @@
 
 <script>
-import { onMount } from "svelte";
+import { onMount, untrack } from "svelte";
 import { determineLuminance, teamColorHex } from "../../../utils/misc";
 // dark*: the page's dark-theme pair, passed only with 'game-colours' on
 const { id, subtitle, result, plays, offenseColor, defenseColor, darkOffenseColor = null, darkDefenseColor = null, isNeutralSite } = $props();
@@ -316,6 +316,14 @@ onMount(() => {
         scheme.removeEventListener('change', drawDrive);
         activeField?.dispose();
     };
+});
+
+// a live page's refresh (utils/liveRefresh.ts) hands the drive under way its new plays
+let opened = false;
+$effect(() => {
+    void [plays, subtitle, result];
+    if (opened) untrack(drawDrive);
+    opened = true;
 });
 
 </script>

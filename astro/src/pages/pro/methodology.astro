@@ -181,6 +181,23 @@ const hasGrades = playersIndex?.grades !== false;
                 </ul>
                 </Fragment>)}
 
+                {isFeatureEnabled('pro-budget', Astro.locals) && (<Fragment>
+                <h2 class="fs-4 mt-4" id="roster-budget" data-flag="pro-budget">Roster budget</h2>
+                <ul>
+                    <li><strong>Usual share</strong>: the players paid at a position times their average pay, as a share of all eight positions,
+                        from the College Sports Commission's school-pay table. The table stops at the 90th percentile. The low and high
+                        ends come from two guesses about the top tenth: nobody above that mark, or the curve carrying on past it. The
+                        usual share is halfway.</li>
+                    <li><strong>Players covered</strong>: the position's dollars divided by the middle, 75th percentile and 90th percentile pay in the same
+                        table, in whole players.</li>
+                    <li><strong>What a room has been worth</strong>: expected points a game above an average player's on the same plays, as on the
+                        position room pages, for the top quarter and top tenth of power-conference rooms over the middle one. It uses the last three seasons with
+                        full play records and is not adjusted for opponents. Defense is expected points allowed a game.</li>
+                    <li><strong>Lasted</strong>: how much of a room's edge was there the next season. It is shown only where it held up in two seasons kept
+                        out of the estimate.</li>
+                </ul>
+                </Fragment>)}
+
                 {isFeatureEnabled('pro-mbb', Astro.locals) && (<Fragment>
                 <h2 class="fs-4 mt-4" id="mens-basketball" data-flag="pro-mbb">Men's college basketball</h2>
                 <p>The basketball board, profiles and roster reports rank players on wins above replacement. They carry no dollar values.</p>
