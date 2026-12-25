@@ -8,6 +8,9 @@
  */
 const LINKS = '.panel-group .toggle-link[data-bs-toggle="collapse"][href^="#"]';
 
+/** Bootstrap's two ends of a slide; the button's label reads the panels on the same two */
+export const ENDS = ['shown.bs.collapse', 'hidden.bs.collapse'] as const;
+
 interface PagePanel { link: HTMLElement; body: HTMLElement; group: HTMLElement }
 
 function pagePanels(doc: Document): PagePanel[] {
@@ -15,6 +18,16 @@ function pagePanels(doc: Document): PagePanel[] {
         const body = doc.getElementById(link.getAttribute('href')!.slice(1)), group = link.closest<HTMLElement>('.panel-group');
         return body && group ? [{ link, body, group }] : [];
     });
+}
+
+/** Run once when a sliding panel's own transition has ended, whichever way it was going. */
+function settle(body: HTMLElement, then: () => void): void {
+    const done = (e: Event) => {
+        if (e.target !== body) return; // a table row inside it, expanding
+        for (const type of ENDS) body.removeEventListener(type, done);
+        then();
+    };
+    for (const type of ENDS) body.addEventListener(type, done);
 }
 
 /** Whether a page's panels are all open: what the control does next is the opposite. A page with no panel has nothing to do (null). */
@@ -33,6 +46,8 @@ export function setAllPanels(doc: Document, open: boolean, stuck = 0): void {
     const onScreen = panels.map(({ group }) => ({ group, box: group.getBoundingClientRect() }))
         .filter(({ box }) => box.bottom > box.top && box.bottom > stuck).sort((a, b) => a.box.top - b.box.top)[0];
     for (const { link, body } of panels) {
+        // a panel its own link is still sliding ends in the state it was sliding to: set it again once it has
+        if (body.classList.contains('collapsing')) settle(body, () => body.classList.toggle('show', open));
         body.classList.toggle('show', open);
         link.classList.toggle('collapsed', !open);
         link.setAttribute('aria-expanded', String(open));

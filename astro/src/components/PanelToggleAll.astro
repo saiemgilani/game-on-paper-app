@@ -27,11 +27,13 @@ const { allOpen = false, class: className } = Astro.props;
     @media (max-width: 767.98px) { .panel-toggle-all { min-height: 44px; } }
 </style>
 <script>
-    import { allPanelsOpen, setAllPanels } from '../utils/togglePanels';
+    import { allPanelsOpen, ENDS, setAllPanels } from '../utils/togglePanels';
 
     const buttons = document.querySelectorAll<HTMLButtonElement>('[data-panel-toggle-all]');
+    let closes = false;
     const sync = () => {
         const open = allPanelsOpen(document);
+        closes = open === true;
         for (const b of buttons) {
             b.hidden = open === null;
             b.textContent = open ? 'Close all' : 'Open all';
@@ -41,11 +43,12 @@ const { allOpen = false, class: className } = Astro.props;
     for (const b of buttons) {
         b.addEventListener('click', () => {
             const nav = document.querySelector<HTMLElement>('.game-nav-sticky');
-            setAllPanels(document, !allPanelsOpen(document), nav && getComputedStyle(nav).position === 'sticky' ? nav.offsetHeight : 0);
+            // what the button says, not the panels as they stand: a panel closed by hand reads as closed before the label changes
+            setAllPanels(document, !closes, nav && getComputedStyle(nav).position === 'sticky' ? nav.offsetHeight : 0);
             sync();
         });
     }
     // and after a live page took a new render in place (utils/liveRefresh.ts): it can bring a panel, closed
-    for (const type of ['shown.bs.collapse', 'hidden.bs.collapse', 'gop:refreshed']) document.addEventListener(type, sync);
+    for (const type of [...ENDS, 'gop:refreshed']) document.addEventListener(type, sync);
     sync();
 </script>

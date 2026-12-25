@@ -36,6 +36,38 @@ describe('setAllPanels', () => {
     test('a page with no panel has nothing to open', () => {
         expect(allPanelsOpen(new JSDOM('<body><p>hi</p></body>').window.document)).toBeNull();
     });
+    // Bootstrap swaps the body's classes itself when a slide ends, whatever they were set to on the way
+    const slide = (doc: Document, id: string, to: 'shown' | 'hidden') => {
+        const body = doc.getElementById(id)!;
+        body.classList.remove('collapse', 'show');
+        body.classList.add('collapsing');
+        return () => {
+            body.classList.remove('collapsing');
+            body.classList.add('collapse', ...(to === 'shown' ? ['show'] : []));
+            body.dispatchEvent(new (doc.defaultView as any).Event(`${to}.bs.collapse`, { bubbles: true }));
+        };
+    };
+    test('a panel still sliding open when all are closed ends closed, and its own link works after', async () => {
+        const doc = await page({ a: true, b: false });
+        const end = slide(doc, 'b', 'shown');
+        setAllPanels(doc, false);
+        // a table row inside the panel finishing its own slide is not the panel's end
+        const inside = doc.createElement('div');
+        doc.getElementById('b')!.append(inside as any);
+        inside.dispatchEvent(new (doc.defaultView as any).Event('shown.bs.collapse', { bubbles: true }));
+        end();
+        expect(open(doc)).toEqual([]);
+        slide(doc, 'b', 'shown')();
+        expect(open(doc)).toEqual(['b']);
+    });
+    test('two presses during one slide: the last one stands', async () => {
+        const doc = await page({ a: true, b: true });
+        const end = slide(doc, 'b', 'hidden');
+        setAllPanels(doc, false);
+        setAllPanels(doc, true);
+        end();
+        expect(open(doc)).toEqual(['a', 'b']);
+    });
     // each panel is 40px of heading, plus 500px of body when open
     const laidOut = async (scrolled: number) => {
         const doc = await page({ a: true, b: true, c: true });

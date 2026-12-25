@@ -98,8 +98,9 @@ export function similarTeams(
         rank: ranks.get(`${x.id}:${x.season}`) ?? null, nextRank: ranks.get(`${x.id}:${x.season + 1}`) ?? null,
         values: Object.fromEntries(measures.map((m, i) => [m.key, x.v[i]])),
     });
-    const past = scaled.filter((x) => x.season < newest);
-    const matches = past.filter((x) => x.id !== teamId).map((x) => {
+    // other teams only: a team is close to its own last season by its roster, which says nothing new
+    const past = scaled.filter((x) => x.season < newest && x.id !== teamId);
+    const matches = past.map((x) => {
         const gaps = x.z.map((z, i) => Math.abs(z - self.z[i]));
         return { x, distance: Math.sqrt(gaps.reduce((s, g) => s + g * g, 0) / gaps.length), differs: measures[gaps.indexOf(Math.max(...gaps))].label };
     }).sort((a, b) => a.distance - b.distance || b.x.season - a.x.season || a.x.id.localeCompare(b.x.id))

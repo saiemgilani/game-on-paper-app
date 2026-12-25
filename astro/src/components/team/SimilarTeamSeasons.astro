@@ -21,8 +21,8 @@ const rank = (n: number | null) => (n === null ? '' : `#${n}`);
 <GenericPanel id="similar-team-seasons" title="Similar Seasons" show={true}>
     <p slot="panel-subtitle" class="m-0 text-muted text-small">
         {found
-            ? `The closest of ${groupCount(found.pool, true)} ${league === 'nfl' ? 'NFL' : 'FBS'} team-seasons since ${found.firstSeason}, on ${SIMILAR_TEAM_MEASURES.length} measures of offense, defense and style.`
-            : 'The past team-seasons closest to this one.'}
+            ? `The closest of ${groupCount(found.pool, true)} seasons by other ${league === 'nfl' ? 'NFL' : 'FBS'} teams since ${found.firstSeason}, on ${SIMILAR_TEAM_MEASURES.length} measures of offense, defense and style.`
+            : 'The seasons by other teams closest to this one.'}
     </p>
     <Fragment slot="panel-body">
         {found === null ? (

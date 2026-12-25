@@ -142,14 +142,14 @@ describe('the panel', () => {
         expect(rows).toHaveLength(6);
         expect(rows[0].querySelector('a')).toBeNull();
         expect(rows[1].querySelector('a')!.getAttribute('href')).toBe('/year/2023/team/251');
-        expect(text).toContain('The closest of 2,280 FBS team-seasons since 2008, on 18 measures');
+        expect(text).toContain('The closest of 2,262 seasons by other FBS teams since 2008, on 18 measures');
         expect(text).toContain('not what comes next');
         expect(text).not.toMatch(/NaN|undefined|null|No close match/);
     });
     test('the NFL uses its own words, and a season like no other says so', async () => {
         const { doc, text } = await render('nfl', '17', 2007);
         expect(text).toContain('No close match');
-        expect(text).toContain('861 NFL team-seasons since 1999');
+        expect(text).toContain('834 seasons by other NFL teams since 1999');
         expect(doc.querySelector('tbody tr:nth-child(2) a')!.getAttribute('href')).toBe('/nfl/year/2005/team/11');
         expect(text).not.toMatch(/NaN|undefined|null|College/);
     });
