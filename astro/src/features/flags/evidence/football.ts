@@ -443,5 +443,13 @@ export const football = {
         selectors: { '/rivalries': 'tr[data-follow-rivalry] input[data-follow^="r:"]:enabled' },
         gates: ['owner-decision'], prs: [1039],
     },
+    'chart-embeds': {
+        leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, `/embed${CFB_FINAL}/win-probability`, '/nfl/embed/game/401873094/expected-points'], reads: [],
+        sources: ["the game page's own payload (its plays, teams and score)"], gates: ['owner-decision'], prs: [1071],
+    },
+    'football-game-watch': {
+        leagues: ['cfb', 'nfl'], routes: ['/watch', '/nfl/watch'], reads: [],
+        sources: ["ESPN's scoreboard (KV: the scoreboard page's copy)", 'the shared live game copies (R2)'], gates: ['owner-decision'], prs: [1071],
+    },
     'cfb-stay-or-go': { leagues: ['cfb'], routes: ['/stay-or-go', '/stay-or-go?picks=20-5'], reads: ['nfl/contracts', 'nfl/players'], gates: ['owner-decision'], prs: [1064] },
 } satisfies Partial<Record<FlagName, FlagEvidence>>;

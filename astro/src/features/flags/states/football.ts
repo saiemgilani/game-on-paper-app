@@ -996,6 +996,14 @@ export const football = {
     // ACC-2026-0509: follow college conferences and rivalries, free and kept in the browser. Their games come first on the scoreboard and week
     // pages, followed conferences first on /standings, followed rivalries first on /rivalries (utils/followGroups.client.ts). Off: none of it.
     'cfb-follow-conferences': 'preview',
+    // ACC-2026-0608: a football game's win probability and expected points charts on pages of their own, which other sites may show in a
+    // frame (/embed/game/<id>/<chart> and the /nfl twin, with our name and a link back), and the code to paste under each chart on the game
+    // page (utils/chartEmbed.ts). Free, both leagues. Off: the pages are the site's 404 and the game page is byte-for-byte today's.
+    'chart-embeds': 'preview',
+    // ACC-2026-0606: up to six games on one page (/watch and /nfl/watch) with the score, ESPN's win chance and the last play that moved the
+    // win chance ten points: chosen teams, a conference, or the closest games (utils/gameWatch.ts). A Plus page while 'gop-plus' is on. Reads
+    // the scoreboard and the shared live copies, never the processor. Off: a 404, and no link.
+    'football-game-watch': 'preview',
     // ACC-2026-0572: staying in college against entering the NFL draft: rookie pay by pick, the college pay that makes up for waiting a year,
     // and career odds by pick range (/stay-or-go, utils/stayOrGo.ts). Free only: its contracts may not be on a paid page. The reader types
     // the college offer; the page shows no college dollar figure. Off: a 404. Preview: Saiem's decision.

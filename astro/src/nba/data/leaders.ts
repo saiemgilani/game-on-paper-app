@@ -107,8 +107,8 @@ export interface LeaderRow {
   /** The ranked number: the window's rate, or for "improved" and "declined" the window eFG% minus his season eFG%. */
   value: number;
   window: WindowLine;
-  /** His season eFG% ("improved" and "declined" only). */
-  seasonEfg: number | null;
+  /** His season eFG% ("improved" and "declined" only; with `movers` the other boards' rows leave the field out). */
+  seasonEfg?: number | null;
 }
 
 /**
@@ -187,7 +187,10 @@ export function leaderBoards(players: PlayerGames[], highlightTeamId: number | n
   for (const n of opts.windows ?? LEADER_WINDOWS) {
     out[n] = {} as Boards[LeaderWindow];
     for (const metric of opts.movers ? [...LEADER_METRICS, MOVER_METRIC] : LEADER_METRICS) {
-      const all = leaderboard(players, n, metric, since, bars, opts.seasonLines, opts.movers ? MOVER_MIN_SEASON_FGA : undefined);
+      const ranked = leaderboard(players, n, metric, since, bars, opts.seasonLines, opts.movers ? MOVER_MIN_SEASON_FGA : undefined);
+      // the boards travel to the browser as island props, and only the change boards read seasonEfg: with movers' fifth board on
+      // the page, the other rows don't carry an empty one each
+      const all = opts.movers ? ranked.map(({ seasonEfg, ...r }) => (seasonEfg == null ? r : { ...r, seasonEfg })) : ranked;
       const rows = topRows(all, top);
       out[n][metric] = { rows, also: all.slice(rows.length).filter((r) => r.team_id === highlightTeamId), eligible: all.length };
     }

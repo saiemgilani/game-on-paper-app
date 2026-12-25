@@ -107,6 +107,13 @@ export const platform = {
     // stays. Inside 'hide-columns', and inside each page's own flag. On promotion: purge-game-cache tags=season,nba,wnba,mbb,wbb.
     // Off: those pages are byte-for-byte today's.
     'hide-columns-more': 'preview',
+    // ACC-2026-0614: a footer line on every page and the form it opens, /report-error: which page, which number, what it
+    // should be, where to check. It files a `data` post in the feedback forum, marked as a public, unverified report, and
+    // asks for no name, address or browser. Limits: 5 posts a minute per IP (DATA_REPORT_RATE), Turnstile, 40 a day for the
+    // site. Needs DISCORD_INBOX_WEBHOOK_URL. On promotion: the footer is on every cached page, so it appears as each one
+    // turns over; purge-game-cache with tags=league-flip to not wait, and tags=game-completed for finals.
+    // Off: no footer line, /report-error is the 404, and every page is byte-for-byte today's.
+    'data-error-report': 'preview',
     // ACC-2026-0627: the head coach boards sort both ways, football's and basketball's. A click on the sorted column's heading
     // turns it round (?dir=asc|desc, left out when the column runs its own way), the arrow and aria-sort say which way, and
     // rank 1 and the shading stay with the best value. "Went When Told Kick" opens highest first. The All-Time view is cut

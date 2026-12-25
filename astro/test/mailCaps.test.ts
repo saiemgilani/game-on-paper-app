@@ -11,7 +11,7 @@ vi.mock('astro:env/server', () => ({ getSecret: (k: string) => secrets[k] }));
 vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV')).memEnv }));
 
 import { memEnv, PRO_BUCKET, SESSION } from './helpers/memKV';
-import { claimLoginSend, claimMailBudget, LOGIN_LINKS_PER_DAY, MAIL_BUDGETS } from '../src/resources/pro';
+import { claimDataReportSlot, claimLoginSend, claimMailBudget, DATA_REPORTS_PER_DAY, releaseDataReportSlot, LOGIN_LINKS_PER_DAY, MAIL_BUDGETS } from '../src/resources/pro';
 import { verifyTurnstile } from '../src/utils/turnstile';
 import PricingPage from '../src/pages/pricing.astro';
 import LoginPage from '../src/pages/pro/login.astro';
@@ -38,6 +38,20 @@ const counter = async (key: string) => {
     return o ? ((await o.json()) as { n: number }).n : 0;
 };
 const budgetUsed = () => counter('auth/budget/signin.json');
+
+describe('data report slots', () => {
+    test('spent is told apart from busy, and a refused report gives its slot back', async () => {
+        for (let i = 0; i < DATA_REPORTS_PER_DAY; i++) expect(await claimDataReportSlot(T0)).toBe('taken');
+        expect(await claimDataReportSlot(T0)).toBe('spent');
+        await releaseDataReportSlot(T0);
+        expect(await claimDataReportSlot(T0)).toBe('taken');
+        PRO_BUCKET.m.clear();
+        await releaseDataReportSlot(T0);  // never below zero
+        expect(await counter('auth/budget/data-report.json')).toBe(0);
+        vi.spyOn(PRO_BUCKET, 'put').mockRejectedValue(new Error('429 Too Many Requests'));
+        expect(await claimDataReportSlot(T0)).toBe('busy');
+    }, 15_000);
+});
 
 describe('sign-in links', () => {
     test('a second link in the same minute is refused before it takes a day slot or budget', async () => {

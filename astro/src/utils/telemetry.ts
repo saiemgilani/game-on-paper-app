@@ -170,11 +170,11 @@ export async function timedFetch(url: string, init?: RequestInit, extra: TimedFe
 
 export type ClientEventBody = { type?: string; name?: unknown; value?: unknown; path?: unknown; game_id?: unknown };
 
-/** The feature and funnel events, each a gop.client_event row. The browser sends six (utils/track.ts, also a
+/** The feature and funnel events, each a gop.client_event row. The browser sends seven (utils/track.ts, also a
  * Plausible custom event of the same name; test/telemetry.test.ts keeps the senders in step); 'Sign In' and
  * 'Flag Preview Opened' are counted on the server (featureEvent), where a redirect or a rewrite happens. */
 export const FEATURE_EVENTS = ['Paywall Seen', 'Checkout Started', 'Sign In', 'Plus Export', 'Leaderboard Filter',
-  'Flag Preview Opened', 'Share Card', 'Feedback Sent'] as const;
+  'Flag Preview Opened', 'Share Card', 'Feedback Sent', 'Chart Embed'] as const;
 export type FeatureEvent = (typeof FEATURE_EVENTS)[number];
 /** Counted by the server alone: /api/client-log refuses them, so a browser cannot add to the sign-in count. */
 export const SERVER_FEATURE_EVENTS: readonly unknown[] = ['Sign In', 'Flag Preview Opened'] satisfies FeatureEvent[];

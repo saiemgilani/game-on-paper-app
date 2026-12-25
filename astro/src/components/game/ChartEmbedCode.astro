@@ -1,0 +1,40 @@
+---
+// 'chart-embeds' (ACC-2026-0608): the code that shows this chart on another site (utils/chartEmbed.ts), under it on the game page.
+import { chartEmbedCode, chartEmbedPath, EMBED_CHARTS, type EmbedChart } from '../../utils/chartEmbed';
+import type { League } from '../../utils/league';
+import { keepPreviewSurface } from '../../utils/preview';
+
+interface Props { league: League; id: string | number; chart: EmbedChart; matchup: string }
+const { league, id, chart, matchup } = Astro.props;
+const alone = keepPreviewSurface(chartEmbedPath(league, id, chart), Astro.originPathname ?? Astro.url.pathname);
+---
+<details class="mb-3 d-print-none" data-flag="chart-embeds" data-chart-embed>
+    <summary class="small">Embed this chart</summary>
+    <textarea class="form-control form-control-sm mt-1" rows="4" readonly spellcheck="false" aria-label={`Code for the ${EMBED_CHARTS[chart]} chart`} set:text={chartEmbedCode(league, id, chart, matchup)} />
+    <div class="d-flex flex-wrap gap-2 align-items-center mt-1">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-embed-copy hidden>Copy code</button>
+        <a class="small" href={alone} target="_blank" rel="nofollow">See the chart alone</a>
+        <span class="small text-muted" role="status" data-embed-status></span>
+    </div>
+</details>
+<script>
+    import { track } from '../../utils/track';
+
+    for (const box of document.querySelectorAll('[data-chart-embed]')) {
+        const button = box.querySelector('[data-embed-copy]') as HTMLButtonElement | null;
+        const code = box.querySelector('textarea');
+        const status = box.querySelector('[data-embed-status]');
+        if (!button || !code || !status || button.onclick) continue;
+        button.hidden = false;
+        button.onclick = async () => {
+            track('Chart Embed');
+            code.select();
+            try {
+                await navigator.clipboard.writeText(code.value);
+                status.textContent = 'Copied';
+            } catch {
+                status.textContent = 'Copy the selected code';
+            }
+        };
+    }
+</script>

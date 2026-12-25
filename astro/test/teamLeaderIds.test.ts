@@ -167,7 +167,7 @@ describe('the leaders card', () => {
         expect(html).toContain('/assets/img/fallback/player.svg');
         expect(html).not.toContain('/i/headshots/nophoto.png');
         // overridden off, the stand-in is ESPN's nophoto again
-        const off = await card({ flagOverrides: { 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false } });
+        const off = await card({ flagOverrides: { 'image-fallback': false, 'pwa': false, 'data-error-report': false, 'plus-gold-logo': false } });
         expect(off).toContain('/i/headshots/nophoto.png');
         expect(off).not.toContain('/assets/img/fallback/player.svg');
         expect(html).not.toMatch(/00-00\d{5}/);

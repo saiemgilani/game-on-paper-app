@@ -1,0 +1,123 @@
+---
+/**
+ * Up to six games on one page (/watch, /nfl/watch, 'football-game-watch'): the score, the win chance and the last big play of each.
+ * utils/gameWatch.ts picks the games; routes/gameWatch.ts reads.
+ */
+import { DateTime } from 'luxon';
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import type { WatchProps } from '../../routes/gameWatch';
+import { adminParams, carryAdminParams } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { homeChance, isLive, MAX_GAMES } from '../../utils/gameWatch';
+import { LEAGUES, leaguePath } from '../../utils/league';
+import { cleanAbbreviation, cleanScore, endedQuarter, footballStatusDetail, roundNumber } from '../../utils/misc';
+import { keepPreviewSurface } from '../../utils/preview';
+import LocalDate from '../LocalDate.svelte';
+import BroadcastButton from './BroadcastButton.astro';
+import TeamRow from './TeamRow.astro';
+
+type Props = WatchProps;
+const { league, board } = Astro.props;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(leaguePath(league, path), Astro.url.search), here);
+const path = leaguePath(league, '/watch');
+const action = keepPreviewSurface(path, here);
+const title = `${LEAGUES[league].name} Live Games`;
+const description = `Up to six ${LEAGUES[league].name} games on one page: the score, the win chance and the last big play.`;
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Live Games', url: path, active: true }];
+const admin = adminParams(Astro.url.search);
+
+const picked = board?.pick.teams ?? [];
+const without = (id: string) => keep(`/watch${picked.length > 1 ? `?${picked.filter((t) => t.id !== id).map((t) => `team=${t.id}`).join('&')}` : ''}`);
+const addable = (board?.teams ?? []).filter((t) => !picked.some((p) => p.id === t.id));
+const conference = board?.pick.conference ?? null;
+const cards = (board?.shown ?? []).map(({ game, big }) => {
+    const comp = game.competitions[0], { status, situation } = comp;
+    const side = (homeAway: string) => comp.competitors.find((c) => c.homeAway === homeAway)!;
+    const [home, away] = [side('home'), side('away')];
+    const live = isLive(game), chance = live ? homeChance(game) : null;
+    return {
+        game, big, home, away, status, situation, live, chance,
+        // the side ahead, or neither at even
+        leader: chance === null || chance === 0.5 ? null : chance > 0.5 ? home : away,
+        scores: [away, home].map((c) => cleanScore(c.score)),
+        helped: big && cleanAbbreviation([home, away].find((c) => String(c.id) === big.team)?.team),
+        timeTBD: (comp as { timeValid?: boolean }).timeValid === false,
+    };
+});
+const anyLive = cards.some((c) => c.live);
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug={path} breadcrumbs={breadcrumbs} canonicalPath={path}>
+    <div class="container" data-flag="football-game-watch">
+        <h1 class="fs-3 m-0">{title}</h1>
+        <p data-intro class="m-0 mb-3 text-muted text-small" id="watch-lead">{picked.length > 0 ? 'The teams you picked.' : conference ? `${conference.name} games${anyLive ? ', the closest first' : ''}.` : anyLive ? 'The closest games right now.' : 'The next kickoffs, then the latest finals.'}</p>
+        {board === null && <p class="text-muted" id="watch-unavailable">The games are unavailable right now. Try again in a minute.</p>}
+        {board && board.teams.length > 0 && (
+            <div class="d-flex flex-wrap gap-3 mb-3" id="watch-pick">
+                {picked.length < MAX_GAMES && (
+                    <form method="get" action={action} class="d-flex gap-2">
+                        {admin.map(([k, v]) => <input type="hidden" name={k} value={v} />)}
+                        {picked.map((t) => <input type="hidden" name="team" value={t.id} />)}
+                        <select name="team" class="form-select form-select-sm w-auto" aria-label="Add a team" required>
+                            <option value="">Add a team</option>
+                            {addable.map((t) => <option value={t.id}>{t.name}</option>)}
+                        </select>
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">Add</button>
+                    </form>
+                )}
+                {board.conferences.length > 0 && (
+                    <form method="get" action={action} class="d-flex gap-2">
+                        {admin.map(([k, v]) => <input type="hidden" name={k} value={v} />)}
+                        <select name="conference" class="form-select form-select-sm w-auto" aria-label="Conference">
+                            <option value="">Closest games</option>
+                            {board.conferences.map((c) => <option value={c.id} selected={c.id === conference?.id}>{c.name}</option>)}
+                        </select>
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">Show</button>
+                    </form>
+                )}
+            </div>
+        )}
+        {picked.length > 0 && (
+            <div class="d-flex flex-wrap gap-2 mb-3" id="watch-teams">
+                {picked.map((t) => <a class="btn btn-sm btn-outline-secondary" href={without(t.id)} aria-label={`Remove ${t.name}`}>{t.name} <span aria-hidden="true">&times;</span></a>)}
+            </div>
+        )}
+        {board && cards.length === 0 && <p class="text-muted" id="watch-empty">No games are listed this week.</p>}
+        {cards.length > 0 && !anyLive && <p class="text-muted" id="watch-none-live">None of these games are live right now.</p>}
+        <div class="row" id="watch-games">
+            {cards.map(({ game, big, home, away, status, situation, live, chance, leader, scores, helped, timeTBD }) => (
+                <section class="col-12 col-md-6 col-xl-4 mb-4" aria-label={`${cleanAbbreviation(away.team)} at ${cleanAbbreviation(home.team)}`}>
+                    <div class="border rounded p-3 h-100 d-flex flex-column">
+                        <strong class="text-primary text-small mb-2">
+                            {status.type.state === 'pre' && !timeTBD
+                                ? <LocalDate client:idle divClass={"m-0"} date={game.date} format={DateTime.DATETIME_SHORT} />
+                                : footballStatusDetail(status, endedQuarter(situation?.lastPlay?.text))}
+                        </strong>
+                        {[away, home].map((c, i) => (
+                            <TeamRow espnComp={c} espnStatus={status} winner={scores[i] > scores[1 - i]} completed={status.type.completed === true} hasBall={live && String(situation?.lastPlay?.end?.team?.id) === String(c.id)} isRedZone={situation?.isRedZone} spacer={i === 1 ? 'mb-3' : ''} />
+                        ))}
+                        {chance !== null && <p class="mb-1 watch-chance"><strong>Win chance:</strong> {leader ? <>{cleanAbbreviation(leader.team)} <span class="numeral">{roundNumber(Math.max(chance, 1 - chance) * 100, 2, 0)}%</span></> : 'even'}</p>}
+                        {live && situation?.downDistanceText && <p class="mb-1 text-muted">{situation.downDistanceText}</p>}
+                        {live && situation?.lastPlay?.text && <p class="mb-1 text-muted"><strong>Last play:</strong> {situation.lastPlay.text}</p>}
+                        {big && <p class="mb-1 text-muted watch-big"><strong>Last big play:</strong> {big.text} <span class="numeral text-nowrap">({big.period > 4 ? 'OT' : `Q${big.period}`}{big.clock && ` ${big.clock}`}, {helped} +{roundNumber(big.swing * 100, 2, 0)}%)</span></p>}
+                        <div class="d-flex justify-content-between mt-auto pt-2">
+                            <a class="btn btn-sm btn-outline-primary" href={keep(`/game/${game.id}`)}>{status.type.state === 'pre' ? 'Preview' : 'Stats'}</a>
+                            <BroadcastButton game={game} />
+                        </div>
+                    </div>
+                </section>
+            ))}
+        </div>
+        {anyLive && (
+            <Fragment>
+                <p class="text-muted text-small mb-1">The win chance is ESPN's. A big play moved a team's win chance by 10 points or more in our model.</p>
+                <p class="text-muted text-small">This page refreshes every minute while you're watching it.<span data-rendered-at={new Date().toISOString()}></span></p>
+                <script is:inline src={assetUrl('/assets/js/auto-update.js')} />
+            </Fragment>
+        )}
+    </div>
+</GenericPage>
+<script>
+    import { showPageAge } from '../../utils/pageAge.client';
+    showPageAge();
+</script>
