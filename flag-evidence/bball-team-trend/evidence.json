@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nba/team/1610612738?season=2027#trend": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ],
   "/mbb/team/150?season=2027#trend": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ],
   "/mbb/team/150?season=2027&trend=d1#trend": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ]
  },
  "flag": "bball-team-trend",
- "generated_at": "2026-12-25T12:09:33.118Z",
+ "generated_at": "2026-12-25T15:21:00.945Z",
  "base": "https://gameonpaper.com",
- "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "commit": "25cc9c7cf315a5119e9fb078810f7441181808ad",
  "method": "production-preview",
  "summary": "ACC-2026-0067: the trend board and the starting-five split on /<league>/team/[id], inside 'bball-team-season'. The board plots every team's win% against its margin per game with the producer's Pythagorean expectation (team_luck, BB-D22; college shows the team's conference, ?trend=d1 all of Division I); the split, under the Rotation strip (so with 'bball-schedule-context' on too), is the team's possession-weighted ratings before and after its latest starting-five change, with the season's changes on expand. Off: no team_luck read, and neither panel renders.",
  "manifest": {
@@ -54,7 +54,7 @@
      "read": "nba_stats/team_luck",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-24T16:00:11.988310+00:00",
+     "ingested_at": "2026-12-25T16:00:21.110727+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -62,7 +62,7 @@
      "read": "wnba_stats/team_luck",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-24T16:03:12.391172+00:00",
+     "ingested_at": "2026-12-25T16:02:49.436248+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -70,7 +70,7 @@
      "read": "mbb/team_luck",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-24T16:05:27.828785+00:00",
+     "ingested_at": "2026-12-25T16:04:54.331295+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -78,7 +78,7 @@
      "read": "wbb/team_luck",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-24T16:12:16.330355+00:00",
+     "ingested_at": "2026-12-25T16:11:28.587893+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -177,12 +177,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612738?season=2027#trend: CLS 0.000, LCP 3026 ms; /mbb/team/150?season=2027#trend: CLS 0.000, LCP 2635 ms; /mbb/team/150?season=2027&trend=d1#trend: CLS 0.000, LCP 2625 ms",
+   "reason": "/nba/team/1610612738?season=2027#trend: CLS 0.000, LCP 3027 ms; /mbb/team/150?season=2027#trend: CLS 0.000, LCP 2589 ms; /mbb/team/150?season=2027&trend=d1#trend: CLS 0.000, LCP 2609 ms",
    "routes": [
     {
      "route": "/nba/team/1610612738?season=2027#trend",
      "cls": 0,
-     "lcp_ms": 3026.0793726559637,
+     "lcp_ms": 3027.37575,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -193,7 +193,7 @@
     {
      "route": "/mbb/team/150?season=2027#trend",
      "cls": 0,
-     "lcp_ms": 2635.1531999999997,
+     "lcp_ms": 2589.3080999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -203,8 +203,8 @@
     },
     {
      "route": "/mbb/team/150?season=2027&trend=d1#trend",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2624.6573999999996,
+     "cls": 0,
+     "lcp_ms": 2609.4727500000004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -225,8 +225,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+    "sha": "25cc9c7cf315a5119e9fb078810f7441181808ad",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51805004169"
    }
   },
   "E6": {
@@ -239,7 +239,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T12:09:33.118Z"
+   "generated_at": "2026-12-25T15:21:00.945Z"
   },
   "E5": {
    "status": "n/a",

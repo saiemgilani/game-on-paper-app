@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/mbb/bracketology": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ],
   "/wbb/bracketology": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ]
  },
  "flag": "bball-bracketology",
- "generated_at": "2026-12-25T12:09:33.118Z",
+ "generated_at": "2026-12-25T15:21:00.945Z",
  "base": "https://gameonpaper.com",
- "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "commit": "25cc9c7cf315a5119e9fb078810f7441181808ad",
  "method": "production-preview",
  "summary": "College bracketology (BB-G22): /mbb/bracketology and /wbb/bracketology and their Header entry, inside each league's flag. sdv-db's daily college snapshots (season_sims, bracketology, team_resume): the projected field on the CFP page's bracket component, the bubble, conference standings with projections and the team sheets. Off: the pages are the site's 404 and the Header is today's.",
  "manifest": {
@@ -46,7 +46,7 @@
      "read": "mbb/season_sims",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-24T16:05:49.236716+00:00",
+     "ingested_at": "2026-12-25T16:05:29.498317+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -54,7 +54,7 @@
      "read": "mbb/bracketology",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-24T16:05:49.312684+00:00",
+     "ingested_at": "2026-12-25T16:05:29.577369+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -62,7 +62,7 @@
      "read": "mbb/team_resume",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-24T16:05:49.398699+00:00",
+     "ingested_at": "2026-12-25T16:05:29.651005+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -70,7 +70,7 @@
      "read": "wbb/season_sims",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-24T16:12:37.342436+00:00",
+     "ingested_at": "2026-12-25T16:11:54.021905+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -78,7 +78,7 @@
      "read": "wbb/bracketology",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-24T16:12:37.403806+00:00",
+     "ingested_at": "2026-12-25T16:11:54.095420+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -86,7 +86,7 @@
      "read": "wbb/team_resume",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-24T16:12:37.475555+00:00",
+     "ingested_at": "2026-12-25T16:11:54.163504+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -138,7 +138,7 @@
     {
      "route": "/mbb/bracketology",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2467.0085,
+     "lcp_ms": 2150.78025,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -149,7 +149,7 @@
     {
      "route": "/wbb/bracketology",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2154.5882249999995,
+     "lcp_ms": 2069.088425,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -190,8 +190,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+    "sha": "25cc9c7cf315a5119e9fb078810f7441181808ad",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51805004169"
    }
   },
   "E6": {
@@ -208,7 +208,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T12:09:33.118Z"
+   "generated_at": "2026-12-25T15:21:00.945Z"
   },
   "E5": {
    "status": "n/a",

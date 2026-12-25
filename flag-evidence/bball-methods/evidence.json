@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/methods": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ],
   "/mbb/methods": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ]
  },
  "flag": "bball-methods",
- "generated_at": "2026-12-25T12:09:33.118Z",
+ "generated_at": "2026-12-25T15:21:00.945Z",
  "base": "https://gameonpaper.com",
- "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "commit": "25cc9c7cf315a5119e9fb078810f7441181808ad",
  "method": "production-preview",
  "summary": "Method pages (ACC-2026-0468), /<league>/methods: what each rating measures, how it is made, how it tested, where it fails, and the dated changes to published numbers (utils/methods.ts, no read). The Impact panel, Teams Tonight and the lineup builder link it. Off: the site's 404 and no link.",
  "manifest": {
@@ -78,13 +78,13 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/mbb/methods: CLS 0.000, LCP 2513 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/nba/methods",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2496.7773999999995,
+     "cls": 0.0003258215877279354,
+     "lcp_ms": 2315.26545,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -95,13 +95,13 @@
     {
      "route": "/mbb/methods",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2512.5302500000003,
+     "lcp_ms": 2465.9117999999994,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -120,8 +120,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+    "sha": "25cc9c7cf315a5119e9fb078810f7441181808ad",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51805004169"
    }
   },
   "E6": {
@@ -134,7 +134,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T12:09:33.118Z"
+   "generated_at": "2026-12-25T15:21:00.945Z"
   },
   "E5": {
    "status": "n/a",
@@ -192,5 +192,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "743ce1e363e29495b413f9fc8d3df33498a3a054efd5e8a6705c8941ce4f2577"
+ "verdict_digest": "64570321e7d9af0dc8ba15000c899230d7789cbe349f4ab68a64b980ba58d177"
 }

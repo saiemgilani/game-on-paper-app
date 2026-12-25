@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/search/seasons?stat1=pass_yards&val1=4000&stat2=pass_int&op2=max&val2=8": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ],
   "/nfl/search/seasons?stat1=rec_yards&val1=1000&pos=TE": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ]
  },
  "flag": "season-finder-v2",
- "generated_at": "2026-12-25T12:09:33.118Z",
+ "generated_at": "2026-12-25T15:21:00.945Z",
  "base": "https://gameonpaper.com",
- "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "commit": "25cc9c7cf315a5119e9fb078810f7441181808ad",
  "method": "production-preview",
  "summary": "Season Finder (ACC-2026-0373): a new page for football's /search/seasons and the /nfl twin that finds every player season matching up to six stats, each at least or at most a value, by season range, team, conference and position, sorted by any stat, with a CSV download for subscribers. A Plus page while 'gop-plus' is on, as Season Search is. Off: Season Search at the same address. Rows from sdv-db's GraphQL API (features/seasonFinder/data.ts); 'stat-search' still gates the path.",
  "manifest": {
@@ -103,12 +103,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/search/seasons?stat1=pass_yards&val1=4000&stat2=pass_int&op2=max&val2=8: CLS 0.000, LCP 2912 ms",
+   "reason": "/search/seasons?stat1=pass_yards&val1=4000&stat2=pass_int&op2=max&val2=8: CLS 0.000, LCP 3106 ms",
    "routes": [
     {
      "route": "/search/seasons?stat1=pass_yards&val1=4000&stat2=pass_int&op2=max&val2=8",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2911.8654500000002,
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 3105.6153999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -119,7 +119,7 @@
     {
      "route": "/nfl/search/seasons?stat1=rec_yards&val1=1000&pos=TE",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2424.6366,
+     "lcp_ms": 2162.3517,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -151,8 +151,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+    "sha": "25cc9c7cf315a5119e9fb078810f7441181808ad",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51805004169"
    }
   },
   "E6": {
@@ -163,7 +163,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T12:09:33.118Z"
+   "generated_at": "2026-12-25T15:21:00.945Z"
   },
   "E5": {
    "status": "n/a",

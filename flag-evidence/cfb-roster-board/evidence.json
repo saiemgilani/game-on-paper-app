@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/rosters": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ],
   "/rosters?season=2025&sort=transfersIn": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ],
   "/rosters?season=2010": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ]
  },
  "flag": "cfb-roster-board",
- "generated_at": "2026-12-25T12:09:33.118Z",
+ "generated_at": "2026-12-25T15:21:00.945Z",
  "base": "https://gameonpaper.com",
- "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "commit": "25cc9c7cf315a5119e9fb078810f7441181808ad",
  "method": "production-preview",
  "summary": "ACC-2026-0545: /rosters, every FBS team's recruiting talent, blue-chip ratio, returning production (2004 on) and transfers in and out (2015 on), one season at a time with national ranks. College only. Values are cfb.team_talent, cfb.returning_production and cfb.team_portal (utils/rosterBoard.ts); the transfer counts come from rosters, so they differ from /portal's. Listed in the menu and the sitemap only once public. Off: the site's 404.",
  "manifest": {
@@ -47,7 +47,7 @@
      "read": "cfb/team_talent",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-24T15:03:26.238270+00:00",
+     "ingested_at": "2026-12-25T15:03:04.862467+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -55,7 +55,7 @@
      "read": "cfb/returning_production",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-22T15:03:25.796143+00:00",
+     "ingested_at": "2026-12-25T15:02:52.986174+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -126,23 +126,23 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/rosters?season=2025&sort=transfersIn: CLS 0.000, LCP 2719 ms; /rosters?season=2010: CLS 0.000, LCP 2744 ms",
+   "reason": "/rosters: CLS 0.000, LCP 2531 ms; /rosters?season=2025&sort=transfersIn: CLS 0.000, LCP 2732 ms",
    "routes": [
     {
      "route": "/rosters",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2444.212,
+     "lcp_ms": 2530.6309999999994,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.000005140184493747981,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/rosters?season=2025&sort=transfersIn",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2718.9989000000005,
+     "lcp_ms": 2732.09205,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -152,14 +152,14 @@
     },
     {
      "route": "/rosters?season=2010",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 2743.8315,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2288.7444,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.000005140184493747981,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -172,8 +172,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+    "sha": "25cc9c7cf315a5119e9fb078810f7441181808ad",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51805004169"
    }
   },
   "E6": {
@@ -184,7 +184,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T12:09:33.118Z"
+   "generated_at": "2026-12-25T15:21:00.945Z"
   },
   "E5": {
    "status": "n/a",

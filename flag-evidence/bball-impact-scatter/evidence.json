@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nba/scatter?season=2027": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ],
   "/nba/scatter?season=2027&view=teams": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ],
   "/wnba/scatter": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ]
  },
  "flag": "bball-impact-scatter",
- "generated_at": "2026-12-25T12:09:33.118Z",
+ "generated_at": "2026-12-25T15:21:00.945Z",
  "base": "https://gameonpaper.com",
- "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "commit": "25cc9c7cf315a5119e9fb078810f7441181808ad",
  "method": "production-preview",
  "summary": "The scatter's impact and team views (BB-G10) on /nba/scatter and /wnba/scatter, inside each league's flag: the player view adds player_impact's RAPM and SPM families (O- and D-RAPM, never the offset o_adj_rapm / d_adj_rapm) to the shooting axes and opens on O-RAPM against D-RAPM with the median crosshair; `?view=teams` plots team_strength's ratings and four factors. A season with nothing on the impact axes yet (no rows, or nobody at the possessions bar early in the season) opens on the shooting axes with a note saying which (routes/basketball/scatter.ts ImpactUnrated). Off: no read and the scatter page is today's, byte for byte. College has its own flag, next.",
  "manifest": {
@@ -48,7 +48,7 @@
      "read": "nba/player_impact",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-24T15:08:27.112802+00:00",
+     "ingested_at": "2026-12-25T15:11:36.737161+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -64,7 +64,7 @@
      "read": "nba_stats/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-24T16:00:11.393601+00:00",
+     "ingested_at": "2026-12-25T16:00:20.485380+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -72,7 +72,7 @@
      "read": "wnba_stats/team_strength",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-24T16:03:11.995266+00:00",
+     "ingested_at": "2026-12-25T16:02:49.173619+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -170,24 +170,24 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/nba/scatter?season=2027: CLS 0.005, LCP 2503 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 3 routes",
    "routes": [
     {
      "route": "/nba/scatter?season=2027",
      "cls": 0.0053047779519086735,
-     "lcp_ms": 2502.5697499999997,
+     "lcp_ms": 2334.5379999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.012671012372294491,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/nba/scatter?season=2027&view=teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2320.4343999999996,
+     "lcp_ms": 2485.347,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -198,7 +198,7 @@
     {
      "route": "/wnba/scatter",
      "cls": 0.0053047779519086735,
-     "lcp_ms": 2309.853,
+     "lcp_ms": 2484.0464999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -229,8 +229,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+    "sha": "25cc9c7cf315a5119e9fb078810f7441181808ad",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51805004169"
    }
   },
   "E6": {
@@ -244,7 +244,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T12:09:33.118Z"
+   "generated_at": "2026-12-25T15:21:00.945Z"
   },
   "E5": {
    "status": "n/a",
@@ -326,5 +326,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "99ef410c360fa04371007191f249bfe97d71acf14869dd4ac2a6cfd9000fa7ad"
+ "verdict_digest": "ab22f46dd31c11265a331c429ef7862e46534feba730fd4476325f2b61573aa2"
 }

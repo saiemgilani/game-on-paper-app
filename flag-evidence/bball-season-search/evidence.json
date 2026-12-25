@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nba/search/seasons?pts=2000&ast=500": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ],
   "/wnba/search/seasons?pts=500": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ],
   "/wbb/search/seasons?pts=700": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ]
  },
  "flag": "bball-season-search",
- "generated_at": "2026-12-25T12:09:33.118Z",
+ "generated_at": "2026-12-25T15:21:00.945Z",
  "base": "https://gameonpaper.com",
- "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "commit": "25cc9c7cf315a5119e9fb078810f7441181808ad",
  "method": "production-preview",
  "summary": "ACC-2026-0360: Season Search for basketball (/nba|wnba|mbb|wbb/search/seasons, inside each league's flag), the football stat-threshold form over the Data API's {lg}.player_season_box_rates (points, rebounds, assists, games, minutes; ESPN's season totals: the pros' regular season, every college game), named one team at a time from player_season_stats (the generic route has no __in). A Plus page once 'gop-plus' is on, as football's. Off: the paths are the site's 404 and nothing is read.",
  "manifest": {
@@ -53,7 +53,7 @@
      "read": "nba/player_season_box_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-24T16:02:59.589177+00:00",
+     "ingested_at": "2026-12-25T16:02:36.612540+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -61,7 +61,7 @@
      "read": "nba/player_season_stats",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-24T15:08:28.732367+00:00",
+     "ingested_at": "2026-12-25T15:11:38.142317+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -69,7 +69,7 @@
      "read": "wnba/player_season_box_rates",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-24T16:04:56.666412+00:00",
+     "ingested_at": "2026-12-25T16:04:19.501681+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -85,7 +85,7 @@
      "read": "mbb/player_season_box_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-24T16:11:04.860654+00:00",
+     "ingested_at": "2026-12-25T16:10:41.919516+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -93,7 +93,7 @@
      "read": "mbb/player_season_stats",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-24T15:06:57.626646+00:00",
+     "ingested_at": "2026-12-25T15:38:30.998601+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -101,7 +101,7 @@
      "read": "wbb/player_season_box_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-24T16:17:19.147667+00:00",
+     "ingested_at": "2026-12-25T16:16:26.025372+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -109,7 +109,7 @@
      "read": "wbb/player_season_stats",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T15:22:47.209672+00:00",
+     "ingested_at": "2026-12-25T15:31:39.452736+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -176,8 +176,8 @@
    "routes": [
     {
      "route": "/nba/search/seasons?pts=2000&ast=500",
-     "cls": 0.00001181109918518179,
-     "lcp_ms": 2459.0167500000002,
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 2344.2511999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -188,7 +188,7 @@
     {
      "route": "/wnba/search/seasons?pts=500",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2426.1138499999997,
+     "lcp_ms": 2321.3022999999994,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -198,13 +198,13 @@
     },
     {
      "route": "/wbb/search/seasons?pts=700",
-     "cls": 0,
-     "lcp_ms": 2310.099225,
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 2176.2000000000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.00000842299139731812,
+     "cls_observed": 0.000005140184493747981,
      "status": "pass"
     }
    ]
@@ -224,8 +224,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+    "sha": "25cc9c7cf315a5119e9fb078810f7441181808ad",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51805004169"
    }
   },
   "E6": {
@@ -236,7 +236,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T12:09:33.118Z"
+   "generated_at": "2026-12-25T15:21:00.945Z"
   },
   "E5": {
    "status": "n/a",

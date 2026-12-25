@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/search/seasons?ask=lefty+quarterbacks+with+4000+yards": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ]
  },
  "flag": "season-finder-ai-read",
- "generated_at": "2026-12-25T12:09:33.118Z",
+ "generated_at": "2026-12-25T15:21:00.945Z",
  "base": "https://gameonpaper.com",
- "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "commit": "25cc9c7cf315a5119e9fb078810f7441181808ad",
  "method": "production-preview",
  "summary": "\"Try reading it with AI\" under a question the fixed rules could not read in full (ACC-2026-0457): a Claude model picks the stats, values, seasons, team and position, the finder's own checks drop anything it does not have, and the page shows the filled-in form. Admins only while it is tested, since each press costs about a fifth of a cent. Needs 'season-finder-ask' and the ANTHROPIC_API_KEY secret. Off: no button.",
  "manifest": {
@@ -80,19 +80,19 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 1 routes",
+   "status": "warn",
+   "reason": "/search/seasons?ask=lefty+quarterbacks+with+4000+yards: CLS 0.000, LCP 2704 ms",
    "routes": [
     {
      "route": "/search/seasons?ask=lefty+quarterbacks+with+4000+yards",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2375.97975,
+     "lcp_ms": 2704.3750000000005,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.000005140184493747981,
-     "status": "pass"
+     "status": "warn"
     }
    ]
   },
@@ -109,8 +109,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+    "sha": "25cc9c7cf315a5119e9fb078810f7441181808ad",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51805004169"
    }
   },
   "E6": {
@@ -122,7 +122,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T12:09:33.118Z"
+   "generated_at": "2026-12-25T15:21:00.945Z"
   },
   "E5": {
    "status": "n/a",
@@ -160,5 +160,5 @@
   }
  },
  "automated_state": "incomplete",
- "verdict_digest": "625f4fea479d644a7534ac8971c7df6e8a55f7cb8c49f282f0457d95a55d8a3d"
+ "verdict_digest": "83b87a331f6293f679ce70f86678ab17bd0a339ccb4dad16c32e3c4dcb708c15"
 }

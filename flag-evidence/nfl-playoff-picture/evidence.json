@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nfl/playoff-picture": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ],
   "/nfl/playoff-picture?view=seeds": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ],
   "/nfl/playoff-picture?view=bracket": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ]
  },
  "flag": "nfl-playoff-picture",
- "generated_at": "2026-12-25T12:09:33.118Z",
+ "generated_at": "2026-12-25T15:21:00.945Z",
  "base": "https://gameonpaper.com",
- "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "commit": "25cc9c7cf315a5119e9fb078810f7441181808ad",
  "method": "production-preview",
  "summary": "GoP N15 (owner 2026-12-10, \"build it now\"): the NFL playoff picture at /nfl/playoff-picture, the NBA standings page's layout on sdv-db's daily NFL season snapshots (nfl.season_sims and nfl.season_standings: sdv-py's nflseedR port and the official tiebreakers). Views: the standings with division / bye / playoff / title odds, the seed distribution, the divisions, each round's odds, the wild-card bracket and the draft order; /nfl/standings links it. Off: the page is the site's 404 and /nfl/standings is today's.",
  "manifest": {
@@ -46,7 +46,7 @@
      "read": "nfl/season_sims",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-24T16:18:25.718463+00:00",
+     "ingested_at": "2026-12-25T16:17:40.364293+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -54,7 +54,7 @@
      "read": "nfl/season_standings",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-24T16:17:46.321872+00:00",
+     "ingested_at": "2026-12-25T16:16:58.049160+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -116,35 +116,35 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/nfl/playoff-picture: CLS 0.000, LCP 2867 ms; /nfl/playoff-picture?view=seeds: CLS 0.000, LCP 2873 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 3 routes",
    "routes": [
     {
      "route": "/nfl/playoff-picture",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2867.3596,
+     "lcp_ms": 2228.211225,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/nfl/playoff-picture?view=seeds",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2872.7846500000014,
+     "lcp_ms": 2316.114499999999,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.00033688523501441845,
-     "status": "warn"
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
     },
     {
      "route": "/nfl/playoff-picture?view=bracket",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2271.1020000000008,
+     "lcp_ms": 2425.9985500000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -166,8 +166,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+    "sha": "25cc9c7cf315a5119e9fb078810f7441181808ad",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51805004169"
    }
   },
   "E6": {
@@ -179,7 +179,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T12:09:33.118Z"
+   "generated_at": "2026-12-25T15:21:00.945Z"
   },
   "E5": {
    "status": "n/a",
@@ -261,5 +261,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "1c1cd405999097ff340874f8e81abfb9b996859fbb285b730d3c0662d098cc17"
+ "verdict_digest": "34d7ce78167abe0999cb1e31549d21a9ee4bafa7408a4c77993913bc0a82ff5f"
 }

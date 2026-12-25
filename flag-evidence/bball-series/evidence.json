@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nba/series?season=2025": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ],
   "/nba/series/2025-11-25": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ],
   "/mbb/tournaments?season=2025": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ]
  },
  "flag": "bball-series",
- "generated_at": "2026-12-25T12:09:33.118Z",
+ "generated_at": "2026-12-25T15:21:00.945Z",
  "base": "https://gameonpaper.com",
- "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "commit": "25cc9c7cf315a5119e9fb078810f7441181808ad",
  "method": "production-preview",
  "summary": "BB-G59: /<league>/series (a season's playoff series by round) and /<league>/series/<id> (one series: the game strip with the series score after each game, both teams' totals, each player's per-game line and his shift from the regular season), NBA and WNBA, read from sdv-db's playoff_series_games / _teams / _players (sdv-py BB-D43). Off: both routes are the site's 404. MBB / WBB: /<league>/tournaments (a season's tournaments, each with its teams' runs) and /<league>/tournaments/<run_id> (one team's run in the NCAA tournament, a conference tournament, the NIT ...), from tournament_run_games / _teams / _players.",
  "manifest": {
@@ -82,7 +82,7 @@
      "read": "wnba/playoff_series_games",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-24T16:04:59.389193+00:00",
+     "ingested_at": "2026-12-25T16:04:22.057850+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -90,7 +90,7 @@
      "read": "wnba/playoff_series_teams",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-24T16:04:59.169691+00:00",
+     "ingested_at": "2026-12-25T16:04:21.831186+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -98,7 +98,7 @@
      "read": "wnba/playoff_series_players",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-24T16:04:59.280722+00:00",
+     "ingested_at": "2026-12-25T16:04:21.952490+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -106,7 +106,7 @@
      "read": "mbb/tournament_run_games",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-24T16:11:43.949934+00:00",
+     "ingested_at": "2026-12-25T16:11:02.402590+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -130,7 +130,7 @@
      "read": "wbb/tournament_run_games",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-24T16:17:35.473987+00:00",
+     "ingested_at": "2026-12-25T16:16:40.871463+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -254,7 +254,7 @@
     {
      "route": "/nba/series?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2420.9250000000006,
+     "lcp_ms": 2154.186,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -265,7 +265,7 @@
     {
      "route": "/nba/series/2025-11-25",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2159.7690000000002,
+     "lcp_ms": 2301.1171,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -276,7 +276,7 @@
     {
      "route": "/mbb/tournaments?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2410.2249999999995,
+     "lcp_ms": 2336.343,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -317,8 +317,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+    "sha": "25cc9c7cf315a5119e9fb078810f7441181808ad",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51805004169"
    }
   },
   "E6": {
@@ -335,7 +335,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T12:09:33.118Z"
+   "generated_at": "2026-12-25T15:21:00.945Z"
   },
   "E5": {
    "status": "n/a",

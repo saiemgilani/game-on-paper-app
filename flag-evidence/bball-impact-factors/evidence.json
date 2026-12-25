@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/players/1629008?season=2026": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ],
   "/nba/players/1629029?season=2027": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ]
  },
  "flag": "bball-impact-factors",
- "generated_at": "2026-12-25T12:09:33.118Z",
+ "generated_at": "2026-12-25T15:21:00.945Z",
  "base": "https://gameonpaper.com",
- "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "commit": "25cc9c7cf315a5119e9fb078810f7441181808ad",
  "method": "production-preview",
  "summary": "Where a player's RAPM comes from (ACC-2026-0470) on the NBA and WNBA player pages, wherever 'bball-impact' is on for the viewer: the season rating as a box-score expectation plus what results added (player_impact, with the share of Current impact that is still its starting estimate while that rating shows), then the four factors on each end with their standard errors and the same RAPM split by transition, from player_factor_rapm (the split once the table is rebuilt with it). Off: likewise.",
  "manifest": {
@@ -47,7 +47,7 @@
      "read": "nba_stats/player_factor_rapm",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-24T16:02:02.825673+00:00",
+     "ingested_at": "2026-12-25T16:01:51.051810+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -55,7 +55,7 @@
      "read": "wnba_stats/player_factor_rapm",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-24T16:04:10.157301+00:00",
+     "ingested_at": "2026-12-25T16:03:35.466154+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -63,7 +63,7 @@
      "read": "nba/player_impact",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-24T15:08:27.112802+00:00",
+     "ingested_at": "2026-12-25T15:11:36.737161+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -71,7 +71,7 @@
      "read": "nba/current_impact",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-24T15:08:02.005114+00:00",
+     "ingested_at": "2026-12-25T15:11:15.531852+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -158,12 +158,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/players/1629008?season=2026: CLS 0.000, LCP 2502 ms; /nba/players/1629029?season=2027: CLS 0.000, LCP 2742 ms",
+   "reason": "/nba/players/1629008?season=2026: CLS 0.000, LCP 2665 ms; /nba/players/1629029?season=2027: CLS 0.000, LCP 2651 ms",
    "routes": [
     {
      "route": "/nba/players/1629008?season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2501.6772000000005,
+     "lcp_ms": 2664.6592499999992,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -174,7 +174,7 @@
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2741.7650000000003,
+     "lcp_ms": 2650.6380500000005,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -196,8 +196,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+    "sha": "25cc9c7cf315a5119e9fb078810f7441181808ad",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51805004169"
    }
   },
   "E6": {
@@ -209,7 +209,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T12:09:33.118Z"
+   "generated_at": "2026-12-25T15:21:00.945Z"
   },
   "E5": {
    "status": "n/a",

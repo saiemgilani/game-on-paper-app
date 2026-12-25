@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/players/table?seasons=2026,2025&stats=pts,ts,usg,rim,bpm&show=pct&min=1000": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ],
   "/wnba/players/table?seasons=2026": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ]
  },
  "flag": "bball-player-table",
- "generated_at": "2026-12-25T12:09:33.118Z",
+ "generated_at": "2026-12-25T15:21:00.945Z",
  "base": "https://gameonpaper.com",
- "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "commit": "25cc9c7cf315a5119e9fb078810f7441181808ad",
  "method": "production-preview",
  "summary": "The player table (ACC-2026-0512), /<nba|wnba>/players/table: up to ten stats the reader picks for one to three seasons, as values, percentiles, z-scores or the change from the season before (ACC-2026-0519), filtered by minutes, team, role, age and height, with a CSV (player_stats_advanced, player_stats_base, player_shot_zones, player_impact, player_play_styles, player_bio; only the tables the picks need). A Plus page (BBALL_PLUS_FLAGS): once Plus launches a viewer without it gets the Plus card. The Tools menu links it. Off: the site's 404.",
  "manifest": {
@@ -48,7 +48,7 @@
      "read": "nba_stats/player_stats_advanced",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-24T15:09:56.496831+00:00",
+     "ingested_at": "2026-12-25T15:12:22.755672+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -56,7 +56,7 @@
      "read": "nba_stats/player_stats_base",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-24T15:09:56.953844+00:00",
+     "ingested_at": "2026-12-25T15:12:23.209378+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -64,7 +64,7 @@
      "read": "nba_stats/player_shot_zones",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-24T16:02:23.712863+00:00",
+     "ingested_at": "2026-12-25T16:02:11.559334+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -72,7 +72,7 @@
      "read": "nba_stats/player_bio",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-24T15:09:52.944271+00:00",
+     "ingested_at": "2026-12-25T15:12:20.370775+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -96,7 +96,7 @@
      "read": "wnba_stats/player_shot_zones",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-24T16:04:22.617974+00:00",
+     "ingested_at": "2026-12-25T16:03:45.376145+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -112,7 +112,7 @@
      "read": "nba_stats/player_play_styles",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-24T16:01:22.973198+00:00",
+     "ingested_at": "2026-12-25T16:01:19.121810+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -120,7 +120,7 @@
      "read": "nba/player_impact",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-24T15:08:27.112802+00:00",
+     "ingested_at": "2026-12-25T15:11:36.737161+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -174,24 +174,24 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "warn",
+   "reason": "/nba/players/table?seasons=2026,2025&stats=pts,ts,usg,rim,bpm&show=pct&min=1000: CLS 0.000, LCP 2595 ms",
    "routes": [
     {
      "route": "/nba/players/table?seasons=2026,2025&stats=pts,ts,usg,rim,bpm&show=pct&min=1000",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2293.3073,
+     "lcp_ms": 2595.3179999999998,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/wnba/players/table?seasons=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2456.77975,
+     "lcp_ms": 2465.5215,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -224,8 +224,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+    "sha": "25cc9c7cf315a5119e9fb078810f7441181808ad",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51805004169"
    }
   },
   "E6": {
@@ -236,7 +236,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T12:09:33.118Z"
+   "generated_at": "2026-12-25T15:21:00.945Z"
   },
   "E5": {
    "status": "n/a",
@@ -294,5 +294,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "e1a1ac6ca6f15c8a857977667a89347b4d131388ea6ba44c9497bc461b532c65"
+ "verdict_digest": "93cc7d6a0b22c886048408f06cec79510bea986aefb44f124d524ac2eeb33ed7"
 }

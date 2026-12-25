@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/talent": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ],
   "/talent?view=coach": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ]
  },
  "flag": "cfb-talent-results",
- "generated_at": "2026-12-25T12:09:33.118Z",
+ "generated_at": "2026-12-25T15:21:00.945Z",
  "base": "https://gameonpaper.com",
- "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "commit": "25cc9c7cf315a5119e9fb078810f7441181808ad",
  "method": "production-preview",
  "summary": "Talent against results (/talent): each FBS team's recruiting talent beside its adjusted net EPA a play, the season's line through them and every team's distance from it (utils/talentResults.ts), its players drafted the next spring, and the head coaches by their average distance (?view=coach, utils/coachTalent.ts). Off: a 404.",
  "manifest": {
@@ -45,7 +45,7 @@
      "read": "cfb/team_talent",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-24T15:03:26.238270+00:00",
+     "ingested_at": "2026-12-25T15:03:04.862467+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -53,7 +53,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-24T15:03:23.745766+00:00",
+     "ingested_at": "2026-12-25T15:36:17.977474+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -61,7 +61,7 @@
      "read": "cfb/coach_tendencies",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-24T15:01:02.175217+00:00",
+     "ingested_at": "2026-12-25T15:01:00.427294+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -69,7 +69,7 @@
      "read": "nfl/players",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-24T15:12:42.787683+00:00",
+     "ingested_at": "2026-12-25T15:17:09.719551+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     },
@@ -129,7 +129,7 @@
     {
      "route": "/talent",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2312.6144999999997,
+     "lcp_ms": 2365.4734499999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -140,7 +140,7 @@
     {
      "route": "/talent?view=coach",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2311.2599999999998,
+     "lcp_ms": 2287.1781,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -159,8 +159,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+    "sha": "25cc9c7cf315a5119e9fb078810f7441181808ad",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51805004169"
    }
   },
   "E6": {
@@ -173,7 +173,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T12:09:33.118Z"
+   "generated_at": "2026-12-25T15:21:00.945Z"
   },
   "E5": {
    "status": "n/a",

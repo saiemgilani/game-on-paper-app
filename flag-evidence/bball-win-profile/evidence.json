@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/team/1610612750?season=2026": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ],
   "/mbb/team/127?season=2026": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ]
  },
  "flag": "bball-win-profile",
- "generated_at": "2026-12-25T12:09:33.118Z",
+ "generated_at": "2026-12-25T15:21:00.945Z",
  "base": "https://gameonpaper.com",
- "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "commit": "25cc9c7cf315a5119e9fb078810f7441181808ad",
  "method": "production-preview",
  "summary": "What decides a team's games (ACC-2026-0516) on the team page, inside 'bball-team-season': the five four-factor numbers (its own and its opponents') that differ most between its wins and losses, a target for each and its record by targets met, from game_team_rates. Off: no read and the page is today's, byte for byte.",
  "manifest": {
@@ -46,7 +46,7 @@
      "read": "nba/game_team_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-24T15:41:51.427033+00:00",
+     "ingested_at": "2026-12-25T15:49:32.868397+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -62,7 +62,7 @@
      "read": "mbb/game_team_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-24T15:57:57.579725+00:00",
+     "ingested_at": "2026-12-25T16:03:29.811749+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -70,7 +70,7 @@
      "read": "wbb/game_team_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T17:29:48.316524+00:00",
+     "ingested_at": "2026-12-25T16:16:15.286264+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -141,12 +141,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612750?season=2026: CLS 0.000, LCP 3325 ms; /mbb/team/127?season=2026: CLS 0.000, LCP 2734 ms",
+   "reason": "/nba/team/1610612750?season=2026: CLS 0.000, LCP 3468 ms; /mbb/team/127?season=2026: CLS 0.000, LCP 2754 ms",
    "routes": [
     {
      "route": "/nba/team/1610612750?season=2026",
      "cls": 0,
-     "lcp_ms": 3324.8225,
+     "lcp_ms": 3468.0223,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -157,7 +157,7 @@
     {
      "route": "/mbb/team/127?season=2026",
      "cls": 0,
-     "lcp_ms": 2733.865399999999,
+     "lcp_ms": 2753.8605,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -179,8 +179,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+    "sha": "25cc9c7cf315a5119e9fb078810f7441181808ad",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51805004169"
    }
   },
   "E6": {
@@ -191,7 +191,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T12:09:33.118Z"
+   "generated_at": "2026-12-25T15:21:00.945Z"
   },
   "E5": {
    "status": "n/a",

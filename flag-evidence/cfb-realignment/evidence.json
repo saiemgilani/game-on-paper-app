@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/realignment": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ]
  },
  "flag": "cfb-realignment",
- "generated_at": "2026-12-25T12:09:33.118Z",
+ "generated_at": "2026-12-25T15:21:00.945Z",
  "base": "https://gameonpaper.com",
- "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "commit": "25cc9c7cf315a5119e9fb078810f7441181808ad",
  "method": "production-preview",
  "summary": "ACC-2026-0595: move college teams between conferences and see how far apart and how good each league becomes (/realignment, utils/realignment.ts), with the yearly games a move keeps or breaks and a map of each league, shared as a link. Off: a 404.",
  "manifest": {
@@ -39,7 +39,7 @@
      "read": "cfb/ratings_weekly",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-24T15:03:11.772431+00:00",
+     "ingested_at": "2026-12-25T15:02:49.562248+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -47,7 +47,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-24T15:03:23.745766+00:00",
+     "ingested_at": "2026-12-25T15:36:17.977474+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -86,12 +86,12 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/realignment: CLS 0.000, LCP 4229 ms",
+   "reason": "/realignment: CLS 0.000, LCP 5560 ms",
    "routes": [
     {
      "route": "/realignment",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4228.8616,
+     "lcp_ms": 5559.775499999999,
      "runs": 3,
      "failed_runs": 2,
      "failed_cls": 0,
@@ -110,8 +110,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+    "sha": "25cc9c7cf315a5119e9fb078810f7441181808ad",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51805004169"
    }
   },
   "E6": {
@@ -123,7 +123,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T12:09:33.118Z"
+   "generated_at": "2026-12-25T15:21:00.945Z"
   },
   "E5": {
    "status": "n/a",

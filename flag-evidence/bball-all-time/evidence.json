@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/nba/all-time/players/pts": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ],
   "/wnba/all-time/players/reb": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ],
   "/mbb/all-time/players/ast_pg": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ],
   "/wbb/all-time/players/pts_per36": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ]
  },
  "flag": "bball-all-time",
- "generated_at": "2026-12-25T12:09:33.118Z",
+ "generated_at": "2026-12-25T15:21:00.945Z",
  "base": "https://gameonpaper.com",
- "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "commit": "25cc9c7cf315a5119e9fb078810f7441181808ad",
  "method": "production-preview",
  "summary": "ACC-2026-0360 (owner 2026-12-12, NM-0395): career player boards for basketball (/nba|wnba|mbb|wbb/all-time/players/<category>, inside each league's flag), football's all-time boards over the Data API's {lg}.player_career_box: the top 100 careers by points, rebounds, assists, games, minutes, or a per-game or per-36 rate (careers of 500+ minutes), with a Leaderboards entry in the Header. A Plus board once 'gop-plus' is on, teased like football's ('plus-teasers'). The pages and the menu say \"Career ... Leaders\", never \"All-Time\": the seasons start in 2001-02 at the earliest (owner 2026-12-21, ACC-2026-0411). Off: the paths are the site's 404, nothing is read and the Header is today's.",
  "manifest": {
@@ -51,7 +51,7 @@
      "read": "nba/player_career_box",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-24T16:03:01.265920+00:00",
+     "ingested_at": "2026-12-25T16:02:37.995921+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     },
@@ -59,7 +59,7 @@
      "read": "wnba/player_career_box",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-24T16:04:57.893269+00:00",
+     "ingested_at": "2026-12-25T16:04:20.720877+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     },
@@ -67,7 +67,7 @@
      "read": "mbb/player_career_box",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-24T16:11:36.628601+00:00",
+     "ingested_at": "2026-12-25T16:10:57.730176+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     },
@@ -75,7 +75,7 @@
      "read": "wbb/player_career_box",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-24T16:17:31.956229+00:00",
+     "ingested_at": "2026-12-25T16:16:37.236468+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     }
@@ -159,7 +159,7 @@
     {
      "route": "/nba/all-time/players/pts",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2153.51085,
+     "lcp_ms": 2323.3849999999998,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -170,7 +170,7 @@
     {
      "route": "/wnba/all-time/players/reb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2325.0902500000007,
+     "lcp_ms": 2166.9524999999994,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -181,7 +181,7 @@
     {
      "route": "/mbb/all-time/players/ast_pg",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2430.750850000001,
+     "lcp_ms": 2154.0675,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -192,7 +192,7 @@
     {
      "route": "/wbb/all-time/players/pts_per36",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2321.2182000000003,
+     "lcp_ms": 2451.188,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -233,8 +233,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+    "sha": "25cc9c7cf315a5119e9fb078810f7441181808ad",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51805004169"
    }
   },
   "E6": {
@@ -245,7 +245,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T12:09:33.118Z"
+   "generated_at": "2026-12-25T15:21:00.945Z"
   },
   "E5": {
    "status": "n/a",

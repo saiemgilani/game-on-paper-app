@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/teams/compare?team=61&season=2025&team=194&season=2025&team=333&season=2020": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ],
   "/nfl/teams/compare?team=12&season=2024&team=21&season=2024": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ]
  },
  "flag": "team-compare",
- "generated_at": "2026-12-25T12:09:33.118Z",
+ "generated_at": "2026-12-25T15:21:00.945Z",
  "base": "https://gameonpaper.com",
- "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "commit": "25cc9c7cf315a5119e9fb078810f7441181808ad",
  "method": "production-preview",
  "summary": "ACC-2026-0546: /teams/compare and the /nfl twin, up to four team-seasons in columns: efficiency with national ranks, the record and, in college, the roster numbers above. The picks are the URL (utils/teamCompare.ts). Listed in the menu and the sitemap only once public. Off: the site's 404.",
  "manifest": {
@@ -47,7 +47,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-24T15:03:23.745766+00:00",
+     "ingested_at": "2026-12-25T15:36:17.977474+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -63,7 +63,7 @@
      "read": "cfb/schedule",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-24T15:03:19.241606+00:00",
+     "ingested_at": "2026-12-25T15:36:16.898118+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -71,7 +71,7 @@
      "read": "nfl/espn_schedule",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-25T01:01:30.209592+00:00",
+     "ingested_at": "2026-12-25T15:40:31.395957+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -79,7 +79,7 @@
      "read": "cfb/team_talent",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-24T15:03:26.238270+00:00",
+     "ingested_at": "2026-12-25T15:03:04.862467+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -87,7 +87,7 @@
      "read": "cfb/returning_production",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-22T15:03:25.796143+00:00",
+     "ingested_at": "2026-12-25T15:02:52.986174+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -147,7 +147,7 @@
     {
      "route": "/teams/compare?team=61&season=2025&team=194&season=2025&team=333&season=2020",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2383.3941,
+     "lcp_ms": 2456.4125000000004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -158,7 +158,7 @@
     {
      "route": "/nfl/teams/compare?team=12&season=2024&team=21&season=2024",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2241.889925,
+     "lcp_ms": 2403.3144999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -175,8 +175,8 @@
    "naming": [],
    "main": {
     "conclusion": "success",
-    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+    "sha": "25cc9c7cf315a5119e9fb078810f7441181808ad",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51805004169"
    }
   },
   "E6": {
@@ -187,7 +187,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T12:09:33.118Z"
+   "generated_at": "2026-12-25T15:21:00.945Z"
   },
   "E5": {
    "status": "n/a",

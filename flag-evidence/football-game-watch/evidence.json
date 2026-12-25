@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/watch": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ],
   "/nfl/watch": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ]
  },
  "flag": "football-game-watch",
- "generated_at": "2026-12-25T12:09:33.118Z",
+ "generated_at": "2026-12-25T15:21:00.945Z",
  "base": "https://gameonpaper.com",
- "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "commit": "25cc9c7cf315a5119e9fb078810f7441181808ad",
  "method": "production-preview",
  "summary": "ACC-2026-0606: up to six games on one page (/watch and /nfl/watch) with the score, ESPN's win chance and the last play that moved the win chance ten points: chosen teams, a conference, or the closest games (utils/gameWatch.ts). A Plus page while 'gop-plus' is on. Reads the scoreboard and the shared live copies, never the processor. Off: a 404, and no link.",
  "manifest": {
@@ -23,6 +23,7 @@
    "/nfl/watch"
   ],
   "reads": [],
+  "viewer": "plus",
   "sources": [
    "ESPN's scoreboard (KV: the scoreboard page's copy)",
    "the shared live game copies (R2)"
@@ -42,96 +43,40 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/watch @ mobile: unexpected redirect to /preview/pricing; /watch @ desktop: unexpected redirect to /preview/pricing; /nfl/watch @ mobile: unexpected redirect to /preview/nfl/pricing; /nfl/watch @ desktop: unexpected redirect to /preview/nfl/pricing",
+   "status": "pass",
+   "reason": "4 loads clean",
    "loads": [
     {
      "route": "/watch",
      "device": "mobile",
      "http": 200,
      "errors": [],
-     "notices": [
-      {
-       "text": "Cloudflare Turnstile console probe",
-       "count": 8
-      }
-     ],
-     "root_retry": {
-      "missing": [
-       "football-game-watch"
-      ],
-      "first_errors": 0
-     },
-     "ok": false,
-     "problems": [
-      "unexpected redirect to /preview/pricing"
-     ]
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/watch",
      "device": "desktop",
      "http": 200,
      "errors": [],
-     "notices": [
-      {
-       "text": "Cloudflare Turnstile console probe",
-       "count": 4
-      }
-     ],
-     "root_retry": {
-      "missing": [
-       "football-game-watch"
-      ],
-      "first_errors": 0
-     },
-     "ok": false,
-     "problems": [
-      "unexpected redirect to /preview/pricing"
-     ]
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/nfl/watch",
      "device": "mobile",
      "http": 200,
      "errors": [],
-     "notices": [
-      {
-       "text": "Cloudflare Turnstile console probe",
-       "count": 12
-      }
-     ],
-     "root_retry": {
-      "missing": [
-       "football-game-watch"
-      ],
-      "first_errors": 0
-     },
-     "ok": false,
-     "problems": [
-      "unexpected redirect to /preview/nfl/pricing"
-     ]
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/nfl/watch",
      "device": "desktop",
      "http": 200,
      "errors": [],
-     "notices": [
-      {
-       "text": "Cloudflare Turnstile console probe",
-       "count": 8
-      }
-     ],
-     "root_retry": {
-      "missing": [
-       "football-game-watch"
-      ],
-      "first_errors": 0
-     },
-     "ok": false,
-     "problems": [
-      "unexpected redirect to /preview/nfl/pricing"
-     ]
+     "ok": true,
+     "problems": []
     }
    ]
   },
@@ -142,7 +87,7 @@
     {
      "route": "/watch",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2166.47425,
+     "lcp_ms": 2182.439,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -152,13 +97,13 @@
     },
     {
      "route": "/nfl/watch",
-     "cls": 0,
-     "lcp_ms": 2310.5735999999997,
+     "cls": 0.000008198966910101925,
+     "lcp_ms": 2305.0009,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.000005852899150444129,
      "status": "pass"
     }
    ]
@@ -176,8 +121,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+    "sha": "25cc9c7cf315a5119e9fb078810f7441181808ad",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51805004169"
    }
   },
   "E6": {
@@ -188,63 +133,71 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T12:09:33.118Z"
+   "generated_at": "2026-12-25T15:21:00.945Z"
   },
   "E5": {
    "status": "n/a",
-   "complete": true,
+   "complete": false,
    "shots": [
     {
      "route": "/watch",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/watch/preview-mobile.jpg"
+     "path": null,
+     "error": "not taken: this page requires private visual review"
     },
     {
      "route": "/watch",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/watch/preview-desktop.jpg"
+     "path": null,
+     "error": "not taken: this page requires private visual review"
     },
     {
      "route": "/watch",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/watch/public-mobile.jpg"
+     "path": null,
+     "error": "not taken: this page requires private visual review"
     },
     {
      "route": "/watch",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/watch/public-desktop.jpg"
+     "path": null,
+     "error": "not taken: this page requires private visual review"
     },
     {
      "route": "/nfl/watch",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/nfl-watch/preview-mobile.jpg"
+     "path": null,
+     "error": "not taken: this page requires private visual review"
     },
     {
      "route": "/nfl/watch",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/nfl-watch/preview-desktop.jpg"
+     "path": null,
+     "error": "not taken: this page requires private visual review"
     },
     {
      "route": "/nfl/watch",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/nfl-watch/public-mobile.jpg"
+     "path": null,
+     "error": "not taken: this page requires private visual review"
     },
     {
      "route": "/nfl/watch",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/nfl-watch/public-desktop.jpg"
+     "path": null,
+     "error": "not taken: this page requires private visual review"
     }
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "7e651e2a35d60ed49285dbb359cee57f349d7a5392ab7ad40dda21a2a3482b32"
+ "automated_state": "incomplete",
+ "verdict_digest": "dffb40e7e4f7b272ccf60e64739c5e5fd6c58b4b948619f28cb2f3c3ce5dfe90"
 }

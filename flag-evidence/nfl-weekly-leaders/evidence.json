@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/nfl/year/2025/players/passing?week=1": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ],
   "/nfl/year/2025/players/rushing?week=13": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ],
   "/nfl/year/2012/players/receiving?week=9": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ],
   "/nfl/year/2025/type/2/week/13": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ]
  },
  "flag": "nfl-weekly-leaders",
- "generated_at": "2026-12-25T12:09:33.118Z",
+ "generated_at": "2026-12-25T15:21:00.945Z",
  "base": "https://gameonpaper.com",
- "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "commit": "25cc9c7cf315a5119e9fb078810f7441181808ad",
  "method": "production-preview",
  "summary": "N8 (parity Q3, owner 2026-12-10): 'weekly-leaders' for the NFL. A Week select on /nfl/year/N/players[/category] whose ?week=N board ranks that regular-season week's player games (per-game adv_passing / adv_rushing / adv_receiving, linked to ESPN athlete ids through the week's espn_player_box, or to the season tables' gsis ids where the rows carry nflverse short names, 2002-2013), and a Top performances list under the NFL scoreboard and week pages. A rusher's count is his rushes less kneel-downs, which the NFL box score counts and the EPA leaves out. Off: ?week= is never read on the NFL, the boards and the scoreboard are today's byte for byte (test/nflPlayerBoards.render.test.ts).",
  "manifest": {
@@ -88,7 +88,7 @@
      "read": "nfl/espn_schedule",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-25T01:01:30.209592+00:00",
+     "ingested_at": "2026-12-25T15:40:31.395957+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -190,13 +190,13 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 4 routes",
+   "status": "warn",
+   "reason": "/nfl/year/2012/players/receiving?week=9: CLS 0.004, LCP 3484 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/players/passing?week=1",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 2247.9158,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2170.1699999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -206,8 +206,8 @@
     },
     {
      "route": "/nfl/year/2025/players/rushing?week=13",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2263.7656500000003,
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 2355.197,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -217,19 +217,19 @@
     },
     {
      "route": "/nfl/year/2012/players/receiving?week=9",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 2338.2489,
+     "cls": 0.004463557743059198,
+     "lcp_ms": 3484.451328745597,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.000005140184493747981,
-     "status": "pass"
+     "cls_observed": 0.009501964784228878,
+     "status": "warn"
     },
     {
      "route": "/nfl/year/2025/type/2/week/13",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2021.2832500000002,
+     "lcp_ms": 2125.8221500000004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -252,8 +252,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+    "sha": "25cc9c7cf315a5119e9fb078810f7441181808ad",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51805004169"
    }
   },
   "E6": {
@@ -264,7 +264,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T12:09:33.118Z"
+   "generated_at": "2026-12-25T15:21:00.945Z"
   },
   "E5": {
    "status": "n/a",
@@ -370,5 +370,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "573d35c9ee6df7db82d95f18ae49302e88983f5d6276f17751adc530311b4ab8"
+ "verdict_digest": "c6158d84180382f61529a4c445c979559e99b6fd9399a1266dedb4e5cec00fa7"
 }

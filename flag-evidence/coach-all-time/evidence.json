@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/coaches/efficiency?view=seasons": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ],
   "/coaches/splits": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ],
   "/year/2025/coaches/splits": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ],
   "/nfl/coaches/fourth-downs?view=seasons": [
-   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+   "25cc9c7cf315a5119e9fb078810f7441181808ad-51805004072"
   ]
  },
  "flag": "coach-all-time",
- "generated_at": "2026-12-25T12:09:33.118Z",
+ "generated_at": "2026-12-25T15:21:00.945Z",
  "base": "https://gameonpaper.com",
- "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "commit": "25cc9c7cf315a5119e9fb078810f7441181808ad",
  "method": "production-preview",
  "summary": "ACC-2026-0450: the coach boards' All-Time view (/coaches/<board>?view=seasons, single coach-seasons over every year) and the Run/Pass Splits board (utils/coaches.ts). Off: no All-Time option, ?view= is ignored, and the splits board 404s. The view is Plus, as above; careers and one season, the splits board's too, are free.",
  "manifest": {
@@ -53,7 +53,7 @@
      "read": "cfb/coach_tendencies",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-24T15:01:02.175217+00:00",
+     "ingested_at": "2026-12-25T15:01:00.427294+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -69,7 +69,7 @@
      "read": "cfb/coach_careers",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-24T15:01:01.437715+00:00",
+     "ingested_at": "2026-12-25T15:00:59.829872+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     },
@@ -156,45 +156,45 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/year/2025/coaches/splits: CLS 0.012, LCP 2870 ms; /nfl/coaches/fourth-downs?view=seasons: CLS 0.000, LCP 2719 ms",
+   "reason": "/coaches/efficiency?view=seasons: CLS 0.000, LCP 2574 ms; /year/2025/coaches/splits: CLS 0.005, LCP 2728 ms; /nfl/coaches/fourth-downs?view=seasons: CLS 0.000, LCP 2724 ms",
    "routes": [
     {
      "route": "/coaches/efficiency?view=seasons",
-     "cls": 0,
-     "lcp_ms": 2304.4723500000005,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2574.0057,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "cls_observed": 0.0003227095699652541,
+     "status": "warn"
     },
     {
      "route": "/coaches/splits",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2316.4570000000003,
+     "lcp_ms": 2303.0013,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.00033688523501441845,
      "status": "pass"
     },
     {
      "route": "/year/2025/coaches/splits",
-     "cls": 0.01226870150622834,
-     "lcp_ms": 2869.78985,
+     "cls": 0.0045904481670879784,
+     "lcp_ms": 2728.2348500000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.003831760857127924,
      "status": "warn"
     },
     {
      "route": "/nfl/coaches/fourth-downs?view=seasons",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2719.155,
+     "lcp_ms": 2724.2753499999994,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -222,8 +222,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+    "sha": "25cc9c7cf315a5119e9fb078810f7441181808ad",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51805004169"
    }
   },
   "E6": {
@@ -235,7 +235,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T12:09:33.118Z"
+   "generated_at": "2026-12-25T15:21:00.945Z"
   },
   "E5": {
    "status": "n/a",
