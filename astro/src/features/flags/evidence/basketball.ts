@@ -357,6 +357,13 @@ export const basketball = {
         todo: 'set the NBA_CAP_DATA_TOKEN Worker secret (a read-only fine-grained token on sportsdataverse/nba-cap-data) before the '
             + 'route renders; the sheet itself needs a Plus or admin viewer (owner D5), so confirm a populated grid with the entitled test customer',
     },
+    // ACC-2026-0474: inside the cap sheet, so it needs that flag, its token and a Plus or admin viewer; the teaser carries the marker
+    'nba-cap-value': {
+        leagues: ['nba'], routes: ['/nba/team/1610612751/cap'],
+        reads: [...stats(['player_war'], ['nba']), ...games(['player_crosswalk'], ['nba'])],
+        requires: ['nba-team-cap-sheet'], prs: [1064],
+        todo: "opens with 'nba-team-cap-sheet': confirm the Worth column beside the 2026-27 salaries with the entitled test customer",
+    },
     'bball-poe': {
         leagues: BB, routes: [NBA_TEAM, NBA_PLAYER, '/nba/game/401811022'], reads: stats(['shot_quality_game', 'shot_quality_season']), prs: [470], evidence: [596],
     },
@@ -578,5 +585,10 @@ export const basketball = {
         leagues: BB, routes: [NBA_FINAL], reads: [], sources: ['the page\'s own plays; refetches the page every 30 s while live'], prs: [470],
         selectors: { [NBA_FINAL]: 'body:not(:has([data-flag="bball-latest-strip"])) #players-panel' },
         gates: ['live-game-check'], todo: 'Verify the live strip and refresh cadence during a live NBA game. A final checks absence only.',
+    },
+    'bball-broadcast-delay': {
+        leagues: BB, routes: [NBA_FINAL], reads: [], sources: ["the viewer's own localStorage", 'the refetched page of the Latest strip'], prs: [1058],
+        selectors: { [NBA_FINAL]: 'body:not(:has([data-flag="bball-broadcast-delay"])) #players-panel' },
+        gates: ['live-game-check'], todo: 'Pick a delay during a live NBA game and check that a play shows that much later. A final checks absence only.',
     },
 } satisfies Partial<Record<FlagName, FlagEvidence>>;

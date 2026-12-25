@@ -1,0 +1,128 @@
+---
+/**
+ * A college team's wins through a season against the wins it should have had (/team/<id>/wins, 'cfb-win-path'): a server-drawn chart of the
+ * running totals, every game with its chances, and the results that went against how they were played. The Deserved Win % line is a Plus
+ * section, as on the season review. utils/winPath.ts adds; routes/seasonTools.ts reads.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import FreshnessStamp from '../FreshnessStamp.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
+import TeamLogoPicture from '../TeamLogoPicture.astro';
+import TeamLink from './TeamLink.astro';
+import type { WinPathProps } from '../../routes/seasonTools';
+import { easternDay } from '../../resources/footballBestGames';
+import { sdvIngestStamp } from '../../resources/sdv';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { METRIC_YEAR } from '../../utils/constants';
+import { isFeatureEnabled } from '../../utils/features';
+import { freshnessStamp } from '../../utils/freshness';
+import { cleanTextForTeam, formatNumber } from '../../utils/misc';
+import { pct } from '../../utils/playoff';
+import { playerSectionLocked } from '../../utils/plus';
+import { keepPreviewSurface } from '../../utils/preview';
+import { retrieveAllTeams } from '../../utils/teams';
+import { TOTALS_FIRST_SEASON } from '../../utils/winForecast';
+import { WIN_CHART as C, winChart, type PathGame } from '../../utils/winPath';
+
+type Props = WinPathProps;
+const { team, season, seasons, path } = Astro.props;
+const id = String(team.team_id), name = cleanTextForTeam(team.name, team.team_id);
+const locked = playerSectionLocked(Astro.locals);
+const stamp = path ? freshnessStamp(await sdvIngestStamp('cfb', 'ratings_weekly')) : null;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (to: string) => keepPreviewSurface(carryAdminParams(to, Astro.url.search), here);
+const slug = `/team/${id}/wins`;
+const url = (s: number) => (s === seasons[0] ? slug : `${slug}?season=${s}`);
+const index = new Map(retrieveAllTeams('cfb').map((t) => [String(t.team_id), t]));
+const day = (iso: string) => new Date(`${easternDay(iso)}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+const one = (v: number) => formatNumber(v, 1, 1);
+const deserved = path?.total.deserved ?? null;
+const chart = path ? winChart(path, !locked) : null;
+const SITE = { home: '', away: 'at ', neutral: 'vs. ' } as const;
+const opponent = (g: PathGame) => ({ name: index.get(g.opponent.id)?.name ?? g.opponent.name, abbr: index.get(g.opponent.id)?.abbr ?? g.opponent.name });
+const summary = path && `In the ${path.counted} games that count here, ${name} won ${path.wins}. Ratings from before the season said ${one(path.total.preseason)}, and the ratings of each week ${one(path.total.pregame)}.`;
+const title = `${season} ${name} Wins vs. Expected`;
+const description = `How ${name}'s ${season} wins compare with what its ratings said to expect, game by game.`;
+const breadcrumbs: PageBreadcrumb[] = [
+    { title: 'Teams', url: '/teams', active: false },
+    { title: name, url: `/team/${id}`, active: false },
+    { title: 'Win Path', url: slug, active: true },
+];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={`${name} win path`} description={description} slug={slug} canonicalPath={url(season)} breadcrumbs={breadcrumbs}>
+    <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+    <div class="container" data-flag="cfb-win-path">
+        <h1 class="d-flex align-items-center"><TeamLogoPicture league="cfb" id={id} size={50} small class="me-2" /><span>{title}</span></h1>
+        <FreshnessStamp stamp={stamp} />
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+            <select id="win-path-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>
+                {seasons.map((s) => <option value={url(s)} selected={s === season}>{s}</option>)}
+            </select>
+            {isFeatureEnabled('cfb-season-review', Astro.locals) && <a href={keep(`/team/${id}/review?season=${season}`)}>Season review</a>}
+            {isFeatureEnabled('cfb-win-totals', Astro.locals) && season >= TOTALS_FIRST_SEASON && <a href={keep(season === METRIC_YEAR ? '/win-totals' : `/win-totals?season=${season}`)}>Win totals</a>}
+        </div>
+        {path === null && <p class="text-muted" id="win-path-unavailable">This win path is temporarily unavailable. Please try again shortly.</p>}
+        {path === undefined && <p class="text-muted" id="win-path-empty">{name} has no game to count in {season} yet.</p>}
+        {path && chart && (
+            <Fragment>
+                <p class="mb-2" id="win-path-summary">{summary}</p>
+                <div class="row mb-3"><div class="col-lg-7">
+                    <svg viewBox={`0 0 ${C.width} ${C.height}`} role="img" aria-labelledby="win-path-title" aria-describedby="win-path-summary" class="w-100 h-auto d-block" id="win-path-chart">
+                        <title id="win-path-title">{`${name}'s wins and expected wins after each game, ${season}`}</title>
+                        {chart.yTicks.map((t) => (
+                            <g>
+                                <line x1={C.left} x2={chart.right} y1={t.y} y2={t.y} stroke="currentColor" opacity="0.12" />
+                                <text x={C.left - 6} y={t.y + 4} text-anchor="end" font-size="13" fill="currentColor">{t.v}</text>
+                            </g>
+                        ))}
+                        {chart.xTicks.map((t) => <text x={t.x} y={C.height - 22} text-anchor="middle" font-size="13" fill="currentColor">{t.v}</text>)}
+                        <text x={(C.left + chart.right) / 2} y={C.height - 4} text-anchor="middle" font-size="13" fill="currentColor">Game</text>
+                        {chart.lines.map((l) => (
+                            <g data-line={l.key}>
+                                <polyline points={l.points} fill="none" stroke="currentColor" stroke-width={l.width} stroke-dasharray={l.dash} stroke-linejoin="round" opacity={l.key === 'won' ? '1' : '0.65'} />
+                                <text x={chart.right + 6} y={l.labelY + 4} font-size="13" fill="currentColor" font-weight={l.key === 'won' ? 'bold' : undefined}>{`${l.label} ${l.key === 'won' ? path.wins : one(l.end)}`}</text>
+                            </g>
+                        ))}
+                    </svg>
+                </div></div>
+                {locked
+                    ? <div class="mb-3"><PlusTeaser inPanel id="win-path-plus" rest={`how many games ${name} deserved to win in ${season}`} /></div>
+                    : deserved === null ? <p id="win-path-deserved">No Deserved Win % is in for these games yet.</p>
+                    : (
+                        <p id="win-path-deserved">
+                            {`By how the games were played, ${name} deserved ${one(deserved)}.`}{' '}
+                            {path.turned.length === 0
+                                ? 'No result went clearly against how the game was played.'
+                                : <Fragment>Results that went clearly against how the game was played:{' '}{path.turned.map((g, i) => <Fragment>{i > 0 && ', '}<a href={keep(`/game/${g.gameId}`)}>{`${g.won ? 'beat' : 'lost to'} ${cleanTextForTeam(opponent(g).name, g.opponent.id)} at ${pct(g.counted!.deserved!)}`}</a></Fragment>)}.</Fragment>}
+                        </p>
+                    )}
+                <div class="table-responsive sticky-table" tabindex="0" role="region" aria-label={`${name}'s ${season} games and chances`}>
+                    <table class="table table-sm mb-2" id="win-path-table">
+                        <thead><tr>
+                            <th class="text-left">Opponent</th><th class="text-center">Date</th><th class="text-center">Result</th>
+                            <th class="text-center"><abbr title="Chance of winning on the ratings from before the season">Preseason</abbr></th>
+                            <th class="text-center"><abbr title="Chance of winning on the ratings of that week">Pregame</abbr></th>
+                            {!locked && deserved !== null && <th class="text-center"><abbr title="Deserved Win %: the chance of winning a game played like that one">Deserved</abbr></th>}
+                        </tr></thead>
+                        <tbody>
+                            {path.games.map((g, i) => (
+                                <tr data-game={g.gameId}>
+                                    <td class="text-left text-nowrap"><span class="text-muted">{SITE[g.site]}</span><TeamLink league="cfb" id={g.opponent.id} name={opponent(g).name} abbr={opponent(g).abbr} href={index.has(g.opponent.id) ? keep(`/team/${g.opponent.id}`) : null} lazy={i > 5} /></td>
+                                    <td class="text-center text-nowrap numeral">{day(g.date)}</td>
+                                    <td class="text-center text-nowrap numeral"><strong class={g.won ? 'hulk-text-green' : 'hulk-text-purple'}>{g.won ? 'W' : 'L'}</strong>{' '}<a href={keep(`/game/${g.gameId}`)}>{g.score}</a></td>
+                                    <td class="text-center numeral">{g.counted ? pct(g.counted.preseason) : '—'}</td>
+                                    <td class="text-center numeral">{g.counted ? pct(g.counted.pregame) : '—'}</td>
+                                    {!locked && deserved !== null && <td class="text-center numeral">{g.counted ? pct(g.counted.deserved!) : '—'}</td>}
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                <p class="text-muted text-small" id="win-path-note">
+                    {`Regular season only. A dash marks a game left out of the lines: an FCS opponent, or too few plays on record.${season < TOTALS_FIRST_SEASON ? ' A conference title game counts as one of the games.' : ''} Ratings lean on last season until a team has played a few games.`}
+                </p>
+            </Fragment>
+        )}
+    </div>
+</GenericPage>

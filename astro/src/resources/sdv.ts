@@ -23,7 +23,7 @@ export type * from './sdv/summaries';
 export * from './sdv/seasonSummaries';
 export * from './sdv/percentiles';
 export * from './sdv/predictions';
-export { averageRanks, CFB_FOURTH_DOWN_READS, DVP_METRICS, pivotDefenseVsPosition, rankCfbFourthDowns } from './sdv/rankings';
+export { averageRanks, CFB_FOURTH_DOWN_READS, DVP_METRICS, joinSpecialTeams, pivotDefenseVsPosition, rankCfbFourthDowns } from './sdv/rankings';
 export * from './sdv/playerSitemap';
 export * from './sdv/teamBoards';
 export * from './sdv/teamSeason';

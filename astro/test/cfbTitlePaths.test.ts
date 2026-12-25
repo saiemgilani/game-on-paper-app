@@ -1,6 +1,7 @@
 // Paths to a conference title game (/conferences/paths, 'cfb-title-paths') on every league game of its eight leagues from 2024 to 2026
 // (test/fixtures/README.md, cfb-title-paths.json.gz). The tiebreaks are held to the 22 title games those leagues really played.
 import { readFileSync } from 'node:fs';
+import { JSDOM } from 'jsdom';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -161,6 +162,10 @@ describe('the board', () => {
         const h = withoutRoot(await container.renderToString(Page as any, { props: props as any, request: new Request(astro.url), locals: { league: 'cfb' } as any }));
         const text = h.replaceAll('&#39;', "'").replace(/<(script|style)[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
         expect(h).toContain('data-flag="cfb-title-paths"');
+        const logos = Array.from(JSDOM.fragment(h).querySelectorAll<HTMLImageElement>('#title-paths img'));
+        expect(logos.length).toBeGreaterThan(0);
+        expect(logos.every((img) => img.getAttribute('loading') === 'lazy' && img.alt === '')).toBe(true);
+        expect(logos.every((img) => img.src.startsWith('/assets/') || img.src.endsWith('&w=120&h=120'))).toBe(true);
         expect(text).toContain('The league after Week 13.');
         expect(text).toContain('Use the real results');
         expect(text).not.toMatch(/NaN|undefined|null|Infinity/);

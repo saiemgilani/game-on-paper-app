@@ -1,0 +1,39 @@
+---
+/** One team's last games, on the staff workspace's scouting report and pregame sheet. */
+import type { Team } from '../../../nba/data/teams';
+import type { OppStrength } from '../../../resources/bballScheduleContext';
+import type { ScheduleRow } from '../../../utils/teamSeason';
+import { FACTOR } from '../../../utils/staffReport';
+import { ordinal } from '../../../utils/misc';
+import { gameHref } from '../../../nba/links';
+import Panel from '../../../layouts/panel/GenericPanel.astro';
+
+/** `opponents`: strength by ESPN id, null when the read failed; omitted, the ranks are left out */
+interface Props { id: string; team: Team; rows: ScheduleRow[]; opponents?: Map<string, OppStrength> | null }
+const { id, team, rows, opponents = null } = Astro.props;
+const day = (d: string) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/New_York' });
+const at = { home: 'vs.', away: 'at', neutral: 'vs.' } as const;
+const rank = (oppId: number) => { const r = opponents?.get(String(oppId))?.rank; return r == null ? '' : ` (${ordinal(Math.floor(r))})`; };
+const efg = (v: number | null | undefined) => (v == null ? '-' : FACTOR.efg.format(v));
+---
+<Panel id={id} title={`${team.name}: last ${rows.length === 1 ? 'game' : `${rows.length || 'five'} games`}`} show={true} class="mb-3">
+    <Fragment slot="panel-body">
+        {rows.length === 0 ? <p class="m-0 text-muted">{team.name} has no finished games this season.</p> : (
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th scope="col" class="text-left">Date</th><th scope="col" class="text-left">Opponent</th><th scope="col" class="text-center">Result</th><th scope="col" class="text-center"><abbr title={FACTOR.efg.label}>eFG%</abbr></th></tr></thead>
+                    <tbody>
+                        {rows.map((g) => (
+                            <tr>
+                                <td class="text-left text-nowrap">{day(g.date)}</td>
+                                <td class="text-left">{`${at[g.venue]} ${g.oppName}${rank(g.oppId)}${g.venue === 'neutral' ? ', neutral' : ''}`}</td>
+                                <td class="text-center numeral text-nowrap"><a href={gameHref('mbb', g.gameId)}>{`${g.teamScore! > g.oppScore! ? 'W' : 'L'} ${g.teamScore}-${g.oppScore}`}</a></td>
+                                <td class="text-center numeral">{efg(g.rates?.efg_pct)}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        )}
+    </Fragment>
+</Panel>

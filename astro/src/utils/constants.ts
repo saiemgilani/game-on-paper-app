@@ -297,6 +297,8 @@ export { SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS } from './teamSummaryColumns';
 // each is breaks[100 * p] of sdv-db's team_summaries/percentiles row
 export const TEAM_SEASON_PCTILES = [0.01, 0.25, 0.5, 0.75, 0.99];
 
+// The college special_teams_phase release's floor (utils/specialTeamsPhase.ts specialTeamsFirstSeason); the NFL's, 1999, is before the site's
+const SPECIAL_TEAMS_FIRST_SEASON = 2014;
 // TFD-2g: the defense-vs-position producer's floor (CFB rosters carry usable positions from 2014, cfb-data #137)
 const DVP_FIRST_SEASON = 2014;
 
@@ -305,7 +307,7 @@ const DVP_FIRST_SEASON = 2014;
 export const CFB_FLAGGED_TEAM_CATEGORIES: readonly (readonly [string, string])[] = [
     ['drive-efficiency', 'cfb-drive-efficiency'], ['deserved-wins', 'cfb-deserved-wins'], ['position-defense', 'cfb-defense-vs-position'],
     ['turnover-luck', 'cfb-turnover-luck'], ['situational', 'cfb-situational'], ['fourth-downs', 'cfb-fourth-downs'],
-    ['luck', 'cfb-luck'],
+    ['luck', 'cfb-luck'], ['special-teams', 'special-teams-board'],
 ];
 // The NFL team boards behind their own flags (Plus boards, owner 2026-12-06), [category slug, flag]: published
 // nfl.team_summaries columns, read like the public NFL categories (retrieveTeamSummaries selects each with its `_rank`)
@@ -313,6 +315,7 @@ export const CFB_FLAGGED_TEAM_CATEGORIES: readonly (readonly [string, string])[]
 export const NFL_FLAGGED_TEAM_CATEGORIES: readonly (readonly [string, string])[] = [
     ['turnover-luck', 'nfl-turnover-luck'], ['situational', 'nfl-situational'],
     ['position-defense', 'nfl-defense-vs-position'], ['deserved-wins', 'nfl-deserved-wins'], ['drive-efficiency', 'nfl-drive-efficiency'],
+    ['special-teams', 'special-teams-board'],
 ];
 // nfl.paper_index_games (read 2026-12-10) scores every game from 2008 on and in 2006; 2002-04 and 2007 miss some games
 // (2003 week 1 has 4), and 2005 holds 17 games in all. The board starts at the first unbroken fully scored run
@@ -324,7 +327,7 @@ export const CFB_THIN_FUMBLE_SEASONS: readonly number[] = [2004, 2005, 2006, 200
 /** A flagged team board's first season, when its producer starts later than the site's seasons (the route 404s before it). nfl.defense_vs_position starts in 1999, before the NFL site's 2002. */
 export const teamCategoryFirstSeason = (category: string, league: string = 'cfb'): number | undefined =>
     league === 'nfl' ? (category === 'deserved-wins' ? NFL_DESERVED_WINS_FIRST_SEASON : undefined)
-        : category === 'position-defense' ? DVP_FIRST_SEASON : undefined;
+        : category === 'position-defense' ? DVP_FIRST_SEASON : category === 'special-teams' ? SPECIAL_TEAMS_FIRST_SEASON : undefined;
 // the opponent-adjusted drive rating (fei_*) is college only until an NFL producer publishes it
 const NFL_UNPUBLISHED_TEAM_COLUMNS = ['fei_net', 'fei_off', 'fei_def'];
 export const SDV_TEAM_METRIC_CATEGORIES: Record<string, Record<string, string>> = {
@@ -420,6 +423,17 @@ export const SDV_TEAM_METRIC_CATEGORIES: Record<string, Record<string, string>> 
         "luck_wins": "Wins Over Deserved",
         "luck_z": "Luck Z-Score",
         "paper_index_games_n": "Games Counted",
+    },
+    // ACC-2026-0493, both leagues, behind 'special-teams-board': the season team page's Special Teams table for every team, from
+    // special_teams_phase (resources/sdv/teamBoards.ts retrieveSpecialTeamsBoard). Every value is an edge over an average unit
+    // (over expected, for field goals), and every column carries the producer's rank for its phase
+    "special-teams": {
+        "st_epa_per_game": "Total EPA/Game",
+        "punt_epa_edge": "EPA/Punt",
+        "kickoff_epa_edge": "EPA/Kickoff",
+        "punt_return_epa_edge": "EPA/Punt Return",
+        "kick_return_epa_edge": "EPA/Kick Return",
+        "fg_moe_shrunk": "FG% Over Expected",
     },
     "differential": {
         "net_adj_epa": "Adj EPA/Play",
@@ -520,6 +534,14 @@ export const SDV_TEAM_METRIC_FORMATTING_VALUES: Record<string, Record<string, nu
         "luck_fumble_rec_pct_off": [ 100, 2, 1 ],
         "luck_fumble_rec_pct_def": [ 100, 2, 1 ],
         "luck_opp_fg_pct_def": [ 100, 2, 1 ],
+    },
+    "special-teams": {
+        "st_epa_per_game": [ 1, 2, 2 ],
+        "punt_epa_edge": [ 1, 3, 3 ],
+        "kickoff_epa_edge": [ 1, 3, 3 ],
+        "punt_return_epa_edge": [ 1, 3, 3 ],
+        "kick_return_epa_edge": [ 1, 3, 3 ],
+        "fg_moe_shrunk": [ 100, 2, 1 ],
     },
     "turnover-luck": {
         "turnovers_off": [ 1, 2, 2 ],
@@ -704,6 +726,14 @@ export const SDV_TEAM_METRIC_HOVER_TEXT: Record<string, Record<string, string>> 
         "deserved_wins": "A model estimate: the sum of this team's Deserved Win % over its games. Not ranked.",
         "paper_index_games_n": "Games counted: completed games with a winner where both teams ran at least 20 scrimmage snaps, FCS opponents and the postseason included.",
     },
+    "special-teams": {
+        "st_epa_per_game": "EPA per game above an average team on punts, kickoffs and both returns. Field goals are not included.",
+        "punt_epa_edge": "EPA per punt above an average punting team.",
+        "kickoff_epa_edge": "EPA per kickoff above an average kickoff team.",
+        "punt_return_epa_edge": "EPA per opponent punt above an average return team.",
+        "kick_return_epa_edge": "EPA per opponent kickoff above an average return team. The noisiest column: read the rank loosely.",
+        "fg_moe_shrunk": "Field goals made above a model's make probability for the same kicks, per attempt. Read the rank: the average team is not at 0.",
+    },
     "differential": {
         "net_adj_epa": METHOD_NOTES.adjusted,
     }, 
@@ -731,6 +761,11 @@ export const NFL_TEAM_METRIC_HOVER_TEXT: Record<string, Record<string, string>> 
         "te_epa_per_play_allowed": "Opposing TEs' EPA per play against this defense: the passes thrown to them (targets naming a receiver) plus their carries. Lower is better; ranked with the lowest first.",
         "wr_yards_per_target_allowed": "Receiving yards per target to opposing WRs (an incompletion counts 0). Lower is better; ranked with the lowest first.",
         "te_yards_per_target_allowed": "Receiving yards per target to opposing TEs (an incompletion counts 0). Lower is better; ranked with the lowest first.",
+    },
+    // in the NFL, kickoffs are as noisy as kick returns (utils/specialTeamsPhase.ts)
+    "special-teams": {
+        "kickoff_epa_edge": "EPA per kickoff above an average kickoff team. A noisy column: read the rank loosely.",
+        "kick_return_epa_edge": "EPA per opponent kickoff above an average return team. A noisy column: read the rank loosely.",
     },
 };
 
@@ -950,7 +985,7 @@ export const SDV_TEAM_PERCENT_COLUMNS: string[] = [
     "pass_rate_off", "xpass_rate_off", "neutral_pass_rate_off", "neutral_xpass_rate_off",
     "fourth_go_rate_off", "fourth_go_expected_off", "fourth_go_over_expected_off", "fourth_go_when_recommended_off",
     "go_rate", "fourth_model_go_rate", "go_rate_when_model_says_go", "fourth_agreement_rate", "fourth_conversion_rate", "fourth_wp_left_per_decision",
-    "luck_fumble_rec_pct_off", "luck_fumble_rec_pct_def", "luck_opp_fg_pct_def",
+    "luck_fumble_rec_pct_off", "luck_fumble_rec_pct_def", "luck_opp_fg_pct_def", "fg_moe_shrunk",
     "series_conv_off", "series_conv_def",
     "third_down_success_off", "third_down_success_def", "red_zone_success_off", "red_zone_success_def",
     "success",
@@ -1005,6 +1040,7 @@ export const SDV_RADAR_COLUMNS: Record<string, string[]> = {
     "luck": [],
     "turnover-luck": [],
     "situational": [],
+    "special-teams": [],
     "defensive": [
         "EPAplay_def",
         "early_down_EPA_def",
@@ -1049,6 +1085,7 @@ export const SDV_TEAM_CARD_COLUMNS: Record<string, string[]> = {
     "luck": [],
     "turnover-luck": [],
     "situational": [],
+    "special-teams": [],
     "differential": [
         "available_yards_pct_margin",
         "yardsplay_margin",

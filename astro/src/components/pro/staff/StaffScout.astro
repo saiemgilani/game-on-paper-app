@@ -1,0 +1,128 @@
+---
+/** The staff workspace's scouting report (/pro/mbb/staff, 'pro-mbb-staff'): the opponent's season on one printable sheet. */
+import type { ScoutData, TeamBlock } from '../../../routes/basketball/staffWorkspace';
+import { FACTOR, factorMatchups, RECENT } from '../../../utils/staffReport';
+import { ordinal } from '../../../utils/misc';
+import { fmtDec, fmtInt, fmtPct } from '../../../nba/format';
+import { mbbSigned } from '../../../utils/proMbb';
+import StaffGames from './StaffGames.astro';
+import Panel from '../../../layouts/panel/GenericPanel.astro';
+
+interface Props { block: TeamBlock; data: ScoutData }
+const { block: { team, rates, strength }, data } = Astro.props;
+const place = (rank: number | null | undefined) => (rank === null || rank === undefined ? '' : ordinal(Math.floor(rank)));
+const factors = rates ? factorMatchups(rates, rates) : [];
+const zones = data.zones && data.zones !== 'none' ? data.zones : null;
+const cell = (c: { value: number | null; rank: number | null } | undefined) => (!c || c.value === null ? '-' : `${fmtPct(c.value)}${c.rank === null ? '' : ` (${place(c.rank)})`}`);
+const tiles = strength ? [
+    ['Record', strength.wins === null ? '-' : `${strength.wins}-${strength.losses}`, ''],
+    ['Net rating', mbbSigned(strength.adj_net_rtg), place(strength.adj_net_rtg_rank)],
+    ['Offense', fmtDec(strength.adj_off_rtg), place(strength.adj_off_rtg_rank)],
+    ['Defense', fmtDec(strength.adj_def_rtg), place(strength.adj_def_rtg_rank)],
+    ['Pace', fmtDec(rates?.pace), place(rates?.pace_rank)],
+    ['Schedule', mbbSigned(strength.sos), place(strength.sos_rank)],
+] : [];
+---
+{tiles.length > 0 && (
+    <div class="row g-2 mb-3" id="staff-kpis">
+        {tiles.map(([label, val, note]) => (
+            <div class="col-lg col-md-4 col-6">
+                <div class="border rounded p-2 h-100">
+                    <div class="text-muted text-small text-uppercase">{label}</div>
+                    <div class="fs-5 fw-bold numeral">{val}</div>
+                    <div class="text-muted text-small">{note}</div>
+                </div>
+            </div>
+        ))}
+    </div>
+)}
+<Panel id="staff-notes" title="What stands out" show={true} class="mb-3">
+    <Fragment slot="panel-body">
+        {data.notes.length === 0
+            ? <p class="m-0 text-muted">{rates ? `Nothing about ${team.name} sits near the top or bottom of Division I.` : `There are no season rates for ${team.name} yet.`}</p>
+            : <ul class="mb-0 ps-3">{data.notes.map((n) => <li>{n}</li>)}</ul>}
+    </Fragment>
+</Panel>
+<Panel id="staff-factors" title="Four factors" show={true} class="mb-3">
+    <Fragment slot="panel-body">
+        {factors.length === 0 ? <p class="m-0 text-muted">There are no season rates for {team.name} yet.</p> : (
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th scope="col" class="text-left">Factor</th><th scope="col" class="text-center">Offense</th><th scope="col" class="text-center">Defense</th></tr></thead>
+                    <tbody>
+                        {factors.map((f) => (
+                            <tr>
+                                <th scope="row" class="text-left fw-normal">{FACTOR[f.key].label}</th>
+                                {[f.offense, f.defense].map((c) => <td class="text-center numeral">{c.value === null ? '-' : `${FACTOR[f.key].format(c.value)}${c.rank === null ? '' : ` (${place(c.rank)})`}`}</td>)}
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        )}
+    </Fragment>
+</Panel>
+<Panel id="staff-zones" title="Where shots come from" show={true} class="mb-3">
+    <Fragment slot="panel-body">
+        {data.zones === null ? <p class="m-0 text-muted">Shot locations are temporarily unavailable.</p> : !zones ? <p class="m-0 text-muted">There are no shot locations for {team.name} this season.</p> : (
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead>
+                        <tr><th scope="col" class="text-left" rowspan="2">Zone</th><th scope="colgroup" class="text-center" colspan="2">Takes</th><th scope="colgroup" class="text-center" colspan="2">Allows</th></tr>
+                        <tr>{[0, 1].map(() => (<Fragment><th scope="col" class="text-center">Share</th><th scope="col" class="text-center">FG%</th></Fragment>))}</tr>
+                    </thead>
+                    <tbody>
+                        {zones.taken.zones.map((z) => {
+                            const a = zones.allowed?.zones.find((x) => x.key === z.key);
+                            return (<tr><th scope="row" class="text-left fw-normal">{z.label}</th>{[z.freq, z.fgPct, a?.freq, a?.fgPct].map((c) => <td class="text-center numeral">{cell(c)}</td>)}</tr>);
+                        })}
+                    </tbody>
+                </table>
+            </div>
+        )}
+    </Fragment>
+</Panel>
+<Panel id="staff-rotation-table" title="Rotation" show={true} class="mb-3">
+    <Fragment slot="panel-body">
+        {data.rotation === null ? <p class="m-0 text-muted">Box scores are temporarily unavailable.</p> : data.rotation.length === 0 ? <p class="m-0 text-muted">There are no box scores for {team.name} yet.</p> : (<Fragment>
+            {data.five && <p class="mb-2">Most used starting five ({data.five.starts} {data.five.starts === 1 ? 'game' : 'games'}): {data.five.names.join(', ')}.</p>}
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th scope="col" class="text-left">Player</th><th scope="col" class="text-center">Games</th><th scope="col" class="text-center">Starts</th><th scope="col" class="text-center">Minutes</th>
+                        <th scope="col" class="text-center"><abbr title={`Minutes a game over the team's last ${RECENT}; a game missed counts as 0`}>Last {RECENT}</abbr></th>
+                        <th scope="col" class="text-center"><abbr title="Box plus/minus: points per 100 possessions above an average Division I player">BPM</abbr></th></tr></thead>
+                    <tbody>
+                        {data.rotation.map((p) => (
+                            <tr>
+                                <th scope="row" class="text-left fw-normal">{p.name}</th>
+                                <td class="text-center numeral">{p.gp}</td><td class="text-center numeral">{p.gs}</td><td class="text-center numeral">{fmtDec(p.mpg)}</td><td class="text-center numeral">{fmtDec(p.recent)}</td>
+                                <td class="text-center numeral">{p.bpm === null ? '-' : `${mbbSigned(p.bpm)}${p.qualified ? '' : '*'}`}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        </Fragment>)}
+    </Fragment>
+</Panel>
+<Panel id="staff-lineups" title="Most used lineups" show={true} class="mb-3">
+    <Fragment slot="panel-body">
+        {data.lineups === null ? <p class="m-0 text-muted">Lineups are temporarily unavailable.</p> : data.lineups.length === 0 ? <p class="m-0 text-muted">There are no lineups for {team.name} yet.</p> : (
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th scope="col" class="text-left">Lineup</th><th scope="col" class="text-center">Poss.</th><th scope="col" class="text-center">Offense</th><th scope="col" class="text-center">Defense</th><th scope="col" class="text-center">Net</th></tr></thead>
+                    <tbody>
+                        {data.lineups.map(({ unit, label }) => (
+                            <tr>
+                                <th scope="row" class="text-left fw-normal" title={label.full}>{label.short}</th>
+                                <td class="text-center numeral">{fmtInt(unit.poss)}</td><td class="text-center numeral">{fmtDec(unit.off_rtg)}</td><td class="text-center numeral">{fmtDec(unit.def_rtg)}</td><td class="text-center numeral">{mbbSigned(unit.net_rtg)}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        )}
+    </Fragment>
+</Panel>
+<StaffGames id="staff-last" team={team} rows={data.last} opponents={data.opponents} />
+<p class="text-muted text-small">Ranks are among Division I teams. 1st is the best; for pace and shot share, the most. A star marks a player short of the minutes for a ranked BPM.</p>

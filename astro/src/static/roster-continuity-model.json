@@ -1,0 +1,200 @@
+{
+  "script": "python/tools/fit_roster_continuity.py",
+  "seasons": [
+    2015,
+    2026
+  ],
+  "team_seasons": 1560,
+  "weights": {
+    "last": 0.677,
+    "off": 0.1367,
+    "def": 0.2189,
+    "portal": 0.3829
+  },
+  "record": {
+    "error": 0.1178,
+    "error_last_alone": 0.1224,
+    "gain": [
+      -0.00456,
+      0.00121
+    ],
+    "seasons_better": 11,
+    "fifths": [
+      {
+        "teams": 312,
+        "over": 0.0483,
+        "better": 0.628
+      },
+      {
+        "teams": 312,
+        "over": 0.0294,
+        "better": 0.587
+      },
+      {
+        "teams": 312,
+        "over": 0.0064,
+        "better": 0.526
+      },
+      {
+        "teams": 312,
+        "over": -0.0147,
+        "better": 0.462
+      },
+      {
+        "teams": 312,
+        "over": -0.0693,
+        "better": 0.308
+      }
+    ]
+  },
+  "inputs": {
+    "cfb_team_summaries_2014.parquet": {
+      "size": 644804,
+      "sha256": "b1360e3e138365271de2415648ee4240be1a1eb8313a0d0765a2acf74f0b3fdd"
+    },
+    "cfb_team_summaries_2015.parquet": {
+      "size": 643865,
+      "sha256": "86185ad83ca03b57a64a0b9047bf239774812487c908b6b2620d70d17e9edc8a"
+    },
+    "cfb_team_summaries_2016.parquet": {
+      "size": 642630,
+      "sha256": "585c55b5a382fb3370d9aca9d128c588c22482ca2219de79851c9bee3236a5f2"
+    },
+    "cfb_team_summaries_2017.parquet": {
+      "size": 637153,
+      "sha256": "7a349f694078213fd67d6361ccfef6a017cbca4af4ec6eb22b658916e9f38495"
+    },
+    "cfb_team_summaries_2018.parquet": {
+      "size": 637672,
+      "sha256": "10948fb42b47b738dc7e9963794b65330f15aa2d990f83076f59ab008f7026e1"
+    },
+    "cfb_team_summaries_2019.parquet": {
+      "size": 636735,
+      "sha256": "f05c1bb248b6d957380d66a5dd75c55b218616835d10c19eb56b23b47430e767"
+    },
+    "cfb_team_summaries_2020.parquet": {
+      "size": 648308,
+      "sha256": "9605f60b49570208d222e649528c800012de8c1efd07fcb09605b4abdc490166"
+    },
+    "cfb_team_summaries_2021.parquet": {
+      "size": 639894,
+      "sha256": "208ab8d97b4da5e7faa6e15756a3fbba0e8c19fbb78747ac7f8d1f2443e692fd"
+    },
+    "cfb_team_summaries_2022.parquet": {
+      "size": 643458,
+      "sha256": "4aba6d59f747b6a68d66a835913b592c73c14f9842ce6733475bc83380bb3b42"
+    },
+    "cfb_team_summaries_2023.parquet": {
+      "size": 634046,
+      "sha256": "710c154475c245f12744391da2145c4c7af1c608bdfadd16ce8337a072b34736"
+    },
+    "cfb_team_summaries_2024.parquet": {
+      "size": 670630,
+      "sha256": "5c7fcd69f8f59bdfc1ac47f6657d970d770a64b44f2edfed839b1811596ce395"
+    },
+    "cfb_team_summaries_2025.parquet": {
+      "size": 675462,
+      "sha256": "64e556e2c0e29bf25c79e235ecca37ff540e09fbea6536385d76ce3ff8cdd9c8"
+    },
+    "cfb_team_summaries_2026.parquet": {
+      "size": 676949,
+      "sha256": "ceae4c9b1e2da975fece5000182fb8c405bffbe8d8797b280b0d6d41d9e9e3c1"
+    },
+    "cfb_returning_production_2015.parquet": {
+      "size": 8848,
+      "sha256": "adf6f8d777ffe49928300cddc5bda40777a73277511e1e658f40de292363c40f"
+    },
+    "cfb_team_portal_2015.parquet": {
+      "size": 6852,
+      "sha256": "fd915fcc23ef95f77bda03b4aedcab4d3411682ed31017cd3289193048681bfe"
+    },
+    "cfb_returning_production_2016.parquet": {
+      "size": 8928,
+      "sha256": "4e37d975417f805978fc8470826cc6f5da24d10c11762b4937e7d6ed2502546e"
+    },
+    "cfb_team_portal_2016.parquet": {
+      "size": 6987,
+      "sha256": "eb89608832f493c4b6b581307b89fecf721371c854d297ef1efd580926b47e9e"
+    },
+    "cfb_returning_production_2017.parquet": {
+      "size": 9160,
+      "sha256": "a2a41253ef7fbb2089a27e117143ffe8bc0b417eb2aea3a6e1b6e8c4d90d27b7"
+    },
+    "cfb_team_portal_2017.parquet": {
+      "size": 6829,
+      "sha256": "e3434d5f589fe6484204c732de14697b501637399e0ff58a87fe843db75cafee"
+    },
+    "cfb_returning_production_2018.parquet": {
+      "size": 9075,
+      "sha256": "a0f026266d5e2eabb1364990d97ca87ec3a6c9e196fded4a4634591875313279"
+    },
+    "cfb_team_portal_2018.parquet": {
+      "size": 7029,
+      "sha256": "a7922b51bdcc92676dc893bc6dbb5e1bd2196feb2c97591cdca3443a85b3ccc2"
+    },
+    "cfb_returning_production_2019.parquet": {
+      "size": 9049,
+      "sha256": "51c2f03bd483b8228c551a35ff983884bda4f812a41fc7b77bbfb9e1fde5d940"
+    },
+    "cfb_team_portal_2019.parquet": {
+      "size": 7211,
+      "sha256": "7897c7710738abf97fef933c350f45240c59bdb4acbf46078bd0824d8a47edb5"
+    },
+    "cfb_returning_production_2020.parquet": {
+      "size": 7519,
+      "sha256": "7bce5e00b27ecc79f6da4718a3c162afbbb0bf35e3962d38453cf8cb3dcec0fe"
+    },
+    "cfb_team_portal_2020.parquet": {
+      "size": 6144,
+      "sha256": "5dac1defffed807c93252f3e576d06402e93c6e36d8550ce51864cc0abf476c6"
+    },
+    "cfb_returning_production_2021.parquet": {
+      "size": 7350,
+      "sha256": "9da93ea31048744e6a51b3b451923031603e928fdfa8742e58869c8311b29664"
+    },
+    "cfb_team_portal_2021.parquet": {
+      "size": 7281,
+      "sha256": "220c3497b4ead1c1579ebc8dae790f581d0f2e4da84542bd1663aa907b0e5c14"
+    },
+    "cfb_returning_production_2022.parquet": {
+      "size": 9263,
+      "sha256": "2ff000bcc03c8379026b51c732b636e54e9972581535662a4e7fb675b6cbdc98"
+    },
+    "cfb_team_portal_2022.parquet": {
+      "size": 7493,
+      "sha256": "3199eb06d4779cec284625a76d99797ccd441ae402d883a84b3ead5c62da0bde"
+    },
+    "cfb_returning_production_2023.parquet": {
+      "size": 9337,
+      "sha256": "e7adad3053eca30fbc2a1f82210106331dfd8273140b169481be5c8b550cd938"
+    },
+    "cfb_team_portal_2023.parquet": {
+      "size": 7748,
+      "sha256": "9747e2988e37e831fde3fad11753e74683a6ea476bf0629620f1f52623751ddf"
+    },
+    "cfb_returning_production_2024.parquet": {
+      "size": 9498,
+      "sha256": "de9ed3394adcce193baf07a0dbc04613a6afab71b06c127225686b052dd3417f"
+    },
+    "cfb_team_portal_2024.parquet": {
+      "size": 7886,
+      "sha256": "89359ac1e91eb6626a2d1d82dd9178c51d9eb303e16d754669b5ce4504ccc09e"
+    },
+    "cfb_returning_production_2025.parquet": {
+      "size": 9709,
+      "sha256": "d3bcd93afc7f8ccd0887628c24e9ebd3f3932dde9aabbf6e35feeef629b04638"
+    },
+    "cfb_team_portal_2025.parquet": {
+      "size": 7985,
+      "sha256": "138499a1e1ed3d464893d7428e4c4ea56e77a1c188ae18f4e1a69886adee34c6"
+    },
+    "cfb_returning_production_2026.parquet": {
+      "size": 9699,
+      "sha256": "f8c4e26da8c9b539c6374f8ccd727f8530b00743cb8d7215e31f16c8177d17fa"
+    },
+    "cfb_team_portal_2026.parquet": {
+      "size": 8059,
+      "sha256": "a1f581e02efff70d75db37e9c2b164b675f72a0634cf65851d200ceadd3496d4"
+    }
+  }
+}

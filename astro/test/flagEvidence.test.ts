@@ -29,6 +29,11 @@ const markup = read(/\.(astro|svelte)$/);
 const code = read(/\.(ts|astro|svelte)$/);
 
 describe('flag evidence manifest', () => {
+    test('the NBA sort probe reads careers from the same stats schema as the coach board', () => {
+        const careers = FLAG_EVIDENCE['coach-sort-dir'].reads.filter(r => r.endsWith('/coach_careers'));
+        expect(careers).toEqual(['nfl/coach_careers', LEAGUES.nba.sdvSchema + '/coach_careers']);
+    });
+
     test('every preview flag has an entry', () => {
         expect(preview.filter((f) => !FLAG_EVIDENCE[f])).toEqual([]);
     });
