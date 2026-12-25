@@ -149,7 +149,7 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     // the same for the breakdowns row; the college release starts in 2004, the NFL's in 1999: no read before it
     const breakdownsOn = Number(year) >= breakdownsFirstSeason(league)
         && ((league === 'cfb' && isFeatureEnabled('cfb-adjusted-breakdowns', Astro.locals)) || (league === 'nfl' && isFeatureEnabled('nfl-team-breakdowns', Astro.locals)));
-    const breakdownsRead = breakdownsOn ? retrieveTeamAdjustedBreakdowns(Number(year), id, league) : undefined;
+    const breakdownsRead = breakdownsOn ? retrieveTeamAdjustedBreakdowns(Number(year), id, league, ...(league === 'cfb' && isFeatureEnabled('cfb-breakdowns-raw', Astro.locals) ? [true] : [])) : undefined;
     // the same for the special-teams row (the college release starts in 2014, the first season its constants were fitted on; the NFL's in 1999)
     const specialTeamsOn = Number(year) >= specialTeamsFirstSeason(league)
         && ((league === 'cfb' && isFeatureEnabled('cfb-special-teams-phase', Astro.locals)) || (league === 'nfl' && isFeatureEnabled('nfl-special-teams-phase', Astro.locals)));

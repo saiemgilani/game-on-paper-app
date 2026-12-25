@@ -100,10 +100,10 @@ export const breakdownsFirstSeason = (league: League): number => (league === 'nf
 /** One team-season row of `adjusted_breakdowns`: ids plus `<key>_<side>_<raw|adj|shrunk|n|rank>` numbers. */
 export type BreakdownRow = Record<string, unknown> & { season?: number; team_id: string | number };
 
-/** The columns `retrieveTeamAdjustedBreakdowns` asks for: the ones the league's table reads. */
-export const breakdownColumns = (league: League): string[] => [
+/** The columns `retrieveTeamAdjustedBreakdowns` asks for: the ones the league's table reads, with the raw values for 'cfb-breakdowns-raw'. */
+export const breakdownColumns = (league: League, raw = false): string[] => [
     'season', 'team_id',
-    ...breakdownsOf(league).flatMap((b) => b.sides.flatMap((s) => ['adj', 'shrunk', 'n', 'rank'].map((x) => `${b.key}_${s}_${x}`))),
+    ...breakdownsOf(league).flatMap((b) => b.sides.flatMap((s) => [...(raw ? ['raw'] : []), 'adj', 'shrunk', 'n', 'rank'].map((x) => `${b.key}_${s}_${x}`))),
 ];
 export const BREAKDOWN_COLUMNS: string[] = breakdownColumns('cfb');
 
@@ -127,6 +127,9 @@ export function breakdownCell(row: BreakdownRow | null | undefined, key: string,
     const adj = num(row[`${p}_adj`]);
     return { value, rank: num(row[`${p}_rank`]), plays: num(row[`${p}_n`]), tier: adj === null ? 'raw' : 'adjusted', adj };
 }
+
+/** The value before adjusting or shrinking ('cfb-breakdowns-raw'), or null when the row was read without it. */
+export const breakdownRaw = (row: BreakdownRow, key: string, side: Side): number | null => num(row[`${key}_${side}_raw`]);
 
 /** Whether the row rates the team in anything the table shows (no rated cell: no table). */
 export function hasBreakdowns(row: BreakdownRow | null | undefined, league: League = 'cfb'): boolean {

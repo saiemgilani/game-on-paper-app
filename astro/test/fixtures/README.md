@@ -3307,3 +3307,16 @@ release and sportsdataverse-py's `load_wbb_player_aliases()`. No value was typed
 **Used by:** `test/staffWorkspace.render.test.ts`.
 
 **To regenerate:** as the men's, from `/v1/wbb/<table>`.
+
+## `cfb-yards-projections.json.gz`
+Behind the yards page (`'cfb-yards-projections'`, ACC-2026-0582): the Data API rows `/yards` reads (`schedule`, `ratings_weekly`,
+`player_box`) for two Week 9 games of 2026 and every earlier 2026 game of their four teams, and `oracle`, what sportsdataverse-py's
+`project_cfb_yards` projects from the same rows. Each table is `{columns, rows}`.
+
+**Provenance:** public sportsdataverse-data release files, downloaded 2026-12-24 and cut to those games for sportsdataverse-py's own
+test (`tests/fixtures/cfb_yards_projection/`); team names and conferences from `cfb_schedules`. No value was typed in.
+
+**Used by:** `test/cfbYardsProjections.test.ts`, which holds every projection and range to the oracle.
+
+**To regenerate:** run `project_cfb_yards(2026, schedule=..., player_box=..., ratings_weekly=...)` over sportsdataverse-py's three
+fixture files, and store its `teams` and `players` frames beside the inputs.

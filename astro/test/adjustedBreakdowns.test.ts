@@ -92,6 +92,21 @@ describe('the AdjustedBreakdownsTable', () => {
         expect((body.match(/data-tier=/g) ?? []).length).toBe(25);
     });
 
+    test("'cfb-breakdowns-raw': the hover adds the raw value, on adjusted and raw cells; off, neither the hover nor the caption moves", async () => {
+        const { default: Table } = await import('../src/components/team/AdjustedBreakdownsTable.astro');
+        const row = rowOf(INDIANA), off = await render(row);
+        const on = await container.renderToString(Table, { props: { row, summary: null }, locals: { league: 'cfb', flagOverrides: { 'cfb-breakdowns-raw': true } } as any });
+        expect(off).not.toMatch(/; [^;"]+ raw[;"]/);
+        const hovers = [...on.matchAll(/<abbr class="[^"]*ms-1" title="([^"]*)"/g)].map((m) => m[1]);
+        expect(hovers).toHaveLength(26);
+        const cells = BREAKDOWNS.flatMap((b) => b.sides.map((s) => formatMetricValue(row[`${b.key}_${s}_raw`] as number, b.format)));
+        hovers.forEach((h, i) => expect(h).toContain(`plays; ${cells[i]} raw`));
+        expect(hovers[0]).toMatch(/ raw; \S+ before shrinking$/);
+        // the rest of the table is the same
+        const bare = (h: string) => h.replaceAll(' data-flag="cfb-breakdowns-raw"', '').replace(/; [^;"]+ raw(?=[;"])/g, '').replace('Hover A or R for the raw value, and A for the value before shrinking.', 'Hover A for the value before shrinking.');
+        expect(bare(on)).toBe(off);
+    });
+
     test('2004-2007 (low play-by-play coverage) are marked less reliable; 2008 on is not', async () => {
         expect([2003, 2004, 2007, 2008, 2013, 2025].map(isLowCoverageSeason)).toEqual([false, true, true, false, false, false]);
         expect(isLowCoverageSeason('2005')).toBe(true); // a string season from the API
@@ -141,6 +156,14 @@ describe('retrieveTeamAdjustedBreakdowns', () => {
         expect(u.searchParams.get('season')).toBe('2025');
         expect(u.searchParams.get('team_id')).toBe(String(INDIANA));
         expect(u.searchParams.get('select')?.split(',')).toEqual(BREAKDOWN_COLUMNS);
+    });
+
+    test('the raw values are asked for only when wanted', async () => {
+        const { retrieveTeamAdjustedBreakdowns } = await import('../src/resources/sdv');
+        await retrieveTeamAdjustedBreakdowns(2022, INDIANA, 'cfb', true);
+        const select = new URL(seen[0]).searchParams.get('select')!.split(',');
+        expect(select.filter((c) => !c.endsWith('_raw'))).toEqual(BREAKDOWN_COLUMNS);
+        expect(select).toHaveLength(BREAKDOWN_COLUMNS.length + 26);
     });
 
     test('an unrated team is []; a failed read or a body without a data array is null; a league with no release makes no read', async () => {
