@@ -36,7 +36,6 @@ const place = (key: 'top' | 'bottom', v: number) => 1 + board.filter((c) => c[ke
 // one scale for every strip: the league's worst team to its best
 const byNet = board.flatMap((c) => c.teams).sort((a, b) => a.net - b.net);
 const worst = byNet[0], best = byNet[byNet.length - 1];
-const dot = (t: typeof worst) => `${teamOf(t.id).name}: ${net(t.net)}`;
 const x = (v: number) => Math.round(((v - worst.net) / (best.net - worst.net)) * 1000) / 10;
 const rated = byNet.length;
 const table = selected ? standings(selected) : [];
@@ -103,7 +102,7 @@ const table = selected ? standings(selected) : [];
               <th scope="col" class="text-center"><abbr title="Teams in the national top 50">Top 50</abbr></th>
               <th scope="col" class="text-center">Teams</th>
               <th scope="col" class="w-50 d-none d-md-table-cell">Each team's rating
-                <div class="d-flex justify-content-between gap-3 mx-1 small fw-normal numeral" id="conference-dot-ends">{[worst, best].map((t) => (<span class="text-nowrap" data-end={dot(t)}><span class="d-lg-none">{teamOf(t.id).tricode}</span><span class="d-none d-lg-inline">{teamOf(t.id).name}</span>: {net(t.net)}</span>))}</div>
+                <div class="d-flex justify-content-between gap-3 mx-1 small fw-normal numeral" id="conference-dot-ends">{[worst, best].map((t) => (<span class="text-nowrap"><span class="d-lg-none">{teamOf(t.id).tricode}</span><span class="d-none d-lg-inline">{teamOf(t.id).name}</span>: {net(t.net)}</span>))}</div>
               </th>
             </tr></thead>
             <tbody>
@@ -118,7 +117,7 @@ const table = selected ? standings(selected) : [];
                   <td class="text-center numeral">{c.teams.length}</td>
                   <td class="d-none d-md-table-cell">
                     <div class="position-relative mx-1 border-bottom" style="height: 1rem" role="img" aria-label={`${c.name}: ${c.teams.length} teams from ${net(c.teams[c.teams.length - 1].net)} to ${net(c.teams[0].net)}`}>
-                      {c.teams.map((t) => (<span class="position-absolute top-50 translate-middle rounded-circle p-1 bg-secondary" style={`left: ${x(t.net)}%`} title={dot(t)}></span>))}
+                      {c.teams.map((t) => (<span class="position-absolute top-50 translate-middle rounded-circle p-1 bg-secondary" style={`left: ${x(t.net)}%`} title={`${teamOf(t.id).name}: ${net(t.net)}`}></span>))}
                     </div>
                   </td>
                 </tr>
