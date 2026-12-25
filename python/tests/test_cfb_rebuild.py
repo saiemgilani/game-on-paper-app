@@ -13,7 +13,7 @@ import requests
 from tools import cfb_coverage
 from tools.cfb_coverage import live_control, stories, story_source
 from tools.cfb_play_controls import STANFORD, play_control
-from tools.cfb_rebuild import _conditional, _query_pin, _rankings, _served, candidate, scenario, story_controls
+from tools.cfb_rebuild import _conditional, _query_pin, _rankings, _served, _verify_repair, candidate, scenario, story_controls
 from tools.cfb_shootouts import COLUMNS, CONTROLS, check_sequence, shootout
 from tools.nfl_usage import ContractError, Row, ServingHTTPError
 
@@ -354,6 +354,39 @@ def test_scenario_requires_the_original_retained_plays():
     with pytest.raises(ContractError, match="frozen 2026 baseline"):
         scenario(partial.getvalue(), changes)
     rankings = _rankings(baseline, changes)
+    # Exercise the release path on these captured projections, including an
+    # untouched non-control. Only the CLI's pinned baseline can certify a season.
+    def verify(frame, reference=baseline):
+        stream = io.BytesIO()
+        frame.write_parquet(stream)
+        raw = stream.getvalue()
+        return _verify_repair(raw, hashlib.sha256(raw).hexdigest(), reference, changes)
+
+    release = pl.concat([changes, target], how="vertical_relaxed").reverse()
+    verified = verify(release)
+    assert verified["matched_plays"] == 546 and verified["additional_plays"] == 0
+    assert verified["release_rankings"]["wpa"]["rank"] == rankings["wpa"]["rank"]
+    with pytest.raises(ContractError, match="expected release digest"):
+        _verify_repair(partial.getvalue(), "0" * 64, baseline, changes)
+    with pytest.raises(ContractError, match="match all replay controls"):
+        verify(baseline)
+    with pytest.raises(ContractError, match="lost 1 frozen"):
+        verify(changes)
+    # A real new game from the December 24 season file.
+    extra = pl.DataFrame([{
+        "game_id": 401874412, "id": 4018744123, "period": 1, "type.text": "Kickoff",
+        "homeTeamId": 55, "awayTeamId": 309, "start.pos_team.id": 55, "home_wp_before": 0.3133261501789093,
+        "home_wp_after": 0.31771403551101685, "wp_before": 0.3133261501789093, "wp_after": 0.31771403551101685,
+        "wpa": 0.004387885332107544, "EPA": 0.08579671382904053, "season": 2026,
+        "game_play_number": 1, "homeScore": 0, "awayScore": 0,
+    }])
+    expanded = pl.concat([release, extra], how="vertical_relaxed")
+    assert verify(expanded)["additional_plays"] == 1
+    with pytest.raises(ContractError, match="duplicate game/play"):
+        verify(pl.concat([expanded, extra], how="vertical_relaxed"))
+    with pytest.raises(ContractError, match="outside the replay controls"):
+        verify(release.with_columns(pl.when(pl.col("id") == 401874295199)
+                                    .then(0.0).otherwise(pl.col("EPA")).alias("EPA")))
     assert rankings["EPA"]["target"] == target["EPA"][0]
     assert rankings["wpa"]["baseline_missing"] == 0
     play_ids = [r["play"] for r in rankings["control_changes"]]

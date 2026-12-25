@@ -1,7 +1,8 @@
 import { execFileSync } from 'node:child_process';
 
 const repo = 'repos/saiemgilani/game-on-paper-app';
-const run = (cmd, ...args) => execFileSync(cmd, args, { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, timeout: 120_000, windowsHide: true }).trim();
+const readTimeout = 120_000;
+const run = (cmd, ...args) => execFileSync(cmd, args, { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, timeout: readTimeout, windowsHide: true }).trim();
 // All API calls here are reads. A failed --paginate may have emitted many valid
 // pages before a gateway error. Start from page one and use only a complete read.
 // Retry the GitHub CLI's HTTP status, never a substring of JSON or a git failure.
@@ -21,6 +22,15 @@ export function githubRead(args, exec = run, wait = pause) {
             wait(delay);
         }
     }
+}
+
+// The advisory settle job must leave time to return control to the coordinator.
+// Reserve an entire CLI timeout before *each* read, including retries and job lookups.
+export function githubReadUntil(deadline, now = () => performance.now(), exec = run) {
+    return args => githubRead(args, (...command) => {
+        if (now() + readTimeout >= deadline) throw new Error('Rollout lookup budget exhausted');
+        return exec(...command);
+    });
 }
 
 const api = (path, ...args) => githubRead([repo + path, ...args]);
@@ -80,13 +90,14 @@ export function resolveDeployments(runs, jobsFor, count = 1) {
     return ranked.slice(0, count);
 }
 
-export function deployments(count = 1) {
+export function deployments(count = 1, read = githubRead) {
+    const query = (path, ...args) => read([repo + path, ...args]);
     // No API filters. Filtered lists can omit older reruns beyond the first 1,000 results.
-    const lines = api('/actions/workflows/deploy.yml/runs?per_page=100', '--paginate', '--jq',
+    const lines = query('/actions/workflows/deploy.yml/runs?per_page=100', '--paginate', '--jq',
         '.workflow_runs[] | select(.head_branch=="main") | {status,conclusion,updated_at,id,head_sha,run_attempt} | @json');
     const runs = lines.split('\n').filter(Boolean).map(line => JSON.parse(line));
     return resolveDeployments(runs, run => JSON.parse(
-        api('/actions/runs/' + run.id + '/attempts/' + run.run_attempt + '/jobs?per_page=100')
+        query('/actions/runs/' + run.id + '/attempts/' + run.run_attempt + '/jobs?per_page=100')
     ).jobs, count);
 }
 

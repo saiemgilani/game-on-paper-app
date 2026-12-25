@@ -7,15 +7,20 @@ import { subscriptionId } from '../src/utils/webPush';
 const ENDPOINT = 'https://fcm.googleapis.com/fcm/send/me';
 const sub = { endpoint: ENDPOINT, toJSON: () => ({ endpoint: ENDPOINT, keys: { p256dh: 'p', auth: 'a' } }) } as unknown as PushSubscription;
 let account: { follows: any[]; devices: string[]; key: string | null; sending: boolean }, answers: number[], calls: [string, any][];
+let revision: string;
 const fetcher = async (url: string, init?: RequestInit) => {
-    const body = init?.body ? JSON.parse(String(init.body)) : null;
+    const payload = init?.body ? JSON.parse(String(init.body)) : null;
+    // A rolled-back API dispatches on a top-level action and ignores the revision.
+    if (payload) expect(Object.keys(payload)).toEqual(['edit']);
+    const body = payload?.edit ?? null;
     calls.push([url, body]);
+    if (body && new Headers(init?.headers).get('X-Alerts-Revision') !== revision) return Response.json({ ok: false }, { status: 412 });
     const status = answers.shift() ?? 200;
     if (status !== 200) return Response.json({ ok: false, error: 'You can follow up to 50 teams and players.' }, { status });
     if (body?.action === 'follow') account.follows = [...account.follows.filter((f) => f.id !== body.id), ...(body.on.length ? [body] : [])];
     if (body?.action === 'device') account.devices = [await subscriptionId(body.subscription.endpoint)];
     if (body?.action === 'remove-device') account.devices = [];
-    return Response.json({ ok: true, ...account });
+    return Response.json({ ok: true, revision, ...account });
 };
 const push = (o: Partial<PushBrowser> & { held?: PushSubscription | null } = {}): PushBrowser =>
     ({ supported: true, permission: () => 'granted', current: async () => o.held ?? null, subscribe: async () => sub, ...o });
@@ -36,7 +41,7 @@ const start = async (b = push(), here = 'https://gameonpaper.com/nba/players/162
     return p;
 };
 const tick = (b: HTMLInputElement) => { b.checked = !b.checked; b.dispatchEvent(new Event('change', { bubbles: true })); };
-beforeEach(() => { account = { follows: [], devices: [], key: 'BKey', sending: true }; answers = []; calls = []; vi.useRealTimers(); });
+beforeEach(() => { account = { follows: [], devices: [], key: 'BKey', sending: true }; revision = 'first'; answers = []; calls = []; vi.useRealTimers(); });
 
 describe('opening it', () => {
     test('a page view asks for nothing until it is opened, then shows what is kept', async () => {
@@ -57,6 +62,21 @@ describe('opening it', () => {
         expect(p.plus.classList.contains('d-none')).toBe(false);
         expect(p.set.disabled).toBe(true);
         expect(p.button.classList.contains('d-none')).toBe(true);
+    });
+    test('reopening retries a failed browser lookup without reading the account again', async () => {
+        account.devices = [await subscriptionId(ENDPOINT)];
+        const current = vi.fn<PushBrowser['current']>().mockRejectedValueOnce(new Error('lookup')).mockResolvedValue(sub);
+        const subscribe = vi.fn(async () => sub);
+        const p = await start(push({ current, subscribe }));
+        expect(p.button.classList.contains('d-none')).toBe(true);
+        p.root.open = false;
+        p.root.open = true;
+        p.root.dispatchEvent(new Event('toggle'));
+        await vi.waitFor(() => expect(p.button.textContent).toBe('Stop alerts in this browser'));
+        expect(p.button.classList.contains('d-none')).toBe(false);
+        expect(current).toHaveBeenCalledTimes(2);
+        expect(calls).toHaveLength(1);
+        expect(subscribe).not.toHaveBeenCalled();
     });
     test('a failed read says so and is tried again on the next open', async () => {
         answers = [500];
@@ -97,6 +117,92 @@ describe('changing it', () => {
         tick(p.box('high'));
         await vi.waitFor(() => expect(p.status.textContent).toContain('up to 50'));
         expect(p.box('high').checked).toBe(false);
+    });
+    test('a late subscription lookup shows the saved device without asking to subscribe again', async () => {
+        account.devices = [await subscriptionId(ENDPOINT)];
+        const p = page();
+        let resolve!: (s: PushSubscription) => void;
+        const pending = new Promise<PushSubscription>((done) => { resolve = done; });
+        vi.useFakeTimers();
+        try {
+            initFollowAlerts(p.root, push({ current: () => pending }), fetcher);
+            p.root.open = true;
+            p.root.dispatchEvent(new Event('toggle'));
+            await vi.advanceTimersByTimeAsync(3100);
+            expect(p.set.disabled).toBe(false);
+            expect(p.button.classList.contains('d-none')).toBe(true);
+            resolve(sub);
+        } finally {
+            vi.useRealTimers();
+        }
+        await vi.waitFor(() => expect(p.button.textContent).toBe('Stop alerts in this browser'));
+        expect(calls).toHaveLength(1);
+        expect(p.button.classList.contains('d-none')).toBe(false);
+    });
+    test('an account retry reuses the in-flight browser lookup', async () => {
+        const p = page();
+        const current = vi.fn(() => new Promise<PushSubscription | null>(() => {}));
+        answers = [500, 200];
+        vi.useFakeTimers();
+        try {
+            initFollowAlerts(p.root, push({ current }), fetcher);
+            p.root.open = true;
+            p.root.dispatchEvent(new Event('toggle'));
+            await vi.advanceTimersByTimeAsync(3100);
+            expect(p.status.textContent).toContain('could not be read');
+            p.root.open = false;
+            p.root.open = true;
+            p.root.dispatchEvent(new Event('toggle'));
+            await vi.advanceTimersByTimeAsync(3100);
+            expect(p.set.disabled).toBe(false);
+            expect(calls).toHaveLength(2);
+            expect(current).toHaveBeenCalledTimes(1);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+    test('losing access clears the previous choices and drops queued writes', async () => {
+        account.follows = [{ league: 'nba', kind: 'player', id: '1629008', on: ['high'] }];
+        const p = await start();
+        answers = [401];
+        tick(p.box('status'));
+        tick(p.box('high'));
+        await vi.waitFor(() => expect(p.set.disabled).toBe(true));
+        expect(p.plus.classList.contains('d-none')).toBe(false);
+        expect(p.button.classList.contains('d-none')).toBe(true);
+        expect([p.box('status').checked, p.box('high').checked]).toEqual([false, false]);
+        expect(calls).toHaveLength(2); // initial read and the refused edit
+    });
+    test('a valid second account during a busy retry cannot receive the edit or queued changes', async () => {
+        account.follows = [{ league: 'nba', kind: 'player', id: '1629008', on: ['high'] }];
+        const p = await start();
+        answers = [503];
+        tick(p.box('status'));
+        tick(p.box('high'));
+        await vi.waitFor(() => expect(calls).toHaveLength(2));
+        revision = 'second';
+        account.follows = [];
+        await vi.waitFor(() => expect(p.set.disabled).toBe(true), 3000);
+        expect(p.plus.classList.contains('d-none')).toBe(true);
+        expect(p.button.classList.contains('d-none')).toBe(true);
+        expect(p.status.textContent).toContain('Reload');
+        expect([p.box('status').checked, p.box('high').checked]).toEqual([false, false]);
+        expect(account.follows).toEqual([]);
+        expect(calls).toHaveLength(3); // read, busy write, refused retry
+    });
+    test.each(['denied', 'no-key'])('a registered device can still be removed with %s', async (condition) => {
+        account.devices = [await subscriptionId(ENDPOINT)];
+        if (condition === 'no-key') { account.key = null; account.sending = false; }
+        const subscribe = vi.fn(async () => sub);
+        const p = await start(push({ held: sub, permission: () => condition === 'denied' ? 'denied' : 'granted', subscribe }));
+        await vi.waitFor(() => expect(p.button.textContent).toBe('Stop alerts in this browser'));
+        expect(p.status.textContent).not.toBe('Alerts come to this browser.');
+        expect(p.button.classList.contains('d-none')).toBe(false);
+        p.button.click();
+        await vi.waitFor(() => expect(p.button.classList.contains('d-none')).toBe(true));
+        expect(account.devices).toEqual([]);
+        expect(calls.at(-1)![1]).toEqual({ action: 'remove-device', endpoint: ENDPOINT });
+        expect(subscribe).not.toHaveBeenCalled();
     });
     test('the button turns this browser on, then off', async () => {
         const p = await start();

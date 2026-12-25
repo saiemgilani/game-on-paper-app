@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import {
-    isLeakFree, isFootballTracker, latestPredictionSeason, predictionKey, scorePredictions,
+    collegeFinalQuery, reviewCollegeFinals, isLeakFree, isFootballTracker, latestPredictionSeason, predictionKey, scorePredictions,
 } from '../../src/utils/predictionScores.ts';
 import { collegePriors, reversalSources, reviewFinal, sameTeams } from './settlement-review.mjs';
 import { footballSeason } from '../../src/utils/season.ts';
@@ -120,6 +120,9 @@ export async function readSchedule(get, league, season) {
 }
 
 export function finalSchedulePath(league, season) {
+    if (league === 'mbb' || league === 'wbb') {
+        return league + '/schedule?' + new URLSearchParams(collegeFinalQuery(season)).toString().replaceAll('%2C', ',');
+    }
     const football = isFootballTracker(league);
     const fields = football ? 'game_id,season_type_id,completed,status,home_points,away_points'
         : 'id,season_type,status_type_completed,status_type_name,home_score,away_score';
@@ -238,8 +241,8 @@ export function predictionReport(keys, league, season, schedule = null) {
     const { byWeek: _weeks, ...scores } = scorePredictions(records);
     const regular = scorePredictions(records.filter(r => r.seasonType === 2));
     const postseason = scorePredictions(records.filter(r => r.seasonType === 3));
-    // The page includes preseason. Report its totals separately without changing
-    // the qualification sample or introducing a second definition of leakage.
+    // Include preseason in the stored tracker totals. Report the college
+    // page's withheld finals separately after two matching reads.
     const { scored, pending, excluded, correct, decided, accuracy, brier, marginMae } =
         records.length === all.length ? scores : scorePredictions(all);
     // Settlement time is provenance, not the prediction time. Flag impossible
@@ -272,6 +275,7 @@ export function predictionReport(keys, league, season, schedule = null) {
 export async function compareSettlements(keys, league, season, schedule, recheck, requested = [], listAgain) {
     const report = {
         ...predictionReport(keys, league, season, schedule),
+        collegePage: /** @type {{held: number, scored: number, correct: number, decided: number} | undefined} */ (undefined),
         finalReview: requested.length
             ? requested.map(({ input }) => ({ input, state: 'unavailable', action: 'verify-sources' })) : undefined,
     };
@@ -315,6 +319,13 @@ export async function compareSettlements(keys, league, season, schedule, recheck
                 }
                 return result;
             });
+        }
+        if (listAgain && (league === 'mbb' || league === 'wbb')) {
+            const checked = reviewCollegeFinals(keys.map(k => k.metadata), league, season, again.body);
+            if (!checked.review.unavailable) {
+                const { scored, correct, decided } = scorePredictions(checked.records);
+                report.collegePage = { held: checked.review.held.size, scored, correct, decided };
+            }
         }
         regular.reversalSources = inventory.regular.reversalSources;
         postseason.reversalSources = inventory.postseason.reversalSources;

@@ -163,6 +163,14 @@ def scenario(raw: bytes, corrected: pl.DataFrame, *, served: tuple[str, str] | N
     return rankings
 
 
+def _target(season: pl.DataFrame) -> int:
+    target = 401874295199
+    focus = season.filter(pl.col("id") == target)
+    if focus.height != 1 or focus["game_id"].item() != 401874295 or focus["start.pos_team.id"].item() != 84:
+        raise ContractError("expected Indiana's interception in the 2026 cut")
+    return target
+
+
 def _rankings(season: pl.DataFrame, corrected: pl.DataFrame) -> Row:
     """Rank the three checked controls in memory. Never write a partial rebuild as a season."""
     if set(corrected["game_id"]) != set(GAMES):
@@ -176,10 +184,7 @@ def _rankings(season: pl.DataFrame, corrected: pl.DataFrame) -> Row:
         raise ContractError("replay changed play order, identities or possession")
     if season["season"].null_count() or not (season["season"] == 2026).all() or season["game_id"].null_count():
         raise ContractError("invalid season for the 2026 replay")
-    target = 401874295199
-    focus = season.filter(pl.col("id") == target)
-    if focus.height != 1 or focus["game_id"].item() != 401874295 or focus["start.pos_team.id"].item() != 84:
-        raise ContractError("expected Indiana's interception in the 2026 cut")
+    target = _target(season)
     replay = pl.concat([season.filter(~mask), corrected], how="vertical_relaxed")
     rankings = extremes(replay, target)
     # The target is outside the three changed games. Report the denominator
@@ -204,9 +209,37 @@ def _rankings(season: pl.DataFrame, corrected: pl.DataFrame) -> Row:
     return rankings
 
 
-def candidate(path: Path, season_file: Path | None = None, *, served: tuple[str, str] | None = None) -> list[Row]:
+def _verify_repair(raw: bytes, digest: str, baseline: pl.DataFrame, corrected: pl.DataFrame) -> Row:
+    """Require the proposed season itself to contain the entire replay, with no substitutions."""
+    if hashlib.sha256(raw).hexdigest() != digest:
+        raise ContractError("repair differs from the expected release digest")
+    release = pl.read_parquet(raw, columns=COLUMNS)
+    if release["season"].null_count() or not (release["season"] == 2026).all():
+        raise ContractError("expected a 2026 repair")
+    keys = ["game_id", "id"]
+    if release.select(keys).is_duplicated().any():
+        raise ContractError("duplicate game/play in proposed repair")
+    missing = baseline.select(keys).join(release.select(keys), on=keys, how="anti")
+    if missing.height:
+        raise ContractError(f"repair lost {missing.height} frozen plays")
+    actual = release.filter(pl.col("game_id").is_in(GAMES))
+    if not actual.sort(keys).equals(corrected.select(COLUMNS).sort(keys)):
+        raise ContractError("repair does not match all replay controls")
+    retained = baseline.filter(~pl.col("game_id").is_in(GAMES)).select(COLUMNS)
+    unchanged = release.join(retained.select(["game_id"]).unique(), on="game_id", how="semi")
+    if not unchanged.sort(keys).equals(retained.sort(keys)):
+        raise ContractError("repair changed a frozen game outside the replay controls")
+    return {"repair_sha256": digest, "matched_plays": actual.height,
+            "additional_plays": release.height - baseline.height,
+            "release_rankings": extremes(release, _target(release)), "passed": True}
+
+
+def candidate(path: Path, season_file: Path | None = None, *, served: tuple[str, str] | None = None,
+              verify_repair: tuple[str, str] | None = None) -> list[Row]:
     if served and season_file is None:
         raise ContractError("--served requires --season-file")
+    if verify_repair and season_file is None:
+        raise ContractError("--verify-repair requires --season-file")
     plays = {game: pl.read_parquet(path / f"{game}.parquet", columns=COLUMNS) for game in GAMES}
     reports = [play_control(game, frame) for game, frame in plays.items()]
     reports.append(story_controls(
@@ -216,9 +249,14 @@ def candidate(path: Path, season_file: Path | None = None, *, served: tuple[str,
     ))
     if season_file is not None and all(row["passed"] for row in reports):
         replay = pl.concat(list(plays.values()), how="vertical_relaxed")
-        result = scenario(season_file.read_bytes(), replay, served=served)
+        raw = season_file.read_bytes()
+        result = scenario(raw, replay, served=served)
         reports.append({"scenario_only": True, "season_sha256": SEASON_SHA256,
                         "rankings": result, "passed": True})
+        if verify_repair:
+            source, digest = verify_repair
+            baseline = pl.read_parquet(raw, columns=COLUMNS)
+            reports.append(_verify_repair(Path(source).read_bytes(), digest, baseline, replay))
     return reports
 
 
@@ -228,10 +266,13 @@ def main() -> int:
     parser.add_argument("--season-file", type=Path, help="2026 baseline Parquet for an in-memory ranking scenario")
     parser.add_argument("--served", nargs=2, metavar=("CURRENT_PARQUET", "SHA256"),
                         help="Also compare the pinned replay to today's read-only SDV rankings (requires --season-file)")
+    parser.add_argument("--verify-repair", nargs=2, metavar=("REPAIRED_PARQUET", "SHA256"),
+                        help="Check the full repaired season offline against the replay (requires --season-file)")
     args = parser.parse_args()
     try:
         pin = (args.served[0], args.served[1]) if args.served else None
-        reports = candidate(args.directory, args.season_file, served=pin)
+        repair = (args.verify_repair[0], args.verify_repair[1]) if args.verify_repair else None
+        reports = candidate(args.directory, args.season_file, served=pin, verify_repair=repair)
     except ContractError as exc:
         parser.error(str(exc))
     except (ValueError, KeyError, TypeError, OSError, pl.exceptions.PolarsError) as exc:

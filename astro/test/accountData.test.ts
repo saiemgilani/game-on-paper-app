@@ -93,6 +93,10 @@ afterEach(() => {
 const cookie = async (email: string, mintedS?: number) => `${PRO_COOKIE}=${await mintProCookie(email, 'pro-secret', mintedS)}`;
 /** Two subscribers, each with every kind of row. */
 const seedTwo = async () => {
+    // Use a fresh browser subscription fixture. No static credentials or push delivery.
+    const pair = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+    const p256dh = Buffer.from(await crypto.subtle.exportKey('raw', pair.publicKey)).toString('base64url');
+    const auth = Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString('base64url');
     for (const [e, c, name] of [['a@example.com', 'cus_a', 'Ada'], ['b@example.com', 'cus_b', 'Bea Secret']]) {
         await kv.put(`pro:ent:${e}`, JSON.stringify({ tier: 'pro', expires: future(30), sub: e.startsWith('a') ? 'sub_p' : 'sub_b', ...(e.startsWith('a') ? { plusExpires: future(200), plusSub: 'sub_l' } : {}) }));
         await kv.put(`pro:cust:${e}`, c);
@@ -101,7 +105,7 @@ const seedTwo = async () => {
         await kv.put(`pro:board-mbb:${e}`, JSON.stringify([`${name}-hoops`]));
         await kv.put(`plus:teams:${e}:cfb`, JSON.stringify([`${name}-team`]));
         await kv.put(`plus:players:${e}:nba`, JSON.stringify([`${name}-star`]));
-        await kv.put(`plus:alerts:${e}`, JSON.stringify({ follows: [{ league: 'nfl', kind: 'team', id: '21', name: 'Eagles', on: ['status'] }], devices: [{ endpoint: 'https://fcm.googleapis.com/fcm/send/x', p256dh: 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4', auth: 'BTBZMqHH6r4Tts7J_aSIgg' }] }));
+        await kv.put(`plus:alerts:${e}`, JSON.stringify({ follows: [{ league: 'nfl', kind: 'team', id: '21', name: 'Eagles', on: ['status'] }], devices: [{ endpoint: 'https://fcm.googleapis.com/fcm/send/x', p256dh, auth }] }));
         await kv.put(`pro:filters:${e}`, JSON.stringify({ q: `${name}-filter` }));
         const a = e.startsWith('a');
         await kv.put(`bill:subs:${e}`, JSON.stringify(a ? { sub_p: { label: 'Ada-view', at: 1 } } : { sub_b: { label: 'Bea-view', at: 1 } }));

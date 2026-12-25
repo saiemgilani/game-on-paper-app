@@ -49,6 +49,12 @@ Check the **Publication** job name in Actions. A green measurement can leave the
 
 After a retained or overtaken automatic run, the next deployment can queue a full replacement even if its own diff is unrelated. If no replacement is pending, run the existing full dispatch with the flag list blank.
 
+The automatic settle step checks the deployment queue again after reading
+deployment history. A new rollout can start during that lookup. Both checks
+share a budget of 20 one-minute waits. Only a verified replacement can skip
+the Lighthouse jobs. A rollout that begins later can still interrupt them,
+so check the publication outcome even when every browser job succeeds.
+
 ### Production timing and recovery
 
 On a deploy of the current main revision with production access, four read-only jobs split eligible Lighthouse paths. Each runner opens a separate Chrome profile per path and measures its three runs serially. Queries stay distinct. Routes that require the test customer's session, panel checks, owner routes and live samples stay with the main evidence job. Manual refreshes, scheduled runs, local fallback and rollbacks keep the serial path.

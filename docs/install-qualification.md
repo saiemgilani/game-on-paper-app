@@ -57,3 +57,31 @@ the current 5,000-subscription limit and exercise duplicate delivery controls.
 The API host owner can run `bash scripts/api-host/gop-api-smoke.sh --recovery` from the reviewed checkout after maintenance. This needs Python 3. The normal deploy check can skip the processor during an ESPN outage. Recovery instead exits 2 on a skip and 1 on a failed check. Keep the hold in both cases. Check the reported full SDK SHA against the intended release, confirm the uncached local heavy-pool process request returned the requested final, and verify the public game, external health and private alert delivery separately before recording the all-clear. Matching pools alone cannot establish the intended release.
 
 For each verified shell response, `csp` reports header presence and whether either policy names the app report path. Null means there was no verified app response. Check the reporting sink and seven days of violations separately, including checkout returns, previews and charts. These observations authorize no policy changes. Repeat install, offline navigation, opt-in, single delivery, deep link, revocation and silence checks on real devices with the owner.
+
+## Account and device checks
+
+Run `npx vitest run followAlertsClient followAlerts.routes accountData` from
+`astro` before a device trial. The tests use local account and browser doubles.
+They never register a real device or send a notification.
+
+- Delay the browser lookup past three seconds. Account choices should still
+  load. The device control should reflect the saved endpoint once it arrives.
+- If Plus access ends during an edit, clear the visible choices, lock the
+  controls and discard queued changes. Reload after signing in again.
+- Switch between two active Plus accounts during a busy retry. Each control
+  keeps an opaque revision from its initial read in memory. A mismatched
+  revision must return 412 before any edit, clear the choices and discard
+  the queue. Reload to start a new edit. Keep revisions out of logs.
+- During a mixed rollout, a stale tab without a revision gets 412. Check
+  the reverse direction too. New tabs send edits inside an `edit` field,
+  so a rolled-back server finds no top-level action and refuses the write.
+- When the browser still returns a saved subscription, confirm it can be
+  removed from the account even after notification permission is denied or
+  signing keys are unavailable. Removal must not request new permission.
+- If the browser has already discarded the endpoint, this control cannot
+  identify it. Check the account-side revocation and delivery logs with
+  the owner. Do not collect a raw push endpoint or subscription keys.
+
+A device removed from follow alerts can still have a separate single-game
+subscription. Test both controls separately and confirm the expected silence
+after revocation before signing off on delivery.

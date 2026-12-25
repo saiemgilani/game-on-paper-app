@@ -128,3 +128,27 @@ two probability inputs are absent or non-finite. Stanford's full sequence
 digest remains authoritative. On a mismatch, `score_differences` compares
 the ten plays from 401858308407 through 401858308445 with the validated
 23–14 replay. An empty list still requires checking the rest of the game.
+
+### Check a proposed 2026 repair offline
+
+Use an independently recorded SHA-256 for the proposed full season and
+the frozen December 23 baseline. Run from `python/` with the six controls
+described above.
+
+```sh
+uv run --locked python -m tools.cfb_rebuild DIRECTORY --season-file BASELINE.parquet --verify-repair PROPOSAL.parquet SHA256
+```
+
+This checks that every frozen game/play pair is retained and all 546 replay
+rows match the proposal on every projected field, including score, possession
+and probability inputs. All other frozen games must keep their exact rows
+and projected values. Only new games may add plays to the ranking. Duplicate
+game/play pairs anywhere in the proposal invalidate the comparison. The final
+`release_rankings` come directly from the proposed season after full
+probability, EPA and identity checks. The earlier `scenario_only` result
+remains the December 23 substitution experiment. The unrepaired December
+24 asset fails the replay comparison, as expected.
+
+Reconcile any removed plays with the owner before revising the baseline.
+This check cannot detect a game absent from both cuts. Keep the independent
+schedule, story, serving and refit checks in place.

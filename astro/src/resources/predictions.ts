@@ -10,13 +10,13 @@
 import { env } from 'cloudflare:workers';
 import { getCurrentScoreboard, getScoreboardForDay, type ESPNScheduleEvent } from './espn';
 import { RATED_PRIOR_TTL } from './pregameProjection';
-import { retrieveRowsFrom, retrieveTeamSummaries } from './sdv';
+import { retrieveBodyFrom, retrieveRowsFrom, retrieveTeamSummaries } from './sdv';
 import { BASKETBALL } from '../basketball/config';
 import { PRO_LEAGUES, type BasketballLeague } from '../utils/league';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
 import { isFeatureEnabled } from '../utils/features';
 import {
-    buildPrediction, canSettlePrediction, epaProjector, finalScore, FIRST_TRACKED_SEASON, isFootballTracker, predictionKey, predictionPrefix, mergePrediction, priorProjector,
+    buildPrediction, canSettlePrediction, collegeFinalQuery, reviewCollegeFinals, type CollegeReview, epaProjector, finalScore, FIRST_TRACKED_SEASON, isFootballTracker, predictionKey, predictionPrefix, mergePrediction, priorProjector,
     summaryYearFor, trackedSeasons, type FootballTracker, type PredictionLeague, type PredictionRecord, type PriorRow, type Projector,
 } from '../utils/predictions';
 
@@ -189,7 +189,7 @@ export async function runPredictionSnapshot(league: PredictionLeague, clock: () 
 }
 
 /** A league's page read: the season asked for, its records, or the canonical URL to redirect a non-canonical one to. */
-export async function readTrackerPage(url: URL, league: PredictionLeague, path: string): Promise<{ redirect: string } | { season: number; records: PredictionRecord[] }> {
+export async function readTrackerPage(url: URL, league: PredictionLeague, path: string): Promise<{ redirect: string } | { season: number; records: PredictionRecord[]; review?: CollegeReview }> {
     // One spelling per page: the cache key keeps the raw query, so any season but a listed one written canonically (one
     // value, no padding, decimals, spaces or hex: String(Number(s)) === s) redirects, rather than costing a cache miss
     // and a KV list() per spelling.
@@ -199,7 +199,13 @@ export async function readTrackerPage(url: URL, league: PredictionLeague, path: 
     if (seasons.length > 0 && !canonical) return { redirect: path };
     const season = canonical ? Number(seasons[0]) : offered[0];
     // a failed KV list throws here, before the page sets its cache: the error page is never cached
-    return { season, records: await listPredictions(league, season) };
+    const records = await listPredictions(league, season);
+    if ((league !== 'mbb' && league !== 'wbb') || !records.some(r => r.final)) return { season, records };
+    // Never regrade a stored forecast or publish a disputed score. The page
+    // can still show the projections if the independent season read fails.
+    const schedule = await retrieveBodyFrom<{ data: Record<string, unknown>[] }>(BASKETBALL[league].gamesSource,
+        'schedule', collegeFinalQuery(season), 600, NBA_READ_TIMEOUT_MS).catch(() => null);
+    return { season, ...reviewCollegeFinals(records, league, season, schedule) };
 }
 
 /** One season's game_lines rows, at most one a game. */

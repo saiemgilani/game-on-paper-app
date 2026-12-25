@@ -48,7 +48,7 @@ node scripts/check-product-qualification.mjs --built-at "$DEPLOYED_BUILD_UTC" > 
 
 The report is a read-only sample across independent services. Exit 0 means the automated reads found observations and the shell matched. Exit 1 indicates missing settled samples, missing season data, or a missing or mismatched preview source or shell asset. Exit 2 takes precedence for unavailable or invalid evidence, including blocked asset requests. Resolve unavailable reads before drawing conclusions. Keep the report private with the matching revision and run date. No exit code authorizes a launch.
 
-- **Predictions.** Review the current season and postseason counts per league. The tracker starts no earlier than its first captured season. The qualification sample excludes preseason. The separate `tracker` totals include preseason to match the page. Impossible settlement clocks make evidence unavailable even when the page scores those predictions. Investigate any nonzero `clockAnomalies` before interpreting aggregates. Only settled regular and postseason records captured strictly before the final event's start contribute to scores. Brier and margin error include ties. Accuracy and calibration use decided outcomes. Agree on minimum samples, calibration and postseason criteria for each league before deciding on design and rollout. Wait for new pregame observations where needed. Never backfill from finals.
+- **Predictions.** Review the current season and postseason counts per league. The tracker starts no earlier than its first captured season. The qualification sample excludes preseason. The separate `tracker` totals include preseason and show the original stored scores. For MBB and WBB, compare these totals with `collegePage` below. Impossible settlement clocks make evidence unavailable even when the page scores those predictions. Investigate any nonzero `clockAnomalies` before interpreting aggregates. Only settled regular and postseason records captured strictly before the final event's start contribute to scores. Brier and margin error include ties. Accuracy and calibration use decided outcomes. Agree on minimum samples, calibration and postseason criteria for each league before deciding on design and rollout. Wait for new pregame observations where needed. Never backfill from finals.
 - **College coaches.** Check both current and previous seasons for MBB and WBB. A coach row count cannot prove team coverage. After the season require the producer's 95% check on the coach and roster capture, an explicit build for that season, and a new report. Keep the previous season label until verified.
 - **Cumulative EPA.** Check the six historical windows. If the independent calculation fails, rerun `node scripts/check-team-epa.mjs` to see the assertion. Leave [#147](https://github.com/saiemgilani/game-on-paper-app/issues/147) parked until the owner chooses retirement or a mobile and desktop review.
 - **Install and push.** The shell check compares three deployed text assets with this revision, normalizing CRLF. Confirm blocked reads in an ordinary browser. The device checklist stays unverified until an authorized tester with a consenting recipient records results separately for Android Chrome and iOS 16.4+ Home Screen. Use a non-admin session, open a saved final offline, exercise permission rejection and grant, follow a game, verify just one alert despite repeated polls, open its game link, unsubscribe and verify silence after revocation. The command never registers a subscription or sends a notification.
@@ -222,3 +222,20 @@ and `failed_lcp` beside `runs` and `failed_runs` for NFL Trends, Conference
 Paths and playoff formats. A trial can fail both metrics and counts only once
 in `failed_runs`. A null metric count is unknown. Recheck intermittent failures
 even when the median passes. Local runs do not grade LCP.
+
+### College basketball prediction checks
+
+For MBB and WBB, the tracker checks settled forecasts against one season of
+completed games before displaying results. A game needs a matching final,
+season, phase, home and away IDs, and points for each team. A disputed score
+or missing final stays out of accuracy, calibration, margin errors and the
+daily spread log. The projection remains visible with an unverified result.
+If the schedule fails or is incomplete, the page withholds all final scores
+and skips its page cache. The original forecasts and settlements stay in KV.
+
+After two stable schedule and tracker reads, the qualification report shows
+the same calculation under `collegePage`. Compare `held` against the team and
+score conflicts and absent finals in `inventory`. Allow for the page cache
+and ingestion delay. If `collegePage` is absent, check for changed reads,
+missing evidence or clock anomalies. Verify disputed games with the source
+owner before any correction. Never transpose a neutral-site forecast.
