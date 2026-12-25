@@ -1,0 +1,13 @@
+---
+/**
+ * College head coaches over the last three seasons (/head-coaches/recent), behind 'cfb-coach-recent': 404 with the flag off.
+ * components/teamtools/CoachRecent.astro renders; routes/headCoaches.ts reads.
+ */
+import CoachRecent from '../../components/teamtools/CoachRecent.astro';
+import { prepareCoachRecent } from '../../routes/headCoaches';
+import { isFeatureEnabled } from '../../utils/features';
+
+if (!isFeatureEnabled('cfb-coach-recent', Astro.locals)) return Astro.rewrite('/404');
+const props = await prepareCoachRecent(Astro);
+---
+<CoachRecent {...props} />

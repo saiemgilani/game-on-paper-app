@@ -69,6 +69,14 @@ control.
 uv run --locked python -m tools.nfl_rebuild 2026 BEFORE CANDIDATE SUMMARIES > audit.json
 ```
 
+If the strict audit stops on the first difference, rerun the same command
+with `--inventory` before the redirect and use a separate output file.
+It counts added and removed identities and reports changes on shared rows
+with a deterministic example per field. The diagnostic checks input hashes,
+table keys and game membership, then exits 2 even for identical tables.
+Invalid inputs stop the command. It does not verify gamebooks, season rollups
+or rankings. Preserve the original audit failure until a fresh strict check succeeds.
+
 Each build directory must contain one `TABLE_YEAR.parquet` at its root or
 under `TABLE/` for each of the 11 season boards and all 11 game tables listed
 in `tools.nfl_rebuild.GAME_TABLES`. This includes drives, tackles, special

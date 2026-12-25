@@ -3,14 +3,15 @@
 import type { Team } from '../../../nba/data/teams';
 import type { OppStrength } from '../../../resources/bballScheduleContext';
 import type { ScheduleRow } from '../../../utils/teamSeason';
+import type { StaffLeague } from '../../../utils/proStaff';
 import { FACTOR } from '../../../utils/staffReport';
 import { ordinal } from '../../../utils/misc';
 import { gameHref } from '../../../nba/links';
 import Panel from '../../../layouts/panel/GenericPanel.astro';
 
 /** `opponents`: strength by ESPN id, null when the read failed; omitted, the ranks are left out */
-interface Props { id: string; team: Team; rows: ScheduleRow[]; opponents?: Map<string, OppStrength> | null }
-const { id, team, rows, opponents = null } = Astro.props;
+interface Props { league: StaffLeague; id: string; team: Team; rows: ScheduleRow[]; opponents?: Map<string, OppStrength> | null }
+const { league, id, team, rows, opponents = null } = Astro.props;
 const day = (d: string) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/New_York' });
 const at = { home: 'vs.', away: 'at', neutral: 'vs.' } as const;
 const rank = (oppId: number) => { const r = opponents?.get(String(oppId))?.rank; return r == null ? '' : ` (${ordinal(Math.floor(r))})`; };
@@ -27,7 +28,7 @@ const efg = (v: number | null | undefined) => (v == null ? '-' : FACTOR.efg.form
                             <tr>
                                 <td class="text-left text-nowrap">{day(g.date)}</td>
                                 <td class="text-left">{`${at[g.venue]} ${g.oppName}${rank(g.oppId)}${g.venue === 'neutral' ? ', neutral' : ''}`}</td>
-                                <td class="text-center numeral text-nowrap"><a href={gameHref('mbb', g.gameId)}>{`${g.teamScore! > g.oppScore! ? 'W' : 'L'} ${g.teamScore}-${g.oppScore}`}</a></td>
+                                <td class="text-center numeral text-nowrap"><a href={gameHref(league, g.gameId)}>{`${g.teamScore! > g.oppScore! ? 'W' : 'L'} ${g.teamScore}-${g.oppScore}`}</a></td>
                                 <td class="text-center numeral">{efg(g.rates?.efg_pct)}</td>
                             </tr>
                         ))}

@@ -2358,6 +2358,20 @@ The test's expected means were computed from the parquet files in Python (polars
 
 **Used by:** `test/nflTeamPanels.test.ts`, `test/nflTeamPanels.reads.test.ts`.
 
+## `play-tendencies-nfl-2025-KC-{off,def,charting}.json.gz`
+The NFL team page's Play Tendencies panel ('nfl-team-tendencies', ACC-2026-0486), Kansas City 2025. All three are cut from
+the nflverse release files the Data API's tables are loaded from, downloaded 2026-12-25, in the shape of its bodies
+(`count`, `next`, `data`):
+- `off`, `def`: `play_by_play_2025.parquet` (what `nfl.pbp` loads), `season_type` REG with `posteam` or `defteam` KC, the
+  columns in `TENDENCY_PLAY_COLUMNS`: 1,379 and 1,307 rows, kicks, penalties and timeouts included.
+- `charting`: `ftn_charting_2025.parquet` (what `nfl.ftn_charting` loads), games with `KC` in the id, the columns in
+  `CHARTED_PLAY_COLUMNS`: 2,765 rows, both teams' plays. FTN Data via nflverse, CC BY-SA 4.0.
+
+The test's expected counts were made from the parquet files in Python with plain loops, apart from this code and from
+`python/tools/build_nfl_play_tendencies.py`. Whole numbers are written without `.0`; nothing else is edited.
+
+**Used by:** `test/nflPlayTendencies.test.ts`.
+
 ## `ratings-weekly-nfl-2025-KC.json`
 Kansas City's 2025 rows of the Data API's `nfl.ratings_weekly` (nfl-data's weekly ratings, keyed by the nflverse
 abbreviation), the body of `/v1/nfl/ratings_weekly?season=2025&team_id=KC&select=as_of_week,games,adj_net,adj_off_epa,adj_def_epa,net_rank,off_rank,def_rank&limit=100`
@@ -3033,16 +3047,19 @@ three seasons, and all three within two years of his age, worked out in polars a
 **Used by:** `test/playerRoles.test.ts`.
 
 ## `win-profile-opponents-nba-2026.json.gz` and `impact-factors-nba-2026.json.gz`
-Built 2026-12-24 with sportsdataverse-py main 791c982a; no edits.
+Real release data, no edits.
 - `win-profile-opponents-nba-2026.json.gz` (ACC-2026-0516): the opponent's four factors in each of the Nets' 82 games of
   `team-season-nba-2026.json.gz`, from `team_game_rates` over the `espn_nba_team_boxscores` release (the function sdv-db's
-  `game_team_rates` is built with; the Nets' own rows it gives equal the captured ones exactly).
-- `impact-factors-nba-2026.json.gz` (ACC-2026-0470): `nba_player_factor_rapm(2026)`, the 60 highest RAPM, Michael Porter Jr., Jaylen
-  Brown and five players under the ranking floor; arrays in the order of `columns`.
+  `game_team_rates` is built with; the Nets' own rows it gives equal the captured ones exactly). Built 2026-12-24 with
+  sportsdataverse-py main 791c982a.
+- `impact-factors-nba-2026.json.gz` (ACC-2026-0470): `columns` / `rows` = `nba_player_factor_rapm(2026)` with the transition split
+  (sportsdataverse-py #1989, rebuilt 2026-12-25; the columns it had before are unchanged), the 60 highest RAPM, Michael Porter Jr., Jaylen
+  Brown and five players under the ranking floor; `impact` and `current` = the same 67 players' `nba_player_impact` regular-season
+  rows and their latest `nba_current_impact` rows (`as_of` 2026-04-07); arrays in the order of each `columns`.
 
 **Used by:** `test/winProfile.test.ts`.
 
-**To regenerate:** rerun the two functions for those games and players.
+**To regenerate:** rerun the two functions and the two release reads for those games and players.
 
 ## `lineup-finder.json.gz`
 The reads behind `/<league>/lineups/find` (`'bball-lineup-finder'`), 2025-26, built 2026-12-24 with sportsdataverse-py main 791c982a, no edits.
@@ -3117,11 +3134,41 @@ divisions' playoffs) with the columns /playoff/history reads, captured 2026-12-2
 `cfb.schedule`. The four quarterfinals and most bowls were still to come. The finished playoffs the page also shows are
 `src/static/cfp-brackets.json`, built by `python/tools/build_cfp_history.py`.
 
+### `cfb-head-coaches.json`
+
+Real rows for `test/cfbHeadCoaches.test.ts`, stored as `{columns, rows}` a table. Read on 2026-12-25: `head_coach_stints` and `careers`
+(`coach_careers`) as the Data API holds them, and the `cfb_schedules`, `cfb_team_talent` and `espn_cfb_team_summaries` releases behind
+`cfb.schedule`, `team_talent` and `team_summaries`. Seasons 2024 and 2025 for four teams (Indiana 84, Ole Miss 145, North Carolina 153, Penn State 213:
+two coaching changes, two interims); talent and net EPA cover every team with results, because both are standardized within the season.
+
+`expected` is a second calculation of each game's chance, `[game_id, team_id, chance, won]`, by `python/tools/fit_coach_expected_wins.py` with the
+weights in `static/coach-expected-wins.json`: a refit has to write it again.
+
+**Used by:** `test/cfbHeadCoaches.test.ts`
+
+### `cfb-travel-2025.json`
+
+Real rows for `test/cfbTravel.test.ts`, stored the same way: every 2025 game of Hawai'i (62) and Sam Houston (2534), from the `game_locations` and
+`cfb_schedules` releases, with the opponents' rows and each team's time zone from `cfb_team_info`. Read on 2026-12-25; distances are rounded to a
+meter. The season holds trips of five time zones, home games moved to another city and kickoffs listed at 11:59 PM.
+
+**Used by:** `test/cfbTravel.test.ts`
+
+### `cfb-pipeline.json.gz`
+
+Real rows for `test/cfbRecruitingDraft.test.ts`, stored as `{columns, rows}` a table. Read on 2026-12-25 from the public releases behind the
+Data API tables: `players` (nflverse's player list behind `nfl.players`: every pick of the 2008 to 2026 drafts), `team_info`, `home_rosters`
+(`cfb.rosters`, 2025: the 2026 draftees and all of team 61), `team_talent`, `team_summaries` and `coach_tendencies` (head coach rows; every team
+season, 2004 to 2026) and `ncaa_rosters` (`ncaa_mfb.rosters`, 2025: players from Georgia and Nevada, and all of Ohio State).
+`oracle` is a second calculation in Python over the same rows: picks by draft, picks by home state, each coach's average distance from the talent
+line, and players from five high schools counted by name pattern. `rosterTeam` is an independent check on a pick's school: the team whose roster
+carried the same player id the season before, for the drafts of 2018 to 2026.
+
 ### `cfb-title-paths.json.gz`
 
-Every league game of the ACC, Big 12, Big Ten and SEC in 2024, 2025 and 2026, title games included, with the ratings after Weeks 10 to 13,
-captured 2026-12-24 from the public releases behind `cfb.schedule`, `cfb.ratings_weekly` and `cfb.team_summaries`. The 12 title games are the
-check on the tiebreaks.
+Every league game of the ACC, Big 12, Big Ten, Conference USA, Mid-American, SEC and Sun Belt in 2024, 2025 and 2026, and of the Pac-12 in
+2026, title games included, with the ratings after Weeks 10 to 13, captured 2026-12-24 (Conference USA, the Mid-American, the Pac-12 and the Sun Belt 2026-12-25) from the
+public releases behind `cfb.schedule`, `cfb.ratings_weekly` and `cfb.team_summaries`. The 22 title games are the check on the tiebreaks.
 
 ### `cfb-unit-battles.json.gz`
 
@@ -3226,6 +3273,20 @@ selects from `player_stats_base` (totals, minutes to one decimal), and `bios`, t
 public `nba_stats_leaguedash` and `wnba_stats_leaguedash` release files, downloaded 2026-12-24. `expected`, worked out apart from the site in Python: for
 each team id and mark, who averaged it for the team and the first season they did (the 2000 to 2002 Portland Fire is `1611661327 old`).
 
+## `win-spread-sims.json.gz`
+Behind ACC-2026-0529: every team on four dates (NBA 2025-10-20, 2026-02-01 and 2026-03-25, WNBA 2026-06-10) from `nba_season_sim(2026, as_of_date=...)`
+(sportsdataverse-py main 862429f1, 10,000 simulations each, 2026-12-25), in the columns `season_sims` carries. `seasons` is how many of the 10,000 ended with
+each win total, from the wins so far to winning out, taken from the same run.
+
+## `position-builds-2026.json.gz`
+Who the players in `rotation-stints-2026.json.gz` are, for ACC-2026-0521, no edits, 2026-12-25: `nba`, Boston's ESPN positions (the public player crosswalk) and
+heights and assist rates (`nba_stats_leaguedash`, `player_bio`, regular season); `mbb`, Duke's ESPN roster, the ids that join it (`mbb_player_aliases`) and
+its assists and minutes in every game (`ncaa_mbb_player_box`).
+
+## `lineup-builder-styles-2027.json.gz`
+The two role names of every player `nba_player_play_styles([2027])` places (sportsdataverse-py main 862429f1 on the public releases, 2026-12-25), for
+ACC-2026-0514.
+
 ## `paper-index-refit.json`
 Real college games of 2024, 2025 and 2026 whose Deserved Win % moved most in the December 14, 2026 refit, with one game a season where a team had no scoring
 chance. From the public `espn_cfb_pbp` files (2024 and 2025 of December 14, 2026 of December 24): `saved` is `paper_index.compute` as it was before the refit
@@ -3259,3 +3320,16 @@ sportsdataverse-py functions that fill sdv-db's tables, run over those files. Th
 
 **To regenerate:** read each table from `/v1/mbb/<table>` with `season=2026` and the two teams' ids, and keep the columns in
 `routes/basketball/staffWorkspace.ts`. The expected numbers in both tests are this season's final ones.
+
+## `staff-workspace-wbb-2026.json.gz`
+The women's half of the same tests (`'pro-wbb-staff'`): the rows the four sheets of `/pro/wbb/staff` read for South Carolina
+(2579) and LSU (99) in 2025-26, and the pair's earlier meetings on file, in the same shape. The player rows (`player_box`,
+`player_value`, `lineup_seasons`, the lineups' names) are LSU's, plus both boxes of South Carolina's last game (401856590).
+
+**Provenance:** as the men's file: public sportsdataverse-data release files, downloaded 2026-12-25, with the producer tables
+built from them by the sportsdataverse-py functions that fill sdv-db's. The lineups' names are from the `ncaa_wbb_player_box`
+release and sportsdataverse-py's `load_wbb_player_aliases()`. No value was typed in; decimals are cut to five places.
+
+**Used by:** `test/staffWorkspace.render.test.ts`.
+
+**To regenerate:** as the men's, from `/v1/wbb/<table>`.

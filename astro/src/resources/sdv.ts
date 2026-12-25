@@ -15,7 +15,7 @@ export { SDVRequestError } from './sdv/response';
 export {
     SDV_META_TIMEOUT_MS, SDV_RETRY_503_MS, SDV_RETRY_JITTER_MS, SDV_RETRY_MIN_LEFT_MS,
     PAYLOAD_MEMO_MAX_CHARS, PAYLOAD_MEMO_MAX_ENTRIES, clearPayloadMemo, payloadMemoStats,
-    sdvIngestStamp, sdvPurgeTarget, endpointStamp, sdvPin, type SdvPin,
+    sdvIngestStamp, ingestStamp, sdvPurgeTarget, endpointStamp, sdvPin, type SdvPin,
     retrieveRowsFrom, retrieveRows, retrieveBodyFrom, requestSDVGraphQL, type GraphQLResult,
 } from './sdv/transport';
 import { NFL_NO_PRESEASON } from './sdv/teamPanels';
@@ -397,6 +397,7 @@ export {
     retrieveTeamAdjustedBreakdowns, TEAM_SPECIAL_TEAMS_TIMEOUT_MS, retrieveTeamSpecialTeamsPhase,
     TEAM_RATINGS_WEEKLY_TIMEOUT_MS, retrieveTeamRatingsWeekly, TEAM_PASS_PLAYS_TIMEOUT_MS,
     TEAM_PASS_PLAYS_LIMIT, retrieveTeamPassPlays, retrievePlayerPassPlays,
+    TEAM_PLAY_TENDENCIES_TIMEOUT_MS, TEAM_CHARTED_PLAYS_LIMIT, retrieveTeamPlayTendencies,
     TEAM_FOURTH_DOWNS_TIMEOUT_MS, TEAM_FOURTH_DOWNS_LIMIT, retrieveTeamFourthDowns,
 } from './sdv/teamPanels';
 

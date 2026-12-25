@@ -1,0 +1,14 @@
+---
+/** A school on the honors page: a link when it plays in the FBS today, its name otherwise. */
+import { METRIC_YEAR } from '../../utils/constants';
+import { cleanTextForTeam } from '../../utils/misc';
+import { teamAbbr } from '../../utils/teams';
+import type { HonorSchool } from '../../utils/honors';
+import TeamLink from './TeamLink.astro';
+
+interface Props { school: HonorSchool; keep: (path: string) => string; lazy?: boolean }
+const { school, keep, lazy = false } = Astro.props;
+---
+{school.id === null
+    ? <span class="text-nowrap">{cleanTextForTeam(school.name, 0)}</span>
+    : <TeamLink league="cfb" id={school.id} name={school.name} abbr={teamAbbr('cfb', school.id, school.name)} href={school.fbs ? keep(`/year/${METRIC_YEAR}/team/${school.id}`) : null} lazy={lazy} />}

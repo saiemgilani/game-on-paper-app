@@ -37,6 +37,9 @@ import {
 } from '../utils/pro';
 import { featureEvent, gopStorage } from '../utils/telemetry';
 import type { EntitlementRow } from '../utils/entitlements';
+import { isMatchTeams, isTeamMatch } from '../utils/proPortalMatch';
+import type { ImpactIndex, ImpactLeague, ImpactMoves, ImpactSeason } from '../utils/proMbbImpact';
+import { readBuilder, type BuilderDoc, type BuilderFile, type BuilderIndex } from '../utils/proMbbBuilder';
 
 /** The season every Pro route reads: the site's current CFB season. */
 export const PRO_SEASON = CURRENT_YEAR;
@@ -615,12 +618,35 @@ export async function latestBoard(season = PRO_SEASON): Promise<{ season: number
     return null;
 }
 
+/** The teams of one board's match files and one team's file (gop-pro match.py), both of the board's own season. */
+export const matchTeams = (season: number) => matchFile(`pro/${season}/portal/match/teams.json`, isMatchTeams);
+export const teamMatch = (season: number, teamId: number) => matchFile(`pro/${season}/portal/match/${teamId}.json`, isTeamMatch);
+
+/** One of them, or null (logged) when it parses but isn't the shape its page reads. */
+async function matchFile<T>(key: string, is: (raw: unknown) => raw is T): Promise<T | null> {
+    const raw = await proObject(key);
+    if (raw === null || is(raw)) return raw;
+    console.error(`[pro] ${key} is not a match file`);
+    return null;
+}
+
 /**
  * One men's college basketball file, `pro/mbb/<season>/<rest>`: this season's once its portal window is published, else
  * the season before's. The file's own `season` says which it is, and the pages label and link by that.
  */
 export async function proMbbObject<T = unknown>(rest: string, season = PRO_MBB_SEASON): Promise<T | null> {
     return await proObject<T>(`pro/mbb/${season}/${rest}`) ?? await proObject<T>(`pro/mbb/${season - 1}/${rest}`);
+}
+
+/** College transfer impact, men and women (`pro/mbb/impact/`): pages only, no file rule opens it for download. */
+export const mbbImpactIndex = () => proObject<ImpactIndex>('pro/mbb/impact/index.json');
+export const mbbImpactSeason = (league: ImpactLeague, season: number) => proObject<ImpactSeason>(`pro/mbb/impact/${league}/${season}.json`);
+export const mbbImpactMoves = (league: ImpactLeague, season: number) => proObject<ImpactMoves>(`pro/mbb/impact/${league}/${season}-moves.json`);
+
+/** The men's roster builder and transfer fit (`pro/mbb/builder/`): one file, the season its index names. Pages only, as above. */
+export async function mbbBuilder(): Promise<BuilderDoc | null> {
+    const index = await proObject<BuilderIndex>('pro/mbb/builder/index.json');
+    return index && readBuilder(await proObject<BuilderFile>(`pro/mbb/builder/${index.season}.json`));
 }
 
 const CONTENT_TYPES: Record<string, string> = { pdf: 'application/pdf', csv: 'text/csv; charset=utf-8', json: 'application/json' };

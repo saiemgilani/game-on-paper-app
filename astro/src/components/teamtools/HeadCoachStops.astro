@@ -1,0 +1,15 @@
+---
+/** A coach's schools with their years, each linked to the team's last season under the coach. */
+import type { CoachStop } from '../../utils/headCoaches';
+import { carryAdminParams } from '../../utils/adminView';
+import { cleanTextForTeam } from '../../utils/misc';
+import { keepPreviewSurface } from '../../utils/preview';
+import { seasonSpan } from '../../utils/headCoaches';
+import { teamAbbr } from '../../utils/teams';
+
+interface Props { stops: readonly CoachStop[] }
+const { stops } = Astro.props;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+---
+{stops.map((s, k) => <Fragment>{k > 0 && ', '}<a href={keep(`/year/${s.to}/team/${s.team}`)}>{cleanTextForTeam(teamAbbr('cfb', s.team, s.name), s.team)}</a>{' '}<small style="opacity: 50%">{seasonSpan(s.from, s.to)}</small></Fragment>)}

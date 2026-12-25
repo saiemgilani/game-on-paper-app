@@ -6,6 +6,7 @@ import { FOURTH_DOWN_COLUMNS, type FourthDownRow } from '../../utils/fourthDownH
 import { breakdownColumns, type BreakdownRow } from '../../utils/adjustedBreakdowns';
 import { SPECIAL_TEAMS_COLUMNS, type SpecialTeamsRow } from '../../utils/specialTeamsPhase';
 import { NFL_RATING_WEEK_COLUMNS, RATING_WEEK_COLUMNS, nflRatingWeeks, type RatingWeek } from '../../utils/ratingTrajectory';
+import { CHARTED_PLAY_COLUMNS, FTN_FIRST_SEASON, TENDENCY_PLAY_COLUMNS, type ChartedPlay, type TeamPlayTendencies, type TendencyPlay } from '../../utils/playTendencies';
 import { nflverseTeamAbbr } from '../../utils/teams';
 import { seasonRow } from './footballChecks';
 import { SDVRequestError } from './response';
@@ -190,6 +191,43 @@ async function readTargetAirYards(season: number, key: 'posteam' | 'defteam', te
         cacheTTL: 60 * 60 * 24, strict: true, timeoutMs: TEAM_PASS_PLAYS_TIMEOUT_MS,
     });
     if (content.next || content.data.length >= TEAM_PASS_PLAYS_LIMIT) throw new Error(`more rows than one ${TEAM_PASS_PLAYS_LIMIT}-row page for ${key}=${team}`);
+    return content.data;
+}
+
+export const TEAM_PLAY_TENDENCIES_TIMEOUT_MS = 8000;
+// every play of a team's games, both sides, is ~3,000 rows; "LA" also matches the Chargers' LAC (6,383 rows in 2025)
+export const TEAM_CHARTED_PLAYS_LIMIT = 10_000;
+
+/**
+ * 'nfl-team-tendencies': one NFL team-season's regular-season plays from nfl/pbp (the nflverse mirror), its own (`off`)
+ * and its opponents' (`def`), and from 2022 FTN's charting of the same games. Null when a play read fails, a timeout or a
+ * truncated page included, so the page drops the panel; a failed charting read is `charted: null`, and the panel loses
+ * only the charted rows. Empty for a team id the index does not hold.
+ */
+export async function retrieveTeamPlayTendencies(season: number, teamId: string | number): Promise<TeamPlayTendencies | null> {
+    if (!LEAGUES.nfl.sdvEnabled) return null;
+    const team = nflverseTeamAbbr(teamId);
+    if (team === null) return { off: [], def: [], charted: [] };
+    // the status, not the error itself: its message is the API's response body
+    const failed = (what: string) => (e: unknown) => {
+        console.error(`ERROR while loading ${what} (${season} ${team}): ${e instanceof SDVRequestError ? `status ${e.status}` : e}`);
+        return null;
+    };
+    const plays = (key: 'posteam' | 'defteam') => readWholePage<TendencyPlay>('pbp', { season: String(season), [key]: team, season_type: 'REG', select: TENDENCY_PLAY_COLUMNS.join(',') }, TEAM_PASS_PLAYS_LIMIT);
+    const [sides, charted] = await Promise.all([
+        Promise.all([plays('posteam'), plays('defteam')]).catch(failed('play tendencies')),
+        season < FTN_FIRST_SEASON ? [] : readWholePage<ChartedPlay>('ftn_charting', { season: String(season), nflverse_game_id__like: `%${team}%`, select: CHARTED_PLAY_COLUMNS.join(',') }, TEAM_CHARTED_PLAYS_LIMIT).catch(failed('FTN charting')),
+    ]);
+    return sides && { off: sides[0], def: sides[1], charted };
+}
+
+/** an NFL table's rows for `params`, all on one page; throws on a failure or a truncated page */
+async function readWholePage<T>(table: string, params: Record<string, string>, limit: number): Promise<T[]> {
+    const content = await requestTable<T>(table, {
+        source: leagueSource('nfl'), query: new URLSearchParams({ ...params, limit: String(limit) }),
+        cacheTTL: 60 * 60 * 24, strict: true, timeoutMs: TEAM_PLAY_TENDENCIES_TIMEOUT_MS,
+    });
+    if (content.next || content.data.length >= limit) throw new Error(`more rows than one ${limit}-row page of ${table}`);
     return content.data;
 }
 

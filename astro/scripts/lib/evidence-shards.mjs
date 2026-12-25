@@ -36,10 +36,17 @@ export function identity(commit, env = process.env) {
 
 const metric = x => Number.isFinite(x) && x >= 0;
 
-// Send only complete medians. Never export browser logs, raw reports, cookies or error strings.
+// Only carry an optional count from the shard, never raw reports, cookies or error strings.
+function failures(value) {
+    const count = value.breaches;
+    if (count === undefined) return {};
+    if (!Number.isInteger(count) || count < 0 || count > RUNS) throw new Error('Invalid Lighthouse failure count');
+    return { breaches: count };
+}
+
 export function sample(path, value, ms) {
     if (value?.runs !== RUNS || !metric(value.cls) || !metric(value.lcp)) return { path, retry: true };
-    return { path, cls: value.cls, lcp: value.lcp, runs: RUNS, ms };
+    return { path, cls: value.cls, lcp: value.lcp, runs: RUNS, ms, ...failures(value) };
 }
 
 // Check every route against the complete plan and both run attempts before using any measurements.
@@ -71,7 +78,7 @@ export function combineShards(plan, expected, parts, now) {
             if (row.runs !== RUNS || !metric(row.cls) || !metric(row.lcp) || !Number.isSafeInteger(row.ms) || row.ms < 0) {
                 throw new Error('Invalid Lighthouse sample');
             }
-            measured.set(path, { cls: row.cls, lcp: row.lcp, runs: RUNS, ms: row.ms });
+            measured.set(path, { cls: row.cls, lcp: row.lcp, runs: RUNS, ms: row.ms, ...failures(row) });
         }
     }
     return { measured, started, conflict };

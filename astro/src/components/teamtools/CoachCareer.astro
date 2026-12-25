@@ -1,0 +1,96 @@
+---
+/**
+ * One head coach's career (/head-coaches/<coach>, 'cfb-coach-records'): the record by school, with the seasons under each. The wins above expected show
+ * with 'cfb-coach-wins'. utils/headCoaches.ts counts; routes/headCoaches.ts reads.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import FreshnessStamp from '../FreshnessStamp.astro';
+import HeadCoachViews from './HeadCoachViews.astro';
+import type { CoachCareerProps } from '../../routes/headCoaches';
+import { sdvIngestStamp } from '../../resources/sdv';
+import { carryAdminParams } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { isFeatureEnabled } from '../../utils/features';
+import { freshnessStamp } from '../../utils/freshness';
+import { COACH_FIRST_SEASON, record, seasonSpan, signed, winRate, type CoachGame, type Measure, type Tally } from '../../utils/headCoaches';
+import { cleanTextForTeam, formatNumber } from '../../utils/misc';
+import { keepPreviewSurface } from '../../utils/preview';
+import { teamAbbr } from '../../utils/teams';
+
+type Props = CoachCareerProps;
+const { slug, career } = Astro.props;
+const stamp = career ? freshnessStamp(await sdvIngestStamp('cfb', 'head_coach_stints')) : null;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+const wins = isFeatureEnabled('cfb-coach-wins', Astro.locals), compare = isFeatureEnabled('cfb-coach-compare', Astro.locals);
+const none = (t: Tally) => (t.wins + t.losses ? record(t) : '—');
+const above = (m: Measure | null, key: 'above' | 'per12' = 'above') => (m ? signed(m[key]) : '—');
+const name = career?.coach ?? 'Head Coach';
+const facts: [label: string, value: string, hover?: string][] = career ? [
+    ['Record', record(career.all)], ['Win rate', `${formatNumber(winRate(career.all) * 100, 1, 1)}%`], ['Home', none(career.home)], ['Away', none(career.away)],
+    ['Vs. ranked', none(career.ranked), 'Teams ranked that week. In the playoff since 2024 the seeds count as ranks.'], ['Bowls', none(career.bowls), 'Bowls and playoff games'],
+    ...(wins && career.measure ? [
+        ['Above expected', signed(career.measure.above), 'Wins less those an average coach would have with the same talent and schedule'],
+        ['Per 12 games', signed(career.measure.per12), 'Wins above expected for each 12 games'],
+        ['With more talent', above(career.more, 'per12'), "Wins above expected per 12 games when the roster had more talent than the opponent's"],
+        ['With less talent', above(career.less, 'per12'), "Wins above expected per 12 games when the roster had less talent than the opponent's"],
+    ] as [string, string, string][] : []),
+] : [];
+const bowl = (g: CoachGame) => `${g.won ? 'W' : 'L'} ${g.points}-${g.opponentPoints} vs. ${cleanTextForTeam(teamAbbr('cfb', g.opponent, g.opponentName), g.opponent)}`;
+const title = `${name} Record by Season`;
+const description = career ? `${name} is ${record(career.all)} as an FBS head coach since ${COACH_FIRST_SEASON}: the record by school and season, against ranked teams and in bowls.` : 'A college football head coach by school and season.';
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Head Coaches', url: '/head-coaches', active: false }, { title: 'Records', url: '/head-coaches/records', active: false }, { title: name, url: `/head-coaches/${slug}`, active: true }];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug={`/head-coaches/${slug}`} breadcrumbs={breadcrumbs} canonicalPath={`/head-coaches/${slug}`}>
+    <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+    <div class="container" data-flag="cfb-coach-records">
+        <h1 class="fs-3 m-0">{name}</h1>
+        {career && <p data-intro class="m-0 mb-2 text-muted text-small">{`${seasonSpan(career.from, career.to)}, ${career.schools.map((s) => cleanTextForTeam(s.name, s.team)).filter((s, i, all) => all.indexOf(s) === i).join(', ')}`}</p>}
+        <FreshnessStamp stamp={stamp} />
+        <HeadCoachViews view={null} />
+        {career === null && <p class="text-muted" id="coach-career-unavailable">The coach is temporarily unavailable. Please try again shortly.</p>}
+        {career && (
+            <Fragment>
+                <dl class="row row-cols-3 row-cols-md-5 g-2 mb-2" id="coach-career-facts">
+                    {facts.map(([label, value, hover]) => <div class="col"><dt class="text-small text-muted fw-normal">{hover ? <abbr title={hover}>{label}</abbr> : label}</dt><dd class="m-0 numeral">{value}</dd></div>)}
+                </dl>
+                {compare && <p class="mb-3"><a href={keep(`/head-coaches/compare?coach=${slug}`)} id="coach-career-compare">Compare with another coach</a></p>}
+                <div class="table-responsive" tabindex="0" role="region" aria-label={`${name} by school and season`}>
+                    <table class="table table-sm table-fix-first-col mb-2" id="coach-career-table">
+                        <thead><tr>
+                            <th class="text-left">Season</th>
+                            <th class="text-center">Record</th>
+                            <th class="text-center">Vs. ranked</th>
+                            {wins && <th class="text-center"><abbr title="Wins an average coach would have with the same talent and schedule">Expected</abbr></th>}
+                            {wins && <th class="text-center"><abbr title="Wins less expected wins">Above</abbr></th>}
+                            <th class="text-left">Bowls and playoff</th>
+                        </tr></thead>
+                        {career.schools.map((s) => (
+                            <tbody>
+                                <tr>
+                                    <th scope="rowgroup" class="text-left pt-3 text-nowrap">{cleanTextForTeam(s.name, s.team)}{' '}<small class="fw-normal" style="opacity: 50%">{seasonSpan(s.from, s.to)}</small></th>
+                                    <td class="text-center numeral pt-3 fw-bold">{record(s.all)}</td>
+                                    <td></td>
+                                    {wins && <td class="text-center numeral pt-3 fw-bold">{s.measure ? formatNumber(s.measure.expected, 1, 1) : '—'}</td>}
+                                    {wins && <td class="text-center numeral pt-3 fw-bold">{above(s.measure)}</td>}
+                                    <td class="text-left text-small text-muted pt-3">{wins && s.before && `${signed(s.before.gap)} per 12 games against ${s.before.coach} before`}</td>
+                                </tr>
+                                {s.seasons.map((y) => (
+                                    <tr>
+                                        <td class="text-left text-nowrap"><a href={keep(`/year/${y.season}/team/${s.team}`)}>{y.season}</a>{y.interim && <small class="ms-1" style="opacity: 50%">interim</small>}</td>
+                                        <td class="text-center numeral text-nowrap">{record(y.all)}</td>
+                                        <td class="text-center numeral text-nowrap">{none(y.ranked)}</td>
+                                        {wins && <td class="text-center numeral">{y.measure ? formatNumber(y.measure.expected, 1, 1) : '—'}</td>}
+                                        {wins && <td class="text-center numeral">{above(y.measure)}</td>}
+                                        <td class="text-left text-nowrap">{y.bowls.length ? y.bowls.map((g, k) => <Fragment>{k > 0 && ', '}<a href={keep(`/game/${g.id}`)}>{bowl(g)}</a></Fragment>) : '—'}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        ))}
+                    </table>
+                </div>
+                <p class="text-muted text-small" id="coach-career-note">{`Games as head coach of an FBS team since ${COACH_FIRST_SEASON}. Games as an interim count, and a coach away for a few games keeps them.${wins ? " Games without a talent number have no expected wins, so a season's expected and above can cover fewer games than its record." : ''}`}</p>
+            </Fragment>
+        )}
+    </div>
+</GenericPage>

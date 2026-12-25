@@ -44,6 +44,9 @@ export const subscriptions = {
         sources: [
             'R2: pro/mbb/<season>/portal/board.json and .csv (gop-pro mbb/export.py)',
             'R2: pro/mbb/<season>/{players,rosters}/{index,<id>}.json and their PDFs',
+            // paid only, men and women: never on an Evidence routes line, whose screenshots are public (ACC-2026-0461)
+            'R2: pro/mbb/impact/{index,<league>/<season>,<league>/<season>-moves}.json (gop-pro mbb/impact.py), on /pro/mbb/impact',
+            'R2: pro/mbb/builder/{index,<season>}.json (gop-pro mbb/strength.py), on /pro/mbb/builder and /pro/mbb/fit',
             'KV: pro:ent and pro:board-mbb',
         ],
         requires: ['pro'], gates: ['owner-decision'], prs: [943],
@@ -55,6 +58,20 @@ export const subscriptions = {
         reads: ['mbb/schedule', 'mbb/team_season_rates', 'mbb/team_strength', 'mbb/game_team_rates', 'mbb/player_box', 'mbb/team_shot_zones', 'mbb/lineup_seasons', 'mbb/player_value', 'mbb/rated_priors'],
         requires: ['pro', 'pro-mbb', 'mbb'], prs: [1064],
         todo: 'needs a Pro entitlement to render: measured when the evidence job\'s test customer (the JOURNEY_KEY secret) holds a Pro tier; otherwise the preview cookie alone is redirected to /pricing, which the job leaves not measured',
+    },
+    'pro-wbb-staff': {
+        leagues: ['site'], routes: ['/pro/wbb/staff'],
+        reads: ['wbb/schedule', 'wbb/team_season_rates', 'wbb/team_strength', 'wbb/game_team_rates', 'wbb/player_box', 'wbb/team_shot_zones', 'wbb/lineup_seasons', 'wbb/player_value', 'wbb/rated_priors'],
+        requires: ['pro', 'wbb'], prs: [1081],
+        todo: 'needs a Pro entitlement to render: measured when the evidence job\'s test customer (the JOURNEY_KEY secret) holds a Pro tier; otherwise the preview cookie alone is redirected to /pricing, which the job leaves not measured',
+    },
+    'pro-portal-match': {
+        // paid numbers: never on an Evidence routes line, whose screenshots are public
+        leagues: ['cfb'], routes: ['/pro/portal/match'], reads: [],
+        sources: ['R2: pro/<season>/portal/match/{teams,<team id>}.json (gop-pro match.py) and portal/board.json', 'KV: pro:ent and pro:board'],
+        requires: ['pro'], gates: ['owner-decision'], privateShots: true, prs: [1080],
+        todo: 'before promotion: the portal source terms (ACC-2026-0273), the first publish of portal/match/ and a walkthrough with a '
+            + 'Pro entitlement holding the Portal add-on; the preview cookie alone is redirected to /pricing',
     },
     'gop-plus': {
         // Check the leaderboard itself on both boards. Guests see five rows with a teaser, subscribers see the full table.

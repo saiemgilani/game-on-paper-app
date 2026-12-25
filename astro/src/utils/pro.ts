@@ -49,6 +49,8 @@ export interface StoredEntitlement { tier: EntitlementTier; expires: string; tea
  */
 function proRequirement(path: string): { tiers?: readonly ProTier[]; addon?: ProAddon } | null {
     if (isProMbbPath(path)) return mbbRequirement(path);
+    // women's college basketball has one page, the staff workspace, on the men's terms; closed unless named here, as the men's is
+    if (isProWbbPath(path)) return /^\/pro\/wbb\/staff\/?$/.test(path) ? { tiers: ['pro', 'program'] } : CLOSED;
     // the PFF report: the one file with raw PFF grades and charting stats (owner NQ1, 2026-12-07)
     if (/^\/pro\/file\/pro\/\d{4}\/players\/\d+\.pff\.pdf$/.test(path)) return { tiers: [...PFF_REPORT_TIERS] };
     if (/^\/pro\/(portal|board)(\/|$)/.test(path) || /^\/pro\/file\/pro\/\d{4}\/portal\//.test(path)) return { addon: 'portal' };
@@ -73,8 +75,8 @@ function proRequirement(path: string): { tiers?: readonly ProTier[]; addon?: Pro
 const CLOSED = { tiers: [] } as const;
 
 /**
- * The same split for men's college basketball (/pro/mbb/** and its files, 'pro-mbb'): the Portal Board is the portal
- * add-on (one add-on covers both sports), roster reports are Pro and Program, search and player profiles are every
+ * The same split for men's college basketball (/pro/mbb/** and its files, 'pro-mbb'): the Portal Board, transfer impact, the
+ * roster builder and transfer fit are the portal add-on (one add-on covers both sports), roster reports are Pro and Program, search and player profiles are every
  * tier's. Closed unless named here: gop-pro keeps internal files beside the board, and a new folder must not open by
  * being forgotten.
  */
@@ -85,7 +87,9 @@ function mbbRequirement(path: string): ReturnType<typeof proRequirement> {
         if (/^rosters\/\d+\.pdf$/.test(file)) return { tiers: ['pro', 'program'] };
         return /^players\/\d+\.pdf$/.test(file) ? null : CLOSED;
     }
-    if (/^\/pro\/mbb\/portal\/?$/.test(path)) return { addon: 'portal' };
+    // transfer impact, men and women, the roster builder and transfer fit are portal analysis: same add-on, and their files
+    // have no download (ACC-2026-0461, ACC-2026-0466)
+    if (/^\/pro\/mbb\/(portal|(impact|builder|fit)(\/\d+)?)\/?$/.test(path)) return { addon: 'portal' };
     if (/^\/pro\/mbb\/(staff|rosters(\/[^/]*)?)\/?$/.test(path)) return { tiers: ['pro', 'program'] };
     return /^\/pro\/mbb(\/players\/[^/]+)?\/?$/.test(path) ? null : CLOSED;
 }
@@ -231,6 +235,11 @@ export function isProPath(path: string): boolean {
 /** Men's college basketball's pages and files ('pro-mbb'). */
 export function isProMbbPath(path: string): boolean {
     return /^\/pro\/(?:file\/pro\/)?mbb(\/|$)/.test(path);
+}
+
+/** Women's college basketball's: the staff workspace ('pro-wbb-staff'); there are no files. */
+export function isProWbbPath(path: string): boolean {
+    return /^\/pro\/(?:file\/pro\/)?wbb(\/|$)/.test(path);
 }
 
 /**

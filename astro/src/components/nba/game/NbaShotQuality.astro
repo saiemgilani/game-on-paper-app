@@ -2,6 +2,7 @@
 // BB-G15, behind 'bball-poe': each team's points over expected in its own panel, laid out as the four factors (away
 // left, home right; only POE bolds the better side). Every number is sdv-db's shot_quality_game team row (BB-D9);
 // no pair, nothing.
+import MethodLink from '../MethodLink.astro';
 import type { NbaGame } from '../../../resources/nbaGame';
 import type { ShotQualityRow } from '../../../resources/shotQuality';
 import { dash } from '../../../nba/data/game';
@@ -40,6 +41,6 @@ const wins = (r: Row, mine: ShotQualityRow, theirs: ShotQualityRow) => {
         ))}
     </tbody>
 </table></div>
-<p class="small text-muted mb-0">{XPTS_NOTE}</p>
+<p class="small text-muted mb-0">{XPTS_NOTE}<MethodLink id="shot-quality" /></p>
 </section>
 )}

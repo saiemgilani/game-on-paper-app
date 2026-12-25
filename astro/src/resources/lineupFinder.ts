@@ -12,7 +12,9 @@ import { playerNames } from '../utils/lineups';
 import type { OpponentRating, TeamGame, UsedRow } from '../utils/lineupFinder';
 import type { LogRow } from '../utils/lineupFinderLog';
 import type { TeammateShot } from '../utils/teammateShots';
+import { inches, type Build } from '../utils/positionMinutes';
 import type { StintRow } from '../utils/rotationMinutes';
+import { BASKETBALL } from '../basketball/config';
 
 const TTL = 6 * 60 * 60;
 /** The most lineups an NBA team used in 2025-26, playoffs and preseason in, was 2,109. */
@@ -49,6 +51,31 @@ export async function retrievePeople(league: BasketballLeague, season: number, t
 /** A team-season's stretches on the floor ('bball-rotation-minutes', ACC-2026-0521). */
 export async function retrieveTeamStints(league: BasketballLeague, season: number, teamId: number): Promise<StintRow[]> {
     return counted(await reader(league, season, teamId)<StintRow>('game_stints', { team_id: String(teamId), select: 'game_id,player_id,period,clock_in,clock_out' }, STINT_LIMIT), isNcaaDashboards(league));
+}
+
+/**
+ * Each player's listed position, height and assist rate, for the minutes by position on the rotation page: the pros' position from ESPN's roster through
+ * the id crosswalk and the rest from the league's bio table, both the whole league's; college's from ESPN's roster and the season's box.
+ */
+export async function retrieveBuilds(league: BasketballLeague, season: number, teamId: number): Promise<Map<string, Build>> {
+    const t = String(teamId), read = reader(league, season, teamId);
+    if (isNcaaDashboards(league)) {
+        const [ids, roster, box] = await Promise.all([
+            read<{ ncaa_player_id: string; espn_athlete_id: string | number }>('ncaa_player_crosswalk', { espn_team_id: t, select: 'ncaa_player_id,espn_athlete_id' }),
+            read<{ athlete_id: string | number; position_abbreviation: string | null; height: string | null }>('rosters', { team_id: t, select: 'athlete_id,position_abbreviation,height' }),
+            read<{ player_id: string; ast: number | null; mins: number | null }>('ncaa_player_box', { team_espn_team_id: t, select: 'player_id,ast,mins' }),
+        ]);
+        const listed = new Map(roster.map((r) => [String(r.athlete_id), r])), totals = new Map<string, [number, number]>();
+        for (const b of box) { const own = totals.get(String(b.player_id)) ?? [0, 0]; totals.set(String(b.player_id), [own[0] + Number(b.ast ?? 0), own[1] + Number(b.mins ?? 0)]); }
+        return new Map(ids.map((x) => { const r = listed.get(String(x.espn_athlete_id)), [ast, mins] = totals.get(String(x.ncaa_player_id)) ?? [0, 0]; return [String(x.ncaa_player_id), { position: r?.position_abbreviation ?? null, height: inches(r?.height), assists: mins > 0 ? ast / mins : null }]; }));
+    }
+    const id = `${league}_player_id`;
+    const [positions, bios] = await Promise.all([
+        retrieveRowsFrom<Record<string, string | number | null>>(BASKETBALL[league].gamesSource, 'player_crosswalk', { season: String(season), select: `${id},espn_position`, limit: String(ROW_LIMIT) }, TTL, true, NBA_READ_TIMEOUT_MS),
+        read<{ player_id: string | number; player_height_inches: number | null; ast_pct: number | null }>('player_bio', { season_type: 'Regular Season', select: 'player_id,player_height_inches,ast_pct' }),
+    ]);
+    const listed = new Map(positions.map((p) => [String(p[id]), p.espn_position === null ? null : String(p.espn_position)]));
+    return new Map(bios.map((b) => [String(b.player_id), { position: listed.get(String(b.player_id)) ?? null, height: inches(b.player_height_inches), assists: b.ast_pct }]));
 }
 
 export async function retrieveFinder(league: BasketballLeague, season: number, teamId: number): Promise<FinderReads> {

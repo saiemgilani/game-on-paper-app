@@ -1,0 +1,13 @@
+---
+/**
+ * Which colleges send players to the NFL (/draft), behind 'cfb-draft-pipeline': 404 with the flag off. components/teamtools/DraftPipeline.astro
+ * renders; routes/draftPipeline.ts reads.
+ */
+import DraftPipeline from '../components/teamtools/DraftPipeline.astro';
+import { prepareDraft } from '../routes/draftPipeline';
+import { isFeatureEnabled } from '../utils/features';
+
+if (!isFeatureEnabled('cfb-draft-pipeline', Astro.locals)) return Astro.rewrite('/404');
+const view = await prepareDraft(Astro);
+---
+<DraftPipeline view={view} />

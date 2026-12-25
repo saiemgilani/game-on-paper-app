@@ -1,4 +1,4 @@
-// Pick the league games that are left, see who to root for, use the real results, then move three teams ('cfb-title-paths', 'cfb-realignment')
+// Pick the league games that are left, see who to root for, use the real results, another league's title game, then move three teams and see the rivalries and the map ('cfb-title-paths', 'cfb-realignment')
 export default async (page, base) => {
     await page.goto(`${base}/conferences/paths?season=2025&week=12`);
     await page.locator('#title-paths[data-ready]').waitFor();
@@ -8,8 +8,12 @@ export default async (page, base) => {
     await page.locator('#paths-rooting').scrollIntoViewIfNeeded();
     await page.waitForTimeout(1800);
     await page.locator('#paths-actual').click();
-    await page.getByText('play for the title').waitFor();
+    await page.locator('#paths-summary', { hasText: 'play for the title' }).waitFor();
     await page.waitForTimeout(1800);
+    await page.locator('#paths-conference').selectOption({ label: 'Sun Belt' });
+    await page.waitForURL(/conference=Sun/);
+    await page.locator('#title-paths[data-ready]').waitFor();
+    await page.waitForTimeout(1500);
     await page.goto(`${base}/realignment`);
     await page.locator('#realign[data-ready]').waitFor();
     for (const [team, to] of [['26', 'Pac-12'], ['30', 'Pac-12'], ['87', 'ACC']]) {
@@ -18,6 +22,11 @@ export default async (page, base) => {
         await page.locator('#realign-move').click();
         await page.waitForTimeout(700);
     }
+    await page.locator('#realign-rivalries').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1500);
+    await page.locator('#realign-map-league').selectOption('Pac-12');
+    await page.locator('#realign-map').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1500);
     await page.locator('#realign-table').scrollIntoViewIfNeeded();
     await page.waitForTimeout(1800);
 };

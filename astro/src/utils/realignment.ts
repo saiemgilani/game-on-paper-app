@@ -1,7 +1,7 @@
 /**
  * Try a realignment (/realignment, 'cfb-realignment'): this season's FBS conferences with any teams moved, and what that does to the distance
- * between members and to how good each league is. Miles are straight lines between home stadiums. The same code runs on the server and in the
- * browser, and the moves fit in a link.
+ * between members, to how good each league is and to the named rivalries played inside a league. Miles are straight lines between home
+ * stadiums. The same code runs on the server and in the browser, and the moves fit in a link.
  */
 import { milesBetween } from './hometowns';
 
@@ -36,6 +36,22 @@ export function trip(teams: readonly RealignTeam[], moves: Moves, id: string): {
     const me = teams.find((t) => t.id === id)!;
     const to = (of: (t: RealignTeam) => string) => { const home = of(me); return home === INDEPENDENT ? null : mean(teams.filter((t) => t.id !== id && of(t) === home).map((t) => miles(me, t))); };
     return { was: to((t) => t.conference), now: to((t) => moves[t.id] ?? t.conference) };
+}
+/** Two teams with a named game or a trophy, from static/cfb-rivalries.json. */
+export interface RealignRivalry { title: string; a: string; b: string }
+export interface RivalryChange { /** rivalries inside each league, by name */ was: Record<string, number>; now: Record<string, number>; /** league games no longer */ lost: RealignRivalry[]; gained: RealignRivalry[] }
+/** Which rivalries are league games before and after the moves. Two independents share no league. */
+export function keptRivalries(teams: readonly RealignTeam[], moves: Moves, rivalries: readonly RealignRivalry[]): RivalryChange {
+    const home = new Map(teams.map((t) => [t.id, t.conference]));
+    const together = (r: RealignRivalry, of: (id: string) => string | undefined) => { const c = of(r.a); return c !== undefined && c !== INDEPENDENT && c === of(r.b) ? c : null; };
+    const out: RivalryChange = { was: {}, now: {}, lost: [], gained: [] };
+    for (const r of rivalries) {
+        const was = together(r, (id) => home.get(id)), now = together(r, (id) => moves[id] ?? home.get(id));
+        if (was) out.was[was] = (out.was[was] ?? 0) + 1;
+        if (now) out.now[now] = (out.now[now] ?? 0) + 1;
+        if (was && !now) out.lost.push(r); else if (now && !was) out.gained.push(r);
+    }
+    return out;
 }
 /** The moves with one more; sending a team back home drops its move. */
 export function moveTeam(teams: readonly RealignTeam[], moves: Moves, id: string, conference: string): Moves {

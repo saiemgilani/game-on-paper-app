@@ -11,16 +11,39 @@ const PARTS = [
     { label: 'Total', off: 'o_rapm', def: 'd_rapm' },
 ] as const;
 
+/** The same rating split a second way, by whether the possession was in transition: these three also add up to each end. */
+const TRANSITION = [
+    { label: 'How often in transition', off: 'o_trans_freq_rapm', def: 'd_trans_freq_rapm' },
+    { label: 'Scoring in transition', off: 'o_trans_pts_rapm', def: 'd_trans_pts_rapm' },
+    { label: 'Scoring the rest of the time', off: 'o_nontrans_pts_rapm', def: 'd_nontrans_pts_rapm' },
+    { label: 'Total', off: 'o_rapm', def: 'd_rapm' },
+] as const;
+
+/** Parts too noisy to shade by percentile: the few possessions the factors miss, and scoring in transition, which hardly repeats from year to year. */
+export const UNSHADED: ReadonlySet<string> = new Set(['Other', 'Scoring in transition']);
+
 export type FactorRow = Record<string, number | null>;
-export const FACTOR_COLUMNS = ['off_poss', 'def_poss', ...PARTS.flatMap((p) => [p.off, p.def].flatMap((c) => [c, `${c}_pct`, `${c}_se`]))];
 
 export interface FactorCell { value: number | null; pct: number | null; se: number | null }
 export interface FactorLine { label: string; offense: FactorCell; defense: FactorCell }
 
-/** The lines, Total last; null without a rating. */
-export function factorLines(row: FactorRow | undefined): FactorLine[] | null {
-    if (row?.o_rapm == null && row?.d_rapm == null) return null;
-    const num = (k: string) => (row![k] == null ? null : Number(row![k]));
+/** `transition` is null when the season's row has no split: a season without the possession flag, or a table built before the columns. */
+export interface ImpactParts { factors: FactorLine[]; transition: { lines: FactorLine[]; ptsIn: number | null; ptsOut: number | null } | null }
+
+const numIn = (row: FactorRow) => (k: string) => (row[k] == null ? null : Number(row[k]));
+const linesOf = (row: FactorRow, parts: readonly { label: string; off: string; def: string }[]): FactorLine[] => {
+    const num = numIn(row);
     const cell = (k: string): FactorCell => ({ value: num(k), pct: num(`${k}_pct`), se: num(`${k}_se`) });
-    return PARTS.map((p) => ({ label: p.label, offense: cell(p.off), defense: cell(p.def) }));
+    return parts.map((p) => ({ label: p.label, offense: cell(p.off), defense: cell(p.def) }));
+};
+
+/** Both splits, Total last in each; null without a rating. */
+export function impactParts(row: FactorRow | undefined): ImpactParts | null {
+    if (!row || (row.o_rapm == null && row.d_rapm == null)) return null;
+    const num = numIn(row);
+    const split = TRANSITION.slice(0, -1).every((p) => num(p.off) !== null && num(p.def) !== null);
+    return {
+        factors: linesOf(row, PARTS),
+        transition: split ? { lines: linesOf(row, TRANSITION), ptsIn: num('pts_per_trans_poss'), ptsOut: num('pts_per_nontrans_poss') } : null,
+    };
 }
