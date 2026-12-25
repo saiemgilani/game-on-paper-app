@@ -1,0 +1,264 @@
+{
+ "servedVersions": {
+  "/nfl/year/2025/team/12": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ],
+  "/nfl/year/2026/team/26": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ],
+  "/nfl/year/2006/team/12": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ]
+ },
+ "flag": "nfl-team-tendencies",
+ "generated_at": "2026-12-25T12:50:49.096Z",
+ "base": "https://gameonpaper.com",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "method": "production-preview",
+ "summary": "ACC-2026-0486: the NFL team-season page's Play Tendencies table: called pass, no-huddle and downfield throw shares from nflverse's plays (nfl/pbp, regular season, 2006 on), motion, early-down play action and blitz shares from FTN's charting (nfl/ftn_charting, 2022 on, credited), for offense and defense beside the league average (a committed file). Off: no read, and the page is today's.",
+ "manifest": {
+  "leagues": [
+   "nfl"
+  ],
+  "routes": [
+   "/nfl/year/2025/team/12",
+   "/nfl/year/2026/team/26",
+   "/nfl/year/2006/team/12"
+  ],
+  "reads": [
+   "nfl/pbp?season={season}",
+   "nfl/ftn_charting?season={season}"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1078
+  ],
+  "selector": "[data-flag=\"nfl-team-tendencies\"]",
+  "todo": "Check the 2026 table after a game day, when FTN has not charted the last game yet, and one Rams season (LA also matches the Chargers in the charting read)."
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "2 reads current",
+   "reads": [
+    {
+     "read": "nfl/pbp?season={season}",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-23T15:12:09.677602+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/ftn_charting?season={season}",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:12:20.497076+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean",
+   "loads": [
+    {
+     "route": "/nfl/year/2025/team/12",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/year/2025/team/12",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/year/2026/team/26",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/year/2026/team/26",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/year/2006/team/12",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/year/2006/team/12",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/nfl/year/2025/team/12: CLS 0.000, LCP 2803 ms; /nfl/year/2026/team/26: CLS 0.000, LCP 2780 ms; /nfl/year/2006/team/12: CLS 0.000, LCP 2574 ms",
+   "routes": [
+    {
+     "route": "/nfl/year/2025/team/12",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2802.5017999999995,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/nfl/year/2026/team/26",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2779.9665,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/nfl/year/2006/team/12",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2574.141066288071,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/nflPlayTendencies.test.ts"
+   ],
+   "naming": [
+    "astro/test/nflPlayTendencies.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1078
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-25T12:50:49.096Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nfl/year/2025/team/12",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-team-12/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/team/12",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-team-12/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/team/12",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-team-12/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/team/12",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-team-12/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2026/team/26",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2026-team-26/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2026/team/26",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2026-team-26/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2026/team/26",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2026-team-26/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2026/team/26",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2026-team-26/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2006/team/12",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2006-team-12/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2006/team/12",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2006-team-12/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2006/team/12",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2006-team-12/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2006/team/12",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2006-team-12/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "1f5bff986083fa53614a40f266eb709c756d1f0f611bcfd687b6e5d2832e40bf"
+}

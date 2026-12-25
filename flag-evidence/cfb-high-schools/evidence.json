@@ -1,0 +1,214 @@
+{
+ "servedVersions": {
+  "/high-schools": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ],
+  "/high-schools?state=TX": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ]
+ },
+ "flag": "cfb-high-schools",
+ "generated_at": "2026-12-25T12:50:49.096Z",
+ "base": "https://gameonpaper.com",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "method": "production-preview",
+ "summary": "ACC-2026-0567: the high schools with the most players on Division I rosters, by state or name, and one school's players with their colleges and draft picks (/high-schools, utils/highSchools.ts), from 2023. Off: a 404.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/high-schools",
+   "/high-schools?state=TX"
+  ],
+  "reads": [
+   "ncaa_mfb/rosters",
+   "cfb/team_info",
+   "nfl/players"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1072
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "warn",
+   "reason": "ncaa_mfb/rosters: newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)",
+   "reads": [
+    {
+     "read": "ncaa_mfb/rosters",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-10-17T22:08:49.402419+00:00",
+     "status": "warn",
+     "reason": "newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)"
+    },
+    {
+     "read": "cfb/team_info",
+     "http": 200,
+     "newest_season": null,
+     "ingested_at": "2026-12-15T15:02:09.753394+00:00",
+     "status": "pass",
+     "reason": "rows present (no season column)"
+    },
+    {
+     "read": "nfl/players",
+     "http": 200,
+     "newest_season": null,
+     "ingested_at": "2026-12-24T15:12:42.787683+00:00",
+     "status": "pass",
+     "reason": "rows present (no season column)"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/high-schools",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/high-schools",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/high-schools?state=TX",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/high-schools?state=TX",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/high-schools",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2295.9105,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/high-schools?state=TX",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2302.6216,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "warn",
+   "reason": "named in tests, never turned on",
+   "covering": [],
+   "naming": [
+    "astro/test/explicitRoutes.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1072
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-25T12:50:49.096Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/high-schools",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/high-schools/preview-mobile.jpg"
+    },
+    {
+     "route": "/high-schools",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/high-schools/preview-desktop.jpg"
+    },
+    {
+     "route": "/high-schools",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/high-schools/public-mobile.jpg"
+    },
+    {
+     "route": "/high-schools",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/high-schools/public-desktop.jpg"
+    },
+    {
+     "route": "/high-schools?state=TX",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/high-schools_state_TX/preview-mobile.jpg"
+    },
+    {
+     "route": "/high-schools?state=TX",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/high-schools_state_TX/preview-desktop.jpg"
+    },
+    {
+     "route": "/high-schools?state=TX",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/high-schools_state_TX/public-mobile.jpg"
+    },
+    {
+     "route": "/high-schools?state=TX",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/high-schools_state_TX/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "6777e1fc6deec5bcea14ab0363bbe5900c3ac1fc4796afc0bdf82bcf999eed9c"
+}

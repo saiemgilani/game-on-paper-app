@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-25T12:11:53.114Z",
+ "generated_at": "2026-12-25T12:50:49.096Z",
  "base": "https://gameonpaper.com",
  "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "previewFlags": [
@@ -7110,6 +7110,374 @@
     "E5": "n/a"
    },
    "verdict_digest": "63f9980008c1a779c6f61fb6afbac75c8b6bf419bff4d0b94d9beca4c7f11681"
+  },
+  "cfb-high-schools": {
+   "servedVersions": {
+    "/high-schools": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/high-schools?state=TX": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T12:50:49.096Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "96cb862a6e540c1535dc0b5898c9c68010dbebcec1bbe9ba511b8212cac08e1f",
+   "method": "production-preview",
+   "summary": "ACC-2026-0567: the high schools with the most players on Division I rosters, by state or name, and one school's players with their colleges and draft picks (/high-schools, utils/highSchools.ts), from 2023. Off: a 404.",
+   "routes": [
+    "/high-schools",
+    "/high-schools?state=TX"
+   ],
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "warn",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "warn",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "6777e1fc6deec5bcea14ab0363bbe5900c3ac1fc4796afc0bdf82bcf999eed9c"
+  },
+  "cfb-honors": {
+   "servedVersions": {
+    "/honors": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/honors?award=all-america": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T12:50:49.096Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "7307f93d88ca7eda3ebcdb7c2c3497018f3c69a72adc1a00822ae2a289c401c1",
+   "method": "production-preview",
+   "summary": "ACC-2026-0605: the national awards' winners and the consensus All-America teams by year and by school, from the NCAA record book (/honors, utils/honors.ts, static/cfb-honors.json). Off: a 404.",
+   "routes": [
+    "/honors",
+    "/honors?award=all-america"
+   ],
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "n/a",
+    "E2": "pass",
+    "E3": "warn",
+    "E4": "warn",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "db5572ac80fa5d4b2d7c673bc711608c7e4b6125446e647739c3e24b2ea9bdd1"
+  },
+  "nfl-team-tendencies": {
+   "servedVersions": {
+    "/nfl/year/2025/team/12": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/nfl/year/2026/team/26": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/nfl/year/2006/team/12": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T12:50:49.096Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "3e38311d678737f3222cfc58df0f11f635554c172753745288161668d66b4ed4",
+   "method": "production-preview",
+   "summary": "ACC-2026-0486: the NFL team-season page's Play Tendencies table: called pass, no-huddle and downfield throw shares from nflverse's plays (nfl/pbp, regular season, 2006 on), motion, early-down play action and blitz shares from FTN's charting (nfl/ftn_charting, 2022 on, credited), for offense and defense beside the league average (a committed file). Off: no read, and the page is today's.",
+   "routes": [
+    "/nfl/year/2025/team/12",
+    "/nfl/year/2026/team/26",
+    "/nfl/year/2006/team/12"
+   ],
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "warn",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "1f5bff986083fa53614a40f266eb709c756d1f0f611bcfd687b6e5d2832e40bf"
+  },
+  "cfb-stay-or-go": {
+   "servedVersions": {
+    "/stay-or-go": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/stay-or-go?picks=20-5": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T12:50:49.096Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "8e57f811761a5ab46424fa3e0719568e3952d8739d79ad6d8a23137a00c6df95",
+   "method": "production-preview",
+   "summary": "ACC-2026-0572: staying in college against entering the NFL draft: rookie pay by pick, the college pay that makes up for waiting a year, and career odds by pick range (/stay-or-go, utils/stayOrGo.ts). Free only: its contracts may not be on a paid page. The reader types the college offer; the page shows no college dollar figure. Off: a 404. Preview: Saiem's decision.",
+   "routes": [
+    "/stay-or-go",
+    "/stay-or-go?picks=20-5"
+   ],
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "warn",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "9e3c01a1b514f33a66c077c5a04f0a591d6040f3868e0eaceccd01d008c0d8b5"
+  },
+  "hide-columns-more": {
+   "servedVersions": {
+    "/best-games?season=2025": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/nfl/teams": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/rankings": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/nfl/rankings": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T12:50:49.096Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "30381938df35ee24ee06fbf9ba2b428ff319799d9589bdb725d6af33ca4ce83f",
+   "method": "production-preview",
+   "summary": "ACC-2026-0454: the same menu on the tables that aren't leaderboards: Best Games (every league), the football team index, /rankings (today's polls, and the Volatility and GoP vs Polls views) and /nfl/rankings. The column a page is ranked by stays. Inside 'hide-columns', and inside each page's own flag. On promotion: purge-game-cache tags=season,nba,wnba,mbb,wbb. Off: those pages are byte-for-byte today's.",
+   "routes": [
+    "/best-games?season=2025",
+    "/nfl/teams",
+    "/rankings",
+    "/nfl/rankings"
+   ],
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "n/a",
+    "E2": "pass",
+    "E3": "warn",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "ffbe60e232a172abadce8fd7640677948806e79b5890eeab4f2b017aee1ff0e8"
+  },
+  "game-story-no-repeats": {
+   "servedVersions": {
+    "/nfl/game/401873079": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/nfl/game/401772921": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T12:50:49.096Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "a4ffde7513837bf631b596c1da56f75d1b832784b505af40ac3a160a36c21737",
+   "method": "production-preview",
+   "summary": "NM-0172 (owner 2026-12-12: \"Remove duplicates\"): the NFL game page's \"How they won it\" panel leaves out the Success Rate and Turnovers edges, which the Deserved Win % box's Margin table lists right above it; the next largest edges take their places (utils/gameStory marginEdges). NFL only, and only the edges that game's table has. Inside 'game-story'. Off: the three largest edges whatever they are, as before.",
+   "routes": [
+    "/nfl/game/401873079",
+    "/nfl/game/401772921"
+   ],
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "warn",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "eb87c2ad9e4b2089e742f0de405d7064cf724e778b114e52661945e2e51981dc"
+  },
+  "game-swipe-tabs": {
+   "servedVersions": {
+    "/game/401856682": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/nfl/game/401873094": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T12:50:49.096Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "528d7086e4afdcb9999f7db91c08cfa8ffa6035302b168d5f0ef38b8a1b9cc3c",
+   "method": "production-preview",
+   "summary": "NM-0238 (owner 2026-12-12): on phones, a sideways swipe on Team Stats moves to the next or previous tab and one on the player sections switches team (components/game/GameSwipeTabs.astro, gesture rules in utils/swipeTabs.ts). Needs 'game-phone-layout' (its tabs and toggle); under 768px only, and it changes no layout before a swipe, so first paint and CLS are unchanged. Off: the page is byte-for-byte today's. Both leagues.",
+   "routes": [
+    "/game/401856682",
+    "/nfl/game/401873094"
+   ],
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "n/a",
+    "E2": "pass",
+    "E3": "warn",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "cb91014214578d93d9cba69f4816cde6a8e96a6e3a098fabd50981ae55f46a47"
+  },
+  "data-checks": {
+   "servedVersions": {
+    "/data-sources": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/nfl/data-sources": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T12:50:49.096Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "9d12388d2b6e0a71bcfe58efd048ce389aa9a22651d727331ddfe526f5894bf0",
+   "method": "production-preview",
+   "summary": "ACC-2026-0487: on /data-sources and /nfl/data-sources, how many of the season's games passed every play-by-play check, the problems found most often, and a Source column on the data-status table. The results are the public summary file on sportsdataverse-data's espn_cfb_qa and espn_nfl_qa releases (resources/dataChecks.ts); when it can't be read the section is left out. On promotion: purge-game-cache tags=data-sources. Off: both pages are byte-for-byte today's and nothing is read.",
+   "routes": [
+    "/data-sources",
+    "/nfl/data-sources"
+   ],
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "n/a",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "9366d5ca074d9a89b9e089143215982f55e2dfc172d226aae6f718839d43fd1a"
+  },
+  "cfb-win-totals": {
+   "servedVersions": {
+    "/win-totals": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/win-totals?season=2025&week=6&wins=6": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T12:50:49.096Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "0b71eb61ce94866aa1a8567d62bb04e43a23602514aef83ed1274dced19a85ae",
+   "method": "production-preview",
+   "summary": "ACC-2026-0579: after any week since 2022, each college team's projected regular-season wins, the range they should land in, the chance of the number the reader picks, and the game that moves it most (/win-totals, utils/winForecast.ts). No betting lines. Off: a 404.",
+   "routes": [
+    "/win-totals",
+    "/win-totals?season=2025&week=6&wins=6"
+   ],
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "warn",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "47b5d21d51cf0e786d1671b3686d32d9dffe8496e7b5fa5af110ba1ae0045792"
+  },
+  "cfb-win-path": {
+   "servedVersions": {
+    "/team/61/wins": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/team/84/wins?season=2025": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T12:50:49.096Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "53a4e80b3d11b59886c9900841369840440ea639d8ef51ae286ae5fef679f3d3",
+   "method": "production-preview",
+   "summary": "ACC-2026-0553: a college team's wins through a season against its preseason and pregame chances, and its deserved wins (Plus) (/team/<id>/wins, utils/winPath.ts), linked from the team page and the season review. Off: a 404 and no link.",
+   "routes": [
+    "/team/61/wins",
+    "/team/84/wins?season=2025"
+   ],
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "a601f3297635fbaa803ee7dfb1cc56b2b5b1e00720258ce79ce938d9f4137c0b"
+  },
+  "cfb-schedule-strength": {
+   "servedVersions": {
+    "/schedule-strength": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ],
+    "/schedule-strength?season=2025&sort=record": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T12:50:49.096Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "791fcd7c183af8b9b9f6c37fc542721334eaf3515f4ab30e7d5fe7476d74d2c0",
+   "method": "production-preview",
+   "summary": "ACC-2026-0551: how hard each FBS team's schedule has been, by side of the ball, and what is left of it (/schedule-strength, utils/scheduleStrength.ts). Off: a 404.",
+   "routes": [
+    "/schedule-strength",
+    "/schedule-strength?season=2025&sort=record"
+   ],
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "warn",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "47b5d21d51cf0e786d1671b3686d32d9dffe8496e7b5fa5af110ba1ae0045792"
+  },
+  "cfb-conference-compare": {
+   "servedVersions": {
+    "/conference/sec?vs=big-ten": [
+     "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+    ]
+   },
+   "generated_at": "2026-12-25T12:50:49.096Z",
+   "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+   "manifestDigest": "ff88c4ad5ad265ed4610b27022b5ae4fff670a84b98ea461999a3fdc041bf700",
+   "method": "production-preview",
+   "summary": "ACC-2026-0548: the conference hub's Compare section also shows each side's middle team, top teams, record against everyone else and the games between the two (utils/conferenceCompare.ts). It needs 'cfb-conference-hub'. Off: the section as it was, without the schedule reads.",
+   "routes": [
+    "/conference/sec?vs=big-ten"
+   ],
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "a601f3297635fbaa803ee7dfb1cc56b2b5b1e00720258ce79ce938d9f4137c0b"
   }
  },
  "lastFullProduction": {

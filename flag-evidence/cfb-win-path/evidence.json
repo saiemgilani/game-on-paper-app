@@ -1,0 +1,228 @@
+{
+ "servedVersions": {
+  "/team/61/wins": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ],
+  "/team/84/wins?season=2025": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ]
+ },
+ "flag": "cfb-win-path",
+ "generated_at": "2026-12-25T12:50:49.096Z",
+ "base": "https://gameonpaper.com",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "method": "production-preview",
+ "summary": "ACC-2026-0553: a college team's wins through a season against its preseason and pregame chances, and its deserved wins (Plus) (/team/<id>/wins, utils/winPath.ts), linked from the team page and the season review. Off: a 404 and no link.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/team/61/wins",
+   "/team/84/wins?season=2025"
+  ],
+  "reads": [
+   "cfb/schedule",
+   "cfb/ratings_weekly",
+   "cfb/team_summaries",
+   "cfb/paper_index_games"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1066
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "4 reads current",
+   "reads": [
+    {
+     "read": "cfb/schedule",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:03:19.241606+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/ratings_weekly",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:03:11.772431+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:03:23.745766+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/paper_index_games",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:01:24.042306+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/team/61/wins",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/team/61/wins",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/team/84/wins?season=2025",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/team/84/wins?season=2025",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/team/61/wins",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2470.433,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/team/84/wins?season=2025",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2130.2531,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/cfbSeasonTools.test.ts",
+    "astro/test/plusCard.test.ts"
+   ],
+   "naming": [
+    "astro/test/cfbSeasonTools.test.ts",
+    "astro/test/explicitRoutes.test.ts",
+    "astro/test/plusCard.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1066
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-25T12:50:49.096Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/team/61/wins",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/team-61-wins/preview-mobile.jpg"
+    },
+    {
+     "route": "/team/61/wins",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/team-61-wins/preview-desktop.jpg"
+    },
+    {
+     "route": "/team/61/wins",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/team-61-wins/public-mobile.jpg"
+    },
+    {
+     "route": "/team/61/wins",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/team-61-wins/public-desktop.jpg"
+    },
+    {
+     "route": "/team/84/wins?season=2025",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/team-84-wins_season_2025/preview-mobile.jpg"
+    },
+    {
+     "route": "/team/84/wins?season=2025",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/team-84-wins_season_2025/preview-desktop.jpg"
+    },
+    {
+     "route": "/team/84/wins?season=2025",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/team-84-wins_season_2025/public-mobile.jpg"
+    },
+    {
+     "route": "/team/84/wins?season=2025",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/team-84-wins_season_2025/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "a601f3297635fbaa803ee7dfb1cc56b2b5b1e00720258ce79ce938d9f4137c0b"
+}

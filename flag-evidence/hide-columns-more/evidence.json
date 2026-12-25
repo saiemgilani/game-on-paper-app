@@ -1,0 +1,317 @@
+{
+ "servedVersions": {
+  "/best-games?season=2025": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ],
+  "/nfl/teams": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ],
+  "/rankings": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ],
+  "/nfl/rankings": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ]
+ },
+ "flag": "hide-columns-more",
+ "generated_at": "2026-12-25T12:50:49.096Z",
+ "base": "https://gameonpaper.com",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "method": "production-preview",
+ "summary": "ACC-2026-0454: the same menu on the tables that aren't leaderboards: Best Games (every league), the football team index, /rankings (today's polls, and the Volatility and GoP vs Polls views) and /nfl/rankings. The column a page is ranked by stays. Inside 'hide-columns', and inside each page's own flag. On promotion: purge-game-cache tags=season,nba,wnba,mbb,wbb. Off: those pages are byte-for-byte today's.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl",
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/best-games?season=2025",
+   "/nfl/teams",
+   "/rankings",
+   "/nfl/rankings"
+  ],
+  "reads": [],
+  "requires": [
+   "hide-columns"
+  ],
+  "sources": [
+   "client-side only: the menu reads the page's own table"
+  ],
+  "selector": "[data-flag=\"hide-columns\"]",
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1057
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (client-side only: the menu reads the page's own table)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "8 loads clean",
+   "loads": [
+    {
+     "route": "/best-games?season=2025",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/best-games?season=2025",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/teams",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/teams",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/rankings",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/rankings",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/rankings",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/rankings",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/best-games?season=2025: CLS 0.000, LCP 2653 ms; /nfl/teams: CLS 0.000, LCP 2738 ms; /rankings: CLS 0.000, LCP 3333 ms",
+   "routes": [
+    {
+     "route": "/best-games?season=2025",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2653.278699999999,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0015300173770991965,
+     "status": "warn"
+    },
+    {
+     "route": "/nfl/teams",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2738.0431499999995,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.00033688523501441845,
+     "status": "warn"
+    },
+    {
+     "route": "/rankings",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3333.3874499999984,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/nfl/rankings",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2322.4775999999997,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "5 tests turn it on",
+   "covering": [
+    "astro/test/bestGames.test.ts",
+    "astro/test/cfbPollRatings.test.ts",
+    "astro/test/footballBestGames.test.ts",
+    "astro/test/nflLeaderboards.render.test.ts",
+    "astro/test/rankingsAnalytics.test.ts"
+   ],
+   "naming": [
+    "astro/test/bestGames.test.ts",
+    "astro/test/cfbPollRatings.test.ts",
+    "astro/test/footballBestGames.test.ts",
+    "astro/test/nflLeaderboards.render.test.ts",
+    "astro/test/rankingsAnalytics.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1057
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-25T12:50:49.096Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/best-games?season=2025",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/best-games_season_2025/preview-mobile.jpg"
+    },
+    {
+     "route": "/best-games?season=2025",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/best-games_season_2025/preview-desktop.jpg"
+    },
+    {
+     "route": "/best-games?season=2025",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/best-games_season_2025/public-mobile.jpg"
+    },
+    {
+     "route": "/best-games?season=2025",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/best-games_season_2025/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/teams",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-teams/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/teams",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-teams/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/teams",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-teams/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/teams",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-teams/public-desktop.jpg"
+    },
+    {
+     "route": "/rankings",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/rankings/preview-mobile.jpg"
+    },
+    {
+     "route": "/rankings",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/rankings/preview-desktop.jpg"
+    },
+    {
+     "route": "/rankings",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/rankings/public-mobile.jpg"
+    },
+    {
+     "route": "/rankings",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/rankings/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/rankings",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-rankings/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/rankings",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-rankings/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/rankings",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-rankings/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/rankings",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-rankings/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "ffbe60e232a172abadce8fd7640677948806e79b5890eeab4f2b017aee1ff0e8"
+}
