@@ -33,7 +33,7 @@ const { FORMATS, newestRanking, playoffFormats } = await import('../src/utils/pl
 const { scheduleSwap, teamSchedule } = await import('../src/utils/scheduleSwap');
 const { FCS_CHANCE, bowlBoard } = await import('../src/utils/bowlEligibility');
 const { EVEN, PARTS, bowlsRight, buildRanking, decodeWeights, encodeWeights, rankBoard, shared } = await import('../src/utils/rankBuilder');
-const { INDEPENDENT, decodeMoves, encodeMoves, moveTeam, realign, trip } = await import('../src/utils/realignment');
+const { INDEPENDENT, decodeMoves, encodeMoves, keptRivalries, moveTeam, realign, trip } = await import('../src/utils/realignment');
 const { prepareRealignment, prepareBowls, prepareBracketPicker, prepareFormats, prepareRankBuilder, prepareSwap } = await import('../src/routes/whatIf');
 const { default: PickPage } = await import('../src/components/teamtools/BracketPick.astro');
 const { default: FormatsPage } = await import('../src/components/teamtools/PlayoffFormats.astro');
@@ -436,6 +436,26 @@ describe('realignment', async () => {
         expect(trip(teams, moves, '87').was).toBeNull();
         expect(trip(teams, moves, '87').now!).toBeGreaterThan(0);
     });
+    test('the rivalries that stay, stop and start being league games', async () => {
+        const { rivalries } = await prepareRealignment(request('/realignment').astro);
+        expect(rivalries.length).toBeGreaterThan(100);
+        const before = keptRivalries(teams, {}, rivalries), after = keptRivalries(teams, moves, rivalries);
+        expect([before.lost, before.gained]).toEqual([[], []]);
+        expect(before.was).toEqual(before.now);
+        // counted a second way: every pair inside a league
+        const home = (t: (typeof teams)[number]) => moves[t.id] ?? t.conference;
+        const inside = (of: (t: (typeof teams)[number]) => string) => rivalries.filter((r) => { const [a, b] = [r.a, r.b].map((id) => of(teams.find((t) => t.id === id)!)); return a === b && a !== INDEPENDENT; });
+        expect(Object.values(after.now).reduce((a, b) => a + b, 0)).toBe(inside(home).length);
+        expect(after.gained.length - after.lost.length).toBe(inside(home).length - inside((t) => t.conference).length);
+        // UCLA and USC move together, so theirs stays; Notre Dame and USC never share a league here
+        expect(after.lost.some((r) => r.a !== r.b && [r.a, r.b].sort().join() === '26,30')).toBe(false);
+        expect(after.gained.every((r) => [r.a, r.b].some((id) => id in moves))).toBe(true);
+        expect(after.lost.every((r) => [r.a, r.b].some((id) => id in moves))).toBe(true);
+        // two independents who share nothing but the label
+        const loose = keptRivalries(teams, { 2: INDEPENDENT, 333: INDEPENDENT }, rivalries);
+        expect(loose.lost.some((r) => [r.a, r.b].sort().join() === '2,333')).toBe(true);
+        expect(loose.now[INDEPENDENT]).toBeUndefined();
+    });
     test('sending a team home drops its move, and a link round-trips', () => {
         expect(Object.keys(moveTeam(teams, moves, '26', 'Big Ten'))).not.toContain('26');
         expect(decodeMoves(teams, encodeMoves(teams, moves))).toEqual(moves);
@@ -449,6 +469,8 @@ describe('realignment', async () => {
         const h = await html(RealignPage, props, '/realignment');
         expect(h).toContain('data-flag="cfb-realignment"');
         expect(shown(h)).toContain('Start from the 2026 conferences');
+        // the first league is on the map, every member once
+        expect((h.match(/realign-dot/g) ?? []).length).toBe(teams.filter((t) => t.conference === [...new Set(teams.map((x) => x.conference))].sort()[0]).length);
         expect(shown(h)).not.toMatch(/NaN|undefined|null|Infinity/);
     });
     test('a team without a stadium fails the page rather than leaving its league', async () => {

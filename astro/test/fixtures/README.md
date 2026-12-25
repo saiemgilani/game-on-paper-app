@@ -3071,11 +3071,21 @@ divisions' playoffs) with the columns /playoff/history reads, captured 2026-12-2
 `cfb.schedule`. The four quarterfinals and most bowls were still to come. The finished playoffs the page also shows are
 `src/static/cfp-brackets.json`, built by `python/tools/build_cfp_history.py`.
 
+### `cfb-pipeline.json.gz`
+
+Real rows for `test/cfbRecruitingDraft.test.ts`, stored as `{columns, rows}` a table. Read on 2026-12-25 from the public releases behind the
+Data API tables: `players` (nflverse's player list behind `nfl.players`: every pick of the 2008 to 2026 drafts), `team_info`, `home_rosters`
+(`cfb.rosters`, 2025: the 2026 draftees and all of team 61), `team_talent`, `team_summaries` and `coach_tendencies` (head coach rows; every team
+season, 2004 to 2026) and `ncaa_rosters` (`ncaa_mfb.rosters`, 2025: players from Georgia and Nevada, and all of Ohio State).
+`oracle` is a second calculation in Python over the same rows: picks by draft, picks by home state, each coach's average distance from the talent
+line, and players from five high schools counted by name pattern. `rosterTeam` is an independent check on a pick's school: the team whose roster
+carried the same player id the season before, for the drafts of 2018 to 2026.
+
 ### `cfb-title-paths.json.gz`
 
-Every league game of the ACC, Big 12, Big Ten and SEC in 2024, 2025 and 2026, title games included, with the ratings after Weeks 10 to 13,
-captured 2026-12-24 from the public releases behind `cfb.schedule`, `cfb.ratings_weekly` and `cfb.team_summaries`. The 12 title games are the
-check on the tiebreaks.
+Every league game of the ACC, Big 12, Big Ten, Conference USA, Mid-American, SEC and Sun Belt in 2024, 2025 and 2026, and of the Pac-12 in
+2026, title games included, with the ratings after Weeks 10 to 13, captured 2026-12-24 (Conference USA, the Mid-American, the Pac-12 and the Sun Belt 2026-12-25) from the
+public releases behind `cfb.schedule`, `cfb.ratings_weekly` and `cfb.team_summaries`. The 22 title games are the check on the tiebreaks.
 
 ### `cfb-unit-battles.json.gz`
 

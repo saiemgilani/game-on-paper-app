@@ -870,7 +870,8 @@ export const football = {
     // section once Plus launched. Off: a 404.
     'cfb-movers': 'preview',
     // Talent against results (/talent): each FBS team's recruiting talent beside its adjusted net EPA a play, the season's line through
-    // them and every team's distance from it (utils/talentResults.ts). Off: a 404.
+    // them and every team's distance from it (utils/talentResults.ts), its players drafted the next spring, and the head coaches by their
+    // average distance (?view=coach, utils/coachTalent.ts). Off: a 404.
     'cfb-talent-results': 'preview',
     // Hometowns (/hometowns): the states FBS players grew up in as a tile map, the teams that recruit a picked state, and how close to
     // home each team recruits (utils/hometowns.ts). Off: a 404.
@@ -898,6 +899,15 @@ export const football = {
     // ACC-2026-0592: every College Football Playoff bracket since 2014 with its scores, records by seed, school and conference, and the
     // upsets (/playoff/history, utils/cfpHistory.ts), linked from /playoff. Off: a 404 and no link.
     'cfb-playoff-history': 'preview',
+    // ACC-2026-0605: the national awards' winners and the consensus All-America teams by year and by school, from the NCAA record book
+    // (/honors, utils/honors.ts, static/cfb-honors.json). Off: a 404.
+    'cfb-honors': 'preview',
+    // ACC-2026-0567: the high schools with the most players on Division I rosters, by state or name, and one school's players with their
+    // colleges and draft picks (/high-schools, utils/highSchools.ts), from 2023. Off: a 404.
+    'cfb-high-schools': 'preview',
+    // ACC-2026-0604: which colleges send players to the NFL (/draft, utils/draftPipeline.ts): every pick since 2008 under the school the
+    // player left, by draft, round and position, a school's picks by year, and the home states of one draft. Off: a 404.
+    'cfb-draft-pipeline': 'preview',
     // ACC-2026-0607: The week on TV (/tv, /nfl/tv): the scoreboard's current games by day, network and kickoff window, Eastern time, ranked
     // games in bold.
     'football-tv-grid': 'preview',
@@ -917,10 +927,11 @@ export const football = {
     // another FBS team takes all the loser holds. A step a week since 2004, with that week's captures and a table of the holders.
     'cfb-territory': 'preview',
     // ACC-2026-0595: move college teams between conferences and see how far apart and how good each league becomes (/realignment,
-    // utils/realignment.ts), shared as a link. Off: a 404.
+    // utils/realignment.ts), with the yearly games a move keeps or breaks and a map of each league, shared as a link. Off: a 404.
     'cfb-realignment': 'preview',
     // ACC-2026-0589: pick the league games that are left, with the standings after each league's tiebreaks, each team's title game chance and
-    // who to root for (/conferences/paths, utils/titlePaths.ts): ACC, Big 12, Big Ten and SEC from 2024. Off: a 404.
+    // who to root for (/conferences/paths, utils/titlePaths.ts): every FBS league with a title game but the American and the Mountain West, from 2024.
+    // Off: a 404.
     'cfb-title-paths': 'preview',
     // ACC-2026-0596: each conference's members by season since 2004, every change of conference, and the teams' ranks before and after one
     // (/conferences/history, utils/conferenceHistory.ts). Off: a 404.

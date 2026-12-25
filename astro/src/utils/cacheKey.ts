@@ -77,6 +77,10 @@ export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
     'room', 'page',
     // game pages and share cards
     'spoilers', 'state', 'variant',
+    // the draft pages' draft, round and school (utils/draftPipeline.ts; `group` and `state` are above)
+    'draft', 'round', 'school',
+    // the honor the honors page shows (utils/honors.ts; `season` and `school` are above)
+    'award',
     // the football game page's quarter, half or clock range (utils/gameSpan.ts), keyed on what it parses to (keyedRequest)
     'span',
     // spans.json's binding to the page that links it: its generation, source and digest (routes/gameSpans.ts spansBinding)

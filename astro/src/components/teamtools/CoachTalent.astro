@@ -1,0 +1,83 @@
+---
+/**
+ * Head coaches against their rosters' talent (/talent?view=coach, 'cfb-talent-results'): the average distance from the talent line over a
+ * coach's seasons, and the players drafted after them. utils/coachTalent.ts counts; routes/coachTalent.ts reads.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import FreshnessStamp from '../FreshnessStamp.astro';
+import TalentViews from './TalentViews.astro';
+import type { CoachTalentProps } from '../../routes/coachTalent';
+import { sdvIngestStamp } from '../../resources/sdv';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { COACH_MIN_SEASONS } from '../../utils/coachTalent';
+import { DRAFT_FIRST_YEAR } from '../../utils/draftPipeline';
+import { freshnessStamp } from '../../utils/freshness';
+import { cleanTextForTeam, formatNumber, generateColorRampValue } from '../../utils/misc';
+import { keepPreviewSurface } from '../../utils/preview';
+import { TALENT_FIRST_SEASON } from '../../utils/talentResults';
+import { teamAbbr } from '../../utils/teams';
+
+type Props = CoachTalentProps;
+const { view, coaches, newestDraft } = Astro.props;
+const stamp = coaches ? freshnessStamp(await sdvIngestStamp('cfb', 'team_summaries')) : null;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+const signed = (v: number) => `${Number(v.toFixed(3)) > 0 ? '+' : ''}${formatNumber(v, 3, 3)}`;
+const years = (from: number, to: number) => (from === to ? `${from}` : `${from}-${String(to).slice(2)}`);
+const title = 'College Football Coaches and Talent';
+const description = 'Which head coaches get more or less from their rosters than the recruiting talent on them.';
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Talent and Results', url: '/talent', active: false }, { title: 'Coaches', url: '/talent?view=coach', active: true }];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/talent" breadcrumbs={breadcrumbs} canonicalPath="/talent?view=coach">
+    <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+    <div class="container" data-flag="cfb-talent-results">
+        <div class="row mb-3">
+            <div class="col-12">
+                <h1 class="fs-3 m-0">{title}</h1>
+                <p data-intro class="m-0 mb-2 text-muted text-small">Each season since {TALENT_FIRST_SEASON} has a line for the average result at each talent level. A coach's number is how far his teams finished from it, on average.</p>
+                <FreshnessStamp stamp={stamp} />
+                <TalentViews view="coach" />
+                <select id="talent-coaches" class="form-select form-select-md w-auto" aria-label="Coaches" onchange={SELECT_NAV}>
+                    <option value="/talent?view=coach" selected={view === 'coach'}>All Coaches</option>
+                    <option value="/talent?view=current" selected={view === 'current'}>Current Coaches</option>
+                </select>
+            </div>
+        </div>
+        {coaches === null && <p class="text-muted" id="talent-unavailable">The coaches are temporarily unavailable. Please try again shortly.</p>}
+        {coaches && (
+            <Fragment>
+                <div class="table-responsive" tabindex="0" role="region" aria-label="Head coaches by result against talent">
+                    <table class="table table-sm table-fix-first-col mb-2" id="coach-talent-table">
+                        <thead><tr>
+                            <th class="text-left">Coach</th>
+                            <th class="text-center"><abbr title="Adjusted net EPA a play, less what the season's line expects at that talent, averaged over his seasons">Vs. talent</abbr></th>
+                            <th class="text-center"><abbr title="Seasons above the line, of those as head coach">Above</abbr></th>
+                            <th class="text-center"><abbr title="Average national rank of his rosters' talent">Talent rank</abbr></th>
+                            <th class="text-center"><abbr title="Average national rank in adjusted net EPA a play">Net EPA rank</abbr></th>
+                            {newestDraft !== null && <th class="text-center"><abbr title={`Players drafted the spring after a season he coached them, drafts of ${DRAFT_FIRST_YEAR} to ${newestDraft}`}>NFL picks</abbr></th>}
+                            {newestDraft !== null && <th class="text-center"><abbr title="NFL picks for each season with a draft after it">A year</abbr></th>}
+                            <th class="text-left">Teams</th>
+                        </tr></thead>
+                        <tbody>{coaches.map((c, i) => (
+                            <tr>
+                                <td class="text-left text-nowrap"><small class="me-2" style="opacity: 50%">{i + 1}</small>{c.coach}</td>
+                                <td class:list={['text-center numeral', generateColorRampValue(i + 1, coaches.length, true)]}>{signed(c.over)}</td>
+                                <td class="text-center numeral text-nowrap">{`${c.above} of ${c.seasons}`}</td>
+                                <td class="text-center numeral">{formatNumber(c.talentRank, 0, 0)}</td>
+                                <td class="text-center numeral">{formatNumber(c.netRank, 0, 0)}</td>
+                                {newestDraft !== null && <td class="text-center numeral">{c.picks ?? '—'}</td>}
+                                {newestDraft !== null && <td class="text-center numeral">{c.picks === null ? '—' : formatNumber(c.picks / c.pickSeasons, 1, 1)}</td>}
+                                <td class="text-left text-nowrap">{c.stops.map((s, k) => <Fragment>{k > 0 && ', '}<a href={keep(`/year/${s.to}/team/${s.id}`)}>{cleanTextForTeam(teamAbbr('cfb', s.id, s.name), s.id)}</a>{' '}<small style="opacity: 50%">{years(s.from, s.to)}</small></Fragment>)}</td>
+                            </tr>
+                        ))}</tbody>
+                    </table>
+                </div>
+                <p class="text-muted text-small" id="coach-talent-note">
+                    {`${coaches.length} coaches with at least ${COACH_MIN_SEASONS} seasons. A season with two head coaches counts for one of them.`}
+                    {newestDraft === null && ' The NFL picks are temporarily unavailable.'}
+                </p>
+            </Fragment>
+        )}
+    </div>
+</GenericPage>

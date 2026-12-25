@@ -4,7 +4,7 @@
     import { onMount } from 'svelte';
     import { teamLogoUrl } from '../../utils/league';
     import { cleanTextForTeam } from '../../utils/misc';
-    import { decodePaths, encodePaths, pathOdds, pickedStandings, type PathBoard, type PathPicks } from '../../utils/titlePaths';
+    import { decodePaths, encodePaths, pathOdds, pickedStandings, titleTeams, type PathBoard, type PathPicks } from '../../utils/titlePaths';
 
     interface Props { board: PathBoard; abbrs: string[] }
     const { board, abbrs }: Props = $props();
@@ -14,7 +14,8 @@
     let href = $state('');
     let team = $state(0);
     const names = $derived(board.teams.map((t) => cleanTextForTeam(t.name, t.id)));
-    const table = $derived(pickedStandings(board, picks));
+    const tables = $derived(pickedStandings(board, picks));
+    const finalists = $derived(titleTeams(tables));
     const odds = $derived(pathOdds(board, picks));
     const open = $derived(board.open.filter((g) => !(g.id in picks)).length);
     const weeks = $derived([...new Set(board.open.map((g) => g.week))]);
@@ -60,25 +61,28 @@
     </div>
     {#if copied === 'failed'}<p class="small text-break mb-2">Copy this link: {href}</p>{/if}
     <p id="paths-summary" aria-live="polite">
-        {#if open === 0}With these results, {names[table[0].team]} and {names[table[1].team]} play for the title.
+        {#if open === 0}With these results, {names[finalists[0]]} and {names[finalists[1]]} play for the title.
         {:else}{open} of {board.open.length} games open.{/if}
     </p>
     <div class="row">
         <section class="col-12 col-lg-6 mb-4" aria-labelledby="paths-standings-heading">
             <h2 class="fs-5" id="paths-standings-heading">Standings</h2>
             <table class="table table-sm align-middle" id="paths-standings">
-                <thead><tr><th scope="col" class="text-center">Place</th><th scope="col" class="text-left">Team</th><th scope="col" class="text-center" title="League games, title game left out">W-L</th><th scope="col" class="text-center" title="Chance to finish in the top two">Title game</th><th scope="col" class="text-left d-none d-md-table-cell">Tie broken by</th></tr></thead>
-                <tbody>
-                    {#each table as line, i (line.team)}
-                        <tr>
-                            <td class="text-center numeral">{i + 1}</td>
-                            <td class="text-left text-nowrap">{@render logo(line.team)}{@render label(line.team)}</td>
-                            <td class="text-center numeral">{line.wins}-{line.losses}</td>
-                            <td class="text-center numeral">{pct(odds.title[line.team])}</td>
-                            <td class="text-left text-muted d-none d-md-table-cell">{line.by === 'record' ? '' : line.by === 'unbroken' ? 'our rating' : line.by}</td>
-                        </tr>
-                    {/each}
-                </tbody>
+                <thead><tr><th scope="col" class="text-center">Place</th><th scope="col" class="text-left">Team</th><th scope="col" class="text-center" title="League games, title game left out">W-L</th><th scope="col" class="text-center" title={board.divisions ? 'Chance to win the division' : 'Chance to finish in the top two'}>Title game</th><th scope="col" class="text-left d-none d-md-table-cell">Tie broken by</th></tr></thead>
+                {#each tables as table, d}
+                    <tbody data-division={board.divisions?.[d].name}>
+                        {#if board.divisions}<tr><th scope="rowgroup" colspan="5" class="text-left">{board.divisions[d].name}</th></tr>{/if}
+                        {#each table as line, i (line.team)}
+                            <tr>
+                                <td class="text-center numeral">{i + 1}</td>
+                                <td class="text-left text-nowrap">{@render logo(line.team)}{@render label(line.team)}</td>
+                                <td class="text-center numeral">{line.wins}-{line.losses}</td>
+                                <td class="text-center numeral">{pct(odds.title[line.team])}</td>
+                                <td class="text-left text-muted d-none d-md-table-cell">{line.by === 'record' ? '' : line.by === 'unbroken' ? 'our rating' : line.by}</td>
+                            </tr>
+                        {/each}
+                    </tbody>
+                {/each}
             </table>
         </section>
         <section class="col-12 col-lg-6 mb-4" aria-labelledby="paths-games-heading">

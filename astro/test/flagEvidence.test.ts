@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
+import { NCAA_FOOTBALL } from '../src/resources/highSchools';
 import { BASKETBALL } from '../src/basketball/config';
 import { flagGroups, flagStatePath } from '../src/features/flags/registry';
 import { FLAGS } from '../src/utils/features';
@@ -17,6 +18,7 @@ const entries = Object.keys(FLAG_EVIDENCE);
 const SCHEMAS = new Set([
     ...Object.values(LEAGUES).map((l) => l.sdvSchema),
     ...Object.values(BASKETBALL).map((b) => b.gamesSource.schema),
+    NCAA_FOOTBALL.schema,
 ]);
 
 const SRC = fileURLToPath(new URL('../src/', import.meta.url));

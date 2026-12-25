@@ -1,13 +1,19 @@
 ---
 /**
- * Talent against results in college football (/talent), behind 'cfb-talent-results': 404 with the flag off. components/teamtools/TalentResults.astro renders;
- * routes/programBoards.ts reads.
+ * Talent against results in college football (/talent), behind 'cfb-talent-results': 404 with the flag off. components/teamtools/TalentResults.astro
+ * renders a season's teams and CoachTalent.astro the head coaches (?view=coach); routes/programBoards.ts and routes/coachTalent.ts read.
  */
+import CoachTalent from '../components/teamtools/CoachTalent.astro';
 import TalentResults from '../components/teamtools/TalentResults.astro';
+import { prepareCoachTalent, prepareTalentPicks, talentView } from '../routes/coachTalent';
 import { prepareTalent } from '../routes/programBoards';
 import { isFeatureEnabled } from '../utils/features';
 
 if (!isFeatureEnabled('cfb-talent-results', Astro.locals)) return Astro.rewrite('/404');
-const props = await prepareTalent(Astro);
+const view = talentView(Astro.url.searchParams.get('view'));
+const coaches = view === 'team' ? null : await prepareCoachTalent(Astro, view);
+const props = coaches ? null : await prepareTalent(Astro);
+const picks = props?.board ? await prepareTalentPicks(Astro, props.season) : null;
 ---
-<TalentResults {...props} />
+{coaches && <CoachTalent {...coaches} />}
+{props && <TalentResults {...props} picks={picks} />}
