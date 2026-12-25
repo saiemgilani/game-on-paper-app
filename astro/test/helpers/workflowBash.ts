@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { delimiter, join } from 'node:path';
+import { delimiter, dirname, join } from 'node:path';
 
 // Git for Windows ships the shell and tools under usr/bin. Calling Bash directly
 // avoids the bin wrapper and the WSL launcher, which handles Windows paths and
@@ -13,4 +13,13 @@ function gitBash(): string | undefined {
     }
 }
 
-export const workflowBash = gitBash() ?? 'bash';
+const bundled = gitBash();
+export const workflowBash = bundled ?? 'bash';
+
+// Direct bash.exe skips the bin wrapper that normally puts tr, sed and
+// other Git utilities on PATH. Scope this to the workflow subprocess.
+export function workflowEnv() {
+    if (!bundled) return process.env;
+    const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => key.toLowerCase() !== 'path'));
+    return { ...env, PATH: [dirname(bundled), process.env.PATH ?? process.env.Path].filter(Boolean).join(delimiter) };
+}

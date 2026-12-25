@@ -431,7 +431,15 @@ async function fetchJson<T>(path: string): Promise<T | null> {
         return r.ok ? (await r.json()) as T : null;
     } catch { return null; }
 }
-export const loadIndex = () => fetchJson<{ commit?: string; generated_at?: string; flags?: Record<string, IndexEntry> }>('index.json');
+export interface EvidenceIndex {
+    commit?: string;
+    generated_at?: string;
+    method?: string;
+    previewFlags?: string[];
+    flags?: Record<string, IndexEntry>;
+    lastFullProduction?: { build?: string; generated_at?: string };
+}
+export const loadIndex = () => fetchJson<EvidenceIndex>('index.json');
 /** a card, or null when it is not one: the pages read `checks` and the digest without re-checking their shape */
 export async function loadCard(flag: string): Promise<Card | null> {
     if (!FLAG_NAME.test(flag)) return null;

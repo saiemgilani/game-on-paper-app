@@ -10,6 +10,9 @@ import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
 const store = vi.hoisted(() => ({ kv: null as unknown, index: null as unknown, card: null as unknown }));
 vi.mock('cloudflare:workers', () => ({ env: { get GOP_ADMIN() { return store.kv; } } }));
 
+vi.mock('astro:env/server', () => ({ getSecret: (name: string) =>
+    name === 'APP_VERSION' ? '3046a2c2807793b910748cf9ccacf4aaafa965d3-51711166811' : undefined }));
+
 const PLAIN = Object.keys(FLAG_EVIDENCE).find((f) => FLAGS[f] === 'preview' && !(FLAG_EVIDENCE[f].gates ?? []).length)!;
 const locals = { adminAuthed: true, adminUser: { user: 'saiem', name: 'Saiem', role: 'owner' }, league: 'cfb' } as unknown as App.Locals;
 const staleBlock = {
@@ -59,6 +62,20 @@ describe('the Flags tab renders data of the wrong shape', () => {
         store.index = { flags: 'junk' };
         expect(await container.renderToString(Page, { locals })).toContain(PLAIN);
     });
+});
+
+test('the full measurement stays visible when a partial write advances the index', async () => {
+    const { default: Page } = await import('../src/pages/admin/flags/index.astro');
+    const generated_at = new Date(Date.now() - 2 * 3600_000).toISOString();
+    const build = 'be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790';
+    store.index = { generated_at: new Date().toISOString(), lastFullProduction: { build, generated_at }, flags: {} };
+    const html = await container.renderToString(Page, { locals });
+    expect(html).toContain('Awaiting verified evidence');
+    expect(html).toContain('be2051c81e-51684439790');
+    expect(html).toContain('about 2 h ago');
+    expect(html).toContain('3046a2c280-51711166811');
+    store.index = { lastFullProduction: { build, generated_at: 'bad' } };
+    expect(await container.renderToString(Page, { locals })).toContain('stale or undated');
 });
 
 test('a partial refresh retains the prior card revision and reports missing cards and queue activity', async () => {
