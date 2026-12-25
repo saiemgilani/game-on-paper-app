@@ -158,6 +158,8 @@ const POE: readonly Col[] = [
 ];
 /** BB-G27's POE gate: about 4 FGA a game over a season (WAR's is impact's possessions gate, IMPACT_QUALIFIED_POSS). */
 export const POE_QUALIFIED_FGA: Record<BasketballLeague, number> = { nba: 300, wnba: 150, mbb: 125, wbb: 125 };
+/** The lineup board's gate, in offensive plus defensive possessions (`net_rtg_n`): the producer's own `min_poss` (sdv-py lineup_seasons). */
+export const LINEUP_QUALIFIED_POSS: Record<BasketballLeague, number> = { nba: 400, wnba: 200, mbb: 200, wbb: 200 };
 
 const RATINGS: readonly Col[] = [
     C('games', 'GP', 'Games rated', 'games', 'int', { group: 'Sample' }),
@@ -237,7 +239,9 @@ const TEAM_SPECS: Record<TeamGroup, BoardSpec> = {
  */
 export function boardSpec(board: Board, league: BasketballLeague, group: TeamGroup, impact: ImpactView = 'measures', bpmOnly = false): BoardSpec {
     if (board === 'teams') return TEAM_SPECS[group];
-    if (board === 'lineups') return { cols: LINEUPS, defaultSort: 'net', defaultBasis: 'per100', qualifiedBy: 'net_rtg_rank' };
+    // not the producer's net_rtg_rank: it ranks a unit of five only past its rating gate (2,000 possessions in the NBA) and only
+    // when ten units of that size get there, so the NBA's fives had no rank in 2024-25, 2025-26 or 2026-27 and the board was empty
+    if (board === 'lineups') return { cols: LINEUPS, defaultSort: 'net', defaultBasis: 'per100', qualifiedBy: null, gate: { col: 'net_rtg_n', min: LINEUP_QUALIFIED_POSS } };
     const pro = league === 'nba' || league === 'wnba';
     // season totals beside per-100 rates: one basis, and a qualifier is the board's own gate
     if (board === 'value') return { cols: pro ? VALUE_PRO : VALUE, defaultSort: 'war', defaultBasis: 'totals', qualifiedBy: null, gate: { col: 'poss', min: IMPACT_QUALIFIED_POSS } };

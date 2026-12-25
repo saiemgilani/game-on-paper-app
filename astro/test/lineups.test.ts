@@ -321,15 +321,15 @@ describe('LineupsTab', () => {
         const mbb = await render('mbb', MBB, 2, 'per100');
         expect(mbb).toContain('<a href="/mbb/players/4574710?season=2025" title="Dayvion McKnight">McKnight</a>');
     });
-    test('ranked only: the caption and the empty note name the producer rank gate', async () => {
+    test('ranked only: the caption and the empty note say what a rank needs, not a possession count the units may already have', async () => {
         const units = api(NBA, 5, 'nba', 'ranked');
         expect(units.length).toBeGreaterThan(0);
         const html = await render('nba', NBA, 5, 'per100', units, { gate: 'ranked' });
         expect(rowsOf(html)).toBe(units.length);
-        expect(html).toContain(`${units.length} 5-man units, each ranked by the producer (400 possessions on offense and defense).`);
+        expect(html).toContain(`${units.length} 5-man units, each with enough possessions for a league rank.`);
         expect(html.split('id="lineups-min"')[1].split('</select>')[0]).toMatch(/selected[^>]*>Ranked only</);
         const none = await render('mbb', MBB, 5, 'per100', api(MBB, 5, 'mbb', 'ranked'), { gate: 'ranked' });
-        expect(none).toContain('No Team 5-man unit has the 200 possessions the producer ranks in 2024-25 yet.');
+        expect(none).toContain('No Team 5-man unit has enough possessions for a league rank in 2024-25 yet.');
     });
     test("college's shot-zone basis: the producer's zone shares and make rates, shaded by its percentiles; not offered in the pros", async () => {
         const html = await render('mbb', DUKE, 2, 'zones', DUKE.units);

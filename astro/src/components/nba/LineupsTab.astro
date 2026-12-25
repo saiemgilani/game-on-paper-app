@@ -9,7 +9,7 @@
 // A player's surname links to his player page where he has one.
 import LineupBubbles from './LineupBubbles.astro';
 import { SELECT_NAV } from '../../utils/adminView';
-import { RANK_POSS, UNIT_LIMIT, UNIT_SIZES, DEFAULT_GATE, GATES, type LineupRow } from '../../resources/lineups';
+import { UNIT_LIMIT, UNIT_SIZES, DEFAULT_GATE, GATES, type LineupRow } from '../../resources/lineups';
 import { basesFor, BASIS_LABEL, DEFAULT_BASIS, DEFAULT_SORT, DEFAULT_UNIT, GATE_LABEL, type LineupsTab } from '../../utils/lineups';
 import { fmtDec, fmtInt, fmtPct } from '../../nba/format';
 import { playerHref, seasonQuery, withParams } from '../../nba/links';
@@ -97,8 +97,8 @@ const pointsOn = isFeatureEnabled('bball-factor-points', Astro.locals) && data.p
 const LEAD: Col[] = [col('minutes', 'Min', 'Minutes on the floor together', int, false), col('poss', 'Poss', 'Offensive possessions', int, false)];
 const cell = (u: LineupRow, key: string) => (u as Record<string, unknown>)[key] as number | null;
 const capped = units !== null && units.length >= UNIT_LIMIT;
-const gateText = ranked ? `each ranked by the producer (${fmtInt(RANK_POSS[league])} possessions on offense and defense)` : `each with at least ${gate} on offense`;
-const emptyText = ranked ? `No ${teamName} ${unit}-man unit has the ${fmtInt(RANK_POSS[league])} possessions the producer ranks in ${label} yet.` : `No ${teamName} ${unit}-man unit has ${gate} possessions in ${label} yet.`;
+const gateText = ranked ? 'each with enough possessions for a league rank' : `each with at least ${gate} on offense`;
+const emptyText = ranked ? `No ${teamName} ${unit}-man unit has enough possessions for a league rank in ${label} yet.` : `No ${teamName} ${unit}-man unit has ${gate} possessions in ${label} yet.`;
 ---
 <section id="lineups" aria-label={`${label} lineups`} class="mb-4" data-flag="bball-lineups">
   <h2 class="h5">Lineups</h2>

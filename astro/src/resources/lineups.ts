@@ -19,15 +19,14 @@ export type UnitSize = (typeof UNIT_SIZES)[number];
 
 /**
  * The tab's gate select (?min=): a unit is listed with at least that many offensive possessions (the API filters
- * `poss__gte`), or, for "ranked", only the units the producer ranked (`net_rtg_pct__isnull=false`: every rated metric
- * of a unit is ranked or none is). The producer ranks units with RANK_POSS offensive plus defensive possessions.
+ * `poss__gte`), or, for "ranked", only the units whose net rating the producer ranked (`net_rtg_pct__isnull=false`). It
+ * ranks a metric past that metric's own sample (net rating of an NBA five: 2,000 offensive plus defensive possessions, far
+ * above lineup_seasons' 400) and only when ten units of that size get there, so an NBA team has no ranked five.
  */
 export const GATES = ['50', '100', '200', 'ranked'] as const;
 export type Gate = (typeof GATES)[number];
 /** The gate a team page opens on: 100 possessions in the NBA, 50 elsewhere. */
 export const DEFAULT_GATE: Record<BasketballLeague, Gate> = { nba: '100', wnba: '50', mbb: '50', wbb: '50' };
-/** The producer's rank gate, offense plus defense (sdv-db docs/api.md, lineup seasons). */
-export const RANK_POSS: Record<BasketballLeague, number> = { nba: 400, wnba: 200, mbb: 200, wbb: 200 };
 /** Most units listed, by possessions. Past it the caption says the list is the top of the team's units. */
 export const UNIT_LIMIT = 100;
 /** A college team-season's player box is one row per player per game (~40 games x ~15 players). */

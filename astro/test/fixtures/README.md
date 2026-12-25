@@ -3379,3 +3379,14 @@ test (`tests/fixtures/cfb_yards_projection/`); team names and conferences from `
 
 **To regenerate:** run `project_cfb_yards(2026, schedule=..., player_box=..., ratings_weekly=...)` over sportsdataverse-py's three
 fixture files, and store its `teams` and `players` frames beside the inputs.
+
+## `lineups-fives-2026.json.gz`
+Every five-man unit of the NBA's 2025-26 (140) and the WNBA's 2026 (94) over the lineup board's read floor (150 and 75
+offensive possessions): sportsdataverse-py's `nba_lineup_seasons(2026, league_id="00" | "10")` at 132aafa2, run on the public
+release files on 2026-12-25, with the columns of the board's captures and floats rounded to four places. Unlike the November
+captures, the ranks are the ones since sportsdataverse-py's rating gates: no NBA five has one and 11 WNBA fives do.
+
+**Used by:** `test/leaderboardsV2.test.ts`.
+
+**To regenerate:** rerun the two calls, keep `n_players == 5` and `poss >= 150` (WNBA 75), sort by `poss` descending, and gzip
+`{nba, wnba, source}`.
