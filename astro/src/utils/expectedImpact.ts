@@ -5,6 +5,7 @@
  */
 import type { CurrentImpactRow } from '../resources/currentImpact';
 import type { PlayerImpactRow } from '../resources/playerImpact';
+import { currentImpactPanel } from './currentImpact';
 import { numberOrNull } from './misc';
 
 type Trio = readonly [offense: number, defense: number, net: number];
@@ -29,9 +30,12 @@ export function expectedLines(rows: readonly PlayerImpactRow[] | null | undefine
     ];
 }
 
-/** How much of his latest Current impact is still its box-score starting estimate, in whole percent; null when the row doesn't say. */
+/**
+ * How much of his latest Current impact is still its box-score starting estimate, in whole percent; null when the row doesn't
+ * say, or when the Impact panel shows no Current impact for it (its own test, so the two never disagree).
+ */
 export function startingShare(rows: readonly CurrentImpactRow[] | null | undefined): { pct: number; asOf: string } | null {
-    const row = rows?.[0];
-    const w = row ? numberOrNull(row.prior_weight) : null;
-    return row && w !== null && w >= 0 && w <= 1 ? { pct: Math.round(100 * w), asOf: row.as_of } : null;
+    const shown = currentImpactPanel([], rows ?? [])?.current;
+    const w = numberOrNull(rows?.[0]?.prior_weight);
+    return shown && w !== null && w >= 0 && w <= 1 ? { pct: Math.round(100 * w), asOf: shown.asOf } : null;
 }

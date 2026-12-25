@@ -29,9 +29,9 @@ const tables = parts && parts !== 'none' ? [{ id: 'impact-parts-factors', corner
 const pace = split && split.ptsIn !== null && split.ptsOut !== null ? ` The league scored ${split.ptsIn.toFixed(2)} points a possession in transition and ${split.ptsOut.toFixed(2)} the rest of the time.` : '';
 ---
 <section id="impact-factors" aria-label={`Where ${name}'s ratings come from`} class="mb-4" data-flag="bball-impact-factors">
-  {expected && (<div id="impact-expected" class="mb-4">
+  {(expected || share) && (<div id="impact-expected" class="mb-4">
     <h2 class="h5">Expected and actual impact</h2>
-    <div class="table-responsive">
+    {expected && (<Fragment><div class="table-responsive">
       <table class="table table-sm align-middle mb-1 w-auto">
         <thead><tr><th scope="col"><span class="visually-hidden">Part</span></th><th scope="col" class="text-end">Offense</th><th scope="col" class="text-end">Defense</th><th scope="col" class="text-end">Net</th></tr></thead>
         <tbody>
@@ -44,7 +44,7 @@ const pace = split && split.ptsIn !== null && split.ptsOut !== null ? ` The leag
         </tbody>
       </table>
     </div>
-    <p class="small text-muted mb-0">Points per 100 possessions, {label} regular season; higher is better on both ends. The expectation comes from the season’s box score, minutes, age, height and position. The results are how much better or worse the team did than that with {name} on the floor, given the other nine players. Rounded numbers may not add up exactly.</p>
+    <p class="small text-muted mb-0">Points per 100 possessions, {label} regular season; higher is better on both ends. The expectation comes from the season’s box score, minutes, age, height and position. The results are how much better or worse the team did than that with {name} on the floor, given the other nine players. Rounded numbers may not add up exactly.</p></Fragment>)}
     {share && (<p class="small text-muted mt-1 mb-0" id="impact-starting-share">{`About ${share.pct}% of ${name}’s Current impact on ${fmtDate(share.asOf)} is still its box-score starting estimate. The rest comes from results, a part that grows as games are played.`}</p>)}
   </div>)}
   <h2 class="h5">Where the RAPM comes from</h2>
@@ -70,7 +70,7 @@ const pace = split && split.ptsIn !== null && split.ptsOut !== null ? ` The leag
   </div>
   {t.id === 'impact-parts-factors'
     ? (<p class="small text-muted mb-0">Points per 100 possessions, {label} regular season; higher is better on both ends. This is plain one-season RAPM, so it can differ from the adjusted ratings above, and a number smaller than its ± is close to noise. Other is the few possessions the four factors do not cover.</p>)
-    : (<p class="small text-muted mb-0">{`The same RAPM, split a second way. A possession counts as transition when it starts on a live ball and the first shot goes up within 8 seconds, so a quick turnover or trip to the line counts with the rest.${pace} Scoring in transition says what happened this season: it barely carries over from one year to the next.`}</p>)}
+    : (<p class="small text-muted mb-0">{`The same RAPM, split a second way. A possession counts as transition when it starts on a live ball and the first shot goes up within 8 seconds, so a quick turnover or trip to the line counts with the rest.${pace} Scoring in transition says what happened this season: it barely carries over from one year to the next (rank correlations of 0.03 to 0.15, 2017 to 2026).`}</p>)}
   </Fragment>))}
   </Fragment>)}
 </section>

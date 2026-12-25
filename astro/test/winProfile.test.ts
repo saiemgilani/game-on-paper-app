@@ -96,6 +96,8 @@ describe('expected beside actual', () => {
     test("the starting estimate's share is the producer's weight as a whole percent", () => {
         for (const r of CURRENT) expect(startingShare([r])).toEqual({ pct: Math.round(100 * r.prior_weight), asOf: r.as_of });
         for (const rows of [undefined, null, [], [{ ...CURRENT[0], prior_weight: undefined }], [{ ...CURRENT[0], prior_weight: null }]]) expect(startingShare(rows)).toBeNull();
+        // a weight on a row whose rating the Impact panel hides: no note
+        expect(startingShare([{ ...CURRENT[0], o_current_impact: null, d_current_impact: null, current_impact: null }])).toBeNull();
     });
 });
 
@@ -146,6 +148,10 @@ describe('the templates', () => {
         expect(both).toContain(`About ${Math.round(100 * current[0].prior_weight)}% of Him’s Current impact on Apr 7`);
         expect(withoutRoot(both)).not.toMatch(/NaN|undefined/);
         expect(await render(ImpactFactors, { parts: null, impact, name: 'Him' })).not.toContain('impact-starting-share');
-        expect(await render(ImpactFactors, { parts: null, impact: null, current, name: 'Him' })).not.toContain('impact-expected');
+        // Current impact starts on opening night, before there is a season rating: the note stands without the table
+        const early = await render(ImpactFactors, { parts: null, impact: [], current, name: 'Him' });
+        expect(early).toContain('impact-starting-share');
+        expect(early).not.toContain('data-expected=');
+        expect(await render(ImpactFactors, { parts: null, impact: null, name: 'Him' })).not.toContain('impact-expected');
     });
 });
