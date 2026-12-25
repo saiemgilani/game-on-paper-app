@@ -46,7 +46,7 @@ From `astro`, use the repository Node version with dependencies installed. Suppl
 node scripts/check-product-qualification.mjs --built-at "$DEPLOYED_BUILD_UTC" > qualification.json
 ```
 
-The report is a read-only sample across independent services. Exit 0 means the automated reads found observations and the shell matched. Exit 1 indicates missing settled samples, missing season data or a missing or mismatched shell asset. Exit 2 takes precedence for unavailable or invalid evidence, including blocked asset requests. Resolve unavailable reads before drawing conclusions. Keep the report private with the matching revision and run date. No exit code authorizes a launch.
+The report is a read-only sample across independent services. Exit 0 means the automated reads found observations and the shell matched. Exit 1 indicates missing settled samples, missing season data, or a missing or mismatched preview source or shell asset. Exit 2 takes precedence for unavailable or invalid evidence, including blocked asset requests. Resolve unavailable reads before drawing conclusions. Keep the report private with the matching revision and run date. No exit code authorizes a launch.
 
 - **Predictions.** Review the current season and postseason counts per league. The tracker starts no earlier than its first captured season. The qualification sample excludes preseason. The separate `tracker` totals include preseason to match the page. Impossible settlement clocks make evidence unavailable even when the page scores those predictions. Investigate any nonzero `clockAnomalies` before interpreting aggregates. Only settled regular and postseason records captured strictly before the final event's start contribute to scores. Brier and margin error include ties. Accuracy and calibration use decided outcomes. Agree on minimum samples, calibration and postseason criteria for each league before deciding on design and rollout. Wait for new pregame observations where needed. Never backfill from finals.
 - **College coaches.** Check both current and previous seasons for MBB and WBB. A coach row count cannot prove team coverage. After the season require the producer's 95% check on the coach and roster capture, an explicit build for that season, and a new report. Keep the previous season label until verified.
@@ -195,3 +195,30 @@ coordination, retry semantics and spend review before any wider rollout.
 Keep the reader admin-only. A digest reservation protects repeats across Workers. The spend check rejects malformed monthly totals and estimates that exceed the remaining budget. A second uncached question in the same isolate gets an unavailable response while a debit is in progress. Review counts of `season read: claim unavailable`, `spend in progress`, `season reservation` storage failures and `season spend: correction failed` without collecting prompt text or digests. A provider timeout keeps the provisional amount.
 
 Independent Workers can still see the same old KV total. Before expanding access, confirm the provider-side ceiling, agree on a shared quota mechanism and verify contention, lost responses, delayed writes and month rollover against an isolated store. Run model evaluation separately with approved data and spend.
+
+## Interpreting a qualification run during a rollout
+
+The read-only qualification command also probes the 2025 NBA Finals filter
+and the 2025 and 2026 CFB travel tables. In `previewSources`, `missing` means
+a known unsupported parameter, an unknown table or an empty travel sample.
+`unavailable` means the client could not verify the response. Check the
+unfiltered NBA query first. The five qualifying 30-point player games must
+also appear there, together with games from earlier rounds. A successful
+response that ignores the round filter or returns a different travel season
+is a mismatch. A travel sample checks availability, season and columns only. Verify coverage and miles separately.
+
+For neutral games, `reversalSources.neutralScores` breaks down the subset
+where two stable prior reads support the saved team order. `bySlot` means
+the numeric scores agree in home/away order despite reversed team IDs.
+`byTeam` means they agree for the same teams. Ties cannot distinguish the
+two. Check the event and final with the source owner before any correction.
+None of these games enter the matched calibration sample.
+
+In the production evidence artifact, compare each route's `servedBuild`
+with the expected deployment **and** the published `lastFullProduction.build`.
+A null route build means the cards do not establish a single matching preview
+build. A run artifact alone does not certify publication. Inspect `failed_cls`
+and `failed_lcp` beside `runs` and `failed_runs` for NFL Trends, Conference
+Paths and playoff formats. A trial can fail both metrics and counts only once
+in `failed_runs`. A null metric count is unknown. Recheck intermittent failures
+even when the median passes. Local runs do not grade LCP.

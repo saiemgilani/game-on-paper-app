@@ -81,7 +81,9 @@ def test_live_rank_is_independent_of_page_order_and_rejects_missing_values():
     assert not incomplete["passed"]
     assert incomplete["wpa"]["rank_among_scored"] == 37
     assert incomplete["wpa"]["worst_rank_if_missing_lower"] == 38
-    assert incomplete["wpa"]["missing_plays"] == [{"game": 401856634, "play": 401856634101889101}]
+    assert incomplete["wpa"]["missing_plays"] == [
+        {"game": 401856634, "play": 401856634101889101, "missing_fields": ["wpa"]},
+    ]
     assert incomplete["EPA"]["worst_rank_if_missing_lower"] == 7
 
     def backfill(path):

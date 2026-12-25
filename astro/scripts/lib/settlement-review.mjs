@@ -102,14 +102,26 @@ export function collegePriors(page, season, limit) {
 // prior can corroborate the saved order, never prove what was known at kickoff.
 export function reversalSources(records, priors) {
     const counts = { forecastOrder: 0, scheduleOrder: 0, otherTeams: 0, missing: 0, neutralForecastOrder: 0 };
-    for (const r of records) {
+    // For corroborated neutral reversals only, distinguish a score stored
+    // by scoreboard position from a score credited to the original team.
+    // A tie cannot tell us which order was used. Never regrade either case.
+    const scores = { byTeam: 0, bySlot: 0, tied: 0, conflict: 0, unverified: 0 };
+    for (const { record: r, home, away } of records) {
         const prior = priors.get(Number(r.gameId));
         if (!prior) counts.missing++;
         else if (sameTeams(r, prior)) {
             counts.forecastOrder++;
-            if (prior.neutral && r.neutral === true) counts.neutralForecastOrder++;
+            if (prior.neutral && r.neutral === true) {
+                counts.neutralForecastOrder++;
+                if (!r.final || !isLeakFree(r)) scores.unverified++;
+                else if (r.final.home === home && r.final.away === away) {
+                    if (home === away) scores.tied++;
+                    else scores.bySlot++;
+                } else if (r.final.home === away && r.final.away === home) scores.byTeam++;
+                else scores.conflict++;
+            }
         } else if (sameTeams(r, { home_id: prior.away_id, away_id: prior.home_id })) counts.scheduleOrder++;
         else counts.otherTeams++;
     }
-    return counts;
+    return { ...counts, neutralScores: scores };
 }

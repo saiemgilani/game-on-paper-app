@@ -36,17 +36,27 @@ export function identity(commit, env = process.env) {
 
 const metric = x => Number.isFinite(x) && x >= 0;
 
-// Only carry an optional count from the shard, never raw reports, cookies or error strings.
-function failures(value) {
+// Only carry bounded counts from the shard, never raw reports, cookies or error strings.
+function failures(value, allowLocal = false) {
     const count = value.breaches;
-    if (count === undefined) return {};
+    const { clsBreaches, lcpBreaches } = value;
+    const split = clsBreaches !== undefined || lcpBreaches !== undefined;
+    if (count === undefined && !split) return {};
     if (!Number.isInteger(count) || count < 0 || count > RUNS) throw new Error('Invalid Lighthouse failure count');
-    return { breaches: count };
+    // A trial can fail both metrics, but the union must agree with the total.
+    if (!split) return { breaches: count };
+    // Local summaries grade CLS alone. Production shards must still supply both counts.
+    if (allowLocal && lcpBreaches === null && clsBreaches === count) {
+        return { breaches: count, clsBreaches, lcpBreaches };
+    }
+    if (![clsBreaches, lcpBreaches].every(n => Number.isInteger(n) && n >= 0 && n <= count)
+        || clsBreaches + lcpBreaches < count) throw new Error('Invalid Lighthouse metric counts');
+    return { breaches: count, clsBreaches, lcpBreaches };
 }
 
 export function sample(path, value, ms) {
     if (value?.runs !== RUNS || !metric(value.cls) || !metric(value.lcp)) return { path, retry: true };
-    return { path, cls: value.cls, lcp: value.lcp, runs: RUNS, ms, ...failures(value) };
+    return { path, cls: value.cls, lcp: value.lcp, runs: RUNS, ms, ...failures(value, true) };
 }
 
 // Check every route against the complete plan and both run attempts before using any measurements.

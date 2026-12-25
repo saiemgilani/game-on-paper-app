@@ -113,3 +113,18 @@ Even a successful comparison cannot clear the #574 hold. Run the independent
 full inventory and historical checks. In particular, the December 24 SDV
 cut still lacked plays and stories for 2025 finals 401754622 (59–12) and
 401778314 (20–17). Confirm the missing feeds with the producer before a refit.
+
+### Missing feeds and score checks
+
+The coverage probe inspects up to five additional missing FBS-participant
+stories per season, in addition to pinned controls and team conflicts.
+`unsampled_gaps` counts gaps outside that sample. Inspect `source_samples`
+for failed requests before drawing conclusions. The full schedule remains
+the denominator. New requests change the digest, so verify the expanded cut
+independently before pinning it.
+
+For each missing metric, `missing_fields` shows which of EPA, WPA and the
+two probability inputs are absent or non-finite. Stanford's full sequence
+digest remains authoritative. On a mismatch, `score_differences` compares
+the ten plays from 401858308407 through 401858308445 with the validated
+23–14 replay. An empty list still requires checking the rest of the game.

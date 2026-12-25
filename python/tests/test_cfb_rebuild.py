@@ -146,13 +146,14 @@ def test_fbs_cohort_includes_mixed_divisions_without_narrowing_the_schedule():
         return [] if path.startswith("pbp?") else [story]
 
     empty = stories(2025, lambda path: finals if path.startswith("schedule?") else [])
+    assert {row["game"] for row in empty["source_samples"]} == {401752665, 401754622, 401778314}
     assert empty["without_story"] == empty["fbs_participant"]["without_story"] == 3
     assert empty["partial"] is None and not empty["controls_passed"] and not empty["passed"]
     with pytest.raises(ContractError, match="empty season"):
         stories(2025, lambda _path: [])
     cohort = stories(2025, read)["fbs_participant"]
     assert cohort == {"finals": 3, "without_story": 2, "missing_story_sample": [401754622, 401778314],
-                      "unknown_finals": 0, "unknown_without_story": 0}
+                      "unknown_finals": 0, "unknown_without_story": 0, "unsampled_gaps": 0}
     finals[1]["fbs_participant"] = False
     del finals[2]["fbs_participant"]
     report = stories(2025, read)
@@ -293,7 +294,13 @@ def test_stanford_checks_the_whole_score_path_even_when_the_final_matches():
     # The earlier SDK replay briefly dropped from 23 points to 22, then recovered to 30.
     stale = corrected.with_columns(pl.when(pl.col("game_play_number").is_between(91, 100))
                                   .then(22).otherwise(pl.col("awayScore")).alias("awayScore"))
-    assert "scoring sequence" in play_control(STANFORD, stale)["failure"]
+    failure = play_control(STANFORD, stale)
+    assert "scoring sequence" in failure["failure"]
+    assert failure["score_differences"] == [
+        {"play": play, "away_home": [22, 14]}
+        for play in (401858308407, 401858308410, 401858308415, 401858308419, 401858308423,
+                     401858308427, 401858308433, 401858308436, 401858308440, 401858308445)
+    ]
     served = corrected.with_columns(pl.col("id").cast(pl.String)).rename({"period": "period.number"})
     assert live_control(STANFORD, lambda _: served.to_dicts())["passed"]
 

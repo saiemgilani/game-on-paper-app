@@ -117,7 +117,9 @@ def ranking(season: int, game: int, play: int, read: Callable = rows) -> Row:
             "worst_rank_if_missing_lower": len(lower) + 1 + len(missing),
             "lower_controls": [{"game": r["game_id"], "play": key, "value": r[metric]}
                                for key, r in sorted(lower.items()) if r["game_id"] in GAMES],
-            "missing_plays": [{"game": r["game_id"], "play": key} for key, r in sorted(missing.items())],
+            "missing_plays": [{"game": r["game_id"], "play": key,
+                               "missing_fields": [col for col in ("wp_before", "wp_after", "wpa", "EPA")
+                                                  if not finite(r[col])]} for key, r in sorted(missing.items())],
             "missing": len(missing), "affected_games": sorted({r["game_id"] for r in missing.values()}),
         }
         if missing:
@@ -187,8 +189,10 @@ def stories(season: int, read: Callable = rows) -> Row:
     samples = []
     # Always inspect the known missing feeds, even when the story has returned.
     feeds = set(FEED_CONTROLS.get(season, ()))
+    # Probe newly missing FBS stories too, without an unbounded season scan.
+    sampled_gaps = set(fbs_gaps).difference(feeds)
     conflicted = sorted(finals.keys() & set(team_conflicts))[:5]
-    for game in sorted(feeds.union(conflicted)):
+    for game in sorted(feeds.union(conflicted, sorted(sampled_gaps)[:5])):
         try:
             plays = read(f"pbp?season={season}&game_id={game}&select=game_id,id,homeTeamId,awayTeamId,EPA,wpa")
         except (ServingHTTPError, requests.ConnectionError, requests.Timeout, requests.exceptions.ChunkedEncodingError) as error:
@@ -206,6 +210,7 @@ def stories(season: int, read: Callable = rows) -> Row:
             "missing_story_sample": absent[:10], "missing_control_finals": missing_finals,
             "fbs_participant": {"finals": len(fbs), "without_story": len(fbs_gaps),
                                 "missing_story_sample": fbs_gaps[:10], "unknown_finals": len(unknown),
+                                "unsampled_gaps": len(set(fbs_gaps) - {s["game"] for s in samples}),
                                 "unknown_without_story": len(unknown - data.keys())},
             "partial_status_unknown": sum(type(row.get("pbp_partial")) is not bool for row in data.values()),
             "partial": len(partial) if projected else None, "team_conflicts": team_conflicts, "source_samples": samples,
