@@ -1,6 +1,7 @@
 """Real captures and replay provenance are documented in docs/cfb-rebuild-controls.md."""
 
 import gzip
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -12,7 +13,7 @@ import requests
 from tools import cfb_coverage
 from tools.cfb_coverage import live_control, stories, story_source
 from tools.cfb_play_controls import STANFORD, play_control
-from tools.cfb_rebuild import _rankings, candidate, scenario, story_controls
+from tools.cfb_rebuild import _conditional, _query_pin, _rankings, _served, candidate, scenario, story_controls
 from tools.cfb_shootouts import COLUMNS, CONTROLS, check_sequence, shootout
 from tools.nfl_usage import ContractError, ServingHTTPError
 
@@ -266,3 +267,74 @@ def test_scenario_requires_the_original_retained_plays():
         _rankings(baseline.filter(pl.col("game_id") != 401874295), changes)
     with pytest.raises(ContractError, match="play order"):
         _rankings(baseline, changes.slice(1))
+
+
+def test_current_rank_requires_a_stable_serving_cut(monkeypatch, tmp_path):
+    # Replay captured games and the same target through the serving API shapes.
+    frozen = pl.read_parquet(FIXTURE.with_name("cfb_2026_stanford.parquet"))
+    corrected = pl.read_parquet(REPLAY)
+    rows = capture()
+    other = [pl.read_parquet(UCLA), pl.DataFrame(rows["401866418"]).select(COLUMNS)]
+    before = pl.concat([frozen, *other], how="vertical_relaxed")
+    after = pl.concat([corrected, *other], how="vertical_relaxed")
+    # Served overtime tail on Dec 24, including the FG, then six null WPA rows.
+    tail = {p["id"]: p for p in json.loads(FIXTURE.with_name("cfb_unpriced_tail.json").read_text())}
+    plays = [tail.get(p["id"], p) for p in before.to_dicts()]
+    before = pl.DataFrame(plays, infer_schema_length=None)
+    target = next(r for r in json.loads(FIXTURE.with_name("cfb_extreme_plays.json").read_bytes())
+                  if int(r["id"]) == 401874295199)
+    target["season"] = 2026
+    source = tmp_path / "release.parquet"
+    pl.concat([before, pl.DataFrame([target])], how="diagonal_relaxed").write_parquet(source)
+    with pytest.raises(ContractError, match="expected release digest"):
+        _query_pin(source, "0" * 64)
+    expected = _query_pin(source, hashlib.sha256(source.read_bytes()).hexdigest())
+    reads = []
+
+    def project(row):
+        return {k: str(row[k]) if k == "id" else row[k] for k in cfb_coverage.RANK_COLUMNS}
+
+    def read(path):
+        reads.append(path)
+        if "&id=" in path:
+            return [project(target)]
+        if "&game_id=" in path:
+            game = int(path.split("&game_id=")[1].split("&")[0])
+            result = [dict(r, id=str(r["id"])) for r in plays if r["game_id"] == game]
+            for r in result:
+                r["period.number"] = r.pop("period")
+            return result
+        field = "wpa" if "&wpa__" in path else "EPA"
+        if "__isnull" in path:
+            return [project(r) for r in plays if r[field] is None]
+        return [project(r) for r in plays if r[field] is not None and r[field] < target[field]]
+
+    monkeypatch.setattr(cfb_coverage, "revisions", lambda: {})
+    monkeypatch.setattr(cfb_coverage, "rows", read)
+    result = _served(before, after, expected)
+    with pytest.raises(ContractError, match="independently pinned"):
+        _served(before, after, "0" * 64)
+    assert result["plays_checked"] == 546
+    assert result["rankings"]["wpa"]["conditional"] == 1 + (after["wpa"] < target["wpa"]).sum()
+    assert result["rankings"]["wpa"]["removed_below"] == 1
+    assert result["rankings"]["wpa"]["restored"] == 6
+    assert all(reads.count(p) >= 2 for p in reads)
+    survey = cfb_coverage.ranking(2026, 401874295, 401874295199, read)
+    survey["wpa"]["missing_plays"].append({"game": 401856634, "play": 401856634101889101})
+    survey["wpa"]["missing"] += 1
+    conditional = _conditional(survey, plays, after)["wpa"]
+    assert conditional["remaining_missing"] == 1 and conditional["restored"] == 6
+    plays[0]["awayScore"] += 1
+    with pytest.raises(ContractError, match="serving controls differ"):
+        _served(before, after, expected)
+    plays[0]["awayScore"] -= 1
+
+    reads.clear()
+
+    def unstable(path):
+        page = read(path)
+        return [] if "&id=" in path and reads.count(path) > 1 else page
+
+    monkeypatch.setattr(cfb_coverage, "rows", unstable)
+    with pytest.raises(ContractError, match="serving data changed"):
+        _served(before, after, expected)

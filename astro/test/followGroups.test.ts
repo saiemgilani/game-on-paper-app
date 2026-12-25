@@ -9,6 +9,7 @@ import { JSDOM } from 'jsdom';
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { followConferences, followRivalries, rivalryKey } from '../src/utils/followGroups';
+import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
 import { FOLLOW_KEY, initFollows, readFollows } from '../src/utils/followGroups.client';
 import { applyMyTeams } from '../src/utils/myTeams';
 import rivalryData from '../src/static/cfb-rivalries.json';
@@ -140,6 +141,9 @@ test('/rivalries: a box a row, followed ones first on the next visit; none with 
     const html = await render(true);
     const rows = (doc: Document) => [...doc.querySelectorAll<HTMLElement>('tbody tr')].map((r) => r.dataset.followRivalry);
     const first = open(html), was = rows(first.doc), pick = was[40]!;
+    const selector = FLAG_EVIDENCE['cfb-follow-conferences'].selectors!['/rivalries']!;
+    expect(new JSDOM(html).window.document.querySelector(selector)).toBeNull();
+    expect(first.doc.querySelectorAll(selector)).toHaveLength(135);
     expect(new Set(was).size).toBe(135);
     expect(new Set([...first.doc.querySelectorAll('[data-follow]')].map((b) => b.getAttribute('aria-label'))).size).toBe(135);
     tick(first.doc, `r:${pick}`, true);

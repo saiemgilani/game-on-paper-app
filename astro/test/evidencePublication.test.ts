@@ -105,6 +105,26 @@ describe('published production evidence', () => {
     });
 });
 
+test('a deployment-triggered local fallback checks the attempt before every push', () => {
+    const yaml = readFileSync(new URL('../../.github/workflows/flag-evidence.yml', import.meta.url), 'utf8').replaceAll('\r', '');
+    const loop = yaml.split('for attempt in 1 2 3 4 5; do')[1];
+    const guard = loop.slice(0, loop.indexOf('            g push')).replace(/^            /gm, '');
+    const run = (expected: string) => spawnSync(workflowBash, ['-e', '-c', [
+        'jq() { echo local-build; }',
+        'latest_deploy() { echo "$LATEST"; }',
+        guard.replace('>> "$GITHUB_OUTPUT"', ''),
+        'echo ready',
+    ].join('\n')], { encoding: 'utf8', env: {
+        ...workflowEnv(), LATEST: build + ' 2 1798058400000', EXPECTED_DEPLOY: expected, GITHUB_STEP_SUMMARY: '/dev/null',
+    } });
+    expect(run('').stdout).toContain('ready');
+    expect(run(build + ' 2').stdout).toContain('ready');
+    const stale = run(build + ' 1');
+    expect(stale.status).toBe(0);
+    expect(stale.stdout).toContain('result=superseded before publication');
+    expect(stale.stdout).not.toContain('ready');
+});
+
 test('a second deploy during the push fails the post-publication check', () => {
     const yaml = readFileSync(new URL('../../.github/workflows/flag-evidence.yml', import.meta.url), 'utf8').replaceAll('\r', '');
     const check = yaml.split('# A deploy can finish during the push.')[1].split('\n').slice(1).join('\n')
