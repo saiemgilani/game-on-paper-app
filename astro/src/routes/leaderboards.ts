@@ -19,7 +19,7 @@ import { filterQueries, isFiltered, keepRow, mergeBoard, parseBoardFilter, type 
 import { playerBoardSort } from '../utils/players';
 import { PLAYER_LEADERBOARD_CATEGORIES } from '../utils/seo';
 import { USAGE, USAGE_FIRST_SEASON, usageSort, type UsageRow } from '../utils/usageBoard';
-import { COACH_BOARDS, COACH_MIN_PLAYS, COACH_SEASON_VIEW_CURRENT, COACH_VIEW_SEASONS, DEFAULT_COACH_BOARD, coachBoardColumns, coachBoardSlugs, coachColumnSources, resolveCoachSort, type CoachRow } from '../utils/coaches';
+import { COACH_BOARDS, COACH_MIN_PLAYS, COACH_SEASON_VIEW_CURRENT, COACH_VIEW_SEASONS, DEFAULT_COACH_BOARD, coachBoardColumns, coachBoardSlugs, coachColumnSources, parseCoachDir, resolveCoachSort, type CoachRow, type CoachSortDir } from '../utils/coaches';
 
 interface LeaderboardParams {
     season: number;
@@ -280,6 +280,8 @@ interface CoachBoardParams {
     metric: string;
     /** 'current' when the reader opted out of the early-season fallback (`?season_view=current`) */
     seasonView?: typeof COACH_SEASON_VIEW_CURRENT;
+    /** `?dir=`, only when it names one ('coach-sort-dir'; the page ignores it with the flag off) */
+    dir?: CoachSortDir;
 }
 
 export type CoachBoardPrep = { redirect: string } | { notFound: true } | CoachBoardParams;
@@ -316,13 +318,14 @@ export function prepareCoachBoard(Astro: AstroGlobal, league: League): CoachBoar
         return { redirect: leaguePath(league, `/year/${METRIC_YEAR}/coaches/${board}`) };
     }
     const metric = resolveCoachSort(board, Astro.url.searchParams.get('sort'), league);
+    const dir = parseCoachDir(Astro.url.searchParams.get('dir'));
     // the current season's sparse board, kept out of the index: the bare URL is the
     // board's page, and early in the season it shows (and canonicalises to) the last one
     if (season === CURRENT_YEAR && COACH_BOARDS[board].previousSeasonEarly && Astro.url.searchParams.get('season_view') === COACH_SEASON_VIEW_CURRENT) {
         Astro.response.headers.set('X-Robots-Tag', 'noindex');
-        return { season, board, metric, seasonView: COACH_SEASON_VIEW_CURRENT };
+        return { season, board, metric, seasonView: COACH_SEASON_VIEW_CURRENT, dir };
     }
-    return { season, board, metric };
+    return { season, board, metric, dir };
 }
 
 // /coaches/[board]: careers pool every season, so there is no year to check.
@@ -335,7 +338,8 @@ export function prepareCoachCareers(Astro: AstroGlobal, league: League): CoachBo
         return { notFound: true };
     }
     const metric = resolveCoachSort(board, Astro.url.searchParams.get('sort'), league);
-    return { board, metric };
+    const dir = parseCoachDir(Astro.url.searchParams.get('dir'));
+    return { board, metric, dir };
 }
 
 /**

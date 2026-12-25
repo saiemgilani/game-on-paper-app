@@ -45,6 +45,11 @@ export const football = {
     // partial play-by-play, and none on basketball. Inside 'game-story'. Off: the name and EPA alone, as before.
     // 'on' (owner 2026-12-23).
     'game-story-box-line': 'on',
+    // NM-0172 (owner 2026-12-12: "Remove duplicates"): the NFL game page's "How they won it" panel leaves out the Success Rate
+    // and Turnovers edges, which the Deserved Win % box's Margin table lists right above it; the next largest edges take their
+    // places (utils/gameStory marginEdges). NFL only, and only the edges that game's table has. Inside 'game-story'.
+    // Off: the three largest edges whatever they are, as before.
+    'game-story-no-repeats': 'preview',
     // BB-G57, every league (ACC-2026-0355, owner 2026-12-07): /games/find (college football), /nfl/games/find and
     // /<nba|wnba|mbb|wbb>/games/find?unit=&pts=&...&from=&to=&type=&ha=&res=, the game finder: every player, team or head
     // coach's game with at least the given stats over a season range, home / away, result and season type, the "how many N+
@@ -745,6 +750,12 @@ export const football = {
     // EPA/play, best first, or game order. A page script hides and reorders the row pairs; no request. Both leagues.
     // Off: no bar and the rows carry no data attributes, so the section is byte-for-byte today's.
     'game-drive-filters': 'preview',
+    // ACC-2026-0275: the game page over one quarter, half, overtime or clock range (?span=q3, ?span=3300-900): a bar of
+    // links under the section nav (components/game/GameSpanBar.astro, utils/gameSpan.ts). Play lists, drives (by where
+    // they started) and fourth downs follow it, team and player stats open on it (a clock range has no box score, and the
+    // bar says so), and the WP chart shades it. The score, charts, Deserved Win % and story stay the full game; canonical
+    // is the plain page. Both leagues. Off: no bar and ?span= does nothing, so the page is byte-for-byte today's.
+    'game-span-filter': 'preview',
     // G26 (ACC-2026-0358): the Fourth Down Decisions table moves into the Team Stats panel, after the island's last
     // table (Turnovers): in the phone layout's Drives tab right under it, on desktop across the panel's foot
     // (GamePage.astro, DecisionSummary.astro `embedded`). A sibling of the island, never a slot in it, so the island's

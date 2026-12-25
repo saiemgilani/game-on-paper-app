@@ -12,4 +12,4 @@ if ('redirect' in r) {
 const allSeasons = await loadCoachAllSeasons(Astro, 'nfl', r.board);
 ---
 
-<CoachLeaderboardPage board={r.board} metric={r.metric} allSeasons={allSeasons} />
+<CoachLeaderboardPage board={r.board} metric={r.metric} dir={r.dir} allSeasons={allSeasons} />

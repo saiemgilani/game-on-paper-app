@@ -84,6 +84,10 @@ export const football = {
         selector: '[data-story-partial]', prs: [858],
         todo: 'no partial story is in sdv-db until the CFB game-story rebuild of 2007-13 and 2024 (42 games), which rides the CFB reprocess; then re-capture the Data API snapshot so pbp_partial is served',
     },
+    'game-story-no-repeats': {
+        leagues: ['nfl'], routes: ['/nfl/game/401873079', '/nfl/game/401772921'], requires: ['game-story'],
+        reads: ['nfl/game_story_edges'], selector: '#game-story-panel', prs: [1057], gates: ['owner-decision'],
+    },
     // ACC-2026-0367: the NFL game page's props panel, Pro's like the basketball market panels above (features.ts NFL_PRO_FLAGS)
     'nfl-props': {
         leagues: ['nfl'], routes: ['/nfl/game/401873094'], reads: ['nfl/player_props'], prs: [822],
@@ -294,6 +298,11 @@ export const football = {
         leagues: ['cfb', 'nfl'], routes: ['/game/401869533', '/nfl/game/401873108'], reads: [],
         sources: ["the game page's own payload (its drives and plays)"],
         prs: [GOP_INBOX_PR],
+    },
+    'game-span-filter': {
+        leagues: ['cfb', 'nfl'], routes: ['/game/401856682?span=q3', '/nfl/game/401873079?span=h2'], reads: [],
+        sources: ["the game page's own payload (its plays, drives and advBoxScoreSpans)"],
+        prs: [1057], gates: ['owner-decision'],
     },
     'decision-in-team-stats': {
         leagues: ['cfb', 'nfl'], routes: ['/game/401869546', '/nfl/game/401873108'], reads: [],

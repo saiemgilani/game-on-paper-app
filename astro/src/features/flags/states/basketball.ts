@@ -48,7 +48,9 @@ export const basketball = {
     // The game excitement index on the basketball game pages (nba/wnba/mbb/wbb, so inside each league's flag): the
     // GEI (sdv-py game_excitement: the processor's, python/nba_game.py, or on a Data API-served final sdv-db's
     // `{lg}.game_excitement` row) on the WP chart's line, as football prints it for a final, with its lead changes and
-    // biggest WP swing beside it. Off: the chart island's props are today's, and no game_excitement read. A Data API final
+    // biggest WP swing beside it. ACC-2026-0628: the number is shaded as football's is, against the 1st to 99th percentiles of
+    // its own season's games (resources/geiLadder.ts; under 100 games, last season's; its title says which), one more read of
+    // that table's index column. Off: the chart island's props are today's, and no game_excitement read. A Data API final
     // without a row it draws from is not held the final's year. On promotion, if the leagues went public before it, purge
     // the basketball pages and cards cached while it was off (purge-game-cache, tags=nba,wnba,mbb,wbb,share-card).
     'bball-gei': 'preview',

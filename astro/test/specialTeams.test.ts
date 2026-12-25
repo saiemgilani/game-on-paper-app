@@ -242,6 +242,21 @@ describe('all-time coach seasons', () => {
         expect(await page({ board: 'pace', metric: '' }, {})).not.toContain('view=seasons');
     }, 60_000);
 
+    test("'coach-sort-dir' on the All-Time view: turned round it lists the other end, and says so", async () => {
+        const { default: Page } = await import('../src/components/leaderboards/CoachLeaderboardPage.astro');
+        vi.stubGlobal('fetch', vi.fn(async () => Response.json({ data: [], count: 0, next: null })));
+        const rows = Array.from({ length: 150 }, (_, i) => ({ season: 2020, coach: `Coach ${i}.`, pos_team: 'X', pos_team_id: 5, games: 10, plays: 400, epa_per_pass: 1 - i / 100, passes: 300, rushes: 300 }));
+        const page = (dir?: string) => container.renderToString(Page, { props: { board: 'splits', metric: 'epa_per_pass', allSeasons: rows, dir }, request: new Request('https://gameonpaper.com/coaches/splits?view=seasons'), locals: { league: 'cfb', preview: true } as App.Locals });
+        const top = await page(), low = await page('asc');
+        expect(top).toMatch(/The top 100 seasons/);
+        expect(top).toContain('Coach 0.'); expect(top).not.toContain('Coach 149.');
+        expect(top).toContain('href="?view=seasons&amp;sort=epa_per_pass&amp;dir=asc"');
+        expect(low).toMatch(/The lowest 100 seasons/);
+        expect(low).toContain('Coach 149.'); expect(low).not.toContain('Coach 0.');
+        expect(body(low)[0]).toMatch(/>150</);
+        expect(low).toMatch(/<link rel="canonical" href="[^"]*\/coaches\/splits\?view=seasons"/);
+    }, 60_000);
+
     test('a reader without Plus gets five seasons and the Plus card; careers stay whole', async () => {
         const { default: Page } = await import('../src/components/leaderboards/CoachLeaderboardPage.astro');
         vi.stubGlobal('fetch', vi.fn(async () => Response.json({ data: [], count: 0, next: null })));

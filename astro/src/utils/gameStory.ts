@@ -38,6 +38,11 @@ const FOOTBALL_REGULATION = 4;
 /** How many edges the panel lists. */
 export const STORY_EDGES = 3;
 
+const MARGIN_EDGES: Record<string, string> = { success: 'success_rate', turnovers: 'turnovers' };
+/** The edges the Deserved Win % box's Margin table lists right above the panel: a margin with no value has no row there ('game-story-no-repeats', NM-0172). */
+export const marginEdges = (margins: Record<string, unknown> | null | undefined): string[] =>
+    Object.entries(MARGIN_EDGES).filter(([margin]) => margins?.[margin] != null).map(([, edge]) => edge);
+
 /** Edge name -> its label, in the site's metric names where one exists (utils/misc SDV_BASE_METRIC_TITLES). */
 const LABELS: Record<string, string> = {
     shooting: 'Shooting', turnovers: 'Turnovers', rebounding: 'Rebounding', free_throws: 'Free throws',
@@ -149,9 +154,10 @@ export const basketballStoryHeader = (g: { home: { team: { id: number | string }
 
 /**
  * What the panel shows, or null when there is nothing to show: no story, a story with no priced edge, or (given the
- * page's `header`) a story whose teams or final score differ from it. `epa` labels the unit for football.
+ * page's `header`) a story whose teams or final score differ from it. `epa` labels the unit for football. `repeats` are
+ * edges the page already lists elsewhere: the next largest take their places, unless the story has no other edge.
  */
-export function storyView(story: GameStory | null | undefined, epa: boolean, header?: StoryHeader | null): StoryView | null {
+export function storyView(story: GameStory | null | undefined, epa: boolean, header?: StoryHeader | null, repeats: readonly string[] = []): StoryView | null {
     if (!story?.summary) return null;
     const s = story.summary;
     if (header && !storyMatchesHeader(s, header)) {
@@ -159,8 +165,10 @@ export function storyView(story: GameStory | null | undefined, epa: boolean, hea
         console.warn(`game story ${s.game_id ?? '?'} disagrees with the page's header (${s.away_team_id} ${s.away_score} at ${s.home_team_id} ${s.home_score}; header ${header.awayId} ${header.awayScore} at ${header.homeId} ${header.homeScore}): not shown`);
         return null;
     }
-    const edges = [...(story.edges ?? [])].filter((e) => finite(e.points_worth)).sort((a, b) => a.rank - b.rank).slice(0, STORY_EDGES);
-    if (!edges.length) return null;
+    const priced = [...(story.edges ?? [])].filter((e) => finite(e.points_worth)).sort((a, b) => a.rank - b.rank);
+    if (!priced.length) return null;
+    const fresh = priced.filter((e) => !repeats.includes(e.edge));
+    const edges = (fresh.length ? fresh : priced).slice(0, STORY_EDGES);
     const first = s.decided && s.winner_team_id != null ? s.winner_team_id : s.home_team_id;
     const order = <T extends { team_id: number }>(rows: T[]) => [...rows].sort((a, b) => Number(Number(b.team_id) === Number(first)) - Number(Number(a.team_id) === Number(first)));
     return {

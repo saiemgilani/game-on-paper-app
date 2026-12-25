@@ -1,6 +1,7 @@
 ---
 // 'hide-columns' (ACC-2026-0454): a "Hide columns" menu above a leaderboard's table. Every board renders this one line just
-// above its table; the gate is here, so with the flag off a board gets nothing, not a byte.
+// above its table; the gate is here, so with the flag off a board gets nothing, not a byte. The pages that got it later
+// (Best Games, the team index, the rankings) pass `more`, which adds 'hide-columns-more' to the gate.
 import { isFeatureEnabled } from '../../utils/features';
 import ColumnPickerTools from './ColumnPickerTools.astro';
 interface Props {
@@ -10,7 +11,11 @@ interface Props {
     table?: string
     /** columns (from 1) that can't be hidden besides the rank, the name and the sorted one: a board ranked by a column no arrow marks */
     lock?: number[]
+    /** the name's column (from 1) where the first header is a rank the script can't tell by its text (a poll's own name) */
+    name?: number
+    /** a page added after the leaderboards: shown only with 'hide-columns-more' on too */
+    more?: boolean
 }
-const { board, table, lock } = Astro.props;
+const { board, table, lock, name, more = false } = Astro.props;
 ---
-{isFeatureEnabled('hide-columns', Astro.locals) && <ColumnPickerTools board={`${Astro.locals.league ?? 'cfb'}/${board}`} table={table} lock={lock} />}
+{isFeatureEnabled('hide-columns', Astro.locals) && (!more || isFeatureEnabled('hide-columns-more', Astro.locals)) && <ColumnPickerTools board={`${Astro.locals.league ?? 'cfb'}/${board}`} table={table} lock={lock} name={name} />}

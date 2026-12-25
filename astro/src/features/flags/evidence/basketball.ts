@@ -428,7 +428,7 @@ export const basketball = {
     },
     'bball-gei': {
         leagues: BB, routes: [NBA_FINAL, MBB_FINAL], reads: games(['game_excitement']), sources: ['processor: game_excitement in the /<league>/<id>/process payload (a game not yet ingested)'],
-        prs: [470],
+        prs: [470, 1057],
     },
     'bball-share-card': {
         leagues: BB, routes: [NBA_FINAL, MBB_FINAL, NBA_PLAYER, NBA_TEAM],

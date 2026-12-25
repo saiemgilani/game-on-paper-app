@@ -103,7 +103,7 @@
         var last = at[at.length - 1] || [];
         var labels = last.map(function (cell) { return labelOf(cell.th); });
         var ranked = /(^|\s)(rk|#)$/i.test(labels[0] || '');
-        var name = ranked ? labels.findIndex(function (l, i) { return i > 0 && l !== 'Season'; }) : 0;
+        var name = root.dataset.name ? Number(root.dataset.name) - 1 : ranked ? labels.findIndex(function (l, i) { return i > 0 && l !== 'Season'; }) : 0;
         var found = [];
         var byKey = new Map();
         last.forEach(function (cell, i) {

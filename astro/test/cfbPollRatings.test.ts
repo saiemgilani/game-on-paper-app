@@ -10,6 +10,7 @@ import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { FpiRank } from '../src/utils/pollRatings';
 import type { CfbRating, PollRow } from '../src/utils/rankings';
 import { withoutRoot } from './helpers/astroRoot';
+import { checkMoreBoard } from './helpers/columnPicker';
 
 const gz = (name: string) => JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/${name}.json.gz`, import.meta.url))).toString());
 const POLL_ROWS = gz('rankings-analytics').cfb;
@@ -98,6 +99,11 @@ describe('the page', { timeout: 60_000 }, () => {
     const head = (html: string, id: string) => text(table(html, id).split('<thead>')[1].split('</thead>')[0]);
     const row = (html: string, id: string, team: string) => text(`<${table(html, id).split(`data-team="${team}"`)[1].split('</tr>')[0].replace(/^/, 'tr')}`);
     const NINE = '/rankings?view=gop&poll=ap&season=2014&week=9';
+    // the first header is the poll's own name and Move comes before the team here, so the page says which column the name is
+    test("'hide-columns-more' (ACC-2026-0454): every column but the rank and the team hides, Move too", async () => {
+        await checkMoreBoard((flags) => render(NINE, { preview: true, flagOverrides: { ...ON.flagOverrides, ...flags } }), `https://gameonpaper.com${NINE}`,
+            { names: ['Move', 'GoP', 'Diff', 'Coaches', 'FPI', 'Pre'] });
+    });
 
     test('the columns and the disagreements', async () => {
         const html = await render(NINE);

@@ -1,6 +1,7 @@
 ---
 import GenericPage from '../layouts/GenericPage.astro';
 import DarkModeLogos from '../components/DarkModeLogos.astro';
+import ColumnPicker from '../components/leaderboards/ColumnPicker.astro';
 import PollSeasonSelects from '../components/rankings/PollSeasonSelects.astro';
 import PollWeekPage from '../components/rankings/PollWeekPage.astro';
 import RankingsViewPage from '../components/rankings/RankingsViewPage.astro';
@@ -116,7 +117,7 @@ const viewHref = (view: RankingsView) => rankingsHref({ view, poll: shown });
         {poll && (
             <div class="row">
                 <div class="col-lg-8 col-12">
-                    <div class="table-responsive">
+                    <ColumnPicker board="rankings" more /><div class="table-responsive">
                         <table class="table table-sm align-middle mb-1">
                             <thead>
                                 <tr>

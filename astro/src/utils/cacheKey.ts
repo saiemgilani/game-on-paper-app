@@ -17,6 +17,7 @@ import { CONDITION_PARAMS } from '../features/seasonFinder/filters';
 import { isBasketballPath, isPlusGatedPage, isPlusPlayerPath } from './plus';
 import { readCookie } from './preview';
 import { hasProPanels } from './pro';
+import { parseSpan } from './span';
 import { STAT_FILTERS } from './statSearch';
 import { BBALL_STAT_FILTERS } from './bballSeasonSearch';
 
@@ -76,6 +77,8 @@ export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
     'room', 'page',
     // game pages and share cards
     'spoilers', 'state', 'variant',
+    // the football game page's quarter, half or clock range (utils/gameSpan.ts), keyed on what it parses to (keyedRequest)
+    'span',
     // spans.json's binding to the page that links it: its generation, source and digest (routes/gameSpans.ts spansBinding)
     'gen', 'src', 'h',
     // /api/search
@@ -121,6 +124,10 @@ export function keyedRequest(request: Request): Request {
     const spans = url.pathname.endsWith('/spans.json');
     const keep = (k: string) => (admin || !ADMIN_ONLY_PARAMS.has(k))
         && (spans ? SPANS_ONLY_PARAMS.has(k) || ADMIN_ONLY_PARAMS.has(k) : CACHE_KEY_PARAMS.has(k) && !SPANS_ONLY_PARAMS.has(k));
+    // an unreadable span is the full game, and a clock range is rounded to 30 seconds: one key for each page it renders
+    const span = parseSpan(url.searchParams.get('span'))?.key;
+    if (span) url.searchParams.set('span', span);
+    else url.searchParams.delete('span');
     const kept = [...url.searchParams].filter(([k]) => keep(k)).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
     url.search = new URLSearchParams(kept).toString();
     return new Request(url, request);

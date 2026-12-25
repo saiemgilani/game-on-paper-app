@@ -298,6 +298,15 @@ describe('/nba/game/[id] render', () => {
         // The server owns the GEI root before and after chart hydration.
         expect(html).toMatch(/<a data-flag="bball-gei"[^>]*>Game Excitement Index:<\/a> <span class="px-1">2\.92<\/span>/);
         expect(on).toContain('"staticHead":[0,true]');
+        // ACC-2026-0628: with the season's ladder the number takes football's shade, and its title names the season
+        const steps = (from: number) => Array.from({ length: 99 }, (_, i) => ({ GEI: from + i / 10 }));
+        prep.mockResolvedValueOnce({ game, geiLadder: { season: 2025, steps: steps(0) } });
+        expect(await render()).toMatch(/<span class="hulk-bg-level-3 px-1" title="%ile: 30th \(2024-25 games\)\s+Most Boring: 0\.00\s+Median: 4\.90\s+Most Exciting: 9\.80">2\.92<\/span>/);
+        // the middle of the ramp is left plain, as football's is, and still says where it sits
+        prep.mockResolvedValueOnce({ game, geiLadder: { season: 2024, steps: steps(-2) } });
+        expect(await render()).toMatch(/<span class="px-1" title="%ile: 50th \(2023-24 games\)[^"]*">2\.92<\/span>/);
+        prep.mockResolvedValueOnce({ game, geiLadder: null });
+        expect(await render()).toContain('<span class="px-1">2.92</span>');
         prep.mockResolvedValueOnce({ game });
         const off = await render({ 'bball-gei': false });
         expect(wpProps(off)).not.toContain('showGei');

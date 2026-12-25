@@ -8,8 +8,10 @@ interface Props {
     spans: { key: string, label: string }[],
     /** whether the player sections have span windows ('player-quarter-filter'), so the bar drives them too */
     players: boolean,
+    /** the span the page opens on ('game-span-filter'); omitted, the full game */
+    startSpan?: string,
 }
-const { spans, players } = Astro.props;
+const { spans, players, startSpan = 'all' } = Astro.props;
 const bar = spans.length > 0;
 ---
 <div class:list={["gp-phone", bar && "gp-has-bar"]} data-flag="game-phone-layout" data-gp-phone data-tab="box" data-team="away">
@@ -31,8 +33,8 @@ const bar = spans.length > 0;
         <div class="gp-bar d-md-none d-flex gap-2 align-items-center py-1 mb-2 border-bottom">
             <label class="text-small text-muted" for="gp-span">Show only</label>
             <select id="gp-span" autocomplete="off" aria-label={players ? 'Show only this period of team and player stats' : 'Show only this period of team stats'} class="form-select form-select-sm w-auto">
-                <option value="all" selected>Game</option>
-                {spans.map((s) => <option value={s.key}>{s.label}</option>)}
+                <option value="all" selected={startSpan === 'all'}>Game</option>
+                {spans.map((s) => <option value={s.key} selected={s.key === startSpan}>{s.label}</option>)}
             </select>
         </div>
     )}

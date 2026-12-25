@@ -8,6 +8,7 @@
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
 import DarkModeLogos from "../DarkModeLogos.astro";
 import PollBumpChart from "../charts/PollBumpChart.svelte";
+import ColumnPicker from "../leaderboards/ColumnPicker.astro";
 import PlusTeaser from "../plus/PlusTeaser.astro";
 import { here, type RankingsParams } from "../../routes/rankings";
 import { SELECT_NAV, carryAdminParams } from "../../utils/adminView";
@@ -174,7 +175,7 @@ const sides = ratings && !teaser ? [
                 {/* a season's only poll week so far leaves a teaser the card alone */}
                 {summaries.length > 0 && <div class="row">
                     <div class="col-lg-8 col-12">
-                        <table class="table table-sm text-center" id="rankings-volatility">
+                        <ColumnPicker board="rankings/volatility" more /><table class="table table-sm text-center" id="rankings-volatility">
                             <thead>
                                 <tr><th class="text-start">Week</th><th>Volatility</th><th>Chaos</th><th>In</th><th>Out</th></tr>
                             </thead>
@@ -203,7 +204,7 @@ const sides = ratings && !teaser ? [
                 <p class="text-muted text-small mb-2" id="rankings-alignment">{isSelection(gop.week) ? `The committee's Selection ranking came out after the Week ${gop.week.through} games and before the bowls, so it is` : `The ${pollWeekName(gop.week)} polls came out before that week's games, so they are`} set against GoP ratings through Week {gop.week.through}: opponent-adjusted net EPA/play, from FBS vs FBS games only{!teaser && gamesNote(gop.comparison.games)}.{unrated && ' A team with no such game yet has a dash.'}{!isSelection(gop.week) && (poll === 'cfp' || gop.comparison.others.includes('cfp')) && " The CFP committee usually ranks later in the week than the AP and Coaches polls."}{gop.final && " The final poll counts the postseason, which these ratings do not, so it is left out."}</p>
                 <div class="row">
                     <div class={`col-lg-8 col-12${ratings ? ' table-responsive' : ''}`}>
-                        <table class="table table-sm text-center align-middle" id="rankings-gop" data-flag={ratings ? 'cfb-poll-ratings' : undefined}>
+                        <ColumnPicker board="rankings/gop" name={ratings ? 3 : 2} more /><table class="table table-sm text-center align-middle" id="rankings-gop" data-flag={ratings ? 'cfb-poll-ratings' : undefined}>
                             <thead>
                                 <tr>
                                     <th><a href={tableHref(gop.week)}>{POLLS[poll].short}</a></th>

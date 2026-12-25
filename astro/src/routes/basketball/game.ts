@@ -4,6 +4,7 @@ import type { AstroGlobal } from 'astro';
 import { DateTime } from 'luxon';
 import { BASKETBALL } from '../../basketball/config';
 import { gameHref } from '../../nba/links';
+import { retrieveGeiLadder, type GeiLadder } from '../../resources/geiLadder';
 import { retrieveGameExcitement, retrieveNbaGameRows, retrieveNbaProcessedGame, retrieveNbaSchedule } from '../../resources/nbaGames';
 import { drawsGei, fromDataApi, fromProcessor, inPlayOrder, isTrue, requiredPeriods, scheduleRegulation, type DataApiGameRows, type NbaGame } from '../../resources/nbaGame';
 import { ESPN_INVALID_GAME_STATUS_NAMES, retrieveGamePageGuarded, type ESPNPlayByPlayResponse } from '../../resources/espn';
@@ -70,6 +71,8 @@ export type BasketballGamePrep = { notFound: true } | { unavailable: true }
     situations?: GameSituationsTab;
     /** BB-G15, 'bball-poe' on and an ingested final only; null: the read failed */
     poe?: GameShotQuality | null;
+    /** ACC-2026-0628, only with 'bball-gei' on and a final whose GEI the page draws: the season's GEI ladder it is shaded against; null: none, or the read failed (the number stays plain) */
+    geiLadder?: GeiLadder | null;
     /** BB-G1, only with 'bball-impact-box' on and a final; null when a read failed (the panel says so) */
     impact?: ImpactBoxReads | null;
     /** 'game-story': null when its read failed, so the outer cache decision sees it (never cached); absent otherwise */
@@ -386,7 +389,7 @@ async function readPanel<T>(what: string, league: BasketballLeague, game: NbaGam
     }
 }
 
-type BesideReads = Pick<Extract<BasketballGamePrep, { game: NbaGame }>, 'poe' | 'sourceTools' | 'situations'>;
+type BesideReads = Pick<Extract<BasketballGamePrep, { game: NbaGame }>, 'poe' | 'geiLadder' | 'sourceTools' | 'situations'>;
 /** A game to render, with the reads already under way that no panel waits on (readBeside). */
 type StartedGame = { game: NbaGame; beside: Promise<BesideReads> };
 
@@ -395,13 +398,15 @@ type StartedGame = { game: NbaGame; beside: Promise<BesideReads> };
  * than after them: each was a round trip or more in front of every panel on an uncached render.
  */
 async function readBeside(Astro: AstroGlobal, league: BasketballLeague, game: NbaGame, withPoe: boolean, tools: Promise<BasketballSourceTools> | BasketballSourceTools | undefined): Promise<BesideReads> {
-    const [poe, situations, sourceTools] = await Promise.all([
+    const [poe, geiLadder, situations, sourceTools] = await Promise.all([
         withPoe ? readGamePoe(game.id, game, league) : undefined,
+        isFeatureEnabled('bball-gei', Astro.locals) && game.status.completed && drawsGei(game.excitement) && game.season != null
+            ? readGeiLadder(Astro, league, game.season) : undefined,
         readSituations(Astro, league, game),
         tools,
     ]);
     if (poe === null) uncacheable(Astro); // decorative: a failed read keeps the page, never cached
-    return { ...(sourceTools ? { sourceTools } : {}), ...(poe !== undefined ? { poe } : {}), ...situations };
+    return { ...(sourceTools ? { sourceTools } : {}), ...(poe !== undefined ? { poe } : {}), ...(geiLadder !== undefined ? { geiLadder } : {}), ...situations };
 }
 
 async function prepareGame(Astro: AstroGlobal, league: BasketballLeague): Promise<Exclude<BasketballGamePrep, { game: NbaGame }> | StartedGame> {
@@ -542,6 +547,17 @@ export async function retrieveBasketballGameAsPage(id: string, league: Basketbal
         // no plays yet before ESPN calls the game is "nothing to export", as the page's pregame
         if (e instanceof ProcessorError && e.status === 404 && comp.status.type.completed !== true) return null;
         throw e;
+    }
+}
+
+/** The season's GEI ladder. Decorative: a failed read leaves the number unshaded, on a page that is not held. */
+async function readGeiLadder(Astro: AstroGlobal, league: BasketballLeague, season: number): Promise<GeiLadder | null> {
+    try {
+        return await retrieveGeiLadder(league, season);
+    } catch (e) {
+        console.error(`ERROR while loading the ${league} ${season} GEI ladder:`, e);
+        uncacheable(Astro);
+        return null;
     }
 }
 

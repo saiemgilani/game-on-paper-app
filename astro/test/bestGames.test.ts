@@ -10,6 +10,7 @@ import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/containe
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { BestGameScheduleRow, GameExcitementRow } from '../src/resources/bestGames';
 import { withoutRoot } from './helpers/astroRoot';
+import { checkMoreBoard } from './helpers/columnPicker';
 
 const fixture = (): { game_excitement: GameExcitementRow[]; schedule: BestGameScheduleRow[] } =>
     JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/best-games-wnba-2025.json.gz', import.meta.url))).toString());
@@ -257,6 +258,16 @@ describe('the template', () => {
         expect(empty).toContain('id="best-games-empty">There are no ranked games for 2024.');
         expect(empty).not.toContain('<table');
     });
+});
+
+describe("the column picker ('hide-columns-more', ACC-2026-0454)", () => {
+    beforeEach(() => serve());
+    test('every column but the game hides, and the excitement index the board is ranked by stays', async () => {
+        const url = 'https://gameonpaper.com/wnba/best-games?season=2025';
+        const r = await prepareBestGames(fakeAstro('/wnba/best-games?season=2025').astro, 'wnba', MARCH) as any;
+        const render = (flagOverrides: Record<string, boolean>) => container.renderToString(BestGamesRoute, { props: { data: r }, locals: { league: 'wnba', preview: true, flagOverrides } as any, request: new Request(url) });
+        await checkMoreBoard(render, url, { names: ['Date', 'GEI', 'Lead Changes', 'Biggest Swing', 'Season Rank'], locked: ['GEI'] });
+    }, 60_000);
 });
 
 describe("the board behind 'bball-best-games'", () => {

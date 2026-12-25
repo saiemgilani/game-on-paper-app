@@ -32,12 +32,12 @@ beforeAll(async () => {
     container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
 });
 
-async function renderBoard(league: 'cfb' | 'nfl', board: string, opts: { season?: number; metric?: string; preview?: boolean; flagOverrides?: Record<string, boolean> } = {}) {
+async function renderBoard(league: 'cfb' | 'nfl', board: string, opts: { season?: number; metric?: string; dir?: 'asc' | 'desc'; seasonView?: 'current'; preview?: boolean; flagOverrides?: Record<string, boolean> } = {}) {
     const { default: Page } = await import('../src/components/leaderboards/CoachLeaderboardPage.astro');
     const prefix = league === 'nfl' ? '/nfl' : '';
     const path = opts.season === undefined ? `${prefix}/coaches/${board}` : `${prefix}/year/${opts.season}/coaches/${board}`;
     return container.renderToString(Page, {
-        props: { season: opts.season, board, metric: opts.metric ?? '' },
+        props: { season: opts.season, board, metric: opts.metric ?? '', dir: opts.dir, ...(opts.seasonView ? { seasonView: opts.seasonView } : {}) },
         request: new Request(`https://gameonpaper.com${path}`),
         // the boards are behind the 'coaches' flag, so the only viewer who reaches
         // one holds the preview cookie -- render as that viewer (header entry included)
@@ -281,6 +281,49 @@ describe('NFL season board', () => {
         // an unknown ?sort falls back to the default rather than an empty table
         const bogus = await renderBoard('nfl', 'pace', { season: 2024, metric: 'go_rate' });
         expect(bogus).toContain('data-sort="sec_per_play"');
+    }, 60_000);
+
+    test("'coach-sort-dir': a second click turns the board round; rank 1 and the shading stay with the best; off, ?dir= is ignored", async () => {
+        const off = { flagOverrides: { 'coach-sort-dir': false } };
+        const ranked = (html: string) => html.slice(html.indexOf('<tbody')).split('coach-partial-divider')[0].split('<tr').slice(1)
+            .filter((r) => r.includes('<strong>')).map((r) => ({ coach: r.match(/<strong>([^<]+)</)![1], rk: r.match(/<td class="text-right"[^>]*>([^<]*)</)![1], shades: r.match(/hulk-bg-level-\d/g) ?? [] }));
+        const header = (html: string, key: string) => html.match(new RegExp(`<th class="text-center" colspan="1"([^>]*)>\\s*<a class="[^"]*" href="([^"]*sort=${key}[^"]*)"`))!.slice(1);
+
+        const table = (html: string) => html.slice(html.indexOf('<div class="table-responsive"'), html.lastIndexOf('</table>')); // aria-sort is also a word in the page's scripts
+        const plain = await renderBoard('nfl', 'efficiency', { season: 2024, ...off });
+        expect(await renderBoard('nfl', 'efficiency', { season: 2024, dir: 'asc', ...off })).toBe(plain);
+        expect(table(plain)).not.toContain('aria-sort');
+        expect(plain).not.toContain('coach-sort-dir');
+        const sort = plain.match(/data-sort="(\w+)"/)![1];
+
+        // on, as it opens: the same rows and ranks, and the sorted heading asks for the other way
+        const down = await renderBoard('nfl', 'efficiency', { season: 2024 });
+        expect(ranked(down)).toEqual(ranked(plain));
+        expect(header(down, sort)).toEqual([' aria-sort="descending" data-flag="coach-sort-dir"', `?sort=${sort}&amp;dir=asc`]);
+        expect(table(down).match(/aria-sort=/g)).toHaveLength(1);
+
+        const up = await renderBoard('nfl', 'efficiency', { season: 2024, dir: 'asc' });
+        expect(ranked(up).length).toBeGreaterThan(20);
+        const key = (r: { coach: string }) => r.coach;
+        // each coach keeps the rank and the shades; the last rank leads
+        expect([...ranked(up)].sort((a, b) => key(a).localeCompare(key(b)))).toEqual([...ranked(down)].sort((a, b) => key(a).localeCompare(key(b))));
+        expect(ranked(up).at(-1)!.rk).toBe('1');
+        expect(ranked(up)[0].coach).toBe(ranked(down).at(-1)!.coach);
+        expect(header(up, sort)).toEqual([' aria-sort="ascending" data-flag="coach-sort-dir"', `?sort=${sort}`]);
+        expect(up).toContain('bi bi-arrow-up');
+
+        // the opt-out of the early-season view stays on the link
+        const current = await renderBoard('nfl', 'efficiency', { season: 2024, seasonView: 'current' });
+        expect(header(current, sort)[1]).toBe(`?sort=${sort}&amp;season_view=current&amp;dir=asc`);
+
+        // low is best for this one, but it opens on the coaches who went most
+        const kick = 'go_rate_when_model_says_kick';
+        const most = await renderBoard('nfl', 'fourth-downs', { season: 2024, metric: kick });
+        const least = await renderBoard('nfl', 'fourth-downs', { season: 2024, metric: kick, ...off });
+        expect(ranked(least)[0].rk).toBe('1');
+        expect(ranked(most).at(-1)!.rk).toMatch(/^(T-)?1$/);
+        expect(most).toContain('bi bi-arrow-down');
+        expect(header(most, kick)[1]).toBe(`?sort=${kick}&amp;dir=asc`);
     }, 60_000);
 
     test('navigation: every board, the careers link, the season select, and the header entry', async () => {

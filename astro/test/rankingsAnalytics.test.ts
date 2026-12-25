@@ -11,6 +11,7 @@ import { FetchState } from 'astro/fetch';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { CfbRating, NflRating, PollRow, PollSummary } from '../src/utils/rankings';
 import { withoutRoot } from './helpers/astroRoot';
+import { checkMoreBoard } from './helpers/columnPicker';
 
 type Id<T> = Omit<T, 'team_id'> & { team_id: string | number };
 const FX: {
@@ -601,6 +602,15 @@ describe('the pages', { timeout: 60_000 }, () => {
         const { astro, cache } = fakeAstro('/rankings?view=gop&poll=cfp&season=2020&week=selection');
         expect(await prepareRankings(astro)).toMatchObject({ data: { week: { season_type: 3, through: 16 } } });
         expect(cache).toEqual([RANKINGS_CACHE]);
+    });
+
+    test.each([
+        ['/rankings', { names: ['Record', 'Pts', 'Move'] }],
+        ['/rankings?view=volatility&season=2025', { names: ['Volatility', 'Chaos', 'In', 'Out'] }],
+        ['/rankings?view=gop&season=2025', { names: ['GoP', 'Diff', 'Coaches', 'CFP'] }],
+        ['/nfl/rankings?season=2025', { names: ['Move', 'Adj EPA/Play', 'Off Rk', 'Def Rk'], locked: ['Adj EPA/Play'] }],
+    ])("'hide-columns-more' (ACC-2026-0454): %s hides every column but the rank and the team", async (path, want) => {
+        await checkMoreBoard((flags) => render(path, { preview: true, flagOverrides: { ...ON.flagOverrides, ...flags } }), `https://gameonpaper.com${path}`, want);
     });
 
     test('GoP Power Rankings: 32 teams, the move, the week named, no college logo', async () => {
