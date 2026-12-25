@@ -75,27 +75,58 @@ def _conditional(survey: Row, baseline: list[Row], corrected: pl.DataFrame) -> R
         metric = survey[field]
         value = metric["value"]
         missing = sorted((r["game_id"], r["id"]) for r in baseline if r[field] is None)
-        if missing != sorted((r["game"], r["play"]) for r in metric["missing_plays"]):
-            raise ContractError(f"unaccounted missing {field} values")
+        observed = [(r["game"], r["play"]) for r in metric["missing_plays"] if r["game"] in GAMES]
+        if missing != sorted(observed):
+            raise ContractError(f"unaccounted missing {field} values in replay games")
         removed = sorted((r["game_id"], r["id"], r[field]) for r in baseline
                          if r[field] is not None and r[field] < value)
         if removed != sorted((r["game"], r["play"], r["value"]) for r in metric["lower_controls"]):
             raise ContractError(f"inconsistent {field} control ranking")
         added = corrected.filter(pl.col(field) < value).height
-        result[field] = {"observed": metric["rank_among_scored"], "removed_below": len(removed),
+        remaining = metric["missing"] - len(missing)
+        result[field] = {"remaining_missing": remaining, "observed": metric["rank_among_scored"], "removed_below": len(removed),
                          "added_below": added, "restored": len(missing),
                          "conditional": metric["rank_among_scored"] - len(removed) + added}
     return result
 
 
-def _served(season: pl.DataFrame, corrected: pl.DataFrame) -> Row:
+def _query_pin(path: Path, sha256: str) -> str:
+    """Derive all eight expected response digests from an independent release."""
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != sha256:
+        raise ContractError("current season differs from the expected release digest")
+    source = pl.read_parquet(raw, columns=COLUMNS).with_columns(pl.col("id").cast(pl.String))
+    if source["season"].null_count() or not (source["season"] == 2026).all():
+        raise ContractError("expected a 2026 serving release")
+    cols = coverage.RANK_COLUMNS
+    base = "pbp?season=2026&select=" + ",".join(cols)
+    target = source.filter((pl.col("game_id") == 401874295) & (pl.col("id") == "401874295199")).select(cols)
+    if target.height != 1:
+        raise ContractError("target missing or duplicated in serving release")
+    pages = {base + "&game_id=401874295&id=401874295199": read_digest(target.to_dicts())}
+    for field in ("wpa", "EPA"):
+        limit = target[field].item()
+        missing = source.filter(pl.col(field).is_null()).select(cols)
+        lower = source.filter(pl.col(field) < limit).select(cols)
+        pages[f"{base}&{field}__isnull=true"] = read_digest(missing.to_dicts())
+        pages[f"{base}&{field}__lt={limit}"] = read_digest(lower.to_dicts())
+    for game in GAMES:
+        frame = source.filter(pl.col("game_id") == game).rename({"period": "period.number"})
+        pages[coverage.control_path(game)] = read_digest(frame.to_dicts())
+    return hashlib.sha256(json.dumps(pages, sort_keys=True).encode()).hexdigest()
+
+
+def _served(season: pl.DataFrame, corrected: pl.DataFrame, expected: str) -> Row:
     """Hold the frozen substitutions fixed while the rest of the season moves."""
     before = coverage.revisions()
     pages: dict[str, str] = {}
 
     def read(path: str) -> list[Row]:
-        data = coverage.rows(path)
-        digest = read_digest(data)
+        try:
+            data = coverage.rows(path)
+            digest = read_digest(data)
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            raise ContractError(f"failed serving query {path} ({type(exc).__name__})") from exc
         if pages.setdefault(path, digest) != digest:
             raise ContractError("serving data changed during replay")
         return data
@@ -112,19 +143,23 @@ def _served(season: pl.DataFrame, corrected: pl.DataFrame) -> Row:
         read(path)
     if coverage.revisions() != before:
         raise ContractError("serving revision changed during replay")
-    return {"revisions": before, "plays_checked": len(live),
-            "query_sha256": hashlib.sha256(json.dumps(pages, sort_keys=True).encode()).hexdigest(),
+    digest = hashlib.sha256(json.dumps(pages, sort_keys=True).encode()).hexdigest()
+    if digest != expected:
+        raise ContractError("serving queries differ from the independently pinned release")
+    return {"revisions": before, "plays_checked": len(live), "query_sha256": digest,
             "rankings": _conditional(survey, baseline, corrected)}
 
 
-def scenario(raw: bytes, corrected: pl.DataFrame, *, served: bool = False) -> Row:
+def scenario(raw: bytes, corrected: pl.DataFrame, *, served: tuple[str, str] | None = None) -> Row:
     """Accept only the reviewed season, including every play outside the controls."""
     if hashlib.sha256(raw).hexdigest() != SEASON_SHA256:
         raise ContractError("season differs from the frozen 2026 baseline")
     season = pl.read_parquet(raw, columns=COLUMNS)
     rankings = _rankings(season, corrected)
     if served:
-        rankings["served_scenario"] = _served(season, corrected)
+        pin = _query_pin(Path(served[0]), served[1])
+        result = _served(season, corrected, pin)
+        rankings["served_scenario"] = dict(result, release_sha256=served[1])
     return rankings
 
 
@@ -169,7 +204,7 @@ def _rankings(season: pl.DataFrame, corrected: pl.DataFrame) -> Row:
     return rankings
 
 
-def candidate(path: Path, season_file: Path | None = None, *, served: bool = False) -> list[Row]:
+def candidate(path: Path, season_file: Path | None = None, *, served: tuple[str, str] | None = None) -> list[Row]:
     if served and season_file is None:
         raise ContractError("--served requires --season-file")
     plays = {game: pl.read_parquet(path / f"{game}.parquet", columns=COLUMNS) for game in GAMES}
@@ -191,15 +226,16 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path, help="Directory of captured replay controls")
     parser.add_argument("--season-file", type=Path, help="2026 baseline Parquet for an in-memory ranking scenario")
-    parser.add_argument("--served", action="store_true",
+    parser.add_argument("--served", nargs=2, metavar=("CURRENT_PARQUET", "SHA256"),
                         help="Also compare the pinned replay to today's read-only SDV rankings (requires --season-file)")
     args = parser.parse_args()
     try:
-        reports = candidate(args.directory, args.season_file, served=args.served)
+        pin = (args.served[0], args.served[1]) if args.served else None
+        reports = candidate(args.directory, args.season_file, served=pin)
     except ContractError as exc:
         parser.error(str(exc))
     except (ValueError, KeyError, TypeError, OSError, pl.exceptions.PolarsError) as exc:
-        parser.error(type(exc).__name__ if args.served else str(exc))
+        parser.error(str(exc))
     print(json.dumps(reports))
     return int(not all(report["passed"] is True for report in reports))
 

@@ -79,8 +79,11 @@ def finite(value: Any) -> bool:
     return type(value) in (float, int) and math.isfinite(value)
 
 
+RANK_COLUMNS = ["season", "game_id", "id", "wpa", "EPA", "wp_before", "wp_after"]
+
+
 def ranking(season: int, game: int, play: int, read: Callable = rows) -> Row:
-    path = f"pbp?season={season}&select=season,game_id,id,wpa,EPA,wp_before,wp_after"
+    path = f"pbp?season={season}&select=" + ",".join(RANK_COLUMNS)
     (target,) = read(f"{path}&game_id={game}&id={play}")
     if int(target["id"]) != play or target["game_id"] != game or target["season"] != season:
         raise ContractError("target mismatch")
@@ -187,9 +190,13 @@ def stories(season: int, read: Callable = rows) -> Row:
             "passed": controls_ok and gaps == 0}
 
 
-def control_plays(game: int, read: Callable = rows) -> list[Row]:
+def control_path(game: int) -> str:
     cols = ",".join("period.number" if name == "period" else name for name in COLUMNS)
-    plays = read(f"pbp?season=2026&game_id={game}&select={cols}")
+    return f"pbp?season=2026&game_id={game}&select={cols}"
+
+
+def control_plays(game: int, read: Callable = rows) -> list[Row]:
+    plays = read(control_path(game))
     # The serving API serializes play IDs as strings. Validate before conversion.
     for identity, play in index(plays, "id").items():
         play["id"] = identity

@@ -177,6 +177,11 @@ def test_disputed_drives_explain_box_deltas_without_changing_credit():
         assert (finding["check"], finding["play"]) == (reason, play)
         assert case["line"]["candidate"] == result["totals"] and case["line"]["state"] == "conflict"
 
+    for play in (taylor["summary"]["plays"][0], hurts["summary"]["drives"]["previous"][0]["plays"][0]):
+        identity = play.pop("id")
+        case = taylor if "rush" in play else hurts
+        assert gamebook_review(case["line"], case["summary"]) == {"state": "missing-play-id"}
+        play["id"] = identity
     likely["summary"]["drives"]["previous"].pop()
     assert gamebook_review(likely["line"], likely["summary"]) == {"state": "missing-drive"}
     drives = hurts["summary"]["drives"]["previous"]

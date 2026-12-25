@@ -55,6 +55,8 @@ def gamebook_review(line: Row, summary: Row) -> Row:
     if any(type(p.get(yards)) is not int for p in plays):
         return {"state": "missing-play-yards"}
     totals = [len(plays), sum(p[yards] for p in plays)]
+    if any(not str(p.get("id")).isdecimal() for p in plays):
+        return {"state": "missing-play-id"}
     ids = {str(p["id"]): p[yards] for p in plays}
     if totals != line["candidate"] or len(ids) != len(plays):
         return {"state": "play-line-mismatch", "totals": totals}
@@ -66,11 +68,17 @@ def gamebook_review(line: Row, summary: Row) -> Row:
     if not plays or not isinstance(drives, dict) or not isinstance(drives.get("previous"), list):
         return {"state": "missing-drive"}
     for drive in drives["previous"]:
+        if not isinstance(drive, dict) or not isinstance(drive.get("plays"), list):
+            return {"state": "missing-drive"}
         for i, snap in enumerate(drive["plays"]):
+            if not isinstance(snap, dict) or not str(snap.get("id")).isdecimal():
+                return {"state": "missing-play-id"}
             key = str(snap["id"])
             if key not in ids:
                 continue
-            if key in seen or str(snap["start"]["team"]["id"]) != str(line["team"]):
+            if not str(drive.get("id")).isdecimal() or not isinstance(snap.get("start"), dict):
+                return {"state": "missing-drive"}
+            if key in seen or str((snap["start"].get("team") or {}).get("id")) != str(line["team"]):
                 return {"state": "ambiguous-drive"}
             seen.add(key)
             previous = drive["plays"][i - 1] if i else None
@@ -85,6 +93,8 @@ def gamebook_review(line: Row, summary: Row) -> Row:
             if (counts == -1 and ids.get(prior) == ids[key] == -gain
                     and all(previous.get(k) == snap.get(k) is not None for k in ("period", "clock", "start", "end"))):
                 findings.append(dict(entry, check="repeated-snap", previous=prior))
+            if not isinstance(previous.get("end"), dict):
+                return {"state": "missing-drive"}
             end, start = previous["end"], snap["start"]
             a, b = end.get("yardsToEndzone"), start.get("yardsToEndzone")
             if (counts == 0 and type(a) is int and type(b) is int and a - b == gain

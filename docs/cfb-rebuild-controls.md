@@ -64,17 +64,24 @@ If a supplemental play sample times out or disconnects, the report marks that ga
 
 ## Recalculate sensitivity on the serving cut
 
-To compare against the current scoring population, add `--served` to the
-offline command with `--season-file`. This explicitly enables read-only SDV
-queries using `SDV_AUTH_TOKEN`. Keep the frozen season file and all local
-play and story controls. The default command remains offline.
+To compare against the current scoring population, add
+`--served CURRENT_PARQUET EXPECTED_SHA256` to the offline command with
+`--season-file`. This explicitly enables read-only SDV queries using
+`SDV_AUTH_TOKEN`. Supply the current season Parquet and its independently
+verified release SHA-256, without a prefix. Keep the frozen season file
+and all local play and story controls. The default command remains offline.
 
 The tool compares all 546 projected plays against that frozen cut, checks
 the identities of missing plays and the control plays below the target,
-and repeats every query under the same revision markers. If a control
-has changed, an omission falls outside the replay, or a read has moved,
-discard the comparison and review the new release. A query digest helps
-correlate reruns. It is not an independent release pin.
+and repeats every query under the same revision markers. It also derives
+the expected results for all eight queries from the verified release.
+Discard the comparison if the controls changed, a read moved or the
+serving responses differ from the pinned asset. The December 24 release
+has 163,515 rows and SHA-256
+`0de17225d25631bdb449b95a6fae4eb90a8532beac6a00dae222fa6eb7a1d8a7`.
+Use a fresh independent digest when the serving data changes.
+If `remaining_missing` is nonzero, other unpriced plays are outside the
+replay and the conditional rank still covers only the scored population.
 
 Read `rankings.served_scenario.rankings` separately from the archived
 season ranks. The conditional rank subtracts the control plays below
