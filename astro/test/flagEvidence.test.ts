@@ -35,7 +35,8 @@ describe('flag evidence manifest', () => {
         expect(tracker.reads.filter(r => r.endsWith('/schedule')).sort()).toEqual(['mbb/schedule', 'wbb/schedule']);
         const log = FLAG_EVIDENCE['bball-prediction-log'];
         expect(log.requires).toContain('prediction-tracker');
-        expect([...tracker.routes, ...log.routes]).toContain('/nba/predictions');
+        expect(log.routes).toContain('/nba/predictions');
+        expect(tracker.routes).not.toContain('/nba/predictions');
     });
 
     test('the NBA sort probe reads careers from the same stats schema as the coach board', () => {

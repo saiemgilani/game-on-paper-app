@@ -1,9 +1,9 @@
 ---
 // Rendered by layouts/GenericPage.astro on the basketball pages with 'bball-save-image' on (ACC-2026-0517): one button on the breadcrumb's
-// line. It takes no room of its own (nothing on the page moves), and until it is pressed the page is left as it was. With one table or
+// line when it fits. The flex row wraps the button below long breadcrumbs on narrow screens. With one table or
 // chart on the page it saves that one; with several, each gets its own button under it, and a second press takes them away.
 ---
-<div class="container position-relative d-print-none" data-flag="bball-save-image"><button type="button" id="save-image" class="btn btn-link btn-sm position-absolute bottom-0 end-0 me-1 mb-2">Save image</button></div>
+<button type="button" id="save-image" class="btn btn-link btn-sm ms-auto d-print-none" data-flag="bball-save-image">Save image</button>
 <script>
     import { drawSvg, drawTable, imageTitle, savePng } from '../../utils/saveImage';
 
