@@ -29,6 +29,7 @@ import { isNgsPlusView, ngsLive } from './ngs';
 import { boardsFor } from './leaderboards';
 import { COACH_BOARDS, COACH_VIEW_SEASONS } from './coaches';
 import { STAR_LEAGUES, type StarLeague } from './starredPlayers';
+import { alertsLive } from './followAlerts';
 import { parseSpecial } from './specialTeams';
 import { parseTeamLeaders } from './teamLeaders';
 import { RANKINGS_FLAG, parseRankingsView } from './rankings';
@@ -413,6 +414,7 @@ export function plusCardItems(enabled: (flag: string) => boolean): string[] {
         ...plusGatedPageNames(enabled),
         `My teams on the ${plusLeagues(SAVED_TEAM_LEAGUES, BBALL_MY_TEAMS_FLAG, enabled)} scoreboards synced to your account`,
         ...(starSyncLeagues(enabled).length ? [`starred ${listPhrase(starSyncLeagues(enabled).map((l) => PLUS_LEAGUE_NAMES[l]))} players synced to your account`] : []),
+        ...(alertsLive(enabled) ? ['alerts for the teams and players you follow: injury status, big moves in our ratings and season highs'] : []),
         `CSV export of the play-by-play and box score from ${plusLeagues(PLUS_EXPORT_LEAGUES, BBALL_EXPORT_FLAG, enabled)} game pages, for personal use`,
     ];
 }

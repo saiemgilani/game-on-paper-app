@@ -17,7 +17,9 @@ import { sentryOptions } from './utils/sentry';
 import { runUptimeProbe } from './resources/uptime';
 import { recordCronFailure, runDailyDigest, runStripeCheck } from './resources/dailyDigest';
 import { runForgets } from './resources/signinLog';
+import { runFollowCron } from './resources/followAlerts';
 import { runPushCron } from './resources/webPush';
+import { followSendingOn } from './utils/followAlerts';
 import { pushRunLog, pushSendingOn } from './utils/webPush';
 
 // Wrangler generates the bound resources. Optional deployment secrets need
@@ -29,6 +31,7 @@ type WorkerEnv = Env & {
     VAPID_PUBLIC_KEY?: string;
     VAPID_PRIVATE_KEY?: string;
     WEB_PUSH_SEND?: string;
+    FOLLOW_ALERTS_SEND?: string;
     ADMIN_ACCOUNTS?: string;
     FLAG_REVIEW_EMAILS?: string;
     PRO_DIGEST_ENABLED?: string;
@@ -121,6 +124,13 @@ export default withSentry((env: WorkerEnv) => sentryOptions(env), {
             ctx.waitUntil(runPushCron(env, controller.scheduledTime)
                 .then((r) => { const line = pushRunLog(r); if (line) console.info(line); })
                 .catch(failed('push alerts')));
+        }
+        // Followed teams and players ('follow-alerts', utils/followAlerts.ts): once an hour, only with web push able to
+        // send and FOLLOW_ALERTS_SEND "1", a go-live switch of its own.
+        if (at.getUTCMinutes() === 37 && followSendingOn(FLAGS, env, pushSendingOn(FLAGS, env))) {
+            ctx.waitUntil(runFollowCron(env)
+                .then((r) => { if (r.events) console.info(`follow alerts: ${r.events} changes, ${r.sent} sent, ${r.failed} failed, ${r.gone} gone${r.left ? ', more next hour' : ''}`); })
+                .catch(failed('follow alerts')));
         }
         if (at.getUTCHours() === 13 && at.getUTCMinutes() === 0) {
             ctx.waitUntil(runDailyDigest(env, controller.scheduledTime)

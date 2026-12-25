@@ -101,6 +101,7 @@ const seedTwo = async () => {
         await kv.put(`pro:board-mbb:${e}`, JSON.stringify([`${name}-hoops`]));
         await kv.put(`plus:teams:${e}:cfb`, JSON.stringify([`${name}-team`]));
         await kv.put(`plus:players:${e}:nba`, JSON.stringify([`${name}-star`]));
+        await kv.put(`plus:alerts:${e}`, JSON.stringify({ follows: [{ league: 'nfl', kind: 'team', id: '21', name: 'Eagles', on: ['status'] }], devices: [{ endpoint: 'https://fcm.googleapis.com/fcm/send/x', p256dh: 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4', auth: 'BTBZMqHH6r4Tts7J_aSIgg' }] }));
         await kv.put(`pro:filters:${e}`, JSON.stringify({ q: `${name}-filter` }));
         const a = e.startsWith('a');
         await kv.put(`bill:subs:${e}`, JSON.stringify(a ? { sub_p: { label: 'Ada-view', at: 1 } } : { sub_b: { label: 'Bea-view', at: 1 } }));
@@ -150,6 +151,8 @@ describe('/account/export', () => {
         expect(d.saved.board_mbb).toEqual(['Ada-hoops']);
         expect(d.saved.teams.cfb).toEqual(['Ada-team']);
         expect(d.saved.players).toEqual({ nba: ['Ada-star'], wnba: null, mbb: null, wbb: null });
+        // the browsers as a count: a push address is that browser's secret
+        expect(d.saved.alerts).toEqual({ follows: [{ league: 'nfl', kind: 'team', id: '21', name: 'Eagles', on: ['status'] }], browsers: 1 });
         expect(d.usage.downloads.today).toBe(7);
         expect(d.usage.csv_exports_today).toBe(2);
         expect(d.subscriptions).toEqual({ sub_p: { label: 'Ada-view', at: 1 } });
@@ -272,6 +275,7 @@ describe('account deletion', () => {
         for (const k of ['pro:ent', 'pro:cust', 'pro:board', 'pro:board-mbb', 'pro:acct', 'pro:filters', 'bill:subs']) expect(await kv.get(`${k}:a@example.com`), k).toBeNull();
         expect(await kv.get('plus:teams:a@example.com:cfb')).toBeNull();
         expect(await kv.get('plus:players:a@example.com:nba')).toBeNull();
+        expect(await kv.get('plus:alerts:a@example.com')).toBeNull();
         const ha = await sha256Hex('a@example.com');
         for (const k of [`quota/dl/${ha}.json`, `quota/plus/${ha}.json`, `auth/chgn/${ha}/${new Date().toISOString().slice(0, 10)}/0.json`]) expect(memEnv.PRO_BUCKET.m.has(k), k).toBe(false);
         // every cookie refused, for the cookie's 30 days

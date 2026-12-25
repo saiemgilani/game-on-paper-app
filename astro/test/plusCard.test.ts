@@ -36,6 +36,7 @@ const SURFACES: { what: string; base?: string[]; plus: (off: readonly string[]) 
     ...PLUS_EXPORT_LEAGUES.map((l) => ({ what: `CSV export, ${l}`, ...pieceOff(l, BBALL_EXPORT_FLAG), words: new RegExp(`^CSV export.*\\b${PLUS_LEAGUE_NAMES[l]}\\b.*game pages, for personal use$`) })),
     ...SAVED_TEAM_LEAGUES.map((l) => ({ what: `My teams sync, ${l}`, ...pieceOff(l, BBALL_MY_TEAMS_FLAG), words: new RegExp(`^My teams.*\\b${PLUS_LEAGUE_NAMES[l]}\\b.*synced`) })),
     ...STAR_LEAGUES.map((l) => ({ what: `starred players sync, ${l}`, ...(() => { const off = [l, 'bball-starred-players', 'starred-players-sync']; return { plus: (o: readonly string[]) => !off.some((f) => o.includes(f)), off }; })(), words: new RegExp(`^starred.*\\b${PLUS_LEAGUE_NAMES[l]}\\b.*synced`) })),
+    { what: 'alerts', plus: (o) => !o.includes('follow-alerts'), off: ['follow-alerts'], words: /^alerts for the teams and players you follow/ },
     { what: 'fourth-down history, college', plus: always, off: [], words: /^the searchable fourth-down decision history for college football/ },
     // the free college Fourth Downs board off: the FBS season board is Plus's alone (with it on, see the test below)
     { what: 'fourth-down history, FBS season board', base: ['cfb-fourth-downs'], plus: (off) => !off.includes('cfb-plus-fourth-downs'), off: ['cfb-plus-fourth-downs'], words: /fourth-down.*every FBS team/ },

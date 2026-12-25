@@ -663,6 +663,16 @@ the cron pushes the score to each follower once. Logic and tests: `utils/webPush
     after replacing the key pair: a cached page carries the public key.
   - A final caches for a year but never carries the bell.
 
+## Followed team and player alerts (`'follow-alerts'`)
+ACC-2026-0612, a Plus feature in preview on top of `'web-push'`, `'pwa'` and `'gop-plus'`. A reader ticks alerts on a team or
+player page (`components/FollowAlerts.astro`) or on `/plus`; `/plus/api/alerts` keeps them at `plus:alerts:<email>`.
+- **Rules** are in `astro/src/utils/followAlerts.ts`; the reads and the hourly pass (minute 37) in `resources/followAlerts.ts`.
+  `TYPES` lists what each league can alert on. Portal entries (source terms) and college injuries (stale table) are left out.
+- **Sending needs all of**: the flag not off, `pushSendingOn` (so `WEB_PUSH_SEND`), and `FOLLOW_ALERTS_SEND` set to `"1"`.
+- **State** is one document, `push:follow-state` in `ESPN_API_CACHE`, written once before the first send. A missing one is a
+  first look: it records and sends nothing. Accounts past the cap (100 sends) wait in its `pending` for the next hour.
+- A device's endpoint is a secret of that browser's: never log it or return it. The API answers with a hash.
+
 ## Guardrails
 - Branch + PR, never push `main`. Stage explicit paths. One logical change per PR.
 - After merging a GOP PR, the deploy runs on push to `main` and smokes itself (above); check the run's

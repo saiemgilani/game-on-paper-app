@@ -874,14 +874,14 @@ describe('starred players (starred-players-sync, ACC-2026-0509)', () => {
         expect(await (await get('nba')).json()).toEqual({ ok: true, ids: [], saved: false });
         expect(await (await put('nba', JSON.stringify({ ids: ['1629008', 'x', '1629008', '2544'] }))).json()).toEqual({ ok: true, ids: ['1629008', '2544'], saved: true });
         expect(await (await get('nba')).json()).toEqual({ ok: true, ids: ['1629008', '2544'], saved: true });
-        expect((await (await get('mbb')).json()).saved).toBe(false);
-        expect((await (await get('nba', locals('other@example.com'))).json()).ids).toEqual([]);
+        expect((await (await get('mbb')).json() as { saved: boolean }).saved).toBe(false);
+        expect((await (await get('nba', locals('other@example.com'))).json() as { ids: string[] }).ids).toEqual([]);
         expect(SESSION.m.get('plus:players:stars@example.com:nba')!.v).toBe('["1629008","2544"]');
         // cleared is a saved empty list, not "never kept"
         expect(await (await put('nba', '{"ids":[]}')).json()).toEqual({ ok: true, ids: [], saved: true });
         // the longest list the page keeps fits the body cap
         const full = Array.from({ length: 200 }, (_, i) => String(100000000000 + i));
-        expect((await (await put('nba', JSON.stringify({ ids: full }))).json()).ids).toEqual(full);
+        expect((await (await put('nba', JSON.stringify({ ids: full }))).json() as { ids: string[] }).ids).toEqual(full);
     });
     test('refusals: no entitlement, another league, a flag off, another site, not JSON, no list, too large', async () => {
         expect((await get('nba', locals(null))).status).toBe(401);

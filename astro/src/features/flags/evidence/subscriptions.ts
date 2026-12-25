@@ -30,6 +30,16 @@ export const subscriptions = {
         requires: ['gop-plus', 'bball-starred-players'], prs: [1019],
         todo: 'before promotion: star a player signed into Plus in one browser, open the same page signed in on another, and check the star is there',
     },
+    'follow-alerts': {
+        // the control is the same for every reader; the choices and the sending are behind a Plus sign-in and a switch
+        leagues: ['cfb', 'nfl', 'nba', 'wnba', 'mbb', 'wbb'], routes: ['/team/228', '/nfl/team/21', '/nba/teams/BOS', '/nba/players/1629008'], reads: [],
+        sources: ['SESSION KV plus:alerts:<email> (Plus viewers)', 'KV: ESPN_API_CACHE push:follow-state (what the last check saw)',
+            'the hourly check: espn_injuries, player_crosswalk, ratings_weekly, player games and player_box',
+            'secrets: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY; FOLLOW_ALERTS_SEND (go-live switch)'],
+        requires: ['gop-plus', 'web-push', 'pwa'], gates: ['owner-decision'], prs: [1060],
+        todo: 'before promotion: signed into Plus on a phone, follow a team and a player, set FOLLOW_ALERTS_SEND=1 with WEB_PUSH_SEND=1, '
+            + 'and see an injury status change arrive once; the Plus card names the alerts, so the switch goes on with the flag',
+    },
     'pro': {
         // PricingRoute and the Pro report pages make no direct Data API reads.
         // proObject in resources/pro.ts loads precomputed reports after checking access.

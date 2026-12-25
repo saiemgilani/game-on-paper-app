@@ -5,6 +5,7 @@
 //   plus:teams:<email>:<league>   ["<ESPN team id>", ...]   one key per league, so a save of one league never writes
 //                                                          another's (KV reads can lag writes by up to 60 s elsewhere)
 //   plus:players:<email>:<league> ["<player page id>", ...] starred basketball players ('starred-players-sync'), the same way
+//   plus:alerts:<email>           {follows, devices}          alerts for followed teams and players (resources/followAlerts.ts)
 //
 // The daily export counter lives in R2 (PRO_BUCKET quota/plus/<sha256(email)>.json), not KV: it needs an atomic
 // increment (claimExport). Anonymous viewers keep the saved list in localStorage only; nothing here sees them.
