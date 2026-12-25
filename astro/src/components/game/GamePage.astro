@@ -247,6 +247,8 @@ const phoneLayout = isFeatureEnabled('game-phone-layout', Astro.locals);
 // the bar's options are the Team Stats select's (SituationalSection.svelte): the payload's key order, known spans only
 const phoneSpans = phoneLayout ? Object.keys(game.advBoxScoreSpans ?? {}).map(parseSpan).filter((s) => !!s).map((s) => ({ key: s!.key, label: s!.label })) : [];
 const phoneProps = phoneLayout ? { phoneTabs: true } : {};
+// 'game-swipe-tabs' (preview, NM-0238): a sideways swipe steps those tabs and the team toggle; nothing without them
+const swipeTabs = phoneLayout && isFeatureEnabled('game-swipe-tabs', Astro.locals);
 // the page's span as the team and player boxes know it: the processor boxes each quarter and half, never a clock range
 const boxSpan = span && playerSpans?.[span.key] ? span.key : null;
 const startSpan = boxSpan ? { startSpan: boxSpan } : {};
@@ -523,7 +525,7 @@ if (wpGeiExtras?.boardHref) wpGeiExtras.boardHref = carryAdminParams(wpGeiExtras
             }
             {/* outside the phone layout, whose tabs hide what they do not show: a pop-out inside a hidden box never opens */}
             {showMatrix && <PeriodMatrix matrix={matrix!} league={league} season={game.season.year} teams={[awayTeam, homeTeam]} />}
-            <GamePhoneLayout on={phoneLayout} spans={phoneSpans} players={playerSpans !== null} {...startSpan}>
+            <GamePhoneLayout on={phoneLayout} spans={phoneSpans} players={playerSpans !== null} {...startSpan} swipe={swipeTabs}>
             <div class="row mb-3">
                 <div class="col-md-12 ms-sm-auto col-lg-12 px-md-4">
                     <Panel id="team-stats" title="Team Stats" show={true} hint={isFeatureEnabled('method-notes', Astro.locals) ? METHOD_NOTES.game : undefined}>

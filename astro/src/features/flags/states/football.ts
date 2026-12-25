@@ -763,6 +763,11 @@ export const football = {
     // tabs, GamePhoneBlock.astro) and says the rows are the full game (Team Stats has a span picker). Both leagues.
     // Off: the panel as before, byte-for-byte.
     'decision-in-team-stats': 'preview',
+    // NM-0238 (owner 2026-12-12): on phones, a sideways swipe on Team Stats moves to the next or previous tab and one on
+    // the player sections switches team (components/game/GameSwipeTabs.astro, gesture rules in utils/swipeTabs.ts).
+    // Needs 'game-phone-layout' (its tabs and toggle); under 768px only, and it changes no layout before a swipe, so
+    // first paint and CLS are unchanged. Off: the page is byte-for-byte today's. Both leagues.
+    'game-swipe-tabs': 'preview',
     // The football stat surfaces print whole counts grouped by thousands ("4,191", not "4191"): the season and all-time
     // player boards, the player page's season table, Career row and summary, compare, the team page's passing, rushing
     // and receiving tables and leader lines, the pregame Players to Watch card, Season Search and the player chart

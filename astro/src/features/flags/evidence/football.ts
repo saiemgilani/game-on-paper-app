@@ -309,6 +309,11 @@ export const football = {
         sources: ["the game page's own payload (the plays' Fourth Down Bot cards)"],
         prs: [GOP_INBOX_PR],
     },
+    'game-swipe-tabs': {
+        leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401873094'], reads: [],
+        sources: ["the game page's own payload (no new read: a gesture over the phone layout's tabs)"],
+        requires: ['game-phone-layout'], gates: ['owner-decision'], prs: [1057],
+    },
     'cfb-ratings-shelf': {
         // the TeamCard's own team_summaries row: the flag adds no read
         leagues: ['cfb'], routes: ['/year/2025/team/333', '/year/2025/team/2390'], reads: [],
