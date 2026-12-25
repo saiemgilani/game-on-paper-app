@@ -43,17 +43,17 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Rivalries', url: '/rivalries', 
         </select>
         {stale && <p class="text-muted" id="rivalries-stale">This season's results are unavailable right now, so these stop at {through}.</p>}
         <div class="table-responsive">
-            <table class="table table-sm align-middle" id="rivalries-table">
+            <table class:list={['table table-sm align-middle', { 'rv-upcoming': upcoming }]} id="rivalries-table">
                 <thead>
                     <tr>
-                        {follow && <th scope="col" class="text-center">Follow</th>}
+                        {follow && <th scope="col" class="text-center rv-follow">Follow</th>}
                         <th scope="col" class="text-left">Rivalry</th>
-                        <th scope="col" class="text-left">Won last</th>
-                        <th scope="col" class="text-center" title="Wins in a row by the team that won last">Run</th>
-                        <th scope="col" class="text-center">Last game</th>
-                        <th scope="col" class="text-left">Since 2001</th>
-                        <th scope="col" class="text-center" title="First meeting">First</th>
-                        {upcoming && <th scope="col" class="text-center">Next</th>}
+                        <th scope="col" class="text-left rv-won">Won last</th>
+                        <th scope="col" class="text-center rv-run" title="Wins in a row by the team that won last">Run</th>
+                        <th scope="col" class="text-center rv-last">Last game</th>
+                        <th scope="col" class="text-left rv-since">Since 2001</th>
+                        <th scope="col" class="text-center rv-first" title="First meeting">First</th>
+                        {upcoming && <th scope="col" class="text-center rv-next">Next</th>}
                     </tr>
                 </thead>
                 <tbody>
@@ -81,3 +81,22 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Rivalries', url: '/rivalries', 
         </p>
     </div>
 </GenericPage>
+<style>
+    /* The table paints while its rows are still arriving. Fixed widths keep a longer name further down from widening a column and
+       wrapping every row above it again. The Rivalry column takes the rest, 8rem at least: its longest word fits. */
+    #rivalries-table { table-layout: fixed; min-width: 38.25rem; }
+    #rivalries-table.rv-upcoming { min-width: 41.75rem; }
+    .rv-follow { width: 3.25rem; }
+    .rv-won { width: 5rem; }
+    .rv-run { width: 2.5rem; }
+    .rv-last { width: 5.75rem; }
+    .rv-since { width: 10.75rem; }
+    .rv-first { width: 3rem; }
+    .rv-next { width: 3.5rem; }
+    /* the full team name replaces the abbreviation */
+    @media (min-width: 768px) {
+        #rivalries-table { min-width: 43rem; }
+        #rivalries-table.rv-upcoming { min-width: 46.5rem; }
+        .rv-won { width: 9.75rem; }
+    }
+</style>
