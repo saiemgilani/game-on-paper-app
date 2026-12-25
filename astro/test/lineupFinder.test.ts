@@ -315,6 +315,10 @@ describe('/<league>/lineups/find', () => {
         expect(asked()).toBe(1);
         expect(await text('players=1629014&games=10')).toMatch(/10 games match\. Only games from Oct 22 to Feb 4 count/);
         expect(await text('players=1627759')).toContain('82 games.</p>');
+        // Simons left the day Vucevic came: no row of dashes in the grid of pairs
+        const after = await text('players=202696');
+        expect(after.match(/data-pair="/g)).toHaveLength(56);
+        expect(after).not.toContain('1629014-');
         const apart = await text('players=1629014,1630625');
         expect(apart).toMatch(/0 games\. [^<]* and [^<]* were never on the team at the same time in 2025-26\./);
         expect(apart).not.toContain('finder-combos');

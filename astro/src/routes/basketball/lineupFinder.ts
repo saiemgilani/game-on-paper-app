@@ -79,7 +79,9 @@ export async function prepareLineupFinder(Astro: AstroGlobal, league: Basketball
             left = new Set([...left].filter((id) => played.has(id)));
         }
         const board = rows.length ? finderBoard(counted, picks, left, opponents, q.get('with')) : null;
-        const pairs = board?.combos.length ? pairGrid(counted, roster.slice(0, GRID_PLAYERS).map((p) => p.id), left, opponents) : [];
+        // with days left out, the grid is for who played in the rest
+        const there = window && new Set(theirs.flatMap(fiveOf));
+        const pairs = board?.combos.length ? pairGrid(counted, roster.filter((p) => !there || there.has(p.id)).slice(0, GRID_PLAYERS).map((p) => p.id), left, opponents) : [];
         // a possession filter has no shot to match it with, and college's shots start in 2026-27 with stats.ncaa.org ids only
         const asked = !!board?.combos.length && picks.length === 2 && !possessions && !isNcaaDashboards(league);
         // decorative: without the shots the rest of the page stands, uncached so that the next request tries again
