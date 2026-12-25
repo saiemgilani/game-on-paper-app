@@ -77,6 +77,12 @@ describe('/mbb/conferences', () => {
         expect(html.match(/data-conference="/g)).toHaveLength(31);
         expect(html.match(/rounded-circle p-1 bg-secondary/g)).toHaveLength(365);
         expect(html).not.toContain('id="conference-standings"');
+        // what a dot is, and the team at each end of the scale: the leftmost and the rightmost dot
+        expect(html).toContain('Each dot is a team at its adjusted net rating');
+        const at = (left: string) => html.match(new RegExp(`style="left: ${left}%" title="([^"]+)"`))![1];
+        const ends = [...html.split('id="conference-dot-ends"')[1].split('</div>')[0].matchAll(/data-end="([^"]+)"/g)].map((m) => m[1]);
+        expect(ends).toEqual([at('0'), at('100')]);
+        expect(ends[1]).toMatch(/: \+\d/);
         expect(sdv.from.mock.calls[0][2]).toMatchObject({ season: '2026', conference_competition: 'true', type_abbreviation: 'STD' });
     });
     test('?conference= adds its standings; one the season lacks is the board alone', async () => {
