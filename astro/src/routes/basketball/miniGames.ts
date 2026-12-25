@@ -1,0 +1,41 @@
+/**
+ * Page-side step of /<nba|wnba>/play, the daily mini games ('bball-mini-games', ACC-2026-0542): a day's four games (?date=, one of the last
+ * 30 days; else today in New York), dealt by utils/miniGames.ts from every finished season's averages. Today's page is kept only until midnight there.
+ * What the reader has played is the browser's (localStorage), so one cached page serves everyone.
+ */
+import type { AstroGlobal } from 'astro';
+import { BASKETBALL } from '../../basketball/config';
+import { retrievePlayBios, retrievePlaySeasons } from '../../resources/miniGames';
+import { isFeatureEnabled } from '../../utils/features';
+import { leaguePath } from '../../utils/league';
+import { finishedSeason, miniGames, parseDay, secondsLeft, today, type MiniGames, type PlayLeague } from '../../utils/miniGames';
+import { seasonCache, setCache, uncacheable } from './cache';
+
+export interface MiniGamesParams { league: PlayLeague; day: string; /** the day is today's */ live: boolean; games: MiniGames }
+export type MiniGamesPrep = { notFound: true } | { unavailable: true } | MiniGamesParams;
+export const playHref = (league: PlayLeague, day: string | null) => `${leaguePath(league, '/play')}${day ? `?date=${day}` : ''}`;
+
+export async function prepareMiniGames(Astro: AstroGlobal, league: PlayLeague, now = new Date()): Promise<MiniGamesPrep> {
+    Astro.locals.league = league;
+    if (!isFeatureEnabled('bball-mini-games', Astro.locals)) return { notFound: true };
+    const day = parseDay(Astro.url.searchParams.get('date'), now);
+    if (!day) { uncacheable(Astro); return { notFound: true }; }
+    try {
+        const season = finishedSeason(league, day);
+        const [rows, bios] = await Promise.all([retrievePlaySeasons(league, season), retrievePlayBios(league, season)]);
+        const games = miniGames(league, day, rows, bios, (id, s) => {
+            const t = BASKETBALL[league].teams.inSeason(id, s);
+            return t && { key: t.espn_id, abbr: t.tricode, name: t.name };
+        });
+        const live = day === today(now);
+        const { maxAge, tags } = seasonCache(league);
+        // a day some table was missing for is not a day without games
+        if (!games.mystery || !games.grid || !games.five || !games.overUnder.length || !bios.length) uncacheable(Astro);
+        else setCache(Astro, { maxAge: live ? Math.min(maxAge, secondsLeft(now)) : maxAge, swr: 0, tags });
+        return { league, day, live, games };
+    } catch (e: any) {
+        console.error(`ERROR while dealing the ${league} mini games for ${day}: ${e}, ${e?.stack}`);
+        uncacheable(Astro);
+        return { unavailable: true };
+    }
+}

@@ -3173,3 +3173,9 @@ Behind ACC-2026-0527: `priors`, every men's college game's pregame rating row fr
 lists them), from sportsdataverse-py's `mbb_pregame_projections` (the function that fills sdv-db's `rated_priors`) over the public release files, built
 2026-12-24. `expected`, by day: each team of `bracketology-mbb-2026.json.gz`'s field with its rating and its chance to reach every round, worked out apart
 from the site in Python (scipy's normal distribution, round by round over the whole bracket).
+
+## `mini-games.json.gz`
+Behind ACC-2026-0542, `nba` and `wnba`: `rows`, every regular season of 20 games (WNBA 15) from 1996-97 (1997) to 2025-26 (2026), the columns the page
+selects from `player_stats_base` (totals, minutes to one decimal), and `bios`, the last two seasons' heights and draft years from `player_bio`, both from the
+public `nba_stats_leaguedash` and `wnba_stats_leaguedash` release files, downloaded 2026-12-24. `expected`, worked out apart from the site in Python: for
+each team id and mark, who averaged it for the team and the first season they did (the 2000 to 2002 Portland Fire is `1611661327 old`).
