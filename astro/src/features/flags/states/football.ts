@@ -362,8 +362,8 @@ export const football = {
     // NFL game colours that read as the team (ACC-2026-0378): Denver's charts lead with its orange, Philadelphia's
     // second colour is kelly green instead of black, and two dark colours must sit further apart (ΔE2000 30, not 20),
     // so a midnight-green-vs-navy or -black game separates; an Eagles opponent never shows its own green
-    // (NM-0570). NFL game, pregame and matchup pages and the live
-    // ball-spot strip (utils/misc.ts pickNflGameColors); CFB is unchanged. Off: today's pickGameColors.
+    // (NM-0570), and the Bears are orange on light where their navy sits too close to the opponent's colour
+    // (ACC-2026-0642). NFL game, pregame and matchup pages and the live ball-spot strip (utils/misc.ts pickNflGameColors); CFB is unchanged. Off: today's pickGameColors.
     'nfl-team-colors': 'on',
     // The Five Factors panel on the season team page (/year/N/team/<id> and the
     // /nfl twin), under Profile. Only this path adds the factor columns to the
