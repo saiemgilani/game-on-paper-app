@@ -11,7 +11,7 @@ import { courtLines, toSvg } from '../../../nba/data/court';
 import { courtViewport } from '../../../nba/charts/court';
 import { dash, isSettle } from '../../../nba/data/game';
 import { fmtPct, fmtPts } from '../../../nba/format';
-import { cleanAbbreviation, pickGameColors } from '../../../utils/misc';
+import { cleanAbbreviation, pickBasketballGameColors } from '../../../utils/misc';
 import { isFeatureEnabled } from '../../../utils/features';
 import BroadcastDelayPicker from '../../BroadcastDelayPicker.astro';
 
@@ -27,7 +27,7 @@ const v = courtViewport();
 const lines = courtLines(v, court);
 // latestStrip kept only shots on the drawn court, so the newest here is the ringed one
 const marks = latest.shots.map((s) => ({ ...s, ...toSvg({ x: s.play.xLegacy!, y: s.play.yLegacy! }, v), opacity: r1(1 - (0.75 * s.age) / (RECENT_SHOTS - 1)) }));
-const colors = pickGameColors(game.home.team, game.away.team);
+const colors = pickBasketballGameColors(game.home.team, game.away.team);
 const cid = `latest-${game.id}`;
 const made = marks.filter((m) => m.play.scoringPlay).length;
 const desc = marks.length === 0 ? 'No located shots yet.' : `The last ${marks.length} located shots, newest ringed: ${made} made, ${marks.length - made} missed.`;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { generateRadarDataset } from '../src/utils/radar';
 import {
-    pickGameColors, deltaE2000, contrastRatio, adjustTeamColorsForContrast, hexToRgb,
+    pickBasketballGameColors, pickGameColors, deltaE2000, contrastRatio, adjustTeamColorsForContrast, hexToRgb,
     GAME_BACKGROUNDS, GAME_COLOR_MIN_DELTA_E, GAME_COLOR_MIN_CONTRAST,
 } from '../src/utils/misc';
 
@@ -160,5 +160,26 @@ describe('the radar takes the decided pair for its theme', () => {
     it('keeps the legacy rule without one', () => {
         const data = generateRadarDataset(teams, 'Offensive', 'Defensive', false, 'cfb');
         expect(data.datasets.map((d) => d.borderColor)).toEqual(adjustTeamColorsForContrast(VT_ESPN, BC_ESPN).map(rgb));
+    });
+});
+
+// ACC-2026-0642: the Spurs at the Knicks, black against navy, 29.9 apart (ESPN's header colours)
+describe('pickBasketballGameColors', () => {
+    const NY = { color: '1d428a', alternateColor: 'f58426' }, SA = { color: '000000', alternateColor: 'c4ced4' };
+    const CLE = { color: '860038', alternateColor: 'bc945c' }, LAL = { color: '552583', alternateColor: 'fdb927' };
+    const MIA = { color: '98002e', alternateColor: '000000' }, BOS = { color: '008348', alternateColor: 'ffffff' };
+    it('the Knicks are orange against the Spurs on light, whichever side is home', () => {
+        expect(pickGameColors(NY, SA).light).toEqual({ home: '#1d428a', away: '#000000' });
+        expect(pickBasketballGameColors(NY, SA).light).toEqual({ home: '#f58426', away: '#000000' });
+        expect(pickBasketballGameColors(SA, NY).light).toEqual({ home: '#000000', away: '#f58426' });
+    });
+    it.each([['CLE at LAL', LAL, CLE], ['LAL at CLE', CLE, LAL]])('%s: two dark colours sit 30 apart on light and still read', (_, home, away) => {
+        const { light } = pickBasketballGameColors(home, away);
+        expect(deltaE2000(light.home, light.away)).toBeGreaterThanOrEqual(30);
+        for (const c of [light.home, light.away]) expect(contrastRatio(c, GAME_BACKGROUNDS.light)).toBeGreaterThanOrEqual(GAME_COLOR_MIN_CONTRAST);
+    });
+    it('the dark theme keeps its pick, and a pair that is not two dark colours is untouched', () => {
+        for (const [home, away] of [[NY, SA], [LAL, CLE], [SA, MIA]]) expect(pickBasketballGameColors(home, away).dark).toEqual(pickGameColors(home, away).dark);
+        expect(pickBasketballGameColors(BOS, NY)).toEqual(pickGameColors(BOS, NY));
     });
 });

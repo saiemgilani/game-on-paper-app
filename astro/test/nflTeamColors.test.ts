@@ -22,6 +22,30 @@ const T = {
 };
 
 describe('pickNflGameColors', () => {
+    // ACC-2026-0642: near-black navy against dark green read as one team, 32.8 apart
+    const CHI = { id: '3', color: '0b1c3a', alternateColor: 'e64100' };
+    const DET = { id: '8', color: '0076b6', alternateColor: 'bbbbbb' };
+    test.each([
+        ['GB', T.GB, { home: '#ffb612', away: '#e64100' }],
+        ['NYJ', T.NYJ, { home: '#ffffff', away: '#e64100' }],
+        ['JAX', T.JAX, { home: '#007487', away: '#e64100' }],
+        ['DET', DET, { home: '#0076b6', away: '#e64100' }],
+        ['CLE', T.CLE, { home: '#755330', away: '#4f5a7e' }],
+    ] as const)('CHI and %s: on light the Bears are orange, whichever side is home; the dark pair is the one before ACC-2026-0642', (_, opp, dark) => {
+        expect(pickNflGameColors(opp, CHI).light).toEqual({ home: `#${opp.color}`, away: '#e64100' });
+        expect(pickNflGameColors(CHI, opp).light).toEqual({ home: '#e64100', away: `#${opp.color}` });
+        // team_info rows
+        const row = (t: { id: string, color: string, alternateColor: string }) => ({ team_id: Number(t.id), color: t.color, alt_color: t.alternateColor });
+        expect(pickNflGameColors([null, row(opp)], row(CHI)).light.away).toBe('#e64100');
+        expect(pickNflGameColors(opp, CHI).dark).toEqual(dark);
+        expect(pickNflGameColors(CHI, opp).dark).toEqual({ home: dark.away, away: dark.home });
+    });
+    test('the Bears keep navy where it separates, and with no second colour', () => {
+        const ARI = { id: '22', color: 'a40227', alternateColor: 'ffffff' };
+        expect(pickNflGameColors(ARI, CHI).light).toEqual({ home: '#a40227', away: '#0b1c3a' });
+        expect(pickNflGameColors(CHI, T.PHI).light).toEqual({ home: '#0b1c3a', away: '#4c9f38' });
+        expect(pickNflGameColors(T.GB, { id: '3', color: '0b1c3a', alternateColor: 'null' }).light.away).toBe('#0b1c3a');
+    });
     test('DEN at NYJ: Denver reads orange in light mode (today it is navy)', () => {
         expect(pickGameColors(T.NYJ, T.DEN).light).toEqual({ home: '#115740', away: '#0a2343' });
         expect(pickNflGameColors(T.NYJ, T.DEN).light).toEqual({ home: '#115740', away: '#fc4c02' });

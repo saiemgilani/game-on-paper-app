@@ -9,7 +9,7 @@ import type { GameFlowReads, GameFlowRow } from '../../../resources/gameFlow';
 import { fmtClock, gameSeconds, leadChanges, leadSeries, periodStart, runs } from '../../../utils/gameFlow';
 import { basketball, pickRegulation } from '../../../basketball/config';
 import { periodShort } from '../../../basketball/periods';
-import { cleanAbbreviation, pickGameColors } from '../../../utils/misc';
+import { cleanAbbreviation, pickBasketballGameColors } from '../../../utils/misc';
 import { fmtPct } from '../../../nba/format';
 
 interface Props { game: NbaGame; flow: GameFlowReads | null }
@@ -37,7 +37,7 @@ const area = `${line}V${r1(y(0))}Z`;
 const step = top <= 10 ? 5 : top <= 30 ? 10 : 20;
 const ticks = Array.from({ length: Math.floor(top / step) * 2 + 1 }, (_, i) => top - (top % step) - i * step).filter((v) => Math.abs(v) <= top);
 const periods = Array.from({ length: Math.max(game.periods, reg) }, (_, i) => i + 1);
-const colors = pickGameColors(game.home.team, game.away.team);
+const colors = pickBasketballGameColors(game.home.team, game.away.team);
 const cid = `flow-${game.id}`;
 const lc = flow?.home?.lead_changes ?? flow?.away?.lead_changes ?? null;
 const tied = flow?.home?.times_tied ?? flow?.away?.times_tied ?? null;

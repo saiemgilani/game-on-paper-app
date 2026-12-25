@@ -146,6 +146,14 @@ describe('the game page', () => {
             expect(withoutRoot(s)).not.toMatch(/NaN|undefined|Infinity/);
         });
     }
+    test('ACC-2026-0642: the win probability chart and the strip paint the Knicks orange against the Spurs on light', async () => {
+        const g = live('nba');
+        const team = (side: typeof g.home, color: string, alternateColor: string) => ({ ...side, team: { ...side.team, color, alternateColor } });
+        const html = await page({ ...g, home: team(g.home, '1d428a', 'f58426'), away: team(g.away, '000000', 'c4ced4') }, 'nba', true);
+        expect(html).toContain('--latest-home:#f58426;--latest-away:#000000');
+        const chart = html.replace(/&quot;/g, '"').match(/<astro-island[^>]*WinProbabilityChart[^>]*/)![0];
+        expect(chart).toContain('"light":[0,{"home":[0,"#f58426"],"away":[0,"#000000"]}]');
+    });
     test('#445: the live strip carries the poll hook and its script; a final has neither', async () => {
         const html = await page(live('nba'), 'nba');
         expect(strip(html)).toContain('data-latest-poll');
