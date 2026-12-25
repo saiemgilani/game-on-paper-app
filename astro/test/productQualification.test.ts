@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { collegeRegularReport, seasonContext } from '../scripts/lib/basketball-season-report.mjs';
-import { assetState, coachAction, coachReport, compareSettlements, finalSchedulePath, predictionReport, predictionReview, trackedSeason } from '../scripts/lib/product-qualification.mjs';
+import { assetState, coachAction, coachReport, compareSettlements, finalSchedulePath, predictionReport, predictionReview, readSchedule, trackedSeason } from '../scripts/lib/product-qualification.mjs';
 import { predictionKey } from '../src/utils/predictionScores';
 
 // Inputs from fixtures/pregame-projection.json.gz, mbb.2027.401909524.
@@ -190,6 +190,30 @@ describe('independent final inventory', () => {
             const result = await compare(second);
             expect(result.inventory).toMatchObject({ state: 'unavailable', regular: { comparison: null } });
             expect(result.tracker.correct).toBe(1);
+        }
+    });
+    test('separates stale schedules from score conflicts without excluding any missing final', async () => {
+        const stamp = '2026-11-11T15:23:18.973968+00:00';
+        const page = { ...schedule([]), ingestedAt: stamp };
+        const compare = (next: unknown) => compareSettlements([settled], 'mbb', 2027, page, async () => next);
+        const report = await compare(page);
+        expect(report.inventory.regular).toMatchObject({ state: 'mismatch', absentFinal: 1,
+            scheduleFreshness: { ingestedAt: stamp, beforeStart: 1, otherAbsent: 0 } });
+        expect(report.calibrationReview.regular.state).toBe('investigate');
+        expect(JSON.stringify(report)).not.toContain(row.gameId);
+        expect((await compare({ ...page, ingestedAt: row.kickoff })).inventory.regular?.scheduleFreshness)
+            .toEqual({ ingestedAt: null, beforeStart: null, otherAbsent: null });
+        expect((await compare(schedule([game]))).inventory.state).toBe('unavailable');
+        const canceled = { ...schedule([{ ...game, status_type_name: 'STATUS_CANCELED' }]), ingestedAt: stamp };
+        const result = await compareSettlements([settled], 'mbb', 2027, canceled, async () => canceled);
+        expect(result.inventory.regular?.scheduleFreshness).toMatchObject({ beforeStart: 0, otherAbsent: 1 });
+    });
+    test('uses the schedule table actually queried and ignores unusable ingestion stamps', async () => {
+        const stamp = '2024-12-22T21:01:13.043382+00:00';
+        for (const value of [stamp, null, 'bad', '9999-12-22T00:00:00Z', '2026-02-01']) {
+            const get = async (path: string) => path === 'meta'
+                ? { status: 200, body: { datasets: { 'nfl.espn_schedule': value, 'nfl.schedule': 'wrong' } } } : schedule([]);
+            expect((await readSchedule(get, 'nfl', 2026)).ingestedAt).toBe(value === stamp ? stamp : null);
         }
     });
     test('unknown, canceled, scoreless and incomplete snapshots cannot clear review', () => {

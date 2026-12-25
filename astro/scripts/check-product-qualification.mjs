@@ -7,7 +7,7 @@ import { PREDICTION_LEAGUES, predictionPrefix } from '../src/utils/predictionSco
 import { collegeRegularReport } from './lib/basketball-season-report.mjs';
 import { expectedSeason } from './lib/flag-evidence-checks.mjs';
 import { inspect } from './lib/install-shell.mjs';
-import { coachAction, coachReport, compareSettlements, finalSchedulePath, trackedSeason } from './lib/product-qualification.mjs';
+import { coachAction, coachReport, compareSettlements, readSchedule, trackedSeason } from './lib/product-qualification.mjs';
 
 const run = promisify(execFile);
 const cwd = fileURLToPath(new URL('../', import.meta.url));
@@ -34,7 +34,7 @@ async function predictions() {
         const season = trackedSeason(league, now, builtAt);
         // Take the completed schedule first to minimize pending settlements
         // caused by reading an older KV snapshot. These reads are not atomic.
-        const schedule = await get(finalSchedulePath(league, season));
+        const schedule = await readSchedule(get, league, season);
         let stage = 'wrangler';
         try {
             // Wrangler's listKVNamespaceKeys uses fetchListResultBase, following
@@ -45,7 +45,7 @@ async function predictions() {
             stage = 'metadata';
             const keys = JSON.parse(stdout);
             const scores = await compareSettlements(keys, league, season, schedule,
-                () => get(finalSchedulePath(league, season)));
+                () => readSchedule(get, league, season, true));
             record(scores.inventory.state);
             out.predictions.push(scores);
             record(scores.state);
@@ -134,6 +134,7 @@ async function assets() {
 await Promise.all([predictions(), college(), timeline(), assets()]);
 out.manual = {
     predictions: 'Review calibration, coverage, excluded games and design by league. Minimums are advisory. No backfill or automatic launch.',
+    settlements: 'Recheck beforeStart omissions after the next schedule load. Investigate other missing finals and score conflicts separately. Preserve the original forecasts.',
     college: 'After the season, prove at least 95% coach coverage at the producer and verify the explicitly built season.',
     timeline: 'Keep #147 in preview. Verify the series and totals on mobile and desktop before an owner decision.',
     devices: ['Android Chrome', 'iOS 16.4+ Home Screen'].map(platform => ({
