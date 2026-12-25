@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 import {
     isLeakFree, isFootballTracker, latestPredictionSeason, predictionKey, scorePredictions,
 } from '../../src/utils/predictionScores.ts';
+import { reviewFinal } from './settlement-review.mjs';
 import { footballSeason } from '../../src/utils/season.ts';
 import {
     LAST_KNOWN_SEASON, MBB_LAST_KNOWN_SEASON, WBB_LAST_KNOWN_SEASON, WNBA_LAST_KNOWN_SEASON,
@@ -196,7 +197,14 @@ export function predictionReport(keys, league, season, schedule = null) {
         inventory.regular.comparison = inventory.postseason.comparison = null;
     }
     for (const phase of ['regular', 'postseason']) {
-        if (inventory[phase]?.state !== 'checked') calibrationReview[phase].state = 'investigate';
+        const counts = inventory[phase];
+        if (counts?.state !== 'checked') calibrationReview[phase].state = 'investigate';
+        // Describe the whole schedule, including games outside model eligibility.
+        // Counting a score conflict as matched would overstate verified coverage.
+        calibrationReview[phase].schedule = counts && !clockAnomalies ? {
+            verified: counts.matched, finals: counts.finals, untracked: counts.untracked,
+            verifiedShare: counts.finals ? counts.matched / counts.finals : null,
+        } : null;
     }
     return {
         league, season, records: all.length, preseason: all.length - records.length, clockAnomalies,
@@ -212,10 +220,16 @@ export function predictionReport(keys, league, season, schedule = null) {
 // Schedule and tracker reads are not atomic. Bracket the tracker with two
 // independent reads before offering a counterfactual. A changed cut leaves
 // the mismatch in place but must not assign an effect to a score revision.
-export async function compareSettlements(keys, league, season, schedule, recheck) {
-    const report = predictionReport(keys, league, season, schedule);
+/** @param {Array<{input: number, gameId: string, header: unknown}>} [requested] */
+export async function compareSettlements(keys, league, season, schedule, recheck, requested = []) {
+    const report = {
+        ...predictionReport(keys, league, season, schedule),
+        finalReview: requested.length
+            ? requested.map(({ input }) => ({ input, state: 'unavailable', action: 'verify-sources' })) : undefined,
+    };
     const { regular, postseason } = report.inventory;
-    if (!regular?.comparison && !postseason?.comparison && !regular?.absentFinal && !postseason?.absentFinal) return report;
+    if (!regular || !postseason) return report;
+    if (!requested.length && !regular.comparison && !postseason.comparison && !regular.absentFinal && !postseason.absentFinal) return report;
     const again = await recheck();
     const inventory = predictionReport(keys, league, season, again).inventory;
     const ordered = rows => [...rows].sort((a, b) => (a.game_id ?? a.id) - (b.game_id ?? b.id));
@@ -224,8 +238,22 @@ export async function compareSettlements(keys, league, season, schedule, recheck
         regular.comparison = postseason.comparison = null;
         report.inventory.state = 'unavailable';
         report.calibrationReview.regular.state = report.calibrationReview.postseason.state = 'investigate';
-    } else if (!report.clockAnomalies && (regular.absentFinal || postseason.absentFinal)) {
+        report.calibrationReview.regular.schedule = report.calibrationReview.postseason.schedule = null;
+    } else if (!report.clockAnomalies) {
         const stamp = schedule.ingestedAt && schedule.ingestedAt === again.ingestedAt ? schedule.ingestedAt : null;
+        if (requested.length) {
+            report.finalReview = requested.map(item => {
+                const record = keys.find(k => k.metadata.gameId === item.gameId)?.metadata;
+                const result = reviewFinal(item, record, schedule.body.data, stamp);
+                if (!record || record.seasonType === 1) {
+                    report.calibrationReview.regular.state = report.calibrationReview.postseason.state = 'investigate';
+                } else if (result.state !== 'checked') {
+                    const phase = record.seasonType === 2 ? 'regular' : 'postseason';
+                    report.calibrationReview[phase].state = 'investigate';
+                }
+                return result;
+            });
+        }
         // A completed listing with a non-final status may be canceled or
         // forfeited. Never attribute those omissions to ingestion lag.
         const listed = new Set(schedule.body.data.map(r => String(isFootballTracker(league) ? r.game_id : r.id)));
