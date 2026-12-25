@@ -17,6 +17,8 @@ import { apiSeasonPlayerRows } from './rows';
 
 const read = (name: string) => JSON.parse(readFileSync(new URL(`../fixtures/nba/${name}.json`, import.meta.url)).toString());
 const oracle = read('league_context');
+// the league's exact 2.5 ft squares (real 2025-26 rows), read by 'bball-shot-views' only
+const squares = read('league_context_squares_2026').filter((r: any) => r.kind === 'square');
 const shots = read('shots') as any[];
 // BB-G52's lineup shot chart reads the Data API with 'bball-lineup-shotchart' on (preview): never from a test
 // the real rows of three Nets games (fixtures/lineup-shots.json.gz), by side
@@ -56,6 +58,7 @@ vi.mock('../../src/resources/nbaShots', async (orig) => ({
     retrieveLeagueContextRows: async () => [
         ...oracle.hexes.map((h: any) => ({ season: 2026, kind: 'hex', key1: h.i, key2: h.j, attempts: h.attempts, makes: h.makes, fg3a: 0, fg3m: 0 })),
         { season: 2026, kind: 'total', key1: null, key2: null, attempts: 2000, makes: 890, fg3a: 0, fg3m: 0 },
+        ...squares,
     ],
     retrieveTeamShots: async (_s: number, teamId: number) => shots.filter((s) => s.team_id === teamId).map((s) => ({ game_id: s.game_id, x_legacy: s.x_legacy, y_legacy: s.y_legacy, shot_distance: s.shot_distance, shot_value: s.shot_value, shot_result: s.shot_result })),
 }));
@@ -110,10 +113,26 @@ describe('/nba/team/[id]', () => {
         const row = html.split('id="nba-roster"')[1].split('<tbody>')[1].split('</tr>').find((tr) => tr.includes(`/nba/players/${traded.person_id}`))!;
         expect(row).toContain('season totals across teams');
     });
+    test("'bball-shot-views' (preview): the shot charts' island gets the league's exact squares, packed; off, none", async () => {
+        const packed = squares.map((r: any) => `${r.key1},${r.key2},${r.attempts},${r.makes}`).join(';');
+        const html = await render(String(NETS_TEAM_ID), '?season=2026');
+        expect(html).toContain(packed);
+        const { default: Page } = await import('../../src/pages/nba/team/[id].astro');
+        const off = await container.renderToString(Page, { params: { id: String(NETS_TEAM_ID) }, request: new Request(`https://gameonpaper.com/nba/team/${NETS_TEAM_ID}?season=2026`), locals: renderLocals({ preview: true, flagOverrides: { 'bball-shot-views': false } }) });
+        expect(off).toContain('nba-roster');
+        expect(off).not.toContain(packed.slice(0, 60));
+    });
     test('BB-G52: the lineup shot chart (preview): form, line and chart; ?p=&s=off filters it; flag off renders none', async () => {
         const all = await render(String(NETS_TEAM_ID), '?season=2026');
         expect(all).toContain('id="lineup-shots"');
         expect(all).toContain('href="#lineup-shots"');
+        // beside the lineup tables it filters: after On/Off (or Lineups) and ahead of the page's own shot charts, on the page and in its nav
+        const order = (ids: string[], at: (id: string) => string) => ids.map((id) => all.indexOf(at(id)));
+        for (const at of [(id: string) => `id="${id}"`, (id: string) => `href="#${id}"`]) {
+            const seen = order(['lineups', 'on-off', 'lineup-shots', 'charts'], at);
+            expect(Math.min(...seen)).toBeGreaterThan(-1);
+            expect(seen).toEqual([...seen].sort((a, b) => a - b));
+        }
         expect(all).toContain('id="lineup-shots-form"');
         expect(all.match(/name="p"/g)).toHaveLength(5);
         expect(all).not.toContain('name="op"'); // the opponent rows are the defense view's

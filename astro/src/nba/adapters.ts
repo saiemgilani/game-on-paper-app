@@ -27,8 +27,11 @@ function distanceBins(rows: LeagueContextRow[], binFt: number): DistanceBin[] {
     return acc.map((b, i) => ({ distance: i * binFt, ...split(b.attempts, b.makes), share: total ? b.attempts / total : 0 }));
 }
 
-/** Hex centres are rebuilt at HEX_RADIUS: the server binned the rows at that radius, so no other value is valid. */
-export function leagueContextFromRows(rows: LeagueContextRow[]): LeagueContext {
+/**
+ * Hex centres are rebuilt at HEX_RADIUS: the server binned the rows at that radius, so no other value is valid. With `exact`
+ * the league's own 2.5 ft squares ride along; a season without square rows leaves them out, and the charts rebuild them.
+ */
+export function leagueContextFromRows(rows: LeagueContextRow[], exact = false): LeagueContext {
     const radius = HEX_RADIUS;
     const dx = radius * 2 * Math.sin(Math.PI / 3);
     const dy = radius * 1.5;
@@ -52,8 +55,10 @@ export function leagueContextFromRows(rows: LeagueContextRow[]): LeagueContext {
         return { distance: bin * BAR_BIN_FT, left: s(0), centre: s(1), right: s(2) };
     });
     const total = by('total')[0];
+    const squares = exact ? leagueSquaresFromRows(rows) : [];
     return {
         hexIndex: { radius, hexes, zones },
+        ...(squares.length ? { squares } : {}),
         byFoot: distanceBins(by('distance_1ft'), 1),
         byBin: distanceBins(by('distance_3ft'), BAR_BIN_FT),
         sides,

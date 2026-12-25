@@ -57,7 +57,7 @@ describe('prepareBasketballScatter, BB-G10', () => {
         expect(r.points.every((p) => p.v.length === SCATTER_METRICS.length)).toBe(true);
     });
 
-    test('player view: one season read, each player over the possessions bar carries his own player_impact RAPM and SPM', async () => {
+    test('player view: one season read, each player over the possessions bar carries his own player_impact RAPM, SPM and BPM', async () => {
         const off = (await prep('/nba/scatter?season=2026', {})).r.points;
         const { r } = await prep('/nba/scatter?season=2026');
         expect(views.impact).toHaveBeenCalledTimes(1);
@@ -71,9 +71,9 @@ describe('prepareBasketballScatter, BB-G10', () => {
         const joined = r.points.filter((p) => byId.has(p.person_id));
         expect(joined).toHaveLength(10); // the Nets' ten players with 2,000+ offensive possessions, all over the FGA bar
         for (const p of joined) for (const m of IMPACT_METRICS) expect(pointValue(p, m)).toBe(r4(byId.get(p.person_id)![IMPACT_COLUMNS[m]]));
-        // Michael Porter Jr. (1629008), read off the capture: 3,418 offensive possessions, O-RAPM +3.0604, D-RAPM -1.1353
+        // Michael Porter Jr. (1629008), read off the file: 3,408 offensive possessions, O-RAPM +3.1352, D-RAPM -1.1828, O-BPM +2.2176
         const mpj = r.points.find((p) => p.person_id === 1629008)!;
-        expect([pointValue(mpj, 'oRapm'), pointValue(mpj, 'dRapm')]).toEqual([3.0604, -1.1353]);
+        expect([pointValue(mpj, 'oRapm'), pointValue(mpj, 'dRapm'), pointValue(mpj, 'obpm')]).toEqual([3.1352, -1.1828, 2.2176]);
         // Q30: a shooter over the FGA bar with an impact row under 2,000 possessions keeps his shooting values and drops out of an
         // impact plot only, as does a player with no impact row
         const under = r.points.filter((p) => IMPACT.some((row) => Number(row.player_id) === p.person_id && Number(row.off_poss) < 2000));
@@ -179,14 +179,15 @@ describe('/nba/scatter render, BB-G10', () => {
         expect(html).toContain('id="nba-scatter-view"');
         expect(html).toMatch(/<option value="players" selected[^>]*>Players: impact and shooting/);
         expect(html).toMatch(/<select name="y"[^>]*>\s*<!--\[-->\s*<option value="oRapm"/);
+        for (const [key, label] of [['obpm', 'O-BPM'], ['dbpm', 'D-BPM'], ['bpm', 'BPM']]) expect(html).toMatch(new RegExp(`<option value="${key}"[^>]*>${label}<`));
         expect(html).toMatch(/<option value="dRapm" selected[^>]*>D-RAPM/);
         expect(html).toMatch(/<option value="oRapm" selected[^>]*>O-RAPM/);
         expect(html).toContain('D-RAPM against O-RAPM');
-        expect(html).toContain('RAPM and SPM are points per 100 possessions');
+        expect(html).toContain('RAPM, SPM and BPM are points per 100 possessions');
         expect(html).toContain('Players with 2,000+ offensive possessions on the impact axes and 100+ FGA on the shooting axes.');
         expect(html).toMatch(/<desc>\d+ players with 2,000\+ offensive possessions, D-RAPM against O-RAPM/);
-        expect(html).toContain('2,000+ offensive possessions for RAPM and SPM, 100+ field-goal attempts for shooting');
-        expect(html).not.toMatch(/adj_rapm|Adj\. RAPM|BPM|WAR/);
+        expect(html).toContain('2,000+ offensive possessions for RAPM, SPM and BPM, 100+ field-goal attempts for shooting');
+        expect(html).not.toMatch(/adj_rapm|Adj\. RAPM|WAR/);
         expect(withoutRoot(html)).not.toContain('undefined');
         expect(withoutRoot(html)).not.toContain('NaN');
     });

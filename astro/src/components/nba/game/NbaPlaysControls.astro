@@ -10,7 +10,7 @@ import { fmtPct, fmtPts } from '../../../nba/format';
 import { periodLong } from '../../../basketball/periods';
 import TwoForOneMark from './TwoForOneMark.astro';
 import PbpTextRowStyle from '../../game/plays/PbpTextRowStyle.astro';
-import { ORDER_PARAM, isLiveGame, newestFirstFor, playControls, type ControlledPlay } from '../../../basketball/playControls';
+import { ORDER_PARAM, isLiveGame, newestFirstFor, playAthletes, playControls, type ControlledPlay } from '../../../basketball/playControls';
 
 interface Props { game: NbaGame }
 const { game } = Astro.props;
@@ -75,7 +75,7 @@ const label = (newest: boolean) => (newest ? 'Newest first' : 'Oldest first');
                 <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Clock</th><th role="columnheader" scope="col" class="text-end">Score ({away}-{home})</th><th role="columnheader" scope="col" class="pbp-text">Play</th><th role="columnheader" scope="col" class="text-end">Points</th><th role="columnheader" scope="col" class="text-end">{home} WP</th><th role="columnheader" scope="col" class="text-end"><abbr title={`Change in ${home} win probability on the play, in percentage points`}>WPA</abbr></th></tr></thead>
                 <tbody role="rowgroup">
                     {rowsOf(q).map((x) => (
-                        <tr role="row" class:list={[{ 'nba-scoring-play fw-bold': x.play.scoringPlay }]} data-k={x.kinds.join(' ')} data-team={x.play.teamId == null ? '' : String(x.play.teamId)} data-player={x.play.athleteId == null ? '' : String(x.play.athleteId)} data-big={x.big ? '1' : undefined}>
+                        <tr role="row" class:list={[{ 'nba-scoring-play fw-bold': x.play.scoringPlay }]} data-k={x.kinds.join(' ')} data-team={x.play.teamId == null ? '' : String(x.play.teamId)} data-player={playAthletes(x.play).join(' ')} data-big={x.big ? '1' : undefined}>
                             <td role="cell">{x.play.clock}</td><td role="cell" class="text-end numeral">{x.play.awayScore}-{x.play.homeScore}</td><td role="cell" class="pbp-text">{x.play.text}{game.twoForOnePlays?.has(x.play.id) && <TwoForOneMark />}</td><td role="cell" class="text-end text-nowrap numeral">{points(x)}</td><td role="cell" class="text-end numeral">{dash(x.play.homeWinProb, (v) => fmtPct(v, 0))}</td><td role="cell" class="text-end numeral">{dash(x.wpa, fmtPts)}</td>
                         </tr>
                     ))}
@@ -108,7 +108,7 @@ const label = (newest: boolean) => (newest ? 'Newest first' : 'Oldest first');
                 let n = 0;
                 for (const r of d.querySelectorAll<HTMLElement>('tbody tr')) {
                     const ok = (!period || d.dataset.period === period) && (!k || (r.dataset.k ?? '').split(' ').includes(k))
-                        && (!team || r.dataset.team === team) && (!player || r.dataset.player === player) && (!big || r.dataset.big === '1');
+                        && (!team || r.dataset.team === team) && (!player || (r.dataset.player ?? '').split(' ').includes(player)) && (!big || r.dataset.big === '1');
                     r.style.display = ok ? '' : 'none';
                     if (ok) n++;
                 }

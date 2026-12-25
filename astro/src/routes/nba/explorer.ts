@@ -1,7 +1,7 @@
 // src/routes/nba/explorer.ts
 import type { Court } from '../../basketball/config';
 import type { PlayerGame } from '../../nba/data/aggregate';
-import type { ShotViewSetup, ViewShot } from '../../nba/shotViews';
+import type { PackedLeague, ShotViewSetup, ViewShot } from '../../nba/shotViews';
 import type { LeagueContext } from '../../nba/dashboard';
 import type { PlaceholderLocation } from '../../nba/data/placeholder';
 
@@ -10,7 +10,8 @@ export interface PlayerExplorerData {
     shots: ViewShot[];
     /** Date-ordered games; null when the logs cannot place every game (the per-game views say so). */
     games: PlayerGame[] | null;
-    league: LeagueContext;
+    /** packed with 'bball-shot-views' on, when it carries the league's exact squares too */
+    league: LeagueContext | PackedLeague;
     seasonFgPct: number | null;
     /** The season's court when it is not the NBA's (absent for the NBA, so its island props do not change). */
     court?: Court;

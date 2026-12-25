@@ -5,7 +5,7 @@
 // Every number is the producer's (sdv-db epv_player_games / epv_team_games, sdv-py {nba,wnba,mbb}_epv_*); this reads,
 // orders and formats.
 import type { NbaGame } from '../../../resources/nbaGame';
-import { epvSide, playClock, type EpvBoxReads } from '../../../resources/epvBox';
+import { epvSide, playClock, playText, type EpvBoxReads } from '../../../resources/epvBox';
 import { fmtInt } from '../../../nba/format';
 import { cleanAbbreviation, cleanField } from '../../../utils/misc';
 import { playerHref, seasonQuery } from '../../../nba/links';
@@ -86,9 +86,9 @@ const plays = built ? epv.plays : [];
     <tbody>
       {plays.map((p) => (
         <tr>
-          <td class="text-nowrap">{playClock(p)}</td>
+          <td class="text-nowrap">{playClock(p, game.regulation, game.periodKind)}</td>
           <td>{abbrOf.get(Number(p.team_id)) ?? dash}</td>
-          <td>{p.description ?? dash}</td>
+          <td>{p.description ? playText(p.description) : dash}</td>
           <td class="text-end">{p.epv_before == null ? dash : p.epv_before.toFixed(2)}</td>
           <td class="text-end">{p.epv_after == null ? dash : p.epv_after.toFixed(2)}</td>
           <td class="text-end fw-bold">{signed(p.epv_added, 2)}</td>

@@ -17,7 +17,8 @@
 import { retrieveRowsFrom } from './sdv';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
 import { retrieveCollegeBox, retrieveProGame, retrieveProNames, titleCase, type ImpactName } from './impactBox';
-import { BASKETBALL } from '../basketball/config';
+import { BASKETBALL, type PeriodKind } from '../basketball/config';
+import { periodShort } from '../basketball/periods';
 import { PRO_LEAGUES, leagueSource, type BasketballLeague } from '../utils/league';
 
 /** The tables are rebuilt once a day (the 16:00 UTC season products): the season pages' window. */
@@ -90,7 +91,7 @@ export interface EpvBoxReads {
     pageIds: Map<string, string> | null;
     /** the page ids the season has a player page for (shot_season_players' person ids) */
     pages: Set<string>;
-    /** the game's plays by EPV added, most first (the producer's order); the NBA only (epv_plays, sdv-db #223) */
+    /** the game's plays by EPV added, most first (the producer's order): epv_plays, sdv-db #223 */
     plays: EpvPlayRow[];
 }
 /** No producer rows for the game (not mapped, or not built yet). */
@@ -147,8 +148,8 @@ export async function retrieveEpvBox(league: BasketballLeague, season: number, e
         namesRead,
         pageIdsRead,
         pagesRead,
-        // ponytail: the biggest plays (GOP Q35) come from nba_stats.epv_plays only; add a league once its table is built
-        league === 'nba' ? read<EpvPlayRow>('epv_plays', PLAY_SELECT, PLAY_LIMIT, { order: '-epv_added' }) : Promise.resolve([] as EpvPlayRow[]),
+        // the biggest plays (GOP Q35)
+        read<EpvPlayRow>('epv_plays', PLAY_SELECT, PLAY_LIMIT, { order: '-epv_added' }),
     ]);
     return { gameId, teams, players, team, names, pageIds, pages, plays };
 }
@@ -175,10 +176,26 @@ function epvPageId(reads: Pick<EpvBoxReads, 'pageIds' | 'pages'>, id: number | s
     return page !== null && reads.pages.has(page) ? page : null;
 }
 
-/** A play's moment: the quarter (OT for any overtime: the table has one OT state) and the period clock, m:ss. */
-export function playClock(p: Pick<EpvPlayRow, 'period' | 'seconds_remaining'>): string {
-    const q = Number(p.period) >= 5 ? 'OT' : `Q${p.period}`;
+/** A play's moment: the quarter, or men's college's half (OT for any overtime: the tables have one OT state), and the period clock, m:ss. */
+export function playClock(p: Pick<EpvPlayRow, 'period' | 'seconds_remaining'>, regulation = 4, kind: PeriodKind = 'quarter'): string {
+    const q = Number(p.period) > regulation ? 'OT' : periodShort(Number(p.period), regulation, kind);
     if (p.seconds_remaining == null) return q;
     const s = Math.max(0, Math.floor(Number(p.seconds_remaining)));
     return `${q} ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/** stats.ncaa.org's run-together shot words, spelled out; any other word stays as it is. */
+const NCAA_SHOTS: Record<string, string> = {
+    jumpshot: 'jump shot', pullupjumpshot: 'pull-up jump shot', stepbackjumpshot: 'step-back jump shot', turnaroundjumpshot: 'turnaround jump shot',
+    floatingjumpshot: 'floating jump shot', drivinglayup: 'driving layup', tipinlayup: 'tip-in layup', tipindunk: 'tip-in dunk', hookshot: 'hook shot', alleyoop: 'alley-oop',
+};
+const NCAA_QUALIFIERS: Record<string, string> = { '2ndchance': '2nd chance', pointsinthepaint: 'in the paint', fastbreak: 'fast break', fromturnover: 'from a turnover' };
+
+/** A play's text. College's is stats.ncaa.org's: "A, 2pt drivinglayup fastbreak;  made" reads "A, 2pt driving layup (fast break) made". */
+export function playText(description: string): string {
+    return description
+        .replace(/(?:[\w-]+;)+/g, (m) => `(${m.split(';').filter(Boolean).map((w) => NCAA_QUALIFIERS[w] ?? w).join(', ')})`)
+        .replace(/[a-z]+/g, (w) => (Object.hasOwn(NCAA_SHOTS, w) ? NCAA_SHOTS[w] : w))
+        .replace(/\s+/g, ' ')
+        .trim();
 }

@@ -56,7 +56,7 @@ export async function readLineupShots(
         }
         return {
             status: 'ok',
-            data: lineupShots(rows, side, filters, options, leagueContextFromRows(contextRows), courtFor(league, season), placeholderFor(league, season), { filters: oppFilters, options: oppOptions }, ...(views ? [views] : [])),
+            data: lineupShots(rows, side, filters, options, leagueContextFromRows(contextRows, viewsOn), courtFor(league, season), placeholderFor(league, season), { filters: oppFilters, options: oppOptions }, ...(views ? [views] : [])),
         };
     } catch (e: any) {
         console.error(`ERROR while loading the ${league} ${season} lineup shots for team ${teamId}: ${e}, ${e?.stack}`);

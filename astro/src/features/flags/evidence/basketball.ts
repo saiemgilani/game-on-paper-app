@@ -545,7 +545,7 @@ export const basketball = {
     },
     'bball-epv': {
         leagues: BB, routes: [NBA_FINAL, MBB_FINAL],
-        reads: [...stats(['epv_player_games', 'epv_team_games', 'shot_season_players']), ...stats(['epv_plays'], ['nba']),
+        reads: [...stats(['epv_player_games', 'epv_team_games', 'epv_plays', 'shot_season_players']),
             ...games(['schedule_crosswalk'], PRO), ...stats(['player_box'], ['nba']), ...games(['player_crosswalk'], ['wnba']),
             ...stats(['ncaa_player_box', 'ncaa_player_crosswalk'], COLLEGE)],
         prs: [470],

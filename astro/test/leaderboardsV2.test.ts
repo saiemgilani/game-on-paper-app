@@ -25,6 +25,10 @@ const BX = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/leaderboards-v
 // every NBA and WNBA five of 2025-26 / 2026 over the board's read floor, as the producer ranks them since its rating gates
 const FIVES = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/lineups-fives-2026.json.gz', import.meta.url))).toString()) as Record<'nba' | 'wnba', Row[]>;
 
+// player_impact with the producer's _rank / _pct on every measure: every NBA and WNBA player of 2025-26 / 2026 over the
+// board's read floor. FX.nbaImpact has no rank column, as a season the producer has not ranked yet reads
+const RANKED = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/leaderboards-impact-ranks-2026.json.gz', import.meta.url))).toString()) as Record<'nba' | 'wnba', Row[]>;
+
 const sdv = vi.hoisted(() => ({ rows: vi.fn(), from: vi.fn() }));
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
@@ -40,7 +44,7 @@ import BasketballLeaderboardsRoute from '../src/components/routes/BasketballLead
 import Header from '../src/components/Header.astro';
 import NbaLeadersRoute from '../src/components/routes/NbaLeadersRoute.astro';
 import type { NbaLeadersParams } from '../src/routes/nba/leaders';
-import { BASES, BOARDS, TEAM_GROUPS, boardSpec, cellOf, IMPACT_QUALIFIED_POSS, isQualified, LINEUP_QUALIFIED_POSS, ncaaName, offeredBases, parseControls, shown, sortRows, srcFor, type Basis, type View } from '../src/utils/leaderboards';
+import { BASES, BOARDS, TEAM_GROUPS, boardSpec, cellOf, IMPACT_QUALIFIED_POSS, isQualified, LINEUP_QUALIFIED_POSS, ncaaName, offeredBases, parseControls, rankedSpec, shown, sortRows, srcFor, type Basis, type View } from '../src/utils/leaderboards';
 import { FLAGS } from '../src/utils/features';
 import { fiveRatings, sumNote, sumOfFive } from '../src/utils/lineupSum';
 import { generateColorRampValue, generateMarginalString } from '../src/utils/misc';
@@ -125,14 +129,16 @@ describe('the reads (one strict, season-filtered, capped read per board)', () =>
         const [src, table, q, , strict] = sdv.from.mock.calls[0];
         expect([src.schema, table, strict]).toEqual(['nba', 'player_impact', true]);
         expect(q).toMatchObject({ season: '2026', season_type: 'Regular Season', off_poss__gte: String(IMPACT_FLOOR.nba), order: '-off_poss', limit: String(BOARD_CAP) });
-        // the deprecated darko_* aliases are never read; no rank columns are asked for (the producer has none yet)
-        expect(q.select).not.toMatch(/darko|_rank|_pct/);
+        // the deprecated darko_* aliases are never read; every measure comes with its rank and percentile, a sample count with neither
+        expect(q.select).not.toMatch(/darko|(?:gp|min|off_poss|def_poss)_(?:rank|pct)/);
+        for (const c of ['o_rapm', 'rapm', 'bpm', 'boban_filtered_skill', 'war']) expect(q.select.split(',')).toEqual(expect.arrayContaining([c, `${c}_rank`, `${c}_pct`]));
     });
     test('impact, MBB: ncaa_rapm, the league estimand', async () => {
         await retrieveBoard('mbb', 2026, 'impact', 'ratings', 5);
         const [lg, table, q] = sdv.rows.mock.calls[0];
         expect([lg, table]).toEqual(['mbb', 'ncaa_rapm']);
         expect(q).toMatchObject({ season: '2026', estimand: 'league', order: '-off_poss', limit: String(BOARD_CAP) });
+        expect(q.select).not.toMatch(/_rank|_pct/); // ncaa_rapm has none
     });
     test.each(TEAM_GROUPS)('teams, %s: its table, the season, the cap', async (g) => {
         await retrieveBoard('wnba', 2026, 'teams', g, 5);
@@ -172,7 +178,7 @@ describe('the reads (one strict, season-filtered, capped read per board)', () =>
         for (const flow of [BX.wnbaFlow, BX.wnbaFlow2024]) expect(has(flow, selectFor(boardSpec('teams', 'wnba', 'flow'), ['team_id'], true))).toEqual([]);
         expect(has(BX.nbaLineups, selectFor(boardSpec('lineups', 'nba', 'ratings'), ['team_id', 'lineup_id'], true))).toEqual([]);
         expect(has(BX.mbbLineups, selectFor(boardSpec('lineups', 'mbb', 'ratings'), ['team_id', 'lineup_id'], true))).toEqual([]);
-        expect(has(FX.nbaImpact, selectFor(boardSpec('impact', 'nba', 'ratings'), ['player_id', 'player_name'], false))).toEqual([]);
+        for (const lg of ['nba', 'wnba'] as const) expect(has(RANKED[lg], selectFor(boardSpec('impact', lg, 'ratings'), ['player_id', 'player_name'], true))).toEqual([]);
         expect(has(FX.mbbImpact, selectFor(boardSpec('impact', 'mbb', 'ratings'), ['player_id', 'player', 'team'], false))).toEqual([]);
     });
 });
@@ -281,7 +287,7 @@ describe('§4.3 bug 3: a percentile is the shown column’s own', () => {
 });
 
 describe('the boards', () => {
-    test('impact: values only (no producer percentiles yet); ?view=percentiles says so', async () => {
+    test('impact, a season the producer has not ranked: values only; ?view=percentiles says so', async () => {
         const { data, html } = await board('nba', '?season=2026&board=impact&view=percentiles');
         expect(data.pctAvailable).toBe(false);
         expect(html).not.toContain('id="lb-view"');
@@ -289,7 +295,47 @@ describe('the boards', () => {
         expect(html).not.toContain('hulk-bg-level');
         expect(html).not.toContain('id="lb-basis"'); // one basis: no select
     });
-    test("impact: qualified is the board's possessions gate; all shows everyone read", async () => {
+    const serveRanked = () => sdv.from.mockImplementation(async (src: { schema: string }, table: string, q: Record<string, string>) =>
+        (table === 'player_impact' ? RANKED[sourceLeague(src) as 'nba' | 'wnba'] : serve(sourceLeague(src), table, q)));
+    test.each(['nba', 'wnba'] as const)("%s impact, ranked: the producer's qualifiers, ranks and percentiles", async (lg) => {
+        serveRanked();
+        const { data, html } = await board(lg, '?season=2026&board=impact');
+        const ranked = RANKED[lg].filter((r) => r.rapm_rank != null);
+        expect(ranked.length).toBeLessThan(RANKED[lg].length); // the filter leaves someone out
+        expect(data.rows!.map((r) => r.player_id).sort()).toEqual(ranked.map((r) => r.player_id).sort());
+        expect(data.rows![0].rapm_rank).toBe(1);
+        expect(data.pctAvailable).toBe(true);
+        expect(html).toContain('id="lb-view"');
+        expect(html).toContain('Players with enough possessions for the producer to rank their RAPM.');
+        expect(html).toContain('Shading is the producer’s percentile among the players ranked on that measure (every player for WAR).');
+        const tds = [...html.matchAll(/<tr[^>]*>\s*(<td[\s\S]*?)<\/tr>/g)][0][1].match(/<td[^>]*>/g)!;
+        expect(tds[colIndex(data, 'rapm')]).toContain('title="Rank 1, percentile');
+        expect(tds[colIndex(data, 'rapm')]).toContain(generateColorRampValue(data.rows![0].rapm_pct as number, 100)!);
+        expect(tds[colIndex(data, 'off_poss')]).not.toMatch(/title=|hulk-bg-level/);
+        // everyone read: an unranked player keeps his value, with no rank and no shade
+        const all = await board(lg, '?season=2026&board=impact&qualified=all');
+        expect(all.data.rows!.length).toBe(RANKED[lg].length);
+        const i = all.data.rows!.findIndex((r) => r.rapm_rank == null);
+        const cell = [...all.html.matchAll(/<tr[^>]*>\s*(<td[\s\S]*?)<\/tr>/g)][i][1].match(/<td[^>]*>/g)![colIndex(all.data, 'rapm')];
+        expect(cell).not.toMatch(/title=|hulk-bg-level/);
+        expect(all.html).toContain(`Players with at least ${IMPACT_FLOOR[lg]} offensive possessions.`);
+    });
+    test('impact, ranked, percentiles: each cell is its own column’s, best first', async () => {
+        serveRanked();
+        const { data, html } = await board('nba', '?season=2026&board=impact&view=percentiles&sort=bpm');
+        expect(data.controls.view).toBe('percentiles');
+        const shownBpm = cells(html).map((r) => num(r[colIndex(data, 'bpm')])).filter((v): v is number => v != null);
+        expect(shownBpm).toEqual(data.rows!.map((r) => r.bpm_pct).filter((v) => v != null).map((v) => Math.round(Number(v))));
+        expect(shownBpm).toEqual([...shownBpm].sort((a, b) => b - a));
+    });
+    test('rankedSpec: only an impact board with no rank in any row falls back to the board’s own gate', () => {
+        const spec = boardSpec('impact', 'nba', 'ratings');
+        expect(rankedSpec(spec, 'impact', RANKED.nba)).toBe(spec);
+        expect(rankedSpec(spec, 'impact', FX.nbaImpact).qualifiedBy).toBeNull();
+        const teams = boardSpec('teams', 'nba', 'ratings');
+        expect(rankedSpec(teams, 'teams', [])).toBe(teams);
+    });
+    test("impact, not ranked yet: qualified is the board's possessions gate; all shows everyone read", async () => {
         const q = await board('nba', '?season=2026');
         const all = await board('nba', '?season=2026&qualified=all');
         expect(q.data.rows!.every((r) => Number(r.off_poss) >= IMPACT_QUALIFIED_POSS.nba)).toBe(true);

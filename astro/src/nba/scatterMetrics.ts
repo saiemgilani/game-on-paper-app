@@ -7,15 +7,16 @@ export const SCATTER_METRICS = ["ptsPg", "fgaPg", "min", "fgPct", "efgPct", "fg3
 export type ScatterMetric = (typeof SCATTER_METRICS)[number];
 
 /**
- * BB-G10 ('bball-impact-scatter'): the player view's impact axes, `player_impact`'s RAPM and SPM families (NBA/WNBA).
- * Never read: o_adj_rapm / d_adj_rapm (an offset of about +11 / -11 per 100). Left out until the producer's are checked:
- * adj_rapm, the BPM family and WAR, which are not centred among rotation players (2025-26, 2,000+ offensive possessions:
- * every dbpm above zero, WAR up to 24.9).
+ * BB-G10 ('bball-impact-scatter'): the player view's impact axes, `player_impact`'s RAPM, SPM and BPM families (NBA/WNBA).
+ * BPM is in since the producer centred it: 137 of the 288 NBA players past 2,000 offensive possessions in 2025-26 have a
+ * dbpm above zero (every one did before). Never read: o_adj_rapm / d_adj_rapm (an offset of about +11 / -11 per 100).
+ * Left out: adj_rapm, and WAR, a season total rather than a rate.
  */
-export const IMPACT_METRICS = ["oRapm", "dRapm", "rapm", "ospm", "dspm", "spm"] as const;
+export const IMPACT_METRICS = ["oRapm", "dRapm", "rapm", "ospm", "dspm", "spm", "obpm", "dbpm", "bpm"] as const;
 /** The producer column behind each impact axis. */
 export const IMPACT_COLUMNS: Record<(typeof IMPACT_METRICS)[number], string> = {
   oRapm: "o_rapm", dRapm: "d_rapm", rapm: "rapm", ospm: "ospm", dspm: "dspm", spm: "spm",
+  obpm: "obpm", dbpm: "dbpm", bpm: "bpm",
 };
 /** BB-G10: the team view's axes, `team_strength`'s columns (its rates are team_season_rates' `all` split). */
 export const TEAM_METRICS = ["adjOffRtg", "adjDefRtg", "adjNetRtg", "offRtg", "defRtg", "netRtg", "pace", "efgPctT", "tovPct", "orbPct", "ftRate", "oppEfgPct", "oppTovPct", "sos"] as const;
@@ -43,6 +44,9 @@ export const SCATTER_INFO: Record<AxisMetric, { label: string; pct: boolean; inv
   ospm: { label: "O-SPM", pct: false },
   dspm: { label: "D-SPM", pct: false },
   spm: { label: "SPM", pct: false },
+  obpm: { label: "O-BPM", pct: false },
+  dbpm: { label: "D-BPM", pct: false },
+  bpm: { label: "BPM", pct: false },
   adjOffRtg: { label: "Adj. off rating", pct: false },
   adjDefRtg: { label: "Adj. def rating (reversed)", pct: false, invert: true },
   adjNetRtg: { label: "Adj. net rating", pct: false },

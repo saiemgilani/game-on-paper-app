@@ -25,12 +25,15 @@ import { readFileSync } from 'node:fs';
 import { text } from '../helpers/tables';
 import { canonicalOf, ldOfType } from '../helpers/jsonLd';
 import { withoutRoot } from '../helpers/astroRoot';
+import { renderLocals } from '../helpers/renderLocals';
 
 const read = (name: string) => JSON.parse(readFileSync(new URL(`../fixtures/nba/${name}.json`, import.meta.url)).toString());
 const players = read('season_players');
 const shots = read('shots');
 const playerGames = read('player_games');
 const oracle = read('league_context');
+// the league's exact 2.5 ft squares (real 2025-26 rows), read by 'bball-shot-views' only
+const squares = read('league_context_squares_2026').filter((r: any) => r.kind === 'square');
 const PID = Number(Object.keys(playerGames)[0]);
 const me = players.find((p: any) => p.person_id === PID);
 const state = { nullDates: false };
@@ -44,6 +47,7 @@ vi.mock('../../src/resources/nbaShots', async (orig) => ({
     retrieveLeagueContextRows: async () => [
         ...oracle.hexes.map((h: any) => ({ season: 2026, kind: 'hex', key1: h.i, key2: h.j, attempts: h.attempts, makes: h.makes, fg3a: 0, fg3m: 0 })),
         { season: 2026, kind: 'total', key1: null, key2: null, attempts: 2000, makes: 890, fg3a: 0, fg3m: 0 },
+        ...squares,
     ],
     retrieveSeasonPlayerRows: async () => players.map((p: any) => ({
         season: 2026, person_id: p.person_id, player_name: p.player_name, team_id: p.team_id, team_tricode: p.team_tricode,
@@ -84,6 +88,15 @@ describe('/nba/players/[id]', () => {
         expect(psit.calls.at(-1)).toEqual(['nba', expect.any(Number), PID, me.team_id]); // the season is today's current one
         expect(html).toContain('id="situations"');
         expect(html).toContain('href="#situations"');
+    });
+    test("'bball-shot-views' (preview): the shot charts' island gets the league's exact squares, packed; off, none", async () => {
+        const packed = squares.map((r: any) => `${r.key1},${r.key2},${r.attempts},${r.makes}`).join(';');
+        const html = await render(String(PID), '?season=2026');
+        expect(html).toContain(packed);
+        const { default: Page } = await import('../../src/pages/nba/players/[id].astro');
+        const off = await container.renderToString(Page, { params: { id: String(PID) }, request: new Request(`https://gameonpaper.com/nba/players/${PID}?season=2026`), locals: renderLocals({ preview: true, flagOverrides: { 'bball-shot-views': false } }) });
+        expect(off).toContain('nba-hex-panel');
+        expect(off).not.toContain(packed.slice(0, 60));
     });
     test('null game dates: the six charts render and the per-game views say unavailable', async () => {
         state.nullDates = true;

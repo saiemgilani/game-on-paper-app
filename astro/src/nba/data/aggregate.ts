@@ -210,7 +210,7 @@ const HEX_SAMPLES: [number, number][] = (() => {
  * The league's squares, rebuilt from its hexes: each hex's attempts and makes spread evenly over its area, then summed per
  * square. Off by a little only where a hex straddles a line the FG% jumps at (the arc), as the hexes already are.
  */
-// ponytail: derived, because shot_league_context ships hexes only; a `square` kind in sdv-db's nba_shot_dashboards.py makes it exact
+// ponytail: for charts without the context's `square` rows ('bball-shot-views' off, a season that has none) and for the larger squares
 export function leagueSquares(index: LeagueHexIndex, sideTenths: number): LeagueHex[] {
   const acc = new Map<string, { x: number; y: number; attempts: number; makes: number }>();
   const w = 1 / HEX_SAMPLES.length;

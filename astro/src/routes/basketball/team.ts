@@ -281,7 +281,7 @@ export async function prepareBasketballTeam(Astro: AstroGlobal, league: Basketba
         viewsOn ? readShotViews(Astro, league, season, shotsR.value, shots, [teamId], retrieveTeamOpponents(league, season, teamId)) : undefined,
     ]);
     if (lineupShots?.status === 'error' || views?.failed) uncacheable(Astro);
-    const context = leagueContextFromRows(contextR.value), court = courtFor(league, season), placeholder = placeholderFor(league, season);
+    const context = leagueContextFromRows(contextR.value, viewsOn), court = courtFor(league, season), placeholder = placeholderFor(league, season);
     return {
         ...(lineupShots ? { lineupShots } : {}),
         ...(views ? { shotViews: { shots: packShots(views.shots), league: packLeague(context), setup: views.setup, court, placeholder } } : {}),
