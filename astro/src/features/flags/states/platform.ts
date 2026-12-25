@@ -135,4 +135,7 @@ export const platform = {
     // On since #784 (owner 2026-12-11, NM-0065; R2 rule live-copies-2d clears processed/live/ after 2 days). Roll back: back to 'off' and deploy;
     // the R2 copies under processed/live/ are then never read again. CLAUDE.md "Live shared copy and live cap" has the rest.
     'live-shared-copy': 'on',
+    // ACC-2026-0109: one button that opens or closes every panel, in the section nav of the football and basketball game pages and over the
+    // football team season page's first panel (components/PanelToggleAll.astro). Off: no button, the pages as they were.
+    'panel-toggle-all': 'preview',
 } as const satisfies Record<string, FeatureState>;

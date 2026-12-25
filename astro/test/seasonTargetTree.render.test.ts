@@ -274,8 +274,8 @@ describe('cache policy (flag on)', () => {
         const headers = new Headers();
         const { loadSeasonTeam } = await import('../src/routes/seasonTeam');
         const data: any = await loadSeasonTeam({
-            // Team Stats off: its own no-store on the same failed reads would hide the tree's
-            params: { year: '2025', id: '333' }, locals: renderLocals({ preview: true, flagOverrides: { 'game-set-filter': false } }),
+            // Team Stats and Similar Seasons off: their own no-store on failed reads would hide the tree's
+            params: { year: '2025', id: '333' }, locals: renderLocals({ preview: true, flagOverrides: { 'game-set-filter': false, 'similar-team-seasons': false } }),
             url: new URL('https://gameonpaper.com/year/2025/team/333?games=nofcs'), cache: { set }, response: { headers },
         } as any, 'cfb');
         return { set, cacheControl: headers.get('Cache-Control'), tree: data.targetTree };

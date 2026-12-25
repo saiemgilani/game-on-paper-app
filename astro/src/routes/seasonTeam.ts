@@ -13,6 +13,9 @@ import { isFeatureEnabled } from '../utils/features';
 import { fiveFactorColumns, turnoverLuckGated } from '../utils/fiveFactors';
 import { gameSetOf, gameSetTable, seasonTeams, type GameSetTable, type GameSplits } from '../utils/gameSet';
 import type { League } from '../utils/league';
+import { retrieveSimilarTeams } from '../resources/teamSimilarSeasons';
+import { SDVRequestError } from '../resources/sdv/response';
+import { SIMILAR_TEAMS_FIRST_SEASON, type SimilarTeamsRead } from '../utils/teamSimilarSeasons';
 import { TEAM_NEIGHBOR_METRICS, teamNeighborLists, type NeighborList } from '../utils/neighbors';
 import { rankTies, tiesOfRow, type RankTies } from '../utils/misc';
 import { teamSplitColumns } from '../utils/teamSplits';
@@ -70,6 +73,8 @@ export interface SeasonTeamData {
     projSchedule?: ProjectedSchedule | null;
     /** 'season-target-tree' only: the tree's box for `?games=`; null with the flag off (no read), when the usage read failed or the team has no usage rows */
     targetTree?: SeasonTargetTree | null;
+    /** 'similar-team-seasons' only: the past team-seasons closest to this one; null with the flag off (no read), before the league's first comparable season or when the read failed */
+    similar?: SimilarTeamsRead | null;
 }
 
 export type SeasonTeamResult = { notFound: true } | SeasonTeamData;
@@ -158,6 +163,14 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     const ratingWeeksOn = (league === 'cfb' && isFeatureEnabled('cfb-rating-trajectory', Astro.locals))
         || (league === 'nfl' && isFeatureEnabled('nfl-rating-trajectory', Astro.locals));
     const ratingWeeksRead = ratingWeeksOn ? retrieveTeamRatingsWeekly(Number(year), id, league) : undefined;
+    // the same for the past seasons like this one: one read a league, shared by every team page. Its failure is held here, so the
+    // page keeps its other panels and an early rejection has a handler
+    const similarOn = (league === 'cfb' || league === 'nfl') && Number(year) >= SIMILAR_TEAMS_FIRST_SEASON[league] && isFeatureEnabled('similar-team-seasons', Astro.locals);
+    const similarRead = similarOn ? retrieveSimilarTeams(league, id, Number(year)).catch((e) => {
+        // the status, not the message: that one carries the API's own answer
+        console.error(`team page: the similar-seasons read failed: ${e instanceof SDVRequestError ? `HTTP ${e.status}` : e?.name}`);
+        return null;
+    }) : undefined;
     const leadersFor = (category: SummaryType, limit: number) => summaryRows(retrievePlayerSummaries(
         Number(year), category, Number(id), { sortBy: "plays", league, limit, strict: true },
     ));
@@ -205,6 +218,11 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     const ratingWeeks = ratingWeeksRead ? await ratingWeeksRead : null;
     // a failed read drops the chart: keep that render out of the cache, as the ledger read does
     if (ratingWeeksOn && ratingWeeks == null) {
+        dontCache();
+    }
+    const similar = similarRead ? await similarRead : null;
+    // a failed read drops the panel: keep that render out of the cache, as the ledger read does
+    if (similarOn && similar == null) {
         dontCache();
     }
     const passPlays = passPlaysRead ? await passPlaysRead : null;
@@ -274,5 +292,5 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
             try { Astro.cache?.set({ maxAge: projectionTtl(projSchedule.remaining, Date.now()), tags: ['season'] }); } catch { /* as above */ }
         }
     }
-    return { league, year, id, team, teamSeason, teamSummaries, passers, rushers, receivers, leaderEspnIds: leaders.ids, opponentSplits, teamTendency, seasonTendencies, neighborLists, summaryTies, gameSet, ledger, passPlays, playTendencies, breakdowns, specialTeams, ratingWeeks, projSchedule, targetTree };
+    return { league, year, id, team, teamSeason, teamSummaries, passers, rushers, receivers, leaderEspnIds: leaders.ids, opponentSplits, teamTendency, seasonTendencies, neighborLists, summaryTies, gameSet, ledger, passPlays, playTendencies, breakdowns, specialTeams, ratingWeeks, projSchedule, targetTree, similar };
 }

@@ -1053,4 +1053,7 @@ export const football = {
     // ACC-2026-0565: one team's transfers by name on /transfers, in and out, with what each did before and after (utils/transferMoves.ts). A
     // Plus section; it needs 'cfb-transfer-classes'. Off: the page without the section, and ?team= ignored.
     'cfb-transfer-players': 'preview',
+    // ACC-2026-0299: a team season page's five most similar past seasons, on 18 measures scaled within each season (utils/teamSimilarSeasons.ts;
+    // college since 2008, the NFL since 1999). One read a league, cached a day. Off: no read and no panel.
+    'similar-team-seasons': 'preview',
 } as const satisfies Record<string, FeatureState>;

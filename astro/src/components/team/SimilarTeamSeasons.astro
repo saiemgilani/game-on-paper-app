@@ -1,0 +1,69 @@
+---
+/** 'similar-team-seasons': the past team-seasons closest to this one, and where each team ranked the season after (utils/teamSimilarSeasons.ts). */
+import GenericPanel from '../../layouts/panel/GenericPanel.astro';
+import { footballTeamHref, smallTeamLogo } from '../../utils/league';
+import { cleanTextForTeam, formatNumber, formatPercent, groupCount } from '../../utils/misc';
+import { SIMILAR_TEAM_MEASURES, SIMILAR_TEAMS_MIN_PLAYS, type SimilarTeam, type SimilarTeamLeague, type SimilarTeamsRead } from '../../utils/teamSimilarSeasons';
+import { teamAbbr } from '../../utils/teams';
+import DarkModeLogos from '../DarkModeLogos.astro';
+
+interface Props { league: SimilarTeamLeague; season: number; similar: SimilarTeamsRead }
+const { league, season, similar } = Astro.props;
+const { found } = similar;
+const columns = SIMILAR_TEAM_MEASURES.filter((m) => m.shown);
+// a closest match this far off says the season had no real precedent, so the page says it too (as the player version does)
+const FAR = 50;
+const far = found !== null && (found.matches[0]?.match ?? 0) < FAR;
+// the NFL rows name a team by nflverse's code, which the site's index turns into its own (LA to LAR); college's by its school
+const nameOf = (r: SimilarTeam) => cleanTextForTeam(league === 'nfl' ? teamAbbr('nfl', r.teamId, r.team) : r.team, r.teamId);
+const rank = (n: number | null) => (n === null ? '' : `#${n}`);
+---
+<GenericPanel id="similar-team-seasons" title="Similar Seasons" show={true}>
+    <p slot="panel-subtitle" class="m-0 text-muted text-small">
+        {found
+            ? `The closest of ${groupCount(found.pool, true)} seasons by other ${league === 'nfl' ? 'NFL' : 'FBS'} teams since ${found.firstSeason}, on ${SIMILAR_TEAM_MEASURES.length} measures of offense, defense and style.`
+            : 'The seasons by other teams closest to this one.'}
+    </p>
+    <Fragment slot="panel-body">
+        {found === null ? (
+            <p class="m-0 text-muted text-small" id="similar-team-seasons-empty">Not enough of a {season} season to compare yet: it takes {SIMILAR_TEAMS_MIN_PLAYS} offensive plays, about five games.</p>
+        ) : (
+            <Fragment>
+                <DarkModeLogos teamIds={found.matches.map((m) => m.teamId)} />
+                {far && <p class="mb-2" id="similar-team-seasons-far">No close match: this season stands apart from every other one in the pool.</p>}
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th class="text-left">Team</th>
+                                <th class="text-center">Season</th>
+                                <th class="text-center" title="100 is the same season; 0 is as far apart as two teams picked at random">Match</th>
+                                <th class="text-center" title="Rank in adjusted net EPA per play that season">Rank</th>
+                                <th class="text-center text-nowrap" title="The same team's rank the season after. Blank when it has none.">Next Year</th>
+                                <th class="text-left text-nowrap" title="The measure the two seasons differ on most">Differs Most</th>
+                                {columns.map((m) => <th class="text-center text-nowrap">{m.label}</th>)}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {[found.own, ...found.matches].map((r) => (
+                                <tr class:list={[r.match === null && 'fw-bold']}>
+                                    <td class="text-left text-nowrap">
+                                        <img class={`team-logo-${r.teamId} me-2`} width="20" height="20" loading="lazy" decoding="async" src={smallTeamLogo(league, r.teamId)} alt={`${nameOf(r)} logo`} />
+                                        {r.match === null ? nameOf(r) : <a href={footballTeamHref(league, r.teamId, r.season)}>{nameOf(r)}</a>}
+                                    </td>
+                                    <td class="text-center numeral">{r.season}</td>
+                                    <td class="text-center numeral">{r.match ?? ''}</td>
+                                    <td class="text-center numeral">{rank(r.rank)}</td>
+                                    <td class="text-center numeral">{rank(r.nextRank)}</td>
+                                    <td class="text-left text-nowrap">{r.differs ?? ''}</td>
+                                    {columns.map((m) => <td class="text-center numeral">{m.format === 'percent' ? formatPercent(r.values[m.key]) : formatNumber(r.values[m.key], 2)}</td>)}
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                <p class="m-0 text-muted text-small">Each measure is judged against that year's teams, and all count the same. Rank and Next Year are in adjusted net EPA per play, that season and the one after. It describes how a season looked, not what comes next{league === 'cfb' && '. College seasons before 2008 are left out: their opponent adjustment is less reliable'}.</p>
+            </Fragment>
+        )}
+    </Fragment>
+</GenericPanel>

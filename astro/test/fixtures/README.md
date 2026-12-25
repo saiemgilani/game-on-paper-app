@@ -423,6 +423,18 @@ floats to 5 places. The expected matches in `cfbPlayerPage2.render.test.ts` come
 
 **Provenance (2026-12-24):** sportsdataverse/sportsdataverse-data releases `cfb_passing`, `cfb_usage`, `nfl_players`.
 
+## `team-similar-seasons.json.gz`
+Every `team_summaries` row of college football from 2008 (2,432) and of the NFL from 1999 (893) through 2026, whole pools rather
+than a sample, since a match depends on all of them: `season`, `team_id`, `pos_team`, `plays_off`, `net_adj_epa_rank` and the 18
+measures compared (`utils/teamSimilarSeasons.ts`), as `{cfb, nfl}` of `{columns, rows}`, floats to 4 places.
+
+**Provenance (2026-12-25):** sportsdataverse/sportsdataverse-data releases `espn_cfb_team_summaries` and `nfl_team_summaries`.
+
+**Used by:** `test/teamSimilarSeasons.test.ts`, which also re-measures how stable the matches are.
+
+**To regenerate:** download every season's parquet of both releases, keep those columns, round, and gzip. The test's named matches
+and stability figures move with the 2026 rows.
+
 ## `cfb-player-war.json`
 Seven whole rows of the `cfb_player_war` release's `cfb_player_war.parquet`: Tim Tebow 2007 (`model_set` `qb`), Joe Burrow
 2019, Ashton Jeanty 2024, Jeremiah Smith and Jaron-Keawe Sagapolutele 2025 (`pass`), Jeremiah Smith and Bear Bachmeier 2026

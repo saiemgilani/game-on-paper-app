@@ -1,0 +1,54 @@
+---
+/**
+ * One button that opens or closes every panel on the page ('panel-toggle-all', ACC-2026-0109): in the section nav of a football or
+ * basketball game page, and over the first panel of a football team's season. It says what it will do, from the panels as they stand,
+ * so opening the last closed one by hand turns it to "Close all". The choice isn't kept: each page opens on its own defaults, which
+ * put what matters first. A <button>, so the print view hides it (PrintExportTools.astro).
+ */
+interface Props {
+    /** whether the page renders with every panel open, for the label before the script runs */
+    allOpen?: boolean
+    class?: string
+}
+const { allOpen = false, class: className } = Astro.props;
+---
+<button type="button" class:list={['btn btn-sm btn-outline-secondary panel-toggle-all', className]} data-flag="panel-toggle-all" data-panel-toggle-all aria-label={allOpen ? 'Close all panels' : 'Open all panels'}>{allOpen ? 'Close all' : 'Open all'}</button>
+<style is:inline>
+    /* the section nav with the button at its end: one row, the links (or the phone's picker) taking what is left */
+    .game-nav-sticky:has(> .panel-toggle-all) { display: flex; align-items: center; gap: .5rem; }
+    .game-nav-sticky:has(> .panel-toggle-all) > .nav-scroller, .game-nav-sticky:has(> .panel-toggle-all) > .d-lg-none { flex: 1 1 0; min-width: 0; }
+    .game-nav-sticky > .panel-toggle-all { margin-inline-end: .5rem; }
+    .panel-toggle-all { flex: none; white-space: nowrap; min-width: 5.25rem; }
+    /* a football game's thirteen links fill a 1280px laptop: closer together, they and the button still take one line */
+    @media (min-width: 1200px) and (max-width: 1399.98px) {
+        .game-nav-sticky:has(> .panel-toggle-all) .nav-scroller .nav > a { padding-inline: .25rem !important; }
+    }
+    /* 44px tap targets, as the site's other phone controls */
+    @media (max-width: 767.98px) { .panel-toggle-all { min-height: 44px; } }
+</style>
+<script>
+    import { allPanelsOpen, ENDS, setAllPanels } from '../utils/togglePanels';
+
+    const buttons = document.querySelectorAll<HTMLButtonElement>('[data-panel-toggle-all]');
+    let closes = false;
+    const sync = () => {
+        const open = allPanelsOpen(document);
+        closes = open === true;
+        for (const b of buttons) {
+            b.hidden = open === null;
+            b.textContent = open ? 'Close all' : 'Open all';
+            b.setAttribute('aria-label', `${b.textContent} panels`);
+        }
+    };
+    for (const b of buttons) {
+        b.addEventListener('click', () => {
+            const nav = document.querySelector<HTMLElement>('.game-nav-sticky');
+            // what the button says, not the panels as they stand: a panel closed by hand reads as closed before the label changes
+            setAllPanels(document, !closes, nav && getComputedStyle(nav).position === 'sticky' ? nav.offsetHeight : 0);
+            sync();
+        });
+    }
+    // and after a live page took a new render in place (utils/liveRefresh.ts): it can bring a panel, closed
+    for (const type of [...ENDS, 'gop:refreshed']) document.addEventListener(type, sync);
+    sync();
+</script>
