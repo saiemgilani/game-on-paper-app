@@ -1,0 +1,13 @@
+---
+/**
+ * Projected passing, rushing and receiving yards for college teams and players (/yards), behind 'cfb-yards-projections': 404 with the flag
+ * off. components/teamtools/YardsProjections.astro renders; routes/seasonTools.ts reads.
+ */
+import YardsProjections from '../components/teamtools/YardsProjections.astro';
+import { prepareYards } from '../routes/seasonTools';
+import { isFeatureEnabled } from '../utils/features';
+
+if (!isFeatureEnabled('cfb-yards-projections', Astro.locals)) return Astro.rewrite('/404');
+const props = await prepareYards(Astro);
+---
+<YardsProjections {...props} />

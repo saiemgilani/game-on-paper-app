@@ -180,8 +180,8 @@ export function isBasketballPath(path: string): boolean {
 
 /** The college player page's Plus sections: Value, Running Value, Similar Seasons past the first few, and what a Player Score is made of. */
 export const CFB_PLAYER_PLUS_FLAGS = ['cfb-player-war', 'cfb-running-value', 'cfb-similar-seasons', 'cfb-player-scores'];
-/** College boards whose depth is Plus and whose ranks are free: a room's inputs and players, the players on Movers, and a team's transfers by name. */
-export const CFB_BOARD_PLUS_FLAGS: Record<string, string> = { '/rooms': 'cfb-position-rooms', '/movers': 'cfb-movers', '/transfers': 'cfb-transfer-players' };
+/** College boards whose depth is Plus and whose ranks are free: a room's inputs and players, the players on Movers, a team's transfers by name, and the players' yards. */
+export const CFB_BOARD_PLUS_FLAGS: Record<string, string> = { '/rooms': 'cfb-position-rooms', '/movers': 'cfb-movers', '/transfers': 'cfb-transfer-players', '/yards': 'cfb-yards-projections' };
 /** The college team pages with a Deserved Wins section, by the last part of /team/<id>/<part>. */
 const CFB_TEAM_PLUS_FLAGS: Record<string, string> = { review: 'cfb-season-review', wins: 'cfb-win-path' };
 
@@ -378,6 +378,7 @@ export function plusGatedPageNames(enabled: (flag: string) => boolean): string[]
         ...(enabled('cfb-position-rooms') ? ['the numbers and players behind each college football position room'] : []),
         ...(enabled('cfb-movers') ? ['the college football players changing most on Movers'] : []),
         ...(enabled('cfb-transfer-players') ? ["each college football team's transfers by name, with what they did before and after"] : []),
+        ...(enabled('cfb-yards-projections') ? ["college football players' projected yards each week"] : []),
         ...(enabled('cfb-season-review') || enabled('cfb-win-path') ? ['how many games each college football team deserved to win, on its season pages'] : []),
         ...(enabled('cfb-similar-seasons') ? ['the full list of similar seasons on college football player pages'] : []),
         ...(enabled('cfb-player-war') ? ['wins above replacement on college football player pages'] : []),

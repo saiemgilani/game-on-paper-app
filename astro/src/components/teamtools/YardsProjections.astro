@@ -1,0 +1,117 @@
+---
+/**
+ * Projected yards (/yards, 'cfb-yards-projections'): one week's games between FBS teams, each team's passing or rushing yards or its main
+ * passers, runners and receivers, with the season average, an 80% range and, once the game is over, what happened. The player lists are a
+ * Plus section (utils/plus.ts CFB_BOARD_PLUS_FLAGS). utils/yardsProjection.ts computes; routes/seasonTools.ts reads.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import FreshnessStamp from '../FreshnessStamp.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
+import TeamLink from './TeamLink.astro';
+import type { YardsProps } from '../../routes/seasonTools';
+import { sdvIngestStamp } from '../../resources/sdv';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { freshnessStamp } from '../../utils/freshness';
+import { cleanTextForTeam, formatNumber } from '../../utils/misc';
+import { playerPath } from '../../utils/players';
+import { keepPreviewSurface } from '../../utils/preview';
+import { teamAbbr } from '../../utils/teams';
+import { YARDS_MIN_GAMES, YARDS_VIEWS, type YardsView } from '../../utils/yardsProjection';
+
+type Props = YardsProps;
+const { season, seasons, view, conference, conferences, locked, board } = Astro.props;
+const stamp = board ? freshnessStamp(await sdvIngestStamp('cfb', 'player_box')) : null;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+/** This view with some of its picks changed; a default pick stays out of the address. */
+const url = (change: { season?: number; week?: number | null; view?: YardsView; conference?: string | null }) => {
+    const v = { season, week: board?.week ?? null, view, conference, ...change };
+    const q = new URLSearchParams();
+    if (v.season !== seasons[0]) q.set('season', String(v.season));
+    if (v.week !== null && v.week !== board?.opening) q.set('week', String(v.week));
+    if (v.view.key !== YARDS_VIEWS[0].key) q.set('view', v.view.key);
+    if (v.conference) q.set('conference', v.conference);
+    return `/yards${q.size ? `?${q}` : ''}`;
+};
+/** The rows a list of every conference's players stops at. */
+const SHOWN = 100;
+const lines = board ? (conference ? board.lines : board.lines.slice(0, SHOWN)) : [];
+const cut = board ? board.lines.length - lines.length : 0;
+const over = lines.some((l) => l.played);
+const yards = (n: number) => formatNumber(n, 0, 0);
+const SITE = { home: '', away: 'at ', neutral: 'vs. ' } as const;
+const who = view.players ? 'players' : 'teams';
+/** A backup's passing or receiving range can start below zero in the model; the page shows it from zero. Runners do lose yards. */
+const floor = (low: number) => (view.stat === 'passing_yards' ? Math.max(0, low) : low);
+const title = `${season} College Football Yards Projections`;
+const description = 'How many yards each college football team and its main players should gain this week, with a likely range.';
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Yards Projections', url: '/yards', active: true }];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/yards" breadcrumbs={breadcrumbs} canonicalPath="/yards">
+    <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+    <div class="container" data-flag="cfb-yards-projections">
+        <h1 class="fs-3 m-0">{title}</h1>
+        <p data-intro class="m-0 mb-2 text-muted text-small">Regular-season games between FBS teams, from the games and ratings before each one.</p>
+        <FreshnessStamp stamp={stamp} />
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            <select id="yards-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>
+                {seasons.map((s) => <option value={url({ season: s, week: null, conference: null })} selected={s === season}>{s}</option>)}
+            </select>
+            {board && (
+                <select id="yards-week" class="form-select form-select-sm w-auto" aria-label="Week" onchange={SELECT_NAV}>
+                    {board.weeks.map((w) => <option value={url({ week: w })} selected={w === board.week}>{`Week ${w}`}</option>)}
+                </select>
+            )}
+            <select id="yards-view" class="form-select form-select-sm w-auto" aria-label="Yards" onchange={SELECT_NAV}>
+                {YARDS_VIEWS.map((v) => <option value={url({ view: v })} selected={v.key === view.key}>{v.label}</option>)}
+            </select>
+            {conferences.length > 0 && (
+                <select id="yards-conference" class="form-select form-select-sm w-auto" aria-label="Conference" onchange={SELECT_NAV}>
+                    <option value={url({ conference: null })} selected={conference === null}>All conferences</option>
+                    {conferences.map((c) => <option value={url({ conference: c })} selected={c === conference}>{c}</option>)}
+                </select>
+            )}
+        </div>
+        {board === null && <p class="text-muted" id="yards-unavailable">The {season} projections are temporarily unavailable. Please try again shortly.</p>}
+        {board === undefined && <p class="text-muted" id="yards-empty">The {season} projections start once teams have played {YARDS_MIN_GAMES} games.</p>}
+        {board && locked && <PlusTeaser inPanel id="yards-plus" rest={`each team's main ${view.label.toLowerCase()} in Week ${board.week}, with their projected yards,`} />}
+        {board && !locked && (
+            <Fragment>
+                {board.record && <p class="mb-2 text-small" id="yards-record">{`Week ${board.week}: `}<b class="numeral">{board.record.inside} of {board.record.of}</b>{` ${who}${conference ? ' in all conferences' : ''} finished inside their range.`}</p>}
+                <div class="table-responsive" tabindex="0" role="region" aria-label={`${view.label} projections`}>
+                    <table class="table table-sm table-fix-first-col align-middle mb-2" id="yards-table">
+                        <thead><tr>
+                            <th class="text-left">{view.players ? 'Player' : 'Team'}</th>
+                            <th class="text-left">Opponent</th>
+                            <th class="text-center"><abbr title="Yards a game this season, before this one">Average</abbr></th>
+                            <th class="text-center"><abbr title={view.players ? 'His expected share of the yards his team should gain in this game' : 'Yards the team should gain in this game'}>Projected</abbr></th>
+                            <th class="text-center"><abbr title={view.players ? 'Where he should finish 8 times in 10, if he plays' : 'Where the team should finish 8 times in 10'}>Range</abbr></th>
+                            {over && <th class="text-center"><abbr title={view.players ? 'What he gained. A dash is a player without a line in the box score' : 'What the team gained'}>Finished</abbr></th>}
+                        </tr></thead>
+                        <tbody>
+                            {lines.map((l, i) => (
+                                <tr data-row={l.player?.id ?? l.team.id}>
+                                    <td class="text-left text-nowrap">{l.player
+                                        ? <Fragment><a href={keep(playerPath('cfb', l.player.id))}>{l.player.name}</a>{' '}<small class="text-muted">{cleanTextForTeam(teamAbbr('cfb', l.team.id, l.team.name), l.team.id)}</small></Fragment>
+                                        : <TeamLink league="cfb" id={l.team.id} name={l.team.name} abbr={teamAbbr('cfb', l.team.id, l.team.name)} href={keep(`/year/${season}/team/${l.team.id}`)} lazy={i > 15} />}</td>
+                                    <td class="text-left text-nowrap"><a href={keep(`/game/${l.gameId}`)}>{SITE[l.site]}<span class="d-md-none">{cleanTextForTeam(teamAbbr('cfb', l.opponent.id, l.opponent.name), l.opponent.id)}</span><span class="d-none d-md-inline">{cleanTextForTeam(l.opponent.name, l.opponent.id)}</span></a></td>
+                                    <td class="text-center numeral">{yards(l.average)}</td>
+                                    <td class="text-center numeral"><b>{yards(l.projection)}</b></td>
+                                    <td class="text-center numeral text-nowrap">{floor(l.low)} to {l.high}</td>
+                                    {over && <td class="text-center numeral">{l.actual === null ? '—' : yards(l.actual)}</td>}
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                {cut > 0 && <p class="text-small mb-2" id="yards-more">{`The ${SHOWN} highest are listed, of ${board.lines.length}. Pick a conference to see all of its ${view.label.toLowerCase()}.`}</p>}
+                <p class="text-muted text-small" id="yards-note">
+                    {view.players
+                        ? 'A player is listed when he had a line in one of his last two games and enough of his team\'s work this season. Injury news is not used, and about 15% end up without a line. In tests on 2016 to 2019 the ranges held 78% to 80% of those who did play.'
+                        : 'A projection weighs what the team has gained, what its opponent has allowed, their ratings and home field. In tests on 2025 and 2026, seasons the model was not fitted on, the ranges held 82% to 83% of results.'}
+                </p>
+            </Fragment>
+        )}
+    </div>
+</GenericPage>

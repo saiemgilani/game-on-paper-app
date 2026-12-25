@@ -38,13 +38,14 @@ export async function retrieveTeamAdjustmentLedger(season: number, teamId: strin
  * 'cfb-adjusted-breakdowns': one team-season row of the producer's adjusted breakdowns (sdv-py
  * `cfb_adjusted_breakdowns`, table `adjusted_breakdowns`), the table's columns only: `[]` for a team the season does
  * not rate, null on any failure or a non-array body (the page drops the table either way). Football only:
- * 'nfl-team-breakdowns' reads the NFL producer's nfl/adjusted_breakdowns, which publishes fewer breakdowns.
+ * 'nfl-team-breakdowns' reads the NFL producer's nfl/adjusted_breakdowns, which publishes fewer breakdowns. `raw` adds the
+ * raw values ('cfb-breakdowns-raw').
  */
 export const TEAM_BREAKDOWNS_TIMEOUT_MS = 8000;
-export async function retrieveTeamAdjustedBreakdowns(season: number, teamId: string | number, league: League = 'cfb'): Promise<BreakdownRow[] | null> {
+export async function retrieveTeamAdjustedBreakdowns(season: number, teamId: string | number, league: League = 'cfb', raw = false): Promise<BreakdownRow[] | null> {
     if ((league !== 'cfb' && league !== 'nfl') || !LEAGUES[league].sdvEnabled) return null;
     try {
-        const query = new URLSearchParams({ season: String(season), team_id: String(teamId), select: breakdownColumns(league).join(',') });
+        const query = new URLSearchParams({ season: String(season), team_id: String(teamId), select: breakdownColumns(league, raw).join(',') });
         const check = league === 'nfl' ? seasonRow(season, 'team_id', teamId, breakdownColumns(league)) : undefined;
         const content = await requestTable<BreakdownRow>('adjusted_breakdowns', {
             source: leagueSource(league), query,

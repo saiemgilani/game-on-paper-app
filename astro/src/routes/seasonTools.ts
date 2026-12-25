@@ -1,24 +1,26 @@
 /**
  * Page-side step of the college season tools: win totals (/win-totals, 'cfb-win-totals'), win path (/team/<id>/wins, 'cfb-win-path'),
  * schedule strength (/schedule-strength, 'cfb-schedule-strength'), roster continuity (/continuity, 'cfb-roster-continuity'), the field
- * matchup (/field-matchup, 'cfb-field-matchup') and the conference hub's comparison ('cfb-conference-compare'). The view from the URL, the
- * reads and the cache policy run in the page frontmatter while the response headers are open. A read that failed is `null` in the props:
+ * matchup (/field-matchup, 'cfb-field-matchup'), yards (/yards, 'cfb-yards-projections') and the conference hub's comparison
+ * ('cfb-conference-compare'). The view from the URL, the reads and the cache policy run in the page frontmatter while the response headers are open. A read that failed is `null` in the props:
  * the page keeps its controls, answers 503 and is never cached.
  */
 import type { AstroGlobal } from 'astro';
-import { retrieveConferenceGames, retrieveContinuity, retrieveField, retrieveForecast, retrievePaperShares, retrieveStrength, type ForecastRead } from '../resources/seasonTools';
+import { retrieveConferenceGames, retrieveContinuity, retrieveField, retrieveForecast, retrievePaperShares, retrieveStrength, retrieveYards, type ForecastRead } from '../resources/seasonTools';
 import { conferenceCompare, type ConferenceCompare } from '../utils/conferenceCompare';
 import { members } from '../utils/conferenceHub';
 import type { LadderTeamRow } from '../utils/conferenceLadder';
 import { METRIC_YEAR } from '../utils/constants';
 import { depthChart } from '../utils/depthChart';
 import { FIELD_FIRST_SEASON, fieldSide, type FieldSide } from '../utils/fieldMatchup';
+import { playerSectionLocked } from '../utils/plus';
 import { positionRooms } from '../utils/positionRooms';
 import { CONTINUITY_FIRST_SEASON, CONTINUITY_SORTS, continuity, sortContinuity, type ContinuitySort, type ContinuityTeam } from '../utils/rosterContinuity';
 import { STRENGTH_FIRST_SEASON, STRENGTH_SORTS, scheduleStrength, sortStrength, type StrengthBoard, type StrengthSort } from '../utils/scheduleStrength';
 import { retrieveAllTeams, type TeamIndex } from '../utils/teams';
 import { DEFAULT_WINS, TOTALS_FIRST_SEASON, WIN_CHOICES, blendedWeeks, winBoard, type WinBoard } from '../utils/winForecast';
 import { winPath, winPathSeasons, type WinPath } from '../utils/winPath';
+import { YARDS_FIRST_SEASON, YARDS_VIEWS, yardsBoard, type YardsBoard, type YardsView } from '../utils/yardsProjection';
 import { uncacheable } from './basketball/cache';
 import { failed, held, seasonOf } from './programBoards';
 
@@ -141,5 +143,27 @@ export async function prepareConferenceCompare(rows: readonly LadderTeamRow[], s
     } catch (e) {
         console.error(`ERROR while reading the games of ${conference} and ${vs}: ${e}`);
         return null;
+    }
+}
+
+export interface YardsProps {
+    season: number; seasons: number[]; view: YardsView;
+    conference: string | null; conferences: string[];
+    /** a player list this reader needs Plus for: the board comes without its lines */
+    locked: boolean;
+    /** null: the read failed. undefined: no team has played enough games yet */
+    board: YardsBoard | null | undefined;
+}
+export async function prepareYards(Astro: AstroGlobal): Promise<YardsProps> {
+    const q = Astro.url.searchParams, week = q.get('week'), picked = YARDS_VIEWS.find((v) => v.key === q.get('view')) ?? YARDS_VIEWS[0];
+    const view = { ...seasonOf(Astro, YARDS_FIRST_SEASON), view: picked, locked: picked.players !== null && playerSectionLocked(Astro.locals) };
+    try {
+        const read = await retrieveYards(view.season);
+        const board = held(Astro, read && yardsBoard(read.games, read.lines, read.weeks, picked, week && /^\d{1,2}$/.test(week) ? Number(week) : null, Date.now()));
+        if (!board || view.locked) return { ...view, conference: null, conferences: [], board: board && { ...board, lines: [], record: null } };
+        const conferences = conferencesOf(board.lines.map((l) => l.team)), conference = conferences.find((c) => c === q.get('conference')) ?? null;
+        return { ...view, conference, conferences, board: { ...board, lines: board.lines.filter((l) => !conference || l.team.conference === conference) } };
+    } catch (e) {
+        return { ...view, conference: null, conferences: [], board: failed(Astro, `the ${view.season} yards projections`, e) };
     }
 }

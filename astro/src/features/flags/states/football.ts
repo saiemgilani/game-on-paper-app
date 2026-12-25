@@ -1026,6 +1026,12 @@ export const football = {
     // ACC-2026-0579: after any week since 2022, each college team's projected regular-season wins, the range they should land in, the chance
     // of the number the reader picks, and the game that moves it most (/win-totals, utils/winForecast.ts). No betting lines. Off: a 404.
     'cfb-win-totals': 'preview',
+    // ACC-2026-0582: each week's projected passing and rushing yards for college teams, and for their main passers, runners and receivers (Plus),
+    // with an 80% range and what happened (/yards, utils/yardsProjection.ts). No touchdowns, fantasy points or betting lines. Off: a 404.
+    'cfb-yards-projections': 'preview',
+    // ACC-2026-0026: hovering an opponent-adjusted cell of a college team's Adjusted Breakdowns also shows the raw number it started from
+    // (components/team/AdjustedBreakdownsTable.astro). It needs 'cfb-adjusted-breakdowns'. Off: the hover as it was, and the same read.
+    'cfb-breakdowns-raw': 'preview',
     // ACC-2026-0553: a college team's wins through a season against its preseason and pregame chances, and its deserved wins (Plus)
     // (/team/<id>/wins, utils/winPath.ts), linked from the team page and the season review. Off: a 404 and no link.
     'cfb-win-path': 'preview',

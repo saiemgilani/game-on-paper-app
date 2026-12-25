@@ -58,6 +58,11 @@ describe('loadSeasonTeam behind cfb-adjusted-breakdowns', () => {
         reads.length = 0;
         const on: any = await loadSeasonTeam(fakeAstro(true), 'cfb');
         expect(reads).toEqual([[2025, '84', 'cfb']]);
+        reads.length = 0;
+        const raw = fakeAstro(true);
+        raw.locals.flagOverrides['cfb-breakdowns-raw'] = true;
+        await loadSeasonTeam(raw, 'cfb');
+        expect(reads).toEqual([[2025, '84', 'cfb', true]]);
         expect(on.breakdowns).toHaveLength(1);
         // the release's first season, and 2013
         reads.length = 0;
