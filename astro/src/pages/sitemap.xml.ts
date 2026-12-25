@@ -3,6 +3,7 @@ import { retrieveAllTeams } from '../utils/teams';
 import { AVAILABLE_SEASONS, CFB_FLAGGED_TEAM_CATEGORIES, CURRENT_YEAR, METRIC_YEAR, NFL_FLAGGED_TEAM_CATEGORIES, teamCategoryFirstSeason } from '../utils/constants';
 import { BASKETBALL_LEAGUES, LEAGUES, leaguePath, nflPostseasonWeeks, teamCategoriesFor } from '../utils/league';
 import { LEADERBOARD_CATEGORIES, PLAYER_LEADERBOARD_CATEGORIES } from '../utils/seo';
+import { METRIC_PAGES, metricPagePath, metricSeasons } from '../utils/metricPages';
 import { USAGE, USAGE_FIRST_SEASON } from '../utils/usageBoard';
 import { FLAGS } from '../utils/features';
 import { NGS_BOARDS, NGS_FIRST_SEASON } from '../utils/ngs';
@@ -169,6 +170,19 @@ function buildEntries(): SitemapEntry[] {
         // the Team Leaders and Special Teams boards (ACC-2026-0450) once their flags are public; each opens on its all-time view, so out while Plus redirects
         if (FLAGS['special-teams-leaders'] === 'on' && !plusRedirects()) out.push({ loc: lp('/leaders/special-teams'), lastmod: today, changefreq: 'weekly', priority: '0.6' });
         if (FLAGS['team-leaders'] === 'on' && !plusRedirects()) out.push({ loc: lp('/leaders/teams'), lastmod: today, changefreq: 'weekly', priority: '0.6' });
+        // the metric pages (ACC-2026-0610) once their flag is public: the list, each metric and each of its seasons. A season's
+        // conference boards are linked from it.
+        if (FLAGS['metric-pages'] === 'on') {
+            const path = (slug?: string, season?: number) => metricPagePath(league, slug, season);
+            out.push({ loc: path(), lastmod: today, changefreq: 'weekly', priority: '0.6' });
+            for (const metric of METRIC_PAGES) {
+                const { slug } = metric;
+                out.push({ loc: path(slug), lastmod: today, changefreq: 'weekly', priority: '0.6' });
+                for (const season of metricSeasons(metric, league)) {
+                    out.push({ loc: path(slug, season), lastmod: today, changefreq: season === METRIC_YEAR ? 'weekly' : 'yearly', priority: '0.4' });
+                }
+            }
+        }
         // the transfer portal totals (ACC-2026-0483) once their flag is public; college only
         if (league === 'cfb' && FLAGS['cfb-portal-totals'] === 'on') out.push({ loc: '/portal', lastmod: today, changefreq: 'daily', priority: '0.6' });
         // the team tools (ACC-2026-0545 to 0547) once their flags are public; the roster board is college only

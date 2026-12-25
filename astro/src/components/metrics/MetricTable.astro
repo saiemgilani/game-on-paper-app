@@ -1,0 +1,62 @@
+---
+/** A metric page's table: a season's teams or players by one stat, or the best seasons of all time (utils/metricPages.ts). */
+import PlayerLink from '../player/PlayerLink.astro';
+import TeamLink from '../teamtools/TeamLink.astro';
+import { allTimeRanks } from '../../routes/allTime';
+import { carryAdminParams } from '../../utils/adminView';
+import { leaguePath } from '../../utils/league';
+import { metricShade, metricText, PLAYER_NAME_FIELD, sampleColumn, type MetricPage, type MetricRow } from '../../utils/metricPages';
+import { cleanField, formatRank, numberOrNull } from '../../utils/misc';
+import { keepPreviewSurface } from '../../utils/preview';
+import type { FootballLeague } from '../../utils/teamLeaders';
+import { nflTeamName, teamAbbr } from '../../utils/teams';
+
+interface Props {
+    league: FootballLeague; page: MetricPage; rows: MetricRow[]; label: string
+    /** the season's ranked teams, for the shade of a team's rank */
+    teams?: number
+    /** the league's name over the rank column of a conference's board, whose own order is another one */
+    overall?: string
+    /** the best seasons of all time: a season column, and no shade, since each season has its own ranks */
+    allTime?: boolean
+}
+const { league, page, rows, label, teams = 0, overall, allTime = false } = Astro.props;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+const players = page.kind === 'player';
+const sample = sampleColumn(page);
+const ranks = allTimeRanks(rows.map((r) => Number(r[page.metric])));
+const teamHref = (r: MetricRow) => keep(leaguePath(league, `/year/${r.season}/team/${r.team_id}`));
+// the NFL's rows name a team by its abbreviation
+const name = (r: MetricRow) => (league === 'nfl' ? nflTeamName(r.team_id) : null) ?? String(cleanField(r, 'pos_team') ?? '');
+---
+<div class="table-responsive" tabindex="0" role="region" aria-label={label}>
+    <table class="table table-sm mb-0">
+        <thead><tr>
+            <th scope="col" class="text-center">Rk</th>
+            {allTime && <th scope="col" class="text-center">Season</th>}
+            <th scope="col" class="text-left">{players ? 'Player' : 'Team'}</th>
+            {players && <th scope="col" class="text-left">Team</th>}
+            <th scope="col" class="text-center">{page.short}</th>
+            {sample && <th scope="col" class="text-center">{sample.title}</th>}
+            {overall && <th scope="col" class="text-center">{overall} Rk</th>}
+        </tr></thead>
+        <tbody>
+            {rows.map((r, i) => {
+                const rank = numberOrNull(r[`${page.metric}_rank`]);
+                const shade = allTime ? null : metricShade(page, r, teams);
+                return (
+                    <tr>
+                        <td class="text-center numeral text-nowrap">{ranks[i]}</td>
+                        {allTime && <td class="text-center numeral">{r.season}</td>}
+                        {players && <td class="text-left text-nowrap"><PlayerLink id={r.player_id} season={r.season}><strong>{cleanField(r, PLAYER_NAME_FIELD[page.category])}</strong></PlayerLink></td>}
+                        <td class="text-left text-nowrap"><TeamLink league={league} id={r.team_id} name={name(r)} abbr={teamAbbr(league, r.team_id, name(r))} href={teamHref(r)} lazy={i > 9} /></td>
+                        <td class:list={['text-center numeral', shade]}>{metricText(page, r[page.metric])}</td>
+                        {sample && <td class="text-center numeral">{sample.text(r)}</td>}
+                        {overall && <td class="text-center numeral text-nowrap">{rank === null ? '-' : formatRank(rank)}</td>}
+                    </tr>
+                );
+            })}
+        </tbody>
+    </table>
+</div>

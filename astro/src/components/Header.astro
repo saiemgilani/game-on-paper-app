@@ -119,6 +119,8 @@ const bball = football ? null : (() => {
                             {/* 'football-best-games' (ACC-2026-0363): listed only once the flag is public, so preview renders stay main's bytes
                                 (the CFB and NFL byte-identity captures); in preview the boards are reached by URL */}
                             {isFeaturePublic("football-best-games", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams(lp("/best-games"), Astro.url.search)} id="nav-best-games">Best Games</a></li>)}
+                            {/* 'metric-pages' (ACC-2026-0610): listed only once the flag is public */}
+                            {isFeaturePublic("metric-pages", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams(lp("/metrics"), Astro.url.search)} id="nav-metrics">Every Metric</a></li>)}
                             {/* 'cfb-portal-totals' (ACC-2026-0483): college only, listed only once the flag is public */}
                             {league === 'cfb' && isFeaturePublic("cfb-portal-totals", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams("/portal", Astro.url.search)} id="nav-portal">Transfer Portal</a></li>)}
                             {/* 'cfb-roster-board' (ACC-2026-0545): college only, listed only once the flag is public */}
