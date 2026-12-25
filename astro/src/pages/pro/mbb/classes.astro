@@ -143,7 +143,7 @@ const crumbs = [{ title: 'Pro', url: '/pro', active: false }, { title: "Men's co
                     return <a href={classesHref({ team: c.team_id })} tabindex="-1"><circle cx={n(x)} cy={n(y)} r={n(r)} fill={ink} fill-opacity={c.net! < 0 ? 0 : 0.45} stroke={ink} stroke-width="1.5" pointer-events="all"><title>{`${named(c.team, c.team_id)}: ${c.in} in, ${c.out} out, net WAR ${mbbSigned(c.net, 2)}`}</title></circle></a>;
                 })}
             </svg>
-            <p class="text-muted text-small" id="pro-classes-key">A <span style={`color: ${GAIN}`}>filled</span> dot gained WAR, an <span style={`color: ${LOSS}`}>open</span> dot lost it. Bigger is more.</p>
+            <p class="text-muted text-small" id="pro-classes-key">A <span style={`color: ${GAIN}`}>filled</span> dot gained WAR or broke even, an <span style={`color: ${LOSS}`}>open</span> dot lost it. Bigger is more.</p>
             </Fragment>
             )}
             <form method="get" action="/pro/mbb/classes" class="d-flex gap-2 mb-3 d-print-none" role="search">
