@@ -1,0 +1,31 @@
+---
+// 'game-live-refresh' (ACC-2026-0495): on a live football game page, in place of auto-update.js's reload. It goes last in the
+// body: its inline script copies the page the parser built before any other script changes it (utils/liveRefresh.ts). A render
+// without this component is a game that is over, and the page reloads into it.
+import { LIVE_ID, SNAPSHOT_SCRIPT } from '../../utils/liveRefresh';
+---
+<div id={LIVE_ID} data-flag="game-live-refresh" hidden></div>
+<script is:inline set:html={SNAPSHOT_SCRIPT}></script>
+<script>
+    import { heldSwaps, initDelayPicker, skipNextHold } from '../../basketball/broadcastDelay';
+    import { applyRender, everyMinute, needsReload, type LivePair } from '../../utils/liveRefresh';
+
+    const pair = (window as unknown as { gopLive?: LivePair }).gopLive;
+    if (pair) {
+        // each render waits out the reader's broadcast delay ('game-broadcast-delay'; none without its picker)
+        const held = heldSwaps((): number => delay(), (page: Document) => {
+            const why = needsReload(document, page);
+            if (!why) { applyRender(document, pair, page); return; }
+            stop();
+            // the final has waited its turn here: the page it loads need not wait again
+            if (why === 'over' && delay() > 0) skipNextHold(() => window.sessionStorage, location.pathname);
+            location.reload();
+        });
+        const delay = initDelayPicker(document, () => window.localStorage, () => held.check());
+        const stop = everyMinute(document, async (signal) => {
+            const res = await fetch(location.href, { cache: 'no-cache', signal });
+            if (!res.ok) throw new Error(`the page answered ${res.status}`);
+            held.add(new DOMParser().parseFromString(await res.text(), 'text/html'));
+        });
+    }
+</script>

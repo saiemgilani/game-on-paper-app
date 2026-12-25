@@ -21,6 +21,7 @@ const updated = isFeatureEnabled('game-updated-stamp', Astro.locals) && status?.
         <script>
             import { localizeFreshness } from "../../utils/freshness";
             localizeFreshness(document);
+            document.addEventListener('gop:refreshed', () => localizeFreshness(document)); // a live page's new time (utils/liveRefresh.ts)
         </script>
     </Fragment>
 )}
