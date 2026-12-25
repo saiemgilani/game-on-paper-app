@@ -18,7 +18,7 @@ const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.u
 const path = pickHref(league, null);
 const title = `${LEAGUES[league].name} Bracket Simulator`;
 const description = 'Fill in the projected NCAA tournament bracket or simulate it, see the chance that every pick comes true, and share it as a link.';
-const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES[league].shortName, url: leaguePath(league, '/'), active: false }, { title: 'Bracketology', url: leaguePath(league, '/bracketology'), active: false }, { title: 'Simulator', active: true }];
+const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES[league].shortName, url: keep(leaguePath(league, '/')), active: false }, { title: 'Bracketology', url: keep(leaguePath(league, '/bracketology')), active: false }, { title: 'Simulator', active: true }];
 const day = snapshot ? snapshotDay(snapshot.as_of_date) : '';
 ---
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={path}>
