@@ -2,7 +2,7 @@ import { URLSearchParams } from 'node:url';
 import { SDV_RADAR_COLUMNS, SDV_TEAM_CARD_COLUMNS, SDV_TEAM_METRIC_CATEGORIES } from '../../utils/constants';
 import { LEAGUES, type League, leagueSource, teamCategoriesFor } from '../../utils/league';
 import type { SDVPlayerSummary, SDVTeamSummary } from './summaries';
-import { isEspnAthleteId, isGsisId } from '../../utils/players';
+import { isSeasonRowId } from '../../utils/players';
 import { luckBoard } from './footballChecks';
 import { SDVRequestError } from './response';
 import { readTable, requestTable, type SdvPin } from './transport';
@@ -186,12 +186,12 @@ export async function retrievePlayerSummaries(season: number, category: SummaryT
     const content = await requestTable<SDVPlayerSummary>(category, {
         source: leagueSource(league), query: new URLSearchParams(payload), cacheTTL: 60 * 60 * 24 * 3, pin,
         strict: leaders?.strict,
-        // NFL players use GSIS strings, college players have numeric ESPN ids.
+        // one row that fails rejects the whole table, so the id check takes every id the producer writes ("TEAM" rows included)
         checkTable: leaders ? ({ data }) => data.every(row =>
             (team_id == null || String(row.team_id) === String(team_id))
             && Number(row.season) === season
             && typeof row.plays === 'number' && Number.isFinite(row.plays) && row.plays >= 0
-            && (league === 'nfl' ? isGsisId(String(row.player_id)) : isEspnAthleteId(String(row.player_id)))) : undefined,
+            && isSeasonRowId(row.player_id, league)) : undefined,
     });
     return content.data;
 }
