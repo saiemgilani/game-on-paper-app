@@ -3,13 +3,15 @@
  * team's adjusted net rating (team_strength), and the team's games and player names: the pros' from shot_player_games and
  * shot_season_players (stats ids), college's both from ncaa_player_box (stats.ncaa.org contest and player ids). All strict.
  */
-import { retrieveSeasonPlayerRows } from './nbaShots';
+import { regularOnly, retrieveSeasonPlayerRows } from './nbaShots';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
 import { retrieveRowsFrom } from './sdv';
 import { isNcaaDashboards } from '../basketball/dashboards';
 import { leagueSource, type BasketballLeague } from '../utils/league';
 import { playerNames } from '../utils/lineups';
 import type { OpponentRating, TeamGame, UsedRow } from '../utils/lineupFinder';
+import type { LogRow } from '../utils/lineupFinderLog';
+import type { TeammateShot } from '../utils/teammateShots';
 import { inches, type Build } from '../utils/positionMinutes';
 import type { StintRow } from '../utils/rotationMinutes';
 import { BASKETBALL } from '../basketball/config';
@@ -19,6 +21,8 @@ const TTL = 6 * 60 * 60;
 const ROW_LIMIT = 6000;
 /** Boston's 2025-26 was 4,181 stretches, preseason and playoffs in; twice that and more is a bad filter. */
 const STINT_LIMIT = 12000;
+/** One side of an NBA team's 2025-26 regular season was at most 8,700 possessions; twice that and more is a bad filter. */
+const LOG_LIMIT = 20000;
 /** stats.ncaa.org writes 11/08/2025; anything else is an ISO date already. */
 const isoDay = (day: string) => day.replace(/^(\d{2})\/(\d{2})\/(\d{4}).*$/, '$3-$1-$2').slice(0, 10);
 
@@ -82,4 +86,26 @@ export async function retrieveFinder(league: BasketballLeague, season: number, t
         retrievePeople(league, season, teamId),
     ]);
     return { rows: counted(rows, isNcaaDashboards(league)), opponents, ...who };
+}
+
+const five = (side: string, tail = '') => [1, 2, 3, 4, 5].map((i) => `${side}_${i}${tail}`);
+/** The most shots an NBA team took in the 2025-26 regular season was 7,648; twice that and more is a bad filter. */
+const SHOT_LIMIT = 20000;
+/** The team's shots with the five on the floor for each (the pros; utils/teammateShots.ts). */
+export const retrieveTeammateShots = (league: BasketballLeague, season: number, teamId: number): Promise<TeammateShot[]> =>
+    reader(league, season, teamId)<TeammateShot>('shot_lineups', { team_id: String(teamId), ...regularOnly(league), select: ['game_id,shooter_id,shot_value,made,x_legacy,y_legacy', ...five('off_player')].join(',') }, SHOT_LIMIT);
+
+/**
+ * A team-season's possessions, for the filters inside a game (utils/lineupFinderLog.ts): two reads, the team with the ball and without
+ * it (college: at home and away), each asking for the team's own five only.
+ */
+export async function retrieveTeamLog(league: BasketballLeague, season: number, teamId: number): Promise<LogRow[]> {
+    const t = String(teamId), read = reader(league, season, teamId);
+    if (isNcaaDashboards(league)) {
+        const base = 'contest_id,period,poss_num,poss_team,home,pts,is_garbage_time,last_event_time,poss_team_espn_team_id,home_espn_team_id,away_espn_team_id';
+        const rows = (await Promise.all((['home', 'away'] as const).map((side) => read<Record<string, unknown>>('ncaa_possessions', { [`${side}_espn_team_id`]: t, select: [base, ...five(side, '_player_id')].join(',') }, LOG_LIMIT)))).flat();
+        return rows.map((r) => ({ ...r, game_id: String(r.contest_id) }));
+    }
+    const base = 'game_id,period,possession_number,offense_team_id,defense_team_id,end_seconds_remaining,fg2m,fg3m,fg3a,ftm,fta,is_garbage_time';
+    return (await Promise.all((['offense', 'defense'] as const).map((side) => read<LogRow>('possessions', { [`${side}_team_id`]: t, ...regularOnly(league), select: [base, ...five(side === 'offense' ? 'off_player' : 'def_player')].join(',') }, LOG_LIMIT)))).flat();
 }

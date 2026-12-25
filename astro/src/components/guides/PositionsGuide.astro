@@ -1,0 +1,53 @@
+---
+/** The positions guide: each position's job and the numbers that judge it. */
+import GuideMetrics from "./GuideMetrics.astro";
+import type { FootballLeague } from "../../utils/teamLeaders";
+
+interface Props { league: FootballLeague }
+const { league } = Astro.props;
+const UNITS: { id: string; title: string; intro: string; positions: { name: string; job: string; slugs?: string[]; label?: string }[] }[] = [
+    {
+        id: "offense", title: "Offense", intro: "Eleven players: five linemen, a quarterback and five others who can run routes, block or carry the ball.",
+        positions: [
+            { name: "Quarterback (QB)", job: "Takes the snap, then hands it off, throws or runs. They read the defense before the play and often change the call.", slugs: ["passing-epa-per-dropback", "passing-success-rate", "sack-adjusted-passing-yards"] },
+            { name: "Running back (RB)", job: "Carries the ball, catches short passes and blocks rushers who get past the line.", slugs: ["rushing-epa-per-carry", "rushing-success-rate", "rushing-yards"] },
+            { name: "Fullback (FB)", job: "Lines up ahead of the running back and mostly blocks. Many teams no longer carry one." },
+            { name: "Wide receiver (WR)", job: "Runs routes to get open. The ones outside usually face the best cornerbacks. The one inside, in the slot, has more room to turn either way.", slugs: ["receiving-yards", "receiving-epa-per-target", "targets"] },
+            { name: "Tight end (TE)", job: "Lines up next to a tackle and does two jobs: blocks like a lineman and catches like a receiver.", slugs: ["receiving-success-rate", "catches"] },
+            { name: "Offensive line (OT, OG, C)", job: "Two tackles, two guards and a center. The center snaps the ball. The tackles face the fastest rushers. Linemen have no statistics of their own, so look at what the team does behind them.", slugs: ["offense-epa-per-rush", "offense-yards-per-rush", "offense-havoc-allowed"], label: "Team numbers" },
+        ],
+    },
+    {
+        id: "defense", title: "Defense", intro: "Eleven players in three groups: a line, linebackers behind it and defensive backs in coverage.",
+        positions: [
+            { name: "Defensive tackle (DT, NT)", job: "Lines up inside, holds off blockers and closes the middle against the run. A nose tackle plays right over the center.", slugs: ["defense-epa-per-rush", "defense-rushing-success-rate"], label: "Team numbers" },
+            { name: "Edge rusher (DE, OLB)", job: "Rushes the quarterback from the outside and keeps runs from getting around the end.", slugs: ["defense-havoc-rate"], label: "Team numbers" },
+            { name: "Linebacker (LB)", job: "Plays behind the line, tackles runners, covers backs and tight ends, and blitzes. One of them usually makes the defensive calls.", slugs: ["defense-yards-per-rush", "defense-success-rate"], label: "Team numbers" },
+            { name: "Cornerback (CB)", job: "Covers the receivers, often alone. The nickel back is a fifth defensive back who covers the slot.", slugs: ["defense-epa-per-dropback", "defense-passing-success-rate"], label: "Team numbers" },
+            { name: "Safety (S)", job: "Plays deepest and stops long gains. The free safety roams, and the strong safety plays closer to the line.", slugs: ["defense-yards-per-dropback"], label: "Team numbers" },
+        ],
+    },
+    {
+        id: "special-teams", title: "Special Teams", intro: "A separate group for kicks and punts, mostly backups from the other two units.",
+        positions: [
+            { name: "Kicker (K)", job: "Kicks field goals and extra points, and usually kickoffs." },
+            { name: "Punter (P)", job: "Kicks the ball away on fourth down to push the other team back. Often holds the ball for field goals too." },
+            { name: "Long snapper (LS)", job: "Snaps the ball farther back than a center does, for punts and field goals." },
+            { name: "Returner (KR, PR)", job: "Catches kickoffs or punts and runs them back. Usually a receiver or a defensive back." },
+        ],
+    },
+];
+---
+{UNITS.map((unit) => (
+    <section class="mb-4" id={unit.id}>
+        <h2 class="fs-5">{unit.title}</h2>
+        <p>{unit.intro}</p>
+        {unit.positions.map((p) => (
+            <div class="mb-3">
+                <h3 class="fs-6 mb-1">{p.name}</h3>
+                <p class="mb-1">{p.job}</p>
+                {p.slugs && <GuideMetrics league={league} slugs={p.slugs} label={p.label} />}
+            </div>
+        ))}
+    </section>
+))}

@@ -1,4 +1,5 @@
 ---
+import FollowAlerts from '../FollowAlerts.astro';
 import { assetUrl } from '../../utils/assetUrl';
 import PrintExport from "../PrintExport.astro";
 // export const prerender = true;
@@ -123,6 +124,7 @@ const spans = hub && league === 'cfb' ? conferenceSpans(teamData) : [];
                     <a class="d-block" href={carryAdminParams(winsPath, Astro.locals.adminAuthed === true ? Astro.url.search : "")}>Wins vs. expected</a>}
                 {league === 'cfb' && isFeatureEnabled('cfb-depth-chart', Astro.locals) &&
                     <a class="d-block" href={carryAdminParams(rosterPath, Astro.locals.adminAuthed === true ? Astro.url.search : "")}>Roster and depth</a>}
+                <FollowAlerts follow={{ league, kind: 'team', id: team.id, name: cleanLocation(team) }} />
                 <!-- <p class="m-0 text-muted text-small game-context">Last updated: <abbr title="If this is more than one week out of date during the season, please let us know at @gameonpaper.com on BlueSky."><span class="game-date">{SummaryModel.last_updated}</span></abbr></p> -->
             </div>
             <div class="col-lg-6 col-xs-12 mb-xs-3">

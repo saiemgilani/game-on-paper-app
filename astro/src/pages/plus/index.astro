@@ -4,11 +4,15 @@
  * flag and the entitlement (any live tier: Pro includes Plus) and keeps the page no-store; the check
  * below is a second lock, so the page never renders for a viewer it did not resolve.
  */
+import FollowAlerts from '../../components/FollowAlerts.astro';
+import { teamHrefFromEspn } from '../../nba/links';
+import { readAlerts } from '../../resources/followAlerts';
+import { alertsLive, followPath } from '../../utils/followAlerts';
 import GenericPage from '../../layouts/GenericPage.astro';
 import { PLUS_TIER } from '../../utils/pro';
 import { METRIC_YEAR } from '../../utils/constants';
 import { isFeatureEnabled } from '../../utils/features';
-import { BBALL_EXPORT_FLAG, BBALL_MY_TEAMS_FLAG, bballPlusParts, listPhrase, PLUS_EXPORT_LEAGUES, plusLeagues, SAVED_TEAM_LEAGUES, PLUS_NFL_TEAM_BOARDS, PLUS_NFL_TEAM_BOARD_NAMES, teamBoardLive } from '../../utils/plus';
+import { BBALL_EXPORT_FLAG, BBALL_MY_TEAMS_FLAG, bballPlusParts, listPhrase, PLUS_EXPORT_LEAGUES, PLUS_LEAGUE_NAMES, starSyncLeagues, plusLeagues, SAVED_TEAM_LEAGUES, PLUS_NFL_TEAM_BOARDS, PLUS_NFL_TEAM_BOARD_NAMES, teamBoardLive } from '../../utils/plus';
 import { ngsLive } from '../../utils/ngs';
 import { GAME_WATCH_FLAG } from '../../utils/gameWatchFlag';
 import { RANKINGS_FLAG } from '../../utils/rankings';
@@ -35,6 +39,10 @@ const on = (f: string) => isFeatureEnabled(f, Astro.locals);
 // the season Expected and Luck turnover rows the team pages drop while a Turnover Luck board is gated (utils/fiveFactors.ts)
 const luckRows = boards.some(([slug]) => slug === 'turnover-luck') || nflBoards.some(([slug]) => slug === 'turnover-luck');
 const bball = bballPlusParts(on);
+const follows = alertsLive(on) ? (await readAlerts(viewer.email)).follows.map((f) => ({
+    ...f, leagueName: PLUS_LEAGUE_NAMES[f.league],
+    href: followPath(f, (lg, id) => (lg === 'cfb' || lg === 'nfl' ? null : teamHrefFromEspn({ id }, lg))),
+})) : null;
 const through = (viewer.plusExpires && Date.parse(viewer.plusExpires) > Date.parse(viewer.expires) ? viewer.plusExpires : viewer.expires).slice(0, 10);
 ---
 <GenericPage title="Plus | Game on Paper" subtitle="Your Game on Paper Plus subscription" slug="/plus" heading="Game on Paper Plus"
@@ -52,6 +60,8 @@ const through = (viewer.plusExpires && Date.parse(viewer.plusExpires) > Date.par
         <ul>
             <li><strong>CSV export.</strong> Every {plusLeagues(PLUS_EXPORT_LEAGUES, BBALL_EXPORT_FLAG, on)} game page has a "Download CSV" line under the header: the play-by-play and the advanced box score.</li>
             <li><strong>My teams sync.</strong> Anyone can star {plusLeagues(SAVED_TEAM_LEAGUES, BBALL_MY_TEAMS_FLAG, on)} teams on the scoreboard; with Plus the list is kept on your account, so once you open this page signed in on a browser, your list follows you there too.</li>
+            {starSyncLeagues(on).length > 0 && <li><strong>Starred players.</strong> The {listPhrase(starSyncLeagues(on).map((l) => PLUS_LEAGUE_NAMES[l]))} players you star are kept on your account too, and show in every browser you sign in on.</li>}
+            {follows && <li><strong>Alerts.</strong> Open Alerts on a team or player page to be told about injury status changes, big moves in our ratings and new season highs. Your list is below.</li>}
             <li><strong><a href={fourthDownLink()}>Fourth-down decisions</a>.</strong> Every graded fourth down by team and season, searchable by situation, the bot's call and the win probability left on the field, in college football{on('cfb-plus-fourth-downs') && !on('cfb-fourth-downs') && ' (with a season board of every FBS team)'}{on('nfl') && on('nfl-fourth-down') && <> and <a href={fourthDownLink('?league=nfl')}>the NFL</a> (with a season board of every NFL team)</>}.</li>
             {boards.length > 0 && <li><strong>Advanced team boards.</strong> College football's {boards.map(([slug, name], i) => (
                 <>{i === 0 ? '' : i === boards.length - 1 ? ' and ' : ', '}<a href={`/year/${METRIC_YEAR}/teams/${slug}`}>{name}</a></>
@@ -75,6 +85,8 @@ const through = (viewer.plusExpires && Date.parse(viewer.plusExpires) > Date.par
             {on('special-teams-leaders') && <li><strong><a href="/leaders/special-teams">All-time special teams boards</a>.</strong> Kicking, punting and returns across every season; a single season's board is free.</li>}
             {on('coach-all-time') && <li><strong><a href="/coaches/efficiency?view=seasons">All-time coach seasons</a>.</strong> The best single seasons by a head coach; careers and a single season's boards are free.</li>}
         </ul>
+        {follows && <h2 class="fs-4 mt-4">Your alerts</h2>}
+        {follows && <FollowAlerts list={follows} />}
     </div>
     <script>
         // The scoreboard syncs "My teams" with /plus/api/teams only for a browser that has been here signed in (or, with

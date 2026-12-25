@@ -208,7 +208,8 @@ export const basketball = {
     // 'wnba-play-styles' too. The matchups are Plus's once it launches. Off: no read and the page is today's, byte for byte.
     'bball-player-roles': 'preview',
     // Similar players on the NBA and WNBA player pages (ACC-2026-0464): the season's nearest regulars by playing style and by shot
-    // locations (player_stats_advanced, player_shot_zones); ten each, three without Plus once it launches. Off: likewise.
+    // locations (player_stats_advanced, player_stats_base, player_shot_zones); ten each, among this season's players or every season's
+    // (?pool=all), and within two years of age (?age=2). Without Plus, once it launches: three each, this season. Off: likewise.
     'bball-similar-players': 'preview',
     // The WNBA's play-style chip (NM-0406) inside 'bball-play-styles': one box-based style on /wnba/players/[id], from
     // sdv-db's wnba.player_play_styles (2006 on) read by the page's stats.wnba.com id (its wnba_player_id). Plus like the rest
@@ -284,7 +285,10 @@ export const basketball = {
     'bball-lineup-builder': 'preview',
     // The lineup finder (ACC-2026-0463), /<league>/lineups/find?team=&players=: a team's ratings in every on and off combination of up to
     // five of its players, by opponent third, result, site and last games, and the fives inside one (game_lineups_used,
-    // team_strength; the pros' shot_player_games and shot_season_players, college's ncaa_player_box). A Plus page like the Lineups tab
+    // team_strength; the pros' shot_player_games and shot_season_players, college's ncaa_player_box). By period, minutes left,
+    // score, garbage time and, for the pros, average opponent shooting, it counts possessions instead (possessions, college's ncaa_possessions).
+    // Two NBA or WNBA players also show how each one's shots change with the other on the floor (shot_lineups), and a grid rates every
+    // pair of the team's eight most used players. A Plus page like the Lineups tab
     // (BBALL_PLUS_FLAGS): once Plus launches a viewer without it gets the Plus card. The Tools menu links it.
     // Off: the route is the site's 404 and the menu has no link.
     'bball-lineup-finder': 'preview',
@@ -306,9 +310,12 @@ export const basketball = {
     // 'bball-team-compare'), when it holds exactly two: the pregame card's arithmetic over each team's newest `rated_priors`
     // rows, with the ratings and home court shown as steps. Off: no read and the page is byte for byte what it was.
     'bball-matchup-projection': 'preview',
-    // The career chart (ACC-2026-0518) under the NBA and WNBA player comparison (inside 'bball-compare'): one stat (?career=) over every
-    // season of the compared players, by season, age or year in the league (?by=), drawn on the server with its numbers in a table
-    // (player_stats_advanced and the stat's own table, by player). Off: no read and the page is byte for byte what it was.
+    // The career chart (ACC-2026-0518) under the player comparison (inside 'bball-compare'): one stat (?career=) over every season of the
+    // compared players, by season, age or year in the league (?by=), drawn on the server with its numbers in a table
+    // (player_stats_advanced and the stat's own table, by player; college's player_season_box_rates, player_value and
+    // shot_season_players). The pros also line up by career game or by date: a rolling average of player_game_logs, or Current impact
+    // (current_impact), over the games each one missed (team_game_logs, the WNBA's shot_quality_game), and ?near= lists the careers closest
+    // to one player's, by BPM and minutes (player_impact, player_stats_advanced). Off: no read and the page is byte for byte what it was.
     'bball-career-chart': 'preview',
     // Season outlook (ACC-2026-0529) on the team page: the season's daily simulations as lines, the projected wins (the pros' with their middle 80%)
     // and the odds (`season_sims`), and for the pros the latest day's chance of every win total and finishing place. College's odds need 'bball-bracketology-odds', as on the bracketology page. Off: no read.
@@ -375,6 +382,11 @@ export const basketball = {
     // launches (utils/plus.ts). From playoff_series_players and team_season_rates. The playoff series page links it ('bball-series').
     // Off: the route is the site's 404 and that page has no link.
     'bball-playoff-scorers': 'preview',
+    // Draft page (ACC-2026-0465) inside each college league's flag: /<mbb|wbb>/draft, a draft class (NBA 2006 on, WNBA 2018 on) with
+    // each pick's last college season; ?view=board, the reader's own order of a past class or of the next one, kept in their browser;
+    // and ?view=seasons, each pick's college seasons, a Plus page once Plus launches (utils/plus.ts). From nba / wnba draft and
+    // mbb / wbb player_value. The college players page links it. Off: both routes are the site's 404 and that page has no link.
+    'bball-draft-board': 'preview',
     // BB-G58: four-factor point accounting, inside 'bball-team-season' (the season block's factor-points table) and
     // 'bball-lineups' (a Four-factor points basis): the net rating per 100 split into eFG, turnover, rebounding and
     // free-throw points against the league average, for offense and defense, read from sdv-db's team_season_rates and

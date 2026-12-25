@@ -96,6 +96,19 @@ export function pushSendingOn(flags: Record<string, string>, env: { VAPID_PUBLIC
         && pushKeys(env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY) !== null;
 }
 
+/**
+ * The request that hands one encrypted message to a push service. The service keeps one undelivered message per `topic`
+ * (at most 32 URL-safe characters): a repeat replaces, never adds.
+ */
+export const pushRequest = (authorization: string, body: Bytes, topic: string): RequestInit => ({
+    method: 'POST',
+    headers: {
+        Authorization: authorization, 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream',
+        TTL: String(PUSH_TTL_S), Urgency: 'normal', Topic: topic,
+    },
+    body,
+});
+
 /** RFC 8292's `sub`: a contact the push services can reach. A URL by default, so no address lives in code. */
 export function vapidSubject(raw: unknown): string {
     return typeof raw === 'string' && /^(mailto:\S+@\S+|https:\/\/\S+)$/.test(raw) ? raw : 'https://gameonpaper.com';
@@ -258,7 +271,7 @@ export interface PushStatusHeader {
     }[];
 }
 
-interface PushAlert { title: string; body: string; url: string; tag: string }
+export interface PushAlert { title: string; body: string; url: string; tag: string }
 
 export type GameOutcome = { kind: 'final'; alert: PushAlert } | { kind: 'gone' } | { kind: 'pending' };
 
@@ -527,19 +540,7 @@ export async function runPushAlerts(deps: PushRunDeps): Promise<PushRunResult> {
                 try { payload = await encryptPayload(body, b64urlToBytes(w.meta.p), b64urlToBytes(w.meta.a)); } catch { await remove(w, true); continue; }
                 let res: Response | null = null;
                 try {
-                    res = await deps.post(w.meta.e, {
-                        method: 'POST',
-                        headers: {
-                            Authorization: await authFor(w.meta.e),
-                            'Content-Encoding': 'aes128gcm',
-                            'Content-Type': 'application/octet-stream',
-                            TTL: String(PUSH_TTL_S),
-                            Urgency: 'normal',
-                            // a push service keeps one undelivered message per topic: a repeat replaces, never adds
-                            Topic: `${league}final${id}`,
-                        },
-                        body: payload,
-                    });
+                    res = await deps.post(w.meta.e, pushRequest(await authFor(w.meta.e), payload, `${league}final${id}`));
                 } catch { res = null; }
                 if (res && res.status >= 200 && res.status < 300) {
                     result.sent++;

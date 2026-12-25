@@ -1,0 +1,44 @@
+---
+// ACC-2026-0612, 'follow-alerts' (utils/followAlerts.ts): the Alerts control on a team or player page (`follow`), and the
+// list of every follow on /plus (`list`, server-read). A public page draws the same control for every reader; it asks for
+// the account's choices only when opened, and a reader without Plus is told what it is. Renders nothing with a flag off,
+// or for a league that has no alerts of this kind.
+import { isFeatureEnabled } from '../utils/features';
+import { ALERT_LABELS, alertsLive, alertTypes, type AlertKind, type Follow } from '../utils/followAlerts';
+import { sitePagePath } from '../utils/sitePages';
+
+interface Props {
+    follow?: { league: string; kind: AlertKind; id: string | number; name: string }
+    /** the reader's follows, each with its page */
+    list?: (Follow & { href: string; leagueName: string })[]
+}
+const { follow, list } = Astro.props;
+const live = alertsLive((f) => isFeatureEnabled(f, Astro.locals));
+const sets = !live ? [] : list ?? (follow && alertTypes(follow.league, follow.kind).length > 0 ? [{ ...follow, on: [] as string[] }] : []);
+const Tag = list ? 'div' : 'details';
+---
+{(live && list || sets.length > 0) && (
+    <Tag class={list ? 'mb-4' : 'small'} data-alerts data-flag="follow-alerts" id="follow-alerts">
+        {!list && <summary>Alerts</summary>}
+        <div class={list ? '' : 'border rounded p-2 mt-1'}>
+            {list?.length === 0 && <p class="text-muted">You follow no one yet. Open Alerts on a team or player page to choose.</p>}
+            {sets.map((s) => (
+                <fieldset class={list ? 'mb-3' : 'mb-2'} disabled data-alert-follow data-league={s.league} data-kind={s.kind} data-id={String(s.id)} data-name={s.name}>
+                    <legend class="fs-6 mb-1">{'href' in s ? <Fragment><a href={s.href}>{s.name}</a> <span class="text-muted small">{s.leagueName}</span></Fragment> : `Tell me about ${s.name}`}</legend>
+                    {alertTypes(s.league, s.kind).map((t) => (
+                        <div class="form-check">
+                            <label class="form-check-label"><input class="form-check-input" type="checkbox" value={t} checked={(s.on as string[]).includes(t)} />{ALERT_LABELS[s.kind][t]}</label>
+                        </div>
+                    ))}
+                </fieldset>
+            ))}
+            <button type="button" class="btn btn-sm btn-outline-primary d-none" data-alerts-device>Get alerts in this browser</button>
+            <p class="small text-muted mb-0 mt-1" role="status" data-alerts-status></p>
+            {!list && <p class="mb-0 d-none" data-alerts-plus>Alerts come with <a href={sitePagePath(Astro.locals.league, '/pricing#plus', Astro.locals)}>GoP Plus</a>.</p>}
+        </div>
+    </Tag>
+    <script>
+        import { browserPush, initFollowAlerts } from '../utils/followAlertsClient';
+        document.querySelectorAll<HTMLElement>('[data-alerts]').forEach((el) => initFollowAlerts(el, browserPush()));
+    </script>
+)}

@@ -1,0 +1,53 @@
+---
+/** The formations guide: utils/guides.ts FORMATIONS drawn, the numbers coaches use for groupings, and the coverages. */
+import GuideFormation from "./GuideFormation.astro";
+import GuideMetrics from "./GuideMetrics.astro";
+import { FORMATIONS } from "../../utils/guides";
+import type { FootballLeague } from "../../utils/teamLeaders";
+
+interface Props { league: FootballLeague }
+const { league } = Astro.props;
+const nfl = league === "nfl";
+const SIDES = [
+    { side: "offense", title: "Offense", slugs: ["offense-epa-per-dropback", "offense-epa-per-rush"], intro: nfl
+        ? "At least seven players have to be on the line of scrimmage. One player may be moving at the snap, as long as it isn't toward the line. In the pictures the dashed line is the line of scrimmage."
+        : "No more than four players can be behind the line of scrimmage. One player may be moving at the snap, as long as it isn't toward the line. In the pictures the dashed line is the line of scrimmage." },
+    { side: "defense", title: "Defense", slugs: ["defense-epa-per-dropback", "defense-epa-per-rush"], intro: "A defense can line up anywhere on its side of the ball. The names count linemen first, then linebackers." },
+] as const;
+const GROUPINGS = [["10", 1, 0, 4], ["11", 1, 1, 3], ["12", 1, 2, 2], ["13", 1, 3, 1], ["21", 2, 1, 2]] as const;
+---
+{SIDES.map((s) => (
+    <section class="mb-4" id={s.side}>
+        <h2 class="fs-5">{s.title}</h2>
+        <p>{s.intro}</p>
+        <div class="row">
+            {FORMATIONS.filter((f) => f.side === s.side).map((f) => (
+                <div class="col-md-6 mb-3">
+                    <h3 class="fs-6 mb-1">{f.name}</h3>
+                    <GuideFormation formation={f} />
+                    <p class="mt-1 mb-0">{f.about}</p>
+                </div>
+            ))}
+        </div>
+        <GuideMetrics league={league} slugs={[...s.slugs]} label="How teams do" />
+    </section>
+))}
+<section class="mb-4" id="personnel">
+    <h2 class="fs-5">Personnel Numbers</h2>
+    <p>Coaches name a group by two digits: running backs first, then tight ends. The rest are wide receivers. So 11 personnel is one back, one tight end and three receivers.</p>
+    <div class="table-responsive">
+        <table class="table table-sm w-auto">
+            <thead><tr><th class="text-start">Personnel</th><th class="text-center">Running Backs</th><th class="text-center">Tight Ends</th><th class="text-center">Receivers</th></tr></thead>
+            <tbody>{GROUPINGS.map(([name, ...counts]) => <tr><td class="text-start numeral">{name}</td>{counts.map((n) => <td class="text-center numeral">{n}</td>)}</tr>)}</tbody>
+        </table>
+    </div>
+</section>
+<section class="mb-4" id="coverage">
+    <h2 class="fs-5">Coverages</h2>
+    <ul class="mb-2">
+        <li><strong>Man:</strong> each defender follows one receiver.</li>
+        <li><strong>Zone:</strong> each defender guards an area and watches the quarterback.</li>
+        <li><strong>Cover 1, 2, 3 and 4:</strong> the number is how many defenders split the deep part of the field. More of them stops long passes and leaves more room underneath.</li>
+        <li><strong>Blitz:</strong> five or more rushers. The quarterback has less time, and there are fewer defenders in coverage.</li>
+    </ul>
+</section>
