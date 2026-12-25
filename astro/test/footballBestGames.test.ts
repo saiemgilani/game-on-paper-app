@@ -20,7 +20,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({ ...(await orig<typeof import(
 
 const { asBoardRow, easternDay, retrieveFootballBestGamesSeason } = await import('../src/resources/footballBestGames');
 const { prepareFootballBestGames, FOOTBALL_GEI_FIRST_SEASON } = await import('../src/routes/footballBestGames');
-const { joinBestGames, BOARD_SIZE } = await import('../src/utils/bestGames');
+const { joinBestGames, sortBestGames, BOARD_SIZE } = await import('../src/utils/bestGames');
 const { geiExtrasOf, geiExtrasText, rankSettlesAt } = await import('../src/utils/footballGei');
 /** after the 2025 postseason, and during it */
 const SETTLED = Date.UTC(2026, 5, 1);
@@ -79,6 +79,35 @@ describe('the join, on each league', () => {
         expect(games[0].gei).toBeCloseTo(8.7269, 3);
         expect(games.filter((g) => g.postseason)).toHaveLength(13);
         expect(games.find((g) => g.gameId === '401772510')?.date).toBe('2025-09-04');
+    });
+});
+
+describe('the other orders', () => {
+    test('the biggest single swings of 2025: Wake Forest over SMU on a 50-yard field goal as time ran out, first', () => {
+        const games = sortBestGames(board('cfb'), 'swing');
+        expect(games[0]).toMatchObject({ gameId: '401752942', home: { score: 13 }, away: { score: 12 } });
+        expect(games[0].maxSwingPts).toBeCloseTo(89.32, 1);
+        for (let i = 1; i < games.length; i++) expect(games[i].maxSwingPts!).toBeLessThanOrEqual(games[i - 1].maxSwingPts!);
+    });
+    test('a big swing in a game whose scoring lead never changed is real and stays', () => {
+        const games = sortBestGames(board('cfb'), 'swing');
+        expect(games.find((g) => g.gameId === '401760373')).toMatchObject({ leadChanges: 0 });
+        expect(games).toHaveLength(board('cfb').filter((g) => g.maxSwingPts !== null).length);
+    });
+    test('a big swing in a game won by more than a score, with no lead change, is a bad play, and left out of that order only', () => {
+        const [g] = board('cfb');
+        const rout = { ...g, home: { ...g.home, score: 45 }, away: { ...g.away, score: 31 }, leadChanges: 0 };
+        const bad = { ...rout, gameId: 'x', maxSwingPts: 99.8 }, fine = { ...rout, gameId: 'y', maxSwingPts: 47.7 };
+        expect(sortBestGames([bad, fine], 'swing').map((x) => x.gameId)).toEqual(['y']);
+        expect(sortBestGames([bad, fine], 'leads')).toHaveLength(2);
+        expect(sortBestGames([bad, fine], 'gei')).toHaveLength(2);
+    });
+    test('the loader reads the order from the link and ignores one it does not know', async () => {
+        serve();
+        const at = async (q: string) => await prepareFootballBestGames(fakeAstro(`/best-games?season=2025${q}`).astro, 'cfb') as any;
+        expect(await at('&sort=swing')).toMatchObject({ sort: 'swing', games: { 0: { gameId: '401752942' } } });
+        expect(await at('&sort=leads')).toMatchObject({ sort: 'leads' });
+        expect(await at('&sort=constructor')).toMatchObject({ sort: 'gei', games: { 0: { gameId: '401760426' } } });
     });
 });
 

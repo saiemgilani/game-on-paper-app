@@ -10,6 +10,8 @@ import { nflPlayoffBorder, SPICE_LABEL, SPICE_WHEN, SpiceLevel } from "../../uti
 import ScheduleDropdown from "./ScheduleDropdown.svelte";
 import GamePins from "./GamePins.astro";
 import MyTeamsFilter from "./MyTeamsFilter.astro";
+import FollowGroups from "./FollowGroups.astro";
+import { followConferences, followRivalries } from "../../utils/followGroups";
 import TopPerformances from "./TopPerformances.astro";
 import { WEEKLY_FLAG } from "../../resources/weeklyLeaders";
 import DisagreedResults from "./DisagreedResults.astro";
@@ -106,6 +108,10 @@ const compactRows = isFeatureEnabled('scoreboard-compact', Astro.locals);
 const myTeamsLeague = isFeatureEnabled('gop-plus', Astro.locals) && (league === 'cfb' || league === 'nfl') ? league : null;
 const showMyTeams = !!myTeamsLeague && games.some((g) => g.competitions[0].competitors
     .some((c) => c.id && String(c.id) !== '0' && c.team?.abbreviation !== 'TBD'));
+// ACC-2026-0509 ('cfb-follow-conferences'): the college conferences and rivalries a reader follows come first, in the browser. The panel is
+// all that is rendered; the cards are the flag-off cards.
+const follow = league === 'cfb' && games.length > 0 && isFeatureEnabled('cfb-follow-conferences', Astro.locals)
+    ? { conferences: followConferences(games, season), rivalries: followRivalries(games) } : null;
 // G12: with 'spice-cues' the legend names each colour with the same words the
 // cards carry (SPICE_LABEL), in border order
 const spiceCues = isFeatureEnabled('spice-cues', Astro.locals);
@@ -248,7 +254,7 @@ if (compactRows && slateSort !== 'live') {
             <ScheduleDropdown client:idle season={season} week={week} seasontype={seasontype} group={group} league={league} />
             {compactRows && games.length > 0 && (league === 'cfb' || league === 'nfl') && isFeatureEnabled('scoreboard-pins', Astro.locals) &&
                 <GamePins league={league} season={season} />}
-            {myTeamsLeague && showMyTeams && <MyTeamsFilter league={myTeamsLeague} />}
+            {myTeamsLeague && showMyTeams && <MyTeamsFilter league={myTeamsLeague} />}{follow && <FollowGroups {...follow} teams={Object.fromEntries(follow.conferences.filter((c) => c.teams.length > 0).map((c) => [c.id, c.teams]))} />}
             {slateOn && (
                 <nav class="mb-3" id="slate-sort" aria-label="Sort games" data-flag={league === 'nfl' ? 'nfl-slate-sorts' : 'slate-sorts'}>
                     <div class="d-flex align-items-center flex-wrap gap-1">

@@ -386,6 +386,9 @@ export const football = {
     // the builder, its props and its one team_summaries read are today's.
     // Back to preview (owner 2026-12-13, after Jack asked whether it should be live): player mode waits for Plus.
     'chart-builder-players': 'preview',
+    // ACC-2026-0609: on /charts/builder and the /nfl twin, ten ready-made charts as links above the builder, and a sentence that
+    // says which teams are plotted, what each axis is and which way is better. Rendered on the server; the island is unchanged.
+    'chart-presets': 'preview',
     // The Record panel on the season team page (/year/N/team/<id> and the /nfl
     // twin): the team's record split by home/away/neutral, conference (division
     // in the NFL), one-score games, vs FBS and vs ranked. It pivots the schedule
@@ -879,6 +882,24 @@ export const football = {
     // ACC-2026-0592: every College Football Playoff bracket since 2014 with its scores, records by seed, school and conference, and the
     // upsets (/playoff/history, utils/cfpHistory.ts), linked from /playoff. Off: a 404 and no link.
     'cfb-playoff-history': 'preview',
+    // ACC-2026-0607: The week on TV (/tv, /nfl/tv): the scoreboard's current games by day, network and kickoff window, Eastern time, ranked
+    // games in bold.
+    'football-tv-grid': 'preview',
+    // ACC-2026-0611: College season milestones (/milestones): the players one average game from 1,000 rushing or receiving yards, 3,000
+    // passing yards or the marks above, from the official box scores.
+    'cfb-milestones': 'preview',
+    // ACC-2026-0616: College rivalries (/rivalries): the named and trophy games, who won last, the current run and the record since 2001, each
+    // opening the series page.
+    'cfb-rivalries': 'preview',
+    // ACC-2026-0396: College game records (/records): the most points, biggest margins, highest totals and biggest crowds since 2001, regular
+    // season or bowls.
+    'cfb-game-records': 'preview',
+    // ACC-2026-0602: College stadiums (/stadiums): every FBS home field on a map, with capacity, opening year, elevation and this season's
+    // crowds. The surface is left out: our table has it wrong for several teams.
+    'cfb-stadiums': 'preview',
+    // ACC-2026-0603: /territory, a map of who holds the country: each place starts with the nearest FBS stadium's team, and a win over
+    // another FBS team takes all the loser holds. A step a week since 2004, with that week's captures and a table of the holders.
+    'cfb-territory': 'preview',
     // ACC-2026-0595: move college teams between conferences and see how far apart and how good each league becomes (/realignment,
     // utils/realignment.ts), shared as a link. Off: a 404.
     'cfb-realignment': 'preview',
@@ -917,4 +938,10 @@ export const football = {
     // ACC-2026-0571: a strip under the heading of a college team page: the next game, the team's transfer portal losses and gains, and how
     // far its rating moved with its latest counted game. Free. Off: the page without the strip and without its reads. Preview: Saiem's decision.
     'cfb-team-pulse': 'preview',
+    // ACC-2026-0617: a switch at the foot of the football data pages that hides the notes at their top, kept in the browser
+    // (components/CompactView.astro). Off: no switch, no script and no style.
+    'compact-view': 'preview',
+    // ACC-2026-0509: follow college conferences and rivalries, free and kept in the browser. Their games come first on the scoreboard and week
+    // pages, followed conferences first on /standings, followed rivalries first on /rivalries (utils/followGroups.client.ts). Off: none of it.
+    'cfb-follow-conferences': 'preview',
 } as const satisfies Record<string, FeatureState>;

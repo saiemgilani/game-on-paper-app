@@ -1,0 +1,7 @@
+---
+// 'compact-view': the rule and the read of the reader's choice, in the <head> so a hidden note is never painted (CompactView.astro).
+import { COMPACT_HEAD_SCRIPT } from '../utils/compactView';
+---
+{/* the second rule: a phone's "About this data" fold with nothing but notes in it goes too */}
+<style is:inline>html[data-compact] [data-intro],html[data-compact] .leaderboard-intro:not(:has(>:not(summary,[data-intro]))){display:none!important}</style>
+<script is:inline set:html={COMPACT_HEAD_SCRIPT}></script>

@@ -179,7 +179,7 @@ describe('all-time cells and ranks', () => {
 
     test('phones: the methodology intro folds behind a disclosure, rendered open so md and up are unchanged', async () => {
         const html = await render('cfb');
-        expect(html).toMatch(/<details class="leaderboard-intro" open data-phone-fold>\s*<summary class="d-md-none[^"]*">About this data<\/summary>\s*<p class="m-0 mb-2 text-muted text-small">The top 100 player-seasons/);
+        expect(html).toMatch(/<details class="leaderboard-intro" open data-phone-fold>\s*<summary class="d-md-none[^"]*">About this data<\/summary>\s*<p(?: data-intro)? class="m-0 mb-2 text-muted text-small">The top 100 player-seasons/);
         // the span line and the table stay outside the fold
         expect(html.indexOf('<strong>Seasons covered:</strong>')).toBeLessThan(html.indexOf('<details class="leaderboard-intro"'));
         expect(html).toContain("window.matchMedia('(max-width: 767.98px)')");

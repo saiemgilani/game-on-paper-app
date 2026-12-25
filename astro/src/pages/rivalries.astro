@@ -1,0 +1,13 @@
+---
+/**
+ * College football rivalries (/rivalries), behind 'cfb-rivalries': 404 with the flag off.
+ * components/teamtools/Rivalries.astro renders; routes/whatIf.ts reads.
+ */
+import Rivalries from '../components/teamtools/Rivalries.astro';
+import { prepareRivalries } from '../routes/whatIf';
+import { isFeatureEnabled } from '../utils/features';
+
+if (!isFeatureEnabled('cfb-rivalries', Astro.locals)) return Astro.rewrite('/404');
+const props = await prepareRivalries(Astro);
+---
+<Rivalries {...props} />

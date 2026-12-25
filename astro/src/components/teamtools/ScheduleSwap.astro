@@ -34,7 +34,7 @@ const selects = [{ id: 'swap-team', label: 'First team', value: team, to: (id: s
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/schedule-swap" breadcrumbs={breadcrumbs} canonicalPath="/schedule-swap">
     <div class="container" data-flag="cfb-schedule-swap">
         <h1 class="fs-3 m-0">{title}</h1>
-        <p class="m-0 mb-2 text-muted text-small" id="swap-lead">
+        <p data-intro class="m-0 mb-2 text-muted text-small" id="swap-lead">
             Each team plays the other's regular season, home games at home and road games on the road. Where a team would meet itself, it meets the other. Conference title games are left out.
         </p>
         <div class="d-flex flex-wrap gap-2 mb-3">

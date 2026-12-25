@@ -1,5 +1,7 @@
 ---
 import Footer from "../components/Footer.astro";
+import CompactView from "../components/CompactView.astro";
+import CompactViewHead from "../components/CompactViewHead.astro";
 import SiteIcons from "../components/SiteIcons.astro";
 import Header from "../components/Header.astro";
 import Scripts from "../components/Scripts.astro";
@@ -53,6 +55,8 @@ const structuredData = [breadcrumbListJsonLd(breadcrumbs), ...(jsonLd ?? [])]
 // Derive it from the actual request path instead.
 const canonicalUrl = new URL(canonicalPath ?? Astro.url.pathname, "https://gameonpaper.com").href
 
+// 'compact-view': the football pages' switch that hides the notes at their top (CompactView.astro)
+const compactView = !isBasketball(Astro.locals.league) && isFeatureEnabled('compact-view', Astro.locals);
 // 'bball-save-image': the basketball pages with a breadcrumb line to sit on, except the game pages, which have 'print-export'
 const savesImages = breadcrumbs.length > 0 && isBasketball(Astro.locals.league) && !Astro.url.pathname.includes('/game/') && isFeatureEnabled('bball-save-image', Astro.locals);
 
@@ -126,13 +130,13 @@ function generateBreadcrumbsListHtml(): string {
                   plausible.init()
                 </script>
             </Fragment>
-        )}
+        )}{compactView && (<CompactViewHead />)}
     </head>
     <body>
         <Header />
         <Fragment set:html={generateBreadcrumbsListHtml()} />{savesImages && (<SaveImageTools />)}
         {heading && <h1 class="visually-hidden">{heading}</h1>}
-        <slot />
+        <slot />{compactView && (<CompactView />)}
         <Footer />
         <Scripts />
     </body>

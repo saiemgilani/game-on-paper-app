@@ -63,9 +63,9 @@ const select = 'form-select form-select-md w-auto mw-100';
             <div class="col-12">
                 <h1 class="fs-3 m-0">{title}</h1>
                 <p class="m-0 mb-2 text-muted text-small">
-                    {scores && <Fragment>A score is EPA above the position's average per game, with 50 the typical power conference starter. The range is one standard error. A {list.noun} needs {`${SCORE_SPECS[list.score!].min} ${SCORE_SPECS[list.score!].plays}`} for one. {list.score === 'QB' && 'Passing counts games against FBS teams only. '}</Fragment>}
+                    {scores && <span data-intro>A score is EPA above the position's average per game, with 50 the typical power conference starter. The range is one standard error. A {list.noun} needs {`${SCORE_SPECS[list.score!].min} ${SCORE_SPECS[list.score!].plays}`} for one. {list.score === 'QB' && 'Passing counts games against FBS teams only. '}</span>}
                     {list.group === 'WR' && !scores && rows !== null && <Fragment>No scores or EPA for {season}: too few incompletions name their target. </Fragment>}
-                    {list.group === 'TE' && <Fragment>Tight ends have no score: one season's EPA says too little about the next. </Fragment>}
+                    {list.group === 'TE' && <span data-intro>Tight ends have no score: one season's EPA says too little about the next. </span>}
                     {tackles && season < 2023 && <Fragment>Before 2023 some games name no tacklers, so a player's total can be short. </Fragment>}
                 </p>
                 <FreshnessStamp stamp={stamp} />

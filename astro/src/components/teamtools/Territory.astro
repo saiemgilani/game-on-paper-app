@@ -1,0 +1,151 @@
+---
+/**
+ * The territory map (/territory, 'cfb-territory'): who holds the country after a week, what changed hands that week, and every holder.
+ * utils/territory.ts computes; routes/whatIf.ts reads. The hexagons are python/tools/build_territory_grid.py's.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import TeamLink from './TeamLink.astro';
+import TeamLogoPicture from '../TeamLogoPicture.astro';
+import outline from '../../static/us-states.json';
+import type { TerritoryProps } from '../../routes/whatIf';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { teamColorHex } from '../../utils/gameColors';
+import { footballTeamHref } from '../../utils/league';
+import { cleanTextForTeam } from '../../utils/misc';
+import { pct } from '../../utils/playoff';
+import { keepPreviewSurface } from '../../utils/preview';
+import { teamAbbr } from '../../utils/teams';
+import { BOWLS, borderPath, hexPath, logoSpots, type TerritoryStep, type TerritoryTeam } from '../../utils/territory';
+
+type Props = TerritoryProps;
+const { season, seasons, board } = Astro.props;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+const latest = board?.steps.at(-1);
+const url = (over: { season?: number; step?: TerritoryStep }) => {
+    const to = { season, step: latest, ...over };
+    const q = [to.season !== seasons[0] && `season=${to.season}`, to.step !== latest && `week=${to.step}`].filter(Boolean).join('&');
+    return `/territory${q ? `?${q}` : ''}`;
+};
+const after = (s: TerritoryStep) => (s === 0 ? 'Before the season' : s === BOWLS ? (board?.bowlsLeft ? 'Bowls so far' : 'After the bowls') : `After Week ${s}`);
+const during = (s: TerritoryStep) => (s === BOWLS ? `the bowls${board?.bowlsLeft ? ' so far' : ''}` : `Week ${s}`);
+const link = (t: TerritoryTeam) => ({ league: 'cfb' as const, id: t.id, name: t.name, abbr: teamAbbr('cfb', t.id, t.name), href: keep(footballTeamHref('cfb', t.id, season)) });
+const clean = (t: TerritoryTeam) => cleanTextForTeam(t.name, t.id);
+const at = board ? board.steps.indexOf(board.step) : 0;
+const previous = board?.steps[at - 1], next = board?.steps[at + 1];
+const top = board?.holders[0];
+/** the smallest piece of land a logo fits on */
+const LEAST = 5;
+const logos = board?.holders.flatMap((h) => logoSpots(h.hexes, LEAST).map((s) => ({ ...s, id: h.id, width: Math.min(6, 1.1 + 0.24 * Math.sqrt(s.size)) }))) ?? [];
+const moved = (n: number) => (Math.abs(n) < 0.0005 ? '-' : `${n > 0 ? '+' : '-'}${pct(Math.abs(n))}`);
+const title = `${season} College Football Territory Map`;
+const description = 'A map of the country that changes hands with every result: beat a team and take all the land it holds.';
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Territory Map', url: '/territory', active: true }];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/territory" breadcrumbs={breadcrumbs} canonicalPath={url({ season })}>
+    <div class="container" data-flag="cfb-territory">
+        <h1 class="fs-3 m-0">{title}</h1>
+        <p data-intro class="m-0 mb-2 text-muted text-small" id="territory-lead">Every place starts with the nearest FBS stadium's team. Beat another FBS team and you take all the land it holds.</p>
+        <div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
+            <select id="territory-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>
+                {seasons.map((s) => <option value={s === seasons[0] ? '/territory' : `/territory?season=${s}`} selected={s === season}>{s}</option>)}
+            </select>
+            {board && (
+                <Fragment>
+                    <select id="territory-week" class="form-select form-select-sm w-auto" aria-label="After week" onchange={SELECT_NAV}>
+                        {board.steps.map((s) => <option value={url({ step: s })} selected={s === board.step}>{after(s)}</option>)}
+                    </select>
+                    {previous !== undefined && <a class="btn btn-sm btn-outline-primary" id="territory-previous" href={keep(url({ step: previous }))}>Previous</a>}
+                    {next !== undefined && <a class="btn btn-sm btn-outline-primary" id="territory-next" href={keep(url({ step: next }))}>Next</a>}
+                </Fragment>
+            )}
+        </div>
+        {board && top ? (
+            <Fragment>
+                <p id="territory-sentence">
+                    {board.step === 0
+                        ? `All ${board.teams} teams hold their own land.`
+                        : `${after(board.step)}, ${board.holders.length} of ${board.teams} teams still hold land. ${clean(top)} has the most, ${pct(top.share)} of the map.`}
+                </p>
+                <div id="territory-map" class="position-relative mx-auto mb-3" style="max-width: 900px">
+                    <svg viewBox={`0 0 ${outline.width} ${outline.height}`} class="d-block w-100" role="img" aria-label={`Map of the land ${board.holders.length} teams hold. The table below lists them.`}>
+                        {board.holders.map((h) => (
+                            <path d={hexPath(h.hexes)} fill={teamColorHex(h.color)} fill-opacity="0.45"><title>{`${clean(h)}: ${pct(h.share)} of the map`}</title></path>
+                        ))}
+                        <path d={outline.path} fill="none" stroke="currentColor" stroke-opacity="0.2" stroke-width="1" pointer-events="none" />
+                        <path d={borderPath(board.holders)} fill="none" stroke="currentColor" stroke-opacity="0.75" stroke-width="1.5" stroke-linecap="round" pointer-events="none" />
+                    </svg>
+                    {logos.map((l) => (
+                        <span class="position-absolute translate-middle lh-1 pe-none" aria-hidden="true" style={`left: ${((l.x / outline.width) * 100).toFixed(1)}%; top: ${((l.y / outline.height) * 100).toFixed(1)}%; width: ${l.width.toFixed(1)}%`}>
+                            <TeamLogoPicture league="cfb" id={l.id} size={40} small class="w-100 h-auto" />
+                        </span>
+                    ))}
+                </div>
+                {board.step !== 0 && (
+                    <section class="mb-4" aria-labelledby="territory-captures-heading">
+                        <h2 class="fs-5" id="territory-captures-heading">Land taken in {during(board.step)}</h2>
+                        {board.captures.length ? (
+                            <div class="table-responsive">
+                                <table class="table table-sm align-middle" id="territory-captures">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col" class="text-left">Winner</th>
+                                            <th scope="col" class="text-left">From</th>
+                                            <th scope="col" class="text-center">Score</th>
+                                            <th scope="col" class="text-center" title="Teams' home areas in the land that changed hands">Areas</th>
+                                            <th scope="col" class="text-center">Of the map</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {board.captures.map((c) => (
+                                            <tr>
+                                                <td class="text-left"><TeamLink {...link(c.winner)} lazy /></td>
+                                                <td class="text-left"><TeamLink {...link(c.loser)} lazy /></td>
+                                                <td class="text-center numeral text-nowrap"><a href={keep(`/game/${c.game}`)}>{c.score.join('-')}</a></td>
+                                                <td class="text-center numeral">{c.areas}</td>
+                                                <td class="text-center numeral">{pct(c.share)}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        ) : <p class="text-muted">No land changed hands.</p>}
+                    </section>
+                )}
+                <section aria-labelledby="territory-holders-heading">
+                    <h2 class="fs-5" id="territory-holders-heading">Who holds the map</h2>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle" id="territory-holders">
+                            <thead>
+                                <tr>
+                                    <th scope="col" class="text-left">Team</th>
+                                    <th scope="col" class="text-center">Of the map</th>
+                                    {board.step !== 0 && <th scope="col" class="text-center" title="Against the week before">Change</th>}
+                                    <th scope="col" class="text-center" title="Teams' home areas it holds">Areas</th>
+                                    <th scope="col" class="text-left d-none d-md-table-cell">Home areas held</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {board.holders.map((h) => (
+                                    <tr>
+                                        <td class="text-left"><TeamLink {...link(h)} lazy /></td>
+                                        <td class="text-center numeral">{pct(h.share)}</td>
+                                        {board.step !== 0 && <td class="text-center numeral">{moved(h.change)}</td>}
+                                        <td class="text-center numeral">{h.areas.length}</td>
+                                        <td class="text-left text-small d-none d-md-table-cell">{h.areas.map(clean).join(', ')}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+                <p class="text-muted text-small" id="territory-note">
+                    Games against FCS teams move no land. Stadiums are where teams play now, in every season. Alaska and Hawaii are drawn out of scale, so their
+                    share of the map is not their share of the country.
+                </p>
+            </Fragment>
+        ) : (
+            <p class="text-muted" id="territory-unavailable">{board === null ? 'The map is unavailable right now. Try again in a minute.' : `The ${season} schedule is not out yet.`}</p>
+        )}
+    </div>
+</GenericPage>

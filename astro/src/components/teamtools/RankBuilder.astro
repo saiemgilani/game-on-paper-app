@@ -31,7 +31,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Rankings', url: '/rankings', ac
     <DarkModeLogos teamIds={teams.map((t) => t.id)} />
     <div class="container" data-flag="cfb-rank-builder">
         <h1 class="fs-3 m-0">{title}</h1>
-        <p class="m-0 mb-2 text-muted text-small" id="rank-lead">
+        <p data-intro class="m-0 mb-2 text-muted text-small" id="rank-lead">
             Move a slider and the teams reorder. Each part is measured in standard deviations from the FBS average, through the regular season and conference title games. Your weights are saved in the link.
         </p>
         <select id="rank-season" class="form-select form-select-sm w-auto mb-3" aria-label="Season" onchange={SELECT_NAV}>

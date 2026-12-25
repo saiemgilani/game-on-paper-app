@@ -15,7 +15,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Conferences', url: '/conference
     {teams && <DarkModeLogos teamIds={teams.map((t) => t.id)} />}
     <div class="container" data-flag="cfb-realignment">
         <h1 class="fs-3 m-0">{title}</h1>
-        <p class="m-0 mb-3 text-muted text-small" id="realign-lead">Start from the {season} conferences and move any team. Your moves are saved in the link.</p>
+        <p data-intro class="m-0 mb-3 text-muted text-small" id="realign-lead">Start from the {season} conferences and move any team. Your moves are saved in the link.</p>
         {teams
             ? <Fragment>
                 <Realignment client:load teams={teams} />

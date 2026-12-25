@@ -1,0 +1,10 @@
+---
+/** 'cfb-follow-conferences': a rivalry's box on /rivalries. Disabled until the script runs (utils/followGroups.client.ts). */
+interface Props { rivalry: string; name: string }
+const { rivalry, name } = Astro.props;
+---
+<input type="checkbox" class="form-check-input m-0" data-follow={`r:${rivalry}`} aria-label={`Follow ${name}`} disabled />
+<script>
+    import { initFollows } from '../../utils/followGroups.client';
+    initFollows(document, () => window.localStorage);
+</script>

@@ -20,7 +20,7 @@ const teamIds = [...new Set(Object.values(options ?? {}).flat().map((c) => c.tea
     <div class="container" data-flag="cfb-award-ballot">
         <h1 class="fs-3 m-0">{title}</h1>
         <p class="m-0 mb-2 text-muted text-small" id="ballot-lead">
-            Each menu lists the position's 20 leaders. Your ballot is saved in the link. Offensive linemen are not here, because the play-by-play does not name them{season < DEFENSE_FROM ? `, and neither are defenders before ${DEFENSE_FROM}, when many tackles went unrecorded` : ''}.
+            <span data-intro>Each menu lists the position's 20 leaders. Your ballot is saved in the link. </span>Offensive linemen are not here, because the play-by-play does not name them{season < DEFENSE_FROM ? `, and neither are defenders before ${DEFENSE_FROM}, when many tackles went unrecorded` : ''}.
         </p>
         <select id="ballot-season" class="form-select form-select-sm w-auto mb-3" aria-label="Season" onchange={SELECT_NAV}>
             {seasons.map((s) => <option value={url(s)} selected={s === season}>{s}</option>)}

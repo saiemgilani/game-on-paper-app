@@ -1,0 +1,75 @@
+---
+/**
+ * The week's TV schedule (/tv, /nfl/tv, 'football-tv-grid'): a table a day, networks down and kickoff windows across.
+ * utils/tvGrid.ts sorts the games; routes/tvGrid.ts reads.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import type { TvProps } from '../../routes/tvGrid';
+import { carryAdminParams } from '../../utils/adminView';
+import { LEAGUES, leaguePath } from '../../utils/league';
+import { cleanTextForTeam } from '../../utils/misc';
+import { keepPreviewSurface } from '../../utils/preview';
+import { WINDOWS, type TvGame, type TvTeam } from '../../utils/tvGrid';
+
+type Props = TvProps;
+const { league, days } = Astro.props;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(leaguePath(league, path), Astro.url.search), here);
+const path = leaguePath(league, '/tv');
+const title = `${LEAGUES[league].name} on TV This Week`;
+const description = `This week's ${LEAGUES[league].name} games by day, network and kickoff time.`;
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'TV Schedule', url: path, active: true }];
+const ranked = (t: TvTeam) => (t.rank ? `${t.rank} ` : '');
+const top = (g: TvGame) => Boolean(g.away.rank || g.home.rank);
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug={path} breadcrumbs={breadcrumbs} canonicalPath={path}>
+    <div class="container" data-flag="football-tv-grid">
+        <h1 class="fs-3 m-0">{title}</h1>
+        <p data-intro class="m-0 mb-3 text-muted text-small" id="tv-lead">Times are Eastern. Each game is listed under its first network, with any others beside it.{league === 'cfb' && ' Games with a ranked team are in bold.'}</p>
+        {days === null && <p class="text-muted" id="tv-unavailable">The schedule is unavailable right now. Try again in a minute.</p>}
+        {days?.length === 0 && <p class="text-muted" id="tv-empty">No games are listed this week.</p>}
+        {days?.map((d) => {
+            // a window nobody plays in takes no column
+            const used = WINDOWS.map((w, i) => ({ ...w, i })).filter((w) => d.networks.some((n) => n.windows[w.i].length));
+            return (
+                <section class="mb-4" aria-labelledby={`tv-${d.key}`}>
+                    <h2 class="fs-5" id={`tv-${d.key}`}>{d.label}</h2>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-top">
+                            <thead>
+                                <tr>
+                                    <th scope="col" class="text-left">Network</th>
+                                    {used.map((w) => <th scope="col" class="text-left">{w.label}</th>)}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {d.networks.map((n) => (
+                                    <tr>
+                                        <th scope="row" class="text-left text-nowrap">{n.name}</th>
+                                        {used.map((w) => (
+                                            <td class="text-left">
+                                                {n.windows[w.i].map((g) => (
+                                                    <div class="text-nowrap mb-1">
+                                                        <span class="text-muted text-small numeral me-2">{g.time ?? 'TBD'}</span>
+                                                        <a class:list={[top(g) && 'fw-bold']} href={keep(`/game/${g.id}`)}>
+                                                            {[g.away, g.home].map((t, i) => (
+                                                                <Fragment>
+                                                                    {i === 1 && (g.neutral ? ' vs. ' : ' at ')}{ranked(t)}<span class="d-md-none">{t.abbr}</span><span class="d-none d-md-inline">{cleanTextForTeam(t.name, t.id)}</span>
+                                                                </Fragment>
+                                                            ))}
+                                                        </a>
+                                                        {g.also.length > 0 && <span class="text-muted text-small ms-1">+ {g.also.join(', ')}</span>}
+                                                    </div>
+                                                ))}
+                                            </td>
+                                        ))}
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            );
+        })}
+    </div>
+</GenericPage>

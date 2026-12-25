@@ -35,7 +35,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Movers', url: '/movers', active
         <div class="row mb-3">
             <div class="col-12">
                 <h1 class="fs-3 m-0">{title}</h1>
-                <p class="m-0 mb-2 text-muted text-small">Teams by the change in opponent-adjusted net EPA a play since the week before. A team that did not play still moves as its opponents do.</p>
+                <p data-intro class="m-0 mb-2 text-muted text-small">Teams by the change in opponent-adjusted net EPA a play since the week before. A team that did not play still moves as its opponents do.</p>
                 <FreshnessStamp stamp={stamp} />
                 {weeks.length > 0 && <select id="movers-week" class="form-select form-select-md w-auto" aria-label="Week" onchange={SELECT_NAV}>
                     {weeks.map((w) => <option value={w === opening ? '/movers' : `/movers?week=${w}`} selected={w === week}>After Week {w}</option>)}

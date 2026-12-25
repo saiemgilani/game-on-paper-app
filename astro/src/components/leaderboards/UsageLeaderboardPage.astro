@@ -21,6 +21,7 @@ import PhoneFold from "./PhoneFold.astro";
 import PlusTeaser from "../plus/PlusTeaser.astro";
 import { plusMark, PLUS_TEASER_ROWS, teaserCutsBoard } from "../../utils/plus";
 import "../../styles/bootstrap-icons-subset.css";
+import { compactNote } from "../../utils/compactNote";
 
 interface Props { season: number; metric: string; rows: UsageRow[] | null; pin?: SdvPin }
 const { season, metric, rows, pin } = Astro.props;
@@ -64,7 +65,7 @@ const seasonUrl = (s: number) => `${leaguePath(league, `/year/${s}/players/${USA
                 <h1 class="h3 board-title">{h1}</h1>
                 <p class="m-0 text-muted"><strong>Available Seasons:</strong> {seasons[0]} to {seasons[seasons.length - 1]}{league === 'cfb' ? " - FBS players." : " - Regular season and playoffs."}</p>
                 <PhoneFold>
-                <p class="m-0 mb-2 text-muted text-small">A player's share of his team's touches (carries plus catches), targets and first downs in the games he played, from <a href="https://www.sportsdataverse.org">Sportsdataverse</a> play-by-play, so a player with few games can rank high: Games says how many. Opps = carries plus targets. To qualify, {USAGE_MINIMUM_LABEL}.</p>
+                <p data-intro={compactNote(Astro.locals)} class="m-0 mb-2 text-muted text-small">A player's share of his team's touches (carries plus catches), targets and first downs in the games he played, from <a href="https://www.sportsdataverse.org">Sportsdataverse</a> play-by-play, so a player with few games can rank high: Games says how many. Opps = carries plus targets. To qualify, {USAGE_MINIMUM_LABEL}.</p>
                 </PhoneFold>
                 <FreshnessStamp stamp={stamp} />
             </div>

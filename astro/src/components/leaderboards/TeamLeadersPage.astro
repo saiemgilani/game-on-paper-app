@@ -23,6 +23,7 @@ import {
     TEAM_LEADERS_MIN_PLAYS, isPerSeason, isTotal, teamLeaderMetrics, teamLeadersPath, type TeamLeadersView,
 } from "../../utils/teamLeaders";
 import "../../styles/bootstrap-icons-subset.css";
+import { compactNote } from "../../utils/compactNote";
 
 type Props = TeamLeadersLoad;
 
@@ -76,10 +77,10 @@ const dataset = datasetJsonLd({ name: `${h1}: ${title}`, description, url: pageU
                 <h1 class="h3">{h1}</h1>
                 <p class="m-0 text-muted"><strong>Seasons covered:</strong> {span}.{league === "cfb" ? " Data shown is from FBS vs FBS games only." : " Regular season games only."}</p>
                 <PhoneFold>
-                {allTime && <p class="m-0 mb-2 text-muted text-small">The top {TEAM_LEADERS_LIMIT} team-seasons by {title}. A season needs at least {TEAM_LEADERS_MIN_PLAYS} plays. Cells are shaded by the team's rank within its own season.</p>}
-                {view.kind === "season" && <p class="m-0 mb-2 text-muted text-small">Every {pool} team by {title}. Cells are shaded by {pool} rank.</p>}
-                {view.kind === "programs" && <p class="m-0 mb-2 text-muted text-small">Each {programNoun.toLowerCase()}'s average season by {title}{isPerSeason(metric) ? '' : ', weighted by plays'}, over its seasons with at least {TEAM_LEADERS_MIN_PLAYS} plays. A {programNoun.toLowerCase()} needs {PROGRAM_MIN_SEASONS} of them.{league === "cfb" && " Listed under its latest name and conference."}</p>}
-                {view.kind !== "season" && isTotal(metric) && <p class="m-0 mb-2 text-muted text-small" id="team-leaders-total">{title} is a season total, so a longer season can rank higher.</p>}
+                {allTime && <p data-intro={compactNote(Astro.locals)} class="m-0 mb-2 text-muted text-small">The top {TEAM_LEADERS_LIMIT} team-seasons by {title}. A season needs at least {TEAM_LEADERS_MIN_PLAYS} plays. Cells are shaded by the team's rank within its own season.</p>}
+                {view.kind === "season" && <p data-intro={compactNote(Astro.locals)} class="m-0 mb-2 text-muted text-small">Every {pool} team by {title}. Cells are shaded by {pool} rank.</p>}
+                {view.kind === "programs" && <p data-intro={compactNote(Astro.locals)} class="m-0 mb-2 text-muted text-small">Each {programNoun.toLowerCase()}'s average season by {title}{isPerSeason(metric) ? '' : ', weighted by plays'}, over its seasons with at least {TEAM_LEADERS_MIN_PLAYS} plays. A {programNoun.toLowerCase()} needs {PROGRAM_MIN_SEASONS} of them.{league === "cfb" && " Listed under its latest name and conference."}</p>}
+                {view.kind !== "season" && isTotal(metric) && <p data-intro={compactNote(Astro.locals)} class="m-0 mb-2 text-muted text-small" id="team-leaders-total">{title} is a season total, so a longer season can rank higher.</p>}
                 </PhoneFold>
                 <FreshnessStamp stamp={stamp} />
             </div>
