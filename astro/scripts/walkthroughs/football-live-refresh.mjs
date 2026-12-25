@@ -23,19 +23,23 @@ export default async (page, base) => {
     window.stayed = true;
     const refreshed = () => new Promise((ok, no) => {
       document.addEventListener('gop:refreshed', () => ok(), { once: true });
-      setTimeout(() => no(new Error('no refresh in 30 s')), 30_000);
+      setTimeout(() => no(new Error('no refresh in 55 s')), 55_000); // the page gives a slow render 45 s
     });
     const plays = (doc) => [...doc.querySelectorAll('[data-plays-body="all"] > tr')].map((r) => r.textContent.replace(/\s+/g, ' ').trim());
-    const start = plays(document).length;
+    const links = () => [...document.querySelectorAll('[data-plays-body="all"] > tr[href]')].map((r) => r.getAttribute('href'));
+    const start = plays(document).length, known = new Set(links());
+    const arrived = () => links().filter((h) => !known.has(h)).length;
     const until = Date.now() + 45_000;
     let turns = 0, same = false;
-    do { await refreshed(); turns++; } while (plays(document).length === start && Date.now() < until);
+    do { await refreshed(); turns++; } while (!arrived() && Date.now() < until);
     for (let i = 0; i < 3 && !same; i++) { // the feed can move between the two reads
       if (i) await refreshed();
-      const fresh = new DOMParser().parseFromString(await (await fetch(location.href, { cache: 'no-cache' })).text(), 'text/html');
+      const res = await fetch(location.href, { cache: 'no-cache', signal: AbortSignal.timeout(45_000) });
+      const fresh = new DOMParser().parseFromString(await res.text(), 'text/html');
+      if (!res.ok || !plays(fresh).length) throw new Error(`the fresh copy answered ${res.status} with ${plays(fresh).length} rows`);
       same = plays(document).join('\n') === plays(fresh).join('\n');
     }
-    return { turns, rows: `${start} -> ${plays(document).length}`, same, open: document.getElementById('all-plays').classList.contains('show') };
+    return { turns, newPlays: arrived(), rows: `${start} -> ${plays(document).length}`, same, open: document.getElementById('all-plays').classList.contains('show') };
   });
   console.log(`football-live-refresh: ${await page.title()}: ${JSON.stringify(seen)}`);
   await page.waitForTimeout(1500);
