@@ -437,4 +437,5 @@ export const football = {
         selectors: { '/rivalries': 'tr[data-follow-rivalry] input[data-follow^="r:"]:enabled' },
         gates: ['owner-decision'], prs: [1039],
     },
+    'cfb-stay-or-go': { leagues: ['cfb'], routes: ['/stay-or-go', '/stay-or-go?picks=20-5'], reads: ['nfl/contracts', 'nfl/players'], gates: ['owner-decision'], prs: [1064] },
 } satisfies Partial<Record<FlagName, FlagEvidence>>;

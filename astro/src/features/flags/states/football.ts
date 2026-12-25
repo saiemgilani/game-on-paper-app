@@ -971,10 +971,14 @@ export const football = {
     // ACC-2026-0509: follow college conferences and rivalries, free and kept in the browser. Their games come first on the scoreboard and week
     // pages, followed conferences first on /standings, followed rivalries first on /rivalries (utils/followGroups.client.ts). Off: none of it.
     'cfb-follow-conferences': 'preview',
+    // ACC-2026-0572: staying in college against entering the NFL draft: rookie pay by pick, the college pay that makes up for waiting a year,
+    // and career odds by pick range (/stay-or-go, utils/stayOrGo.ts). Free only: its contracts may not be on a paid page. The reader types
+    // the college offer; the page shows no college dollar figure. Off: a 404. Preview: Saiem's decision.
+    'cfb-stay-or-go': 'preview',
     // ACC-2026-0579: after any week since 2022, each college team's projected regular-season wins, the range they should land in, the chance
     // of the number the reader picks, and the game that moves it most (/win-totals, utils/winForecast.ts). No betting lines. Off: a 404.
     'cfb-win-totals': 'preview',
-    // ACC-2026-0583: a college team's wins through a season against its preseason and pregame chances, and its deserved wins (Plus)
+    // ACC-2026-0553: a college team's wins through a season against its preseason and pregame chances, and its deserved wins (Plus)
     // (/team/<id>/wins, utils/winPath.ts), linked from the team page and the season review. Off: a 404 and no link.
     'cfb-win-path': 'preview',
     // ACC-2026-0551: how hard each FBS team's schedule has been, by side of the ball, and what is left of it (/schedule-strength,
@@ -989,7 +993,7 @@ export const football = {
     // ACC-2026-0562: the college teams whose ratings moved most that week, under the scoreboard and week pages
     // (components/schedule/WeekMovers.astro). Off: no strip and no read.
     'cfb-movers-cards': 'preview',
-    // ACC-2026-0553: two college teams' usual starters across from each other on a field, by position group with its rank (/field-matchup,
+    // ACC-2026-0583: two college teams' usual starters across from each other on a field, by position group with its rank (/field-matchup,
     // utils/fieldMatchup.ts). Off: a 404.
     'cfb-field-matchup': 'preview',
     // ACC-2026-0565: one team's transfers by name on /transfers, in and out, with what each did before and after (utils/transferMoves.ts). A

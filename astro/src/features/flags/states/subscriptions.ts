@@ -24,6 +24,10 @@ export const subscriptions = {
     // Portal add-on, roster reports are Pro and Program, profiles are every tier's (utils/pro.ts). Off: those paths are
     // the site's 404, and ProNav and /pro/methodology are as before. Promote after the owner's first publish (NM-0390).
     'pro-mbb': 'preview',
+    // ACC-2026-0541: /pro/mbb/staff, a college staff's sheets for one game: a scouting report on the opponent, a pregame
+    // sheet, a postgame sheet and a rotation builder, all from the tables the free pages read. Pro and Program tiers, inside
+    // 'pro-mbb' and 'mbb'. Off: the path is the site's 404 and ProNav's row is as before.
+    'pro-mbb-staff': 'preview',
     // Game on Paper Plus, the consumer tier (utils/plus.ts, resources/plus.ts): /plus/** (the subscriber page, the
     // game page's CSV exports, the saved-teams API and the fourth-down decision history), the Plus card on /pricing,
     // the game header's "Download CSV" line, and "My teams" on the CFB and NFL scoreboards (localStorage, synced to KV
