@@ -1,0 +1,14 @@
+---
+import GuidePages from "../../../components/guides/GuidePages.astro";
+import { isFeatureEnabled } from "../../../utils/features";
+import { guide } from "../../../utils/guides";
+
+Astro.locals.league = "nfl";
+const { path } = Astro.params;
+const current = guide(path);
+if (!isFeatureEnabled("guides", Astro.locals) || (path && !current)) {
+    return Astro.rewrite("/404");
+}
+Astro.cache?.set({ maxAge: 86400, swr: 86400, tags: ["guides"] });
+---
+<GuidePages league="nfl" guide={current} />

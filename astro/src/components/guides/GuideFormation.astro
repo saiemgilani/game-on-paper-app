@@ -1,0 +1,25 @@
+---
+/** One formation of the formations guide, drawn from utils/guides.ts FORMATIONS: eleven dots with their position letters and the line of scrimmage. */
+import type { Formation } from "../../utils/guides";
+
+interface Props { formation: Formation }
+const { formation } = Astro.props;
+const offense = formation.side === "offense";
+const WIDTH = 330;
+const ROW = 15;
+const DEEP = Math.max(...formation.spots.map((s) => s.y));
+const HEIGHT = Math.round(DEEP * ROW + 44);
+// the offense sits below the line of scrimmage, the defense above it
+const line = offense ? 12 : HEIGHT - 8;
+const px = (x: number) => WIDTH / 2 + x * 3.05;
+const py = (y: number) => (offense ? line + 14 + y * ROW : line - 10 - y * ROW);
+---
+<svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} class="w-100 h-auto border rounded" role="img" aria-label={`${formation.name}: ${formation.spots.map((s) => s.at).join(", ")}`}>
+    <line x1="0" x2={WIDTH} y1={line} y2={line} stroke="currentColor" stroke-opacity="0.4" stroke-dasharray="4 4" />
+    {formation.spots.map((s) => (
+        <Fragment>
+            <circle cx={px(s.x).toFixed(1)} cy={py(s.y).toFixed(1)} r="10.4" fill="currentColor" fill-opacity="0.08" stroke="currentColor" />
+            <text x={px(s.x).toFixed(1)} y={(py(s.y) + 3.2).toFixed(1)} text-anchor="middle" font-size="9.2" fill="currentColor">{s.at}</text>
+        </Fragment>
+    ))}
+</svg>

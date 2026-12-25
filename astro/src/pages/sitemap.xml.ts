@@ -3,6 +3,7 @@ import { retrieveAllTeams } from '../utils/teams';
 import { AVAILABLE_SEASONS, CFB_FLAGGED_TEAM_CATEGORIES, CURRENT_YEAR, METRIC_YEAR, NFL_FLAGGED_TEAM_CATEGORIES, teamCategoryFirstSeason } from '../utils/constants';
 import { BASKETBALL_LEAGUES, LEAGUES, leaguePath, nflPostseasonWeeks, teamCategoriesFor } from '../utils/league';
 import { LEADERBOARD_CATEGORIES, PLAYER_LEADERBOARD_CATEGORIES } from '../utils/seo';
+import { GUIDES, guidePath } from '../utils/guides';
 import { METRIC_PAGES, metricPagePath, metricSeasons } from '../utils/metricPages';
 import { USAGE, USAGE_FIRST_SEASON } from '../utils/usageBoard';
 import { FLAGS } from '../utils/features';
@@ -183,6 +184,8 @@ function buildEntries(): SitemapEntry[] {
                 }
             }
         }
+        // the guides (ACC-2026-0613) once their flag is public
+        if (FLAGS['guides'] === 'on') for (const g of [null, ...GUIDES]) out.push({ loc: guidePath(league, g?.slug), lastmod: today, changefreq: 'monthly', priority: '0.5' });
         // the transfer portal totals (ACC-2026-0483) once their flag is public; college only
         if (league === 'cfb' && FLAGS['cfb-portal-totals'] === 'on') out.push({ loc: '/portal', lastmod: today, changefreq: 'daily', priority: '0.6' });
         // the team tools (ACC-2026-0545 to 0547) once their flags are public; the roster board is college only
