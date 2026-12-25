@@ -56,7 +56,9 @@ import type { EpvBoxReads } from '../../../resources/epvBox';
 import type { GameShotQuality } from '../../../utils/shotQuality';
 import type { GameSituationsTab } from '../../../utils/situations';
 import NbaLatest from './NbaLatest.astro';
-import { latestStrip } from '../../../basketball/latest';
+import { isLiveGame, latestStrip } from '../../../basketball/latest';
+import { mayHold } from '../../../basketball/broadcastDelay';
+import BroadcastHold from './BroadcastHold.astro';
 import { basketballCardBody, basketballShareImage } from '../../../basketball/shareCard';
 import ShareGraphicBuilder from '../ShareGraphicBuilder.svelte';
 import { finalBody, type GraphicTemplate } from '../../../basketball/shareGraphic';
@@ -109,8 +111,9 @@ const cfg = basketball(Astro.locals.league);
 const league = cfg.league;
 // 'bball-share-card': ?spoilers=off shares the spoiler-free card, and the head names no score (the body is the same)
 const spoilerFree = isFeatureEnabled('bball-share-card', Astro.locals) && Astro.url.searchParams.get('spoilers') === 'off';
+const plainTitle = `${game.away.team.displayName} at ${game.home.team.displayName} | Game on Paper`;
 const title = (spoilerFree
-    ? `${game.away.team.displayName} at ${game.home.team.displayName} | Game on Paper`
+    ? plainTitle
     : `${game.away.team.displayName} ${game.away.score ?? ''} at ${game.home.team.displayName} ${game.home.score ?? ''} | Game on Paper`).replace(/\s+/g, ' ');
 const description = `${game.away.team.displayName} at ${game.home.team.displayName}: win probability, biggest plays, four factors, advanced box score and shot charts.`;
 const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES[league].shortName, url: leaguePath(league, '/'), active: false }, { title: 'Scoreboard', url: scoreboardDayHref(league, game.date), active: false }, { title: `${cleanAbbreviation(game.away.team)} @ ${cleanAbbreviation(game.home.team)}`, active: true }];
@@ -130,6 +133,8 @@ const poeShown = poe === null || (poe != null && poe.home != null && poe.away !=
 // a game not final with no strip (suspended, live with no plays) renders `data-latest-pending`, so a polling page keeps its strip (basketball/latestPoll.ts)
 const latestOn = isFeatureEnabled('bball-latest-strip', Astro.locals);
 const latest = latestOn ? latestStrip(game, { rimPlaceholder: cfg.espnRimPlaceholder === true, court: courtFor(league, game.season) }) : null;
+// ACC-2026-0495: the picker sits in the strip's panel, so the delay needs the strip
+const holds = latestOn && isFeatureEnabled('bball-broadcast-delay', Astro.locals) && mayHold(isLiveGame(game.status), game.date, Date.now());
 // G21: its panel follows the charts (win probability, game flow, lines), as it follows Deserved Win % on football.
 // 'game-story' (preview): a final's game story, sdv-db's tables (routes/basketball/game.ts sets it) or the processor's
 // (a story whose teams or final score differ from the header's is not shown: utils/gameStory storyMatchesHeader)
@@ -154,7 +159,7 @@ const graphics: GraphicTemplate[] = isFeatureEnabled('bball-share-builder', Astr
 ---
 <GenericPage title={title} subtitle={description} slug={gameHref(league, game.id)} breadcrumbs={breadcrumbs} description={description} jsonLd={spoilerFree ? [] : [jsonLd]} image={shareImage} canonicalPath={spoilerFree ? `${gameHref(league, game.id)}?spoilers=off` : undefined}>
   <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
-  <div class="container">
+  <div class="container">{holds && <BroadcastHold live={isLiveGame(game.status)} tip={game.date} title={plainTitle.replace(/\s+/g, ' ')} />}
     <NbaGameHeader game={game} /><PrintExport game />{plusExport && <NbaPlusExport league={league} id={game.id} />}{graphics.length > 0 && (<div class="d-flex justify-content-end mb-2"><ShareGraphicBuilder client:load templates={graphics} filename={`${league}-game-${game.id}`} /></div>)}{sourceTools && <NbaAdminSourceTools game={game} tools={sourceTools} />}{info && !game.status.completed && <NbaGameInfo info={info} home={game.home.team} away={game.away.team} season={game.season} part="summary" />}
     <div class="game-nav-sticky py-1 mb-3 border-top border-bottom"><NavScroller items={items} /></div>
     {latestOn && !latest && !game.status.completed && <template data-latest-pending></template>}

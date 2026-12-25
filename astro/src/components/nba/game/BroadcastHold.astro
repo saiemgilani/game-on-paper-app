@@ -1,0 +1,16 @@
+---
+// 'bball-broadcast-delay' (ACC-2026-0495): the cover over a live game page while it is held for the reader's broadcast delay
+// (basketball/broadcastDelay.ts). Hidden unless this browser has a delay saved. It goes first in the page's container: it
+// covers what follows it there, and its script runs before the score is parsed.
+import { HOLD_CSS, HOLD_ID, HOLD_SCRIPT, RECENT_TIP_MS } from '../../../basketball/broadcastDelay';
+
+interface Props { live: boolean; tip: string; title: string }
+const { live, tip, title } = Astro.props;
+---
+<div id={HOLD_ID} class="text-center py-5" data-flag="bball-broadcast-delay" data-live={live || undefined} data-until={Date.parse(tip) + RECENT_TIP_MS} data-title={title} hidden>
+  <p class="h5" role="status">Waiting for your broadcast to catch up</p>
+  <p class="text-muted">This page opens in <span class="numeral" data-left></span> seconds, the delay you chose for live games.</p>
+  <button type="button" class="btn btn-sm btn-outline-primary">Show it now</button>
+</div>
+<style is:inline set:html={HOLD_CSS}></style>
+<script is:inline set:html={HOLD_SCRIPT}></script>
