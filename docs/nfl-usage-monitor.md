@@ -70,8 +70,13 @@ uv run --locked python -m tools.nfl_rebuild 2026 BEFORE CANDIDATE SUMMARIES > au
 ```
 
 Each build directory must contain one `TABLE_YEAR.parquet` at its root or
-under `TABLE/` for each of the 11 season boards, `adv_player_usage` and
-`adv_position_group_usage`. Point SUMMARIES at the season directory of
+under `TABLE/` for each of the 11 season boards and all 11 game tables listed
+in `tools.nfl_rebuild.GAME_TABLES`. This includes drives, tackles, special
+teams and team usage. A yardage correction cannot silently change another
+statistic on a game row, even if two edits cancel on the season board.
+Blocks, kickers, punters and returners can be absent from a game. For these
+tables the audit checks both cuts against each other and rejects any game
+outside the frozen schedule. Point SUMMARIES at the season directory of
 `GAME_ID.json.gz` files. Confirm the frozen game list independently. This
 audit cannot detect a game missing from all three inputs.
 
