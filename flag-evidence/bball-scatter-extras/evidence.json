@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/scatter?x=tsPct&y=usgPct": [
-   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
+   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
   ],
   "/wbb/scatter": [
-   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
+   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
   ]
  },
  "flag": "bball-scatter-extras",
- "generated_at": "2026-12-24T19:32:21.417Z",
+ "generated_at": "2026-12-24T23:22:32.220Z",
  "base": "https://gameonpaper.com",
- "commit": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
+ "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
  "method": "production-preview",
  "summary": "ACC-2026-0360 (owner 2026-12-12, NM-0396 \"Port football's extras\"): football's chart-builder extras on the basketball scatter (/{nba,wnba,mbb,wbb}/scatter, inside each league's flag): a generated title, the median crosshair's corner labels (Better/Worse, or High/Low for volume axes), a one-line summary, and ?x=&y= kept in the URL with a Copy link button (components/nba/ScatterBuilder.svelte, nba/scatterExtras.ts). Off: the scatter pages are today's, byte for byte.",
  "manifest": {
@@ -108,17 +108,17 @@
     {
      "route": "/nba/scatter?x=tsPct&y=usgPct",
      "cls": 0.006737525470728563,
-     "lcp_ms": 2317.348,
+     "lcp_ms": 2330.5474500000005,
      "runs": 3,
      "cls_observed": 0.014295171638967265,
      "status": "pass"
     },
     {
      "route": "/wbb/scatter",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2303.5778,
+     "cls": 0,
+     "lcp_ms": 2464.8327000000004,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0,
      "status": "pass"
     }
    ]
@@ -140,8 +140,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51652229566"
+    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
    }
   },
   "E6": {
@@ -152,7 +152,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T19:32:21.417Z"
+   "generated_at": "2026-12-24T23:22:32.220Z"
   },
   "E5": {
    "status": "n/a",

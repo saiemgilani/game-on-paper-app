@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/": [
-   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
+   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
   ],
   "/game/401856682": [
-   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
+   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
   ],
   "/nfl/players/3139477": [
-   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
+   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
   ],
   "/pricing": [
-   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
+   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
   ]
  },
  "flag": "csp-enforce",
- "generated_at": "2026-12-24T19:32:21.417Z",
+ "generated_at": "2026-12-24T23:22:32.220Z",
  "base": "https://gameonpaper.com",
- "commit": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
+ "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
  "method": "production-preview",
  "summary": "The content security policy, enforced: the browser refuses scripts, images, frames and form posts from anywhere the policy does not name (utils/securityHeaders.ts), where Report-Only just reports them to /api/csp-report. In preview, only a preview viewer's pages enforce it (an admin's too, with the preview cookie, ?admin_view=preview or ?flags=csp-enforce:on), so the site can be walked through with it on. Not the prerendered pages (/changelog, /changelog/latest): public/_headers is the same for everyone. To enforce it for everyone (the owner's yes, after a clean week of reports): 'on' here and the header renamed to Content-Security-Policy in public/_headers, which a test holds to this state. The header is added after the page cache, so neither way needs a purge (a final game a browser kept for offline, with 'pwa', keeps the header it was stored with). To turn it back off: revert that commit and deploy; faster, roll the whole Worker back to its previous version in the Cloudflare dashboard (Deployments) or with `wrangler rollback`, which takes seconds and holds until the next deploy.",
  "manifest": {
@@ -53,7 +53,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "8 loads clean (no root to find: selector null) (1 loads reported Cloudflare Turnstile console probe x4, not counted)",
+   "reason": "8 loads clean (no root to find: selector null) (2 loads reported Cloudflare Turnstile console probe x20, not counted)",
    "loads": [
     {
      "route": "/",
@@ -111,7 +111,7 @@
      "notices": [
       {
        "text": "Cloudflare Turnstile console probe",
-       "count": 4
+       "count": 12
       }
      ],
      "ok": true,
@@ -122,6 +122,12 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "Cloudflare Turnstile console probe",
+       "count": 8
+      }
+     ],
      "ok": true,
      "problems": []
     }
@@ -129,20 +135,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/game/401856682: CLS 0.000, LCP 2910 ms",
+   "reason": "/game/401856682: CLS 0.000, LCP 2841 ms",
    "routes": [
     {
      "route": "/",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2097.0767,
+     "lcp_ms": 2157.777,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/game/401856682",
-     "cls": 0,
-     "lcp_ms": 2910.1866999999993,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2841.4673249999996,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -150,7 +156,7 @@
     {
      "route": "/nfl/players/3139477",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2151.913716967773,
+     "lcp_ms": 2151.399816967774,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -158,9 +164,9 @@
     {
      "route": "/pricing",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2161.153949999999,
+     "lcp_ms": 2354.6165,
      "runs": 3,
-     "cls_observed": 0,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
    ]
@@ -176,8 +182,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51652229566"
+    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
    }
   },
   "E6": {
@@ -188,7 +194,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T19:32:21.417Z"
+   "generated_at": "2026-12-24T23:22:32.220Z"
   },
   "E5": {
    "status": "n/a",

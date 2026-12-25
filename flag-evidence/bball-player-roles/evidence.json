@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/players/1629008?season=2026": [
-   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
+   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
   ],
   "/nba/players/1629029?season=2027": [
-   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
+   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
   ]
  },
  "flag": "bball-player-roles",
- "generated_at": "2026-12-24T19:32:21.417Z",
+ "generated_at": "2026-12-24T23:22:32.220Z",
  "base": "https://gameonpaper.com",
- "commit": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
+ "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
  "method": "production-preview",
  "summary": "Roles on the player page (ACC-2026-0502, 0503) inside each league's flag: his play-style archetypes by season with the runner-up, and in the NBA from 2017-18 who he guarded: his matchup possessions by the other player's role, against the 30 highest usage rates, and his ten longest matchups (player_play_styles, matchups, player_stats_advanced). The WNBA's needs 'wnba-play-styles' too. The matchups are Plus's once it launches. Off: no read and the page is today's, byte for byte.",
  "manifest": {
@@ -156,12 +156,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/players/1629008?season=2026: CLS 0.000, LCP 2810 ms; /nba/players/1629029?season=2027: CLS 0.000, LCP 2503 ms",
+   "reason": "/nba/players/1629008?season=2026: CLS 0.000, LCP 2619 ms; /nba/players/1629029?season=2027: CLS 0.000, LCP 2634 ms",
    "routes": [
     {
      "route": "/nba/players/1629008?season=2026",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2809.6204,
+     "cls": 0,
+     "lcp_ms": 2618.85735,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -169,7 +169,7 @@
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2502.5039999999995,
+     "lcp_ms": 2634.032999999999,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -188,8 +188,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51652229566"
+    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
    }
   },
   "E6": {
@@ -200,7 +200,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T19:32:21.417Z"
+   "generated_at": "2026-12-24T23:22:32.220Z"
   },
   "E5": {
    "status": "n/a",

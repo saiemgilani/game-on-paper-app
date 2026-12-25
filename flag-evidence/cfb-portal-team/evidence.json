@@ -1,0 +1,142 @@
+{
+ "servedVersions": {
+  "/portal?season=2026&team=61": [
+   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+  ]
+ },
+ "flag": "cfb-portal-team",
+ "generated_at": "2026-12-24T23:22:32.220Z",
+ "base": "https://gameonpaper.com",
+ "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+ "method": "production-preview",
+ "summary": "ACC-2026-0483: pick a team on /portal for its own losses and gains by position, linked from the team page's strip. Counts only and free: the players stay on the Pro board. Off: the page without the team picker, and ?team= ignored. Preview: Saiem's decision.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/portal?season=2026&team=61"
+  ],
+  "reads": [
+   "cfb/portal_entries?source=247&in_latest=true&select=season&order=-season"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1036
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "1 reads current",
+   "reads": [
+    {
+     "read": "cfb/portal_entries?source=247&in_latest=true&select=season&order=-season",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-24T15:03:10.352083+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "2 loads clean",
+   "loads": [
+    {
+     "route": "/portal?season=2026&team=61",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/portal?season=2026&team=61",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 1 routes",
+   "routes": [
+    {
+     "route": "/portal?season=2026&team=61",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2299.719,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/cfbProgramBoards.test.ts",
+    "astro/test/portalTotals.test.ts"
+   ],
+   "naming": [
+    "astro/test/cfbProgramBoards.test.ts",
+    "astro/test/portalTotals.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1036
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-24T23:22:32.220Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/portal?season=2026&team=61",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/portal_season_2026_team_61/preview-mobile.jpg"
+    },
+    {
+     "route": "/portal?season=2026&team=61",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/portal_season_2026_team_61/preview-desktop.jpg"
+    },
+    {
+     "route": "/portal?season=2026&team=61",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/portal_season_2026_team_61/public-mobile.jpg"
+    },
+    {
+     "route": "/portal?season=2026&team=61",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/portal_season_2026_team_61/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "e4d3e26968e587c5ebc47a7a88c8b1cdcf0a0561f46af5bd994e926cb979d2c6"
+}

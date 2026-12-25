@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/players/skills?season=2026": [
-   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
+   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
   ],
   "/nba/players/skills?season=2026&view=teams": [
-   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
+   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
   ]
  },
  "flag": "bball-skills",
- "generated_at": "2026-12-24T19:32:21.417Z",
+ "generated_at": "2026-12-24T23:22:32.220Z",
  "base": "https://gameonpaper.com",
- "commit": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
+ "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
  "method": "production-preview",
  "summary": "Skill scores (ACC-2026-0511, badges 0533, team grades 0535), /nba/players/skills: ten skills a player from the tracking and hustle tables, small samples pulled toward average (utils/skills.ts), as percentiles, badges and team ranks. A Leaderboards menu entry for the NBA. Off: the site's 404 and no entry.",
  "manifest": {
@@ -156,20 +156,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/players/skills?season=2026: CLS 0.000, LCP 2618 ms",
+   "reason": "/nba/players/skills?season=2026: CLS 0.000, LCP 2660 ms",
    "routes": [
     {
      "route": "/nba/players/skills?season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2618.0344,
+     "lcp_ms": 2659.813,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/nba/players/skills?season=2026&view=teams",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2164.3332000000005,
+     "cls": 0,
+     "lcp_ms": 2449.5883999999996,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -197,8 +197,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51652229566"
+    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
    }
   },
   "E6": {
@@ -209,7 +209,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T19:32:21.417Z"
+   "generated_at": "2026-12-24T23:22:32.220Z"
   },
   "E5": {
    "status": "n/a",

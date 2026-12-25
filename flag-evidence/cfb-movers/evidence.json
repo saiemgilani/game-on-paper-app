@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/movers": [
-   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
+   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
   ]
  },
  "flag": "cfb-movers",
- "generated_at": "2026-12-24T19:32:21.417Z",
+ "generated_at": "2026-12-24T23:22:32.220Z",
  "base": "https://gameonpaper.com",
- "commit": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
+ "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
  "method": "production-preview",
  "summary": "Movers (/movers): the teams and players that changed most since the week before (utils/movers.ts). The players are a Plus section once Plus launched. Off: a 404.",
  "manifest": {
@@ -84,16 +84,16 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/movers: CLS 0.000, LCP 2803 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 1 routes",
    "routes": [
     {
      "route": "/movers",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2803.4465499999997,
+     "lcp_ms": 2461.7740000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -108,8 +108,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51652229566"
+    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
    }
   },
   "E6": {
@@ -120,7 +120,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T19:32:21.417Z"
+   "generated_at": "2026-12-24T23:22:32.220Z"
   },
   "E5": {
    "status": "n/a",
@@ -154,5 +154,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "928a32ef6a8d25d72c6def2d4a38f7f67f7a8ec82f48dac26e98157934f150e1"
+ "verdict_digest": "27757df201d035ca7c20f61f485325e36249e3415870cdefbd1c3a9223bfde1e"
 }

@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/game/401909088": [
-   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
+   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
   ],
   "/mbb/game/401920536": [
-   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
+   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
   ]
  },
  "flag": "bball-shift-chart",
- "generated_at": "2026-12-24T19:32:21.417Z",
+ "generated_at": "2026-12-24T23:22:32.220Z",
  "base": "https://gameonpaper.com",
- "commit": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
+ "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
  "method": "production-preview",
  "summary": "BB-G36's shift chart on a final's /<league>/game/[id]: a row per player, a bar per stint on the floor coloured by its +/- with its clock, score and possessions on hover (sdv-db's game_stints, BB-D32); `?shift_on=<ESPN ids>` highlights a unit and its shared minutes (BB-G37's link). Off: no read and the game page is today's.",
  "manifest": {
@@ -222,12 +222,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/game/401909088: CLS 0.000, LCP 3063 ms; /mbb/game/401920536: CLS 0.000, LCP 3137 ms",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 3057 ms; /mbb/game/401920536: CLS 0.000, LCP 3051 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
-     "cls": 0,
-     "lcp_ms": 3063.3178500000017,
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 3056.98575,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -235,7 +235,7 @@
     {
      "route": "/mbb/game/401920536",
      "cls": 0,
-     "lcp_ms": 3136.8902,
+     "lcp_ms": 3051.2568000000006,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -259,8 +259,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51652229566"
+    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
    }
   },
   "E6": {
@@ -272,7 +272,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T19:32:21.417Z"
+   "generated_at": "2026-12-24T23:22:32.220Z"
   },
   "E5": {
    "status": "n/a",

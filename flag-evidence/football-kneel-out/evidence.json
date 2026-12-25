@@ -1,0 +1,130 @@
+{
+ "servedVersions": {
+  "/kneel": [
+   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+  ]
+ },
+ "flag": "football-kneel-out",
+ "generated_at": "2026-12-24T23:22:32.220Z",
+ "base": "https://gameonpaper.com",
+ "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+ "method": "production-preview",
+ "summary": "ACC-2026-0601: whether an offense can kneel out the clock from the time, the down and the defense's timeouts, by rules college and the NFL share (/kneel, utils/kneelOut.ts). Off: a 404.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/kneel"
+  ],
+  "reads": [],
+  "sources": [
+   "rules only: nothing is read"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1036
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (rules only: nothing is read)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "2 loads clean",
+   "loads": [
+    {
+     "route": "/kneel",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/kneel",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/kneel: CLS 0.000, LCP 2511 ms",
+   "routes": [
+    {
+     "route": "/kneel",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2511.2160999999996,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "warn",
+   "reason": "named in tests, never turned on",
+   "covering": [],
+   "naming": [
+    "astro/test/cfbLineup.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1036
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-24T23:22:32.220Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/kneel",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/kneel/preview-mobile.jpg"
+    },
+    {
+     "route": "/kneel",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/kneel/preview-desktop.jpg"
+    },
+    {
+     "route": "/kneel",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/kneel/public-mobile.jpg"
+    },
+    {
+     "route": "/kneel",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/kneel/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "52e214bc17daf1ea07e028cc25a85179a6d1a1f37d76700996f7b254f5e96ae7"
+}

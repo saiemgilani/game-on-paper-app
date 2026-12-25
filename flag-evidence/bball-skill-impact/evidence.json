@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/nba/players/skills?season=2026&view=impact": [
-   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
+   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
   ]
  },
  "flag": "bball-skill-impact",
- "generated_at": "2026-12-24T19:32:21.417Z",
+ "generated_at": "2026-12-24T23:22:32.220Z",
  "base": "https://gameonpaper.com",
- "commit": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
+ "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
  "method": "production-preview",
  "summary": "Skills and impact (ACC-2026-0532), a view of the skills page (inside 'bball-skills' and 'bball-impact'): what each regular's ten skills have usually been worth in RAPM, beside the season's own (player_impact). RAPM is Plus's once Plus launches: a viewer without it gets the card and no read. Off: no tab, no read.",
  "manifest": {
@@ -67,16 +67,16 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 1 routes",
+   "status": "warn",
+   "reason": "/nba/players/skills?season=2026&view=impact: CLS 0.000, LCP 2603 ms",
    "routes": [
     {
      "route": "/nba/players/skills?season=2026&view=impact",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2464.3445,
+     "lcp_ms": 2603.396700000001,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     }
    ]
   },
@@ -93,8 +93,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51652229566"
+    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
    }
   },
   "E6": {
@@ -105,7 +105,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T19:32:21.417Z"
+   "generated_at": "2026-12-24T23:22:32.220Z"
   },
   "E5": {
    "status": "n/a",
@@ -139,5 +139,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "eec3a2b94f7ac8205d5217c83f360f7309c0e8ed87ff719f1b5337ee97efdfa0"
+ "verdict_digest": "d6aaa32a9754a14b390206a5ccf894527c2de5439084016a67992f0188731b94"
 }

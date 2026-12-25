@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/games/find?pass_yds=400&from=2025&to=2025": [
-   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
+   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
   ],
   "/nfl/games/find?pass_yds=400&from=2025&to=2025": [
-   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
+   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
   ],
   "/nba/games/find?pts=50&from=2025&to=2025": [
-   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
+   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
   ],
   "/mbb/games/find?unit=coach&pts=100&from=2025&to=2025": [
-   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
+   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
   ]
  },
  "flag": "game-finder",
- "generated_at": "2026-12-24T19:32:21.417Z",
+ "generated_at": "2026-12-24T23:22:32.220Z",
  "base": "https://gameonpaper.com",
- "commit": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
+ "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
  "method": "production-preview",
  "summary": "BB-G57, every league (ACC-2026-0355, owner 2026-12-07): /games/find (college football), /nfl/games/find and /<nba|wnba|mbb|wbb>/games/find?unit=&pts=&...&from=&to=&type=&ha=&res=, the game finder: every player, team or head coach's game with at least the given stats over a season range, home / away, result and season type, the \"how many N+ games\" table and the game rows linking to their game pages, all from one read of sdv-db's /v1/<league>/game_finder (BB-D41; football and the coach unit sdv-db #372: the totals and counts are the route's). Coaches for every league (college from coaching-staffs-data's head coach per game: football 2004, men's 2010, women's 2011). While 'gop-plus' is on it is a Plus page (utils/plus.ts isGameFinderPage), like the Plus team boards: a viewer without Plus gets the Plus card. Off: the route is the site's 404. Replaces 'bball-game-finder' (#507); #596's flip of that flag is dropped on its rebase. Promoting this one is the owner's call.",
  "manifest": {
@@ -234,21 +234,21 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/nba/games/find?pts=50&from=2025&to=2025: CLS 0.000, LCP 2614 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 4 routes",
    "routes": [
     {
      "route": "/games/find?pass_yds=400&from=2025&to=2025",
      "cls": 0.000008198966910101925,
-     "lcp_ms": 2493.6268,
+     "lcp_ms": 2152.263,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.000005852899150444129,
      "status": "pass"
     },
     {
      "route": "/nfl/games/find?pass_yds=400&from=2025&to=2025",
      "cls": 0.000008198966910101925,
-     "lcp_ms": 2151.3538500000004,
+     "lcp_ms": 2155.25535,
      "runs": 3,
      "cls_observed": 0.000005852899150444129,
      "status": "pass"
@@ -256,17 +256,17 @@
     {
      "route": "/nba/games/find?pts=50&from=2025&to=2025",
      "cls": 0.000008198966910101925,
-     "lcp_ms": 2613.72,
+     "lcp_ms": 2174.9844,
      "runs": 3,
      "cls_observed": 0.000005852899150444129,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/mbb/games/find?unit=coach&pts=100&from=2025&to=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2386.1319999999996,
+     "lcp_ms": 2178.3364000000006,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.000005852899150444129,
      "status": "pass"
     }
    ]
@@ -314,8 +314,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51652229566"
+    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
    }
   },
   "E6": {
@@ -329,7 +329,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T19:32:21.417Z"
+   "generated_at": "2026-12-24T23:22:32.220Z"
   },
   "E5": {
    "status": "n/a",
@@ -451,5 +451,5 @@
   }
  },
  "automated_state": "incomplete",
- "verdict_digest": "4269f39184315dd7fc4d382402657beeb4df81599e22908ee90ec00a4d210528"
+ "verdict_digest": "703bc25a5ac0650161552dfb51e61b63037645bb3f2f921ed247084410ef206b"
 }

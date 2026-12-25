@@ -1,0 +1,194 @@
+{
+ "servedVersions": {
+  "/playoff/history": [
+   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+  ],
+  "/playoff/history?season=2024": [
+   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+  ]
+ },
+ "flag": "cfb-playoff-history",
+ "generated_at": "2026-12-24T23:22:32.220Z",
+ "base": "https://gameonpaper.com",
+ "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+ "method": "production-preview",
+ "summary": "ACC-2026-0592: every College Football Playoff bracket since 2014 with its scores, records by seed, school and conference, and the upsets (/playoff/history, utils/cfpHistory.ts), linked from /playoff. Off: a 404 and no link.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/playoff/history",
+   "/playoff/history?season=2024"
+  ],
+  "reads": [
+   "cfb/schedule"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1036
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "1 reads current",
+   "reads": [
+    {
+     "read": "cfb/schedule",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:03:19.241606+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/playoff/history",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/playoff/history",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/playoff/history?season=2024",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/playoff/history?season=2024",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/playoff/history",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2453.58425,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/playoff/history?season=2024",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2395.2570750000004,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/bestDeservingFlagOff.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/bestDeservingFlagOff.render.test.ts",
+    "astro/test/cfpHistory.test.ts",
+    "astro/test/explicitRoutes.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1036
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-24T23:22:32.220Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/playoff/history",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/playoff-history/preview-mobile.jpg"
+    },
+    {
+     "route": "/playoff/history",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/playoff-history/preview-desktop.jpg"
+    },
+    {
+     "route": "/playoff/history",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/playoff-history/public-mobile.jpg"
+    },
+    {
+     "route": "/playoff/history",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/playoff-history/public-desktop.jpg"
+    },
+    {
+     "route": "/playoff/history?season=2024",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/playoff-history_season_2024/preview-mobile.jpg"
+    },
+    {
+     "route": "/playoff/history?season=2024",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/playoff-history_season_2024/preview-desktop.jpg"
+    },
+    {
+     "route": "/playoff/history?season=2024",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/playoff-history_season_2024/public-mobile.jpg"
+    },
+    {
+     "route": "/playoff/history?season=2024",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/playoff-history_season_2024/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "e4d3e26968e587c5ebc47a7a88c8b1cdcf0a0561f46af5bd994e926cb979d2c6"
+}

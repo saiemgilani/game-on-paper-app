@@ -1,0 +1,208 @@
+{
+ "servedVersions": {
+  "/hometowns": [
+   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+  ],
+  "/hometowns?state=TX": [
+   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+  ]
+ },
+ "flag": "cfb-hometowns",
+ "generated_at": "2026-12-24T23:22:32.220Z",
+ "base": "https://gameonpaper.com",
+ "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+ "method": "production-preview",
+ "summary": "Hometowns (/hometowns): the states FBS players grew up in as a tile map, the teams that recruit a picked state, and how close to home each team recruits (utils/hometowns.ts). Off: a 404.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/hometowns",
+   "/hometowns?state=TX"
+  ],
+  "reads": [
+   "cfb/rosters",
+   "cfb/team_info",
+   "cfb/team_summaries"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1036
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "3 reads current",
+   "reads": [
+    {
+     "read": "cfb/rosters",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:03:18.393380+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/team_info",
+     "http": 200,
+     "newest_season": null,
+     "ingested_at": "2026-12-15T15:02:09.753394+00:00",
+     "status": "pass",
+     "reason": "rows present (no season column)"
+    },
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:03:23.745766+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/hometowns",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/hometowns",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/hometowns?state=TX",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/hometowns?state=TX",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/hometowns",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2374.9605,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/hometowns?state=TX",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2376.20715,
+     "runs": 3,
+     "cls_observed": 0.00033688523501441845,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "warn",
+   "reason": "named in tests, never turned on",
+   "covering": [],
+   "naming": [
+    "astro/test/explicitRoutes.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1036
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-24T23:22:32.220Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/hometowns",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/hometowns/preview-mobile.jpg"
+    },
+    {
+     "route": "/hometowns",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/hometowns/preview-desktop.jpg"
+    },
+    {
+     "route": "/hometowns",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/hometowns/public-mobile.jpg"
+    },
+    {
+     "route": "/hometowns",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/hometowns/public-desktop.jpg"
+    },
+    {
+     "route": "/hometowns?state=TX",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/hometowns_state_TX/preview-mobile.jpg"
+    },
+    {
+     "route": "/hometowns?state=TX",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/hometowns_state_TX/preview-desktop.jpg"
+    },
+    {
+     "route": "/hometowns?state=TX",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/hometowns_state_TX/public-mobile.jpg"
+    },
+    {
+     "route": "/hometowns?state=TX",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/hometowns_state_TX/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "6f790e0f21d8a8aae647880fb78ee2bffd159437b7b3b8f1fc373488a5691553"
+}

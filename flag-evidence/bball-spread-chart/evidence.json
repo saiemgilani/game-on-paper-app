@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/mbb/leaderboards?season=2026": [
-   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
+   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
   ],
   "/nba/leaderboards?season=2027&qualified=all": [
-   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
+   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
   ]
  },
  "flag": "bball-spread-chart",
- "generated_at": "2026-12-24T19:32:21.417Z",
+ "generated_at": "2026-12-24T23:22:32.220Z",
  "base": "https://gameonpaper.com",
- "commit": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
+ "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
  "method": "production-preview",
  "summary": "The basketball leaderboards' spread chart: one dot for every row on the column the board is sorted by, above the table, closed on phones until it is opened (components/leaderboards/SpreadStrip.astro, utils/spreadStrip.ts; ACC-2026-0499). Off: the boards are unchanged.",
  "manifest": {
@@ -81,24 +81,24 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/nba/leaderboards?season=2027&qualified=all: CLS 0.003, LCP 2602 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/mbb/leaderboards?season=2026",
-     "cls": 0.000008198966910101925,
-     "lcp_ms": 2165.6063999999997,
+     "cls": 0.01023504718292241,
+     "lcp_ms": 2331.52485,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.00034758000437995555,
      "status": "pass"
     },
     {
      "route": "/nba/leaderboards?season=2027&qualified=all",
-     "cls": 0.003197143394731651,
-     "lcp_ms": 2602.4010000000003,
+     "cls": 0.004486986882276466,
+     "lcp_ms": 2394.6906750000003,
      "runs": 3,
-     "cls_observed": 0.00297230487807468,
-     "status": "warn"
+     "cls_observed": 0.0008780720498904579,
+     "status": "pass"
     }
    ]
   },
@@ -118,8 +118,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51652229566"
+    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
    }
   },
   "E6": {
@@ -130,7 +130,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T19:32:21.417Z"
+   "generated_at": "2026-12-24T23:22:32.220Z"
   },
   "E5": {
    "status": "n/a",
@@ -188,5 +188,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "da581116005e5426939422721765cdcec1c89c2462c4ae027862bf59e3f00a0b"
+ "verdict_digest": "1c20c759897305b7f388dc67c4059d1cc73c38905478e12ff1ee9632fb1ae78c"
 }

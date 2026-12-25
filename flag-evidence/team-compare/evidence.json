@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/teams/compare?team=61&season=2025&team=194&season=2025&team=333&season=2020": [
-   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
+   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
   ],
   "/nfl/teams/compare?team=12&season=2024&team=21&season=2024": [
-   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
+   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
   ]
  },
  "flag": "team-compare",
- "generated_at": "2026-12-24T19:32:21.417Z",
+ "generated_at": "2026-12-24T23:22:32.220Z",
  "base": "https://gameonpaper.com",
- "commit": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
+ "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
  "method": "production-preview",
  "summary": "ACC-2026-0546: /teams/compare and the /nfl twin, up to four team-seasons in columns: efficiency with national ranks, the record and, in college, the roster numbers above. The picks are the URL (utils/teamCompare.ts). Listed in the menu and the sitemap only once public. Off: the site's 404.",
  "manifest": {
@@ -71,7 +71,7 @@
      "read": "nfl/espn_schedule",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-24T15:31:28.043919+00:00",
+     "ingested_at": "2026-12-24T21:01:49.795069+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -141,21 +141,21 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "warn",
+   "reason": "/teams/compare?team=61&season=2025&team=194&season=2025&team=333&season=2020: CLS 0.000, LCP 2623 ms",
    "routes": [
     {
      "route": "/teams/compare?team=61&season=2025&team=194&season=2025&team=333&season=2020",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2463.1929000000005,
+     "lcp_ms": 2622.7823,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/nfl/teams/compare?team=12&season=2024&team=21&season=2024",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2304.6462,
+     "lcp_ms": 2293.4049999999997,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -169,8 +169,8 @@
    "naming": [],
    "main": {
     "conclusion": "success",
-    "sha": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51652229566"
+    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
    }
   },
   "E6": {
@@ -181,7 +181,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T19:32:21.417Z"
+   "generated_at": "2026-12-24T23:22:32.220Z"
   },
   "E5": {
    "status": "n/a",
@@ -239,5 +239,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "e365ff80b3569ae8abe50dd35ae422053e6cc01882b8b3a07d9b5d84b9508fae"
+ "verdict_digest": "8829bdb52da09caa228d8a3eff8a7de96ce4d78d7068cad1529f7d3bdb8a453e"
 }

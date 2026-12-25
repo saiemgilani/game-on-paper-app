@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/leaderboards?season=2027": [
-   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
+   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
   ],
   "/mbb/leaderboards?season=2027": [
-   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
+   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
   ]
  },
  "flag": "bball-leaderboards-v2",
- "generated_at": "2026-12-24T19:32:21.417Z",
+ "generated_at": "2026-12-24T23:22:32.220Z",
  "base": "https://gameonpaper.com",
- "commit": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
+ "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
  "method": "production-preview",
  "summary": "The basketball leaderboards (BB-G8): /<league>/leaderboards inside each league's flag, with the Impact, Teams and Lineups boards; basis, qualified and Values/Percentiles selects; the NBA Impact board's Season vs Current view adds current_impact (BB-D39). sdv-db's player_impact / ncaa_rapm, team_season_rates, team_strength, team_season_flow and lineup_seasons: every value, rank and percentile is the producer's. Off: the page is the site's 404, and no other page links to it.",
  "manifest": {
@@ -174,7 +174,7 @@
      "read": "mbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-24T16:05:25.233051+00:00",
+     "ingested_at": "2026-12-24T22:30:16.829672+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -206,7 +206,7 @@
      "read": "wbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-24T16:12:13.857854+00:00",
+     "ingested_at": "2026-12-24T22:31:19.379791+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -284,24 +284,24 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/mbb/leaderboards?season=2027: CLS 0.000, LCP 2604 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/nba/leaderboards?season=2027",
      "cls": 0.00001221244721574622,
-     "lcp_ms": 2327.672,
+     "lcp_ms": 2300.5658000000008,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.000005852899150444129,
      "status": "pass"
     },
     {
      "route": "/mbb/leaderboards?season=2027",
-     "cls": 0.000008198966910101925,
-     "lcp_ms": 2604.0790000000006,
+     "cls": 0.005853016394103097,
+     "lcp_ms": 2443.9999999999995,
      "runs": 3,
-     "cls_observed": 0.0053738217733355735,
-     "status": "warn"
+     "cls_observed": 0.000005852899150444129,
+     "status": "pass"
     }
    ]
   },
@@ -343,8 +343,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51652229566"
+    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
    }
   },
   "E6": {
@@ -357,7 +357,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T19:32:21.417Z"
+   "generated_at": "2026-12-24T23:22:32.220Z"
   },
   "E5": {
    "status": "n/a",
@@ -415,5 +415,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "014b521cfad039c7e994bd83175fd926827f002b070b60fef43041c9b951e3c9"
+ "verdict_digest": "2956722239d4447293fdc949cda72bec2ccbea54eb27be71a39d47974e6ee55a"
 }

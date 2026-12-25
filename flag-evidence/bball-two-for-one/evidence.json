@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/nba/team/1610612751?season=2026#two-for-one": [
-   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
+   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
   ],
   "/nba/game/401810492#plays": [
-   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
+   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
   ],
   "/wnba/team/1611661328?season=2026#two-for-one": [
-   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
+   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
   ],
   "/wnba/game/401856929#plays": [
-   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
+   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
   ]
  },
  "flag": "bball-two-for-one",
- "generated_at": "2026-12-24T19:32:21.417Z",
+ "generated_at": "2026-12-24T23:22:32.220Z",
  "base": "https://gameonpaper.com",
- "commit": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
+ "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
  "method": "production-preview",
  "summary": "BB-G62 (ACC-2026-0354): 2-for-1s, NBA and WNBA. On /<league>/team/[id], a card beside the league average: how often the team shoots early to get the ball back when it gets it with 33 to 46 seconds left in a period, how often it does get it back, and the net points gap between going and holding at the same second on the clock. On /<league>/game/[id] for a final, a mark on the shot that began each one. Read from the stats possession log (sdv-db's possessions, sdv-py BB-D44); a season whose log has no 2-for-1 columns yet shows neither. Off: no read, and both pages are unchanged.",
  "manifest": {
@@ -96,7 +96,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "8 loads clean (8 loads reported ResizeObserver loop completed with undelivered notifications. x10, not counted)",
+   "reason": "8 loads clean (8 loads reported ResizeObserver loop completed with undelivered notifications. x8, not counted)",
    "loads": [
     {
      "route": "/nba/team/1610612751?season=2026#two-for-one",
@@ -106,7 +106,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 2
+       "count": 1
       }
      ],
      "ok": true,
@@ -120,7 +120,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 2
+       "count": 1
       }
      ],
      "ok": true,
@@ -214,36 +214,36 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612751?season=2026#two-for-one: CLS 0.000, LCP 3023 ms; /nba/game/401810492#plays: CLS 0.000, LCP 3246 ms; /wnba/team/1611661328?season=2026#two-for-one: CLS 0.000, LCP 2876 ms; /wnba/game/401856929#plays: CLS 0.000, LCP 2939 ms",
+   "reason": "/nba/team/1610612751?season=2026#two-for-one: CLS 0.000, LCP 2910 ms; /nba/game/401810492#plays: CLS 0.000, LCP 3119 ms; /wnba/team/1611661328?season=2026#two-for-one: CLS 0.000, LCP 2876 ms; /wnba/game/401856929#plays: CLS 0.000, LCP 3114 ms",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2026#two-for-one",
      "cls": 0,
-     "lcp_ms": 3022.6351011614047,
+     "lcp_ms": 2909.603,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/nba/game/401810492#plays",
-     "cls": 0,
-     "lcp_ms": 3245.7331999999997,
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 3118.8615999999997,
      "runs": 3,
-     "cls_observed": 0.000005140184493747981,
+     "cls_observed": 0.15495108361244395,
      "status": "warn"
     },
     {
      "route": "/wnba/team/1611661328?season=2026#two-for-one",
      "cls": 0,
-     "lcp_ms": 2875.8966000000005,
+     "lcp_ms": 2876.3705999999997,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/wnba/game/401856929#plays",
-     "cls": 0,
-     "lcp_ms": 2938.589500000001,
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 3114.3097000000007,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -266,8 +266,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51652229566"
+    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
    }
   },
   "E6": {
@@ -278,7 +278,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T19:32:21.417Z"
+   "generated_at": "2026-12-24T23:22:32.220Z"
   },
   "E5": {
    "status": "n/a",

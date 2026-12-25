@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/mbb/team/150?season=2025#schedule-effect": [
-   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
+   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
   ],
   "/wbb/team/2579?season=2025#schedule-effect": [
-   "a6a28157e0a188f1e3d1e63ab722c1edccca9388-51652229425"
+   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
   ]
  },
  "flag": "bball-schedule-effect",
- "generated_at": "2026-12-24T19:32:21.417Z",
+ "generated_at": "2026-12-24T23:22:32.220Z",
  "base": "https://gameonpaper.com",
- "commit": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
+ "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
  "method": "production-preview",
  "summary": "B1.3 (ACC-2026-0331): a Schedule effect section on /mbb and /wbb /team/[id], the football team page's panel for college basketball: how much of the season's Adj. EM is the team's own margin, its opponents and home court, with every game's line (and how much it moved the rating) in an expandable table. Read from sdv-db's team_adjustment_ledger, the producer's per-game split (sdv-py mbb_adjustment_ledger / wbb_adjustment_ledger); until that table is served there is no section. Off: no read, no section.",
  "manifest": {
@@ -204,12 +204,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/mbb/team/150?season=2025#schedule-effect: CLS 0.000, LCP 2610 ms; /wbb/team/2579?season=2025#schedule-effect: CLS 0.000, LCP 3103 ms",
+   "reason": "/mbb/team/150?season=2025#schedule-effect: CLS 0.000, LCP 2642 ms; /wbb/team/2579?season=2025#schedule-effect: CLS 0.000, LCP 3177 ms",
    "routes": [
     {
      "route": "/mbb/team/150?season=2025#schedule-effect",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2610.1431000000007,
+     "cls": 0,
+     "lcp_ms": 2642.3639999999996,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -217,7 +217,7 @@
     {
      "route": "/wbb/team/2579?season=2025#schedule-effect",
      "cls": 0,
-     "lcp_ms": 3103.4570000000003,
+     "lcp_ms": 3176.5394000000006,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -238,8 +238,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a6a28157e0a188f1e3d1e63ab722c1edccca9388",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51652229566"
+    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
    }
   },
   "E6": {
@@ -250,7 +250,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T19:32:21.417Z"
+   "generated_at": "2026-12-24T23:22:32.220Z"
   },
   "E5": {
    "status": "n/a",

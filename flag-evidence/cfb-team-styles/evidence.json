@@ -1,0 +1,261 @@
+{
+ "servedVersions": {
+  "/styles": [
+   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+  ],
+  "/styles?view=tempo": [
+   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+  ],
+  "/styles?view=style": [
+   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+  ]
+ },
+ "flag": "cfb-team-styles",
+ "generated_at": "2026-12-24T23:22:32.220Z",
+ "base": "https://gameonpaper.com",
+ "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+ "method": "production-preview",
+ "summary": "Offense styles (/styles): each offense on its opening drives of a half against the rest of them, its pace in close games with the defenses it faced taken out, and its style in five numbers with the closest teams (utils/teamStyles.ts). Off: a 404.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/styles",
+   "/styles?view=tempo",
+   "/styles?view=style"
+  ],
+  "reads": [
+   "cfb/team_tendencies",
+   "cfb/team_summaries",
+   "cfb/schedule"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1036
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "3 reads current",
+   "reads": [
+    {
+     "read": "cfb/team_tendencies",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:03:27.073180+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:03:23.745766+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/schedule",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:03:19.241606+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean",
+   "loads": [
+    {
+     "route": "/styles",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/styles",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/styles?view=tempo",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/styles?view=tempo",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/styles?view=style",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/styles?view=style",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/styles: CLS 0.000, LCP 2887 ms",
+   "routes": [
+    {
+     "route": "/styles",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2887.3999999999996,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/styles?view=tempo",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2424.1513000000004,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/styles?view=style",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2377.8161999999998,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "warn",
+   "reason": "named in tests, never turned on",
+   "covering": [],
+   "naming": [
+    "astro/test/cfbTeamStyles.test.ts",
+    "astro/test/explicitRoutes.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1036
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-24T23:22:32.220Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/styles",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/styles/preview-mobile.jpg"
+    },
+    {
+     "route": "/styles",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/styles/preview-desktop.jpg"
+    },
+    {
+     "route": "/styles",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/styles/public-mobile.jpg"
+    },
+    {
+     "route": "/styles",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/styles/public-desktop.jpg"
+    },
+    {
+     "route": "/styles?view=tempo",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/styles_view_tempo/preview-mobile.jpg"
+    },
+    {
+     "route": "/styles?view=tempo",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/styles_view_tempo/preview-desktop.jpg"
+    },
+    {
+     "route": "/styles?view=tempo",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/styles_view_tempo/public-mobile.jpg"
+    },
+    {
+     "route": "/styles?view=tempo",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/styles_view_tempo/public-desktop.jpg"
+    },
+    {
+     "route": "/styles?view=style",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/styles_view_style/preview-mobile.jpg"
+    },
+    {
+     "route": "/styles?view=style",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/styles_view_style/preview-desktop.jpg"
+    },
+    {
+     "route": "/styles?view=style",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/styles_view_style/public-mobile.jpg"
+    },
+    {
+     "route": "/styles?view=style",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/styles_view_style/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "36680c7e5afe473e970c4fa54dad6a1245b846f7d2c2b928e5f830795aaf5ec2"
+}
