@@ -52,7 +52,8 @@ async function render(k: Case, on: boolean, flags: Record<string, boolean> = {})
     const html = await container.renderToString(Page, {
         props: { id, game: structuredClone(games[k]) },
         request: new Request(`https://gameonpaper.com${prefix}/game/${id}`),
-        locals: { league, flagOverrides: { 'game-phone-layout': on, ...flags } } as any,
+        // the Print button's styles ('print-export') name this layout's classes, on or off
+        locals: { league, flagOverrides: { 'print-export': false, 'game-phone-layout': on, ...flags } } as any,
     });
     // an island's uid is random per render
     return html.replace(/ uid="[^"]*"/g, ' uid=""');
