@@ -11,7 +11,7 @@ import { allTimeRanks } from "../../routes/allTime";
 import type { SpecialTeamsLoad } from "../../routes/teamLeaders";
 import { SELECT_NAV, carryAdminParams } from "../../utils/adminView";
 import { withSchoolNames } from "../../utils/coaches";
-import { leaguePath, teamLogoUrl } from "../../utils/league";
+import { leaguePath, smallTeamLogo } from "../../utils/league";
 import { cleanField } from "../../utils/misc";
 import { plusMark, PLUS_TEASER_ROWS, teaserCutsBoard } from "../../utils/plus";
 import { datasetJsonLd, plusTeaserJsonLd } from "../../utils/seo";
@@ -100,7 +100,7 @@ const minimum = sorted.min && sorted.min[1] > 1 && `at least ${sorted.min[1]} ${
                                 <td class="text-right numeral text-nowrap">{ranks[i]}</td>
                                 {allTime && <td class="text-center numeral">{r.season}</td>}
                                 <td class="text-left text-nowrap"><PlayerLink id={r.player_id} season={r.season}><strong>{r.player_name}</strong></PlayerLink></td>
-                                <td class="text-left text-nowrap">{/* a phone shows the logo alone, so the first stat is on screen */}<a href={leaguePath(league, `/year/${r.season}/team/${r.pos_team_id}`)} aria-label={cleanField(r, "pos_team")}><img class={`team-logo-${r.pos_team_id} me-md-2`} width="20" height="20" src={teamLogoUrl(league, r.pos_team_id, false)} alt="" loading="lazy"><span class="d-none d-md-inline">{cleanField(r, "pos_team")}</span></a></td>
+                                <td class="text-left text-nowrap">{/* a phone shows the logo alone, so the first stat is on screen */}<a href={leaguePath(league, `/year/${r.season}/team/${r.pos_team_id}`)} aria-label={cleanField(r, "pos_team")}><img class={`team-logo-${r.pos_team_id} me-md-2`} width="20" height="20" src={smallTeamLogo(league, r.pos_team_id)} alt="" loading="lazy"><span class="d-none d-md-inline">{cleanField(r, "pos_team")}</span></a></td>
                                 {board.stats.map((s) => <td class:list={["text-center numeral", { "fw-bold": s.key === view.sort }]}>{formatSpecial(league, r, s)}</td>)}
                                 <td class="text-center numeral">{r.games}</td>
                             </tr>

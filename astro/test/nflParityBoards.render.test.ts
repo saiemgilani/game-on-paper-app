@@ -129,6 +129,11 @@ describe('the NFL boards behind their own flags', () => {
 describe('NFL Position Defense', () => {
     test('every defense, read without the FBS filter, least QB EPA allowed first, NFL copy', async () => {
         const html = await board('position-defense');
+        const marks = [...html.matchAll(/<img [^>]*class="team-logo-\d+ [^"]*"[^>]*src="([^"]+)"/g)];
+        expect(marks).toHaveLength(32);
+        for (const [, src] of marks) {
+            expect(src).toMatch(/^https:\/\/a\.espncdn\.com\/combiner\/i\?img=\/i\/teamlogos\/nfl\/500\/[^&]+&amp;w=100&amp;h=100$/);
+        }
         const read = reads.find((u) => u.pathname.endsWith('/defense_vs_position'))!;
         expect(read.pathname).toContain('/nfl/');
         expect(read.searchParams.get('division')).toBeNull();

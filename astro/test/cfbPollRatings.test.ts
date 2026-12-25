@@ -120,6 +120,7 @@ describe('the page', { timeout: 60_000 }, () => {
         expect(head(old, 'rankings-gop')).toBe('AP Move Team GoP Diff Coaches Pre');
         expect(old).toContain('id="rankings-no-fpi"');
         expect(old).not.toContain('id="rankings-disagreements"');
+        expect(old).toContain('data-flag="cfb-poll-ratings"');
     });
 
     test('flag off: the same page and the same reads as before', async () => {
@@ -127,6 +128,7 @@ describe('the page', { timeout: 60_000 }, () => {
         expect(feed.reads.toSorted()).toEqual(['poll_analytics', 'ratings_weekly']);
         expect(head(html, 'rankings-gop')).toBe('AP Team GoP Diff Coaches');
         expect(html).toContain('<div class="col-lg-8 col-12">');
+        expect(html).not.toContain('data-flag="cfb-poll-ratings"');
         for (const s of ['rankings-disagreements', 'rankings-no-', 'rankings-preseason', '>FPI<', '>Move<']) expect(html).not.toContain(s);
         for (const view of ['movement', 'volatility', 'poll']) { feed.reads.length = 0; await render(`/rankings?view=${view}&season=2014`); expect(feed.reads, view).not.toContain('fpi_weekly'); }
     });
@@ -148,6 +150,8 @@ describe('the page', { timeout: 60_000 }, () => {
         const shown = [...table(html, 'rankings-gop').matchAll(/data-team="(\d+)"/g)].map((m) => m[1]);
         expect(shown.length).toBeGreaterThan(0);
         expect(shown.length).toBeLessThanOrEqual(12);
+        expect(html).toContain('data-flag="cfb-poll-ratings"');
+        expect(table(html, 'rankings-gop')).toContain('>Move<');
         for (const s of ['rankings-disagreements', 'rankings-higher', 'rankings-lower']) expect(html).not.toContain(s);
         const beyond = Object.keys(FX.oracle['2014 ap 9'].rows).filter((id) => !shown.includes(id));
         for (const id of beyond) expect(html, id).not.toContain(`/team/${id}"`);

@@ -91,11 +91,17 @@ describe('/wnba/scoreboard render (real days)', () => {
 describe('/wnba/scoreboard off-season', () => {
     // ESPN's WNBA board keeps its last game day (2026-10-31, Finals Game 7) into the off-season: the bare page is
     // still the live page, but it names that day instead of calling it "Tonight"
-    test('a live day over a day behind the server date is named, never Tonight; a current one is Tonight', async () => {
+    test('future and retained game days use the date, while the current Eastern slate is Tonight', async () => {
         const real = await vi.importActual<typeof import('../../src/routes/basketball/scoreboard')>('../../src/routes/basketball/scoreboard');
         vi.useFakeTimers({ toFake: ['Date'] });
         try {
-            for (const [now, offDay] of [['2026-11-03T03:00:00Z', true], ['2026-11-01T03:00:00Z', false]] as const) {
+            for (const [now, offDay] of [
+                ['2026-10-28T18:00:00Z', true],  // next game after a gap
+                ['2026-10-31T03:00:00Z', true],  // still Oct 30 Eastern
+                ['2026-10-31T16:00:00Z', false],
+                ['2026-11-01T03:00:00Z', false],
+                ['2026-11-03T03:00:00Z', true],
+            ] as const) {
                 vi.setSystemTime(new Date(now));
                 prep.mockImplementationOnce((...a: Parameters<typeof real.prepareBasketballScoreboard>) => real.prepareBasketballScoreboard(...a));
                 sbDay.mockImplementation(async () => ({ day: '2026-10-31', events: [], degraded: false }));

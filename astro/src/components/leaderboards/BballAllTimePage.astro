@@ -13,7 +13,7 @@ import PlusTeaser from "../plus/PlusTeaser.astro";
 import type { BballCareerRow } from "../../resources/bballCareers";
 import { BASKETBALL, seasonLabelFor } from "../../basketball/config";
 import { basketballAllTimeJsonLd } from "../../basketball/jsonLd";
-import { LEAGUES, teamLogoUrl, type BasketballLeague } from "../../utils/league";
+import { LEAGUES, smallTeamLogo, type BasketballLeague } from "../../utils/league";
 import { roundNumber } from "../../utils/misc";
 import { fmtInt } from "../../nba/format";
 import { SELECT_NAV } from "../../utils/adminView";
@@ -129,7 +129,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                                                 <td class="text-left text-nowrap" colspan="1"><strong>{r.athlete_display_name ?? `ESPN athlete ${r.athlete_id}`}</strong></td>
                                                 <td class="text-center numeral text-nowrap" colspan="1">{span(r)}</td>
                                                 <td class="text-left text-nowrap" colspan="1">{t === null ? "-" : (
-                                                    <Fragment><img class={bballLogoClass(league, t.id, t.season)} width="20" height="20" loading="lazy" src={teamLogoUrl(league, t.id, false, t.season)} alt={`ESPN team id ${t.id} ${abbr ?? ""}`} title={abbr ?? undefined} /><span>{abbr ?? `ESPN team ${t.id}`}</span></Fragment>
+                                                    <Fragment><img class={bballLogoClass(league, t.id, t.season)} width="20" height="20" loading="lazy" src={smallTeamLogo(league, t.id, t.season)} alt={`ESPN team id ${t.id} ${abbr ?? ""}`} title={abbr ?? undefined} /><span>{abbr ?? `ESPN team ${t.id}`}</span></Fragment>
                                                 )}</td>
                                                 {columns.map(([k]) => (
                                                     <td class="text-center numeral" colspan="1" data-stat={k}>{cell(k, statValue(r, k))}</td>

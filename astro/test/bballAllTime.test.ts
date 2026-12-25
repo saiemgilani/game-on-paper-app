@@ -193,7 +193,7 @@ describe('the page', () => {
         expect(rows).toHaveLength(NBA.length);
         expect(rows[0]).toContain('LeBron James');
         expect(rows[0]).toContain('2003-04 to 2025-26');
-        expect(rows[0]).toContain('https://a.espncdn.com/i/teamlogos/nba/500/lal.png');
+        expect(rows[0]).toContain('https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500/lal.png&amp;w=100&amp;h=100');
         expect(rows[0]).toContain('<span>LAL</span>');
         expect(rows[0]).toMatch(/data-stat="pts"[^>]*>40,000</);
         // Curry and Bryant share 25,000: both T-3, then 5
@@ -235,7 +235,7 @@ describe('the page', () => {
         expect(bodyRows(html)[0]).toMatch(/data-stat="pts_pg"[^>]*>30\.1</);
         expect(bodyRows(html)[1]).toMatch(/data-stat="pts_pg"[^>]*>22\.0</);
         expect(html).toContain('2013-14 on.');
-        expect(html).toContain('https://a.espncdn.com/i/teamlogos/ncaa/500/13.png');
+        expect(html).toContain('https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/13.png&amp;w=100&amp;h=100');
     }, 60_000);
 
     test("'plus-teasers' (locals.plusTeaser, set by the middleware's Plus gate): the first rows, the Plus card and paywall JSON-LD", async () => {

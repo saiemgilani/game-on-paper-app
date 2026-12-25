@@ -213,6 +213,12 @@ export const WNBA_HOSTED_LOGOS: Record<string, string> = {
     uta: '/assets/img/wnba/uta.png', orl: '/assets/img/wnba/orl.png',
 };
 
+// ESPN has both variants under these MBB GUIDs. The numeric files return 404.
+const MBB_LOGO_GUIDS = new Map([
+    ['130183', '593f7eb2-a40e-34c5-9f07-a4e8d4da61b7'], // Justice
+    ['128438', 'ad886e65-a9d3-39df-8582-59e796abdf30'], // Cleary
+]);
+
 /**
  * ESPN logo URL for a team, light or dark. NFL and NBA logos go through the abbreviation path in both modes: ESPN has
  * no numeric dark files for either league, and its numeric light files stopped being refreshed (on 2026-12-13 mostly
@@ -226,12 +232,10 @@ export const WNBA_HOSTED_LOGOS: Record<string, string> = {
 export function teamLogoUrl(league: League | undefined, teamId: string | number, dark: boolean, season?: number | null): string {
     const logoLeague = espnLogoLeague(league);
     const id = String(teamId);
-    // Central Baptist and Our Lady of the Lake have no light or dark numeric MBB file.
-    if (league === 'mbb' && (id === '3079' || id === '3158')) return 'https://a.espncdn.com/i/teamlogos/default-team-logo-500.png';
-    // Justice Lions. ESPN's MBB team record supplies GUID logos only (both numeric files return 404).
-    if (league === 'mbb' && id === '130183') {
-        return `https://a.espncdn.com/guid/593f7eb2-a40e-34c5-9f07-a4e8d4da61b7/logos/default${dark ? '-dark' : ''}.png`;
-    }
+    // Central Baptist, Our Lady of the Lake and McDaniel have no light or dark numeric MBB file.
+    if (league === 'mbb' && (id === '3079' || id === '3158' || id === '14632')) return 'https://a.espncdn.com/i/teamlogos/default-team-logo-500.png';
+    const guid = league === 'mbb' && MBB_LOGO_GUIDS.get(id);
+    if (guid) return `https://a.espncdn.com/guid/${guid}/logos/default${dark ? '-dark' : ''}.png`;
     const numericLight = `https://a.espncdn.com/i/teamlogos/${logoLeague}/500/${id}.png`;
     if (logoLeague === 'wnba') {
         const key = wnbaLogoId(id, season);

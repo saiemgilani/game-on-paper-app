@@ -65,12 +65,19 @@ describe('teamLogoUrl', () => {
     expect(teamLogoUrl('mbb', '3079', false)).toBe(fallback);
     expect(teamLogoUrl('mbb', 3079, true)).toBe(fallback);
     expect(teamLogoUrl('mbb', 3158, false)).toBe(fallback);
+    expect(teamLogoUrl('mbb', 14632, false)).toBe(fallback);
+    expect(teamLogoUrl('mbb', '14632', true)).toBe(fallback);
+    expect(smallTeamLogo('mbb', 14632)).toBe('https://a.espncdn.com/combiner/i?img=/i/teamlogos/default-team-logo-500.png&w=100&h=100');
     expect(teamLogoUrl('mbb', '3158', true)).toBe(fallback);
     expect(teamLogoUrl('cfb', 3079, false)).toBe('https://a.espncdn.com/i/teamlogos/ncaa/500/3079.png');
     expect(teamLogoUrl('mbb', 150, true)).toBe('https://a.espncdn.com/i/teamlogos/ncaa/500-dark/150.png');
   });
   test('CFB keeps numeric ids in both modes', () => {
     // Captured from ESPN /mens-college-basketball/teams/130183 on 2026-12-22.
+    const cleary = 'https://a.espncdn.com/guid/ad886e65-a9d3-39df-8582-59e796abdf30/logos/default';
+    expect(teamLogoUrl('mbb', 128438, false)).toBe(cleary + '.png');
+    expect(teamLogoUrl('mbb', '128438', true)).toBe(cleary + '-dark.png');
+    expect(teamLogoUrl('wbb', 128438, false)).toContain('/ncaa/500/128438.png');
     const lions = 'https://a.espncdn.com/guid/593f7eb2-a40e-34c5-9f07-a4e8d4da61b7/logos/default';
     expect(teamLogoUrl('mbb', '130183', false)).toBe(lions + '.png');
     expect(teamLogoUrl('mbb', 130183, true)).toBe(lions + '-dark.png');
