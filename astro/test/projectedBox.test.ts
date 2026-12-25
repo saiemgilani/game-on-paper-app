@@ -107,6 +107,7 @@ describe('/nba/projections', () => {
         const html = await text();
         expect(html).toContain('Only projections made before tip-off count.');
         expect(html).not.toContain('projected-night');
+        expect(html).not.toContain('injury report, and misses by more');
     });
     test('before the season\'s first projections the page says so; a failed read is the 503', async () => {
         sdv.from.mockResolvedValue([]);
