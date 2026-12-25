@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { monthlyBudget } from '../src/resources/seasonMonthlyBudget';
 import { reserveRead } from '../src/resources/seasonReadReservation';
 import { PRO_BUCKET } from './helpers/memKV';
 import { ongoingSeason, saidStat, writeAnswer, type AnswerContext } from '../src/features/seasonFinder/answer';
@@ -11,16 +12,16 @@ import { finderSetup } from '../src/features/seasonFinder/route';
 
 // The season finders' written answer ('season-finder-answers') on real recorded rows (fixtures/season-finder.json), and the AI
 // reading of a question ('season-finder-ai-read'), whose model is a stand-in here: what it can and cannot do to a page is what is tested.
-const h = vi.hoisted(() => ({ kv: new Map<string, string>(), env: {} as Record<string, unknown>, key: 'k' as string | undefined, said: [] as unknown[], sent: [] as any[], APIError: class extends Error { status?: number; } }));
+const h = vi.hoisted(() => ({ kv: new Map<string, string>(), env: {} as Record<string, unknown>, key: 'k' as string | undefined, counter: undefined as string | undefined, said: [] as unknown[], sent: [] as any[], APIError: class extends Error { status?: number; } }));
 vi.mock('cloudflare:workers', async (orig) => { const real = await orig<any>(); return { ...real, env: new Proxy(real.env, { get: (t, k) => (k in h.env ? h.env[k as string] : t[k]) }) }; });
-vi.mock('astro:env/server', async (orig) => ({ ...(await orig<object>()), getSecret: (n: string) => (n === 'ANTHROPIC_API_KEY' ? h.key : undefined) }));
+vi.mock('astro:env/server', async (orig) => ({ ...(await orig<object>()), getSecret: (n: string) => (n === 'ANTHROPIC_API_KEY' ? h.key : n === 'SEASON_READER_COUNTER' ? h.counter : undefined) }));
 vi.mock('../src/resources/sdv', async (orig) => ({ ...(await orig<object>()), requestSDVGraphQL: (await import('./helpers/seasonFinderAnswers')).answer }));
 vi.mock('@anthropic-ai/sdk', () => ({ default: class { static APIError = h.APIError; messages = { create: async (body: unknown) => { h.sent.push(body); const s = h.said.shift(); if (s instanceof Error) throw s; return s; } }; } }));
 const kv = () => ({
     get: async (k: string, type?: string) => { const v = h.kv.get(k); return v === undefined ? null : type === 'json' ? JSON.parse(v) : v; },
     put: async (k: string, v: string) => { h.kv.set(k, v); },
 });
-beforeEach(() => { h.kv.clear(); h.key = 'k'; h.said = []; h.sent = []; PRO_BUCKET.m.clear(); h.env = { GOP_ADMIN: kv(), SDV_API_CACHE: kv(), PRO_BUCKET }; });
+beforeEach(() => { h.kv.clear(); h.key = 'k'; h.counter = undefined; h.said = []; h.sent = []; PRO_BUCKET.m.clear(); h.env = { GOP_ADMIN: kv(), SDV_API_CACHE: kv(), PRO_BUCKET }; });
 
 const context = async (query: string, kind: FinderKind = 'player', league: FinderLeague = 'cfb'): Promise<AnswerContext> => {
     const { options, current } = finderSetup(kind, league);
@@ -394,6 +395,76 @@ describe('POST /api/season-read', () => {
             expect(answer.status).toBe(200);
         }
         expect(h.sent).toHaveLength(257);
+    });
+
+    test('different workers racing the last monthly reservation cannot both spend', async ({ onTestFinished }) => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-12-24T17:00:00Z'));
+        onTestFinished(() => { vi.useRealTimers(); });
+        const now = new Date();
+        const month = now.toISOString().slice(0, 7);
+        const path = 'quota/season-budget/current.json';
+        await PRO_BUCKET.put(path, JSON.stringify({ month, calls: 8, microUsd: 49_990_000 }));
+        const read = () => monthlyBudget(PRO_BUCKET as unknown as R2Bucket, now);
+        const [a, b] = await Promise.all([read(), read()]);
+        expect(await a.reserve(0.0100001, 50, Date.now() + 5000)).toBe(false);
+        const held = await Promise.all([a.reserve(0.01, 50, Date.now() + 5000), b.reserve(0.01, 50, Date.now() + 5000)]);
+        expect(held.filter(Boolean)).toHaveLength(1);
+        expect(JSON.parse(PRO_BUCKET.m.get(path)!.v)).toEqual({ month, calls: 9, microUsd: 50_000_000 });
+        expect(await (await read()).reserve(0.000001, 50, Date.now() + 5000)).toBe(false);
+    });
+
+    test('a stale snapshot can reserve the remaining balance only after a fresh read', async ({ onTestFinished }) => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-12-24T17:00:00Z'));
+        onTestFinished(() => { vi.useRealTimers(); });
+        const path = 'quota/season-budget/current.json';
+        await PRO_BUCKET.put(path, JSON.stringify({ month: '2026-12', calls: 2, microUsd: 0 }));
+        const budget = await monthlyBudget(PRO_BUCKET as unknown as R2Bucket, new Date());
+        await PRO_BUCKET.put(path, JSON.stringify({ month: '2026-12', calls: 3, microUsd: 10 }));
+        expect(await budget.reserve(0.01, 50, Date.now() + 5000)).toBe(true);
+        expect(JSON.parse(PRO_BUCKET.m.get(path)!.v)).toEqual({ month: '2026-12', calls: 4, microUsd: 10_010 });
+        expect(await budget.reserve(0.01, 50, Date.now())).toBe(false);
+        vi.setSystemTime(new Date('2027-01-01T00:00:00Z'));
+        expect(await budget.reserve(0.01, 50, Date.now() + 5000)).toBe(false);
+        const read = () => monthlyBudget(PRO_BUCKET as unknown as R2Bucket, new Date());
+        const next = await Promise.all([read(), read()]);
+        expect(JSON.parse(PRO_BUCKET.m.get(path)!.v).calls).toBe(4);
+        const results = await Promise.all(next.map(b => b.reserve(0.01, 50, Date.now() + 5000)));
+        expect(results).toEqual([true, true]);
+        expect(JSON.parse(PRO_BUCKET.m.get(path)!.v)).toEqual({ month: '2027-01', calls: 2, microUsd: 20_000 });
+        vi.setSystemTime(new Date('2026-12-31T23:59:59Z'));
+        await expect(read()).rejects.toThrow('invalid monthly budget');
+    });
+
+    test('shared mode requires a seeded counter, keeps the estimate and never falls back to KV', async ({ onTestFinished }) => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-12-24T17:00:00Z'));
+        onTestFinished(() => { vi.useRealTimers(); });
+        const { claudeSpend } = await import('../src/resources/claude');
+        const month = new Date().toISOString().slice(0, 7);
+        const path = 'quota/season-budget/current.json';
+        h.counter = 'r2-v1';
+        h.said = [message(READ)];
+        for (const value of [null, '{}', JSON.stringify({ month: 'old', calls: 0, microUsd: 0 })]) {
+            if (value) await PRO_BUCKET.put(path, value);
+            expect(await claudeSpend()).toBeNull();
+            await post(QUESTION);
+            expect(h.sent).toHaveLength(0);
+        }
+        await PRO_BUCKET.put(path, JSON.stringify({ month, calls: 0, microUsd: 0 }));
+        for (const mode of ['', 'typo']) {
+            h.counter = mode;
+            expect(await claudeSpend()).toBeNull();
+            await post(QUESTION);
+            expect(h.sent).toHaveLength(0);
+        }
+        h.counter = 'r2-v1';
+        const result = await post(QUESTION);
+        expect(result.status).toBe(200);
+        expect(h.sent).toHaveLength(1);
+        expect((await claudeSpend())?.usd).toBeGreaterThan(result.body.usd);
+        expect([...h.kv.keys()].some(k => k.startsWith('claude:spend:'))).toBe(false);
     });
 
     test('a question is read once, then kept', async () => {
