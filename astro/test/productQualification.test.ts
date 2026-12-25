@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { collegeRegularReport, seasonContext } from '../scripts/lib/basketball-season-report.mjs';
-import { assetState, coachAction, coachReport, finalSchedulePath, predictionReport, predictionReview, trackedSeason } from '../scripts/lib/product-qualification.mjs';
+import { assetState, coachAction, coachReport, compareSettlements, finalSchedulePath, predictionReport, predictionReview, trackedSeason } from '../scripts/lib/product-qualification.mjs';
 import { predictionKey } from '../src/utils/predictionScores';
 
 // Inputs from fixtures/pregame-projection.json.gz, mbb.2027.401909524.
@@ -182,6 +182,16 @@ describe('independent final inventory', () => {
             expect(check(schedule(rows)).inventory.regular?.comparison).toBeNull();
         }
     });
+    test('suppresses a comparison when the two schedules straddling KV disagree', async () => {
+        const conflict = schedule([{ ...game, home_score: 68 }]);
+        const compare = (next: unknown) => compareSettlements([settled], 'mbb', 2027, conflict, async () => next);
+        expect((await compare(conflict)).inventory.regular?.comparison?.scheduled.correct).toBe(0);
+        for (const second of [null, schedule([game]), schedule([])]) {
+            const result = await compare(second);
+            expect(result.inventory).toMatchObject({ state: 'unavailable', regular: { comparison: null } });
+            expect(result.tracker.correct).toBe(1);
+        }
+    });
     test('unknown, canceled, scoreless and incomplete snapshots cannot clear review', () => {
         for (const status_type_name of [null, 'STATUS_CANCELED', 'STATUS_FORFEIT']) {
             const result = check(schedule([{ ...game, status_type_name }]));
@@ -215,9 +225,11 @@ test('only identifies a coach-only gap with a working prior-season control', () 
     const current = { league: 'wbb', season: 2027, control: false, state: 'missing', regular };
     const prior = { ...current, season: 2026, control: true, state: 'present',
         regular: { ...regular, coach_seasons: 'present' } };
-    expect(coachAction(current, prior)).toBe('verify-coach-build');
+    expect(coachAction(current, prior, { ...current })).toBe('verify-coach-build');
+    expect(coachAction(current, prior)).toBe('verify-sources');
+    expect(coachAction(current, prior, { ...current, regular: prior.regular })).toBe('verify-sources');
     for (const change of [{ league: 'mbb' }, { state: 'missing' }, { season: 2025 }, { control: false }]) {
-        expect(coachAction(current, { ...prior, ...change })).toBe('verify-sources');
+        expect(coachAction(current, { ...prior, ...change }, current)).toBe('verify-sources');
     }
     expect(coachAction({ ...current, regular: { ...regular, ncaa_rapm: 'missing' } }, prior)).toBe('verify-sources');
     expect(coachAction({ ...current, regular: prior.regular, state: 'present' }, prior)).toBe('verify-producer-coverage');

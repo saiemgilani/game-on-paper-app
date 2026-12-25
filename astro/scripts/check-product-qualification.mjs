@@ -6,7 +6,7 @@ import { parseArgs, promisify } from 'node:util';
 import { PREDICTION_LEAGUES, predictionPrefix } from '../src/utils/predictionScores.ts';
 import { collegeRegularReport } from './lib/basketball-season-report.mjs';
 import { expectedSeason } from './lib/flag-evidence-checks.mjs';
-import { assetState, coachAction, coachReport, finalSchedulePath, predictionReport, trackedSeason } from './lib/product-qualification.mjs';
+import { assetState, coachAction, coachReport, compareSettlements, finalSchedulePath, trackedSeason } from './lib/product-qualification.mjs';
 
 const run = promisify(execFile);
 const cwd = fileURLToPath(new URL('../', import.meta.url));
@@ -43,7 +43,8 @@ async function predictions() {
             { cwd, env, timeout: 90_000, maxBuffer: 32 * 1024 * 1024 });
             stage = 'metadata';
             const keys = JSON.parse(stdout);
-            const scores = predictionReport(keys, league, season, schedule);
+            const scores = await compareSettlements(keys, league, season, schedule,
+                () => get(finalSchedulePath(league, season)));
             record(scores.inventory.state);
             out.predictions.push(scores);
             record(scores.state);
@@ -81,7 +82,15 @@ async function college() {
             }
         }
         const [latest, prior] = pair;
-        out.college.push({ ...latest, action: coachAction(latest, prior), producerCoverage: 'unverified' }, prior);
+        let repeat = null;
+        if (latest.regular?.coach_seasons === 'missing' && latest.regular.ncaa_rapm === 'present') {
+            try {
+                const fresh = (await get('meta')).body?.datasets;
+                repeat = coachReport(await collegeRegularReport(league, current, current, fresh, get));
+            } catch { /* An unavailable repeat must not identify a specific build gap. */ }
+            if (coachAction(latest, prior, repeat) === 'verify-sources') record('unavailable');
+        }
+        out.college.push({ ...latest, action: coachAction(latest, prior, repeat), producerCoverage: 'unverified' }, prior);
     }
 }
 

@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import {
     isLeakFree, isFootballTracker, latestPredictionSeason, predictionKey, scorePredictions,
 } from '../../src/utils/predictionScores.ts';
@@ -197,6 +198,25 @@ export function predictionReport(keys, league, season, schedule = null) {
     };
 }
 
+// Schedule and tracker reads are not atomic. Bracket the tracker with two
+// independent reads before offering a counterfactual. A changed cut leaves
+// the mismatch in place but must not assign an effect to a score revision.
+export async function compareSettlements(keys, league, season, schedule, recheck) {
+    const report = predictionReport(keys, league, season, schedule);
+    const { regular, postseason } = report.inventory;
+    if (!regular?.comparison && !postseason?.comparison) return report;
+    const again = await recheck();
+    const inventory = predictionReport(keys, league, season, again).inventory;
+    const ordered = rows => [...rows].sort((a, b) => (a.game_id ?? a.id) - (b.game_id ?? b.id));
+    if (inventory.state === 'unavailable'
+        || !isDeepStrictEqual(ordered(schedule.body.data), ordered(again.body.data))) {
+        regular.comparison = postseason.comparison = null;
+        report.inventory.state = 'unavailable';
+        report.calibrationReview.regular.state = report.calibrationReview.postseason.state = 'investigate';
+    }
+    return report;
+}
+
 // A missing producer build is different from an unverifiable response. The
 // presence of served rows alone cannot certify producer team coverage.
 export function coachReport({ league, season, regular, control, sources, incomplete }) {
@@ -209,14 +229,14 @@ export function coachReport({ league, season, regular, control, sources, incompl
 
 // The prior season distinguishes a specific missing build from a broken
 // source. A row count is never the producer's eligible-team denominator.
-export function coachAction(current, prior) {
+export function coachAction(current, prior, repeat = null) {
     if (current.control !== false || current.state === 'unavailable' || prior?.control !== true
         || current.league !== prior.league || prior.season !== current.season - 1
         || prior.state !== 'present' || prior.regular.coach_seasons !== 'present') return 'verify-sources';
     if (!current.regular.firstCompleted) return 'await-first-final';
     if (current.regular.coach_seasons === 'present') return 'verify-producer-coverage';
     return current.regular.coach_seasons === 'missing' && current.regular.ncaa_rapm === 'present'
-        ? 'verify-coach-build' : 'verify-sources';
+        && isDeepStrictEqual(current, repeat) ? 'verify-coach-build' : 'verify-sources';
 }
 
 export function assetState(http, expected, actual) {

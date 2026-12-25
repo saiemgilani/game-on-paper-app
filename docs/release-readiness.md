@@ -43,11 +43,14 @@ The report is a read-only sample across independent services. Exit 0 means the a
 For a score conflict, compare `inventory.regular.comparison` or its postseason counterpart.
 Both columns cover only the same settled, leak-free games with matching phases and
 complete schedule scores. The schedule column estimates the effect of a revision.
+The operator repeats the schedule read after listing predictions and suppresses
+the comparison if either snapshot is unavailable or the schedule changes. Even
+matching reads cannot prove which source changed first.
 It never updates a settlement or changes the calibration decision. A missing comparison
 can also indicate unverifiable evidence or a clock anomaly.
 
 A college action of `verify-coach-build` requires a working previous season, a
-current final and current RAPM. Check the coach producer for that season before
+current final, current RAPM and a matching repeat of the season and ingestion metadata. Check the coach producer for that season before
 any reload. Other sources and the producer coverage threshold remain independent.
 
 ## Interpreting qualification
