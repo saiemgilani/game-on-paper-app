@@ -66,6 +66,7 @@ describe.each(GAMES)('$prefix/<id> with ?span=q3', ({ league, file, prefix }) =>
 
     test('a preview viewer gets the quarter, still from the full game', async () => {
         const on = { preview: true };
+        await visit('', on); // warm /meta even when this test runs in isolation
         const plain = await visit('', on);
         const quarter = await visit('?span=q3', on);
         expect(quarter.sent).toEqual(plain.sent);
