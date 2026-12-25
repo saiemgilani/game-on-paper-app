@@ -51,13 +51,17 @@ describe('the class', () => {
         const cody = { ...DRAFT.mbb.find((r) => r.season === 2019 && r.athlete_full_name === 'Cody Martin')!, athlete_uid: null };
         const id = (name: string) => draftClass('mbb', 2019, [{ ...cody, athlete_full_name: name }], VALUES.mbb)[0].id;
         expect([id('Cody Martin'), id('Caleb Martin'), id('C. Martin')]).toEqual(['3138161', '3138160', null]);
+        // one of them a season earlier is still two people
+        const apart = VALUES.mbb.map((v) => (String(v.player_id) === '3138160' && v.season === 2019 ? { ...v, season: 2018, player: 'Cody Martin' } : v)).filter((v) => String(v.player_id) !== '3138160' || v.player === 'Cody Martin');
+        expect(draftClass('mbb', 2019, [cody], apart)[0].id).toBeNull();
     });
-    test('a draft is held once its last round has a named pick', () => {
+    test('a draft is held once its last pick is named', () => {
         // 2026's own class, and the one of 2019 standing in for 2027's
         const year = (season: number, keep = (_: DraftRow) => true, from = season === 2026 ? 2026 : 2019) => DRAFT.wbb.filter((r) => r.season === from && keep(r)).map((r) => ({ ...r, season }));
         expect(draftHeld([...year(2026), ...year(2027)], 2027)).toBe(true);
         expect(draftHeld([...year(2026), ...year(2027, (r) => r.round < 3)], 2027)).toBe(false);
-        expect(draftHeld([...year(2026), ...year(2027).map((r) => ({ ...r, athlete_full_name: null }))], 2027)).toBe(false);
+        const made = (picks: number) => [...year(2026), ...year(2027).map((r) => (r.overall_pick > picks ? { ...r, athlete_uid: null, athlete_full_name: null } : r))];
+        expect([0, 24, 25, 35, 36].map((n) => draftHeld(made(n), 2027))).toEqual([false, false, false, false, true]);
         expect(draftHeld(year(2026), 2027)).toBe(false);
         // asked for a draft still to come, ESPN sends the last one again
         expect(draftHeld([...year(2026), ...year(2027, () => true, 2026)], 2027)).toBe(false);
@@ -90,6 +94,7 @@ describe("the reader's board", () => {
         const jr = players.find((p) => / Jr\.$/.test(p.name))!;
         expect(typedPlayer(jr.name.replace(' Jr.', ''), players)).toBe(jr);
         expect(typedPlayer('Someone  Abroad', players)).toEqual({ key: 'x:someone abroad', name: 'Someone Abroad', team: '', bpm: null, pick: null });
+        expect(typedPlayer('Cooper Flagg', [...players, { ...players[1], name: 'Cooper Flagg' }]).key).toBe('x:cooper flagg'); // two of them: neither
         expect(typedPlayer('李月汝', players)).toMatchObject({ key: 'x:李月汝', name: '李月汝' });
     });
     test('an upcoming board holds what the reader added, and keeps a player who left the search', () => {
@@ -97,6 +102,9 @@ describe("the reader's board", () => {
         expect(readBoard(null, players, true)).toEqual([]);
         expect(readBoard(writeBoard([typed, players[1]]), players, true)).toEqual([typed, players[1]]);
         expect(readBoard(writeBoard([players[1]]), [], true)).toEqual([{ ...players[1], bpm: null, pick: null }]);
+        const early = writeBoard([typed, { ...typed, key: 'x:cooper flagg', name: 'Cooper Flagg' }, players[0]]);
+        expect(readBoard(early, players, true)).toEqual([typed, players[0]]); // typed before he was listed
+        expect(readBoard(early, players, false)).toEqual(players);
         const many = Array.from({ length: BOARD_SIZE + 5 }, (_, i) => ({ ...typed, key: `x:${i}` }));
         expect(readBoard(writeBoard(many), [], true)).toHaveLength(BOARD_SIZE);
         expect(boardStore('mbb', 2027, true)).not.toBe(boardStore('mbb', 2027, false));
@@ -232,8 +240,15 @@ describe("the page, 'bball-draft-board'", () => {
         };
         expect(await kept(2025)).toMatchObject({ year: 2025, picks: 59, last: { tags: ['mbb'] } });
         const rows = sdv.from.getMockImplementation()!;
-        sdv.from.mockImplementation(async (s: unknown, table: string, p: unknown) => (table === 'player_value' ? [] : rows(s, table, p)));
+        const without = (...seasons: number[]) => sdv.from.mockImplementation(async (s: unknown, table: string, p: Record<string, string>) => (table === 'player_value' && seasons.includes(Number(p.season)) ? [] : rows(s, table, p)));
+        without(2023, 2024, 2025);
         expect(await kept(2025)).toEqual({ year: 2025, picks: 59, last: false });
+        // the draft's own season alone missing: an older season would pass for the last one
+        without(2025);
+        expect(await kept(2025)).toEqual({ year: 2025, picks: 59, last: false });
+        expect((await get('/mbb/draft?season=2025')).html).toContain('id="draft-loading"');
+        without();
+        expect((await get('/mbb/draft?season=2025')).html).not.toContain('id="draft-loading"');
     });
     test("an admin's overrides stay on the page's links", async () => {
         const { html } = await get('/mbb/draft?season=2025&flags=bball-draft-board:on');

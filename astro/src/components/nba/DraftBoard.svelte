@@ -26,22 +26,25 @@
     const text = $derived(boardText(title, board, url));
 
     // once a draft is held, the board made before it is the order its class starts in
-    const saved = () => localStorage.getItem(store) ?? (upcoming ? null : localStorage.getItem(boardStore(league, year, true)));
+    const next = $derived(boardStore(league, year, true));
+    const saved = () => localStorage.getItem(store) ?? (upcoming ? null : localStorage.getItem(next));
     const read = () => { try { board = readBoard(saved(), players, upcoming); } catch { unsaved = true; /* storage blocked: the board still works */ } };
     onMount(() => {
         read();
         ready = true;
-        // the same board changed in another tab (no key: that tab cleared everything)
-        const elsewhere = (e: StorageEvent) => { if (e.key === store || e.key === null) { stop(); before = null; read(); } };
+        // the board shown here changed in another tab (no key: that tab cleared everything)
+        const shown = (key: string) => key === store || (key === next && localStorage.getItem(store) === null);
+        const elsewhere = (e: StorageEvent) => { if (e.key === null || shown(e.key)) { stop(); before = null; read(); } };
         window.addEventListener('storage', elsewhere);
         return () => { stop(); window.removeEventListener('storage', elsewhere); };
     });
-    function keep(next: BoardPlayer[], undo: BoardPlayer[] | null = null) {
-        board = next;
+    function keep(list: BoardPlayer[], undo: BoardPlayer[] | null = null) {
+        stop(); // a drag under way holds places in the old order
+        board = list;
         before = undo;
         copied = 'no';
         already = '';
-        try { localStorage.setItem(store, writeBoard(next)); unsaved = false; } catch { unsaved = true; }
+        try { localStorage.setItem(store, writeBoard(list)); unsaved = false; } catch { unsaved = true; }
     }
     async function move(from: number, to: number, refocus = '') {
         const at = Math.max(0, Math.min(board.length - 1, to));

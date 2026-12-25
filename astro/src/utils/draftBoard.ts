@@ -78,13 +78,14 @@ export const nameWords = (name: string): string[] =>
     foldText(name).replace(/[.'’‘`]/g, '').replace(/[^a-z]+/g, ' ').split(' ').filter((w) => w && !SUFFIX.has(w));
 const uidOf = (uid: string | null) => /a:(\d+)$/.exec(uid ?? '')?.[1] ?? null;
 
-/** Whether a year's draft is over: a pick is named in the last round the draft before it had. ESPN lists the order before any pick,
- *  a draft can take two days, and asked for a year it has no draft of, ESPN answers the last one: picks that repeat the year before are that copy. */
+/** Whether a year's draft is over: the last pick listed is named, in the last round the draft before it had. ESPN lists the order before any
+ *  pick, a draft can take two days, and asked for a year it has no draft of, ESPN answers the last one: a list naming nobody new is that copy. */
 export function draftHeld(rows: readonly DraftRow[], year: number): boolean {
-    const named = rows.filter((r) => r.athlete_full_name);
-    const before = named.filter((r) => r.season === year - 1), rounds = Math.max(1, ...before.map((r) => r.round));
+    const mine = rows.filter((r) => r.season === year), before = rows.filter((r) => r.season === year - 1 && r.athlete_full_name);
+    const end = mine.reduce<DraftRow | null>((a, r) => (a && a.overall_pick > r.overall_pick ? a : r), null);
+    if (!end?.athlete_full_name || end.round < Math.max(1, ...before.map((r) => r.round))) return false;
     const taken = new Set(before.map((r) => r.athlete_uid ?? r.athlete_full_name));
-    return named.some((r) => r.season === year && r.round >= rounds && !taken.has(r.athlete_uid ?? r.athlete_full_name));
+    return mine.some((r) => r.athlete_full_name && !taken.has(r.athlete_uid ?? r.athlete_full_name));
 }
 
 /** Every player's seasons, newest first; a season listed twice (a transfer's leftovers) keeps the row with more minutes. */
@@ -105,7 +106,7 @@ export function draftClass(league: DraftLeague, year: number, draft: readonly Dr
     const words = new Map(inReach.map((v) => [v.player, nameWords(v.player)]));
     const byTeam = new Map<string, ValueRow[]>();
     for (const v of inReach) {
-        const key = `${v.team_id}-${v.season}`, there = byTeam.get(key);
+        const key = String(v.team_id), there = byTeam.get(key);
         if (there) there.push(v);
         else byTeam.set(key, [v]);
     }
@@ -120,9 +121,10 @@ export function draftClass(league: DraftLeague, year: number, draft: readonly Dr
         const same = (w: string[]) => w.join(' ') === mine.join(' ');
         // "Nic Claxton" for Nicolas Claxton: the same initial and a shared surname word
         const close = (w: string[]) => w[0]?.[0] === mine[0][0] && w.slice(1).some((x) => mine.slice(1).includes(x));
-        for (const rule of [same, close]) for (let back = 0; back <= LAST_SEASON_BACK; back++) {
-            const hits = new Set((byTeam.get(`${r.college_id}-${year - back}`) ?? []).filter((v) => rule(words.get(v.player)!)).map((v) => String(v.player_id)));
-            if (hits.size === 1) return [...hits][0];
+        const there = byTeam.get(String(r.college_id)) ?? [];
+        for (const rule of [same, close]) {
+            const hits = new Set(there.filter((v) => rule(words.get(v.player)!)).map((v) => String(v.player_id)));
+            if (hits.size) return hits.size === 1 ? [...hits][0] : null;
         }
         return null;
     };
@@ -163,17 +165,18 @@ export const unpackPlayers = (packed: string): BoardPlayer[] =>
         return { key, name, team, bpm: bpm === '' ? null : Number(bpm), pick: pick === '' ? null : Number(pick) };
     });
 
-/** The listed player a typed name belongs to, or a player of its own. */
+/** The listed player a typed name belongs to, or a player of its own when it is nobody's or more than one's. */
 export function typedPlayer(typed: string, listed: readonly BoardPlayer[]): BoardPlayer {
     const name = typed.replace(/\s+/g, ' ').trim().slice(0, 60), words = nameWords(name).join(' ');
-    return (words && listed.find((p) => nameWords(p.name).join(' ') === words)) || { key: `x:${name.toLowerCase()}`, name, team: '', bpm: null, pick: null };
+    const hits = words ? listed.filter((p) => nameWords(p.name).join(' ') === words) : [];
+    return hits.length === 1 ? hits[0] : { key: `x:${name.toLowerCase()}`, name, team: '', bpm: null, pick: null };
 }
 
 export const boardStore = (league: DraftLeague, year: number, upcoming: boolean) => `gop-draft-${league}-${year}${upcoming ? '-next' : ''}`;
 export const writeBoard = (board: readonly BoardPlayer[]): string => JSON.stringify(board.map((p) => [p.key, p.name, p.team]));
 /**
  * The order a browser kept. A past class is always whole: a pick the record lacks goes to the end, in draft order. An upcoming board holds
- * only what the reader added, and keeps a player who has since left the search list.
+ * only what the reader added, and keeps a player who has since left the search list. A name typed before its player was listed becomes that player.
  */
 export function readBoard(saved: string | null, players: readonly BoardPlayer[], upcoming: boolean): BoardPlayer[] {
     const known = new Map(players.map((p) => [p.key, p]));
@@ -182,7 +185,8 @@ export function readBoard(saved: string | null, players: readonly BoardPlayer[],
     const board = new Map<string, BoardPlayer>();
     for (const e of Array.isArray(from) ? from : []) {
         if (!Array.isArray(e) || !e.every((x) => typeof x === 'string') || !e[0] || !e[1]) continue;
-        const p = known.get(e[0]) ?? (upcoming ? { key: e[0], name: e[1], team: e[2] ?? '', bpm: null, pick: null } : null);
+        const typed = e[0].startsWith('x:') ? typedPlayer(e[1], players) : null;
+        const p = known.get(typed?.key ?? e[0]) ?? (upcoming ? { key: e[0], name: e[1], team: e[2] ?? '', bpm: null, pick: null } : null);
         if (p && !board.has(p.key) && !(upcoming && board.size >= BOARD_SIZE)) board.set(p.key, p);
     }
     if (!upcoming) for (const p of players) if (!board.has(p.key)) board.set(p.key, p);
