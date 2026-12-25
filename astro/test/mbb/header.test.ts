@@ -105,6 +105,7 @@ describeBballNav('mbb', {
         'bball-lineup-builder': [],
         'bball-mini-games': [],
         'bball-team-tonight': [],
+        'bball-projected-box': [],
         'bball-skills': [],
         'game-finder': [
             '  Game Finder /mbb/games/find',

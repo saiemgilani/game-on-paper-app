@@ -1,0 +1,16 @@
+---
+// src/pages/nba/projections.astro: each NBA game's projected box score (ACC-2026-0426), behind 'bball-projected-box'
+import ProjectedBox from '../../components/nba/ProjectedBox.astro';
+import { prepareProjectedBox } from '../../routes/basketball/projectedBox';
+import { unavailable } from '../../routes/basketball/cache';
+
+const r = await prepareProjectedBox(Astro);
+if ('unavailable' in r) {
+    return unavailable('nba', 'The projected box scores are temporarily unavailable. Please try again shortly.');
+}
+if ('notFound' in r) {
+    return Astro.rewrite('/404');
+}
+---
+
+<ProjectedBox data={'locked' in r ? 'locked' : 'none' in r ? 'none' : r} />
