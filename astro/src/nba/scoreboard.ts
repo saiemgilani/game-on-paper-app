@@ -4,7 +4,7 @@ import { DateTime } from 'luxon';
 import type { ESPNCompetitor, ESPNScheduleEvent, ESPNStatus } from '../resources/espn';
 import { FIRST_SEASON } from './seasonRange';
 import type { DarkLogoStrategy, PeriodKind, ScoreboardGroups } from '../basketball/config';
-import { NBA_LOGO_ABBR, espnLogoLeague, type League } from '../utils/league';
+import { NBA_LOGO_ABBR, espnLogoLeague, teamLogoUrl, type League } from '../utils/league';
 import { endOfPeriodText, finalText, periodShort } from '../basketball/periods';
 
 const LIVE = ['STATUS_IN_PROGRESS', 'STATUS_END_PERIOD', 'STATUS_HALFTIME'];
@@ -84,7 +84,11 @@ export function darkLogoCss(
     for (const t of teams) {
         const id = String(t?.id ?? ''), ab = String(t?.abbreviation ?? '').toLowerCase();
         if (!/^\d+$/.test(id)) continue;
-        if (strategy.kind === 'id') seen.set(id, id);
+        if (strategy.kind === 'id') {
+            // Keep the light GUID or shield when ESPN has no numeric dark variant.
+            if (strategy.league === 'mbb' && !teamLogoUrl('mbb', id, true).includes('/ncaa/500-dark/')) continue;
+            seen.set(id, id);
+        }
         else if (strategy.kind === 'idKeyed') { const k = strategy.abbrById[strategy.logoId ? strategy.logoId(id, t?.season) : id]; if (k) seen.set(id, k); }
         else if (strategy.abbrs.has(ab)) seen.set(id, ab);
     }
@@ -119,7 +123,12 @@ export function trimScoreboardEvents(events: ESPNScheduleEvent[]): ESPNScheduleE
 }
 
 /** ESPN gives a college competitor `team.logo` exactly when its logo exists (435 teams measured 2026-10-12); others draw the default shield. */
-export function hasEspnLogo(c: { team?: { logo?: unknown } } | undefined, league: League): boolean {
+export function hasEspnLogo(c: { id?: unknown; team?: { logo?: unknown } } | undefined, league: League): boolean {
+    if (league === 'mbb' && c?.id != null) {
+        const src = teamLogoUrl(league, String(c.id), false);
+        if (src.includes('/guid/')) return true;
+        if (src.endsWith('/default-team-logo-500.png')) return false;
+    }
     return espnLogoLeague(league) !== 'ncaa' || !!c?.team?.logo;
 }
 

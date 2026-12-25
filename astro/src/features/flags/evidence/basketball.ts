@@ -445,8 +445,9 @@ export const basketball = {
         leagues: PRO, routes: [NBA_PLAYER_2026, NBA_PLAYER], reads: stats(['player_stats_advanced', 'player_shot_zones'], PRO), prs: [1022],
     },
     'bball-starred-players': {
-        // nothing is read on the server; the list is the browser's own localStorage
-        leagues: BB, routes: ['/nba/players', '/nba/players/1629008', '/mbb/leaderboards'], reads: [],
+        // College stars need ESPN-linked rows. The default college board lacks those IDs.
+        // The list itself lives in the browser's localStorage.
+        leagues: BB, routes: ['/nba/players', '/nba/players/1629008', '/mbb/leaderboards?season=2027&board=poe'], reads: [],
         sources: ["the viewer's own localStorage"], prs: [1019],
     },
     'bball-my-teams': {
