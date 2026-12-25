@@ -1,8 +1,10 @@
-// "Match my broadcast" on a live basketball game page (ACC-2026-0495): pick a delay in the Latest panel, reload, and the page
-// waits that long behind a cover with no score. Behind 'bball-broadcast-delay' and 'bball-latest-strip': pass
-// WALKTHROUGH_COOKIE (see README.md). It shows on a live game only: LATEST_GAME=/nba/game/<id> names one; without it the
-// flow tries each league's scoreboard and, when nothing is live, says so and records none.
+// "Match my broadcast" on a live basketball game page (ACC-2026-0495): pick a delay in the Latest panel, see the next refresh
+// held that long, reload, and the page waits that long behind a cover with no score. Behind 'bball-broadcast-delay' and
+// 'bball-latest-strip': pass WALKTHROUGH_COOKIE (see README.md). It shows on a live game only: LATEST_GAME=/nba/game/<id>
+// names one; without it the flow tries each league's scoreboard and, when nothing is live, says so and records none.
 export default async (page, base) => {
+  // the strip's own 30 seconds between reads, shortened so the clip shows one
+  await page.addInitScript(() => { const later = window.setTimeout; window.setTimeout = (fn, ms, ...rest) => later(fn, ms === 30_000 ? 4000 : ms, ...rest); });
   const picker = page.locator('#broadcast-delay');
   const open = async (path) => {
     const res = await page.goto(base + path, { waitUntil: 'networkidle', timeout: 90_000 }).catch(() => null);
@@ -19,7 +21,20 @@ export default async (page, base) => {
   if (!found) { console.log('bball-broadcast-delay: no live game found; nothing to record'); return; }
   await picker.scrollIntoViewIfNeeded();
   await picker.selectOption('15');
-  await page.waitForTimeout(1500);
+  // the strip's next read of the page, and how long after it the strip changed
+  const held = await page.evaluate(() => new Promise((ok, no) => {
+    const real = window.fetch;
+    let read = 0;
+    window.fetch = async (...args) => {
+      const res = await real(...args);
+      if (String(args[0]) === location.href && !read) read = performance.now();
+      return res;
+    };
+    new MutationObserver((_, seen) => { seen.disconnect(); ok(read ? (performance.now() - read) / 1000 : 0); }).observe(document.querySelector('[data-latest-poll]'), { childList: true });
+    setTimeout(() => no(new Error('the strip did not refresh in 60 s')), 60_000);
+  }));
+  console.log(`bball-broadcast-delay: ${await page.title()}: a refresh was held ${held.toFixed(1)} s`);
+  if (held < 15 || held > 25) throw new Error(`a 15 second delay held a refresh ${held.toFixed(1)} s`);
   await page.reload({ waitUntil: 'domcontentloaded' });
   const cover = page.locator('#broadcast-hold');
   await cover.waitFor({ state: 'visible', timeout: 10_000 });
