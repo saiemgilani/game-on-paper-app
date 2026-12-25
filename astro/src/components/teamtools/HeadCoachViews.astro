@@ -1,0 +1,22 @@
+---
+/** The head coach pages, one tab each: a page whose flag is off is left out. */
+import { carryAdminParams } from '../../utils/adminView';
+import { isFeatureEnabled } from '../../utils/features';
+import { keepPreviewSurface } from '../../utils/preview';
+
+interface Props { view: 'wins' | 'records' | 'compare' | 'recent' | null }
+const { view } = Astro.props;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+const tabs = ([
+    ['wins', 'Above Expected', '/head-coaches', 'cfb-coach-wins'],
+    ['records', 'Records', '/head-coaches/records', 'cfb-coach-records'],
+    ['compare', 'Compare', '/head-coaches/compare', 'cfb-coach-compare'],
+    ['recent', 'Last Three Seasons', '/head-coaches/recent', 'cfb-coach-recent'],
+] as const).filter(([, , , flag]) => isFeatureEnabled(flag, Astro.locals));
+---
+{tabs.length > 1 && (
+    <nav class="nav nav-pills mb-2" aria-label="Head coach pages" id="head-coach-views">
+        {tabs.map(([key, label, href]) => <a class:list={['nav-link py-1', key === view && 'active']} href={keep(href)} aria-current={key === view ? 'page' : undefined}>{label}</a>)}
+    </nav>
+)}
