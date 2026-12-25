@@ -39,6 +39,8 @@ export interface CurrentImpactRow {
     def_poss: number | null;
     /** his last game before `as_of`, possibly last season's */
     last_game_date: string | null;
+    /** about how much of the net rating is still the box prior: 1 before his first game, toward 0 as games accumulate */
+    prior_weight?: number | null;
 }
 
 /** His latest `as_of` row of the season (none before the season's first build). Call only when hasCurrentImpact. */
