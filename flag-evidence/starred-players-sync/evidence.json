@@ -8,7 +8,7 @@
   ]
  },
  "flag": "starred-players-sync",
- "generated_at": "2026-12-25T13:42:04.385Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
  "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
@@ -97,12 +97,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/players/1629008: CLS 0.000, LCP 3109 ms",
+   "reason": "/nba/players/1629008: CLS 0.000, LCP 2566 ms",
    "routes": [
     {
      "route": "/nba/players",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2407.003000000001,
+     "lcp_ms": 2464.6367999999998,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -113,7 +113,7 @@
     {
      "route": "/nba/players/1629008",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3108.8587499999994,
+     "lcp_ms": 2565.7445000000002,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -149,7 +149,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T13:42:04.385Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",

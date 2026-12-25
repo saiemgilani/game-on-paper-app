@@ -1,0 +1,152 @@
+{
+ "servedVersions": {
+  "/pro/budget": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ]
+ },
+ "flag": "pro-budget",
+ "generated_at": "2026-12-25T12:09:33.118Z",
+ "base": "https://gameonpaper.com",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "method": "production-preview",
+ "summary": "The football roster budget (/pro/budget, ACC-2026-0476): an amount split by position beside the usual shares of school pay, how many players it covers, and what strong rooms have been worth. Read from gop-pro budget.py's pro/<season>/budget.json. Pro and Program tiers, inside 'pro'. Off: the page is the site's 404 and ProNav and /pro/methodology are as before. Promote after the owner's yes and counsel's answer on pay figures (NM-0116).",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/pro/budget"
+  ],
+  "reads": [],
+  "sources": [
+   "R2: pro/<season>/budget.json (gop-pro budget.py)",
+   "KV: pro:ent"
+  ],
+  "requires": [
+   "pro"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "privateShots": true,
+  "prs": [
+   1087
+  ],
+  "todo": "before promotion: counsel on pay figures (NM-0116), the first publish of budget.json and a walkthrough with a Pro entitlement; the preview cookie alone is redirected to /pricing"
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (R2: pro/<season>/budget.json (gop-pro budget.py); KV: pro:ent)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "reason": "2 of 2 loads not measured: /pro/budget @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /pro/budget @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)",
+   "loads": [
+    {
+     "route": "/pro/budget",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "shot_error": "not taken: this page requires private visual review",
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ]
+    },
+    {
+     "route": "/pro/budget",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "Cloudflare Turnstile console probe",
+       "count": 8
+      }
+     ],
+     "shot_error": "not taken: this page requires private visual review",
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "reason": "/pro/budget: not measured: needs an entitlement the job does not hold (redirected to /pricing)",
+   "routes": [
+    {
+     "route": "/pro/budget",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: needs an entitlement the job does not hold (redirected to /pricing)"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/proBudget.test.ts"
+   ],
+   "naming": [
+    "astro/test/proBudget.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1087
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-25T12:09:33.118Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": false,
+   "shots": [
+    {
+     "route": "/pro/budget",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/pro/budget",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/pro/budget",
+     "surface": "public",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/pro/budget",
+     "surface": "public",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    }
+   ]
+  }
+ },
+ "automated_state": "incomplete",
+ "verdict_digest": "f2c64abbb73f7446f89b4693fbd888d1a4c4d8fdb364082696153bc4b05d58b8"
+}

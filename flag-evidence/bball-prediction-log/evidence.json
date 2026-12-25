@@ -1,18 +1,18 @@
 {
  "servedVersions": {
   "/nba/predictions": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ],
   "/mbb/predictions": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ]
  },
  "flag": "bball-prediction-log",
- "generated_at": "2026-12-24T23:22:32.220Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
- "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
- "summary": "The prediction tracker's log by date (ACC-2026-0460) on /<league>/predictions, inside 'prediction-tracker': each day's record and average miss beside the market line's (game_lines) on the same games. Off: no read and the page is today's, byte for byte.",
+ "summary": "The prediction tracker's log by date (ACC-2026-0460) on /<league>/predictions, inside 'prediction-tracker': each day's record and average miss beside the market line's on the same games: the line saved with the projection before the start, else game_lines. Off: no read and the page is today's, byte for byte.",
  "manifest": {
   "leagues": [
    "nba",
@@ -81,8 +81,8 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/mbb/predictions @ desktop: 3 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/i/teamlogos/ncaa/500/14632.png",
+   "status": "pass",
+   "reason": "4 loads clean",
    "loads": [
     {
      "route": "/nba/predictions",
@@ -112,15 +112,9 @@
      "route": "/mbb/predictions",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/i/teamlogos/ncaa/500/14632.png",
-      "Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/i/teamlogos/ncaa/500/3158.png",
-      "Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/i/teamlogos/ncaa/500/128438.png"
-     ],
-     "ok": false,
-     "problems": [
-      "3 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/i/teamlogos/ncaa/500/14632.png"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     }
    ]
   },
@@ -131,16 +125,22 @@
     {
      "route": "/nba/predictions",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2395.673375,
+     "lcp_ms": 2409.41205,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/mbb/predictions",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2190.927,
+     "lcp_ms": 2170.4149500000003,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
@@ -159,8 +159,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
    }
   },
   "E6": {
@@ -171,7 +171,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T23:22:32.220Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",
@@ -228,6 +228,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "05652535d6771b21db5d3b72c45cb2fce4298a33c52b40ddd60755a05dd2fda1"
+ "automated_state": "passing",
+ "verdict_digest": "4dac8a17990ac393fd346299d9e642fa9cea842bcd3909d62331d402087f24f9"
 }

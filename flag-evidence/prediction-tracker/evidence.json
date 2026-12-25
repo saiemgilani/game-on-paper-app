@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/predictions": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ],
   "/nfl/predictions": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
-  ],
-  "/nba/predictions": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ],
   "/mbb/predictions": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ],
+  "/wbb/predictions": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ]
  },
  "flag": "prediction-tracker",
- "generated_at": "2026-12-24T23:22:32.220Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
- "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
  "summary": "The model prediction tracker: /predictions (college football) and /nfl, /nba, /wnba, /mbb, /wbb/predictions, each league's pregame projection as its pregame page shows it (football: Net Adj EPA/play margin and win probability, GameEssentials; basketball: the pregame card's rated_priors numbers) for every scheduled game, recorded before kickoff by a 30-minute cron snapshot (resources/predictions.ts, worker.ts) and scored once final: accuracy, Brier score, margin error and a calibration chart by season and week (basketball: month). A league whose pregame number is behind a flag that is off ('nfl-pregame-projection', 'bball-pregame-projection') records nothing. The snapshot runs while this is 'preview' too, so the page has data when it is promoted; it writes only KV keys under pred:v1:. Nothing is backfilled, so tracking starts from the deploy. The Header's Tools menu links it. Off: the snapshot does not run, the page is the site's 404 and Tools has no link.",
  "manifest": {
@@ -31,8 +31,8 @@
   "routes": [
    "/predictions",
    "/nfl/predictions",
-   "/nba/predictions",
-   "/mbb/predictions"
+   "/mbb/predictions",
+   "/wbb/predictions"
   ],
   "reads": [
    "cfb/team_summaries",
@@ -40,7 +40,9 @@
    "nba/rated_priors",
    "wnba/rated_priors",
    "mbb/rated_priors",
-   "wbb/rated_priors"
+   "wbb/rated_priors",
+   "mbb/schedule",
+   "wbb/schedule"
   ],
   "sources": [
    "KV: pred:v1: (the 30-minute pregame snapshot)"
@@ -49,13 +51,14 @@
    "enough-settled-games"
   ],
   "prs": [
-   542
+   542,
+   1096
   ]
  },
  "checks": {
   "E1": {
    "status": "pass",
-   "reason": "6 reads current",
+   "reason": "8 reads current",
    "reads": [
     {
      "read": "cfb/team_summaries",
@@ -69,7 +72,7 @@
      "read": "nfl/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-24T00:30:21.982477+00:00",
+     "ingested_at": "2026-12-25T01:00:21.367992+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -104,13 +107,29 @@
      "ingested_at": "2026-12-24T16:17:18.496389+00:00",
      "status": "pass",
      "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/schedule",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-24T15:07:26.328332+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/schedule",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T15:23:18.973968+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
     }
    ],
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/mbb/predictions @ desktop: 3 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/i/teamlogos/ncaa/500/14632.png",
+   "status": "pass",
+   "reason": "8 loads clean",
    "loads": [
     {
      "route": "/predictions",
@@ -145,22 +164,6 @@
      "problems": []
     },
     {
-     "route": "/nba/predictions",
-     "device": "mobile",
-     "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
-    },
-    {
-     "route": "/nba/predictions",
-     "device": "desktop",
-     "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
-    },
-    {
      "route": "/mbb/predictions",
      "device": "mobile",
      "http": 200,
@@ -172,15 +175,25 @@
      "route": "/mbb/predictions",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/i/teamlogos/ncaa/500/14632.png",
-      "Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/i/teamlogos/ncaa/500/3158.png",
-      "Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/i/teamlogos/ncaa/500/128438.png"
-     ],
-     "ok": false,
-     "problems": [
-      "3 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/i/teamlogos/ncaa/500/14632.png"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/wbb/predictions",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/wbb/predictions",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
     }
    ]
   },
@@ -191,32 +204,44 @@
     {
      "route": "/predictions",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2186.9856999999997,
+     "lcp_ms": 2319.04235,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/nfl/predictions",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2307.4302000000002,
+     "lcp_ms": 2247.4384250000003,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
-    },
-    {
-     "route": "/nba/predictions",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2395.673375,
-     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/mbb/predictions",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2190.927,
+     "lcp_ms": 2170.4149500000003,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/wbb/predictions",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2458.4336999999996,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
@@ -236,8 +261,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
    }
   },
   "E6": {
@@ -246,12 +271,13 @@
     542,
     545,
     613,
-    782
+    782,
+    1096
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T23:22:32.220Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",
@@ -306,30 +332,6 @@
      "path": "shots/nfl-predictions/public-desktop.jpg"
     },
     {
-     "route": "/nba/predictions",
-     "surface": "preview",
-     "device": "mobile",
-     "path": "shots/nba-predictions/preview-mobile.jpg"
-    },
-    {
-     "route": "/nba/predictions",
-     "surface": "preview",
-     "device": "desktop",
-     "path": "shots/nba-predictions/preview-desktop.jpg"
-    },
-    {
-     "route": "/nba/predictions",
-     "surface": "public",
-     "device": "mobile",
-     "path": "shots/nba-predictions/public-mobile.jpg"
-    },
-    {
-     "route": "/nba/predictions",
-     "surface": "public",
-     "device": "desktop",
-     "path": "shots/nba-predictions/public-desktop.jpg"
-    },
-    {
      "route": "/mbb/predictions",
      "surface": "preview",
      "device": "mobile",
@@ -352,10 +354,34 @@
      "surface": "public",
      "device": "desktop",
      "path": "shots/mbb-predictions/public-desktop.jpg"
+    },
+    {
+     "route": "/wbb/predictions",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wbb-predictions/preview-mobile.jpg"
+    },
+    {
+     "route": "/wbb/predictions",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wbb-predictions/preview-desktop.jpg"
+    },
+    {
+     "route": "/wbb/predictions",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wbb-predictions/public-mobile.jpg"
+    },
+    {
+     "route": "/wbb/predictions",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wbb-predictions/public-desktop.jpg"
     }
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "29209f5a5df3e24c63f612a9b2570332ae0af113d7fd1db0a008cb90a7af0bbd"
+ "automated_state": "passing",
+ "verdict_digest": "24620238160e38b6c60a4d8cf75e54ed4d0cebacb7a1ad41b432349c6108eacd"
 }

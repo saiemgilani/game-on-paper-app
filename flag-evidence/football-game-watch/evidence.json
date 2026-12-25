@@ -8,7 +8,7 @@
   ]
  },
  "flag": "football-game-watch",
- "generated_at": "2026-12-25T13:42:04.385Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
  "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
@@ -53,7 +53,7 @@
      "notices": [
       {
        "text": "Cloudflare Turnstile console probe",
-       "count": 4
+       "count": 8
       }
      ],
      "root_retry": {
@@ -75,7 +75,7 @@
      "notices": [
       {
        "text": "Cloudflare Turnstile console probe",
-       "count": 8
+       "count": 4
       }
      ],
      "root_retry": {
@@ -97,7 +97,7 @@
      "notices": [
       {
        "text": "Cloudflare Turnstile console probe",
-       "count": 8
+       "count": 12
       }
      ],
      "root_retry": {
@@ -136,25 +136,24 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/watch: incomplete Lighthouse sample",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/watch",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 2,
-     "failed_runs": null,
-     "failed_cls": null,
-     "failed_lcp": null,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2166.47425,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
-     "status": "fail",
-     "error": "incomplete Lighthouse sample"
+     "status": "pass"
     },
     {
      "route": "/nfl/watch",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2340.00305,
+     "cls": 0,
+     "lcp_ms": 2310.5735999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -189,7 +188,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T13:42:04.385Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",
@@ -247,5 +246,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "85b13a1ca10904b00c200d9e0d9c55d6cbef1f637383ef972e149daf54066985"
+ "verdict_digest": "7e651e2a35d60ed49285dbb359cee57f349d7a5392ab7ad40dda21a2a3482b32"
 }

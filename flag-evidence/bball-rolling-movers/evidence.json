@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nba/leaders": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ],
   "/wnba/leaders": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ],
   "/mbb/leaders": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ]
  },
  "flag": "bball-rolling-movers",
- "generated_at": "2026-12-24T23:22:32.220Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
- "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
  "summary": "Rolling leaders' improvers and decliners (BB-G11): a \"Most declined\" board beside \"Most improved\" on /<league>/leaders (nba, wnba, mbb, wbb), the same change (window eFG% minus the season eFG%) ranked from the largest drop, and the change's definition on the page. Off: the boards, the island's props and the page are today's.",
  "manifest": {
@@ -102,29 +102,38 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/leaders: CLS 0.000, LCP 2504 ms; /wnba/leaders: CLS 0.000, LCP 2622 ms",
+   "reason": "/wnba/leaders: CLS 0.000, LCP 2629 ms",
    "routes": [
     {
      "route": "/nba/leaders",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2503.644,
+     "lcp_ms": 2467.768100000001,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/wnba/leaders",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2622.3735,
+     "lcp_ms": 2628.9821,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/mbb/leaders",
      "cls": 0,
-     "lcp_ms": 2448.65235,
+     "lcp_ms": 2466.8693000000003,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
@@ -143,8 +152,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
    }
   },
   "E6": {
@@ -157,7 +166,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T23:22:32.220Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",

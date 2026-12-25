@@ -8,7 +8,7 @@
   ]
  },
  "flag": "cfb-high-schools",
- "generated_at": "2026-12-25T12:50:49.096Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
  "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
@@ -110,7 +110,7 @@
     {
      "route": "/high-schools",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2295.9105,
+     "lcp_ms": 2332.608,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -121,7 +121,7 @@
     {
      "route": "/high-schools?state=TX",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2302.6216,
+     "lcp_ms": 2462.9143,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -152,7 +152,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T12:50:49.096Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",

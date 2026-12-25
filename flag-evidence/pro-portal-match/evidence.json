@@ -1,0 +1,152 @@
+{
+ "servedVersions": {
+  "/pro/portal/match": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ]
+ },
+ "flag": "pro-portal-match",
+ "generated_at": "2026-12-25T12:09:33.118Z",
+ "base": "https://gameonpaper.com",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "method": "production-preview",
+ "summary": "One team's view of the football Portal Board (/pro/portal/match, ACC-2026-0480): its open spots by position, the available players in the order they are most likely to pick it, their expected plays there, and the same saved board. Read from gop-pro match.py's pro/<season>/portal/match/. Inside 'pro' and the Portal add-on. Off: the page is the site's 404 and ProNav and /pro/methodology are as before. Promote after the owner's yes (ACC-2026-0273).",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/pro/portal/match"
+  ],
+  "reads": [],
+  "sources": [
+   "R2: pro/<season>/portal/match/{teams,<team id>}.json (gop-pro match.py) and portal/board.json",
+   "KV: pro:ent and pro:board"
+  ],
+  "requires": [
+   "pro"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "privateShots": true,
+  "prs": [
+   1080
+  ],
+  "todo": "before promotion: the portal source terms (ACC-2026-0273), the first publish of portal/match/ and a walkthrough with a Pro entitlement holding the Portal add-on; the preview cookie alone is redirected to /pricing"
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (R2: pro/<season>/portal/match/{teams,<team id>}.json (gop-pro match.py) and portal/board.json; KV: pro:ent and pro:board)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "reason": "2 of 2 loads not measured: /pro/portal/match @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /pro/portal/match @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)",
+   "loads": [
+    {
+     "route": "/pro/portal/match",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "shot_error": "not taken: this page requires private visual review",
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ]
+    },
+    {
+     "route": "/pro/portal/match",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "Cloudflare Turnstile console probe",
+       "count": 4
+      }
+     ],
+     "shot_error": "not taken: this page requires private visual review",
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "reason": "/pro/portal/match: not measured: needs an entitlement the job does not hold (redirected to /pricing)",
+   "routes": [
+    {
+     "route": "/pro/portal/match",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: needs an entitlement the job does not hold (redirected to /pricing)"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/proPortalMatch.test.ts"
+   ],
+   "naming": [
+    "astro/test/proPortalMatch.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1080
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-25T12:09:33.118Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": false,
+   "shots": [
+    {
+     "route": "/pro/portal/match",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/pro/portal/match",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/pro/portal/match",
+     "surface": "public",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/pro/portal/match",
+     "surface": "public",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    }
+   ]
+  }
+ },
+ "automated_state": "incomplete",
+ "verdict_digest": "a6a629b5e9287dd980eaa9447f2cf1174ae7a42b0e8dea0ed268a77cf6e98105"
+}

@@ -14,7 +14,7 @@
   ]
  },
  "flag": "hide-columns-more",
- "generated_at": "2026-12-25T12:50:49.096Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
  "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
@@ -128,34 +128,34 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/best-games?season=2025: CLS 0.000, LCP 2653 ms; /nfl/teams: CLS 0.000, LCP 2738 ms; /rankings: CLS 0.000, LCP 3333 ms",
+   "reason": "/rankings: CLS 0.000, LCP 3321 ms; /nfl/rankings: CLS 0.000, LCP 2577 ms",
    "routes": [
     {
      "route": "/best-games?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2653.278699999999,
+     "lcp_ms": 2496.6084499999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0015300173770991965,
-     "status": "warn"
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
     },
     {
      "route": "/nfl/teams",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2738.0431499999995,
+     "cls": 0.01476308561927435,
+     "lcp_ms": 2313.7608999999998,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.00033688523501441845,
-     "status": "warn"
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
     },
     {
      "route": "/rankings",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3333.3874499999984,
+     "lcp_ms": 3320.70145,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -166,13 +166,13 @@
     {
      "route": "/nfl/rankings",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2322.4775999999997,
+     "lcp_ms": 2576.904,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     }
    ]
   },
@@ -207,7 +207,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T12:50:49.096Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",

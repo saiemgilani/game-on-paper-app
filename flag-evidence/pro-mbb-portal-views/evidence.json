@@ -1,0 +1,227 @@
+{
+ "servedVersions": {
+  "/pro/mbb/classes": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ],
+  "/pro/mbb": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ]
+ },
+ "flag": "pro-mbb-portal-views",
+ "generated_at": "2026-12-25T12:09:33.118Z",
+ "base": "https://gameonpaper.com",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "method": "production-preview",
+ "summary": "The men's portal by school (ACC-2026-0466): /pro/mbb/classes, every school's arrivals and departures on a map and in a table, and an \"in the portal\" box on the /pro/mbb search. Both read files the section has already. Inside 'pro-mbb'; the page also needs the Portal add-on. Off: the page is the site's 404, the search has no box and ignores ?portal=, and ProNav and /pro/methodology are as before. Promote after the owner's yes (ACC-2026-0273).",
+ "manifest": {
+  "leagues": [
+   "site"
+  ],
+  "routes": [
+   "/pro/mbb/classes",
+   "/pro/mbb"
+  ],
+  "reads": [],
+  "sources": [
+   "R2: pro/mbb/<season>/portal/board.json and players/index.json (gop-pro export mbb)",
+   "static/mbb-campuses.json (python/tools/build_mbb_campuses.py)"
+  ],
+  "requires": [
+   "pro",
+   "pro-mbb"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "privateShots": true,
+  "prs": [
+   1083
+  ],
+  "todo": "before promotion: the portal source terms (ACC-2026-0273), the first publish of pro/mbb/ and a walkthrough with a Pro entitlement holding the Portal add-on; the preview cookie alone is redirected to /pricing"
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (R2: pro/mbb/<season>/portal/board.json and players/index.json (gop-pro export mbb); static/mbb-campuses.json (python/tools/build_mbb_campuses.py))",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "reason": "4 of 4 loads not measured: /pro/mbb/classes @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /pro/mbb/classes @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /pro/mbb @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /pro/mbb @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)",
+   "loads": [
+    {
+     "route": "/pro/mbb/classes",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "Cloudflare Turnstile console probe",
+       "count": 4
+      }
+     ],
+     "shot_error": "not taken: this page requires private visual review",
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ]
+    },
+    {
+     "route": "/pro/mbb/classes",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "shot_error": "not taken: this page requires private visual review",
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ]
+    },
+    {
+     "route": "/pro/mbb",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "Cloudflare Turnstile console probe",
+       "count": 4
+      }
+     ],
+     "shot_error": "not taken: this page requires private visual review",
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ]
+    },
+    {
+     "route": "/pro/mbb",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "Cloudflare Turnstile console probe",
+       "count": 4
+      }
+     ],
+     "shot_error": "not taken: this page requires private visual review",
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "reason": "/pro/mbb/classes: not measured: needs an entitlement the job does not hold (redirected to /pricing); /pro/mbb: not measured: needs an entitlement the job does not hold (redirected to /pricing)",
+   "routes": [
+    {
+     "route": "/pro/mbb/classes",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: needs an entitlement the job does not hold (redirected to /pricing)"
+    },
+    {
+     "route": "/pro/mbb",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: needs an entitlement the job does not hold (redirected to /pricing)"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/proMbbClasses.test.ts"
+   ],
+   "naming": [
+    "astro/test/proMbbClasses.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1083
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-25T12:09:33.118Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": false,
+   "shots": [
+    {
+     "route": "/pro/mbb/classes",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/pro/mbb/classes",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/pro/mbb/classes",
+     "surface": "public",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/pro/mbb/classes",
+     "surface": "public",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/pro/mbb",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/pro/mbb",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/pro/mbb",
+     "surface": "public",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/pro/mbb",
+     "surface": "public",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    }
+   ]
+  }
+ },
+ "automated_state": "incomplete",
+ "verdict_digest": "74d3f7fc7827a052b2c37b7721e05d025c37f0c1cab3431fd0ffd50a966b40e8"
+}

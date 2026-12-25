@@ -1,15 +1,15 @@
 {
  "servedVersions": {
   "/realignment": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ]
  },
  "flag": "cfb-realignment",
- "generated_at": "2026-12-24T23:22:32.220Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
- "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
- "summary": "ACC-2026-0595: move college teams between conferences and see how far apart and how good each league becomes (/realignment, utils/realignment.ts), shared as a link. Off: a 404.",
+ "summary": "ACC-2026-0595: move college teams between conferences and see how far apart and how good each league becomes (/realignment, utils/realignment.ts), with the yearly games a move keeps or breaks and a map of each league, shared as a link. Off: a 404.",
  "manifest": {
   "leagues": [
    "cfb"
@@ -26,7 +26,8 @@
    "owner-decision"
   ],
   "prs": [
-   1036
+   1036,
+   1072
   ]
  },
  "checks": {
@@ -84,16 +85,19 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 1 routes",
+   "status": "fail",
+   "reason": "/realignment: CLS 0.000, LCP 4229 ms",
    "routes": [
     {
      "route": "/realignment",
-     "cls": 0,
-     "lcp_ms": 2365.5355,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 4228.8616,
      "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 0,
+     "failed_lcp": 2,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "fail"
     }
    ]
   },
@@ -106,19 +110,20 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
    }
   },
   "E6": {
    "status": "n/a",
    "prs": [
-    1036
+    1036,
+    1072
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T23:22:32.220Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",
@@ -151,6 +156,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "6f790e0f21d8a8aae647880fb78ee2bffd159437b7b3b8f1fc373488a5691553"
+ "automated_state": "failing",
+ "verdict_digest": "3c6fc0c5df0956312f88d31f337846094e695e9952f4d8d8a40a15cda5ef7cf6"
 }

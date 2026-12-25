@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/mbb/leaderboards?season=2026": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ],
   "/nba/leaderboards?season=2027&qualified=all": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ]
  },
  "flag": "bball-metric-help",
- "generated_at": "2026-12-24T23:22:32.220Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
- "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
  "summary": "The basketball leaderboards' metric help: a \"?\" beside each column the glossary defines, opening the entry in a popover on tap, as the football boards' 'metric-help' does (utils/metricHelp.ts BASKETBALL_METRIC_GLOSSARY_TERMS, components/routes/BasketballLeaderboardsRoute.astro). Off: the boards are unchanged.",
  "manifest": {
@@ -86,18 +86,24 @@
    "routes": [
     {
      "route": "/mbb/leaderboards?season=2026",
-     "cls": 0.01023504718292241,
-     "lcp_ms": 2331.52485,
+     "cls": 0.000008198966910101925,
+     "lcp_ms": 2313.7607,
      "runs": 3,
-     "cls_observed": 0.00034758000437995555,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.00000421149569865906,
      "status": "pass"
     },
     {
      "route": "/nba/leaderboards?season=2027&qualified=all",
-     "cls": 0.004486986882276466,
-     "lcp_ms": 2394.6906750000003,
+     "cls": 0.0008279183884079107,
+     "lcp_ms": 2482.1270999999997,
      "runs": 3,
-     "cls_observed": 0.0008780720498904579,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
    ]
@@ -115,8 +121,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
    }
   },
   "E6": {
@@ -129,7 +135,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T23:22:32.220Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",

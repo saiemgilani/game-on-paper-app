@@ -1,24 +1,24 @@
 {
  "servedVersions": {
   "/games/find?pass_yds=400&from=2025&to=2025": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ],
   "/nfl/games/find?pass_yds=400&from=2025&to=2025": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ],
   "/nba/games/find?pts=50&from=2025&to=2025": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ],
   "/mbb/games/find?unit=coach&pts=100&from=2025&to=2025": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ]
  },
  "flag": "game-finder",
- "generated_at": "2026-12-24T23:22:32.220Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
- "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
- "summary": "BB-G57, every league (ACC-2026-0355, owner 2026-12-07): /games/find (college football), /nfl/games/find and /<nba|wnba|mbb|wbb>/games/find?unit=&pts=&...&from=&to=&type=&ha=&res=, the game finder: every player, team or head coach's game with at least the given stats over a season range, home / away, result and season type, the \"how many N+ games\" table and the game rows linking to their game pages, all from one read of sdv-db's /v1/<league>/game_finder (BB-D41; football and the coach unit sdv-db #372: the totals and counts are the route's). Coaches for every league (college from coaching-staffs-data's head coach per game: football 2004, men's 2010, women's 2011). While 'gop-plus' is on it is a Plus page (utils/plus.ts isGameFinderPage), like the Plus team boards: a viewer without Plus gets the Plus card. Off: the route is the site's 404. Replaces 'bball-game-finder' (#507); #596's flip of that flag is dropped on its rebase. Promoting this one is the owner's call.",
+ "summary": "BB-G57, every league (ACC-2026-0355, owner 2026-12-07): /games/find (college football), /nfl/games/find and /<nba|wnba|mbb|wbb>/games/find?unit=&pts=&...&from=&to=&type=&ha=&res=, the game finder: every player, team or head coach's game with at least the given stats over a season range, home / away, result and season type (or, in basketball, one playoff round: type=<round>), the \"how many N+ games\" table and the game rows linking to their game pages, all from one read of sdv-db's /v1/<league>/game_finder (BB-D41; football and the coach unit sdv-db #372: the totals and counts are the route's). Coaches for every league (college from coaching-staffs-data's head coach per game: football 2004, men's 2010, women's 2011). While 'gop-plus' is on it is a Plus page (utils/plus.ts isGameFinderPage), like the Plus team boards: a viewer without Plus gets the Plus card. Off: the route is the site's 404. Replaces 'bball-game-finder' (#507); #596's flip of that flag is dropped on its rebase. Promoting this one is the owner's call.",
  "manifest": {
   "leagues": [
    "cfb",
@@ -53,7 +53,8 @@
   "prs": [
    507,
    746,
-   994
+   994,
+   1074
   ],
   "evidence": [
    746
@@ -240,32 +241,44 @@
     {
      "route": "/games/find?pass_yds=400&from=2025&to=2025",
      "cls": 0.000008198966910101925,
-     "lcp_ms": 2152.263,
+     "lcp_ms": 2156.1726000000003,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.000005852899150444129,
      "status": "pass"
     },
     {
      "route": "/nfl/games/find?pass_yds=400&from=2025&to=2025",
      "cls": 0.000008198966910101925,
-     "lcp_ms": 2155.25535,
+     "lcp_ms": 2155.86075,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.000005852899150444129,
      "status": "pass"
     },
     {
      "route": "/nba/games/find?pts=50&from=2025&to=2025",
      "cls": 0.000008198966910101925,
-     "lcp_ms": 2174.9844,
+     "lcp_ms": 2306.196,
      "runs": 3,
-     "cls_observed": 0.000005852899150444129,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/mbb/games/find?unit=coach&pts=100&from=2025&to=2025",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2178.3364000000006,
+     "cls": 0.000008198966910101925,
+     "lcp_ms": 2479.797499999999,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.000005852899150444129,
      "status": "pass"
     }
@@ -297,6 +310,7 @@
     "astro/test/bestDeservingFlagOff.render.test.ts",
     "astro/test/classFilter.byteIdentity.test.ts",
     "astro/test/disagreedResults.render.test.ts",
+    "astro/test/evidenceReview.test.ts",
     "astro/test/gameFinder.test.ts",
     "astro/test/journey.test.ts",
     "astro/test/leaderboardConsistency.render.test.ts",
@@ -314,8 +328,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
    }
   },
   "E6": {
@@ -324,12 +338,14 @@
     507,
     746,
     764,
-    994
+    994,
+    1039,
+    1074
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T23:22:32.220Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",
@@ -451,5 +467,5 @@
   }
  },
  "automated_state": "incomplete",
- "verdict_digest": "703bc25a5ac0650161552dfb51e61b63037645bb3f2f921ed247084410ef206b"
+ "verdict_digest": "eb0d87cda53550eec6f09eef80c59c7776f46344e4a452741716e38ead0c1801"
 }

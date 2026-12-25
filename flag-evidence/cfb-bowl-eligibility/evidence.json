@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/bowl-eligibility": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ],
   "/bowl-eligibility?week=9": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ]
  },
  "flag": "cfb-bowl-eligibility",
- "generated_at": "2026-12-24T23:22:32.220Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
- "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
  "summary": "ACC-2026-0588: after each week, the college teams with six countable wins, the ones that can still get there with their chance, and the ones that can't (/bowl-eligibility, utils/bowlEligibility.ts). Off: a 404.",
  "manifest": {
@@ -110,16 +110,22 @@
     {
      "route": "/bowl-eligibility",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2347.8999999999996,
+     "lcp_ms": 2200.25315,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/bowl-eligibility?week=9",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2309.547,
+     "lcp_ms": 2283.8740499999994,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
@@ -135,8 +141,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
    }
   },
   "E6": {
@@ -147,7 +153,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T23:22:32.220Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",

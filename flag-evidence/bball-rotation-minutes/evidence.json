@@ -1,18 +1,18 @@
 {
  "servedVersions": {
   "/nba/teams/rotation?team=1610612738&season=2026": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ],
   "/mbb/teams/rotation?team=150&season=2026&games=10": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ]
  },
  "flag": "bball-rotation-minutes",
- "generated_at": "2026-12-24T23:22:32.220Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
- "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
- "summary": "Who plays when (ACC-2026-0521), /<league>/teams/rotation?team=: for each minute of the game, the share of a player's games spent on the floor then, over a season or the last 5, 10 or 20 games (game_stints), and ?player= one player's shifts, a row a game. The team page links it. Off: the site's 404 and no link.",
+ "summary": "Who plays when (ACC-2026-0521), /<league>/teams/rotation?team=: for each minute of the game, the share of a player's games spent on the floor then, over a season or the last 5, 10 or 20 games (game_stints), who plays each position's minutes (an estimate from listed position, height and assists), and ?player= one player's shifts, a row a game. The team page links it. Off: the site's 404 and no link.",
  "manifest": {
   "leagues": [
    "nba",
@@ -31,19 +31,28 @@
    "wbb/game_stints",
    "nba_stats/shot_player_games",
    "nba_stats/shot_season_players",
+   "nba_stats/player_bio",
    "wnba_stats/shot_player_games",
    "wnba_stats/shot_season_players",
+   "wnba_stats/player_bio",
+   "nba/player_crosswalk",
+   "wnba/player_crosswalk",
    "mbb/ncaa_player_box",
-   "wbb/ncaa_player_box"
+   "mbb/ncaa_player_crosswalk",
+   "mbb/rosters",
+   "wbb/ncaa_player_box",
+   "wbb/ncaa_player_crosswalk",
+   "wbb/rosters"
   ],
   "prs": [
-   1033
+   1033,
+   1063
   ]
  },
  "checks": {
   "E1": {
    "status": "pass",
-   "reason": "10 reads current",
+   "reason": "18 reads current",
    "reads": [
     {
      "read": "nba_stats/game_stints",
@@ -94,6 +103,14 @@
      "reason": "newest season 2027"
     },
     {
+     "read": "nba_stats/player_bio",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-24T15:09:52.944271+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
      "read": "wnba_stats/shot_player_games",
      "http": 200,
      "newest_season": 2026,
@@ -110,6 +127,30 @@
      "reason": "newest season 2026"
     },
     {
+     "read": "wnba_stats/player_bio",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-23T15:24:19.316277+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nba/player_crosswalk",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-24T15:08:26.187498+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba/player_crosswalk",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-19T00:35:28.907035+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
      "read": "mbb/ncaa_player_box",
      "http": 200,
      "newest_season": 2027,
@@ -118,10 +159,42 @@
      "reason": "newest season 2027"
     },
     {
+     "read": "mbb/ncaa_player_crosswalk",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-22T15:04:58.624351+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/rosters",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-23T15:06:46.363376+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
      "read": "wbb/ncaa_player_box",
      "http": 200,
      "newest_season": 2027,
      "ingested_at": "2026-12-24T15:23:45.419622+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/ncaa_player_crosswalk",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-22T15:24:00.462276+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/rosters",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-24T15:24:27.921689+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -173,16 +246,22 @@
     {
      "route": "/nba/teams/rotation?team=1610612738&season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2443.7700000000004,
+     "lcp_ms": 2459.3763,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/mbb/teams/rotation?team=150&season=2026&games=10",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2322.5804000000007,
+     "lcp_ms": 2314.3434,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
@@ -196,24 +275,26 @@
     "astro/test/nba/byteIdentity.render.test.ts"
    ],
    "naming": [
+    "astro/test/positionMinutes.test.ts",
     "astro/test/rotationMinutes.test.ts",
     "astro/test/nba/byteIdentity.render.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
    }
   },
   "E6": {
    "status": "n/a",
    "prs": [
-    1033
+    1033,
+    1063
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T23:22:32.220Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",
@@ -271,5 +352,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "1ad505d4692332576c65f5addd468b9cd5c6ebb4d350654ce1f272f79c347df0"
+ "verdict_digest": "8d79e8902070d425830f2d38d099e13e89e8330bf65a6f3bf6f75bc57d5cf06a"
 }

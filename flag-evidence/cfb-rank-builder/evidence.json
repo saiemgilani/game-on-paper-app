@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/rankings/build": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ],
   "/rankings/build?season=2024": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ]
  },
  "flag": "cfb-rank-builder",
- "generated_at": "2026-12-24T23:22:32.220Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
- "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
  "summary": "ACC-2026-0597: weigh results, schedule, efficiency and margin to rank every FBS team, set beside the committee's order and graded on the season's bowls (/rankings/build, utils/rankBuilder.ts). Off: a 404.",
  "manifest": {
@@ -114,21 +114,27 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/rankings/build: CLS 0.000, LCP 2765 ms; /rankings/build?season=2024: CLS 0.000, LCP 2606 ms",
+   "reason": "/rankings/build: CLS 0.000, LCP 2728 ms; /rankings/build?season=2024: CLS 0.000, LCP 3024 ms",
    "routes": [
     {
      "route": "/rankings/build",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2765.4299499999997,
+     "lcp_ms": 2728.3255999999997,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/rankings/build?season=2024",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2605.8375000000005,
+     "lcp_ms": 3024.12255,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     }
@@ -144,8 +150,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
    }
   },
   "E6": {
@@ -156,7 +162,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T23:22:32.220Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/schedule-swap": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ],
   "/schedule-swap?team=2005&opponent=333&season=2025": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ]
  },
  "flag": "cfb-schedule-swap",
- "generated_at": "2026-12-24T23:22:32.220Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
- "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
  "summary": "ACC-2026-0594: two college teams with each other's regular season, game by game (/schedule-swap, utils/scheduleSwap.ts). Off: a 404.",
  "manifest": {
@@ -105,23 +105,29 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/schedule-swap: CLS 0.000, LCP 2725 ms; /schedule-swap?team=2005&opponent=333&season=2025: CLS 0.000, LCP 2729 ms",
+   "reason": "/schedule-swap: CLS 0.000, LCP 2657 ms",
    "routes": [
     {
      "route": "/schedule-swap",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2725.2859,
+     "lcp_ms": 2657.1916499999998,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0,
      "status": "warn"
     },
     {
      "route": "/schedule-swap?team=2005&opponent=333&season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2728.6591499999995,
+     "lcp_ms": 2314.256,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -135,8 +141,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
    }
   },
   "E6": {
@@ -147,7 +153,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T23:22:32.220Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",

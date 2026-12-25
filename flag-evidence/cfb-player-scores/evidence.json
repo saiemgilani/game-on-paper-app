@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/players/4426338?season=2023": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ]
  },
  "flag": "cfb-player-scores",
- "generated_at": "2026-12-24T23:22:32.220Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
- "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
  "summary": "Player Score on a college player's page: his season's EPA above the position's average per game, on a scale whose 50 is the typical power conference starter (utils/playerScores.ts). What it is made of is a Plus section once Plus launched. Off: no panel.",
  "manifest": {
@@ -53,54 +53,39 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/players/4426338?season=2023 @ mobile: no [data-flag=\"cfb-player-scores\"]; /players/4426338?season=2023 @ desktop: no [data-flag=\"cfb-player-scores\"]",
+   "status": "pass",
+   "reason": "2 loads clean",
    "loads": [
     {
      "route": "/players/4426338?season=2023",
      "device": "mobile",
      "http": 200,
      "errors": [],
-     "root_retry": {
-      "missing": [
-       "cfb-similar-seasons",
-       "cfb-player-scores"
-      ],
-      "first_errors": 0
-     },
-     "ok": false,
-     "problems": [
-      "no [data-flag=\"cfb-player-scores\"]"
-     ]
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/players/4426338?season=2023",
      "device": "desktop",
      "http": 200,
      "errors": [],
-     "root_retry": {
-      "missing": [
-       "cfb-similar-seasons",
-       "cfb-player-scores"
-      ],
-      "first_errors": 0
-     },
-     "ok": false,
-     "problems": [
-      "no [data-flag=\"cfb-player-scores\"]"
-     ]
+     "ok": true,
+     "problems": []
     }
    ]
   },
   "E3": {
    "status": "warn",
-   "reason": "/players/4426338?season=2023: CLS 0.000, LCP 2516 ms",
+   "reason": "/players/4426338?season=2023: CLS 0.000, LCP 2593 ms",
    "routes": [
     {
      "route": "/players/4426338?season=2023",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2515.7608499999997,
+     "lcp_ms": 2593.2664500000005,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     }
@@ -108,17 +93,19 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "1 tests turn it on",
+   "reason": "2 tests turn it on",
    "covering": [
+    "astro/test/cfbPlayerPage2.render.test.ts",
     "astro/test/plusCard.test.ts"
    ],
    "naming": [
+    "astro/test/cfbPlayerPage2.render.test.ts",
     "astro/test/plusCard.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
    }
   },
   "E6": {
@@ -129,7 +116,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T23:22:32.220Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",
@@ -162,6 +149,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "25f6df02e24dc02963adfa2dec26f719a4677d337b166ce2ef100a636f0bf0e6"
+ "automated_state": "passing",
+ "verdict_digest": "928a32ef6a8d25d72c6def2d4a38f7f67f7a8ec82f48dac26e98157934f150e1"
 }

@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/search/seasons?ask=lefty+quarterbacks+with+4000+yards": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ]
  },
  "flag": "season-finder-ai-read",
- "generated_at": "2026-12-24T23:22:32.220Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
- "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
  "summary": "\"Try reading it with AI\" under a question the fixed rules could not read in full (ACC-2026-0457): a Claude model picks the stats, values, seasons, team and position, the finder's own checks drop anything it does not have, and the page shows the filled-in form. Admins only while it is tested, since each press costs about a fifth of a cent. Needs 'season-finder-ask' and the ANTHROPIC_API_KEY secret. Off: no button.",
  "manifest": {
@@ -33,12 +33,13 @@
    "Claude API (POST /api/season-read)"
   ],
   "prs": [
-   1005
+   1005,
+   1060
   ],
   "gates": [
    "owner-decision"
   ],
-  "todo": "the owner decides on subscribers; before that, sign by=ai links and count spend in a Durable Object (KV can miss calls made at once)"
+  "todo": "the owner decides on subscribers; before that, turn on the shared spend count (SEASON_READER_COUNTER, docs/secrets.md: KV can miss calls made at once)"
  },
  "checks": {
   "E1": {
@@ -49,7 +50,7 @@
      "read": "cfb/player_seasons_wide",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-24T21:02:02.921209+00:00",
+     "ingested_at": "2026-12-25T01:01:44.239092+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -79,16 +80,19 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/search/seasons?ask=lefty+quarterbacks+with+4000+yards: CLS 0.000, LCP 2578 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 1 routes",
    "routes": [
     {
      "route": "/search/seasons?ask=lefty+quarterbacks+with+4000+yards",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2578.1666750000004,
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 2375.97975,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.000005140184493747981,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -105,19 +109,20 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
    }
   },
   "E6": {
    "status": "n/a",
    "prs": [
-    1005
+    1005,
+    1060
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T23:22:32.220Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",
@@ -155,5 +160,5 @@
   }
  },
  "automated_state": "incomplete",
- "verdict_digest": "be9f62746302a627c569bfa1c1932a3ead1fcd8ad4a5d7ef82bf66983a474ef4"
+ "verdict_digest": "625f4fea479d644a7534ac8971c7df6e8a55f7cb8c49f282f0457d95a55d8a3d"
 }

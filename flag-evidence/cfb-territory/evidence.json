@@ -8,7 +8,7 @@
   ]
  },
  "flag": "cfb-territory",
- "generated_at": "2026-12-25T12:11:53.114Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
  "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
@@ -96,12 +96,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/territory: CLS 0.000, LCP 2722 ms; /territory?season=2025: CLS 0.000, LCP 2868 ms",
+   "reason": "/territory: CLS 0.000, LCP 2722 ms",
    "routes": [
     {
      "route": "/territory",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2722.4828500000003,
+     "lcp_ms": 2721.8456999999994,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -112,13 +112,13 @@
     {
      "route": "/territory?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2867.9429999999998,
+     "lcp_ms": 2316.5241999999994,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -141,7 +141,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T12:11:53.114Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",

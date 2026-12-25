@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/teams/compare?ids=1610612751,1610612738&season=2026": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ],
   "/mbb/teams/compare?ids=150,153&season=2026": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ]
  },
  "flag": "bball-matchup-projection",
- "generated_at": "2026-12-24T23:22:32.220Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
- "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
  "summary": "The projection of any two teams at either home or a neutral site (ACC-2026-0504) on the team compare page (inside 'bball-team-compare'), when it holds exactly two: the pregame card's arithmetic over each team's newest `rated_priors` rows, with the ratings and home court shown as steps. Off: no read and the page is byte for byte what it was.",
  "manifest": {
@@ -121,17 +121,23 @@
    "routes": [
     {
      "route": "/nba/teams/compare?ids=1610612751,1610612738&season=2026",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2303.1009999999997,
+     "cls": 0,
+     "lcp_ms": 2453.0040000000004,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/mbb/teams/compare?ids=150,153&season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 1977.846,
+     "lcp_ms": 2317.50705,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
@@ -148,8 +154,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
    }
   },
   "E6": {
@@ -161,7 +167,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T23:22:32.220Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",

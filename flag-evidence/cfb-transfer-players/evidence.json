@@ -8,7 +8,7 @@
   ]
  },
  "flag": "cfb-transfer-players",
- "generated_at": "2026-12-25T13:42:04.385Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
  "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
@@ -137,7 +137,7 @@
     {
      "route": "/transfers?team=61",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2314.0911000000006,
+     "lcp_ms": 2319.4123,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -147,8 +147,8 @@
     },
     {
      "route": "/transfers?season=2025&team=84",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2252.5319999999992,
+     "cls": 0,
+     "lcp_ms": 2292.2514,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -183,7 +183,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T13:42:04.385Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",

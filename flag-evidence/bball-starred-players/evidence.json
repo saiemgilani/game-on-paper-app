@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nba/players": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ],
   "/nba/players/1629008": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ],
-  "/mbb/leaderboards": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+  "/mbb/leaderboards?season=2027&board=poe": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ]
  },
  "flag": "bball-starred-players",
- "generated_at": "2026-12-24T23:22:32.220Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
- "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
  "summary": "Starred players (ACC-2026-0509) inside each league's flag: a star on every row of /<league>/players and of the leaderboards' player boards whose rows link to a player page, one on the player page, and a \"Starred only\" filter over the table. The list stays in the browser (localStorage). Off: the pages are today's, byte for byte.",
  "manifest": {
@@ -26,7 +26,7 @@
   "routes": [
    "/nba/players",
    "/nba/players/1629008",
-   "/mbb/leaderboards"
+   "/mbb/leaderboards?season=2027&board=poe"
   ],
   "reads": [],
   "sources": [
@@ -44,8 +44,8 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/mbb/leaderboards @ mobile: no [data-flag=\"bball-starred-players\"]; /mbb/leaderboards @ desktop: no [data-flag=\"bball-starred-players\"]",
+   "status": "pass",
+   "reason": "6 loads clean (2 loads reported ResizeObserver loop completed with undelivered notifications. x2, not counted)",
    "loads": [
     {
      "route": "/nba/players",
@@ -92,87 +92,84 @@
      "problems": []
     },
     {
-     "route": "/mbb/leaderboards",
+     "route": "/mbb/leaderboards?season=2027&board=poe",
      "device": "mobile",
      "http": 200,
      "errors": [],
-     "root_retry": {
-      "missing": [
-       "bball-starred-players"
-      ],
-      "first_errors": 0
-     },
-     "ok": false,
-     "problems": [
-      "no [data-flag=\"bball-starred-players\"]"
-     ]
+     "ok": true,
+     "problems": []
     },
     {
-     "route": "/mbb/leaderboards",
+     "route": "/mbb/leaderboards?season=2027&board=poe",
      "device": "desktop",
      "http": 200,
      "errors": [],
-     "root_retry": {
-      "missing": [
-       "bball-starred-players"
-      ],
-      "first_errors": 0
-     },
-     "ok": false,
-     "problems": [
-      "no [data-flag=\"bball-starred-players\"]"
-     ]
+     "ok": true,
+     "problems": []
     }
    ]
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/players/1629008: CLS 0.000, LCP 2821 ms",
+   "reason": "/nba/players/1629008: CLS 0.000, LCP 2566 ms",
    "routes": [
     {
      "route": "/nba/players",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2301.4372499999995,
+     "lcp_ms": 2464.6367999999998,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/nba/players/1629008",
-     "cls": 0,
-     "lcp_ms": 2821.15185,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2565.7445000000002,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
-     "route": "/mbb/leaderboards",
-     "cls": 0.005853016394103097,
-     "lcp_ms": 2307.7133000000003,
+     "route": "/mbb/leaderboards?season=2027&board=poe",
+     "cls": 0.000008198966910101925,
+     "lcp_ms": 2461.2086,
      "runs": 3,
-     "cls_observed": 0.0053738217733355735,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "3 tests turn it on",
+   "reason": "5 tests turn it on",
    "covering": [
     "astro/test/classFilter.byteIdentity.test.ts",
     "astro/test/leaderboardsV2.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/plusCard.test.ts",
     "astro/test/nba/byteIdentity.render.test.ts"
    ],
    "naming": [
     "astro/test/classFilter.byteIdentity.test.ts",
     "astro/test/leaderboardsV2.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/plusCard.test.ts",
     "astro/test/starredPlayers.test.ts",
     "astro/test/nba/byteIdentity.render.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
    }
   },
   "E6": {
@@ -183,7 +180,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T23:22:32.220Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",
@@ -238,32 +235,32 @@
      "path": "shots/nba-players-1629008/public-desktop.jpg"
     },
     {
-     "route": "/mbb/leaderboards",
+     "route": "/mbb/leaderboards?season=2027&board=poe",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/mbb-leaderboards/preview-mobile.jpg"
+     "path": "shots/mbb-leaderboards_season_2027_board_poe/preview-mobile.jpg"
     },
     {
-     "route": "/mbb/leaderboards",
+     "route": "/mbb/leaderboards?season=2027&board=poe",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/mbb-leaderboards/preview-desktop.jpg"
+     "path": "shots/mbb-leaderboards_season_2027_board_poe/preview-desktop.jpg"
     },
     {
-     "route": "/mbb/leaderboards",
+     "route": "/mbb/leaderboards?season=2027&board=poe",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/mbb-leaderboards/public-mobile.jpg"
+     "path": "shots/mbb-leaderboards_season_2027_board_poe/public-mobile.jpg"
     },
     {
-     "route": "/mbb/leaderboards",
+     "route": "/mbb/leaderboards?season=2027&board=poe",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/mbb-leaderboards/public-desktop.jpg"
+     "path": "shots/mbb-leaderboards_season_2027_board_poe/public-desktop.jpg"
     }
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "c47c8f723050db62f96771b3783efa3200e7014013f11aada0b1e239bab3f5aa"
+ "automated_state": "passing",
+ "verdict_digest": "da581116005e5426939422721765cdcec1c89c2462c4ae027862bf59e3f00a0b"
 }

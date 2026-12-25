@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/nba/glossary": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ],
   "/wnba/data-sources": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ],
   "/mbb/changelog": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ],
   "/wbb/data-sources": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ]
  },
  "flag": "bball-site-pages",
- "generated_at": "2026-12-24T23:22:32.220Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
- "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
  "summary": "The basketball leagues' copies of the pages the site shares (/nba/glossary, /wnba/about, /mbb/pricing, /wbb/data-sources, /nba/changelog; utils/sitePages.ts, pages/[league]/): the Header, Footer and Plus links keep a basketball reader under their league's header, as the NFL's copies do. Off: the copies are the site's 404 and the links go to the college pages, as before (ACC-2026-0390).",
  "manifest": {
@@ -126,32 +126,44 @@
     {
      "route": "/nba/glossary",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2471.6597999999994,
+     "lcp_ms": 2465.7226,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/wnba/data-sources",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2150.0251500000004,
+     "lcp_ms": 2162.9374499999994,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/mbb/changelog",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 1966.7980000000002,
+     "lcp_ms": 2151.74,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/wbb/data-sources",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 1969.4225000000001,
+     "lcp_ms": 2315.3559999999998,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
@@ -174,8 +186,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
    }
   },
   "E6": {
@@ -186,7 +198,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T23:22:32.220Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",

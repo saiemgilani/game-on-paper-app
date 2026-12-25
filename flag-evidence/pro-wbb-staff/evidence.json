@@ -5,7 +5,7 @@
   ]
  },
  "flag": "pro-wbb-staff",
- "generated_at": "2026-12-25T14:04:41.821Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
  "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
@@ -142,6 +142,12 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "Cloudflare Turnstile console probe",
+       "count": 4
+      }
+     ],
      "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
      "ok": null,
      "problems": [
@@ -186,7 +192,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T14:04:41.821Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",

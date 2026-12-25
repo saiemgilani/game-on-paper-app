@@ -1,25 +1,29 @@
 {
  "servedVersions": {
   "/conferences/paths": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ],
   "/conferences/paths?season=2025": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ],
+  "/conferences/paths?conference=Sun%20Belt": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ]
  },
  "flag": "cfb-title-paths",
- "generated_at": "2026-12-24T23:22:32.220Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
- "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
- "summary": "ACC-2026-0589: pick the league games that are left, with the standings after each league's tiebreaks, each team's title game chance and who to root for (/conferences/paths, utils/titlePaths.ts): ACC, Big 12, Big Ten and SEC from 2024. Off: a 404.",
+ "summary": "ACC-2026-0589: pick the league games that are left, with the standings after each league's tiebreaks, each team's title game chance and who to root for (/conferences/paths, utils/titlePaths.ts): every FBS league with a title game but the American and the Mountain West, from 2024. Off: a 404.",
  "manifest": {
   "leagues": [
    "cfb"
   ],
   "routes": [
    "/conferences/paths",
-   "/conferences/paths?season=2025"
+   "/conferences/paths?season=2025",
+   "/conferences/paths?conference=Sun%20Belt"
   ],
   "reads": [
    "cfb/schedule",
@@ -30,7 +34,8 @@
    "owner-decision"
   ],
   "prs": [
-   1036
+   1036,
+   1072
   ]
  },
  "checks": {
@@ -67,7 +72,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean",
+   "reason": "6 loads clean",
    "loads": [
     {
      "route": "/conferences/paths",
@@ -100,28 +105,61 @@
      "errors": [],
      "ok": true,
      "problems": []
+    },
+    {
+     "route": "/conferences/paths?conference=Sun%20Belt",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/conferences/paths?conference=Sun%20Belt",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
     }
    ]
   },
   "E3": {
    "status": "warn",
-   "reason": "/conferences/paths: CLS 0.000, LCP 2764 ms; /conferences/paths?season=2025: CLS 0.000, LCP 3332 ms",
+   "reason": "/conferences/paths?season=2025: CLS 0.000, LCP 2608 ms",
    "routes": [
     {
      "route": "/conferences/paths",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2763.9040000000005,
+     "lcp_ms": 2426.8980999999994,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/conferences/paths?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3331.6414464602894,
+     "lcp_ms": 2607.5118,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
+    },
+    {
+     "route": "/conferences/paths?conference=Sun%20Belt",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2306.3597999999993,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
     }
    ]
   },
@@ -134,19 +172,20 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
    }
   },
   "E6": {
    "status": "n/a",
    "prs": [
-    1036
+    1036,
+    1072
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T23:22:32.220Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",
@@ -199,10 +238,34 @@
      "surface": "public",
      "device": "desktop",
      "path": "shots/conferences-paths_season_2025/public-desktop.jpg"
+    },
+    {
+     "route": "/conferences/paths?conference=Sun%20Belt",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/conferences-paths_conference_Sun_20Belt/preview-mobile.jpg"
+    },
+    {
+     "route": "/conferences/paths?conference=Sun%20Belt",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/conferences-paths_conference_Sun_20Belt/preview-desktop.jpg"
+    },
+    {
+     "route": "/conferences/paths?conference=Sun%20Belt",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/conferences-paths_conference_Sun_20Belt/public-mobile.jpg"
+    },
+    {
+     "route": "/conferences/paths?conference=Sun%20Belt",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/conferences-paths_conference_Sun_20Belt/public-desktop.jpg"
     }
    ]
   }
  },
  "automated_state": "passing",
- "verdict_digest": "36680c7e5afe473e970c4fa54dad6a1245b846f7d2c2b928e5f830795aaf5ec2"
+ "verdict_digest": "ed310b7134e9ccba383398b3b8e64e1a2f147f484cea671b1339ca65c5ce20f7"
 }

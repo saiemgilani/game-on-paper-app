@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/mbb": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ],
   "/mbb/teams": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ]
  },
  "flag": "mbb",
- "generated_at": "2026-12-24T23:22:32.220Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
- "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
  "summary": "Men's college basketball (pages/mbb/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit: the sitemap then lists /mbb, the Header's pages and the 365 member team pages.",
  "manifest": {
@@ -180,32 +180,24 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/mbb @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i; /mbb @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i",
+   "status": "pass",
+   "reason": "4 loads clean",
    "loads": [
     {
      "route": "/mbb",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i"
-     ],
-     "ok": false,
-     "problems": [
-      "1 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/mbb",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i"
-     ],
-     "ok": false,
-     "problems": [
-      "1 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/mbb/teams",
@@ -226,22 +218,28 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "warn",
+   "reason": "/mbb: CLS 0.000, LCP 2559 ms",
    "routes": [
     {
      "route": "/mbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2449.2271,
+     "lcp_ms": 2558.5905000000002,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/mbb/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2334.8450999999995,
+     "lcp_ms": 2474.7129000000004,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
@@ -249,7 +247,7 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "105 tests turn it on",
+   "reason": "113 tests turn it on",
    "covering": [
     "astro/test/adminAccess.test.ts",
     "astro/test/adminNavLink.render.test.ts",
@@ -263,16 +261,22 @@
     "astro/test/bballScheduleEffect.test.ts",
     "astro/test/bballSeasonSearch.test.ts",
     "astro/test/bestGames.test.ts",
+    "astro/test/bracketSim.test.ts",
     "astro/test/bracketology.test.ts",
+    "astro/test/broadcastDelay.test.ts",
     "astro/test/classFilter.byteIdentity.test.ts",
     "astro/test/classFilter.test.ts",
+    "astro/test/collegePredictionFinals.test.ts",
     "astro/test/columnPicker.render.test.ts",
     "astro/test/conferences.test.ts",
     "astro/test/currentImpact.test.ts",
     "astro/test/depthLadder.test.ts",
+    "astro/test/draftBoard.test.ts",
+    "astro/test/earlyEvents.test.ts",
     "astro/test/epvBox.test.ts",
     "astro/test/factorPoints.test.ts",
     "astro/test/fiveFactors.test.ts",
+    "astro/test/followAlerts.routes.test.ts",
     "astro/test/gameFinder.test.ts",
     "astro/test/gameFlow.test.ts",
     "astro/test/gameInfo.test.ts",
@@ -326,6 +330,7 @@
     "astro/test/sitemapBasketballPlayersOn.test.ts",
     "astro/test/situationalBox.test.ts",
     "astro/test/situations.test.ts",
+    "astro/test/staffWorkspace.render.test.ts",
     "astro/test/teamCompare.test.ts",
     "astro/test/teamGrid.test.ts",
     "astro/test/teamHistory.test.ts",
@@ -349,6 +354,7 @@
     "astro/test/mbb/game.render.test.ts",
     "astro/test/mbb/header.test.ts",
     "astro/test/mbb/leaderboardConference.test.ts",
+    "astro/test/mbb/memberSeasons.test.ts",
     "astro/test/mbb/pages.render.test.ts",
     "astro/test/mbb/scatterConference.test.ts",
     "astro/test/mbb/scatterConferenceMedians.test.ts",
@@ -371,16 +377,24 @@
     "astro/test/bballScheduleEffect.test.ts",
     "astro/test/bballSeasonSearch.test.ts",
     "astro/test/bestGames.test.ts",
+    "astro/test/bracketSim.test.ts",
     "astro/test/bracketology.test.ts",
+    "astro/test/broadcastDelay.test.ts",
+    "astro/test/careerChart.test.ts",
     "astro/test/classFilter.byteIdentity.test.ts",
     "astro/test/classFilter.test.ts",
+    "astro/test/collegePredictionFinals.test.ts",
     "astro/test/columnPicker.render.test.ts",
     "astro/test/conferences.test.ts",
     "astro/test/currentImpact.test.ts",
     "astro/test/depthLadder.test.ts",
+    "astro/test/draftBoard.test.ts",
+    "astro/test/earlyEvents.test.ts",
     "astro/test/epvBox.test.ts",
     "astro/test/factorPoints.test.ts",
     "astro/test/fiveFactors.test.ts",
+    "astro/test/followAlerts.routes.test.ts",
+    "astro/test/followAlerts.test.ts",
     "astro/test/gameFinder.test.ts",
     "astro/test/gameFlow.test.ts",
     "astro/test/gameInfo.test.ts",
@@ -388,6 +402,7 @@
     "astro/test/gameLines.test.ts",
     "astro/test/gameShooting.test.ts",
     "astro/test/gameSituations.test.ts",
+    "astro/test/geiLadder.test.ts",
     "astro/test/glossaryBySport.test.ts",
     "astro/test/headerLeagueSwitch.test.ts",
     "astro/test/impactBox.test.ts",
@@ -425,12 +440,14 @@
     "astro/test/plus.test.ts",
     "astro/test/plusBasketball.test.ts",
     "astro/test/plusCard.test.ts",
+    "astro/test/positionMinutes.test.ts",
     "astro/test/predictions.test.ts",
     "astro/test/pregameProjection.test.ts",
     "astro/test/pregameProjectionOff.test.ts",
     "astro/test/previewRelease.test.ts",
     "astro/test/proMbb.test.ts",
     "astro/test/proOddsCopy.test.ts",
+    "astro/test/processorVersion.test.ts",
     "astro/test/productQualification.test.ts",
     "astro/test/purgeGame.test.ts",
     "astro/test/rankTies.test.ts",
@@ -440,9 +457,11 @@
     "astro/test/shotFilters.test.ts",
     "astro/test/shotProfile.test.ts",
     "astro/test/shotQuality.test.ts",
+    "astro/test/shotViews.test.ts",
     "astro/test/sitemapBasketballPlayersOn.test.ts",
     "astro/test/situationalBox.test.ts",
     "astro/test/situations.test.ts",
+    "astro/test/staffWorkspace.render.test.ts",
     "astro/test/teamCompare.test.ts",
     "astro/test/teamGrid.test.ts",
     "astro/test/teamHistory.test.ts",
@@ -454,6 +473,7 @@
     "astro/test/twoForOne.test.ts",
     "astro/test/warBoards.test.ts",
     "astro/test/winProfile.test.ts",
+    "astro/test/winSpread.test.ts",
     "astro/test/wpLenses.test.ts",
     "astro/test/basketball/config.test.ts",
     "astro/test/basketball/hub.test.ts",
@@ -512,8 +532,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
    }
   },
   "E6": {
@@ -522,12 +542,16 @@
     341,
     431,
     595,
-    943
+    943,
+    1064,
+    1065,
+    1081,
+    1083
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T23:22:32.220Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",
@@ -584,6 +608,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "bf680b2236a5c237f012de343f5340def78884afdca1c9047ece3a18f35babc1"
+ "automated_state": "passing",
+ "verdict_digest": "16a10f4b77bef15fbd447d293ae22275463eecb6b784014fd5b8b457b1087007"
 }

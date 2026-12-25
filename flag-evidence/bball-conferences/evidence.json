@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/mbb/conferences?season=2026": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ],
   "/mbb/conferences?season=2026&conference=mbb:big-ten": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ]
  },
  "flag": "bball-conferences",
- "generated_at": "2026-12-24T23:22:32.220Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
- "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
  "summary": "The conference board (ACC-2026-0506), /<mbb|wbb>/conferences?season=&conference=, inside each college league's flag: every conference's average, best and worst quarter by adjusted net rating with a dot for each team, and one conference's standings with its conference-only record and margin. From team_strength, the conference reference and the season schedule. The Season menu links it. Off: the route is the site's 404 and the menu has no link.",
  "manifest": {
@@ -148,21 +148,27 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/mbb/conferences?season=2026: CLS 0.000, LCP 2627 ms; /mbb/conferences?season=2026&conference=mbb:big-ten: CLS 0.000, LCP 2875 ms",
+   "reason": "/mbb/conferences?season=2026: CLS 0.000, LCP 2624 ms; /mbb/conferences?season=2026&conference=mbb:big-ten: CLS 0.000, LCP 2907 ms",
    "routes": [
     {
      "route": "/mbb/conferences?season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2627.1896999999994,
+     "lcp_ms": 2623.8501499999993,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/mbb/conferences?season=2026&conference=mbb:big-ten",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2874.8954000000003,
+     "lcp_ms": 2907.035499999999,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     }
@@ -193,8 +199,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
    }
   },
   "E6": {
@@ -205,7 +211,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T23:22:32.220Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",

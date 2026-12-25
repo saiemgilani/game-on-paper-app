@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/daily": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ],
   "/wnba/daily": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ]
  },
  "flag": "bball-daily",
- "generated_at": "2026-12-24T23:22:32.220Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
- "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
  "summary": "The Daily (ACC-2026-0426): /nba/daily and /wnba/daily and their Header entry, inside each league's flag. The biggest rating moves in the latest update, split into box score and on-court results (the last two dates of `{lg}.current_impact`), then today's games with their market lines. The ratings half also needs 'bball-current-impact' ('wnba-current-impact' for the WNBA) and shows the Plus card without Plus once 'gop-plus' launches; the games half is free. Off: the page is the site's 404 and the Header is today's.",
  "manifest": {
@@ -134,17 +134,23 @@
    "routes": [
     {
      "route": "/nba/daily",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2302.6327499999998,
+     "cls": 0,
+     "lcp_ms": 2366.5202999999997,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/wnba/daily",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2184.144,
+     "lcp_ms": 2432.6976999999997,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
@@ -171,8 +177,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
    }
   },
   "E6": {
@@ -183,7 +189,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T23:22:32.220Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",

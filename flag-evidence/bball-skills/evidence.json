@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/players/skills?season=2026": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ],
   "/nba/players/skills?season=2026&view=teams": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ]
  },
  "flag": "bball-skills",
- "generated_at": "2026-12-24T23:22:32.220Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
- "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
  "summary": "Skill scores (ACC-2026-0511, badges 0533, team grades 0535), /nba/players/skills: ten skills a player from the tracking and hustle tables, small samples pulled toward average (utils/skills.ts), as percentiles, badges and team ranks. A Leaderboards menu entry for the NBA. Off: the site's 404 and no entry.",
  "manifest": {
@@ -155,22 +155,28 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/nba/players/skills?season=2026: CLS 0.000, LCP 2660 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/nba/players/skills?season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2659.813,
+     "lcp_ms": 2319.5371,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/nba/players/skills?season=2026&view=teams",
-     "cls": 0,
-     "lcp_ms": 2449.5883999999996,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2499.3299999999995,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
@@ -178,8 +184,9 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "6 tests turn it on",
+   "reason": "7 tests turn it on",
    "covering": [
+    "astro/test/lineupBuilder.test.ts",
     "astro/test/skills.test.ts",
     "astro/test/basketball/header.test.ts",
     "astro/test/mbb/header.test.ts",
@@ -188,6 +195,7 @@
     "astro/test/wnba/header.test.ts"
    ],
    "naming": [
+    "astro/test/lineupBuilder.test.ts",
     "astro/test/skills.test.ts",
     "astro/test/basketball/header.test.ts",
     "astro/test/mbb/header.test.ts",
@@ -197,19 +205,20 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
    }
   },
   "E6": {
    "status": "n/a",
    "prs": [
-    1034
+    1034,
+    1063
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T23:22:32.220Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",
@@ -267,5 +276,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "d6aaa32a9754a14b390206a5ccf894527c2de5439084016a67992f0188731b94"
+ "verdict_digest": "cb62d91d010a5e56d71bbd3a8add3eeab4c62c1c94b9c52995ea337a6fa1a6ca"
 }

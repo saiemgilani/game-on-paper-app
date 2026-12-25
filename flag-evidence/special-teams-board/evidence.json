@@ -11,7 +11,7 @@
   ]
  },
  "flag": "special-teams-board",
- "generated_at": "2026-12-25T13:16:04.077Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
  "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
@@ -134,24 +134,24 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/year/2025/teams/special-teams: CLS 0.008, LCP 3100 ms; /year/2025/teams/special-teams?sort=punt_epa_edge: CLS 0.007, LCP 3477 ms",
+   "status": "fail",
+   "reason": "/year/2025/teams/special-teams: CLS 0.014, LCP 3251 ms; /year/2025/teams/special-teams?sort=punt_epa_edge: CLS 0.008, LCP 4249 ms",
    "routes": [
     {
      "route": "/year/2025/teams/special-teams",
-     "cls": 0.0076812294064562865,
-     "lcp_ms": 3100.2729999999992,
+     "cls": 0.01382932187828241,
+     "lcp_ms": 3250.5614499999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.010538067642128262,
+     "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/nfl/year/2025/teams/special-teams",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2319.48255,
+     "lcp_ms": 2428.6207,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -161,14 +161,14 @@
     },
     {
      "route": "/year/2025/teams/special-teams?sort=punt_epa_edge",
-     "cls": 0.007444072978377361,
-     "lcp_ms": 3477.3214,
+     "cls": 0.008267233981633912,
+     "lcp_ms": 4248.5976,
      "runs": 3,
-     "failed_runs": 1,
+     "failed_runs": 2,
      "failed_cls": 0,
-     "failed_lcp": 1,
-     "cls_observed": 0.008528036831257677,
-     "status": "warn"
+     "failed_lcp": 2,
+     "cls_observed": 0.00854965505510508,
+     "status": "fail"
     }
    ]
   },
@@ -195,7 +195,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T13:16:04.077Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",
@@ -276,6 +276,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "630044b0e470b47b698bb4053a22fe5a1899d70af669e31151bd4a634e8d2592"
+ "automated_state": "failing",
+ "verdict_digest": "1b0c0e3064c1406b5e6daf32e0b9a42dbbbdb2903becff867a0a391b201000df"
 }

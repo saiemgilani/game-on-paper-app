@@ -1,21 +1,25 @@
 {
  "servedVersions": {
   "/nba/lineups/build?ids=1629008,1628369,1627759,1628401": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ],
+  "/nba/lineups/build?team=BOS": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ]
  },
  "flag": "bball-lineup-builder",
- "generated_at": "2026-12-24T23:22:32.220Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
- "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
- "summary": "The lineup builder (ACC-2026-0513, 0514), /nba/lineups/build?ids=&team=: up to five players, their daily ratings added up as the five's projected offense, defense and net, the best fifths for four, and the five's own season together (current_impact, player_play_styles, lineup_seasons). The ratings are 'bball-current-impact' numbers: once Plus launches a viewer without it gets the Plus card. The Tools menu links it. Off: the route is the site's 404 and the menu has no link.",
+ "summary": "The lineup builder (ACC-2026-0513, 0514), /nba/lineups/build?ids=&team=: up to five players, their daily ratings added up as the five's projected offense, defense and net, a team's best fives around fewer than four, the best fifths for four (by rating or, with 'bball-skills', by one skill), and the five's own season together (current_impact, player_play_styles, lineup_seasons). The ratings are 'bball-current-impact' numbers: once Plus launches a viewer without it gets the Plus card. The Tools menu links it. Off: the route is the site's 404 and the menu has no link.",
  "manifest": {
   "leagues": [
    "nba"
   ],
   "routes": [
-   "/nba/lineups/build?ids=1629008,1628369,1627759,1628401"
+   "/nba/lineups/build?ids=1629008,1628369,1627759,1628401",
+   "/nba/lineups/build?team=BOS"
   ],
   "reads": [
    "nba/current_impact",
@@ -27,7 +31,8 @@
    "bball-current-impact"
   ],
   "prs": [
-   1029
+   1029,
+   1063
   ]
  },
  "checks": {
@@ -72,7 +77,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "2 loads clean",
+   "reason": "4 loads clean",
    "loads": [
     {
      "route": "/nba/lineups/build?ids=1629008,1628369,1627759,1628401",
@@ -89,18 +94,48 @@
      "errors": [],
      "ok": true,
      "problems": []
+    },
+    {
+     "route": "/nba/lineups/build?team=BOS",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/lineups/build?team=BOS",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
     }
    ]
   },
   "E3": {
    "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 1 routes",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/nba/lineups/build?ids=1629008,1628369,1627759,1628401",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2302.949,
+     "lcp_ms": 2046.7984999999999,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/nba/lineups/build?team=BOS",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2249.316,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
@@ -127,19 +162,20 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
    }
   },
   "E6": {
    "status": "n/a",
    "prs": [
-    1029
+    1029,
+    1063
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T23:22:32.220Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",
@@ -168,10 +204,34 @@
      "surface": "public",
      "device": "desktop",
      "path": "shots/nba-lineups-build_ids_1629008_1628369_1627759_1628401/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/lineups/build?team=BOS",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-lineups-build_team_BOS/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/lineups/build?team=BOS",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-lineups-build_team_BOS/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/lineups/build?team=BOS",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-lineups-build_team_BOS/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/lineups/build?team=BOS",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-lineups-build_team_BOS/public-desktop.jpg"
     }
    ]
   }
  },
  "automated_state": "passing",
- "verdict_digest": "e1a1ac6ca6f15c8a857977667a89347b4d131388ea6ba44c9497bc461b532c65"
+ "verdict_digest": "7587ee6476680abe43ead3800003b28e68b6d436af2bc3ae4d5249b4b1ac4ad5"
 }

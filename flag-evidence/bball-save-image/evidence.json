@@ -1,18 +1,21 @@
 {
  "servedVersions": {
   "/nba/teams/compare?ids=1610612751,1610612738&season=2026": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ],
   "/mbb/teams/compare?ids=150,153&season=2026": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ],
+  "/nba/game/401909088": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ]
  },
  "flag": "bball-save-image",
- "generated_at": "2026-12-24T23:22:32.220Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
- "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
- "summary": "Save image (ACC-2026-0517): a button on the breadcrumb's line of the basketball pages (layouts/GenericPage.astro; the game pages have 'print-export') that saves a table or drawn chart as a PNG with the page's title, address and day (utils/saveImage.ts). Client-side only: no read, nothing sent, no library. Tables stop at 50 rows and say so; team logos are left out. Off: not a byte.",
+ "summary": "Save image (ACC-2026-0517): a button on the breadcrumb's line of the basketball pages (layouts/GenericPage.astro; on the game pages 'print-export' has the canvas charts, this the rest) that saves a table or drawn chart as a PNG with the page's title, address and day (utils/saveImage.ts). Client-side only: no read, nothing sent, no library. Tables stop at 50 rows and say so; team logos are left out. Off: not a byte.",
  "manifest": {
   "leagues": [
    "nba",
@@ -22,14 +25,16 @@
   ],
   "routes": [
    "/nba/teams/compare?ids=1610612751,1610612738&season=2026",
-   "/mbb/teams/compare?ids=150,153&season=2026"
+   "/mbb/teams/compare?ids=150,153&season=2026",
+   "/nba/game/401909088"
   ],
   "reads": [],
   "sources": [
    "the page it is on, redrawn in the browser"
   ],
   "prs": [
-   1029
+   1029,
+   1071
   ]
  },
  "checks": {
@@ -41,7 +46,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean",
+   "reason": "6 loads clean",
    "loads": [
     {
      "route": "/nba/teams/compare?ids=1610612751,1610612738&season=2026",
@@ -74,63 +79,104 @@
      "errors": [],
      "ok": true,
      "problems": []
+    },
+    {
+     "route": "/nba/game/401909088",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/game/401909088",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
     }
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "warn",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 3039 ms",
    "routes": [
     {
      "route": "/nba/teams/compare?ids=1610612751,1610612738&season=2026",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2303.1009999999997,
+     "cls": 0,
+     "lcp_ms": 2453.0040000000004,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/mbb/teams/compare?ids=150,153&season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 1977.846,
+     "lcp_ms": 2317.50705,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
+    },
+    {
+     "route": "/nba/game/401909088",
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 3039.009,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "5 tests turn it on",
+   "reason": "8 tests turn it on",
    "covering": [
     "astro/test/classFilter.byteIdentity.test.ts",
     "astro/test/pregameProjectionOff.test.ts",
     "astro/test/saveImage.test.ts",
+    "astro/test/mbb/game.render.test.ts",
     "astro/test/mbb/pages.render.test.ts",
-    "astro/test/nba/byteIdentity.render.test.ts"
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/game.render.test.ts",
+    "astro/test/wnba/game.render.test.ts"
    ],
    "naming": [
     "astro/test/classFilter.byteIdentity.test.ts",
     "astro/test/pregameProjectionOff.test.ts",
     "astro/test/saveImage.test.ts",
+    "astro/test/mbb/game.render.test.ts",
     "astro/test/mbb/pages.render.test.ts",
-    "astro/test/nba/byteIdentity.render.test.ts"
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/game.render.test.ts",
+    "astro/test/wnba/game.render.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
    }
   },
   "E6": {
    "status": "n/a",
    "prs": [
-    1029
+    1029,
+    1071,
+    1097
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T23:22:32.220Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",
@@ -183,10 +229,34 @@
      "surface": "public",
      "device": "desktop",
      "path": "shots/mbb-teams-compare_ids_150_153_season_2026/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/game/401909088",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-game-401909088/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/game/401909088",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-game-401909088/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/game/401909088",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-game-401909088/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/game/401909088",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-game-401909088/public-desktop.jpg"
     }
    ]
   }
  },
  "automated_state": "passing",
- "verdict_digest": "c0362ba5efbe63a4ff05bdb5566c8bda3112fbb3e49eaa1b608895f7b80e18f0"
+ "verdict_digest": "50e99c99a079fbb4c4b69bfb02187b55e2a06d36e554894a6f4a25c9dbabe29e"
 }

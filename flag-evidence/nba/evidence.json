@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ],
   "/nba/teams": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ]
  },
  "flag": "nba",
- "generated_at": "2026-12-24T23:22:32.220Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
- "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
  "summary": "The whole NBA surface (pages/nba/**, the Header's league menu entry). Gated once in middleware like 'nfl': a viewer without the preview cookie gets the site's 404 for any /nba path. The Blazing the Nets shooting dashboards, read live from the Data API's nba_stats tables. Promote to 'on' when the design owner signs off: that is the flag flip alone (PR 2 and PR 3 shipped the routes; the Header's league menu and the sitemap react to 'on', see nbaHeaderOn.test.ts and sitemapNbaOn.test.ts).",
  "manifest": {
@@ -198,16 +198,22 @@
     {
      "route": "/nba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2450.77745,
+     "lcp_ms": 2441.7954,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/nba/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2304.8706000000006,
+     "lcp_ms": 2455.2012000000004,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
@@ -215,8 +221,9 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "121 tests turn it on",
+   "reason": "131 tests turn it on",
    "covering": [
+    "astro/test/adjustedBreakdowns.test.ts",
     "astro/test/adminNavLink.render.test.ts",
     "astro/test/basketballCompare.test.ts",
     "astro/test/basketballGameCls.render.test.ts",
@@ -230,12 +237,15 @@
     "astro/test/bballTeamGames.test.ts",
     "astro/test/bestGames.test.ts",
     "astro/test/bracketology.test.ts",
+    "astro/test/broadcastDelay.test.ts",
+    "astro/test/compactView.test.ts",
     "astro/test/conferences.test.ts",
     "astro/test/currentImpact.test.ts",
     "astro/test/depthLadder.test.ts",
     "astro/test/epvBox.test.ts",
     "astro/test/factorPoints.test.ts",
     "astro/test/finalScore.test.ts",
+    "astro/test/followAlerts.routes.test.ts",
     "astro/test/gameFinder.test.ts",
     "astro/test/gameFlow.test.ts",
     "astro/test/gameInfo.test.ts",
@@ -255,13 +265,16 @@
     "astro/test/leagueRanks.test.ts",
     "astro/test/lineupBubbles.test.ts",
     "astro/test/lineupFinder.test.ts",
+    "astro/test/lineupShots.test.ts",
     "astro/test/lineupSum.test.ts",
     "astro/test/lineups.test.ts",
     "astro/test/liveSharedCopy.test.ts",
     "astro/test/matchupProjection.test.ts",
     "astro/test/methods.test.ts",
+    "astro/test/miniGames.test.ts",
     "astro/test/myTeams.render.test.ts",
     "astro/test/nbaCap.test.ts",
+    "astro/test/nbaCapValue.test.ts",
     "astro/test/nbaCup.test.ts",
     "astro/test/nbaFlag.test.ts",
     "astro/test/nbaHeaderOverride.test.ts",
@@ -279,6 +292,7 @@
     "astro/test/playerTable.test.ts",
     "astro/test/playerWar.test.ts",
     "astro/test/playoffPicture.test.ts",
+    "astro/test/playoffScorers.test.ts",
     "astro/test/playoffSeries.test.ts",
     "astro/test/plus.test.ts",
     "astro/test/plusBasketball.test.ts",
@@ -329,6 +343,7 @@
     "astro/test/basketball/rollingMovers.render.test.ts",
     "astro/test/basketball/sourceAdmin.route.test.ts",
     "astro/test/mbb/collegeImpactScatter.test.ts",
+    "astro/test/mbb/memberSeasons.test.ts",
     "astro/test/mbb/scoreboardSections.test.ts",
     "astro/test/nba/byteIdentity.render.test.ts",
     "astro/test/nba/game.render.test.ts",
@@ -337,6 +352,7 @@
     "astro/test/nba/player.render.test.ts",
     "astro/test/nba/scoreboard.render.test.ts",
     "astro/test/nba/scoreboardFinalWave.test.ts",
+    "astro/test/nba/teamRoute.test.ts",
     "astro/test/wnba/courts.test.ts"
    ],
    "naming": [
@@ -357,7 +373,9 @@
     "astro/test/bballTeamGames.test.ts",
     "astro/test/bestGames.test.ts",
     "astro/test/bracketology.test.ts",
+    "astro/test/broadcastDelay.test.ts",
     "astro/test/careerChart.test.ts",
+    "astro/test/compactView.test.ts",
     "astro/test/conferences.test.ts",
     "astro/test/currentImpact.test.ts",
     "astro/test/depthLadder.test.ts",
@@ -370,6 +388,9 @@
     "astro/test/finalScore.test.ts",
     "astro/test/flagHistory.test.ts",
     "astro/test/flagReadyNotify.test.ts",
+    "astro/test/followAlerts.routes.test.ts",
+    "astro/test/followAlerts.test.ts",
+    "astro/test/followAlertsClient.test.ts",
     "astro/test/gameFinder.test.ts",
     "astro/test/gameFlow.test.ts",
     "astro/test/gameInfo.test.ts",
@@ -400,8 +421,10 @@
     "astro/test/matchupProjection.test.ts",
     "astro/test/methodNotes.test.ts",
     "astro/test/methods.test.ts",
+    "astro/test/miniGames.test.ts",
     "astro/test/myTeams.render.test.ts",
     "astro/test/nbaCap.test.ts",
+    "astro/test/nbaCapValue.test.ts",
     "astro/test/nbaCup.test.ts",
     "astro/test/nbaFlag.test.ts",
     "astro/test/nbaHeaderOverride.test.ts",
@@ -409,6 +432,7 @@
     "astro/test/nflTeamPanels.reads.test.ts",
     "astro/test/oddsHistory.test.ts",
     "astro/test/onOff.test.ts",
+    "astro/test/paperIndexRescore.test.ts",
     "astro/test/pbpControls.test.ts",
     "astro/test/pbpTextRow.render.test.ts",
     "astro/test/playStyles.test.ts",
@@ -423,16 +447,19 @@
     "astro/test/playerTable.test.ts",
     "astro/test/playerWar.test.ts",
     "astro/test/playoffPicture.test.ts",
+    "astro/test/playoffScorers.test.ts",
     "astro/test/playoffSeries.test.ts",
     "astro/test/plus.test.ts",
     "astro/test/plusBasketball.test.ts",
     "astro/test/plusCacheRules.test.ts",
     "astro/test/plusCard.test.ts",
+    "astro/test/positionMinutes.test.ts",
     "astro/test/predictionLog.test.ts",
     "astro/test/predictions.test.ts",
     "astro/test/pregameProjection.test.ts",
     "astro/test/proOddsCopy.test.ts",
     "astro/test/proPanelsCache.test.ts",
+    "astro/test/processorVersion.test.ts",
     "astro/test/productQualification.test.ts",
     "astro/test/purgeGame.test.ts",
     "astro/test/pwa.test.ts",
@@ -450,12 +477,14 @@
     "astro/test/shotFilters.test.ts",
     "astro/test/shotProfile.test.ts",
     "astro/test/shotQuality.test.ts",
+    "astro/test/shotViews.test.ts",
     "astro/test/sitemapBasketballPlayersOn.test.ts",
     "astro/test/sitemapNbaOn.test.ts",
     "astro/test/situationalBox.test.ts",
     "astro/test/situations.test.ts",
     "astro/test/sourceOverride.test.ts",
     "astro/test/specialTeamsPhase.test.ts",
+    "astro/test/starSync.test.ts",
     "astro/test/starredPlayers.test.ts",
     "astro/test/targetEpaShade.test.ts",
     "astro/test/teamAdjustmentLedger.test.ts",
@@ -472,6 +501,7 @@
     "astro/test/warBoards.test.ts",
     "astro/test/webPush.api.test.ts",
     "astro/test/winProfile.test.ts",
+    "astro/test/winSpread.test.ts",
     "astro/test/wnbaFlag.test.ts",
     "astro/test/wpLenses.test.ts",
     "astro/test/basketball/config.test.ts",
@@ -504,6 +534,7 @@
     "astro/test/mbb/game.test.ts",
     "astro/test/mbb/leaders.test.ts",
     "astro/test/mbb/lineNote.test.ts",
+    "astro/test/mbb/memberSeasons.test.ts",
     "astro/test/mbb/membership.test.ts",
     "astro/test/mbb/scoreboard.test.ts",
     "astro/test/mbb/scoreboardRoute.test.ts",
@@ -546,8 +577,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
    }
   },
   "E6": {
@@ -562,7 +593,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T23:22:32.220Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",

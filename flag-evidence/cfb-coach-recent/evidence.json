@@ -5,7 +5,7 @@
   ]
  },
  "flag": "cfb-coach-recent",
- "generated_at": "2026-12-25T13:16:04.077Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
  "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
@@ -99,7 +99,7 @@
     {
      "route": "/head-coaches/recent",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2460.6029000000003,
+     "lcp_ms": 2467.768,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -128,7 +128,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T13:16:04.077Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",

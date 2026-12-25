@@ -11,7 +11,7 @@
   ]
  },
  "flag": "coach-sort-dir",
- "generated_at": "2026-12-25T12:11:53.114Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
  "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
@@ -128,23 +128,23 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/year/2025/coaches/fourth-downs?sort=go_rate_when_model_says_kick: CLS 0.001, LCP 2877 ms",
+   "reason": "/year/2025/coaches/fourth-downs?sort=go_rate_when_model_says_kick: CLS 0.005, LCP 2878 ms",
    "routes": [
     {
      "route": "/year/2025/coaches/fourth-downs?sort=go_rate_when_model_says_kick",
-     "cls": 0.0008207717282620984,
-     "lcp_ms": 2876.9715,
+     "cls": 0.004502951888784684,
+     "lcp_ms": 2877.7857000000004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0005684169354824776,
+     "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/nfl/coaches/efficiency?dir=asc",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2156.7435,
+     "cls": 0.0004776933510442008,
+     "lcp_ms": 2167.0404,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -155,12 +155,12 @@
     {
      "route": "/nba/coaches?sort=def_rtg&dir=desc",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2295.7272000000007,
+     "lcp_ms": 2335.6162999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
    ]
@@ -194,7 +194,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T12:11:53.114Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,0 +1,174 @@
+{
+ "servedVersions": {
+  "/nba/projections": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ]
+ },
+ "flag": "bball-projected-box",
+ "generated_at": "2026-12-25T12:09:33.118Z",
+ "base": "https://gameonpaper.com",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
+ "method": "production-preview",
+ "summary": "Projected box scores (ACC-2026-0426), /nba/projections: each NBA player's chance of playing, minutes and stats in the next game, kept as they were before tip-off, with how far the season's have been off (projected_box, projected_box_grades). A Plus page (BBALL_PLUS_FLAGS): once Plus launches a viewer without it gets the Plus card. The Season menu links it. Off: the site's 404.",
+ "manifest": {
+  "leagues": [
+   "nba"
+  ],
+  "routes": [
+   "/nba/projections"
+  ],
+  "reads": [
+   "nba_stats/projected_box",
+   "nba_stats/projected_box_grades"
+  ],
+  "prs": [
+   1092
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "fail",
+   "reason": "nba_stats/projected_box: HTTP 404; nba_stats/projected_box_grades: HTTP 404",
+   "reads": [
+    {
+     "read": "nba_stats/projected_box",
+     "http": 404,
+     "newest_season": null,
+     "ingested_at": null,
+     "status": "fail",
+     "reason": "HTTP 404"
+    },
+    {
+     "read": "nba_stats/projected_box_grades",
+     "http": 404,
+     "newest_season": null,
+     "ingested_at": null,
+     "status": "fail",
+     "reason": "HTTP 404"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/nba/projections @ mobile: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nba/projections, no [data-flag=\"bball-projected-box\"]; /nba/projections @ desktop: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nba/projections, no [data-flag=\"bball-projected-box\"]",
+   "loads": [
+    {
+     "route": "/nba/projections",
+     "device": "mobile",
+     "http": 503,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nba/projections"
+     ],
+     "ok": false,
+     "problems": [
+      "HTTP 503",
+      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nba/projections",
+      "no [data-flag=\"bball-projected-box\"]"
+     ]
+    },
+    {
+     "route": "/nba/projections",
+     "device": "desktop",
+     "http": 503,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nba/projections"
+     ],
+     "ok": false,
+     "problems": [
+      "HTTP 503",
+      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nba/projections",
+      "no [data-flag=\"bball-projected-box\"]"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/nba/projections: Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 503)",
+   "routes": [
+    {
+     "route": "/nba/projections",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "failed_cls": null,
+     "failed_lcp": null,
+     "cls_observed": 0,
+     "status": "fail",
+     "error": "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 503)"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "7 tests turn it on",
+   "covering": [
+    "astro/test/plus.test.ts",
+    "astro/test/projectedBox.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "naming": [
+    "astro/test/plus.test.ts",
+    "astro/test/projectedBox.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1092
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-25T12:09:33.118Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/projections",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-projections/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/projections",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-projections/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/projections",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-projections/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/projections",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-projections/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "0e62a8d0dde987fe727da73164421ad040fbcddf066c1c22d1a7a8026fd8ec47"
+}

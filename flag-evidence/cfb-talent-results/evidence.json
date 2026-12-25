@@ -1,37 +1,45 @@
 {
  "servedVersions": {
   "/talent": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ],
+  "/talent?view=coach": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ]
  },
  "flag": "cfb-talent-results",
- "generated_at": "2026-12-24T23:22:32.220Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
- "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
- "summary": "Talent against results (/talent): each FBS team's recruiting talent beside its adjusted net EPA a play, the season's line through them and every team's distance from it (utils/talentResults.ts). Off: a 404.",
+ "summary": "Talent against results (/talent): each FBS team's recruiting talent beside its adjusted net EPA a play, the season's line through them and every team's distance from it (utils/talentResults.ts), its players drafted the next spring, and the head coaches by their average distance (?view=coach, utils/coachTalent.ts). Off: a 404.",
  "manifest": {
   "leagues": [
    "cfb"
   ],
   "routes": [
-   "/talent"
+   "/talent",
+   "/talent?view=coach"
   ],
   "reads": [
    "cfb/team_talent",
-   "cfb/team_summaries"
+   "cfb/team_summaries",
+   "cfb/coach_tendencies",
+   "nfl/players",
+   "cfb/team_info"
   ],
   "gates": [
    "owner-decision"
   ],
   "prs": [
-   1036
+   1036,
+   1072
   ]
  },
  "checks": {
   "E1": {
    "status": "pass",
-   "reason": "2 reads current",
+   "reason": "5 reads current",
    "reads": [
     {
      "read": "cfb/team_talent",
@@ -48,13 +56,37 @@
      "ingested_at": "2026-12-24T15:03:23.745766+00:00",
      "status": "pass",
      "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/coach_tendencies",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T15:01:02.175217+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/players",
+     "http": 200,
+     "newest_season": null,
+     "ingested_at": "2026-12-24T15:12:42.787683+00:00",
+     "status": "pass",
+     "reason": "rows present (no season column)"
+    },
+    {
+     "read": "cfb/team_info",
+     "http": 200,
+     "newest_season": null,
+     "ingested_at": "2026-12-15T15:02:09.753394+00:00",
+     "status": "pass",
+     "reason": "rows present (no season column)"
     }
    ],
    "releases": []
   },
   "E2": {
    "status": "pass",
-   "reason": "2 loads clean",
+   "reason": "4 loads clean",
    "loads": [
     {
      "route": "/talent",
@@ -71,18 +103,48 @@
      "errors": [],
      "ok": true,
      "problems": []
+    },
+    {
+     "route": "/talent?view=coach",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/talent?view=coach",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
     }
    ]
   },
   "E3": {
    "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 1 routes",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/talent",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2374.08165,
+     "lcp_ms": 2312.6144999999997,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/talent?view=coach",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2311.2599999999998,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
@@ -97,19 +159,21 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
    }
   },
   "E6": {
    "status": "n/a",
    "prs": [
-    1036
+    1036,
+    1066,
+    1072
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T23:22:32.220Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",
@@ -138,10 +202,34 @@
      "surface": "public",
      "device": "desktop",
      "path": "shots/talent/public-desktop.jpg"
+    },
+    {
+     "route": "/talent?view=coach",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/talent_view_coach/preview-mobile.jpg"
+    },
+    {
+     "route": "/talent?view=coach",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/talent_view_coach/preview-desktop.jpg"
+    },
+    {
+     "route": "/talent?view=coach",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/talent_view_coach/public-mobile.jpg"
+    },
+    {
+     "route": "/talent?view=coach",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/talent_view_coach/public-desktop.jpg"
     }
    ]
   }
  },
  "automated_state": "passing",
- "verdict_digest": "6f790e0f21d8a8aae647880fb78ee2bffd159437b7b3b8f1fc373488a5691553"
+ "verdict_digest": "c6b32d73fd2c028db726e6345f7c540bc3d92a12b5a4568a4bf9bd5133b8f0db"
 }

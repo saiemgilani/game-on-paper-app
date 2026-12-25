@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/shots": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ],
   "/mbb/shots": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ]
  },
  "flag": "bball-league-shots",
- "generated_at": "2026-12-24T23:22:32.220Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
- "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
  "summary": "League shot charts (BB-G16): /<league>/shots for the NBA, WNBA, MBB and WBB, every team's square chart as small multiples, coloured against sdv-db's exact league squares (shot_league_context kind='square', #191). College shows one conference at a time. Linked from /<league>/teams (no Header entry). Off: the page is the site's 404 and the teams index has no link.",
  "manifest": {
@@ -177,22 +177,28 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/shots: CLS 0.036, LCP 2627 ms",
+   "reason": "/nba/shots: CLS 0.035, LCP 2622 ms",
    "routes": [
     {
      "route": "/nba/shots",
-     "cls": 0.03550262617246123,
-     "lcp_ms": 2627.375,
+     "cls": 0.03472922717376436,
+     "lcp_ms": 2622.15845,
      "runs": 3,
-     "cls_observed": 0.038373790868786214,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.037580997051089124,
      "status": "warn"
     },
     {
      "route": "/mbb/shots",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2177.6309999999994,
+     "cls": 0.01979973105955149,
+     "lcp_ms": 2313.6013500000004,
      "runs": 3,
-     "cls_observed": 0.02276318644500233,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.021983713282236732,
      "status": "pass"
     }
    ]
@@ -224,8 +230,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
    }
   },
   "E6": {
@@ -239,7 +245,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T23:22:32.220Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",

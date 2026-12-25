@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-mini-games",
- "generated_at": "2026-12-25T13:42:04.385Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
  "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
@@ -117,7 +117,7 @@
     {
      "route": "/nba/play",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2313.2881,
+     "lcp_ms": 2482.9398,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -128,7 +128,7 @@
     {
      "route": "/wnba/play",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2341.7580500000004,
+     "lcp_ms": 2365.5119999999993,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -171,7 +171,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T13:42:04.385Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",

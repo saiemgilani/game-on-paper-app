@@ -1,18 +1,21 @@
 {
  "servedVersions": {
   "/nba/lineups/find?team=1610612738&season=2026&players=1628369,1627759": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ],
   "/mbb/lineups/find?team=150&season=2026": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
+  ],
+  "/nba/lineups/find?team=1610612738&season=2026&left=5&score=close": [
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ]
  },
  "flag": "bball-lineup-finder",
- "generated_at": "2026-12-24T23:22:32.220Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
- "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
- "summary": "The lineup finder (ACC-2026-0463), /<league>/lineups/find?team=&players=: a team's ratings in every on and off combination of up to five of its players, by opponent third, result, site and last games, and the fives inside one (game_lineups_used, team_strength; the pros' shot_player_games and shot_season_players, college's ncaa_player_box). A Plus page like the Lineups tab (BBALL_PLUS_FLAGS): once Plus launches a viewer without it gets the Plus card. The Tools menu links it. Off: the route is the site's 404 and the menu has no link.",
+ "summary": "The lineup finder (ACC-2026-0463), /<league>/lineups/find?team=&players=: a team's ratings in every on and off combination of up to five of its players, by opponent third, result, site and last games, and the fives inside one (game_lineups_used, team_strength; the pros' shot_player_games and shot_season_players, college's ncaa_player_box). By period, minutes left, score, garbage time and, for the pros, average opponent shooting, it counts possessions instead (possessions, college's ncaa_possessions). Two NBA or WNBA players also show how each one's shots change with the other on the floor (shot_lineups), and a grid rates every pair of the team's eight most used players. A Plus page like the Lineups tab (BBALL_PLUS_FLAGS): once Plus launches a viewer without it gets the Plus card. The Tools menu links it. Off: the route is the site's 404 and the menu has no link.",
  "manifest": {
   "leagues": [
    "nba",
@@ -22,7 +25,8 @@
   ],
   "routes": [
    "/nba/lineups/find?team=1610612738&season=2026&players=1628369,1627759",
-   "/mbb/lineups/find?team=150&season=2026"
+   "/mbb/lineups/find?team=150&season=2026",
+   "/nba/lineups/find?team=1610612738&season=2026&left=5&score=close"
   ],
   "reads": [
    "nba_stats/game_lineups_used",
@@ -35,19 +39,29 @@
    "wbb/team_strength",
    "nba_stats/shot_player_games",
    "nba_stats/shot_season_players",
+   "nba_stats/possessions",
+   "nba_stats/shot_lineups",
+   "nba_stats/player_on_off",
    "wnba_stats/shot_player_games",
    "wnba_stats/shot_season_players",
+   "wnba_stats/possessions",
+   "wnba_stats/shot_lineups",
+   "wnba_stats/player_on_off",
    "mbb/ncaa_player_box",
-   "wbb/ncaa_player_box"
+   "mbb/ncaa_possessions",
+   "wbb/ncaa_player_box",
+   "wbb/ncaa_possessions"
   ],
   "prs": [
-   1029
+   1029,
+   1074,
+   1092
   ]
  },
  "checks": {
   "E1": {
    "status": "pass",
-   "reason": "14 reads current",
+   "reason": "22 reads current",
    "reads": [
     {
      "read": "nba_stats/game_lineups_used",
@@ -130,6 +144,30 @@
      "reason": "newest season 2027"
     },
     {
+     "read": "nba_stats/possessions",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-24T15:10:06.681138+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/shot_lineups",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-24T16:02:26.049316+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/player_on_off",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-24T16:01:01.590192+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
      "read": "wnba_stats/shot_player_games",
      "http": 200,
      "newest_season": 2026,
@@ -146,10 +184,42 @@
      "reason": "newest season 2026"
     },
     {
+     "read": "wnba_stats/possessions",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-23T15:24:25.533195+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba_stats/shot_lineups",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T16:04:24.484662+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba_stats/player_on_off",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-24T16:03:34.593656+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
      "read": "mbb/ncaa_player_box",
      "http": 200,
      "newest_season": 2027,
      "ingested_at": "2026-12-24T15:04:58.231615+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/ncaa_possessions",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-24T15:05:10.772428+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -160,13 +230,21 @@
      "ingested_at": "2026-12-24T15:23:45.419622+00:00",
      "status": "pass",
      "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/ncaa_possessions",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-24T15:23:54.801761+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
     }
    ],
    "releases": []
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean",
+   "reason": "6 loads clean",
    "loads": [
     {
      "route": "/nba/lineups/find?team=1610612738&season=2026&players=1628369,1627759",
@@ -199,28 +277,61 @@
      "errors": [],
      "ok": true,
      "problems": []
+    },
+    {
+     "route": "/nba/lineups/find?team=1610612738&season=2026&left=5&score=close",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/lineups/find?team=1610612738&season=2026&left=5&score=close",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
     }
    ]
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/lineups/find?team=1610612738&season=2026&players=1628369,1627759: CLS 0.000, LCP 2620 ms",
+   "reason": "/nba/lineups/find?team=1610612738&season=2026&left=5&score=close: CLS 0.000, LCP 2603 ms",
    "routes": [
     {
      "route": "/nba/lineups/find?team=1610612738&season=2026&players=1628369,1627759",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2620.1299000000004,
+     "lcp_ms": 2479.5393,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/mbb/lineups/find?team=150&season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2485.8215,
+     "lcp_ms": 2437.54065,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
+    },
+    {
+     "route": "/nba/lineups/find?team=1610612738&season=2026&left=5&score=close",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2603.4005999999995,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
     }
    ]
   },
@@ -255,19 +366,21 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
    }
   },
   "E6": {
    "status": "n/a",
    "prs": [
-    1029
+    1029,
+    1074,
+    1092
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T23:22:32.220Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",
@@ -320,10 +433,34 @@
      "surface": "public",
      "device": "desktop",
      "path": "shots/mbb-lineups-find_team_150_season_2026/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/lineups/find?team=1610612738&season=2026&left=5&score=close",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-lineups-find_team_1610612738_season_2026_left_5_score_close/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/lineups/find?team=1610612738&season=2026&left=5&score=close",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-lineups-find_team_1610612738_season_2026_left_5_score_close/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/lineups/find?team=1610612738&season=2026&left=5&score=close",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-lineups-find_team_1610612738_season_2026_left_5_score_close/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/lineups/find?team=1610612738&season=2026&left=5&score=close",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-lineups-find_team_1610612738_season_2026_left_5_score_close/public-desktop.jpg"
     }
    ]
   }
  },
  "automated_state": "passing",
- "verdict_digest": "93cc7d6a0b22c886048408f06cec79510bea986aefb44f124d524ac2eeb33ed7"
+ "verdict_digest": "4006e0ea2514cbc22fdfe2d247ae1520a11ad201462ca17b4de96f16f7d85d3d"
 }

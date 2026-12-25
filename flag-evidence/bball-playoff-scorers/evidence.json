@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-playoff-scorers",
- "generated_at": "2026-12-25T14:04:41.821Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
  "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
@@ -107,7 +107,7 @@
     {
      "route": "/nba/series/scorers?season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2342.3334,
+     "lcp_ms": 2462.0840000000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -118,7 +118,7 @@
     {
      "route": "/nba/series/scorers?view=windows&season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2402.1299999999997,
+     "lcp_ms": 2471.0731499999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -157,7 +157,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T14:04:41.821Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/pricing": [
-   "be2051c81eb30909aa73a478210cc46d4532f7fc-51684439790"
+   "e3e5d94125abccfc169412b63871332102f0d487-51781447403"
   ]
  },
  "flag": "pro",
- "generated_at": "2026-12-24T23:22:32.220Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
- "commit": "be2051c81eb30909aa73a478210cc46d4532f7fc",
+ "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
  "summary": "Game on Paper Pro: /pro/** (the paid player profiles, portal board and their files), /pricing, the \"Pro profile\" link on the free player page and the header's Pro entry. Gated in middleware like 'nfl': without the preview cookie every one of those paths is the site's 404. Behind the flag, /pro/** also needs a live entitlement (utils/pro.ts, resources/pro.ts) except login, auth, logout and methodology. Promote to 'on' at launch.",
  "manifest": {
@@ -41,7 +41,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "2 loads clean (2 loads reported Cloudflare Turnstile console probe x20, not counted)",
+   "reason": "2 loads clean (2 loads reported Cloudflare Turnstile console probe x12, not counted)",
    "loads": [
     {
      "route": "/pricing",
@@ -51,7 +51,7 @@
      "notices": [
       {
        "text": "Cloudflare Turnstile console probe",
-       "count": 12
+       "count": 4
       }
      ],
      "ok": true,
@@ -80,8 +80,11 @@
     {
      "route": "/pricing",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2354.6165,
+     "lcp_ms": 2159.8056,
      "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
@@ -89,7 +92,7 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "23 tests turn it on",
+   "reason": "29 tests turn it on",
    "covering": [
     "astro/test/account.test.ts",
     "astro/test/accountBilling.test.ts",
@@ -108,16 +111,23 @@
     "astro/test/plus.test.ts",
     "astro/test/plusGoldLogo.render.test.ts",
     "astro/test/pro.test.ts",
+    "astro/test/proBudget.test.ts",
     "astro/test/proGoogle.test.ts",
     "astro/test/proMbb.test.ts",
+    "astro/test/proMbbBuilder.test.ts",
+    "astro/test/proMbbClasses.test.ts",
+    "astro/test/proMbbImpact.test.ts",
     "astro/test/proOdds.test.ts",
     "astro/test/proOddsCopy.test.ts",
     "astro/test/proPanelsCache.test.ts",
-    "astro/test/signinLog.test.ts"
+    "astro/test/proPortalMatch.test.ts",
+    "astro/test/signinLog.test.ts",
+    "astro/test/staffWorkspace.render.test.ts"
    ],
    "naming": [
     "astro/test/account.test.ts",
     "astro/test/accountBilling.test.ts",
+    "astro/test/accountCleanup.test.ts",
     "astro/test/accountData.test.ts",
     "astro/test/accountProfile.test.ts",
     "astro/test/accountSessions.test.ts",
@@ -137,18 +147,24 @@
     "astro/test/plus.test.ts",
     "astro/test/plusGoldLogo.render.test.ts",
     "astro/test/pro.test.ts",
+    "astro/test/proBudget.test.ts",
     "astro/test/proGoogle.test.ts",
     "astro/test/proMbb.test.ts",
+    "astro/test/proMbbBuilder.test.ts",
+    "astro/test/proMbbClasses.test.ts",
+    "astro/test/proMbbImpact.test.ts",
     "astro/test/proOdds.test.ts",
     "astro/test/proOddsCopy.test.ts",
     "astro/test/proPanelsCache.test.ts",
+    "astro/test/proPortalMatch.test.ts",
     "astro/test/signinLog.test.ts",
+    "astro/test/staffWorkspace.render.test.ts",
     "astro/test/telemetry.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "be2051c81eb30909aa73a478210cc46d4532f7fc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51684439860"
+    "sha": "e3e5d94125abccfc169412b63871332102f0d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51781447332"
    }
   },
   "E6": {
@@ -170,7 +186,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-24T23:22:32.220Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",

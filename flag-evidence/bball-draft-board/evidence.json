@@ -14,7 +14,7 @@
   ]
  },
  "flag": "bball-draft-board",
- "generated_at": "2026-12-25T14:04:41.821Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
  "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
@@ -152,12 +152,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/mbb/draft?season=2025: CLS 0.000, LCP 2541 ms; /mbb/draft?view=board: CLS 0.038, LCP 2556 ms",
+   "reason": "/mbb/draft?season=2025: CLS 0.000, LCP 2726 ms; /wbb/draft?season=2025: CLS 0.000, LCP 2632 ms",
    "routes": [
     {
      "route": "/mbb/draft?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2541.0818,
+     "lcp_ms": 2725.7210999999993,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -168,18 +168,18 @@
     {
      "route": "/mbb/draft?view=board",
      "cls": 0.03769764580855697,
-     "lcp_ms": 2556.498,
+     "lcp_ms": 2405.2574999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.03751317442244196,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/mbb/draft?view=seasons&season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2427.6755000000003,
+     "lcp_ms": 2463.38,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -190,13 +190,13 @@
     {
      "route": "/wbb/draft?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2460.8364999999994,
+     "lcp_ms": 2632.2599999999993,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "cls_observed": 0.0008746021216435459,
+     "status": "warn"
     }
    ]
   },
@@ -231,7 +231,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T14:04:41.821Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",

@@ -8,7 +8,7 @@
   ]
  },
  "flag": "data-error-report",
- "generated_at": "2026-12-25T13:16:04.077Z",
+ "generated_at": "2026-12-25T12:09:33.118Z",
  "base": "https://gameonpaper.com",
  "commit": "e3e5d94125abccfc169412b63871332102f0d487",
  "method": "production-preview",
@@ -93,30 +93,30 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/teams: CLS 0.082, LCP 2575 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/report-error",
      "cls": 0.003681293141061061,
-     "lcp_ms": 2312.3416,
+     "lcp_ms": 2193.7488,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.00706665221079767,
+     "cls_observed": 0.007122337542813274,
      "status": "pass"
     },
     {
      "route": "/teams",
-     "cls": 0.08240026247014491,
-     "lcp_ms": 2575.0507000000002,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2240.7593749999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.07795921285201624,
-     "status": "warn"
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
     }
    ]
   },
@@ -199,7 +199,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T13:16:04.077Z"
+   "generated_at": "2026-12-25T12:09:33.118Z"
   },
   "E5": {
    "status": "n/a",
@@ -257,5 +257,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "daa939cacae65476b836949720e64c54ecac53ee6a41c37f369e1506bd7c57fd"
+ "verdict_digest": "7e651e2a35d60ed49285dbb359cee57f349d7a5392ab7ad40dda21a2a3482b32"
 }
