@@ -1,0 +1,81 @@
+{
+ "schema": 1,
+ "league": "mens",
+ "season": 2027,
+ "status": "in_progress",
+ "rendered": "2026-12-25",
+ "moves": [
+  {
+   "team_id": "2305",
+   "direction": "in",
+   "player_id": "9000011",
+   "player": "Synthetic Movera",
+   "other_team_id": "2509",
+   "other_team": "Purdue",
+   "prior_season": 2025,
+   "prior_min": 900,
+   "prior_bpm": 6.5,
+   "talent": 2.5
+  },
+  {
+   "team_id": "2305",
+   "direction": "in",
+   "player_id": "9000012",
+   "player": "Synthetic Moverb",
+   "other_team_id": "99999",
+   "other_team": "Elsewhere State",
+   "prior_season": 2024,
+   "prior_min": 1000,
+   "prior_bpm": 8.0,
+   "talent": 5.0
+  },
+  {
+   "team_id": "2305",
+   "direction": "in",
+   "player_id": "9000013",
+   "player": "Synthetic Moverc",
+   "other_team_id": null,
+   "other_team": null,
+   "prior_season": 2025,
+   "prior_min": 400,
+   "prior_bpm": 3.0,
+   "talent": 1.5
+  },
+  {
+   "team_id": "2305",
+   "direction": "out",
+   "player_id": "9000014",
+   "player": "Synthetic Leavera",
+   "other_team_id": "61",
+   "other_team": "Georgia",
+   "prior_season": 2025,
+   "prior_min": 300,
+   "prior_bpm": 1.0,
+   "talent": 1.0
+  },
+  {
+   "team_id": "2305",
+   "direction": "out",
+   "player_id": "9000015",
+   "player": "Synthetic Leaverb",
+   "other_team_id": "61",
+   "other_team": "Georgia",
+   "prior_season": 2025,
+   "prior_min": 200,
+   "prior_bpm": 0.5,
+   "talent": 0.5
+  },
+  {
+   "team_id": "2509",
+   "direction": "out",
+   "player_id": "9000011",
+   "player": "Synthetic Movera",
+   "other_team_id": "2305",
+   "other_team": "Kansas",
+   "prior_season": 2025,
+   "prior_min": 900,
+   "prior_bpm": 6.5,
+   "talent": 2.5
+  }
+ ]
+}

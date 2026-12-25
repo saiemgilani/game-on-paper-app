@@ -36,8 +36,8 @@ beforeEach(async () => {
 });
 
 describe('who opens what', () => {
-    test('the board and its CSV are the Portal add-on, whatever the tier', () => {
-        for (const path of ['/pro/mbb/portal', '/pro/mbb/portal/', `${FILE}/portal/board.csv`]) {
+    test('the board and its CSV are the Portal add-on, whatever the tier, as is transfer impact', () => {
+        for (const path of ['/pro/mbb/portal', '/pro/mbb/portal/', '/pro/mbb/impact', '/pro/mbb/impact/', '/pro/mbb/impact/2305', `${FILE}/portal/board.csv`]) {
             for (const tier of TIERS) {
                 expect(proAllows(plan(tier), path), `${tier} ${path}`).toBe(false);
                 expect(proAllows(plan(tier, 'dossier'), path), `${tier}+dossier ${path}`).toBe(false);
@@ -66,6 +66,9 @@ describe('who opens what', () => {
             `${FILE}/players/9000001.pff.pdf`, `${FILE}/players/9000001.json`, `${FILE}/players/index.json`, `${FILE}/rosters/index.json`,
             `${FILE}/coaches/1.pdf`, `${FILE}/board.csv`, '/pro/file/pro/mbb', '/pro/file/pro/mbb/', '/pro/file/pro/mbb/latest/portal/board.csv',
             '/pro/mbb/market', '/pro/mbb/players', '/pro/mbb/players/1/x', '/pro/mbb/portal/x', '/pro/mbb/rosters/1/x',
+            // the impact files have no download, whatever they are called (ACC-2026-0461)
+            '/pro/mbb/impact/x', '/pro/mbb/impact/1/x', '/pro/file/pro/mbb/impact/index.json', '/pro/file/pro/mbb/impact/mens/2026.json',
+            '/pro/file/pro/mbb/impact/mens/2026-moves.json', '/pro/file/pro/mbb/impact/mens/2026.csv', '/pro/file/pro/mbb/impact/mens/2026.pdf',
         ];
         for (const path of closed) {
             for (const tier of TIERS) expect(proAllows(plan(tier, 'portal', 'dossier'), path), `${tier} ${path}`).toBe(false);
@@ -246,6 +249,8 @@ const PAGES: Record<string, () => Promise<any>> = {
     '/pro/mbb/players/9000001': () => import('../src/pages/pro/mbb/players/[id].astro'),
     '/pro/mbb/rosters': () => import('../src/pages/pro/mbb/rosters/index.astro'),
     '/pro/mbb/rosters/2305': () => import('../src/pages/pro/mbb/rosters/[id].astro'),
+    '/pro/mbb/impact': () => import('../src/pages/pro/mbb/impact/index.astro'),
+    '/pro/mbb/impact/2305': () => import('../src/pages/pro/mbb/impact/[id].astro'),
 };
 
 describe('the pages', () => {
@@ -268,7 +273,7 @@ describe('the pages', () => {
     }, 60_000);
 
     test('a plan that does not cover the page goes to /pricing from the page too', async () => {
-        for (const [page, viewer] of [['/pro/mbb/portal', plan('program')], ['/pro/mbb/rosters', plan('agency', 'portal')], ['/pro/mbb/rosters/2305', plan('analyst')]] as const) {
+        for (const [page, viewer] of [['/pro/mbb/portal', plan('program')], ['/pro/mbb/rosters', plan('agency', 'portal')], ['/pro/mbb/rosters/2305', plan('analyst')], ['/pro/mbb/impact', plan('program')], ['/pro/mbb/impact/2305', plan('program', 'dossier')]] as const) {
             expect((await respond(page, { viewer: { email: 'a@b.co', ...viewer } })).status, page).toBe(302);
         }
     }, 60_000);

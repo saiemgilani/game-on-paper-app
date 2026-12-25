@@ -73,8 +73,8 @@ function proRequirement(path: string): { tiers?: readonly ProTier[]; addon?: Pro
 const CLOSED = { tiers: [] } as const;
 
 /**
- * The same split for men's college basketball (/pro/mbb/** and its files, 'pro-mbb'): the Portal Board is the portal
- * add-on (one add-on covers both sports), roster reports are Pro and Program, search and player profiles are every
+ * The same split for men's college basketball (/pro/mbb/** and its files, 'pro-mbb'): the Portal Board and transfer impact are
+ * the portal add-on (one add-on covers both sports), roster reports are Pro and Program, search and player profiles are every
  * tier's. Closed unless named here: gop-pro keeps internal files beside the board, and a new folder must not open by
  * being forgotten.
  */
@@ -85,7 +85,8 @@ function mbbRequirement(path: string): ReturnType<typeof proRequirement> {
         if (/^rosters\/\d+\.pdf$/.test(file)) return { tiers: ['pro', 'program'] };
         return /^players\/\d+\.pdf$/.test(file) ? null : CLOSED;
     }
-    if (/^\/pro\/mbb\/portal\/?$/.test(path)) return { addon: 'portal' };
+    // transfer impact, men and women, is portal analysis: same add-on, and its files have no download (ACC-2026-0461)
+    if (/^\/pro\/mbb\/(portal|impact(\/\d+)?)\/?$/.test(path)) return { addon: 'portal' };
     if (/^\/pro\/mbb\/rosters(\/[^/]*)?\/?$/.test(path)) return { tiers: ['pro', 'program'] };
     return /^\/pro\/mbb(\/players\/[^/]+)?\/?$/.test(path) ? null : CLOSED;
 }

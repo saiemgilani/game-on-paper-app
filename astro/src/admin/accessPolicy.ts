@@ -100,6 +100,8 @@ export const samples: Sample[] = [
     page('Men\'s college basketball roster report', '/pro/mbb/rosters/97', 'pro-mbb'),
     policy('Men\'s college basketball roster PDF', '/pro/file/pro/mbb/2027/rosters/97.pdf', 'pro-mbb'),
     policy('Men\'s college basketball portal board', '/pro/mbb/portal', 'pro-mbb'),
+    policy('College basketball transfer impact', '/pro/mbb/impact', 'pro-mbb'),
+    policy('College basketball team transfer impact', '/pro/mbb/impact/97', 'pro-mbb'),
     policy('Men\'s college basketball board CSV', '/pro/file/pro/mbb/2027/portal/board.csv', 'pro-mbb'),
     policy('Men\'s college basketball profile PDF', '/pro/file/pro/mbb/2027/players/5044426.pdf', 'pro-mbb'),
     policy('Portal board', '/pro/portal'),

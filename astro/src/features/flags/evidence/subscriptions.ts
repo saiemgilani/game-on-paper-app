@@ -44,6 +44,8 @@ export const subscriptions = {
         sources: [
             'R2: pro/mbb/<season>/portal/board.json and .csv (gop-pro mbb/export.py)',
             'R2: pro/mbb/<season>/{players,rosters}/{index,<id>}.json and their PDFs',
+            // paid only, men and women: never on an Evidence routes line, whose screenshots are public (ACC-2026-0461)
+            'R2: pro/mbb/impact/{index,<league>/<season>,<league>/<season>-moves}.json (gop-pro mbb/impact.py), on /pro/mbb/impact',
             'KV: pro:ent and pro:board-mbb',
         ],
         requires: ['pro'], gates: ['owner-decision'], prs: [943],
