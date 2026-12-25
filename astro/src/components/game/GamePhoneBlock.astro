@@ -42,6 +42,8 @@ const bar = spans.length > 0;
 </div>
 
 <script>
+    import { holdCollapseScroll } from '../../utils/holdCollapseScroll';
+
     // one block per page; delegated, so it needs nothing from the islands inside it
     for (const root of document.querySelectorAll<HTMLElement>('[data-gp-phone]')) {
         const nav = document.querySelector<HTMLElement>('.game-nav-sticky');
@@ -62,6 +64,7 @@ const bar = spans.length > 0;
         addEventListener('resize', measure);
 
         const phone = matchMedia('(max-width: 767.98px)');
+        holdCollapseScroll(root, phone); // opening a team's section must not carry the reader to its end
         // the last scroll position the nav logic saw; backToTop sets it to its own target, so that jump is not read as
         // the reader scrolling up (which would bring the nav back and push the strips down over the new content)
         let lastY = scrollY;
