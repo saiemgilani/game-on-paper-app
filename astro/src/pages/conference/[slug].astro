@@ -4,8 +4,10 @@
 import ConferenceHubPage from '../../components/conferences/ConferenceHubPage.astro';
 import { retrieveConferenceLadderRows, sdvIngestStamp, sdvPin } from '../../resources/sdv';
 import { ALL_TIME_CACHE } from '../../routes/allTime';
+import { prepareConferenceCompare } from '../../routes/seasonTools';
 import { conferenceFromSlug, parseHubRequest } from '../../utils/conferenceHub';
 import { conferenceSeasons } from '../../utils/conferenceLadder';
+import { isFeatureEnabled } from '../../utils/features';
 import { freshnessStamp } from '../../utils/freshness';
 import { carryAdminParams } from '../../utils/adminView';
 import { keepPreviewSurface } from '../../utils/preview';
@@ -20,12 +22,18 @@ const req = stats === null ? null : parseHubRequest(Astro.params.slug, Astro.url
 if (req && 'notFound' in req) return Astro.rewrite('/404');
 // kept on the /preview surface and with an admin's overrides, so a redirect never lands a viewer on the public 404
 if (req && 'redirect' in req) return Astro.redirect(keepPreviewSurface(carryAdminParams(req.redirect, Astro.url.search), Astro.originPathname ?? Astro.url.pathname), 302);
-try { (Astro as any).cache?.set(rows === null ? false : ALL_TIME_CACHE); } catch { /* cache provider absent in dev */ }
-if (rows === null) {
+const view = req && !('notFound' in req) && !('redirect' in req) ? { rows: rows!, stats: stats!, ...req } : null;
+// 'cfb-conference-compare': a failed read leaves the hub as it is with a line saying so, and is never cached
+const compare = view?.vs && isFeatureEnabled('cfb-conference-compare', Astro.locals)
+    ? await prepareConferenceCompare(view.rows, view.season, conferenceFromSlug(Astro.params.slug)!, view.vs) : undefined;
+const missed = rows === null || compare === null;
+try { (Astro as any).cache?.set(missed ? false : ALL_TIME_CACHE); } catch { /* cache provider absent in dev */ }
+if (missed) {
     try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
 }
 ---
 <ConferenceHubPage
     conference={conferenceFromSlug(Astro.params.slug)!}
-    view={req && !('notFound' in req) && !('redirect' in req) ? { rows: rows!, stats: stats!, ...req } : null}
-    stamp={pin?.held ? freshnessStamp(pin.version) : null} />
+    view={view}
+    stamp={pin?.held ? freshnessStamp(pin.version) : null}
+    {...(compare === undefined ? {} : { compare })} />

@@ -1,0 +1,13 @@
+---
+/**
+ * Two college teams' starters across from each other (/field-matchup), behind 'cfb-field-matchup': 404 with the flag off.
+ * components/teamtools/FieldMatchup.astro renders; routes/seasonTools.ts reads.
+ */
+import FieldMatchup from '../components/teamtools/FieldMatchup.astro';
+import { prepareField } from '../routes/seasonTools';
+import { isFeatureEnabled } from '../utils/features';
+
+if (!isFeatureEnabled('cfb-field-matchup', Astro.locals)) return Astro.rewrite('/404');
+const props = await prepareField(Astro);
+---
+<FieldMatchup {...props} />

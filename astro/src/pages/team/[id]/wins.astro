@@ -1,0 +1,15 @@
+---
+/** /team/<id>/wins: a college team's wins through a season against the wins it should have had ('cfb-win-path'). Flag off: the site's 404. */
+import WinPath from '../../../components/teamtools/WinPath.astro';
+import { prepareWinPath } from '../../../routes/seasonTools';
+import { isFeatureEnabled } from '../../../utils/features';
+
+if (!isFeatureEnabled('cfb-win-path', Astro.locals)) {
+    return Astro.rewrite('/404');
+}
+const props = await prepareWinPath(Astro);
+if ('notFound' in props) {
+    return Astro.rewrite('/404');
+}
+---
+<WinPath {...props} />
