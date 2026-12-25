@@ -673,6 +673,13 @@ player page (`components/FollowAlerts.astro`) or on `/plus`; `/plus/api/alerts` 
   first look: it records and sends nothing. Accounts past the cap (100 sends) wait in its `pending` for the next hour.
 - A device's endpoint is a secret of that browser's: never log it or return it. The API answers with a hash.
 
+## Metric pages and guides (`'metric-pages'`, `'guides'`)
+ACC-2026-0610 and ACC-2026-0613, free and in preview. Both leagues.
+- **Metric pages** (`/metrics/<slug>/<season>/<conference>`): `utils/metricPages.ts` lists the metrics, `routes/metricPages.ts`
+  reads. A slug is a lasting address: never rename one without a redirect. All-time shows five rows and links to the Plus board.
+- **Guides** (`/guides/<slug>`): the rules, dates and sites are written by hand for `GUIDE_SEASON` (`utils/guides.ts`). Each
+  summer, read the new rule books and the playoff's page, correct the text, then move the season.
+
 ## Guardrails
 - Branch + PR, never push `main`. Stage explicit paths. One logical change per PR.
 - After merging a GOP PR, the deploy runs on push to `main` and smokes itself (above); check the run's
