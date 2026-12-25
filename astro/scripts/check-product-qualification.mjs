@@ -45,7 +45,7 @@ async function predictions() {
             stage = 'metadata';
             const keys = JSON.parse(stdout);
             const scores = await compareSettlements(keys, league, season, schedule,
-                () => readSchedule(get, league, season, true));
+                () => readSchedule(get, league, season));
             record(scores.inventory.state);
             out.predictions.push(scores);
             record(scores.state);
@@ -63,7 +63,7 @@ async function get(path) {
         const res = await fetch('https://data.sportsdataverse.org/v1/' + path, {
             headers: { Authorization: 'Bearer ' + token }, redirect: 'error', signal: AbortSignal.timeout(15_000),
         });
-        return { status: res.status, body: res.ok ? await res.json() : null };
+        return { status: res.status, lastModified: res.headers.get('last-modified'), body: res.ok ? await res.json() : null };
     } catch { return { status: null, body: null }; }
 }
 

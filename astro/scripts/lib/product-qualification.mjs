@@ -74,19 +74,14 @@ export function predictionReview(league, regular, postseason, anomalies) {
 }
 
 const scheduleLimit = 10_000;
-const scheduleTable = league => league === 'nfl' ? 'espn_schedule' : 'schedule';
-
-// Metadata is advisory and may be cached independently of the rows. Only
-// attribute a schedule age when its timestamp brackets both observations.
-export async function readSchedule(get, league, season, recheck = false) {
-    const path = finalSchedulePath(league, season);
-    const first = await get(recheck ? path : 'meta');
-    const second = await get(recheck ? 'meta' : path);
-    const [meta, page] = recheck ? [second, first] : [first, second];
-    const stamp = meta.status === 200 && meta.body?.datasets?.[`${league}.${scheduleTable(league)}`];
-    const ingestedAt = typeof stamp === 'string'
-        && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(stamp)
-        && Date.parse(stamp) > 0 && Date.parse(stamp) <= Date.now() ? stamp : null;
+// The metadata endpoint can lag behind a separately cached schedule.
+// Accept only a canonical HTTP date on the actual schedule response.
+export async function readSchedule(get, league, season) {
+    const page = await get(finalSchedulePath(league, season));
+    const stamp = page.lastModified;
+    const time = typeof stamp === 'string' ? Date.parse(stamp) : NaN;
+    const ingestedAt = time > 0 && time <= Date.now() && new Date(time).toUTCString() === stamp
+        ? new Date(time).toISOString() : null;
     return { ...page, ingestedAt };
 }
 
@@ -94,7 +89,7 @@ export function finalSchedulePath(league, season) {
     const football = isFootballTracker(league);
     const fields = football ? 'game_id,season_type_id,completed,status,home_points,away_points'
         : 'id,season_type,status_type_completed,status_type_name,home_score,away_score';
-    const table = scheduleTable(league);
+    const table = league === 'nfl' ? 'espn_schedule' : 'schedule';
     const done = football ? 'completed' : 'status_type_completed';
     return `${league}/${table}?season=${season}&select=season,${fields}&limit=${scheduleLimit}&${done}=true`;
 }
@@ -172,7 +167,7 @@ function reconcile(records, league, season, response) {
             return { scored, decided, correct, accuracy, marginMae, brier };
         }
         const comparison = counts.scoreConflict ? { stored: metrics(stored), scheduled: metrics(scheduled) } : null;
-        return { state: conflict ? 'mismatch' : 'checked', ...counts, comparison };
+        return { state: conflict ? 'mismatch' : 'checked', ...counts, comparison, scheduleFreshness: null };
     }
     const regular = compare(2), postseason = compare(3);
     const mismatch = regular.state === 'mismatch' || postseason.state === 'mismatch';

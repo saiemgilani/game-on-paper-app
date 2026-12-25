@@ -201,19 +201,23 @@ describe('independent final inventory', () => {
             scheduleFreshness: { ingestedAt: stamp, beforeStart: 1, otherAbsent: 0 } });
         expect(report.calibrationReview.regular.state).toBe('investigate');
         expect(JSON.stringify(report)).not.toContain(row.gameId);
-        expect((await compare({ ...page, ingestedAt: row.kickoff })).inventory.regular?.scheduleFreshness)
-            .toEqual({ ingestedAt: null, beforeStart: null, otherAbsent: null });
+        expect((await compare({ ...page, ingestedAt: row.kickoff })).inventory.regular)
+            .toMatchObject({ scheduleFreshness: { ingestedAt: null, beforeStart: null, otherAbsent: null } });
         expect((await compare(schedule([game]))).inventory.state).toBe('unavailable');
         const canceled = { ...schedule([{ ...game, status_type_name: 'STATUS_CANCELED' }]), ingestedAt: stamp };
         const result = await compareSettlements([settled], 'mbb', 2027, canceled, async () => canceled);
-        expect(result.inventory.regular?.scheduleFreshness).toMatchObject({ beforeStart: 0, otherAbsent: 1 });
+        expect(result.inventory.regular).toMatchObject({ scheduleFreshness: { beforeStart: 0, otherAbsent: 1 } });
     });
-    test('uses the schedule table actually queried and ignores unusable ingestion stamps', async () => {
-        const stamp = '2024-12-22T21:01:13.043382+00:00';
-        for (const value of [stamp, null, 'bad', '9999-12-22T00:00:00Z', '2026-02-01']) {
-            const get = async (path: string) => path === 'meta'
-                ? { status: 200, body: { datasets: { 'nfl.espn_schedule': value, 'nfl.schedule': 'wrong' } } } : schedule([]);
-            expect((await readSchedule(get, 'nfl', 2026)).ingestedAt).toBe(value === stamp ? stamp : null);
+    test('uses only the Last-Modified header of the exact schedule query', async () => {
+        const stamp = 'Thu, 24 Dec 2026 15:03:19 GMT';
+        for (const lastModified of [stamp, null, 'bad', 'Tue, 31 Feb 2026 00:00:00 GMT', 'Fri, 31 Dec 9999 23:59:59 GMT']) {
+            const page = { ...schedule([game]), lastModified };
+            const paths: string[] = [];
+            const get = async (path: string) => { paths.push(path); return page; };
+            const result = await readSchedule(get, 'nfl', 2026);
+            expect(paths).toEqual([finalSchedulePath('nfl', 2026)]);
+            expect(result.body).toBe(page.body);
+            expect(result.ingestedAt).toBe(lastModified === stamp ? '2026-12-24T15:03:19.000Z' : null);
         }
     });
     test('unknown, canceled, scoreless and incomplete snapshots cannot clear review', () => {
