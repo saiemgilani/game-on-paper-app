@@ -3070,6 +3070,11 @@ The reads behind `/<league>/lineups/find` (`'bball-lineup-finder'`), 2025-26, bu
   The opponent and the result were added from the same release for the rotation page's shifts.
 - `mbb` (Duke, 150): `rows` = `mbb_game_lineups_used(2026)`; `box` = the team's rows of the `ncaa_mbb_player_box` release. The ratings are `conferences-mbb-2026.json.gz`'s.
 
+## `lineup-finder-spans.json`
+Boston's 21 players of 2025-26 in sportsdataverse-py's own on/off table: `nba_player_on_off(2026)` at main d41e9483, read 2026-12-25,
+team 1610612738, no edits. Each one's days with the team (`span_first_date`, `span_last_date`) and the team's totals without them in
+those days (`*_off`), which the Lineup Finder's "off" line has to equal.
+
 ## `lineup-finder-log.json.gz`
 The possessions and shots behind the lineup finder's in-game filters and its teammate card, 2025-26, cut 2026-12-25 from the public release files the Data API
 loads, no edits.

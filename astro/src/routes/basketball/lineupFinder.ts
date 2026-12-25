@@ -4,10 +4,10 @@ import type { AstroGlobal } from 'astro';
 import { courtFor, regulationFor } from '../../basketball/config';
 import { teamsThen } from '../../basketball/seasonTeams';
 import type { Team } from '../../nba/data/teams';
-import { retrieveFinder, retrieveTeamLog, retrieveTeammateShots } from '../../resources/lineupFinder';
+import { retrieveFinder, retrieveSpans, retrieveTeamLog, retrieveTeammateShots } from '../../resources/lineupFinder';
 import { isFeatureEnabled, isFlagLive } from '../../utils/features';
 import type { BasketballLeague } from '../../utils/league';
-import { fiveOf, finderBoard, gamesLeft, GRID_PLAYERS, pairGrid, parseFinderFilters, parsePicks, type FinderBoard, type FinderFilters, type PairCell } from '../../utils/lineupFinder';
+import { fiveOf, finderBoard, gamesLeft, GRID_PLAYERS, pairGrid, parseFinderFilters, parsePicks, together, type FinderBoard, type FinderFilters, type PairCell, type Together } from '../../utils/lineupFinder';
 import { needsLog, parseLogFilters, rowsFromLog, teamPossessions, type LogFilters } from '../../utils/lineupFinderLog';
 import { teammateShots } from '../../utils/teammateShots';
 import { isNcaaDashboards } from '../../basketball/dashboards';
@@ -29,6 +29,8 @@ export interface LineupFinderParams {
     /** the team's players, most time on the floor first */
     roster: { id: string; name: string }[];
     picks: string[];
+    /** the pros: the days every pick was with the team, when some of its games fall outside them */
+    window: Together | null;
     board: FinderBoard | null;
     /** every two of the most used players together */
     pairs: PairCell[][];
@@ -56,16 +58,19 @@ export async function prepareLineupFinder(Astro: AstroGlobal, league: Basketball
     const base = { league, season, seasons, current, teams, team, filters: parseFinderFilters(q), log };
     if (!team) {
         setCache(Astro, playerCache(league));
-        return { ...base, roster: [], picks: [], board: null, pairs: [], shots: null };
+        return { ...base, roster: [], picks: [], window: null, board: null, pairs: [], shots: null };
     }
     try {
-        const [{ rows, games, opponents, names }, sum, possessions] = await Promise.all([
-            retrieveFinder(league, season, team.team_id), readLineupSum(Astro, league, season), needsLog(log) ? retrieveTeamLog(league, season, team.team_id) : null]);
+        const [{ rows, games, opponents, names }, sum, possessions, spans] = await Promise.all([
+            retrieveFinder(league, season, team.team_id), readLineupSum(Astro, league, season), needsLog(log) ? retrieveTeamLog(league, season, team.team_id) : null,
+            q.get('players') ? retrieveSpans(league, season, team.team_id) : new Map()]);
         const time = new Map<string, number>();
         for (const r of rows) for (const id of fiveOf(r)) time.set(id, (time.get(id) ?? 0) + (r.seconds ?? 0));
         const roster = [...time].sort((a, b) => b[1] - a[1]).map(([id]) => ({ id, name: names.get(id) ?? `#${id}` }));
         const picks = parsePicks(q.get('players'), roster.map((p) => p.id));
-        let counted = rows, left = gamesLeft(rows, games, opponents, base.filters);
+        // before the filters, so the last five games are the last five they were all there for
+        const window = together(rows, games, picks, spans), theirs = window ? rows.filter((r) => !window.out.has(r.game_id)) : rows;
+        let counted = rows, left = gamesLeft(theirs, games, opponents, base.filters);
         if (possessions) {
             // the games are still picked on their whole result; the possessions inside them are what is counted
             const foes = new Map(rows.map((r) => [r.game_id, r.opp_team_id]));
@@ -76,13 +81,13 @@ export async function prepareLineupFinder(Astro: AstroGlobal, league: Basketball
         const board = rows.length ? finderBoard(counted, picks, left, opponents, q.get('with')) : null;
         const pairs = board?.combos.length ? pairGrid(counted, roster.slice(0, GRID_PLAYERS).map((p) => p.id), left, opponents) : [];
         // a possession filter has no shot to match it with, and college's shots start in 2026-27 with stats.ncaa.org ids only
-        const asked = board !== null && picks.length === 2 && !possessions && !isNcaaDashboards(league);
+        const asked = !!board?.combos.length && picks.length === 2 && !possessions && !isNcaaDashboards(league);
         // decorative: without the shots the rest of the page stands, uncached so that the next request tries again
         const fired = asked ? await retrieveTeammateShots(league, season, team.team_id).catch((e) => { console.error(`ERROR while loading the ${league} ${season} teammate shots for team ${team.team_id}: ${e}`); return null; }) : null;
         const shots = board && fired?.length ? teammateShots(fired, board, picks, left, season, courtFor(league, season)) : null;
         if (rows.length && sum !== null && !(asked && fired === null)) setCache(Astro, playerCache(league));
         else uncacheable(Astro);
-        return { ...base, roster, picks, board, pairs, shots, ...(sum ? { ratings: sum } : {}) };
+        return { ...base, roster, picks, window, board, pairs, shots, ...(sum ? { ratings: sum } : {}) };
     } catch (e: any) {
         console.error(`ERROR while loading the ${league} ${season} lineup finder for team ${team.team_id}: ${e}, ${e?.stack}`);
         uncacheable(Astro);
