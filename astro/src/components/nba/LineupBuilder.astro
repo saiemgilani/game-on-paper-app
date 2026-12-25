@@ -1,7 +1,7 @@
 ---
 // src/components/nba/LineupBuilder.astro
 // /nba/lineups/build (ACC-2026-0513, 0514): pick up to five players; the five's projected offense, defense and net are their daily
-// ratings added up (utils/lineupBuilder.ts). With four, the best fifths; with five, what they did together and what the sum
+// ratings added up (utils/lineupBuilder.ts). With a team, its best fives around the players picked; with four, the best fifths; with five, what they did together and what the sum
 // cannot know. Every control is a link or a select of URLs, so a lineup is its link. `data` null: the ratings are Plus's.
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import PlusTeaser from '../plus/PlusTeaser.astro';
@@ -11,7 +11,7 @@ import { fmtDec, fmtInt } from '../../nba/format';
 import { playerHref } from '../../nba/links';
 import { carryAdminParams, SELECT_NAV } from '../../utils/adminView';
 import { snapshotDay } from '../../utils/bracketology';
-import { FIVE } from '../../utils/lineupBuilder';
+import { FIVE, isRating } from '../../utils/lineupBuilder';
 import { isFeatureEnabled } from '../../utils/features';
 import { LEAGUES, leaguePath } from '../../utils/league';
 import { generateMarginalString } from '../../utils/misc';
@@ -19,7 +19,7 @@ import { generateMarginalString } from '../../utils/misc';
 interface Props { data: LineupBuilderParams | null }
 const { data } = Astro.props;
 const path = leaguePath('nba', '/lineups/build');
-const href = (ids: number[], team: string | null) => { const q = [ids.length ? `ids=${ids.join(',')}` : '', team ? `team=${team}` : ''].filter(Boolean).join('&'); return carryAdminParams(q ? `${path}?${q}` : path, Astro.url.search); };
+const href = (ids: number[], team: string | null, by = data?.by ?? 'net', all = data?.fives ? data.fives.roles && !data.fives.covered : false) => { const q = [ids.length ? `ids=${ids.join(',')}` : '', team ? `team=${team}` : '', by !== 'net' ? `by=${by}` : '', all ? 'all=1' : ''].filter(Boolean).join('&'); return carryAdminParams(q ? `${path}?${q}` : path, Astro.url.search); };
 const net = (v: number) => generateMarginalString(v, 1, 1);
 const sentence = (s: string | null) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '—');
 const title = 'Lineup Builder';
@@ -27,6 +27,8 @@ const description = 'Put any five NBA players on the floor together and see the 
 const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES.nba.shortName, url: leaguePath('nba', '/'), active: false }, { title, active: true }];
 const label = data && seasonLabelFor('nba', data.season);
 const full = data?.ids.length === FIVE;
+const way = data?.ways.find((w) => w.key === data.by);
+const skill = data !== null && !isRating(data.by);
 ---
 <GenericPage title={`${title} | NBA | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={path}>
   <div class="container my-4" id="lineup-builder" data-flag="bball-lineup-builder">
@@ -72,17 +74,53 @@ const full = data?.ids.length === FIVE;
       {data.lineup.notes.map((n) => (<p class="small mb-1">{n}</p>))}
       <p class="small mb-1">{data.together ? (<Fragment>Together in {label}: <span class="numeral">{net(data.together.net_rtg ?? 0)}</span> per 100 possessions over <span class="numeral">{fmtInt(data.together.poss)}</span> possessions (<span class="numeral">{fmtDec(data.together.minutes, 0)}</span> minutes).</Fragment>) : `These five have not played 50 possessions together in ${label}.`}</p>
     </div>)}
-    {data.fifths.length > 0 && (
-      <section id="lineup-builder-fifth" class="mt-4">
-        <h2 class="fs-5">Best fifth{data.team ? `, ${data.team}` : ''}</h2>
+    {(data.fives || data.ids.length === FIVE - 1) && (
+      <div class="d-flex flex-wrap align-items-center gap-2 mt-4">
+        <label class="text-muted small mb-0" for="lineup-builder-by">Rank by</label>
+        <select id="lineup-builder-by" class="form-select w-auto" onchange={SELECT_NAV}>{data.ways.map((w) => (<option value={href(data.ids, data.team, w.key)} selected={w.key === data.by}>{w.label}</option>))}</select>
+        {data.fives?.roles && (<Fragment>
+          <label class="visually-hidden" for="lineup-builder-roles">Roles</label>
+          <select id="lineup-builder-roles" class="form-select w-auto" onchange={SELECT_NAV}>
+            <option value={href(data.ids, data.team, data.by, false)} selected={data.fives.covered}>Every role filled</option>
+            <option value={href(data.ids, data.team, data.by, true)} selected={!data.fives.covered}>Any five</option>
+          </select>
+        </Fragment>)}
+      </div>
+    )}
+    {data.fives && (
+      <section id="lineup-builder-fives" class="mt-3">
+        <h2 class="fs-5">Best fives, {data.team}</h2>
+        {data.fives.rows.length === 0 ? (<p class="text-muted" id="lineup-builder-fives-none">{data.team} has too few rated players for a five.</p>) : (
         <div class="table-responsive">
           <table class="table table-sm align-middle mb-2">
-            <thead><tr><th scope="col">Player</th><th scope="col" class="d-none d-md-table-cell">Role</th><th scope="col" class="text-end">Offense</th><th scope="col" class="text-end">Defense</th><th scope="col" class="text-end"><abbr title="The five's projected net rating with this player">Five's net</abbr></th></tr></thead>
+            <thead><tr><th scope="col">Five</th><th scope="col" class="text-end">Offense</th><th scope="col" class="text-end">Defense</th><th scope="col" class="text-end">Net</th></tr></thead>
+            <tbody>
+              {data.fives.rows.map((f) => (
+                <tr data-five={f.players.map((p) => p.id).join('-')}>
+                  <th scope="row" class="fw-normal"><a href={href(f.players.map((p) => p.id), data.team)}>{f.players.map((p) => p.name).join(', ')}</a>{f.notes.map((n) => (<span class="d-block small text-muted">{n}</span>))}</th>
+                  <td class="numeral text-end">{net(f.offense)}</td><td class="numeral text-end">{net(f.defense)}</td><td class="numeral text-end">{net(f.net)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>)}
+        <p class="small text-muted mb-0">{data.fives.short ? 'No five here fills every role (a ball handler, a shooter and a big-man defender), so these go by rating alone. ' : data.fives.covered && 'Every role filled: a ball handler, a shooter and a big-man defender, with two primary ball handlers at most. '}Injuries are not taken into account.</p>
+      </section>
+    )}
+    {data.skillsFailed && (<p class="text-muted mt-3" id="lineup-builder-skills-unavailable">The skill scores are temporarily unavailable.</p>)}
+    {!data.skillsFailed && skill && data.fifths.length === 0 && (<p class="text-muted mt-3" id="lineup-builder-fifth-none">No other {data.team ?? 'NBA'} player has enough minutes for a skill score yet.</p>)}
+    {data.fifths.length > 0 && (
+      <section id="lineup-builder-fifth" class="mt-3">
+        <h2 class="fs-5">Best fifth{data.team ? `, ${data.team}` : ''}{skill && `: ${way!.label.toLowerCase()}`}</h2>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-2">
+            <thead><tr><th scope="col">Player</th><th scope="col" class="d-none d-md-table-cell">Role</th>{skill && (<th scope="col" class="text-end"><abbr title={`${way!.label}, 0 to 100 among the league's regulars`}>Score</abbr></th>)}<th scope="col" class="text-end">Offense</th><th scope="col" class="text-end">Defense</th><th scope="col" class="text-end"><abbr title="The five's projected net rating with this player">Five's net</abbr></th></tr></thead>
             <tbody>
               {data.fifths.map((p) => (
                 <tr data-fifth={p.id}>
                   <th scope="row" class="fw-normal"><a href={href([...data.ids, p.id], data.team)}>{p.name}</a> <span class="text-muted small">{p.team}</span></th>
                   <td class="d-none d-md-table-cell">{sentence(p.role)}</td>
+                  {p.skill !== null && (<td class="numeral text-end">{fmtInt(Math.round(p.skill))}</td>)}
                   <td class="numeral text-end">{net(p.offense)}</td><td class="numeral text-end">{net(p.defense)}</td><td class="numeral text-end">{net(data.lineup.net + p.net)}</td>
                 </tr>
               ))}

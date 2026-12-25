@@ -8,12 +8,17 @@ import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/containe
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 
 const U = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/daily-impact-update.json.gz', import.meta.url))).toString()).nba;
-const sdv = vi.hoisted(() => ({ update: vi.fn(), styles: vi.fn(), rows: vi.fn() }));
+const STYLES = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/lineup-builder-styles-2027.json.gz', import.meta.url))).toString());
+const SKILL_TABLES = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/skills-nba-2026.json.gz', import.meta.url))).toString()).tables;
+const sdv = vi.hoisted(() => ({ skills: vi.fn(), update: vi.fn(), styles: vi.fn(), rows: vi.fn() }));
 vi.mock('../src/resources/currentImpact', async (orig) => ({ ...(await orig<typeof import('../src/resources/currentImpact')>()), retrieveImpactUpdate: (...a: unknown[]) => sdv.update(...a) }));
 vi.mock('../src/resources/playStyles', async (orig) => ({ ...(await orig<typeof import('../src/resources/playStyles')>()), retrieveSeasonStyles: (...a: unknown[]) => sdv.styles(...a) }));
+vi.mock('../src/resources/skills', async (orig) => ({ ...(await orig<typeof import('../src/resources/skills')>()), retrieveSkillTables: (...a: unknown[]) => sdv.skills(...a) }));
 vi.mock('../src/resources/sdv', async (orig) => ({ ...(await orig<typeof import('../src/resources/sdv')>()), retrieveRows: (...a: unknown[]) => sdv.rows(...a) }));
-import { bestFifths, builderPool, buildLineup, lineupId, parseLineupIds } from '../src/utils/lineupBuilder';
+import { bestFifths, bestFives, builderPool, buildLineup, lineupId, parseLineupIds } from '../src/utils/lineupBuilder';
 import { prepareLineupBuilder } from '../src/routes/basketball/lineupBuilder';
+import { skillScores } from '../src/utils/skills';
+import { withoutRoot } from './helpers/astroRoot';
 import { bballOnly } from './helpers/flags';
 
 const POOL = builderPool(U, []);
@@ -55,12 +60,48 @@ describe('a lineup', () => {
     });
 });
 
+describe('the best fives on a roster', () => {
+    const styled = builderPool(U, STYLES);
+    // the slow way, apart from the page's: every five of the roster by bit pattern
+    const every = (team: string, held: number[]) => {
+        const own = styled.filter((p) => p.team === team || held.includes(p.id)), out: number[][] = [];
+        for (let bits = 0; bits < 2 ** own.length; bits++) {
+            let n = 0;
+            for (let b = bits; b; b &= b - 1) n++;
+            if (n !== 5) continue;
+            const ids = own.filter((_, i) => bits & (1 << i)).map((p) => p.id);
+            if (held.every((h) => ids.includes(h))) out.push(ids);
+        }
+        return out;
+    };
+    test.each(['net', 'offense', 'defense'] as const)('by %s, with every role filled or any five, they are the highest of every five there is', (by) => {
+        for (const team of ['DEN', 'BOS']) for (const covered of [true, false]) {
+            const roster = styled.filter((p) => p.team === team), held = [roster[3].id];
+            const all = every(team, held).map((ids) => buildLineup(styled, ids)).filter((f) => !covered || (f.notes.length === 0 && f.players.filter((p) => p.role === null || p.role === 'primary ball handler').length < 3)).map((f) => f[by]).sort((a, b) => b - a);
+            const best = bestFives(styled, held, team, by, covered);
+            expect(best.map((f) => f[by].toFixed(6))).toEqual(all.slice(0, 5).map((v) => v.toFixed(6)));
+            for (const f of best) {
+                expect(new Set(f.players.map((p) => p.id)).size).toBe(5);
+                expect(f.players.some((p) => p.id === held[0])).toBe(true);
+                if (covered) expect(f.notes).toEqual([]);
+            }
+        }
+    });
+    test('a fifth by skill is ranked by the score, regulars only', () => {
+        const skills = skillScores(SKILL_TABLES), got = bestFifths(POOL, TOP.slice(0, 4), null, 'rim', skills);
+        expect(got).toHaveLength(10);
+        expect(got.map((p) => p.skill)).toEqual([...got.map((p) => p.skill!)].sort((a, b) => b - a));
+        expect(got[0].skill).toBe(Math.max(...skills.filter((s) => POOL.some((p) => p.id === Number(s.id)) && !TOP.slice(0, 4).includes(Number(s.id))).map((s) => s.pct.rim)));
+        expect(bestFifths(POOL, TOP.slice(0, 4), null, 'rim', [])).toEqual([]);
+    });
+});
+
 describe('/nba/lineups/build', () => {
     let container: AstroContainer;
     beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
     beforeEach(() => {
         for (const f of Object.values(sdv)) f.mockReset();
-        sdv.update.mockResolvedValue(U); sdv.styles.mockResolvedValue([]); sdv.rows.mockResolvedValue([]);
+        sdv.update.mockResolvedValue(U); sdv.skills.mockResolvedValue(SKILL_TABLES); sdv.styles.mockResolvedValue([]); sdv.rows.mockResolvedValue([]);
     });
     const page = async (query = '', overrides: Record<string, boolean> = {}) => {
         const { default: Page } = await import('../src/pages/nba/lineups/build.astro');
@@ -85,6 +126,36 @@ describe('/nba/lineups/build', () => {
         expect(html.match(/data-player="/g)).toHaveLength(4);
         expect(html).toContain(`Best fifth, ${team}`);
         expect(html).toContain(`&amp;team=${team}`);
+    });
+    test('a team shows its best fives until four are picked, each a link to that five; the roles choice only when roles are known', async () => {
+        sdv.styles.mockResolvedValue(STYLES);
+        const html = await (await page('?team=DEN')).text(), board = html.split('id="lineup-builder-fives"')[1].split('</section>')[0];
+        expect(board.match(/data-five="/g)).toHaveLength(5);
+        expect(board).toMatch(/href="\/nba\/lineups\/build\?ids=\d+,\d+,\d+,\d+,\d+&(amp;|#38;)?team=DEN"/);
+        expect(html).toContain('id="lineup-builder-roles"');
+        expect(html).toContain('Every role filled: a ball handler');
+        const any = await (await page('?team=DEN&all=1&by=defense')).text();
+        expect(any).not.toContain('Every role filled: a ball handler');
+        expect(any).toMatch(/<option value="[^"]*by=defense[^"]*" selected[^>]*>Defense/);
+        expect(await (await page(`?team=DEN&ids=${TOP.slice(0, 4).join(',')}`)).text()).not.toContain('id="lineup-builder-fives"');
+        sdv.styles.mockResolvedValue([]);
+        const bare = await (await page('?team=DEN')).text();
+        expect(bare.match(/data-five="/g)).toHaveLength(5);
+        expect(bare).not.toContain('id="lineup-builder-roles"');
+        for (const h of [html, any, bare]) expect(withoutRoot(h)).not.toMatch(/NaN|undefined/);
+    });
+    test('the fifths by skill need the skills flag; a failed read says so and ranks nothing', async () => {
+        const q = `?ids=${TOP.slice(0, 4).join(',')}&by=rim`;
+        const off = await (await page(q)).text();
+        expect(off).not.toContain('Rim protection');
+        expect(sdv.skills).not.toHaveBeenCalled();
+        const on = await (await page(q, { 'bball-skills': true })).text();
+        expect(on).toMatch(/Best fifth: rim protection/);
+        expect(on.match(/data-fifth="/g)).toHaveLength(10);
+        sdv.skills.mockRejectedValue(new Error('503'));
+        const failed = await (await page(q, { 'bball-skills': true })).text();
+        expect(failed).toContain('The skill scores are temporarily unavailable.');
+        expect(failed).not.toContain('data-fifth=');
     });
     test('off, 404; without Plus once it launches, the card and no read; a failed ratings read, the 503; failed roles, still a page', async () => {
         const prep = (flagOverrides: Record<string, boolean>) => prepareLineupBuilder({ locals: { preview: true, flagOverrides }, url: new URL('https://gameonpaper.com/nba/lineups/build'), response: { headers: new Headers() }, cache: { set: () => {} } } as any);
