@@ -4,17 +4,19 @@
 import WinProbabilityChart from '../../charts/WinProbabilityChart.svelte';
 import type { NbaGame } from '../../../resources/nbaGame';
 import type { ThemedGameColors } from '../../../utils/misc';
-import { cleanAbbreviation, roundNumber } from '../../../utils/misc';
+import { cleanAbbreviation, getNumberWithOrdinal, roundNumber } from '../../../utils/misc';
 import { biggestPlays, dash, wpChartPlays } from '../../../nba/data/game';
 import { fmtPct, fmtPts } from '../../../nba/format';
 import { islandPeriodProps, periodShort } from '../../../basketball/periods';
-import { basketball } from '../../../basketball/config';
+import { basketball, seasonLabelFor } from '../../../basketball/config';
 import { isFeatureEnabled } from '../../../utils/features';
 import NbaWpExtras from './NbaWpExtras.astro';
+import { geiRamp } from '../../../utils/geiRamp';
+import type { GeiLadder } from '../../../resources/geiLadder';
 import { chartPlays, moments, wpLenses } from '../../../utils/wpLenses';
 
-interface Props { game: NbaGame; colors: ThemedGameColors | null }
-const { game, colors } = Astro.props;
+interface Props { game: NbaGame; colors: ThemedGameColors | null; /** the season's GEI ladder (routes/basketball/game.ts); null/absent: the number is not shaded */ geiLadder?: GeiLadder | null }
+const { game, colors, geiLadder } = Astro.props;
 const comp = (s: typeof game.home) => ({ team: s.team, winner: s.winner, score: String(s.score ?? 0), id: s.team.id });
 const status = { type: { completed: game.status.completed, name: game.status.name } };
 const plays = wpChartPlays(game);
@@ -37,6 +39,9 @@ const overlay = withLenses ? { moments: moments(charted, game.regulation, game.p
 // download link once the canvas is ready. Live WP stays owned by the island.
 const wpLive = !game.status.completed && /STATUS_(IN_PROGRESS|END_PERIOD|HALFTIME)/.test(game.status.name ?? '') && plays.length > 0;
 const wpGei = gei != null && !wpLive ? roundNumber(Math.round(gei * 100) / 100, 2, 2) : null;
+// ACC-2026-0628: football's shade for the number (WinProbabilityHead.astro), against the season's ladder; the title names its season
+const geiPctl = geiLadder && wpGei != null ? geiRamp(geiLadder.steps, Math.round(gei! * 100) / 100) : null;
+const geiTitle = geiPctl?.pctl == null ? undefined : `%ile: ${getNumberWithOrdinal(geiPctl.pctl)} (${seasonLabelFor(cfg.league, geiLadder!.season)} games)\nMost Boring: ${geiPctl.min}\nMedian: ${geiPctl.mid}\nMost Exciting: ${geiPctl.max}`;
 const wpSwing = ex?.maxSwingPts == null ? '—' : `${roundNumber(ex.maxSwingPts, 0, 0)}%`;
 // live: the chart's "Current:" is the last play's WP, labelled with the side that leads
 const lastWp = plays.at(-1)?.winProbability.before ?? 0.5;
@@ -46,7 +51,7 @@ const wpCurrent = `${lastWp >= 0.5 ? home : away} ${((Math.round(Math.max(lastWp
     {plays.length > 1 && wpGei != null && (
         <div class="row"><div>
             <p class="text-small">
-                <a data-flag="bball-gei" href="https://www.opensourcefootball.com/posts/2020-08-21-game-excitement-and-win-probability-in-the-nfl/" title="Measures 'game excitement' by absolute changes in win probability. May not match eye-test in games with heavy favorites.">Game Excitement Index:</a> <span class="px-1">{wpGei}</span> | Lead changes: {ex!.leadChanges} | <span title="The largest single-play change in win probability">Biggest WP swing:</span> {wpSwing} | <a id="wp-download" download={`game-wp-wp-${game.id}.png`} href="#" aria-disabled="true" tabindex="-1" style="pointer-events: none" onclick="return false">Download Chart</a>
+                <a data-flag="bball-gei" href="https://www.opensourcefootball.com/posts/2020-08-21-game-excitement-and-win-probability-in-the-nfl/" title="Measures 'game excitement' by absolute changes in win probability. May not match eye-test in games with heavy favorites.">Game Excitement Index:</a> <span class={`${geiPctl?.ramp_class?.trim() ?? ''} px-1`.trim()} title={geiTitle}>{wpGei}</span> | Lead changes: {ex!.leadChanges} | <span title="The largest single-play change in win probability">Biggest WP swing:</span> {wpSwing} | <a id="wp-download" download={`game-wp-wp-${game.id}.png`} href="#" aria-disabled="true" tabindex="-1" style="pointer-events: none" onclick="return false">Download Chart</a>
             </p>
         </div></div>
     )}
