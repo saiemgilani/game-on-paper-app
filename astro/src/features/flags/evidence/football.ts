@@ -326,6 +326,10 @@ export const football = {
         reads: ['cfb/team_summaries', 'nfl/team_summaries'], gates: ['owner-decision'], prs: [960],
         todo: 'the owner put all-time and programs in Plus and left one season free (2026-12-22); still to settle: a free season board ranks stats the chart builder gates once gop-plus is on (havoc, line yards)',
     },
+    'special-teams-board': {
+        leagues: ['cfb', 'nfl'], routes: ['/year/2025/teams/special-teams', '/nfl/year/2025/teams/special-teams', '/year/2025/teams/special-teams?sort=punt_epa_edge'],
+        reads: ['cfb/special_teams_phase', 'nfl/special_teams_phase', 'cfb/team_summaries', 'nfl/team_summaries'], gates: ['owner-decision'], prs: [1058],
+    },
     'special-teams-leaders': {
         leagues: ['cfb', 'nfl'], routes: ['/leaders/special-teams', '/leaders/special-teams?view=punting&season=2025', '/leaders/special-teams?view=kick-returns', '/nfl/leaders/special-teams'],
         reads: ['cfb/usage_st_kickers', 'cfb/usage_st_punters', 'cfb/usage_st_returners', 'nfl/usage_st_kickers', 'nfl/usage_st_punters', 'nfl/usage_st_returners'], gates: ['owner-decision'], prs: [960],
