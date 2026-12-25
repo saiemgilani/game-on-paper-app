@@ -56,11 +56,12 @@ def _imports(path: Path) -> set[Path]:
     for name in names:
         if name[0] != "sportsdataverse":
             continue
-        # `from .cfb_pbp import X` names X in a module: the module is the file
+        # `from .cfb_pbp import X` names X in a module: the module is the file. A folder is its __init__.py
         for parts in (name[1:], name[1:-1]):
-            file = pv.SDV.joinpath(*parts).with_suffix(".py") if parts else pv.SDV / "__init__.py"
-            if file.is_file():
-                found.add(file)
+            at = pv.SDV.joinpath(*parts)
+            file = next((f for f in (at.with_suffix(".py"), at / "__init__.py") if parts and f.is_file()), None)
+            if file or not parts:
+                found.add(file or pv.SDV / "__init__.py")
                 break
     return found
 
@@ -77,7 +78,8 @@ def test_every_file_a_game_runs_is_in_its_version(ran, sport):
 def test_no_file_a_game_runs_can_import_a_sport_left_out(ran, sport):
     left_out = pv.NOT_USED[sport]
     own = {Path(f).parts[0] for f in ran[sport] if len(Path(f).parts) > 1}
-    todo = [pv.SDV / f for f in ran[sport] if not f.endswith("__init__.py")]  # an __init__ exports every sport
+    root = pv.SDV / "__init__.py"  # exports every sport
+    todo = [pv.SDV / f for f in ran[sport] if pv.SDV / f != root]
     seen: set[Path] = set()
     bad = set()
     while todo:
@@ -89,9 +91,22 @@ def test_no_file_a_game_runs_can_import_a_sport_left_out(ran, sport):
             folder = target.relative_to(pv.SDV).parts[0]
             if folder in left_out:
                 bad.add((path.relative_to(pv.SDV).as_posix(), target.relative_to(pv.SDV).as_posix()))
-            elif folder in own and target.name != "__init__.py":
+            elif folder in own and target != root:
                 todo.append(target)
     assert not bad - _NOT_A_GAME
+
+
+def test_an_import_of_a_whole_sport_is_seen(tmp_path, monkeypatch):
+    for name in ("__init__.py", "nba/__init__.py", "nba/nba_pbp.py", "cfb/__init__.py", "cfb/cfb_pbp.py"):
+        (tmp_path / name).parent.mkdir(exist_ok=True)
+        (tmp_path / name).write_text("")
+    monkeypatch.setattr(pv, "SDV", tmp_path)
+    source = tmp_path / "cfb/cfb_pbp.py"
+    for line in ("from sportsdataverse import nba", "from .. import nba", "import sportsdataverse.nba", "from ..nba import x"):
+        source.write_text(line)
+        assert _imports(source) == {tmp_path / "nba/__init__.py"}, line
+    source.write_text("from ..nba.nba_pbp import x")
+    assert _imports(source) == {tmp_path / "nba/nba_pbp.py"}
 
 
 def _versions() -> dict[str, str]:

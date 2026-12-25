@@ -69,7 +69,7 @@ describe('retrieveDataChecks', () => {
     });
     beforeEach(() => { asked = []; vi.spyOn(console, 'error').mockImplementation(() => {}); });
     afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
-    const THIS = summaryUrl('cfb', 2026), NEXT = summaryUrl('cfb', 2027);
+    const LAST = summaryUrl('cfb', 2025), THIS = summaryUrl('cfb', 2026), NEXT = summaryUrl('cfb', 2027);
 
     test("this season's file, and one read", async () => {
         answer({ [THIS]: () => Response.json(cfb) });
@@ -83,15 +83,17 @@ describe('retrieveDataChecks', () => {
         answer({ [THIS]: () => Response.json(cfb), [NEXT]: () => Response.json({ ...cfb, season: 2027, games: 0, games_error_free: 0, counts_by_rule: {} }) });
         expect((await retrieveDataChecks('cfb', 2027))!.season).toBe(2026);
     });
-    test('a failed read or a file that is not a summary shows nothing, and never throws', async () => {
+    test("a failed read or a file that is not a summary falls back to last season's, then to nothing, and never throws", async () => {
         for (const bad of [() => new Response('down', { status: 503 }), () => new Response('<html>'), () => Response.json({ games: 1 })]) {
             asked = [];
             answer({ [THIS]: bad });
             expect(await retrieveDataChecks('cfb', 2026)).toBeNull();
-            expect(asked).toEqual([THIS]);
+            expect(asked).toEqual([THIS, LAST]);
+            answer({ [THIS]: () => Response.json(cfb), [NEXT]: bad });
+            expect((await retrieveDataChecks('cfb', 2027))!.season).toBe(2026);
         }
         vi.stubGlobal('fetch', async () => { throw new DOMException('timed out', 'TimeoutError'); });
         expect(await retrieveDataChecks('cfb', 2026)).toBeNull();
-        expect(console.error).toHaveBeenCalledTimes(4);
+        expect(console.error).toHaveBeenCalledTimes(8); // two per bad file, and both reads of the last call
     });
 });
