@@ -102,6 +102,7 @@ export const samples: Sample[] = [
     page('Women\'s college basketball staff workspace', '/pro/wbb/staff', 'pro-wbb-staff'),
     policy('Men\'s college basketball roster PDF', '/pro/file/pro/mbb/2027/rosters/97.pdf', 'pro-mbb'),
     policy('Men\'s college basketball portal board', '/pro/mbb/portal', 'pro-mbb'),
+    policy('Men\'s college basketball portal classes', '/pro/mbb/classes', 'pro-mbb', 'pro-mbb-portal-views'),
     policy('College basketball transfer impact', '/pro/mbb/impact', 'pro-mbb'),
     policy('College basketball team transfer impact', '/pro/mbb/impact/97', 'pro-mbb'),
     policy('Men\'s college basketball roster outlook', '/pro/mbb/builder', 'pro-mbb'),

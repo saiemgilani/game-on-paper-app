@@ -17,11 +17,14 @@ const index = await proMbbObject<MbbPlayersIndex>('players/index.json');
 const season = mbbSeasonLabel(index?.season ?? PRO_MBB_SEASON);
 const q = (Astro.url.searchParams.get('q') ?? '').trim();
 const needle = q.toLowerCase();
+// 'pro-mbb-portal-views': only this window's entrants (?portal=1). It narrows a search and never lists the board by itself.
+const portalBox = isFeatureEnabled('pro-mbb-portal-views', Astro.locals);
+const onlyPortal = portalBox && Astro.url.searchParams.get('portal') === '1';
 const LIMIT = 50;
 const text = (r: MbbPlayersIndex['players'][number]) => ` ${r.name ?? ''} ${r.team ?? ''}`.toLowerCase();
 // a match at the start of a word goes first, so "kansas" doesn't spend the limit on Arkansas
 const hits = !index || needle.length < 2 ? [] : index.players
-    .filter((r) => text(r).includes(needle))
+    .filter((r) => text(r).includes(needle) && (!onlyPortal || r.portal))
     .toSorted((a, b) => Number(text(b).includes(` ${needle}`)) - Number(text(a).includes(` ${needle}`)))
     .slice(0, LIMIT);
 ---
@@ -36,14 +39,20 @@ const hits = !index || needle.length < 2 ? [] : index.players
                     ? <p class="text-muted" id="pro-index-unavailable">Profiles are unavailable right now.</p>
                     : (
                     <Fragment>
-                        <form method="get" action="/pro/mbb" class="d-flex gap-2 mb-3" role="search">
+                        <form method="get" action="/pro/mbb" class:list={['d-flex gap-2 mb-3', { 'flex-wrap align-items-center': portalBox }]} role="search">
                             <label class="visually-hidden" for="pro-q">Player or team</label>
-                            <input class="form-control" type="search" id="pro-q" name="q" value={q} placeholder="Player or team" minlength="2" />
+                            <input class:list={['form-control', { 'w-auto flex-grow-1': portalBox }]} type="search" id="pro-q" name="q" value={q} placeholder="Player or team" minlength="2" />
                             <button class="btn btn-sm btn-outline-secondary" type="submit">Search</button>
+                            {portalBox && (
+                                <div class="form-check w-100 mb-0" data-flag="pro-mbb-portal-views">
+                                    <input class="form-check-input" type="checkbox" id="pro-portal" name="portal" value="1" checked={onlyPortal} />
+                                    <label class="form-check-label" for="pro-portal">Only players who entered the {index.season} portal</label>
+                                </div>
+                            )}
                         </form>
                         {needle.length >= 2 && (
                             hits.length === 0
-                                ? <p class="text-muted" id="pro-no-hits">No {season} profile matches "{q}".</p>
+                                ? <p class="text-muted" id="pro-no-hits">{onlyPortal ? `No portal entrant matches "${q}".` : `No ${season} profile matches "${q}".`}</p>
                                 : (
                                 <div class="table-responsive">
                                     <table class="table table-sm" id="pro-hits">

@@ -90,6 +90,14 @@ export const subscriptions = {
         todo: 'before promotion: the portal source terms (ACC-2026-0273), the first publish of portal/match/ and a walkthrough with a '
             + 'Pro entitlement holding the Portal add-on; the preview cookie alone is redirected to /pricing',
     },
+    'pro-mbb-portal-views': {
+        // paid numbers: never on an Evidence routes line, whose screenshots are public
+        leagues: ['site'], routes: ['/pro/mbb/classes', '/pro/mbb'], reads: [],
+        sources: ['R2: pro/mbb/<season>/portal/board.json and players/index.json (gop-pro export mbb)', 'static/mbb-campuses.json (python/tools/build_mbb_campuses.py)'],
+        requires: ['pro', 'pro-mbb'], gates: ['owner-decision'], privateShots: true, prs: [1083],
+        todo: 'before promotion: the portal source terms (ACC-2026-0273), the first publish of pro/mbb/ and a walkthrough with a '
+            + 'Pro entitlement holding the Portal add-on; the preview cookie alone is redirected to /pricing',
+    },
     'pro-budget': {
         // paid numbers: never on an Evidence routes line, whose screenshots are public
         leagues: ['cfb'], routes: ['/pro/budget'], reads: [],

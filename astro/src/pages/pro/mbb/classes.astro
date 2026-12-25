@@ -1,0 +1,183 @@
+---
+/**
+ * Portal classes ('pro-mbb-portal-views', inside 'pro-mbb' and the Portal add-on): every Division I school's arrivals and
+ * departures in the men's portal window, on a map and in a table (?sort=&q=), and one school's players (?team=). Built from
+ * `pro/mbb/<season>/portal/board.json`; utils/proMbbClasses.ts computes. The outline is python/tools/build_us_outline.py's.
+ */
+import GenericPage from '../../../layouts/GenericPage.astro';
+import ProNav from '../../../components/pro/ProNav.astro';
+import outline from '../../../static/us-states.json';
+import { cleanTextForTeam } from '../../../utils/misc';
+import { proAllows } from '../../../utils/pro';
+import { mbbNum, mbbPageGate, mbbSigned, type MbbBoard, type MbbEntrant } from '../../../utils/proMbb';
+import { campusMiles, classDots, classesHref, classRoutes, isClassSort, portalClasses, sortClasses, type ClassSort } from '../../../utils/proMbbClasses';
+import { PRO_MBB_SEASON, proMbbObject } from '../../../resources/pro';
+import { isFeatureEnabled } from '../../../utils/features';
+
+const gate = isFeatureEnabled('pro-mbb-portal-views', Astro.locals) ? mbbPageGate(Astro.locals, '/pro/mbb/classes') : '404';
+if (gate) return gate === '404' ? Astro.rewrite('/404') : Astro.redirect('/pricing', 302);
+if (isFeatureEnabled('mbb', Astro.locals)) Astro.locals.league = 'mbb'; // the basketball header, once its links open
+const board = await proMbbObject<MbbBoard>('portal/board.json');
+const season = board?.season ?? PRO_MBB_SEASON;
+const classes = board ? portalClasses(board.entrants, season) : [];
+const params = Astro.url.searchParams;
+const teamParam = params.get('team') ?? '';
+const picked = classes.find((c) => String(c.team_id) === teamParam) ?? null;
+const q = (params.get('q') ?? '').trim().slice(0, 80);
+const sortParam = params.get('sort');
+const sort: ClassSort = isClassSort(sortParam) ? sortParam : 'net';
+const rows = sortClasses(classes.filter((c) => c.team.toLowerCase().includes(q.toLowerCase())), sort);
+const dots = picked ? [] : classDots(classes);
+const routes = picked && classRoutes(picked);
+const named = (name: string, id: number | null) => cleanTextForTeam(name, id);
+const team = picked ? named(picked.team, picked.team_id) : '';
+const title = picked ? `${team} portal class` : 'Portal classes';
+const GAIN = 'var(--bs-blue)', LOSS = 'var(--bs-orange)';
+const n = (v: number) => v.toFixed(1);
+const mid = 'text-center d-none d-md-table-cell';
+const columns: [ClassSort, string, string, string][] = [
+    ['team', 'School', 'text-left', ''],
+    ['in', 'In', 'text-center', 'Players committed to this school'],
+    ['out', 'Out', 'text-center', 'Players who entered from this school and have not withdrawn'],
+    ['war_in', 'WAR in', mid, 'Wins above replacement the arrivals earned last season'],
+    ['war_out', 'WAR out', mid, 'Wins above replacement the departures earned last season'],
+    ['net', 'Net WAR', 'text-center', 'WAR in less WAR out'],
+    ['proj', 'Next yr BPM', mid, "The arrivals' average projected box plus-minus next season"],
+];
+/** One school's two lists: the players, the school at the other end, and how far apart the two are. */
+const lists: { id: string; title: string; other: string; none: string; players: MbbEntrant[]; incoming: boolean }[] = picked ? [
+    { id: 'pro-class-in', title: 'Coming in', other: 'From', none: 'Nobody has committed yet.', players: [...picked.arrivals, ...picked.expected], incoming: true },
+    { id: 'pro-class-out', title: 'Leaving', other: 'To', none: 'Nobody has left.', players: picked.departures, incoming: false },
+] : [];
+const unrated = picked ? picked.unrated_in + picked.unrated_out : 0;
+const crumbs = [{ title: 'Pro', url: '/pro', active: false }, { title: "Men's college basketball", url: '/pro/mbb', active: false }];
+---
+<GenericPage title={`${picked ? title : "Men's Basketball Portal Classes"} | Game on Paper Pro`} subtitle={`${season} transfer portal arrivals and departures`} slug="/pro/mbb/classes"
+    breadcrumbs={picked ? [...crumbs, { title: 'Classes', url: '/pro/mbb/classes', active: false }, { title: team, active: true }] : [...crumbs, { title: 'Classes', active: true }]}
+    heading={picked ? title : "Men's college basketball portal classes"}>
+    <ProNav league="mbb" active="classes" />
+    <div class="container mb-4" data-flag="pro-mbb-portal-views">
+        <h1 class="fs-3">{title}</h1>
+        {!board
+            ? <p class="text-muted" id="pro-classes-unavailable">Portal classes are unavailable right now.</p>
+            : picked ? (
+            <Fragment>
+            <p id="pro-class-lead">
+                {`${team} took ${picked.in} and lost ${picked.out} in the ${season} window: ${mbbNum(picked.war_in)} wins above replacement in, ${mbbNum(picked.war_out)} out, ${mbbSigned(picked.net, 2)} net.`}
+                {unrated > 0 && ` ${unrated} of these players ${unrated === 1 ? 'has' : 'have'} no WAR and ${unrated === 1 ? 'is' : 'are'} left out of the sums.`}
+            </p>
+            <p class="d-flex gap-3 d-print-none">
+                <a href={classesHref()}>All schools</a>
+                {proAllows(Astro.locals.pro!, `/pro/mbb/rosters/${picked.team_id}`) && <a href={`/pro/mbb/rosters/${picked.team_id}`}>Roster report</a>}
+            </p>
+            {routes && routes.routes.length > 0 && (
+            <Fragment>
+            <svg id="pro-class-map" viewBox={`0 0 ${outline.width} ${outline.height}`} class="d-block w-100 mb-1" style="max-width: 800px" role="img" aria-label={`Map of the moves to and from ${team}. The tables below list them.`}>
+                <path d={outline.path} fill="none" stroke="currentColor" stroke-opacity="0.3" stroke-width="1" />
+                {routes.routes.map((r) => (
+                    <g stroke={r.incoming ? GAIN : LOSS}>
+                        <title>{`${r.names.join(', ')}: ${r.incoming ? 'from' : 'to'} ${named(r.team, r.team_id)}`}</title>
+                        <path d={r.path} fill="none" stroke-width="2.5" stroke-dasharray={r.incoming ? undefined : '8 5'} />
+                        <circle cx={n(r.x)} cy={n(r.y)} r="5" fill={r.incoming ? GAIN : LOSS} />
+                    </g>
+                ))}
+                <circle cx={n(routes.x)} cy={n(routes.y)} r="8" fill="currentColor"><title>{team}</title></circle>
+            </svg>
+            <p class="text-muted text-small" id="pro-class-key"><span style={`color: ${GAIN}`}>Solid</span> lines are arrivals, <span style={`color: ${LOSS}`}>dashed</span> lines are players who left and committed elsewhere.</p>
+            </Fragment>
+            )}
+            {lists.map((l) => (
+                <Fragment>
+                <h2 class="fs-5">{l.title}</h2>
+                {l.players.length === 0
+                    ? <p class="text-muted">{l.none}</p>
+                    : (
+                    <div class="table-responsive">
+                        <table class="table table-sm" id={l.id}>
+                            <thead>
+                                <tr>
+                                    <th class="text-left" colspan="1">Player</th>
+                                    <th class="text-center" colspan="1">Pos</th>
+                                    <th class="text-left" colspan="1">{l.other}</th>
+                                    <th class={mid} colspan="1" title="Straight line between the two schools">Miles</th>
+                                    <th class="text-center" colspan="1" title="Wins above replacement last season">WAR</th>
+                                    <th class={mid} colspan="1" title="Projected box plus-minus next season if he moves within Division I">Next yr BPM</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {l.players.map((e) => {
+                                    const name = named(e.name, e.from_team_id);
+                                    const other = l.incoming ? e.from_team : e.to_team, otherId = l.incoming ? e.from_team_id : e.to_team_id;
+                                    const miles = campusMiles(e.from_team_id, e.to_team_id);
+                                    return (
+                                    <tr>
+                                        <td class="text-left" colspan="1">{e.has_profile && e.espn_id !== null ? <a href={`/pro/mbb/players/${e.espn_id}`}><strong>{name}</strong></a> : <strong>{name}</strong>}</td>
+                                        <td class="text-center" colspan="1">{e.position ?? '—'}</td>
+                                        <td class="text-left" colspan="1">
+                                            {!other ? 'Undecided' : classes.some((c) => c.team_id === otherId) ? <a href={classesHref({ team: otherId! })}>{named(other, otherId)}</a> : named(other, otherId)}
+                                            {other && e.status !== 'Committed' && ' (expected)'}
+                                        </td>
+                                        <td class={`${mid} numeral`} colspan="1">{miles === null ? '—' : Math.round(miles).toLocaleString('en-US')}</td>
+                                        <td class="text-center numeral" colspan="1">{mbbNum(e.war)}</td>
+                                        <td class={`${mid} numeral`} colspan="1">{mbbSigned(e.proj_bpm)}</td>
+                                    </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    </div>
+                    )}
+                </Fragment>
+            ))}
+            </Fragment>
+            ) : (
+            <Fragment>
+            <p id="pro-classes-lead">Who gained and who lost in the {season} window, by last season's wins above replacement. Pick a school to see its players and where they came from.</p>
+            {teamParam && <p class="text-muted" id="pro-class-none">That school has no portal moves in this window.</p>}
+            {dots.length > 0 && (
+            <Fragment>
+            <svg id="pro-classes-map" viewBox={`0 0 ${outline.width} ${outline.height}`} class="d-block w-100 mb-1" style="max-width: 800px" role="group" aria-label={`Map of ${dots.length} schools by net WAR. The table below lists them.`}>
+                <path d={outline.path} fill="none" stroke="currentColor" stroke-opacity="0.3" stroke-width="1" />
+                {dots.map(({ school: c, x, y, r }) => {
+                    const ink = c.net! < 0 ? LOSS : GAIN;
+                    return <a href={classesHref({ team: c.team_id })} tabindex="-1"><circle cx={n(x)} cy={n(y)} r={n(r)} fill={ink} fill-opacity={c.net! < 0 ? 0 : 0.45} stroke={ink} stroke-width="1.5" pointer-events="all"><title>{`${named(c.team, c.team_id)}: ${c.in} in, ${c.out} out, net WAR ${mbbSigned(c.net, 2)}`}</title></circle></a>;
+                })}
+            </svg>
+            <p class="text-muted text-small" id="pro-classes-key">A <span style={`color: ${GAIN}`}>filled</span> dot gained WAR or broke even, an <span style={`color: ${LOSS}`}>open</span> dot lost it. Bigger is more.</p>
+            </Fragment>
+            )}
+            <form method="get" action="/pro/mbb/classes" class="d-flex gap-2 mb-3 d-print-none" role="search">
+                <label class="visually-hidden" for="pro-q">School</label>
+                <input class="form-control" type="search" id="pro-q" name="q" value={q} placeholder="School" />
+                {sort !== 'net' && <input type="hidden" name="sort" value={sort} />}
+                <button class="btn btn-sm btn-outline-secondary" type="submit">Search</button>
+            </form>
+            {rows.length === 0
+                ? <p class="text-muted" id="pro-no-hits">{q ? `No school with a portal move matches "${q}".` : 'No school has a portal move yet.'}</p>
+                : (
+                <div class="table-responsive">
+                    <table class="table table-sm" id="pro-classes">
+                        <thead>
+                            <tr>{columns.map(([s, label, cls, tip]) => <th class={cls} colspan="1" aria-sort={s === sort ? (s === 'team' ? 'ascending' : 'descending') : undefined}><a href={classesHref({ q, sort: s })} title={tip || undefined}>{label}</a></th>)}</tr>
+                        </thead>
+                        <tbody>
+                            {rows.map((c) => (
+                                <tr>
+                                    <td class="text-left" colspan="1"><a href={classesHref({ team: c.team_id })}>{named(c.team, c.team_id)}</a></td>
+                                    <td class="text-center numeral" colspan="1">{c.in}</td>
+                                    <td class="text-center numeral" colspan="1">{c.out}</td>
+                                    <td class={`${mid} numeral`} colspan="1">{mbbNum(c.war_in)}</td>
+                                    <td class={`${mid} numeral`} colspan="1">{mbbNum(c.war_out)}</td>
+                                    <td class="text-center numeral" colspan="1"><strong>{mbbSigned(c.net, 2)}</strong></td>
+                                    <td class={`${mid} numeral`} colspan="1">{mbbSigned(c.proj)}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                )}
+            </Fragment>
+            )}
+        {board && <p class="text-muted text-small" id="pro-classes-note">Coming in counts commitments only; an expected player is listed but not counted. Out counts everyone who entered and hasn't withdrawn, committed or not. Losing a player whose WAR was below zero raises the net. Data {board.snapshot}, rendered {board.rendered}. How every number is made: <a href="/pro/methodology#mens-basketball">methodology</a>.</p>}
+    </div>
+</GenericPage>
