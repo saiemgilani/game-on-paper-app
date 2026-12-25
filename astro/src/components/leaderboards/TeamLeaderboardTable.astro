@@ -5,6 +5,7 @@ import { smallTeamLogo, teamLogoUrl, leaguePath, LEAGUES } from '../../utils/lea
 import { NFL_TEAM_METRIC_HOVER_TEXT, SDV_TEAM_METRIC_FORMATTING_VALUES, SDV_TEAM_METRIC_HOVER_TEXT, SDV_TEAM_PERCENT_COLUMNS, SDV_TEAM_STYLE_COLUMNS, teamBoardColumns } from '../../utils/constants';
 import { roundNumber, cleanField, retrieveValue, generateColorRampValue, shouldInvertSortForMetric, formatRank, tiedRanks, generateMarginalString, modifyMetricForCategory, numberOrNull, groupCount } from '../../utils/misc';
 import { leagueAverageFor, type LeagueAverageIndex } from '../../utils/leagueAverages';
+import { signedRampClass } from '../../utils/specialTeamsPhase';
 import { siteRankedColumns } from '../../routes/leaderboards';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import { isFeatureEnabled } from '../../utils/features';
@@ -128,10 +129,13 @@ function generateMetricCell(team: SDVTeamSummary, category: string, m: string, v
     // 2004-05 teams (null, which parseFloat would print as NaN). CFBE-5g: Wins is missing where the Data API has no
     // paper_index_wins for the season (resources/sdv.ts retrieveDeservedWins), and the college page never works it out from luck_wins (the NFL
     // publishes no paper_index_wins, so retrieveDeservedWins derives the NFL's as deserved_wins + luck_wins)
-    if ((category == "position-defense" || category == "drive-efficiency" || category == "deserved-wins" || category == "fourth-downs" || category == "luck") && retrieveValue(team, m) == null) return `<td class="text-center${visibility ? ` ${visibility}` : ''}" colspan="1">-</td>`;
+    if ((category == "position-defense" || category == "drive-efficiency" || category == "deserved-wins" || category == "fourth-downs" || category == "luck" || category == "special-teams") && retrieveValue(team, m) == null) return `<td class="text-center${visibility ? ` ${visibility}` : ''}" colspan="1">-</td>`;
     const valString = formatValue(m, retrieveValue(team, m), multiplier, power10, fixed);
     // a column with no better side (SDV_TEAM_STYLE_COLUMNS) is never shaded
-    const shade = SDV_TEAM_STYLE_COLUMNS.includes(m) ? '' : generateColorRampValue(parseFloat(rank), rankPool, true);
+    // a special-teams cell is left unshaded where its sign and its rank's side disagree, as on the team page's table
+    const shade = SDV_TEAM_STYLE_COLUMNS.includes(m) ? ''
+        : category == "special-teams" ? signedRampClass(numberOrNull(rank), rankPool, numberOrNull(retrieveValue(team, m))) ?? ''
+        : generateColorRampValue(parseFloat(rank), rankPool, true);
     return `
     <td class="text-center ${shade}${visibility ? ` ${visibility}` : ''}" colspan="1">${valString}</td>
     `
@@ -139,7 +143,7 @@ function generateMetricCell(team: SDVTeamSummary, category: string, m: string, v
 
 function formatValue(m: string, raw: unknown, multiplier: number, power10: number, fixed: number): string {
     const value = parseFloat(raw as string) * multiplier;
-    const valString = category == "differential" ? generateMarginalString(value, power10, fixed) : roundNumber(value, power10, fixed);
+    const valString = category == "differential" || category == "special-teams" ? generateMarginalString(value, power10, fixed) : roundNumber(value, power10, fixed);
     return valString + ((SDV_TEAM_PERCENT_COLUMNS.includes(m)) ? "%" : "");
 }
 
