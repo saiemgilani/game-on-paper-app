@@ -112,6 +112,7 @@ test.skipIf(!tools && !process.env.CI)('an unrelated deploy overtaking a long me
     // invocations together so Git Bash startup doesn't consume six timeouts.
     await Promise.all([
         expect(check(null)).resolves.toContain('run=true'),
+        expect(check(null, undefined, undefined, undefined, 'settle')).resolves.toContain('run=true'),
         expect(check(null, undefined, undefined, undefined, 'lighthouse-2')).resolves.toContain('run=true'),
         expect(check('cancelled')).resolves.toContain('run=true'),
         expect(check('success', undefined, undefined, undefined, 'Publication / retained')).resolves.toContain('run=true'),
@@ -123,27 +124,31 @@ test.skipIf(!tools && !process.env.CI)('an unrelated deploy overtaking a long me
     ]);
 }, 30_000);
 
-test.skipIf(!tools && !process.env.CI)('a deployment overtaking queued shards skips the serial browser pass, including same-build retries', () => {
+test.skipIf(!tools && !process.env.CI)('a deployment overtaking queued shards skips the serial browser pass, including same-build retries', async () => {
     const step = workflow.split('      - name: Recheck the queued deployment')[1].split('        run: |\n')[1]
         .split('      - name: Install')[0].replace(/^          /gm, '');
     const build = '457f958bc706f7313eb472b56f20e8aee6a250e0-51431748784';
-    const run = (observed: string) => {
+    const run = async (observed: string, replacement = '') => {
         const script = 'node() { echo "$OBSERVED"; }\n' + step.replace('>> "$GITHUB_OUTPUT"', '')
             .replace('mkdir -p "$RUNNER_TEMP/flag-evidence"', ':')
             .replace('> "$RUNNER_TEMP/flag-evidence/superseded.json"', '');
-        const result = spawnSync(workflowBash, ['-e', '-c', script], { encoding: 'utf8', env: {
-            ...workflowEnv(), EXPECTED_BUILD: build, EXPECTED_ATTEMPT: '1', OBSERVED: observed, GITHUB_STEP_SUMMARY: '/dev/null',
+        const result = await promisify(execFile)(workflowBash, ['-eo', 'pipefail', '-c', script], { encoding: 'utf8', env: {
+            ...workflowEnv(), EXPECTED_BUILD: build, EXPECTED_ATTEMPT: '1', OBSERVED: observed, REPLACEMENT: replacement, GITHUB_STEP_SUMMARY: '/dev/null',
         } });
-        expect(result.status, result.stderr).toBe(0);
         return result.stdout;
     };
-    expect(run(build + ' 1 1798058400000')).toBe('');
-    expect(run(build + ' 2 1798058400000')).toContain('retained=true');
-    expect(run('a770f4f9f6a69f5a5b20486a40877dc0796c8a45-51445522912 1 1798058400000')).toContain('retained=true');
+    const next = 'a770f4f9f6a69f5a5b20486a40877dc0796c8a45-51445522912';
+    await Promise.all([
+        expect(run(build + ' 1 1798058400000')).resolves.toBe(''),
+        expect(run(build + ' 2 1798058400000')).resolves.toContain('retained=true'),
+        expect(run(next + ' 1 1798058400000')).resolves.toContain('retained=true'),
+        expect(run(build + ' 1 1798058400000', JSON.stringify({ build: next, attempt: 1 }))).resolves.toContain('retained=true'),
+    ]);
 });
 
 test('partial dispatches cannot replace pending full refreshes', () => {
     expect(workflow).toContain("inputs.flags != '' && 'flag-evidence-partial' || 'flag-evidence'");
+    expect(workflow).toContain("format('flag-evidence-retained-{0}', github.run_id)");
     expect(workflow).toContain('cancel-in-progress: false');
 });
 

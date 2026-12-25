@@ -45,6 +45,68 @@ def credit(row: Row, field: str, summary: Row) -> Row:
     return dict(result, state="conflict")
 
 
+def gamebook_review(line: Row, summary: Row) -> Row:
+    """Find plays worth checking, without choosing a canonical event or assigning credit."""
+    rush = line["category"] == "rushing"
+    flag, player, yards = (("rush", "rusher_player_id", "yds_rushed") if rush
+                           else ("completion", "receiver_player_id", "yds_receiving"))
+    plays = [p for p in summary["plays"] if p.get(flag) is True
+             and str(p.get(player)) == str(line["player"]) and str(p.get("pos_team")) == str(line["team"])]
+    if any(type(p.get(yards)) is not int for p in plays):
+        return {"state": "missing-play-yards"}
+    totals = [len(plays), sum(p[yards] for p in plays)]
+    if any(not str(p.get("id")).isdecimal() for p in plays):
+        return {"state": "missing-play-id"}
+    ids = {str(p["id"]): p[yards] for p in plays}
+    if totals != line["candidate"] or len(ids) != len(plays):
+        return {"state": "play-line-mismatch", "totals": totals}
+
+    counts, gain = (expected - observed for expected, observed in zip(line["box"], totals, strict=True))
+    seen: set[str] = set()
+    findings = []
+    drives = summary.get("drives")
+    if not plays or not isinstance(drives, dict) or not isinstance(drives.get("previous"), list):
+        return {"state": "missing-drive"}
+    for drive in drives["previous"]:
+        if not isinstance(drive, dict) or not isinstance(drive.get("plays"), list):
+            return {"state": "missing-drive"}
+        for i, snap in enumerate(drive["plays"]):
+            if not isinstance(snap, dict) or not str(snap.get("id")).isdecimal():
+                return {"state": "missing-play-id"}
+            key = str(snap["id"])
+            if key not in ids:
+                continue
+            if not str(drive.get("id")).isdecimal() or not isinstance(snap.get("start"), dict):
+                return {"state": "missing-drive"}
+            if key in seen or str((snap["start"].get("team") or {}).get("id")) != str(line["team"]):
+                return {"state": "ambiguous-drive"}
+            seen.add(key)
+            previous = drive["plays"][i - 1] if i else None
+            entry = {"drive": drive["id"], "play": key, "credited": ids[key]}
+            if counts == 0 and snap.get("statYardage") == ids[key] + gain:
+                findings.append(dict(entry, check="stat-yardage", stat=snap["statYardage"]))
+            if previous is None:
+                continue
+            # Compare adjacent snaps in this drive only. Penalties and replay
+            # can account for discontinuities, even if the arithmetic fits.
+            prior = str(previous["id"])
+            if (counts == -1 and ids.get(prior) == ids[key] == -gain
+                    and all(previous.get(k) == snap.get(k) is not None for k in ("period", "clock", "start", "end"))):
+                findings.append(dict(entry, check="repeated-snap", previous=prior))
+            if not isinstance(previous.get("end"), dict):
+                return {"state": "missing-drive"}
+            end, start = previous["end"], snap["start"]
+            a, b = end.get("yardsToEndzone"), start.get("yardsToEndzone")
+            if (counts == 0 and type(a) is int and type(b) is int and a - b == gain
+                    and str(end.get("team", {}).get("id")) == str(line["team"])
+                    and end.get("down") == start.get("down") is not None):
+                findings.append(dict(entry, check="spot-change", previous=prior,
+                                     previous_to_endzone=a, start_to_endzone=b))
+    if seen != ids.keys():
+        return {"state": "missing-drive"}
+    return {"state": "review", "totals": totals, "box_delta": [counts, gain], "findings": findings}
+
+
 def touch_review(before: Rows, after: Rows) -> list[Row]:
     """Trace denominator drift to changes in individual rushes and receptions."""
     teams: dict[tuple[str, str], list[Row]] = defaultdict(list)
@@ -126,7 +188,10 @@ def diagnose(year: int, before: Path, after: Path, summaries: Path) -> Row:
         if not isinstance(summary["plays"], list) or not all(isinstance(p, dict) for p in summary["plays"]):
             raise ContractError("invalid play")
         for row, field in edits[game]:
-            lines.append(credit(row, field, summary))
+            line = credit(row, field, summary)
+            if line["state"] == "conflict":
+                line["gamebook"] = gamebook_review(line, summary)
+            lines.append(line)
         for play in summary["plays"]:
             if play.get("sack") is True and play.get("pass_attempt") is True:
                 overlaps.append({"game": game, "play": play["id"]})
@@ -152,7 +217,7 @@ def main() -> int:
     try:
         report = diagnose(args.year, args.before, args.after, args.summaries)
         print(json.dumps(report, sort_keys=True, allow_nan=False))
-    except (OSError, ValueError, TypeError, KeyError, IndexError, EOFError, zlib.error, pl.exceptions.PolarsError, ContractError):
+    except (OSError, ValueError, TypeError, AttributeError, KeyError, IndexError, EOFError, zlib.error, pl.exceptions.PolarsError, ContractError):
         print("invalid frozen input", file=sys.stderr)
         return 1
     return 2  # Operators must still review the original failing gate.

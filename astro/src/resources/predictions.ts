@@ -16,7 +16,7 @@ import { PRO_LEAGUES, type BasketballLeague } from '../utils/league';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
 import { isFeatureEnabled } from '../utils/features';
 import {
-    buildPrediction, epaProjector, finalScore, FIRST_TRACKED_SEASON, isFootballTracker, predictionKey, predictionPrefix, mergePrediction, priorProjector,
+    buildPrediction, canSettlePrediction, epaProjector, finalScore, FIRST_TRACKED_SEASON, isFootballTracker, predictionKey, predictionPrefix, mergePrediction, priorProjector,
     summaryYearFor, trackedSeasons, type FootballTracker, type PredictionLeague, type PredictionRecord, type PriorRow, type Projector,
 } from '../utils/predictions';
 
@@ -152,7 +152,9 @@ export async function runPredictionSnapshot(league: PredictionLeague, clock: () 
             // A game with no record stays unrecorded. A recorded one is settled against the FINAL event's start, not
             // the one stored with the projection: a stale scoreboard can have shown a later kickoff, and a projection
             // made after the real start must read as leaked (isLeakFree false: counted as excluded, never scored).
-            if (prior && !prior.final) {
+            // A changed home designation can invert the winner. Keep the original forecast
+            // pending until the final identifies its original sides, including on neutral courts.
+            if (prior && !prior.final && prior.league === league && canSettlePrediction(prior, e)) {
                 const k = Date.parse(e.date ?? e.competitions?.[0]?.date ?? '');
                 const kickoff = Number.isFinite(k) ? new Date(k).toISOString() : prior.kickoff;
                 await put({ ...prior, kickoff, ...(kickoff !== prior.kickoff ? { recordedKickoff: prior.kickoff } : {}), final: { ...final, at: clock() } });

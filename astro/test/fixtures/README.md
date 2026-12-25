@@ -2457,6 +2457,15 @@ is null (every `_adj`, and the 1999 `division`); numbers are otherwise as publis
 
 **Used by:** `test/nflTeamBreakdowns.test.ts`.
 
+## `special-teams-board-cfb-2025.json` / `special-teams-board-nfl-2025.json`
+The Special Teams boards ('special-teams-board'): every team's 2025 row (136 FBS, 32 NFL) of the `cfb_special_teams_phase`
+and `nfl_special_teams_phase` releases of `sportsdataverse/sportsdataverse-data`, trimmed to the columns the board reads
+(`utils/specialTeamsColumns.ts` `SPECIAL_TEAMS_COLUMNS`), sorted by `team_id`, one row per line. Downloaded 2026-12-24.
+Numbers are as published; whole ones (ranks, counts) are written without the CSV's `.0`.
+
+**Used by:** `test/specialTeamsBoard.render.test.ts`, which joins them to the team keys of `cfb-situational-2025.json` and
+`nfl-situational-2025.json`.
+
 ## `special-teams-phase-2025.json`
 The Special Teams table ('cfb-special-teams-phase'): the 2025 rows of Georgia (61), Indiana (84) and Tulane (2655) of
 the `cfb_special_teams_phase` release, every column, as cfbfastR-cfb-data's stage 70 built them (sportsdataverse-py
@@ -3064,6 +3073,17 @@ calculation: every seed's title chance in each format for 2024 and 2026 by recur
 team's bowl chance after Week 9 of 2025 and that season's evenly weighted ranking by table joins,
 and each league's size, distance and rating before and after three moves (`cfb.team_info` has the stadiums of 2026's 138 teams).
 
+### `cfb-season-tools.json.gz`
+
+What the win totals, win path, schedule strength, roster continuity, field matchup, conference comparison and one team's transfers read
+(`test/cfbSeasonTools.test.ts`), stored as `{columns, rows}` a table. Read on 2026-12-25 from the `sportsdataverse-data` releases behind the Data
+API tables: `cfb_schedules` (every 2025 game with an FBS team, and every Big Ten game against the SEC or the Pac-12 since 2004),
+`cfb_ratings_weekly` (2025, and 2024's last week), `cfb_team_summaries` (name, conference and rating, 2014 to 2026; the numbers behind the position
+rooms for 2024 and 2025), `cfb_returning_production` and `cfb_team_portal` (2015 to 2026), `paper_index_games`, `cfb_rosters` and
+`cfb_game_rosters` (Georgia and Indiana, and their players' other teams), and the usage, passing, tackle, punting and kicking tables of those players
+and of the SEC and Big Ten in 2025, so ranks of position rooms are among those 34 teams. `oracle` is a second calculation in Python: the win totals
+by adding up all of the up to 4,096 ways the games left can go, the rest by table joins.
+
 ### `cfp-schedule-2026.json`
 
 All 52 postseason rows of 2026 (`season_type_id` 3: every bowl, the first round and the quarterfinals of the playoff, and the other
@@ -3185,3 +3205,8 @@ Behind ACC-2026-0612: `nba`, `nfl` (December 24 and 25, 2026) and `wnba` (Decemb
 files with the columns the check selects, and `cfb`, every team's net rank through weeks 8 and 9 of 2025 from the weekly college ratings, all read
 2026-12-25. `expected`, worked out apart from the site in Python (polars): whose status changed, how many teams that touches, and the college teams that moved 15
 places or more.
+
+## `paper-index-refit.json`
+Real college games of 2024, 2025 and 2026 whose Deserved Win % moved most in the December 14, 2026 refit, with one game a season where a team had no scoring
+chance. From the public `espn_cfb_pbp` files (2024 and 2025 of December 14, 2026 of December 24): `saved` is `paper_index.compute` as it was before the refit
+(6f961d28^), `today` is the same function now, and `published` is the home team's `paper_share` in the public `cfb_paper_index_games` files.

@@ -12,9 +12,10 @@ import { modifyMetricForCategory } from '../utils/misc';
 import { isFeatureEnabled } from '../utils/features';
 import { parseClass, type PlayerClass } from '../utils/classFilter';
 import { retrieveClassIds } from '../resources/playerClass';
+import { ROSTER_DETAIL_FIRST_SEASON } from '../utils/depthChart';
 import { retrieveWeek, retrieveWeeks, WEEKLY_CATEGORIES, WEEKLY_FLAG, type WeekRead, type WeeklyCategory } from '../resources/weeklyLeaders';
 import { uncacheable } from './player';
-import { retrieveCfbFourthDowns, retrieveCoachAllSeasons, retrieveDefenseVsPosition, retrieveDeservedWins, retrieveDriveEfficiency, retrieveLeagueAverages, retrievePlayerSummaries, retrieveSeasonConferences, retrieveTeamSummaries, retrieveUsageLeaders, sdvIngestStamp, sdvPin, type SDVLeagueAverage, type SdvPin, type SDVPlayerSummary, type SDVTeamSummary, type SummaryType } from '../resources/sdv';
+import { retrieveCfbFourthDowns, retrieveCoachAllSeasons, retrieveDefenseVsPosition, retrieveDeservedWins, retrieveDriveEfficiency, retrieveLeagueAverages, retrievePlayerSummaries, retrieveSeasonConferences, retrieveSpecialTeamsBoard, retrieveTeamSummaries, retrieveUsageLeaders, sdvIngestStamp, sdvPin, type SDVLeagueAverage, type SdvPin, type SDVPlayerSummary, type SDVTeamSummary, type SummaryType } from '../resources/sdv';
 import { filterQueries, isFiltered, keepRow, mergeBoard, parseBoardFilter, type BoardFilter, type ConferenceOption } from '../utils/conferenceFilter';
 import { playerBoardSort } from '../utils/players';
 import { PLAYER_LEADERBOARD_CATEGORIES } from '../utils/seo';
@@ -63,6 +64,8 @@ export const SITUATIONAL = 'situational';
 export const FOURTH_DOWNS = 'fourth-downs';
 // S10: fumble recoveries and opponents' field goals, public for both leagues (college under 'cfb-luck'), read from team_summaries
 export const LUCK = 'luck';
+// ACC-2026-0493: every team's special teams by phase, both leagues, its rows read from special_teams_phase
+export const SPECIAL_TEAMS = 'special-teams';
 /** A league's flagged team categories, [slug, flag]; none for a league without any. */
 function flaggedTeamCategoryFlags(league: League): readonly (readonly [string, string])[] {
     return league === 'cfb' ? CFB_FLAGGED_TEAM_CATEGORIES : league === 'nfl' ? NFL_FLAGGED_TEAM_CATEGORIES : [];
@@ -106,7 +109,7 @@ export function prepareTeamCategory(Astro: AstroGlobal, league: League): Leaderb
 }
 
 /**
- * The team boards with reads of their own (drive efficiency, deserved wins, position defense in both leagues; college fourth downs): read here, in
+ * The team boards with reads of their own (drive efficiency, deserved wins, position defense, special teams in both leagues; college fourth downs): read here, in
  * the page's frontmatter, because a failed or empty read must mark the response uncacheable (owner, #639) and a
  * component's frontmatter runs after the response's headers are built. `rows` is null when the read failed. Undefined
  * for every other board (TeamLeaderboardPage reads those itself), or when the viewer cannot see the board.
@@ -114,12 +117,12 @@ export function prepareTeamCategory(Astro: AstroGlobal, league: League): Leaderb
 export interface TeamBoardRead { rows: SDVTeamSummary[] | null; pin: SdvPin | undefined }
 export async function prepareTeamBoardRead(Astro: AstroGlobal, league: League, season: number, category: string): Promise<TeamBoardRead | undefined> {
     const fourth = league === 'cfb' && category === FOURTH_DOWNS;
-    if (!(fourth || [DRIVE_EFFICIENCY, DESERVED_WINS, DEFENSE_VS_POSITION].includes(category)) || !flaggedTeamCategories(league, Astro.locals).includes(category)) return undefined;
+    if (!(fourth || [DRIVE_EFFICIENCY, DESERVED_WINS, DEFENSE_VS_POSITION, SPECIAL_TEAMS].includes(category)) || !flaggedTeamCategories(league, Astro.locals).includes(category)) return undefined;
     const dvp = category === DEFENSE_VS_POSITION;
     // each board's stamp is its own table's: cfb.team_tendencies for the college fourth-down board
-    const pin = sdvPin(await sdvIngestStamp(league, dvp ? 'defense_vs_position' : fourth ? 'team_tendencies' : 'team_summaries'));
+    const pin = sdvPin(await sdvIngestStamp(league, dvp ? 'defense_vs_position' : fourth ? 'team_tendencies' : category === SPECIAL_TEAMS ? 'special_teams_phase' : 'team_summaries'));
     const read = fourth ? (s: number, p?: SdvPin) => retrieveCfbFourthDowns(s, p)
-        : dvp ? retrieveDefenseVsPosition : category === DRIVE_EFFICIENCY ? retrieveDriveEfficiency : retrieveDeservedWins;
+        : dvp ? retrieveDefenseVsPosition : category === SPECIAL_TEAMS ? retrieveSpecialTeamsBoard : category === DRIVE_EFFICIENCY ? retrieveDriveEfficiency : retrieveDeservedWins;
     const rows = await read(season, pin, league).catch((e: unknown) => {
         console.error(`ERROR while loading the ${league} ${season} ${category} board: ${e}`);
         return null;
@@ -392,12 +395,17 @@ export async function prepareWeekRead(Astro: AstroGlobal, league: League, season
  * runs after the response's headers are built (Astro's renderPage copies them once the page frontmatter settles). `ids`
  * is null when the read failed and empty when the season has no class listing; the board says which, never "no
  * qualifying players". Undefined when the flag is off or no class is asked for (the page then passes nothing).
+ *
+ * `early`: a season before the rosters say what class a player was in that season (ACC-2026-0620). Those rows hold his
+ * last-known class, so a 2019 freshman would sit on the senior board. Nothing is read, and the answer never changes, so
+ * the page is cached as usual.
  */
-export interface ClassRead { playerClass: PlayerClass; ids: Set<string> | null }
+export interface ClassRead { playerClass: PlayerClass; ids: Set<string> | null; early?: true }
 export async function prepareClassRead(Astro: AstroGlobal, league: League, season: number): Promise<ClassRead | undefined> {
     if (league !== 'cfb' || !isFeatureEnabled('leaderboard-class-filter', Astro.locals)) return undefined;
     const playerClass = parseClass(Astro.url.searchParams);
     if (!playerClass) return undefined;
+    if (season < ROSTER_DETAIL_FIRST_SEASON) return { playerClass, ids: null, early: true };
     const ids = await retrieveClassIds(league, season, playerClass).catch((e) => {
         console.error(`ERROR while loading the ${season} ${playerClass} class: ${e}`);
         return null;

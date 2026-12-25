@@ -38,15 +38,10 @@ export interface BowlBoard { week: number; weeks: number[]; inAlready: BowlTeam[
 const REGULAR = 2;
 const DAY_MS = 86_400_000;
 
-/** `ratings` holds each week's, by week. The newest week at or before `week` that has any is used. */
-export function bowlBoard(rows: readonly BowlScheduleRow[], ratings: ReadonlyMap<number, readonly RatedTeam[]>, asked: number | null, now: number): BowlBoard | null {
-    const weeks = [...ratings.keys()].filter((w) => w >= BOWL_FIRST_WEEK).sort((a, b) => b - a);
-    if (!weeks.length) return null;
-    const week = asked !== null && weeks.includes(asked) ? asked : weeks[0];
-    const teams = ratings.get(week)!;
-    const rated = new Map(teams.map((t) => [t.id, t]));
+/** A season's regular-season games, once each: finished, or still to come. Title games are left out from 2022, when the table starts to name them. */
+export function regularGames<T extends BowlScheduleRow>(rows: readonly T[], now: number): T[] {
     const seen = new Set<string>();
-    const games = [...rows].sort((a, b) => Number(a.game_id) - Number(b.game_id)).filter((r) => {
+    return [...rows].sort((a, b) => Number(a.game_id) - Number(b.game_id)).filter((r) => {
         if (r.season_type_id !== REGULAR || !r.start_date || r.week === null || /championship/i.test(r.notes ?? '')) return false;
         // never played: a canceled game stays unfinished, or finished at 0-0
         if (r.completed ? Number(r.home_points) === Number(r.away_points) : Date.parse(r.start_date) < now - DAY_MS) return false;
@@ -55,6 +50,16 @@ export function bowlBoard(rows: readonly BowlScheduleRow[], ratings: ReadonlyMap
         const key = `${[String(r.home_id), String(r.away_id)].sort().join(':')}:${Number(r.home_points) + Number(r.away_points)}:${r.start_date.slice(0, 7)}`;
         return seen.has(key) ? false : Boolean(seen.add(key));
     });
+}
+
+/** `ratings` holds each week's, by week. The newest week at or before `week` that has any is used. */
+export function bowlBoard(rows: readonly BowlScheduleRow[], ratings: ReadonlyMap<number, readonly RatedTeam[]>, asked: number | null, now: number): BowlBoard | null {
+    const weeks = [...ratings.keys()].filter((w) => w >= BOWL_FIRST_WEEK).sort((a, b) => b - a);
+    if (!weeks.length) return null;
+    const week = asked !== null && weeks.includes(asked) ? asked : weeks[0];
+    const teams = ratings.get(week)!;
+    const rated = new Map(teams.map((t) => [t.id, t]));
+    const games = regularGames(rows, now);
     const over = games.every((g) => g.completed);
     const lines = teams.map((t): BowlTeam => {
         const mine = games.filter((g) => String(g.home_id) === t.id || String(g.away_id) === t.id).map((g) => {

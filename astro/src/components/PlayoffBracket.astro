@@ -22,6 +22,8 @@ interface Props {
     href?: (teamId: string) => string | null
     /** what each slot's number is */
     pctTitle?: string
+    /** Reuse the same small images as the title-chance table below a formats bracket. */
+    smallLogos?: boolean
     label?: string
     /** whose field this is, for the champion's tooltip */
     field?: string
@@ -30,15 +32,17 @@ const {
     rounds, champion = null, names, abbrs, league = 'cfb',
     href = (id: string) => leaguePath(league, `/team/${id}`),
     pctTitle = 'Chance to beat this opponent', label = 'Projected College Football Playoff bracket',
-    field = 'the projected field',
+    field = 'the projected field', smallLogos = false,
 } = Astro.props;
 const name = (id: string) => names[id] ?? id;
 const abbr = (id: string) => abbrs[id] ?? name(id);
 const isTeam = (s: Slot): s is Exclude<Slot, { label: string }> => !('label' in s);
 // The projected college field repeats the same teams in desktop and phone markup.
-const collegeField = league === 'mbb' || league === 'wbb';
-const slotLogo = (id: string) => collegeField ? teamLogoSrc(league, id, false, 120)
+const compactSlots = smallLogos || league === 'mbb' || league === 'wbb';
+const slotLoading = compactSlots || league === 'nfl' ? 'lazy' : undefined;
+const slotLogo = (id: string) => compactSlots ? teamLogoSrc(league, id, false, 120)
     : league === 'nfl' ? smallTeamLogo(league, id) : teamLogoUrl(league, id, false);
+const championLogo = (id: string) => smallLogos || league === 'nfl' ? slotLogo(id) : teamLogoUrl(league, id, false);
 const TITLE = `Chance to win the title, if ${field} holds`;
 // 'championship-gold-contrast' (on): the champion's gold text gets gold-aa, which darkens it in light mode (nav-header.css)
 const goldAA = isFeatureEnabled('championship-gold-contrast', Astro.locals) ? 'gold-aa' : undefined;
@@ -60,8 +64,8 @@ const cols = rounds.length === 4 ? undefined : `--bracket-rounds: ${rounds.lengt
                                     <td class="text-center text-muted numeral bracket-seed">{s.seed}</td>
                                     <td class:list={["text-left text-nowrap bracket-team", s.won && 'fw-bold']}>
                                         {href(s.teamId)
-                                            ? <a href={href(s.teamId)}><img class={`team-logo-${s.teamId} me-2`} width="20" height="20" src={slotLogo(s.teamId)} loading={collegeField || league === 'nfl' ? 'lazy' : undefined} alt="" />{name(s.teamId)}</a>
-                                            : <Fragment><img class={`team-logo-${s.teamId} me-2`} width="20" height="20" src={slotLogo(s.teamId)} loading={collegeField || league === 'nfl' ? 'lazy' : undefined} alt="" />{name(s.teamId)}</Fragment>}
+                                            ? <a href={href(s.teamId)}><img class={`team-logo-${s.teamId} me-2`} width="20" height="20" src={slotLogo(s.teamId)} loading={slotLoading} alt="" />{name(s.teamId)}</a>
+                                            : <Fragment><img class={`team-logo-${s.teamId} me-2`} width="20" height="20" src={slotLogo(s.teamId)} loading={slotLoading} alt="" />{name(s.teamId)}</Fragment>}
                                     </td>
                                     <td class="text-center numeral bracket-pct" title={pctTitle}>{s.text ?? chance(s.pct)}</td>
                                 </tr>
@@ -82,7 +86,7 @@ const cols = rounds.length === 4 ? undefined : `--bracket-rounds: ${rounds.lengt
                                 <tr class="bracket-slot">
                                     <td class="text-center text-muted numeral bracket-seed outline-championship">{champion.seed}</td>
                                     <td class="text-left text-nowrap bracket-team outline-championship fw-bold">
-                                        <a href={href(champion.teamId)}><img class={`team-logo-${champion.teamId} me-2`} width="20" height="20" src={league === 'nfl' ? slotLogo(champion.teamId) : teamLogoUrl(league, champion.teamId, false)} alt="" />{name(champion.teamId)}</a>
+                                        <a href={href(champion.teamId)}><img class={`team-logo-${champion.teamId} me-2`} width="20" height="20" src={championLogo(champion.teamId)} loading={smallLogos ? 'lazy' : undefined} alt="" />{name(champion.teamId)}</a>
                                     </td>
                                     <td class:list={["text-center numeral bracket-pct outline-championship text-championship fw-bold", goldAA]} data-flag={goldRoot} title={TITLE}>{chance(champion.pct)}</td>
                                 </tr>
@@ -107,8 +111,8 @@ const cols = rounds.length === 4 ? undefined : `--bracket-rounds: ${rounds.lengt
                             {game.map((s) => isTeam(s) ? (
                                 <>
                                     <td class:list={["text-left text-nowrap", s.won && 'fw-bold']}><span class="text-muted numeral me-1">{s.seed}</span>{href(s.teamId)
-                                        ? <a href={href(s.teamId)}><img class={`team-logo-${s.teamId} me-1`} width="18" height="18" src={slotLogo(s.teamId)} loading={collegeField || league === 'nfl' ? 'lazy' : undefined} alt="" />{abbr(s.teamId)}</a>
-                                        : <Fragment><img class={`team-logo-${s.teamId} me-1`} width="18" height="18" src={slotLogo(s.teamId)} loading={collegeField || league === 'nfl' ? 'lazy' : undefined} alt="" />{abbr(s.teamId)}</Fragment>}</td>
+                                        ? <a href={href(s.teamId)}><img class={`team-logo-${s.teamId} me-1`} width="18" height="18" src={slotLogo(s.teamId)} loading={slotLoading} alt="" />{abbr(s.teamId)}</a>
+                                        : <Fragment><img class={`team-logo-${s.teamId} me-1`} width="18" height="18" src={slotLogo(s.teamId)} loading={slotLoading} alt="" />{abbr(s.teamId)}</Fragment>}</td>
                                     <td class="text-center numeral" title={pctTitle}>{s.text ?? chance(s.pct)}</td>
                                 </>
                             ) : (
@@ -122,7 +126,7 @@ const cols = rounds.length === 4 ? undefined : `--bracket-rounds: ${rounds.lengt
                 <>
                     <tr><td colspan="4" class:list={["gt_group_heading fw-bold text-championship", goldAA]} data-flag={goldRoot}>Champion</td></tr>
                     <tr class="bracket-slot">
-                        <td class="text-left text-nowrap fw-bold" colspan="3"><span class="text-muted numeral me-1">{champion.seed}</span><a href={href(champion.teamId)}><img class={`team-logo-${champion.teamId} me-1`} width="18" height="18" src={league === 'nfl' ? slotLogo(champion.teamId) : teamLogoUrl(league, champion.teamId, false)} alt="" />{abbr(champion.teamId)}</a></td>
+                        <td class="text-left text-nowrap fw-bold" colspan="3"><span class="text-muted numeral me-1">{champion.seed}</span><a href={href(champion.teamId)}><img class={`team-logo-${champion.teamId} me-1`} width="18" height="18" src={championLogo(champion.teamId)} loading={smallLogos ? 'lazy' : undefined} alt="" />{abbr(champion.teamId)}</a></td>
                         <td class:list={["text-center numeral text-championship fw-bold", goldAA]} data-flag={goldRoot} title={TITLE}>{chance(champion.pct)}</td>
                     </tr>
                 </>

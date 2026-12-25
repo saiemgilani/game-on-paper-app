@@ -6,6 +6,7 @@
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import FreshnessStamp from '../FreshnessStamp.astro';
 import TeamLink from './TeamLink.astro';
+import TransferPlayers from './TransferPlayers.astro';
 import type { TransferClassProps } from '../../routes/programBoards';
 import { sdvIngestStamp } from '../../resources/sdv';
 import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
@@ -17,16 +18,17 @@ import { teamAbbr } from '../../utils/teams';
 import { TACKLES_FIRST_SEASON, backShare, sortClasses, type ClassSort, type Kept } from '../../utils/transferClasses';
 
 type Props = TransferClassProps;
-const { season, seasons, sort, sorts, board } = Astro.props;
+const { season, seasons, sort, sorts, board, players } = Astro.props;
 const stamp = board ? freshnessStamp(await sdvIngestStamp('cfb', 'usage_players')) : null;
 const here = Astro.originPathname ?? Astro.url.pathname;
 const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
 /** This view with some of its picks changed; a default pick stays out of the address. */
-const url = (change: { season?: number; sort?: ClassSort }) => {
-    const v = { season, sort, ...change };
+const url = (change: { season?: number; sort?: ClassSort; team?: number | null }) => {
+    const v = { season, sort, team: players?.picked?.id ?? null, ...change };
     const q = new URLSearchParams();
     if (v.season !== seasons[0]) q.set('season', String(v.season));
     if (v.sort !== 'players') q.set('sort', v.sort);
+    if (v.team !== null) q.set('team', String(v.team));
     return `/transfers${q.size ? `?${q}` : ''}`;
 };
 const share = (v: number | null) => (v === null ? '—' : `${formatNumber(v * 100, 0, 0)}%`);
@@ -87,6 +89,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Transfer Classes', url: '/trans
                         </Fragment>
                     )}
                 </div>
+                {players && <TransferPlayers season={season} teams={players.teams} picked={players.picked} href={(team) => url({ team })} />}
                 <h2 class="fs-5">Keeping a Big Role</h2>
                 <div class="table-responsive" tabindex="0" role="region" aria-label="How often a big role lasted, for transfers and for players who stayed">
                     <table class="table table-sm mb-2" id="transfers-roles">
