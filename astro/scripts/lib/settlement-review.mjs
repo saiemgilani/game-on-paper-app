@@ -72,3 +72,44 @@ export function reviewFinal({ input, gameId, header }, record, schedule, stamp) 
     if (row && scheduleAgrees) return { input, state: 'mismatch', action: 'review-settlement' };
     return { input, state: 'mismatch', action: 'verify-sources' };
 }
+
+// Historical side provenance only. No private ID is ever sent to the provider.
+export function collegePriors(page, season, limit) {
+    const { data, count, next } = page?.body ?? {};
+    if (page?.status !== 200 || !Array.isArray(data) || !data.length || data.length >= limit
+        || data.length !== count || next !== null) return null;
+    const priors = new Map();
+    // Accept canonical decimal IDs only. Validate after normalization so mixed
+    // representations cannot evade the duplicate or identical-team checks.
+    const id = value => typeof value === 'string' && /^(?:[1-9]\d*|-1|-2)$/.test(value) ? Number(value) : value;
+    for (const row of data) {
+        if (row?.season !== season || typeof row.neutral_site !== 'boolean') return null;
+        const game = id(row.game_id), home = id(row.home_team_id), away = id(row.away_team_id);
+        if (!Number.isSafeInteger(game) || game <= 0 || priors.has(game)) return null;
+        // The full season includes scheduled games without identified teams.
+        // Preserve their IDs for duplicate detection but never use them as evidence.
+        if (home === -1 && away === -2) {
+            priors.set(game, null);
+            continue;
+        }
+        if (!Number.isSafeInteger(home) || home <= 0 || !Number.isSafeInteger(away) || away <= 0 || home === away) return null;
+        priors.set(game, { home_id: home, away_id: away, neutral: row.neutral_site });
+    }
+    return priors;
+}
+
+// Publish only for unchanged college schedules and tracker records. A current
+// prior can corroborate the saved order, never prove what was known at kickoff.
+export function reversalSources(records, priors) {
+    const counts = { forecastOrder: 0, scheduleOrder: 0, otherTeams: 0, missing: 0, neutralForecastOrder: 0 };
+    for (const r of records) {
+        const prior = priors.get(Number(r.gameId));
+        if (!prior) counts.missing++;
+        else if (sameTeams(r, prior)) {
+            counts.forecastOrder++;
+            if (prior.neutral && r.neutral === true) counts.neutralForecastOrder++;
+        } else if (sameTeams(r, { home_id: prior.away_id, away_id: prior.home_id })) counts.scheduleOrder++;
+        else counts.otherTeams++;
+    }
+    return counts;
+}

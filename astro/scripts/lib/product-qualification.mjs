@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 import {
     isLeakFree, isFootballTracker, latestPredictionSeason, predictionKey, scorePredictions,
 } from '../../src/utils/predictionScores.ts';
-import { reviewFinal, sameTeams } from './settlement-review.mjs';
+import { collegePriors, reversalSources, reviewFinal, sameTeams } from './settlement-review.mjs';
 import { footballSeason } from '../../src/utils/season.ts';
 import {
     LAST_KNOWN_SEASON, MBB_LAST_KNOWN_SEASON, WBB_LAST_KNOWN_SEASON, WNBA_LAST_KNOWN_SEASON,
@@ -11,6 +11,16 @@ import {
 const basketball = {
     nba: LAST_KNOWN_SEASON, wnba: WNBA_LAST_KNOWN_SEASON, mbb: MBB_LAST_KNOWN_SEASON, wbb: WBB_LAST_KNOWN_SEASON,
 };
+
+// A date without a UTC offset changes the football cutoff across operator
+// time zones. Reject ambiguous inputs and JS-normalized invalid calendar dates.
+export function deploymentTimestamp(value, now) {
+    const match = typeof value === 'string' && /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d{1,3}))?(?:Z|\+00:00)$/.exec(value);
+    if (!match) return null;
+    const timestamp = new Date(value);
+    const canonical = match[1] + '.' + (match[2] ?? '').padEnd(3, '0') + 'Z';
+    return timestamp <= now && timestamp.toISOString() === canonical ? timestamp : null;
+}
 
 export function trackedSeason(league, now, builtAt) {
     const latest = isFootballTracker(league) ? footballSeason(builtAt) : basketball[league];
@@ -61,29 +71,52 @@ export function calibrationSummary(score) {
     };
 }
 
-// Advisory review sizes only. Neither a passed grade nor a launch decision.
-// Use settled, leak-free games in the named phase, never the tracker total.
-export function predictionReview(league, regular, postseason, anomalies) {
-    const football = league === 'cfb' || league === 'nfl';
-    function phase(score, minimum) {
-        const shortfall = Math.max(0, minimum - score.scored);
-        const bins = calibrationSummary(score);
-        const state = anomalies || score.excluded || bins.unbinned ? 'investigate' : shortfall ? 'collect' : 'review';
-        return { state, minimum, shortfall, ...bins };
+// Minimums are advisory. A trusted empty sample has a known shortfall.
+// Missing or unstable evidence cannot establish even that denominator.
+export function predictionReview(league, regular, postseason, inventory) {
+    function phase(score, minimum, counts) {
+        const sample = counts?.matchedSample;
+        if (!sample) return {
+            state: 'investigate', minimum, verified: null, shortfall: null, schedule: null,
+            decisions: null, noDecision: null, binned: null, unbinned: null, weightedAbsoluteGap: null, bins: [],
+        };
+        const shortfall = Math.max(0, minimum - sample.scored);
+        const state = counts.state !== 'checked' || score.excluded || sample.unbinned
+            ? 'investigate' : shortfall ? 'collect' : 'review';
+        const { decisions, noDecision, binned, unbinned, weightedAbsoluteGap, bins } = sample;
+        return {
+            state, minimum, verified: sample.scored, shortfall, decisions, noDecision, binned, unbinned, weightedAbsoluteGap, bins,
+            // Describe the whole schedule, including games outside model eligibility.
+            schedule: {
+                verified: sample.scored, finals: counts.finals, untracked: counts.untracked,
+                verifiedShare: counts.finals ? sample.scored / counts.finals : null,
+            },
+        };
     }
-    return { regular: phase(regular, football ? 100 : 250), postseason: phase(postseason, 20) };
+    return {
+        regular: phase(regular, isFootballTracker(league) ? 100 : 250, inventory.regular),
+        postseason: phase(postseason, 20, inventory.postseason),
+    };
 }
 
 const scheduleLimit = 10_000;
 // The metadata endpoint can lag behind a separately cached schedule.
 // Accept only a canonical HTTP date on the actual schedule response.
 export async function readSchedule(get, league, season) {
-    const page = await get(finalSchedulePath(league, season));
-    const stamp = page.lastModified;
+    const college = league === 'mbb' || league === 'wbb';
+    // A failed optional prior read cannot suppress independent schedule evidence.
+    const [schedule, prior] = await Promise.allSettled([
+        get(finalSchedulePath(league, season)),
+        college ? get(league + '/rated_priors?season=' + season +
+            '&select=season,game_id,home_team_id,away_team_id,neutral_site&limit=' + scheduleLimit) : null,
+    ]);
+    const page = schedule.status === 'fulfilled' ? schedule.value : null;
+    const priorPage = prior.status === 'fulfilled' ? prior.value : null;
+    const stamp = page?.lastModified;
     const time = typeof stamp === 'string' ? Date.parse(stamp) : NaN;
     const ingestedAt = time > 0 && time <= Date.now() && new Date(time).toUTCString() === stamp
         ? new Date(time).toISOString() : null;
-    return { ...page, ingestedAt };
+    return { ...page, ingestedAt, priors: collegePriors(priorPage, season, scheduleLimit) };
 }
 
 export function finalSchedulePath(league, season) {
@@ -97,7 +130,7 @@ export function finalSchedulePath(league, season) {
 
 // The schedule includes games before tracking began and outside model coverage.
 // Reconcile individual results without inferring an eligibility rate.
-function reconcile(records, league, season, response) {
+function reconcile(records, league, season, response, priors = null) {
     const { status, body } = response ?? {};
     const rows = body?.data;
     if (status !== 200 || !Array.isArray(rows) || rows.length >= scheduleLimit || body.count !== rows.length
@@ -133,7 +166,7 @@ function reconcile(records, league, season, response) {
             phaseConflict: 0, absentFinal: 0, earliestAbsentStart: null };
         // Re-score only the same settled, leak-free pairs. Never infer a
         // result for a missing final or expose individual predictions.
-        const stored = [], scheduled = [], matched = [];
+        const stored = [], scheduled = [], matched = [], reversed = [];
         for (const [id, game] of finals) {
             if (game.phase !== phase) continue;
             counts.finals++;
@@ -148,6 +181,7 @@ function reconcile(records, league, season, response) {
                 counts.teamConflict++;
                 if (sameTeams(r, { home_id: game.row.away_id, away_id: game.row.home_id })) {
                     counts.reversedTeams++;
+                    reversed.push(r);
                     if (r.neutral === true) counts.reversedNeutralForecasts++;
                     // A numeric match by slot is not a match by team. Never transpose the forecast or score.
                     if (r.final && isLeakFree(r) && r.final.home === game.home && r.final.away === game.away) {
@@ -187,7 +221,8 @@ function reconcile(records, league, season, response) {
         const score = scorePredictions(matched);
         const matchedSample = { scored: score.scored, accuracy: score.accuracy, brier: score.brier,
             marginMae: score.marginMae, ...calibrationSummary(score) };
-        return { state: conflict ? 'mismatch' : 'checked', ...counts, comparison, matchedSample, scheduleFreshness: null };
+        return { state: conflict ? 'mismatch' : 'checked', ...counts, comparison, matchedSample,
+            reversalSources: reversed.length && priors ? reversalSources(reversed, priors) : null, scheduleFreshness: null };
     }
     const regular = compare(2), postseason = compare(3);
     const mismatch = regular.state === 'mismatch' || postseason.state === 'mismatch';
@@ -210,22 +245,12 @@ export function predictionReport(keys, league, season, schedule = null) {
     // Settlement time is provenance, not the prediction time. Flag impossible
     // clocks for investigation without changing the shared scoring predicate.
     const clockAnomalies = all.filter(r => r.final && r.final.at < Math.max(Date.parse(r.kickoff), r.at)).length;
-    const calibrationReview = predictionReview(league, regular, postseason, clockAnomalies);
     const inventory = reconcile(all, league, season, schedule);
     if (clockAnomalies && inventory.state !== 'unavailable') {
         inventory.regular.comparison = inventory.postseason.comparison = null;
         inventory.regular.matchedSample = inventory.postseason.matchedSample = null;
     }
-    for (const phase of ['regular', 'postseason']) {
-        const counts = inventory[phase];
-        if (counts?.state !== 'checked') calibrationReview[phase].state = 'investigate';
-        // Describe the whole schedule, including games outside model eligibility.
-        // Counting a score conflict as matched would overstate verified coverage.
-        calibrationReview[phase].schedule = counts && !clockAnomalies ? {
-            verified: counts.matched, finals: counts.finals, untracked: counts.untracked,
-            verifiedShare: counts.finals ? counts.matched / counts.finals : null,
-        } : null;
-    }
+    const calibrationReview = predictionReview(league, regular, postseason, inventory);
     return {
         league, season, records: all.length, preseason: all.length - records.length, clockAnomalies,
         state: clockAnomalies ? 'unavailable' : scores.scored ? 'observed' : 'missing',
@@ -252,10 +277,12 @@ export async function compareSettlements(keys, league, season, schedule, recheck
     };
     const { regular, postseason } = report.inventory;
     if (!regular || !postseason) return report;
-    // Even if every score matched, a correction between reads could change the paired sample.
-    if (!requested.length && !regular.finals && !postseason.finals && !regular.absentFinal && !postseason.absentFinal) return report;
+    // Even an empty first cut needs confirmation before reporting a full shortfall.
     const again = await recheck();
-    const inventory = predictionReport(keys, league, season, again).inventory;
+    // An unavailable or changing prior cannot clear a reversal or invalidate an
+    // unrelated score. Publish the corroboration only on two identical cuts.
+    const priors = schedule.priors && isDeepStrictEqual(schedule.priors, again?.priors) ? schedule.priors : null;
+    const inventory = reconcile(keys.map(k => k.metadata), league, season, again, priors);
     const ordered = rows => [...rows].sort((a, b) => (a.game_id ?? a.id) - (b.game_id ?? b.id));
     // A correction to any record can change the aggregate even if a requested
     // final is unchanged. Ignore list ordering and unrelated KV attributes.
@@ -273,8 +300,7 @@ export async function compareSettlements(keys, league, season, schedule, recheck
         regular.matchedSample = postseason.matchedSample = null;
         regular.state = postseason.state = 'unavailable';
         report.inventory.state = 'unavailable';
-        report.calibrationReview.regular.state = report.calibrationReview.postseason.state = 'investigate';
-        report.calibrationReview.regular.schedule = report.calibrationReview.postseason.schedule = null;
+        report.calibrationReview = predictionReview(league, report.regular, report.postseason, report.inventory);
     } else if (!report.clockAnomalies) {
         const stamp = schedule.ingestedAt && schedule.ingestedAt === again.ingestedAt ? schedule.ingestedAt : null;
         if (requested.length) {
@@ -290,6 +316,8 @@ export async function compareSettlements(keys, league, season, schedule, recheck
                 return result;
             });
         }
+        regular.reversalSources = inventory.regular.reversalSources;
+        postseason.reversalSources = inventory.postseason.reversalSources;
         // A completed listing with a non-final status may be canceled or
         // forfeited. Never attribute those omissions to ingestion lag.
         const listed = new Set(schedule.body.data.map(r => String(isFootballTracker(league) ? r.game_id : r.id)));

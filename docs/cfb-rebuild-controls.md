@@ -66,6 +66,15 @@ play feed remains a failure even if its story reappears. The full schedule
 gap count includes games outside model coverage. Check eligibility before
 inferring how many stories the producer should build.
 
+Use `fbs_participant` to triage missing stories among finals with an FBS
+participant, including mixed-division games. A missing or invalid marker
+belongs to the unknown counts. The schedule cohort is independent of model
+eligibility and the full-schedule gate still applies. The two feed controls
+require at least one play with both finite EPA and WPA on that row. Separate
+counts on disjoint plays do not demonstrate paired coverage. Include
+`fbs_participant` in the independent schedule projection when regenerating
+the expected digest.
+
 The API can cache freshness metadata. An unchanged timestamp alone cannot certify a release. Run the same coverage reads against an independently frozen, verified serving snapshot of the release and retain its `cut_sha256`. The digest covers every queried path and every response row, preserving duplicates and ignoring response order. Supply this expected value through `CFB_COVERAGE_SHA256` on the post-ingestion check. A mismatch discards the entire report. Without the expected digest the command emits diagnostics with `snapshot_matched: false` and exits nonzero, even if individual controls pass. Never take the digest from the live run under review as its own reference.
 
 If a supplemental play sample times out or disconnects, the report marks that game as `source unavailable` and retains the conflicts. The incomplete run has no cut digest, sets `snapshot_matched` to false and exits nonzero. Retry before comparing snapshots.
