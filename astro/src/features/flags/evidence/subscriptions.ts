@@ -32,7 +32,7 @@ export const subscriptions = {
     },
     'follow-alerts': {
         // the control is the same for every reader; the choices and the sending are behind a Plus sign-in and a switch
-        leagues: ['cfb', 'nfl', 'nba', 'wnba', 'mbb', 'wbb'], routes: ['/team/228', '/nfl/team/21', '/nba/teams/BOS', '/nba/players/1629008'], reads: [],
+        leagues: ['cfb', 'nfl', 'nba', 'wnba', 'mbb', 'wbb'], routes: ['/team/228', '/nfl/team/21', '/nba/team/1610612738', '/nba/players/1629008'], reads: [],
         sources: ['SESSION KV plus:alerts:<email> (Plus viewers)', 'KV: ESPN_API_CACHE push:follow-state (what the last check saw)',
             'the hourly check: espn_injuries, player_crosswalk, ratings_weekly, player games and player_box',
             'secrets: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY; FOLLOW_ALERTS_SEND (go-live switch)'],

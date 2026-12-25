@@ -470,7 +470,8 @@ export const football = {
         sources: ["the game page's own payload (its plays, teams and score)"], gates: ['owner-decision'], prs: [1071],
     },
     'football-game-watch': {
-        leagues: ['cfb', 'nfl'], routes: ['/watch', '/nfl/watch'], reads: [],
+        // a Plus page without a teaser: a guest is sent to /pricing
+        leagues: ['cfb', 'nfl'], routes: ['/watch', '/nfl/watch'], reads: [], viewer: 'plus',
         sources: ["ESPN's scoreboard (KV: the scoreboard page's copy)", 'the shared live game copies (R2)'], gates: ['owner-decision'], prs: [1071],
     },
     'cfb-stay-or-go': { leagues: ['cfb'], routes: ['/stay-or-go', '/stay-or-go?picks=20-5'], reads: ['nfl/contracts', 'nfl/players'], gates: ['owner-decision'], prs: [1064] },
