@@ -61,3 +61,31 @@ Recompute the independent snapshot with this checker. It includes play data for 
 The API can cache freshness metadata. An unchanged timestamp alone cannot certify a release. Run the same coverage reads against an independently frozen, verified serving snapshot of the release and retain its `cut_sha256`. The digest covers every queried path and every response row, preserving duplicates and ignoring response order. Supply this expected value through `CFB_COVERAGE_SHA256` on the post-ingestion check. A mismatch discards the entire report. Without the expected digest the command emits diagnostics with `snapshot_matched: false` and exits nonzero, even if individual controls pass. Never take the digest from the live run under review as its own reference.
 
 If a supplemental play sample times out or disconnects, the report marks that game as `source unavailable` and retains the conflicts. The incomplete run has no cut digest, sets `snapshot_matched` to false and exits nonzero. Retry before comparing snapshots.
+
+## Recalculate sensitivity on the serving cut
+
+To compare against the current scoring population, add `--served` to the
+offline command with `--season-file`. This explicitly enables read-only SDV
+queries using `SDV_AUTH_TOKEN`. Keep the frozen season file and all local
+play and story controls. The default command remains offline.
+
+The tool compares all 546 projected plays against that frozen cut, checks
+the identities of missing plays and the control plays below the target,
+and repeats every query under the same revision markers. If a control
+has changed, an omission falls outside the replay, or a read has moved,
+discard the comparison and review the new release. A query digest helps
+correlate reruns. It is not an independent release pin.
+
+Read `rankings.served_scenario.rankings` separately from the archived
+season ranks. The conditional rank subtracts the control plays below
+the scored target and adds the replacements below it. On the December 24
+SDV cut, Indiana moved from 46th to 45th in WPA. One already scored
+play moved above the target. None of the six restored plays fell below it.
+EPA stayed ninth, versus eighth on the December 23 archive. The regression
+fixture `cfb_unpriced_tail.json` captures the seven relevant rows from
+the served projection, including the field goal before the second shootout.
+
+Even a successful comparison cannot clear the #574 hold. Run the independent
+full inventory and historical checks. In particular, the December 24 SDV
+cut still lacked plays and stories for 2025 finals 401754622 (59–12) and
+401778314 (20–17). Confirm the missing feeds with the producer before a refit.

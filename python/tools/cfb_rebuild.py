@@ -7,6 +7,7 @@ from pathlib import Path
 
 import polars as pl
 
+from tools import cfb_coverage as coverage
 from tools.cfb_coverage import CONTROLS, index, matches_control, read_digest
 from tools.cfb_play_controls import GAMES, play_control
 from tools.cfb_shootouts import COLUMNS
@@ -67,11 +68,64 @@ def _side_matches(side: str, final: Row, story: Row) -> bool:
             and points == story[f"{side}_score"])
 
 
-def scenario(raw: bytes, corrected: pl.DataFrame) -> Row:
+def _conditional(survey: Row, baseline: list[Row], corrected: pl.DataFrame) -> Row:
+    """Only the ranks outside these three games come from current serving data."""
+    result = {}
+    for field in ("wpa", "EPA"):
+        metric = survey[field]
+        value = metric["value"]
+        missing = sorted((r["game_id"], r["id"]) for r in baseline if r[field] is None)
+        if missing != sorted((r["game"], r["play"]) for r in metric["missing_plays"]):
+            raise ContractError(f"unaccounted missing {field} values")
+        removed = sorted((r["game_id"], r["id"], r[field]) for r in baseline
+                         if r[field] is not None and r[field] < value)
+        if removed != sorted((r["game"], r["play"], r["value"]) for r in metric["lower_controls"]):
+            raise ContractError(f"inconsistent {field} control ranking")
+        added = corrected.filter(pl.col(field) < value).height
+        result[field] = {"observed": metric["rank_among_scored"], "removed_below": len(removed),
+                         "added_below": added, "restored": len(missing),
+                         "conditional": metric["rank_among_scored"] - len(removed) + added}
+    return result
+
+
+def _served(season: pl.DataFrame, corrected: pl.DataFrame) -> Row:
+    """Hold the frozen substitutions fixed while the rest of the season moves."""
+    before = coverage.revisions()
+    pages: dict[str, str] = {}
+
+    def read(path: str) -> list[Row]:
+        data = coverage.rows(path)
+        digest = read_digest(data)
+        if pages.setdefault(path, digest) != digest:
+            raise ContractError("serving data changed during replay")
+        return data
+
+    survey = coverage.ranking(2026, 401874295, 401874295199, read)
+    baseline = season.filter(pl.col("game_id").is_in(GAMES)).to_dicts()
+    live = [r for game in GAMES for r in coverage.control_plays(game, read)]
+    if (any(isinstance(v, bool) for row in live for v in row.values())
+            or index(live, "id") != index(baseline, "id")):
+        raise ContractError("serving controls differ from the frozen baseline")
+    # Check the target, both tails and every control again. The metadata can
+    # lag a backfill, so the release timestamp alone is insufficient.
+    for path in list(pages):
+        read(path)
+    if coverage.revisions() != before:
+        raise ContractError("serving revision changed during replay")
+    return {"revisions": before, "plays_checked": len(live),
+            "query_sha256": hashlib.sha256(json.dumps(pages, sort_keys=True).encode()).hexdigest(),
+            "rankings": _conditional(survey, baseline, corrected)}
+
+
+def scenario(raw: bytes, corrected: pl.DataFrame, *, served: bool = False) -> Row:
     """Accept only the reviewed season, including every play outside the controls."""
     if hashlib.sha256(raw).hexdigest() != SEASON_SHA256:
         raise ContractError("season differs from the frozen 2026 baseline")
-    return _rankings(pl.read_parquet(raw, columns=COLUMNS), corrected)
+    season = pl.read_parquet(raw, columns=COLUMNS)
+    rankings = _rankings(season, corrected)
+    if served:
+        rankings["served_scenario"] = _served(season, corrected)
+    return rankings
 
 
 def _rankings(season: pl.DataFrame, corrected: pl.DataFrame) -> Row:
@@ -115,7 +169,9 @@ def _rankings(season: pl.DataFrame, corrected: pl.DataFrame) -> Row:
     return rankings
 
 
-def candidate(path: Path, season_file: Path | None = None) -> list[Row]:
+def candidate(path: Path, season_file: Path | None = None, *, served: bool = False) -> list[Row]:
+    if served and season_file is None:
+        raise ContractError("--served requires --season-file")
     plays = {game: pl.read_parquet(path / f"{game}.parquet", columns=COLUMNS) for game in GAMES}
     reports = [play_control(game, frame) for game, frame in plays.items()]
     reports.append(story_controls(
@@ -124,7 +180,8 @@ def candidate(path: Path, season_file: Path | None = None) -> list[Row]:
         pl.read_parquet(path / "story-periods.parquet", columns=PERIODS).to_dicts(),
     ))
     if season_file is not None and all(row["passed"] for row in reports):
-        result = scenario(season_file.read_bytes(), pl.concat(list(plays.values()), how="vertical_relaxed"))
+        replay = pl.concat(list(plays.values()), how="vertical_relaxed")
+        result = scenario(season_file.read_bytes(), replay, served=served)
         reports.append({"scenario_only": True, "season_sha256": SEASON_SHA256,
                         "rankings": result, "passed": True})
     return reports
@@ -134,11 +191,15 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path, help="Directory of captured replay controls")
     parser.add_argument("--season-file", type=Path, help="2026 baseline Parquet for an in-memory ranking scenario")
+    parser.add_argument("--served", action="store_true",
+                        help="Also compare the pinned replay to today's read-only SDV rankings (requires --season-file)")
     args = parser.parse_args()
     try:
-        reports = candidate(args.directory, args.season_file)
-    except (ValueError, KeyError, TypeError, OSError, pl.exceptions.PolarsError) as exc:
+        reports = candidate(args.directory, args.season_file, served=args.served)
+    except ContractError as exc:
         parser.error(str(exc))
+    except (ValueError, KeyError, TypeError, OSError, pl.exceptions.PolarsError) as exc:
+        parser.error(type(exc).__name__ if args.served else str(exc))
     print(json.dumps(reports))
     return int(not all(report["passed"] is True for report in reports))
 
