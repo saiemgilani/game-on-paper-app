@@ -28,7 +28,7 @@ type SeasonLabelStyle = 'span' | 'year';
 export type Pronoun = 'his' | 'her';
 export type DarkLogoStrategy =
     | { kind: 'abbr'; logoLeague: string; abbrs: ReadonlySet<string> }
-    | { kind: 'id'; logoLeague: string }
+    | { kind: 'id'; logoLeague: string; league?: 'mbb' | 'wbb' }
     // D22: the board's ESPN team id -> today's logo abbreviation, so an old board's WAS / TUL / NYL still gets a dark logo
     // `logoId` re-keys an id by season first (wnbaLogoId: the 2000-02 Portland Fire under the 2026 Fire's 132052)
     | { kind: 'idKeyed'; logoLeague: string; abbrById: Readonly<Record<string, string>>; logoId?: (espnId: string, season?: number | null) => string }
@@ -298,7 +298,7 @@ export const BASKETBALL: Record<BasketballLeague, BasketballConfig> = {
         scoreboardTimeZone: 'America/New_York',
         scoreboardRefresh: 60,
         // ncaa/500-dark/<espn id>.png is 200 for every D-I team (2026-10-18): the id is the key (D22), no abbreviation map
-        darkLogo: { kind: 'id', logoLeague: 'ncaa' },
+        darkLogo: { kind: 'id', logoLeague: 'ncaa', league: 'mbb' },
         // D21/D37 (R13): only what sdv-py records — the artifact (sportsdataverse/mbb/models/mbb_in_game_wp.ubj), the training
         // sentence (mbb_game_predict.py:122-124) and the five features of in_game_features (none of them the period)
         wpModelNote: "Game on Paper's men's college basketball in-game model (sdv-py mbb_in_game_wp.ubj, trained on the season before the pregame gate season; it does not use the period as a feature).",
@@ -356,7 +356,7 @@ export const BASKETBALL: Record<BasketballLeague, BasketballConfig> = {
         scoreboardTimeZone: 'America/New_York',
         scoreboardRefresh: 60,
         // ncaa/500-dark/<espn id>.png is 200 for all 370 ids (2026-10-19): the id is the key (D22)
-        darkLogo: { kind: 'id', logoLeague: 'ncaa' },
+        darkLogo: { kind: 'id', logoLeague: 'ncaa', league: 'wbb' },
         // D21/D37: only what sdv-py records — the artifact (mbb_prediction_constants.py "womens": wbb_in_game_wp.ubj), the training
         // sentence (mbb_game_predict.py:122-124, which wbb_game_predict.py reuses) and in_game_features (no period feature)
         wpModelNote: "Game on Paper's women's college basketball in-game model (sdv-py wbb_in_game_wp.ubj, trained on the season before the pregame gate season; it does not use the period as a feature).",
