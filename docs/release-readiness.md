@@ -25,6 +25,19 @@ Keep the Paper Index weights fixed until the final CFB play release. Check `tool
 
 For NFL usage, compare both the published season boards and official game credits after the scheduled warehouse load. A passing leaderboard diff does not close a credit discrepancy. Coordinate producer correction and republication with the rebuild owner.
 
+## Owner checks
+
+Use the verification list in the evidence summary to group private screenshots,
+session checks and publisher follow-up. A cap 404 can mean a missing token,
+a stale or unavailable release or an absent team. Only the owner should verify
+the binding and release. Keep these checks separate from the viewer’s entitlement.
+The list does not grant access or change any result.
+
+Use the install observation to separate interstitials, unexpected MIME types
+and asset drift. CSP observations apply only to matching app responses. For
+a challenge, compare the same path and time in the edge logs with the browser
+probe before changing a rule. Never exempt a whole route family.
+
 ## Product and device qualification
 
 From `astro`, use the repository Node version with dependencies installed. Supply the normal read-only `SDV_AUTH_TOKEN` and authenticate Wrangler for read access to the app's remote `SESSION` binding. With multiple accounts, set `CLOUDFLARE_ACCOUNT_ID` for this process. Set `DEPLOYED_BUILD_UTC` to the actual UTC timestamp of the served build because football rolls over on the first build from August 20 onward. Never include credentials or individual KV entries in a report.
