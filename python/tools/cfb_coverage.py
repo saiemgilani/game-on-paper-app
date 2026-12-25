@@ -125,18 +125,20 @@ def ranking(season: int, game: int, play: int, read: Callable = rows) -> Row:
     return report
 
 
-def story_source(game: int, final: Row, story: Row | None, plays: list[Row]) -> Row:
+def story_source(game: int, final: Row | None, story: Row | None, plays: list[Row]) -> Row:
     """Locate a conflict without reassigning sides or pricing a score-only feed."""
     index(plays, "id")
     if any(play["game_id"] != game for play in plays):
         raise ContractError("unexpected story source game")
     teams = {(play["homeTeamId"], play["awayTeamId"]) for play in plays}
-    schedule = (final["home_id"], final["away_id"])
+    schedule = (final["home_id"], final["away_id"]) if final is not None else None
     summary = (story["home_team_id"], story["away_team_id"]) if story is not None else None
     if not plays:
         source = "no plays"
     elif teams == {(None, None)}:
         source = "missing play identities"
+    elif schedule is None:
+        source = "no completed schedule entry"
     elif teams == {schedule}:
         source = "plays match schedule"
     elif teams == {summary} and summary == schedule[::-1]:
@@ -178,7 +180,7 @@ def stories(season: int, read: Callable = rows) -> Row:
     # Bound the extra requests even if a whole season has been re-keyed.
     samples = []
     # Always inspect the known missing feeds, even when the story has returned.
-    feeds = finals.keys() & set(FEED_CONTROLS.get(season, ()))
+    feeds = set(FEED_CONTROLS.get(season, ()))
     conflicted = sorted(finals.keys() & set(team_conflicts))[:5]
     for game in sorted(feeds.union(conflicted)):
         try:
@@ -187,7 +189,7 @@ def stories(season: int, read: Callable = rows) -> Row:
             samples.append({"game": game, "finding": "source unavailable", "error": type(error).__name__})
             controls_ok = False
             continue
-        sample = story_source(game, finals[game], data.get(game), plays)
+        sample = story_source(game, finals.get(game), data.get(game), plays)
         if game in feeds and (
             game not in data or sample["finding"] != "plays match schedule"
             or not sample["priced_epa"] or not sample["priced_wpa"]

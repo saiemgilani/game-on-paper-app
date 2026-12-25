@@ -118,10 +118,42 @@ def test_2025_missing_feeds_cannot_disappear_from_the_schedule_check():
     assert result["missing_control_finals"] == [401778314]
     assert result["source_samples"][0]["finding"] == "no plays"
     assert result["source_samples"][0]["story"] is None
+    assert result["source_samples"][1]["game"] == 401778314
+    assert result["source_samples"][1]["schedule"] is None
+    assert result["source_samples"][1]["finding"] == "no plays"
     finals.pop()
     result = stories(2025, read)
     assert result["missing_control_finals"] == [401754622, 401778314]
     assert not result["passed"] and not result["without_story"]
+
+
+def test_feed_controls_need_priced_plays_even_after_stories_return():
+    # Observed schedule, simulating the two possible stages of a producer repair.
+    finals = [{"game_id": game, "completed": True, "home_id": home, "away_id": away,
+               "home_points": a, "away_points": b}
+              for game, home, away, a, b in [(401754622, 59, 2241, 59, 12), (401778314, 135, 167, 20, 17)]]
+    summaries = [{"game_id": r["game_id"], "home_team_id": r["home_id"], "away_team_id": r["away_id"],
+                  "home_score": r["home_points"], "away_score": r["away_points"], "pbp_partial": False} for r in finals]
+    plays = {}
+
+    def read(path):
+        if path.startswith("schedule?"):
+            return finals
+        if path.startswith("game_story_summary?"):
+            return summaries
+        return next(plays.get(r["game_id"], []) for r in finals if f"game_id={r['game_id']}&" in path)
+
+    missing = stories(2025, read)
+    assert not missing["controls_passed"] and not missing["passed"] and not missing["without_story"]
+    for row in finals:
+        plays[row["game_id"]] = [
+            {"game_id": row["game_id"], "id": str(i), "homeTeamId": row["home_id"],
+             "awayTeamId": row["away_id"], "EPA": value, "wpa": value}
+            for i, value in enumerate([0.1, -0.1], start=1)
+        ]
+    recovered = stories(2025, read)
+    assert recovered["controls_passed"] and recovered["passed"]
+    assert recovered["source_samples"][0]["priced_epa"] == 2
 
 
 def test_reversed_2024_bowl_teams_are_distinct_from_score_errors():

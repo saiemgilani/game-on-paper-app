@@ -62,7 +62,7 @@ test('rejects mismatched samples while keeping local CLS and blocked-page rules'
     const run = { cls: 0.0013671544, lcp: 2256.56745 };
     for (const bad of [null, -1, NaN, Infinity]) {
         expect(summarizeVitals([run, { ...run, cls: bad }, { ...run, lcp: bad }]))
-            .toMatchObject({ runs: 1, error: 'incomplete Lighthouse sample' });
+            .toEqual({ runs: 1, error: 'incomplete Lighthouse sample' });
     }
     expect(summarizeVitals([run, { error: 'left preview' }])).toEqual({ runs: 1, error: 'left preview' });
     expect(summarizeVitals([run, { blocked: true }])).toMatchObject({ unmeasured: true, runs: 1 });
