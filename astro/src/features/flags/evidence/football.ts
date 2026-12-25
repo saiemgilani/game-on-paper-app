@@ -184,6 +184,12 @@ export const football = {
         selector: '[data-flag="nfl-target-depth"]',
         todo: 'Check the aDOT column on the live page for a finished season and for 2026 after a game day, when nflverse can be behind ESPN.',
     },
+    'nfl-team-tendencies': {
+        leagues: ['nfl'], routes: ['/nfl/year/2025/team/12', '/nfl/year/2026/team/26', '/nfl/year/2006/team/12'], reads: ['nfl/pbp?season={season}', 'nfl/ftn_charting?season={season}'],
+        gates: ['owner-decision'], prs: [1078],
+        selector: '[data-flag="nfl-team-tendencies"]',
+        todo: 'Check the 2026 table after a game day, when FTN has not charted the last game yet, and one Rams season (LA also matches the Chargers in the charting read).',
+    },
     'nfl-team-breakdowns': {
         leagues: ['nfl'], routes: ['/nfl/year/2025/team/12', '/nfl/year/2026/team/26', '/nfl/year/1999/team/12'], reads: ['nfl/adjusted_breakdowns'],
         gates: ['owner-decision'], prs: [906],

@@ -397,6 +397,7 @@ export {
     retrieveTeamAdjustedBreakdowns, TEAM_SPECIAL_TEAMS_TIMEOUT_MS, retrieveTeamSpecialTeamsPhase,
     TEAM_RATINGS_WEEKLY_TIMEOUT_MS, retrieveTeamRatingsWeekly, TEAM_PASS_PLAYS_TIMEOUT_MS,
     TEAM_PASS_PLAYS_LIMIT, retrieveTeamPassPlays, retrievePlayerPassPlays,
+    TEAM_PLAY_TENDENCIES_TIMEOUT_MS, TEAM_CHARTED_PLAYS_LIMIT, retrieveTeamPlayTendencies,
     TEAM_FOURTH_DOWNS_TIMEOUT_MS, TEAM_FOURTH_DOWNS_LIMIT, retrieveTeamFourthDowns,
 } from './sdv/teamPanels';
 

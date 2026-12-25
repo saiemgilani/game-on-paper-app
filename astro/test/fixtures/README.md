@@ -2357,6 +2357,20 @@ The test's expected means were computed from the parquet files in Python (polars
 
 **Used by:** `test/nflTeamPanels.test.ts`, `test/nflTeamPanels.reads.test.ts`.
 
+## `play-tendencies-nfl-2025-KC-{off,def,charting}.json.gz`
+The NFL team page's Play Tendencies panel ('nfl-team-tendencies', ACC-2026-0486), Kansas City 2025. All three are cut from
+the nflverse release files the Data API's tables are loaded from, downloaded 2026-12-25, in the shape of its bodies
+(`count`, `next`, `data`):
+- `off`, `def`: `play_by_play_2025.parquet` (what `nfl.pbp` loads), `season_type` REG with `posteam` or `defteam` KC, the
+  columns in `TENDENCY_PLAY_COLUMNS`: 1,379 and 1,307 rows, kicks, penalties and timeouts included.
+- `charting`: `ftn_charting_2025.parquet` (what `nfl.ftn_charting` loads), games with `KC` in the id, the columns in
+  `CHARTED_PLAY_COLUMNS`: 2,765 rows, both teams' plays. FTN Data via nflverse, CC BY-SA 4.0.
+
+The test's expected counts were made from the parquet files in Python with plain loops, apart from this code and from
+`python/tools/build_nfl_play_tendencies.py`. Whole numbers are written without `.0`; nothing else is edited.
+
+**Used by:** `test/nflPlayTendencies.test.ts`.
+
 ## `ratings-weekly-nfl-2025-KC.json`
 Kansas City's 2025 rows of the Data API's `nfl.ratings_weekly` (nfl-data's weekly ratings, keyed by the nflverse
 abbreviation), the body of `/v1/nfl/ratings_weekly?season=2025&team_id=KC&select=as_of_week,games,adj_net,adj_off_epa,adj_def_epa,net_rank,off_rank,def_rank&limit=100`
