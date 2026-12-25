@@ -37,7 +37,7 @@ const worthOf = (id: number) => value?.byAthlete.get(id);
 const atWorth = (s: number) => !!value && s === sheet?.season;
 const worthNote = value ? (value.onPace ? 'on pace' : value.season === sheet?.season ? 'this season' : `from ${value.seasonLabel}`) : '';
 const worthText = value ? `Worth is what a player's wins would cost at this season's league rate, about ${fmtMillions(value.perWin)} a win. `
-    + `Wins are above what a replacement player would add (WAR), ${value.onPace ? 'projected to a full season from the games so far' : `from the ${value.seasonLabel} regular season`}, with every team he played for. `
+    + `Wins are above what a replacement player would add (WAR), ${value.onPace ? 'projected to a full season from the games so far' : `from the ${value.seasonLabel} regular season`}, with every team a player was on. `
     + 'Blank means no games on record. The team row adds up the players listed.' : '';
 const depth = depthChart(players);
 const picks = sheet?.team.picks ?? [];
