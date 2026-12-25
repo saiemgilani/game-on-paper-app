@@ -129,10 +129,11 @@ function reconcile(records, league, season, response) {
     const predictions = new Map(records.map(r => [r.gameId, r]));
     function compare(phase) {
         const counts = { finals: 0, incompleteScores: 0, untracked: 0, pending: 0, excluded: 0,
-            matched: 0, scoreConflict: 0, teamConflict: 0, reversedTeams: 0, phaseConflict: 0, absentFinal: 0, earliestAbsentStart: null };
+            matched: 0, scoreConflict: 0, teamConflict: 0, reversedTeams: 0, reversedNeutralForecasts: 0, reversedScoreSlots: 0,
+            phaseConflict: 0, absentFinal: 0, earliestAbsentStart: null };
         // Re-score only the same settled, leak-free pairs. Never infer a
         // result for a missing final or expose individual predictions.
-        const stored = [], scheduled = [];
+        const stored = [], scheduled = [], matched = [];
         for (const [id, game] of finals) {
             if (game.phase !== phase) continue;
             counts.finals++;
@@ -145,7 +146,14 @@ function reconcile(records, league, season, response) {
             else if (r.seasonType !== phase) counts.phaseConflict++;
             else if (!sameTeams(r, game.row)) {
                 counts.teamConflict++;
-                if (sameTeams(r, { home_id: game.row.away_id, away_id: game.row.home_id })) counts.reversedTeams++;
+                if (sameTeams(r, { home_id: game.row.away_id, away_id: game.row.home_id })) {
+                    counts.reversedTeams++;
+                    if (r.neutral === true) counts.reversedNeutralForecasts++;
+                    // A numeric match by slot is not a match by team. Never transpose the forecast or score.
+                    if (r.final && isLeakFree(r) && r.final.home === game.home && r.final.away === game.away) {
+                        counts.reversedScoreSlots++;
+                    }
+                }
                 if (!r.final) counts.pending++;
                 else if (!isLeakFree(r)) counts.excluded++;
             } else if (!r.final) counts.pending++;
@@ -154,7 +162,10 @@ function reconcile(records, league, season, response) {
                 stored.push(r);
                 scheduled.push({ ...r, final: { ...r.final, home: game.home, away: game.away } });
                 if (game.home !== r.final.home || game.away !== r.final.away) counts.scoreConflict++;
-                else counts.matched++;
+                else {
+                    counts.matched++;
+                    matched.push(r);
+                }
             }
         }
         for (const r of records) {
@@ -173,7 +184,10 @@ function reconcile(records, league, season, response) {
             return { scored, decided, correct, accuracy, marginMae, brier };
         }
         const comparison = counts.scoreConflict ? { stored: metrics(stored), scheduled: metrics(scheduled) } : null;
-        return { state: conflict ? 'mismatch' : 'checked', ...counts, comparison, scheduleFreshness: null };
+        const score = scorePredictions(matched);
+        const matchedSample = { scored: score.scored, accuracy: score.accuracy, brier: score.brier,
+            marginMae: score.marginMae, ...calibrationSummary(score) };
+        return { state: conflict ? 'mismatch' : 'checked', ...counts, comparison, matchedSample, scheduleFreshness: null };
     }
     const regular = compare(2), postseason = compare(3);
     const mismatch = regular.state === 'mismatch' || postseason.state === 'mismatch';
@@ -200,6 +214,7 @@ export function predictionReport(keys, league, season, schedule = null) {
     const inventory = reconcile(all, league, season, schedule);
     if (clockAnomalies && inventory.state !== 'unavailable') {
         inventory.regular.comparison = inventory.postseason.comparison = null;
+        inventory.regular.matchedSample = inventory.postseason.matchedSample = null;
     }
     for (const phase of ['regular', 'postseason']) {
         const counts = inventory[phase];
@@ -237,25 +252,26 @@ export async function compareSettlements(keys, league, season, schedule, recheck
     };
     const { regular, postseason } = report.inventory;
     if (!regular || !postseason) return report;
-    if (!requested.length && !regular.comparison && !postseason.comparison && !regular.absentFinal && !postseason.absentFinal) return report;
+    // Even if every score matched, a correction between reads could change the paired sample.
+    if (!requested.length && !regular.finals && !postseason.finals && !regular.absentFinal && !postseason.absentFinal) return report;
     const again = await recheck();
     const inventory = predictionReport(keys, league, season, again).inventory;
     const ordered = rows => [...rows].sort((a, b) => (a.game_id ?? a.id) - (b.game_id ?? b.id));
-    // A concurrent correction can leave the schedules identical but invalidate
-    // the advice. Compare complete requested records, never raw list ordering.
+    // A correction to any record can change the aggregate even if a requested
+    // final is unchanged. Ignore list ordering and unrelated KV attributes.
     let changed = false;
-    if (requested.length) {
+    if (requested.length || listAgain) {
         try {
-            const latest = validate(await listAgain(), league, season);
-            changed = requested.some(({ gameId }) => !isDeepStrictEqual(
-                keys.find(k => k.metadata.gameId === gameId)?.metadata,
-                latest.find(r => r.gameId === gameId),
-            ));
+            const latest = new Map(validate(await listAgain(), league, season).map(r => [r.gameId, r]));
+            changed = keys.length !== latest.size
+                || keys.some(({ metadata }) => !isDeepStrictEqual(metadata, latest.get(metadata.gameId)));
         } catch { changed = true; } // Never log failed list responses.
     }
     if (changed || inventory.state === 'unavailable'
         || !isDeepStrictEqual(ordered(schedule.body.data), ordered(again.body.data))) {
         regular.comparison = postseason.comparison = null;
+        regular.matchedSample = postseason.matchedSample = null;
+        regular.state = postseason.state = 'unavailable';
         report.inventory.state = 'unavailable';
         report.calibrationReview.regular.state = report.calibrationReview.postseason.state = 'investigate';
         report.calibrationReview.regular.schedule = report.calibrationReview.postseason.schedule = null;

@@ -99,6 +99,31 @@ def test_whole_game_also_needs_final_score_and_correct_periods():
     assert not result["passed"] and result["score_conflicts"] == [game]
 
 
+def test_2025_missing_feeds_cannot_disappear_from_the_schedule_check():
+    # SDV schedule, stories and empty play feeds, Dec 25. Set the missing
+    # partial marker on the FSU control to isolate the schedule check.
+    known = {"game_id": 401752665, "completed": True, "home_id": 52, "away_id": 333,
+             "home_points": 31, "away_points": 17}
+    story = {"game_id": 401752665, "home_team_id": 52, "away_team_id": 333,
+             "home_score": 31, "away_score": 17, "pbp_partial": False}
+    finals = [known, {"game_id": 401754622, "completed": True, "home_id": 59,
+                      "away_id": 2241, "home_points": 59, "away_points": 12}]
+
+    def read(path):
+        if path.startswith("schedule?"):
+            return finals
+        return [] if path.startswith("pbp?") else [story]
+
+    result = stories(2025, read)
+    assert result["missing_control_finals"] == [401778314]
+    assert result["source_samples"][0]["finding"] == "no plays"
+    assert result["source_samples"][0]["story"] is None
+    finals.pop()
+    result = stories(2025, read)
+    assert result["missing_control_finals"] == [401754622, 401778314]
+    assert not result["passed"] and not result["without_story"]
+
+
 def test_reversed_2024_bowl_teams_are_distinct_from_score_errors():
     # /v1/cfb/schedule and game_story_summary for the Myrtle Beach Bowl.
     game = 401677085

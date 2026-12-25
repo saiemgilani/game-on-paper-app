@@ -563,7 +563,7 @@ async function runBrowser() {
     }
     const results = await coordinatePaths(pending, matrix, site403, paths => measurePaths(paths, {
         chromium, cookies: (path) => [previewCookie(), ...bypassCookies(), ...sessionCookies(path)], deployment,
-        base: BASE, runs: RUNS, timing, retries: RETRIES, backoff, deadline: DEADLINE, site403,
+        base: BASE, runs: RUNS, timing, retries: RETRIES, backoff, deadline: DEADLINE, site403, local: LOCAL,
     }), row => appendFileSync(join(OUT, 'timings.jsonl'), JSON.stringify(row) + '\n'));
     Object.assign(measured, results);
     if (deployment?.conflicted) return;
@@ -633,7 +633,8 @@ function e3(flag) {
         if (v.blocked) return { route: r, cls: null, lcp_ms: null, runs: 0, status: undefined, error: 'not measured: Cloudflare blocked every run' };
         // the job's own trouble (its deadline, an entitlement it lacks, a Chrome that did not start), never the page's
         if (v.outOfTime || v.entitlement || v.unmeasured) return { route: r, cls: null, lcp_ms: null, runs: 0, status: undefined, error: v.error };
-        return { route: r, cls: v.cls ?? null, lcp_ms: v.lcp ?? null, runs: v.runs ?? 0, cls_observed: pages[r]?.preview?.mobile?.cls_observed ?? null,
+        return { route: r, cls: v.cls ?? null, lcp_ms: v.lcp ?? null, runs: v.runs ?? 0, failed_runs: v.breaches ?? null,
+              cls_observed: pages[r]?.preview?.mobile?.cls_observed ?? null,
             status: v.error ? 'fail' : gradeVitals(v.cls, v.lcp, { local: LOCAL }), ...(v.error ? { error: v.error } : {}) };
     });
     if (!lighthouseDone) return { status: undefined, reason: 'not measured: the run stopped before the Lighthouse phase finished', routes: rs };
