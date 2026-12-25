@@ -8,18 +8,14 @@ const { flagFiles } = await import(pathToFileURL(join(process.cwd(), 'scripts/li
 for (const f of flagFiles(process.cwd())) writeFileSync(f, readFileSync(f, 'utf8').replace(/(['"])([\w-]+)\1(\s*:\s*)(['"])preview\4/g, (m, q, k, c) => k === 'gop-plus' ? m : `${q}${k}${q}${c}'on'`));
 for (const p of execSync("grep -rl 'https://data.sportsdataverse.org' src").toString().trim().split('\n')) writeFileSync(p, readFileSync(p, 'utf8').replaceAll('https://data.sportsdataverse.org', 'http://127.0.0.1:5177'));
 
-// What the Print button did, step by step, in the mock's log (mock.mjs prints every request), and two shortcuts to
-// tell a slow wait from a page Safari will not print: ?p=direct prints at once, ?p=wait only sleeps first.
+// What the Print button did, step by step, in the mock's log: mock.mjs prints every request.
 const f = 'src/utils/printPage.ts';
 const t = readFileSync(f, 'utf8')
     .replace('export async function printPage(): Promise<void> {', `const beat = (m: string) => { new Image().src = 'http://127.0.0.1:5177/beat?' + m + '&t=' + Math.round(performance.now()) + '&state=' + document.readyState + '&active=' + (navigator as any).userActivation?.isActive; };
 for (const e of ['beforeprint', 'afterprint', 'pagehide', 'load']) window.addEventListener(e, () => beat(e));
 window.addEventListener('error', (e) => beat('error=' + encodeURIComponent(e.message)));
-const mode = new URLSearchParams(location.search).get('p');
 export async function printPage(): Promise<void> {
-    beat('click=' + location.pathname + '&mode=' + mode);
-    if (mode === 'direct') { window.print(); beat('returned'); return; }
-    if (mode === 'wait') { await sleep(1500); beat('calling'); window.print(); beat('returned'); return; }`)
+    beat('click=' + location.pathname);`)
     .replace(/^( +)window\.print\(\);$/m, `$1beat('calling'); window.print(); beat('returned');`);
 if (!/^ +beat\('calling'\); window/m.test(t)) throw new Error('printPage.ts changed: update this patch');
 writeFileSync(f, t);

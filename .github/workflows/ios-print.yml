@@ -2,12 +2,10 @@ name: ios-print
 
 # Prints a football and a basketball game page from Safari on an iPhone simulator (scripts/ios-print): the print sheet's
 # screenshots and each page as a Letter PDF, in the run's artifact. The site is this commit with every preview flag on,
-# served on the runner from the test captures: no secrets, and nothing read from production.
+# served on the runner from the test captures: no secrets, and nothing read from production. Run it after a change to the
+# print styles or button: desktop browsers and the evidence job miss what Safari does differently. About 20 minutes.
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-2tqo68]
-    paths: ['scripts/ios-print/**', '.github/workflows/ios-print.yml']
 
 permissions:
   contents: read
