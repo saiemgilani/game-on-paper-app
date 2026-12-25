@@ -1,0 +1,242 @@
+{
+ "season": 2026,
+ "landing": 2027,
+ "rendered": "2026-12-10",
+ "data": "2026-12-09",
+ "team_id": 9001,
+ "team": "Fixture State",
+ "ordered": true,
+ "accuracy": {
+  "season": 2026,
+  "arrivals": 1234,
+  "list": 25,
+  "found": 0.5,
+  "nearest_home": 0.25,
+  "random": 0.125
+ },
+ "schools": 136,
+ "needs": [
+  {
+   "group": "QB",
+   "players": 4,
+   "plays": 520,
+   "unit": "passes and runs",
+   "entered_n": 2,
+   "entered": 0.1,
+   "veterans": 0.2,
+   "open": 0.3,
+   "usual": 0.45
+  },
+  {
+   "group": "RB",
+   "players": 6,
+   "plays": 410,
+   "unit": "runs and catches",
+   "entered_n": 0,
+   "entered": 0,
+   "veterans": 0.25,
+   "open": 0.25,
+   "usual": 0.4
+  },
+  {
+   "group": "WR",
+   "players": 11,
+   "plays": 300,
+   "unit": "runs and catches",
+   "entered_n": 2,
+   "entered": 0.4,
+   "veterans": 0.35,
+   "open": 0.75,
+   "usual": 0.42
+  },
+  {
+   "group": "TE",
+   "players": 5,
+   "plays": 70,
+   "unit": "runs and catches",
+   "entered_n": 0,
+   "entered": 0,
+   "veterans": 0.5,
+   "open": 0.5,
+   "usual": 0.44
+  },
+  {
+   "group": "OL",
+   "players": 17,
+   "plays": null,
+   "unit": "players",
+   "entered_n": 2,
+   "entered": 0.118,
+   "veterans": 0.294,
+   "open": 0.412,
+   "usual": 0.35
+  },
+  {
+   "group": "DL",
+   "players": 14,
+   "plays": 190,
+   "unit": "tackles",
+   "entered_n": 0,
+   "entered": 0,
+   "veterans": 0.6,
+   "open": 0.6,
+   "usual": 0.47
+  },
+  {
+   "group": "LB",
+   "players": 9,
+   "plays": 240,
+   "unit": "tackles",
+   "entered_n": 1,
+   "entered": 0.05,
+   "veterans": 0.4,
+   "open": 0.45,
+   "usual": 0.48
+  },
+  {
+   "group": "DB",
+   "players": 15,
+   "plays": 310,
+   "unit": "tackles",
+   "entered_n": 2,
+   "entered": 0.3,
+   "veterans": 0.3,
+   "open": 0.6,
+   "usual": 0.45
+  }
+ ],
+ "columns": [
+  "group",
+  "times",
+  "place",
+  "plays",
+  "plays_lo",
+  "plays_hi",
+  "last_plays"
+ ],
+ "own": [
+  1,
+  1005,
+  1010,
+  1015
+ ],
+ "players": {
+  "2": [
+   "WR",
+   3.21,
+   9,
+   34,
+   4,
+   71,
+   61
+  ],
+  "1002": [
+   "WR",
+   0.42,
+   118,
+   12,
+   0,
+   40,
+   null
+  ],
+  "1003": [
+   "TE",
+   1.8,
+   30,
+   9,
+   0,
+   25,
+   14
+  ],
+  "1004": [
+   "LB",
+   0.9,
+   70,
+   22,
+   2,
+   60,
+   31
+  ],
+  "1006": [
+   "WR",
+   3.21,
+   4,
+   28,
+   2,
+   66,
+   12
+  ],
+  "1008": [
+   "RB",
+   1.1,
+   55,
+   40,
+   5,
+   120,
+   88
+  ],
+  "1009": [
+   "WR",
+   0.7,
+   80,
+   10,
+   0,
+   30,
+   5
+  ],
+  "1011": [
+   "RB",
+   2.4,
+   12,
+   75,
+   10,
+   160,
+   130
+  ],
+  "1012": [
+   "WR",
+   1.05,
+   60,
+   51,
+   8,
+   90,
+   47
+  ],
+  "1013": [
+   "TE",
+   0.5,
+   101,
+   3,
+   0,
+   14,
+   2
+  ],
+  "1017": [
+   "QB",
+   1.9,
+   21,
+   140,
+   6,
+   390,
+   210
+  ],
+  "1018": [
+   "RB",
+   0.8,
+   77,
+   20,
+   0,
+   70,
+   33
+  ],
+  "1019": [
+   "WR",
+   0.3,
+   130,
+   6,
+   0,
+   22,
+   null
+  ]
+ }
+}

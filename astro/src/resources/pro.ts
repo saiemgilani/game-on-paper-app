@@ -37,6 +37,7 @@ import {
 } from '../utils/pro';
 import { featureEvent, gopStorage } from '../utils/telemetry';
 import type { EntitlementRow } from '../utils/entitlements';
+import type { MatchTeams, TeamMatch } from '../utils/proPortalMatch';
 import type { ImpactIndex, ImpactLeague, ImpactMoves, ImpactSeason } from '../utils/proMbbImpact';
 import { readBuilder, type BuilderDoc, type BuilderFile, type BuilderIndex } from '../utils/proMbbBuilder';
 
@@ -616,6 +617,10 @@ export async function latestBoard(season = PRO_SEASON): Promise<{ season: number
     }
     return null;
 }
+
+/** The teams of one board's match files and one team's file (gop-pro match.py), both of the board's own season. */
+export const matchTeams = (season: number) => proObject<MatchTeams>(`pro/${season}/portal/match/teams.json`);
+export const teamMatch = (season: number, teamId: number) => proObject<TeamMatch>(`pro/${season}/portal/match/${teamId}.json`);
 
 /**
  * One men's college basketball file, `pro/mbb/<season>/<rest>`: this season's once its portal window is published, else
