@@ -1,3 +1,17 @@
+/* gop-tokens */
+:root {
+  --gop-font-sans: "Chivo", "Chivo Fallback", "Chivo Fallback Roboto", "Fira Mono", serif;
+  --gop-muted: #6c757d;
+  --gop-rule: #dee2e6;
+  --gop-masthead-bg: #f9f9f9;
+  --gop-masthead-rule: #e5e5e5;
+  --gop-masthead-text: #727272;
+  --gop-gold: #b3a369;
+  --gop-gold-text: #7d6e31;
+  --gop-favorite: #2394fd;
+}
+/* end gop-tokens */
+
 
 @font-face {
   font-family: 'Chivo';
@@ -464,14 +478,14 @@
 
 .blog-header {
   line-height: 1;
-  border-bottom: 1px solid #e5e5e5;
-  color: #727272;
+  border-bottom: 1px solid var(--gop-masthead-rule);
+  color: var(--gop-masthead-text);
   text-align: center;
-  background-color: #f9f9f9;
+  background-color: var(--gop-masthead-bg);
 }
 
 .blog-header-logo {
-  font-family: "Chivo", "Chivo Fallback", "Chivo Fallback Roboto", "Fira Mono", serif/*rtl:Amiri, Georgia, "Times New Roman", serif*/;
+  font-family: var(--gop-font-sans)/*rtl:Amiri, Georgia, "Times New Roman", serif*/;
   font-size: 2.25rem;
 }
 
@@ -479,10 +493,10 @@
   text-decoration: none;
 }
 .row {
-  font-family: "Chivo", "Chivo Fallback", "Chivo Fallback Roboto", "Fira Mono", serif/*rtl:Amiri, Georgia, "Times New Roman", serif*/;
+  font-family: var(--gop-font-sans)/*rtl:Amiri, Georgia, "Times New Roman", serif*/;
 }
 h1, h2, h3, h4, h5, h6 {
-  font-family: "Chivo", "Chivo Fallback", "Chivo Fallback Roboto", "Fira Mono", serif/*rtl:Amiri, Georgia, "Times New Roman", serif*/;
+  font-family: var(--gop-font-sans)/*rtl:Amiri, Georgia, "Times New Roman", serif*/;
 }
 
 .rounded, .btn, .badge, .form-select, .form-control {
@@ -512,7 +526,7 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .spice-level-none {
-  border-color: #dee2e6 !important;
+  border-color: var(--gop-rule) !important;
 }
 
 .spice-level-close-late {
@@ -574,10 +588,10 @@ h1, h2, h3, h4, h5, h6 {
  */
  .blog-footer {
   padding: 2.5rem 0;
-  color: #727272;
+  color: var(--gop-masthead-text);
   text-align: center;
   /* background-color: #f9f9f9; */
-  border-top: .05rem solid #e5e5e5;
+  border-top: .05rem solid var(--gop-masthead-rule);
 }
 .blog-footer p:last-child {
   margin-bottom: 0;
@@ -585,28 +599,28 @@ h1, h2, h3, h4, h5, h6 {
 
 .btn-championship {
     color: white !important; 
-    background-color: #b3a369 !important;/* #eeb211*/
+    background-color: var(--gop-gold) !important;/* #eeb211*/
 }
 
 .btn-outline-championship {
-    border-color: #b3a369 !important; /* #eeb211*/
-    color: #b3a369 !important; /* #eeb211*/
+    border-color: var(--gop-gold) !important; /* #eeb211*/
+    color: var(--gop-gold) !important; /* #eeb211*/
 }
 
 .btn-outline-championship::selection {
-    background-color: #b3a369 !important;
-    border-color:  #b3a369 !important;
+    background-color: var(--gop-gold) !important;
+    border-color:  var(--gop-gold) !important;
     color: #e8e6e3 !important;
 }
 
 .btn-outline-championship:hover {
-    background-color: #b3a369 !important;
-    border-color: #b3a369 !important;
+    background-color: var(--gop-gold) !important;
+    border-color: var(--gop-gold) !important;
     color: #e8e6e3 !important;
 }
 
 .outline-championship {
-    border-color: #b3a369 !important; /* #eeb211*/
+    border-color: var(--gop-gold) !important; /* #eeb211*/
 }
 
 /* N7 ('nfl-playoff-borders'): an NFL postseason game's conference outline. After the spice
@@ -620,7 +634,7 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .text-championship {
-    color: #b3a369 !important; /* #eeb211*/
+    color: var(--gop-gold) !important; /* #eeb211*/
 }
 
 /* 'championship-gold-contrast' (on; the gold-aa class on each gold element): #b3a369 is 2.5:1 on white, under WCAG AA's 4.5:1
@@ -630,47 +644,47 @@ h1, h2, h3, h4, h5, h6 {
 @media not all and (prefers-color-scheme: dark) {
     .gold-aa.text-championship,
     .gold-aa.btn-outline-championship {
-        color: #7d6e31 !important;
+        color: var(--gop-gold-text) !important;
     }
     .gold-aa.btn-outline-championship {
-        border-color: #7d6e31 !important;
+        border-color: var(--gop-gold-text) !important;
     }
     .gold-aa.btn-outline-championship:hover,
     .gold-aa.btn-outline-championship::selection {
-        background-color: #7d6e31 !important;
-        border-color: #7d6e31 !important;
+        background-color: var(--gop-gold-text) !important;
+        border-color: var(--gop-gold-text) !important;
         color: #ffffff !important;
     }
 }
 
 .btn-favorite {
     color: white !important; 
-    background-color: #2394fd !important;/* #eeb211*/
+    background-color: var(--gop-favorite) !important;/* #eeb211*/
 }
 
 .btn-outline-favorite {
-    border-color: #2394fd !important; /* #eeb211*/
-    color: #2394fd !important; /* #eeb211*/
+    border-color: var(--gop-favorite) !important; /* #eeb211*/
+    color: var(--gop-favorite) !important; /* #eeb211*/
 }
 
 .btn-outline-favorite::selection {
-    background-color: #2394fd !important;
-    border-color:  #2394fd !important;
+    background-color: var(--gop-favorite) !important;
+    border-color:  var(--gop-favorite) !important;
     color: #e8e6e3 !important;
 }
 
 .btn-outline-favorite:hover {
-    background-color: #2394fd !important;
-    border-color: #2394fd !important;
+    background-color: var(--gop-favorite) !important;
+    border-color: var(--gop-favorite) !important;
     color: #e8e6e3 !important;
 }
 
 .outline-favorite {
-    border-color: #2394fd !important; /* #eeb211*/
+    border-color: var(--gop-favorite) !important; /* #eeb211*/
 }
 
 .text-favorite {
-    color: #2394fd !important; /* #eeb211*/
+    color: var(--gop-favorite) !important; /* #eeb211*/
 }
 /* Scoreboard banner rows (GameCompactRow, preview 'scoreboard-compact') --
    the chosen "Option E": one mirrored line per game, no color stripes.
@@ -681,12 +695,12 @@ h1, h2, h3, h4, h5, h6 {
    interior, and the Chivo opt-in
    (the list is not a .row, which is where the site applies the stack). */
 .game-compact-list {
-    font-family: "Chivo", "Chivo Fallback", "Chivo Fallback Roboto", "Fira Mono", serif;
+    font-family: var(--gop-font-sans);
 }
 .gb-slot {
     margin: 14px 2px 6px;
     font-size: .875rem;
-    color: #6c757d;
+    color: var(--gop-muted);
 }
 .game-banner {
     display: grid;

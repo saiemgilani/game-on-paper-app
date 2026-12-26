@@ -33,10 +33,14 @@ closest existing page's pattern. Most of PRs #218–#256 were reworked by the
 design owner (@akeaswaran) for breaking a convention already in the tree.
 
 Before writing UI code: read **`docs/design-conventions.md`** and the
-source-of-truth files it names (`public/assets/css/{base,index,nav-header,dark-*}.css`,
+source-of-truth files it names (`public/assets/css/{gop-tokens,base,index,nav-header,dark-*}.css`,
 `src/layouts/**`, `components/DarkModeLogos.astro`, `utils/{misc,constants,playShade}.ts`);
 open the reference page it lists for your surface and build beside it; and check
 `git log --author=akeaswaran -- astro/` for corrections newer than the doc.
+
+Shared colors are `--gop-*` tokens (`gop-tokens.css`; its header says how to change one). `test/designLint.test.ts`
+fails on most new color literals, fonts, inline margins or paddings and `xs` classes (chart code and team colors are
+exempt from the color rule); before opening a UI PR, run the `gop-design-reviewer` agent on the diff for the rest.
 
 **Everything that is not a fix to already-public behaviour ships behind a
 preview flag.** New pages, features, sections, restyles, data surfaces: add a
