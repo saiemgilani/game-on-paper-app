@@ -66,6 +66,7 @@ function buildEntries(): SitemapEntry[] {
         { loc: '/data-sources/', lastmod: today, changefreq: 'monthly', priority: '0.4' },
         // server-rendered, so no trailing slash; listed once the page is public
         ...(FLAGS['about-page'] === 'on' ? [{ loc: '/about', lastmod: today, changefreq: 'monthly', priority: '0.4' }] : []),
+        ...(FLAGS['legal-pages'] === 'on' ? ['/terms', '/privacy'].map((loc) => ({ loc, lastmod: today, changefreq: 'monthly', priority: '0.3' })) : []),
         ...(FLAGS['cfb-conference-ladder'] === 'on' ? [{ loc: '/conferences', lastmod: today, changefreq: 'weekly', priority: '0.5' }] : []),
         // server-rendered hubs, one per conference the ladder draws (defunct ones included), once the flag is public
         ...(FLAGS['cfb-conference-hub'] === 'on' ? CONFERENCE_LINES.map((c) => ({ loc: hubPath(c), lastmod: today, changefreq: 'weekly', priority: '0.5' })) : []),

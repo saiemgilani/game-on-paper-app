@@ -85,7 +85,7 @@ async function teamPage(season: number, id: string) {
     return container.renderToString(Page, {
         params: { year: String(season), id },
         request: new Request(`https://gameonpaper.com/year/${season}/team/${id}`),
-        locals: { league: 'cfb', flagOverrides: { 'image-fallback': false, 'pwa': false, 'data-error-report': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF } } as any, // 'image-fallback' (on) off: the capture predates its script
+        locals: { league: 'cfb', flagOverrides: { 'image-fallback': false, 'pwa': false, 'data-error-report': false, 'legal-pages': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF } } as any, // 'image-fallback' (on) off: the capture predates its script
     });
 }
 

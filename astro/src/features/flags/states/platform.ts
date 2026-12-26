@@ -114,6 +114,14 @@ export const platform = {
     // turns over; purge-game-cache with tags=league-flip to not wait, and tags=game-completed for finals.
     // Off: no footer line, /report-error is the 404, and every page is byte-for-byte today's.
     'data-error-report': 'preview',
+    // The Terms of Use (/terms) and the Privacy Policy (/privacy), with a line in every page's footer linking to both. The
+    // privacy page describes an optional feature only while that feature is on for the public.
+    //
+    // utils/legalPages.ts holds the effective date and mailing address (null: "to be set") and what each optional part
+    // depends on. A test fails if this flag is 'on' before both are set. On promotion: the footer is on every cached page, so
+    // purge-game-cache with tags=league-flip, and tags=game-completed for finals. Off: both paths are the 404, and every page
+    // is byte-for-byte today's.
+    'legal-pages': 'preview',
     // ACC-2026-0627: the head coach boards sort both ways, football's and basketball's. A click on the sorted column's heading
     // turns it round (?dir=asc|desc, left out when the column runs its own way), the arrow and aria-sort say which way, and
     // rank 1 and the shading stay with the best value. "Went When Told Kick" opens highest first. The All-Time view is cut

@@ -5,9 +5,9 @@
 // 'image-fallback' (ACC-2026-0153, on) is forced off too unless named: it adds the Footer's script to every page, which the
 // byte-identity captures (test/nba/__byte_identity__) predate. 'game-finder' (every league, was 'bball-game-finder') is
 // forced off the same way: its Tools-menu link would otherwise land in every preview capture. So is 'pwa' (NM-0385):
-// its manifest link and Footer line are on every page, and 'data-error-report' (ACC-2026-0614), a Footer line too. 'wnba-current-impact' (NM-0407; 'on' since NM-0434) is the WNBA's 'bball-current-impact';
+// its manifest link and Footer line are on every page, and 'data-error-report' (ACC-2026-0614) and 'legal-pages', a Footer line each. 'wnba-current-impact' (NM-0407; 'on' since NM-0434) is the WNBA's 'bball-current-impact';
 // 'wnba-*' preview flags (sections inside a 'bball-*' one, such as 'wnba-play-styles', NM-0406) are forced off the same way.
 import { FLAGS } from '../../src/utils/features';
 
 export const bballOnly = (...keep: string[]): Record<string, boolean> =>
-    Object.fromEntries(Object.keys(FLAGS).filter((k) => (((k.startsWith('bball-') || k.startsWith('wnba-')) && FLAGS[k] === 'preview') || k === 'image-fallback' || k === 'game-finder' || k === 'pwa' || k === 'data-error-report' || k === 'plus-gold-logo' || k === 'wnba-current-impact') && !keep.includes(k)).map((k) => [k, false]));
+    Object.fromEntries(Object.keys(FLAGS).filter((k) => (((k.startsWith('bball-') || k.startsWith('wnba-')) && FLAGS[k] === 'preview') || k === 'image-fallback' || k === 'game-finder' || k === 'pwa' || k === 'data-error-report' || k === 'legal-pages' || k === 'plus-gold-logo' || k === 'wnba-current-impact') && !keep.includes(k)).map((k) => [k, false]));

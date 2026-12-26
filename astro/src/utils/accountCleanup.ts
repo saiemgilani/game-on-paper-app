@@ -4,8 +4,8 @@ import { parseAccount } from './account';
 import { ENTITLEMENT_TIERS, entitlementParts } from './entitlements';
 import { isRecord } from './record';
 
-/** How long an account is kept after its plan ends. The draft privacy policy brackets the number for counsel: change
- * both together. */
+/** How long an account is kept after its plan ends. The privacy policy (pages/privacy.astro) prints
+ * this number. */
 export const ACCOUNT_KEEP_MONTHS = 12;
 
 /** ACCOUNT_CLEANUP: "1" deletes, "count" only logs how many it would delete; unset or anything else is off. */

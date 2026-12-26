@@ -1,0 +1,81 @@
+---
+// The Terms of Use for the website and Plus ('legal-pages'). The wording is agreed text: change it only with the owner's yes.
+import GenericPage from '../layouts/GenericPage.astro';
+import { isFeatureEnabled } from '../utils/features';
+import { EFFECTIVE_DATE, legalReady, MAILING_ADDRESS, TO_BE_SET } from '../utils/legalPages';
+
+if (!isFeatureEnabled('legal-pages', Astro.locals)) {
+    return Astro.rewrite("/404");
+}
+// an hour, so a change to the text (or to what is on) shows the same day
+Astro.cache?.set({ maxAge: 3600, swr: 3600, tags: ["legal"] });
+
+const title = 'Terms of Use';
+const description = 'The terms for using Game on Paper and buying Plus.';
+---
+<GenericPage
+    title={`${title} | Game on Paper`}
+    subtitle={description}
+    description={description}
+    slug="/terms"
+    canonicalPath="/terms"
+    breadcrumbs={[{ title: 'Home', url: '/', active: false }, { title, active: true }]}
+>
+    <div class="container my-4" data-flag="legal-pages">
+        <div class="row">
+            <div class="col-lg-8 col-12">
+                <h1 class="fs-3">Game on Paper Terms of Use (website and Plus)</h1>
+                {!legalReady() && <p class="text-muted" id="legal-draft">Draft: not in effect yet.</p>}
+                <p><strong>Effective {EFFECTIVE_DATE ?? TO_BE_SET}.</strong> Possession Labs LLC, a Florida limited liability company doing business as Game on Paper ("we"), runs gameonpaper.com (the "Site").</p>
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <p class="mb-0"><strong>In short:</strong> the Site is free to read. Plus adds exports, saved teams and decision history for a subscription. Our numbers are model estimates, not betting advice. Please don't scrape the Site; the data behind it is available through SportsDataverse. If you break these terms, you can lose access (Section 7). Disputes go to court in Leon County, Florida, one person at a time and without a jury, as far as the law allows (Section 8).</p>
+                    </div>
+                </div>
+                <h2 class="fs-5 mt-4">1. Using the Site</h2>
+                <ol>
+                    <li>You may read, share links to, and quote or screenshot the Site's charts and numbers with credit ("via Game on Paper, gameonpaper.com").</li>
+                    <li>Don't scrape, crawl or bulk-download the Site, or put heavy automated load on it. For data access, use the SportsDataverse API (sportsdataverse.org).</li>
+                    <li>Don't copy the Site's design or present its content as your own.</li>
+                    <li>You must be at least 13 to use the Site, and at least 18 (or have a parent's or guardian's consent) to buy Plus.</li>
+                </ol>
+                <h2 class="fs-5 mt-4">2. Plus</h2>
+                <ol>
+                    <li>Plus adds: CSV export from game pages (daily limit shown on the Site), saved teams across browsers, the fourth-down decision history, and any other features listed at <a href="/pricing#plus">gameonpaper.com/pricing</a>.</li>
+                    <li>Billed monthly or yearly in advance through Stripe; renews until you cancel. Cancel any time with "Manage billing" on your <a href="/account">account page</a>; access lasts to the end of the paid period. We add sales tax where the law requires it.</li>
+                    <li><strong>Refunds:</strong> if you buy a yearly plan for the first time, email <a href="mailto:support@gameonpaper.com">support@gameonpaper.com</a> within 14 days of paying and we'll refund it in full and end the plan. Otherwise there are no refunds or credits for partial periods, and access lasts to the end of the period you paid for. We refund billing errors you report within 30 days.</li>
+                    <li>We email at least 30 days before a price change applies to you.</li>
+                    <li><strong>Free trials</strong>, if offered, turn into a paid subscription unless you cancel first; we email you before it converts. <strong>Failed payments:</strong> Stripe retries and we email you; after 14 days unpaid, Plus pauses until you update your card.</li>
+                    <li>Exports are for your own use and analysis. Don't republish them in bulk or use them to build a competing site or dataset.</li>
+                </ol>
+                <h2 class="fs-5 mt-4">3. Our content and yours</h2>
+                <p>The Site's text, charts, designs, code and model outputs belong to us or our licensors. Game data comes from public and licensed sources; we grant no rights in league, team or school marks, or in player names or likenesses.</p>
+                <h2 class="fs-5 mt-4">4. Not betting, recruiting or financial advice</h2>
+                <p>Win probabilities, expected points, fourth-down recommendations, ratings, projections and player values are model estimates with stated uncertainty. They are not guarantees, and not betting, recruiting, contract or financial advice. We don't take or facilitate wagers. Athletes, coaches and staff are responsible for their own league and NCAA rules.</p>
+                <h2 class="fs-5 mt-4">5. Copyright complaints</h2>
+                <p>Send notices to <a href="mailto:legal@gameonpaper.com">legal@gameonpaper.com</a> with the work, where it appears on the Site, your contact details, and a good-faith and accuracy statement under penalty of perjury.</p>
+                <h2 class="fs-5 mt-4">6. Disclaimers and limitation of liability</h2>
+                <p>The Site and Plus are provided <strong>as is</strong> and <strong>as available</strong>, without warranties of accuracy, uptime or fitness for a purpose. To the extent the law allows, we aren't liable for indirect or consequential damages, and our total liability is limited to the greater of what you paid us in the 12 months before the claim and $50.</p>
+                <h2 class="fs-5 mt-4">7. General</h2>
+                <p><strong>If you break these terms</strong>, the usual result is that you lose access: we can suspend or end your account, your Plus subscription or your use of the Site. Where practical, we'll tell you first and give you a chance to fix it. We don't refund the rest of a period we end for a breach.</p>
+                <p>Florida law governs these terms; disputes are resolved under Section 8. Sections 3, 4 and 6 to 8, the credit rule in Section 1, item 1, and the export rule in Section 2, item 6, keep applying after your access ends. You can't transfer your account; we may assign these terms to a successor if the business is sold, with notice. We aren't responsible for outages outside our control, including upstream data sources. Not enforcing a term isn't a waiver; an unenforceable term doesn't affect the rest. We may use feedback you send without owing you anything. Material changes are emailed to Plus subscribers at least 14 days before they apply. Changes to Section 8 are posted here and emailed to everyone with an account at least 30 days before they apply (Section 8, item 8). See also our <a href="/privacy">Privacy Policy</a>. Contact: Possession Labs LLC d/b/a Game on Paper, {MAILING_ADDRESS ?? TO_BE_SET}, <a href="mailto:support@gameonpaper.com">support@gameonpaper.com</a>.</p>
+                <h2 class="fs-5 mt-4">8. Disputes</h2>
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <p class="mb-0"><strong>Please read this section. It affects your rights.</strong> Disputes go to court in Leon County, Florida. As far as the law allows, claims are brought one person at a time, not as a class action, and you and we give up the right to a jury trial.</p>
+                    </div>
+                </div>
+                <ol>
+                    <li><strong>Talk first.</strong> Before filing any claim, other than a request for a court order under item 6, email <a href="mailto:support@gameonpaper.com">support@gameonpaper.com</a> with your name, account email, what happened and what you want. We'll email you the same for a claim against you. Each side gets 30 days to resolve it informally. Filing deadlines are paused for those 30 days.</li>
+                    <li><strong>Courts.</strong> If it isn't resolved, any dispute about these terms or the Site or Plus goes to the state or federal courts in Leon County, Florida, and you and we agree to those courts' jurisdiction.</li>
+                    <li><strong>Small claims.</strong> Either side may bring an individual claim in small-claims court if it qualifies.</li>
+                    <li><strong>No class actions.</strong> As far as the law allows, you and we may bring claims only individually, not as a plaintiff or member in a class, collective or representative case.</li>
+                    <li><strong>No jury.</strong> <strong>As far as the law allows, you and we each give up the right to a jury trial.</strong></li>
+                    <li><strong>Urgent court orders.</strong> Either side may ask the courts in item 2, without waiting 30 days, for an order to stop infringement of its intellectual property or misuse of the Site or Plus (for example, scraping or getting around access controls).</li>
+                    <li><strong>If part of this section fails.</strong> If item 4 or 5 can't be enforced for a claim or a kind of relief, that claim goes ahead without it in the courts in item 2, and the rest of this section still applies. Nothing here stops you from asking for an order that protects the public (public injunctive relief) where the law doesn't let a contract waive it.</li>
+                    <li><strong>Law, and changes to this section.</strong> Florida law governs these terms, without regard to conflict-of-laws rules; you keep any consumer rights your home state doesn't let a contract take away. We post any change to this section on this page, and email it to everyone with an account, at least 30 days before it applies. It doesn't apply to a dispute already raised under item 1.</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</GenericPage>
