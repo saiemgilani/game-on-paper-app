@@ -458,7 +458,8 @@ export const football = {
     'nfl-weekly-leaders': 'preview',
     // N9 (parity Q3): the five consistency columns ('leaderboard-consistency') on the NFL season player boards, read as
     // the nfl-data producer publishes them on nfl.passing / rushing / receiving (same definitions as college: population
-    // σ of per-game EPA/play, linear 10th / 90th percentiles, boom / bust past one σ, null under 3 games). Off: today's boards.
+    // σ of per-game EPA/play, linear 10th / 90th percentiles, boom / bust past one σ, null under 3 games). A sort with no published
+    // rank numbers players by position, equal values sharing "T-<n>" (NM-0784). Off: today's boards.
     'nfl-leaderboard-consistency': 'preview',
     // N10 (parity Q3, "also add the division filter"): an All NFL / AFC / NFC / division select on the NFL season and week
     // player boards, read from ?conference=<slug> as the college filter is (utils/conferenceFilter.ts: a division option

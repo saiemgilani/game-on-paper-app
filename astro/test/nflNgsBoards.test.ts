@@ -3,6 +3,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { checkEveryColumn } from './helpers/columnPicker';
 import { NGS_BOARDS, formatNgs, ngsBoard, ngsBoardPath, ngsRows, ngsSeasons, ngsWeek, ngsWeekLabel } from '../src/utils/ngs';
 
 // The NFL Next Gen Stats boards ('nfl-ngs', ACC-2026-0181), from real 2025 rows: test/fixtures/nfl-ngs-2025.json
@@ -142,6 +143,27 @@ describe('the NGS board pages', () => {
         expect(reads).toContain('receiving 2025 3');
         expect(order(html).length).toBe(fx.receiving_week3.filter((r: any) => r.season_type === 'REG').length);
         expect(html).toContain('Week 3');
+    }, 60_000);
+
+    test('equal values share a rank ("T-<n>") and unequal ones do not; the sorted column carries the arrow', async () => {
+        const rank = (html: string) => [...html.matchAll(/<tr[^>]*>\s*<td[^>]*>([^<]*)<\/td>/g)].map((m) => m[1].trim());
+        const tgt = await (await render('receiving', '?sort=targets')).text();
+        const counts: number[] = fx.receiving.map((r: any) => r.targets).sort((a: number, b: number) => b - a);
+        const want = counts.map((v) => `${counts.filter((x) => x === v).length > 1 ? 'T-' : ''}${counts.indexOf(v) + 1}`);
+        expect(want.some((r) => r.startsWith('T-'))).toBe(true);
+        expect(rank(tgt)).toEqual(want);
+        expect(tgt).toMatch(/>Tgt<\/a>\s*<i class="bi bi-arrow-down"/);
+        expect(rank(await (await render('receiving')).text())).toEqual(counts.map((_, i) => String(i + 1)));
+        expect(await (await render('rushing', '?sort=efficiency')).text()).toMatch(/>Efficiency<\/a>\s*<i class="bi bi-arrow-up"/);
+    }, 60_000);
+
+    test('every board has the Hide columns menu, with the sorted column locked', async () => {
+        for (const [slug, locked] of [['passing', 'CPOE'], ['receiving', 'Separation'], ['rushing', 'RYOE/Att']]) {
+            const html = await (await render(slug)).text();
+            await checkEveryColumn(html, `https://gameonpaper.com/nfl/year/2025/ngs/${slug}`, { locked: [locked] });
+        }
+        await checkEveryColumn(await (await render('rushing', '?sort=efficiency')).text(), 'https://gameonpaper.com/nfl/year/2025/ngs/rushing?sort=efficiency', { locked: ['Efficiency'] });
+        expect(await (await render('passing', '', { 'nfl-ngs': true, 'hide-columns': false })).text()).not.toContain('data-flag="hide-columns"');
     }, 60_000);
 
     test('a failed read: the outage note, never an empty board, and the response is not cached', async () => {

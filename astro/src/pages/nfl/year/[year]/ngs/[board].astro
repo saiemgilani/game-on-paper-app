@@ -3,11 +3,13 @@
 // (?week=N) is a Plus page while 'gop-plus' is on (utils/plus.ts isPlusGatedPage). Flag off, NFL off, an unknown board or a
 // season NGS does not cover: the site's 404.
 import GenericPage, { type PageBreadcrumb } from "../../../../../layouts/GenericPage.astro";
+import ColumnPicker from "../../../../../components/leaderboards/ColumnPicker.astro";
 import PlayerLink from "../../../../../components/player/PlayerLink.astro";
 import { isFeatureEnabled } from "../../../../../utils/features";
 import { NGS_BOARDS, formatNgs, ngsBoardPath, ngsLive, ngsRows, ngsSeasons, ngsWeek, ngsWeekLabel, type NgsRow } from "../../../../../utils/ngs";
 import { retrieveNgsRows, retrieveNgsTeams, retrieveNgsWeeks } from "../../../../../resources/ngs";
 import { uncacheable } from "../../../../../routes/player";
+import { allTimeRanks } from "../../../../../routes/allTime";
 import { nflRegularSeasonWeeks } from "../../../../../utils/league";
 
 Astro.locals.league = 'nfl';
@@ -35,6 +37,10 @@ try {
     failed = true;
     uncacheable(Astro);
 }
+
+const lowFirst = board.columns.find((c) => c.key === sort)?.lowFirst === true;
+// the position on the board, equal values sharing "T-<n>"; a player with no value has no rank
+const ranks = allTimeRanks(rows.map((r) => r.values[sort] ?? NaN));
 
 const base = `/nfl/year/${season}/ngs/${board.slug}`;
 const href = (params: Record<string, string | number | null>) => {
@@ -74,20 +80,20 @@ const breadcrumbs: PageBreadcrumb[] = [
         ) : rows.length === 0 ? (
         <p class="text-muted">No Next Gen Stats {board.title.toLowerCase()} rows for {when}.</p>
         ) : (
-        <div class="table-responsive">
+        <ColumnPicker board={`ngs/${board.slug}`} /><div class="table-responsive">
             <table class="table table-sm">
                 <thead>
                     <tr>
                         <th class="text-right">Rk</th>
                         <th class="text-left">Player</th>
                         <th class="text-left">Team</th>
-                        {board.columns.map((c) => <th class="text-center"><a href={href({ week, sort: c.key })} title={c.help}>{c.key === sort ? <strong>{c.label}</strong> : c.label}</a></th>)}
+                        {board.columns.map((c) => <th class="text-center"><a href={href({ week, sort: c.key })} title={c.help}>{c.label}</a>{c.key === sort && <Fragment>{" "}<i class={`bi bi-arrow-${lowFirst ? "up" : "down"}`}></i></Fragment>}</th>)}
                     </tr>
                 </thead>
                 <tbody>
                     {rows.map((r, i) => (
                     <tr>
-                        <td class="text-right">{r.values[sort] === null ? '' : i + 1}</td>
+                        <td class="text-right text-nowrap">{r.values[sort] === null ? '' : ranks[i]}</td>
                         <td class="text-left text-nowrap"><PlayerLink id={r.gsis} season={season}><strong>{r.name}</strong></PlayerLink> <span class="text-muted text-small">{r.position}</span></td>
                         <td class="text-left">{r.team ? <a href={`/nfl/year/${season}/team/${r.team.espnId}`}>{r.team.abbr}</a> : ''}</td>
                         {board.columns.map((c) => <td class="text-center">{formatNgs(r.values[c.key], c, groupCounts)}</td>)}
