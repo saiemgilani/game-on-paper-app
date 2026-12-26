@@ -11,7 +11,7 @@ import { decodeFootballGame } from './footballResponse'
 import { currentPaperIndex } from "../utils/paperIndex"
 import { NoPlaysError, ProcessorError } from "./processorErrors"
 import { isSettledFinal, processable } from "../utils/settledGame"
-import { liveCopyOn, recentFinalCopyOn, sharedLiveCopy, type LiveRead } from "./liveCopy"
+import { FINAL_RETRY_MS, liveCopyOn, recentFinalCopyOn, sharedLiveCopy, type LiveRead } from "./liveCopy"
 
 export { NoPlaysError, ProcessorError }
 
@@ -104,7 +104,7 @@ export async function retrieveProcessedGame(gameId: string | number, cacheTTL: n
         answered = true;
         pbp = shapeProcessedGame(got.game ?? decodeFootballGame(content, league, gameId), league);
         if (got.stale) {
-            OLDER_COPY.set(pbp, recentTtl || cacheTTL);
+            OLDER_COPY.set(pbp, recentTtl ? FINAL_RETRY_MS / 1000 : cacheTTL);
             STALE_LIVE.add(pbp);
             fallbackInfo.set(pbp, { source: recentTtl ? 'recent-final' : 'live', ageMs: got.copyAgeMs, reason: got.copyReason, status: got.refreshStatus });
         }
@@ -522,7 +522,8 @@ const LIVE_COMPUTE_TIMEOUT_MS = 120_000;
  * its own key): a colo's entry up to a TTL old would otherwise be stamped as computed now. With the flag off, requestProcess as is.
  * `recentTtl` (retrieveProcessedGame): with 'recent-final-copy' on, a final in its first two days is read the same way
  * through its own copy, refreshed after that many seconds. It is no live game, so it carries no X-GOP-Live. Its payload is
- * kept only if it is itself final: ESPN's page can say so before what the processor reads does.
+ * kept only if it is itself final: ESPN's page can say so before what the processor reads does. With R2 down it is held at
+ * the edge for `recentTtl` too, never the final's year: the read at settlement would keep that entry for good.
  */
 async function requestProcessLive(gameId: string | number, cacheTTL: number, league: League, source: string | undefined, fallbackOnRetired: boolean,
     notFoundTtl: number, live: boolean, forCard = false, recentTtl = 0): Promise<LiveRead & { game?: ProcessedGame }> {
@@ -539,7 +540,7 @@ async function requestProcessLive(gameId: string | number, cacheTTL: number, lea
         return { text, stale: false, keep: async () => {} };
     }
     const read = await sharedLiveCopy(league, gameId, recent ? recentTtl : cacheTTL, processorVersion(league), async shared => {
-        const text = await requestProcessor(`${league}/${gameId}/process`, shared ? 0 : cacheTTL, '', LIVE_COMPUTE_TIMEOUT_MS, notFoundTtl, capped);
+        const text = await requestProcessor(`${league}/${gameId}/process`, shared ? 0 : recent ? recentTtl : cacheTTL, '', LIVE_COMPUTE_TIMEOUT_MS, notFoundTtl, capped);
         decode(text, forCard); // a malformed refresh can still fall back to a recent valid copy
         return text;
     }, text => decode(text, false), recent);

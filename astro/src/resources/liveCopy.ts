@@ -31,12 +31,14 @@ const within = <T,>(p: Promise<T>, what: string): Promise<T> => Promise.race([p,
  */
 const RECENT_FINAL_FLAG = 'recent-final-copy';
 export const recentFinalCopyOn = (): boolean => FLAGS[RECENT_FINAL_FLAG] === 'on';
+/** After a recent final's refresh failed: how long its old copy stands before the next try, and the hold of a page drawn from it. */
+export const FINAL_RETRY_MS = 10 * 60_000;
 /** under processed/live/, so the bucket's two-day rule (live-copies-2d) clears these too */
 export const recentFinalKey = (league: string, gameId: string | number) => `processed/live/${league}/final-${gameId}.json.gz`;
 
 export const liveKey = (league: string, gameId: string | number) => `processed/live/${league}/${gameId}.json.gz`;
 
-interface Kept { text: string; etag: string; uploadedMs: number; computedMs: number; processor: string }
+interface Kept { text: string; etag: string; uploadedMs: number; computedMs: number; processor: string; by: string }
 
 /** null: no copy; undefined: R2 did not answer */
 async function readLive(key: string): Promise<Kept | null | undefined> {
@@ -47,7 +49,7 @@ async function readLive(key: string): Promise<Kept | null | undefined> {
             const text = await new Response(obj.body.pipeThrough(new DecompressionStream('gzip'))).text();
             const uploadedMs = new Date(obj.uploaded).getTime();
             const computedMs = Number(obj.customMetadata?.computed);
-            return { text, etag: obj.etag, uploadedMs, computedMs: Number.isFinite(computedMs) ? computedMs : uploadedMs, processor: obj.customMetadata?.processor ?? '' };
+            return { text, etag: obj.etag, uploadedMs, computedMs: Number.isFinite(computedMs) ? computedMs : uploadedMs, processor: obj.customMetadata?.processor ?? '', by: obj.customMetadata?.by ?? obj.customMetadata?.processor ?? '' };
         })(), 'read');
     } catch (e) {
         console.warn(`live copy read failed for ${key}: ${e}`);
@@ -62,7 +64,8 @@ const gzip = (text: string): Promise<ArrayBuffer> => new Response(new Blob([text
  * every other viewer while the claimer computes, so one viewer computes and the rest serve this copy. The payload gains a
  * trailing space (JSON ignores it): R2's etag is the content's MD5, so rewriting the same bytes would keep the etag and
  * every viewer's claim would succeed. It is stamped with this deploy's processor version, so a copy from before a deploy is
- * claimed once too, not computed by every viewer (its old payload stands in for one compute).
+ * claimed once too, not computed by every viewer (its old payload stands in for one compute); `by` keeps the version that
+ * computed the payload.
  * Answers the claimed copy's etag (the claimer keeps its result only over it), false when another viewer claimed first,
  * or null when R2 failed: counted as won, the viewer computes as before and keeps its result unconditionally.
  */
@@ -70,7 +73,7 @@ async function claim(key: string, kept: Kept, processor: string): Promise<string
     try {
         const put: { etag: string } | null = await within<{ etag: string } | null>((env as any).PRO_BUCKET.put(key, await gzip(`${kept.text} `), {
             onlyIf: { etagMatches: kept.etag },
-            customMetadata: { processor, computed: String(kept.computedMs) },
+            customMetadata: { processor, computed: String(kept.computedMs), by: kept.by },
         }), 'claim');
         return put === null ? false : put.etag; // null: the precondition failed, another viewer claimed it first
     } catch (e) {
@@ -140,15 +143,17 @@ export interface LiveRead {
  * shortcut: a game with no copy yet (its first live view) is computed by every concurrent viewer once; a create-only
  * claim would cover it, if the minute after kickoff ever shows up in the request log.
  * `final`: the game is a final in its first two days. Its copy has its own key, is served however old it is (nothing
- * older than two days is there), and is marked `stale` only when its refresh failed: a final nobody opened overnight is
- * hours old by then, and that is normal.
+ * older than two days is there), and is `stale` once it is over a TTL old or another processor version computed it, so
+ * a page drawn from it while its refresh runs, or after one failed, is not held until the game settles. The claim on such
+ * a copy holds the next try off for FINAL_RETRY_MS, not a whole TTL.
  */
 export async function sharedLiveCopy(league: string, gameId: string | number, ttlSeconds: number, processor: string,
     compute: (shared: boolean) => Promise<string>, validateCopy?: (text: string) => void, final = false): Promise<LiveRead> {
     const key = final ? recentFinalKey(league, gameId) : liveKey(league, gameId);
     const maxAgeMs = final ? Infinity : LIVE_STALE_MAX_MS;
+    const agedFinal = (k: Kept) => final && (Date.now() - k.computedMs > ttlSeconds * 1000 || k.by !== processor);
     const found = await readLive(key);
-    // R2 down: the read as with the flag off (its edge entry, `shared` false), nothing kept
+    // R2 down: the caller's plain read (its edge entry, `shared` false), nothing kept
     if (found === undefined) return { text: await compute(false), stale: false, keep: async () => {} };
     let kept = found;
     if (kept && validateCopy) {
@@ -166,9 +171,9 @@ export async function sharedLiveCopy(league: string, gameId: string | number, tt
     const served = (k: Kept, copyReason: LiveRead['copyReason'], refreshStatus?: number): LiveRead => {
         const now = Date.now();
         if (now - k.computedMs >= maxAgeMs) throw new ProcessorError(503, `live copy of ${key} is over ten minutes old, its refresh failing or in flight`);
-        return { text: k.text, copyReason, refreshStatus, copyAgeMs: Math.max(0, now - k.computedMs), stale: final ? copyReason === 'refresh-failed' : now - k.computedMs > 2 * ttlSeconds * 1000, keep: noop };
+        return { text: k.text, copyReason, refreshStatus, copyAgeMs: Math.max(0, now - k.computedMs), stale: final ? copyReason === 'refresh-failed' || agedFinal(k) : now - k.computedMs > 2 * ttlSeconds * 1000, keep: noop };
     };
-    if (kept !== null && kept.processor === processor && now - kept.uploadedMs < ttlSeconds * 1000) return served(kept, 'within-ttl');
+    if (kept !== null && kept.processor === processor && now - kept.uploadedMs < (agedFinal(kept) ? FINAL_RETRY_MS : ttlSeconds * 1000)) return served(kept, 'within-ttl');
     const claimed = kept !== null ? await claim(key, kept, processor) : null;
     if (claimed === false) return served(kept!, 'refresh-in-flight');
     let text: string;

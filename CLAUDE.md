@@ -342,7 +342,7 @@ bootstrap.min, base, nav-header and dark-game, and the scoreboards link `schedul
 index and dark-index. `node scripts/lean-css.mjs` writes both with `game-lean.css` (the deploy runs it too), add-only for
 the same reason, and `test/leanSiteCss.test.ts` fails on a stale one: rerun it after a CSS edit or a new class anywhere
 in `src/`. A page cached before a flip keeps the links it was rendered with, and both versions style it, so a flip needs
-no purge.
+no purge. `--prune` prunes these two as well: with the flag on, it needs every page purged (`tags=league-flip`).
 
 **Admin tools are a different thing and are never promoted.** They render only
 for a request the middleware authenticated with the `gop_admin` session cookie
@@ -611,7 +611,8 @@ processor for it, and holds the payload and the page it got for a year.
 - **On:** a final in that window is read through `processed/live/<league>/final-<id>.json.gz` in `PRO_BUCKET` (cleared
   by the bucket's 2-day rule), recomputed by one viewer every 10 minutes until 8 hours after kickoff and every 6 hours
   after that. The game page is held until the game settles (an hour at least) instead of a year, so its next view after
-  that carries ESPN's corrections. A copy that can't be refreshed keeps being served. It never sends
+  that carries ESPN's corrections. A copy that can't be refreshed keeps being served; a page drawn from one, or while
+  its refresh runs, is held 10 minutes and logged "recent final served from its last shared copy". It never sends
   `X-GOP-Live`, so the live cap does not count it. A `?source=` or pinned source, live games and settled finals are
   unchanged.
 - **Off:** none of it runs (`test/recentFinalCopy.test.ts` holds the request to today's).

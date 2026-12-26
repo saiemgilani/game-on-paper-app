@@ -10,7 +10,7 @@ import { loadGzJson } from './helpers/tables';
 interface Obj { gz: ArrayBuffer; etag: string; uploaded: Date; customMetadata: Record<string, string> }
 const md5 = (b: ArrayBuffer) => createHash('md5').update(new Uint8Array(b)).digest('hex');
 const r2 = vi.hoisted(() => ({ objs: new Map<string, any>(), down: false }));
-const net = vi.hoisted(() => ({ body: '', status: 200, calls: [] as { url: string; init: any }[] }));
+const net = vi.hoisted(() => ({ body: '', status: 200, calls: [] as { url: string; init: any }[], during: () => {} }));
 vi.mock('cloudflare:workers', async (orig) => {
     const real = await orig<typeof import('cloudflare:workers')>();
     const PRO_BUCKET = {
@@ -40,6 +40,7 @@ vi.mock('../src/utils/telemetry', async (orig) => ({
         const u = new URL(String(url));
         if (!u.pathname.endsWith('/process')) return new Response(JSON.stringify(u.pathname.endsWith('/meta') ? { datasets: {} } : { data: [] }), { status: 200 });
         net.calls.push({ url: String(url), init });
+        net.during();
         await new Promise((r) => setTimeout(r, 20)); // concurrent viewers overlap a compute
         return new Response(net.status === 200 ? net.body : '{"status":"busy"}', { status: net.status, headers: { 'X-GOP-No-Retry': '1' } });
     },
@@ -56,12 +57,12 @@ const payload = (mark: string, hoursAgo: number, completed = true) => {
     comp.status = { ...comp.status, type: { ...comp.status.type, completed, state: completed ? 'post' : 'in', name: completed ? 'STATUS_FINAL' : 'STATUS_IN_PROGRESS' } };
     return g;
 };
-async function keep(mark: string, ageMs: number, hoursAgo = 24) {
+async function keep(mark: string, ageMs: number, hoursAgo = 24, by?: string) {
     const { processorVersion } = await import('../src/resources/python');
     const { recentFinalKey } = await import('../src/resources/liveCopy');
     const gz = await new Response(new Blob([JSON.stringify(payload(mark, hoursAgo))]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
     const at = Date.now() - ageMs;
-    r2.objs.set(recentFinalKey('cfb', ID), { gz, etag: md5(gz), uploaded: new Date(at), customMetadata: { processor: processorVersion('cfb'), computed: String(at) } });
+    r2.objs.set(recentFinalKey('cfb', ID), { gz, etag: md5(gz), uploaded: new Date(at), customMetadata: { processor: by ?? processorVersion('cfb'), computed: String(at) } });
 }
 async function setFlag(state: 'on' | 'off') {
     const { FLAGS } = await import('../src/utils/features');
@@ -138,10 +139,13 @@ describe("'recent-final-copy' on", () => {
     test("ESPN's correction arrives: a copy past its time is computed again by one viewer while the rest read it", async () => {
         await keep('before the correction', 6 * HOUR + 1000);
         net.body = JSON.stringify(payload('corrected', 24));
-        const texts = (await Promise.all(Array.from({ length: 5 }, () => route()))).map((v) => v.text);
+        const views = await Promise.all(Array.from({ length: 5 }, () => route()));
+        const texts = views.map((v) => v.text);
         expect(net.calls).toHaveLength(1);
         expect(texts.filter((t) => t === 'corrected')).toHaveLength(1);
         expect(texts.filter((t) => t === 'before the correction')).toHaveLength(4);
+        // a page drawn from the old copy meanwhile comes back in ten minutes, not when the game settles
+        for (const v of views) expect(v.maxAge! > 3600).toBe(v.text === 'corrected');
         expect((await route()).text).toBe('corrected');
         expect(net.calls).toHaveLength(1);
     });
@@ -153,13 +157,39 @@ describe("'recent-final-copy' on", () => {
         expect((await route(24)).text).toBe('kept');
     });
 
-    test('an old copy still serves when the processor refuses, held for its time and logged; a fresh one is no failure', async () => {
+    test('after a deploy the copy of the version before stands in for one compute, and no page of it is held', async () => {
+        await keep('older version', 60_000, 24, 'v0');
+        const views = await Promise.all([route(), route(), route()]);
+        expect(net.calls).toHaveLength(1);
+        for (const v of views) expect(v.maxAge! > 3600).toBe(v.text === 'fresh');
+        expect(views.filter((v) => v.text === 'older version')).toHaveLength(2);
+    });
+
+    test('an old copy still serves when the processor refuses, held ten minutes for every viewer and logged, and is tried again after that', async () => {
         await keep('last', 20 * HOUR);
         net.status = 503;
         const { text, maxAge, gop } = await route();
-        expect([text, maxAge]).toEqual(['last', 6 * 3600]);
+        expect([text, maxAge]).toEqual(['last', 600]);
         expect(gop.render_outcome).toBe('degraded');
         expect(gop.events.map((e: any) => e.row.message)).toContain('recent final served from its last shared copy');
+        const next = await route();
+        expect([next.text, next.maxAge, net.calls.length]).toEqual(['last', 600, 1]);
+        const { recentFinalKey } = await import('../src/resources/liveCopy');
+        r2.objs.get(recentFinalKey('cfb', ID)).uploaded = new Date(Date.now() - 11 * 60_000);
+        net.status = 200;
+        expect((await route()).text).toBe('fresh');
+    });
+
+    test('a game about to settle holds its page an hour, and one that settles during the render is not kept for a year', async () => {
+        await keep('kept', 1000, 47.9);
+        expect((await route(47.9)).maxAge).toBe(3600);
+        vi.useFakeTimers({ toFake: ['Date'], now: Date.now() });
+        try {
+            net.body = JSON.stringify(payload('fresh', 47.9999));
+            r2.objs.clear();
+            net.during = () => vi.setSystemTime(Date.now() + 60_000);
+            expect((await route(47.9999)).maxAge).toBe(3600);
+        } finally { net.during = () => {}; vi.useRealTimers(); }
     });
 
     test('a payload the processor read before the game was final is not shared, and its page lasts a minute', async () => {
@@ -180,12 +210,13 @@ describe("'recent-final-copy' on", () => {
         expect(live.plays[0].text).toBe('fresh');
     });
 
-    test("R2 down: the flag-off call, the page still held until the game settles", async () => {
+    test("R2 down: a plain call kept at the edge for the copy's time, not a year, and the page still held until the game settles", async () => {
         r2.down = true;
         const { text, maxAge } = await route();
         expect(text).toBe('fresh');
         expect(maxAge).toBeLessThanOrEqual(24 * 3600);
         expect(net.calls[0].init.cf.cacheKey).not.toMatch(/recent/);
+        expect(net.calls[0].init.cf.cacheTtlByStatus['200-299']).toBe(6 * 3600);
     });
 
     test('the share card reads the same copy', async () => {

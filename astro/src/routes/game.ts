@@ -131,6 +131,7 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
 
         const config = getGameCacheConfig(espnGame.gamepackageJSON.header.competitions[0].date, espnGame.gamepackageJSON.header.competitions[0].status)
         const comp0 = espnGame.gamepackageJSON.header.competitions[0];
+        const toSettle = secondsToSettle(comp0); // before the reads: the game may settle while they run
         // 'pregame-models' (S18): read here, beside the processor call and before the cache policy, so a failed read holds the
         // page 5 minutes. A snapshot from after this kickoff is never shown. Never rejects. Off, or the NFL: no read.
         if (league === 'cfb' && PREGAME_STATUSES.includes(comp0.status?.type?.name ?? '') && isFeatureEnabled(PREGAME_MODELS_FLAG, Astro.locals)) {
@@ -238,7 +239,7 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
             // no plays yet: 6 h at most, as basketball's (owner, 2026-12-05): PreGamePage renders through failed Data API
             // lookups, and its line and weather go stale, so a hollow or old preview must not stand for a day
             const [models, talent] = isPregame(comp0, game) ? await Promise.all([modelsRead, talentRead]) : [];
-            const holds = [olderCopyAge, source ? null : recentFinalHold(comp0, game), models?.failed || talent === null ? 5 * 60 : null, firstFinalFailed ? 5 * 60 : null, firstFinalPending ? 60 * 60 : null, excitementFailed ? 5 * 60 : null, excitementPending ? 60 * 60 : null, rankUnsettled, hasPlaceholderCompetitor(comp0) ? 60 * 60 : null, noPlaysYet ? PREGAME_HOLD : null].filter((n): n is number => n !== null);
+            const holds = [olderCopyAge, source ? null : recentFinalHold(toSettle, game), models?.failed || talent === null ? 5 * 60 : null, firstFinalFailed ? 5 * 60 : null, firstFinalPending ? 60 * 60 : null, excitementFailed ? 5 * 60 : null, excitementPending ? 60 * 60 : null, rankUnsettled, hasPlaceholderCompetitor(comp0) ? 60 * 60 : null, noPlaysYet ? PREGAME_HOLD : null].filter((n): n is number => n !== null);
             Astro.cache.set(holds.length ? { ...config, maxAge: Math.min(config.maxAge ?? Infinity, ...holds) } : config); // a hold only shortens
             // 'share-card': keep this game's played card in KV, drawn from the game
             // just processed, after the page is sent (routes/shareCard.ts); never from an older copy, which a kept
@@ -296,10 +297,9 @@ function notFoundTtl(comp: GameComp): number {
  * old, so it is held until the game settles, when the next view reads the copy kept for good with ESPN's corrections in it,
  * not for the final's year. A minute when the processor's own read was not final yet. Null: flag off, or any other game.
  */
-function recentFinalHold(comp: GameComp, game: ProcessedGame | null): number | null {
-    const left = game && recentFinalCopyOn() ? secondsToSettle(comp) : 0;
-    if (left === 0) return null;
-    return game?.header?.competitions?.[0]?.status?.type?.completed === true ? Math.max(60 * 60, left) : 60;
+function recentFinalHold(toSettle: number, game: ProcessedGame | null): number | null {
+    if (!game || toSettle === 0 || !recentFinalCopyOn()) return null;
+    return game?.header?.competitions?.[0]?.status?.type?.completed === true ? Math.max(60 * 60, toSettle) : 60;
 }
 
 /** The processor call the game page makes for a game ESPN's header describes: its cache TTL, its 404 TTL, and whether
