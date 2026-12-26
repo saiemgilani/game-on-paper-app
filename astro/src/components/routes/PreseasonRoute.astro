@@ -1,0 +1,93 @@
+---
+// src/components/routes/PreseasonRoute.astro
+// /<mbb|wbb>/teams/preseason (ACC-2026-0316, behind 'bball-preseason'): every team as it stood before its season, a rating with the range eight
+// teams in ten finish inside, a projected record, who came back, came in and left, and where the team stands now or finished. The numbers are utils/preseasonBoard.ts.
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import TeamLogoPicture from '../TeamLogoPicture.astro';
+import type { PreseasonParams } from '../../routes/basketball/preseason';
+import { basketball, seasonLabelFor } from '../../basketball/config';
+import { teamHrefFromEspn, withParams } from '../../nba/links';
+import { carryAdminParams, SELECT_NAV } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { LEAGUES, leaguePath } from '../../utils/league';
+import { cleanName, generateMarginalString } from '../../utils/misc';
+import type { MovedPlayer, PreseasonSort } from '../../utils/preseasonBoard';
+
+interface Props { data: PreseasonParams }
+const { season, seasons, current, sort, conference, conferences, lines, scale: [min, max], teams } = Astro.props.data;
+const cfg = basketball(Astro.locals.league), league = cfg.league, label = seasonLabelFor(league, season), name = LEAGUES[league].name;
+const path = leaguePath(league, '/teams/preseason');
+const url = (p: { season?: string; conference?: string; sort?: string }) => carryAdminParams(withParams(path, { season: String(season), conference: conference ?? '', sort, ...p }, { season: String(current), conference: '', sort: 'rank' }), Astro.url.search);
+const title = `Preseason Outlook, ${label}`;
+const description = `Every ${name} team before ${label}: its rating and likely range, projected record, and the players it kept, added and lost.`;
+const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES[league].shortName, url: leaguePath(league, '/'), active: false }, { title: 'Teams', url: leaguePath(league, '/teams'), active: false }, { title: 'Preseason outlook', active: true }];
+const dash = '—', W = 100;
+const x = (v: number) => (4 + ((v - min) / (max - min || 1)) * (W - 8)).toFixed(1);
+const teamOf = (id: number) => { const t = cfg.teams.inSeason(id, season) ?? cfg.teams.byEspnId(id); return { name: t ? cleanName(t) : `Team ${id}`, tricode: t?.tricode ?? String(id) }; };
+// the team's short name where the site has the team, or ESPN's name (a school outside Division I)
+const schoolOf = (p: MovedPlayer) => (p.teamId === null ? undefined : cfg.teams.byEspnId(p.teamId)?.tricode) ?? p.team;
+const per = (total: number, games: number) => (games ? (total / games).toFixed(1) : dash);
+const line = (p: MovedPlayer) => `${per(p.pts, p.games)} points, ${per(p.reb, p.games)} rebounds and ${per(p.ast, p.games)} assists a game last season`;
+const SORTS: { key: PreseasonSort; label: string; hover: string }[] = [
+    { key: 'wins', label: 'Record', hover: 'Projected regular-season record, with the wins eight teams in ten land between' },
+    { key: 'back', label: 'Min. back', hover: "Share of last season's minutes played by those who are back" },
+];
+const LATER: typeof SORTS = [
+    { key: 'now', label: season === current ? 'Now' : 'Finish', hover: `Record and national place by adjusted net rating ${season === current ? 'today' : 'at the end of the season'}` },
+    { key: 'moved', label: 'Moved', hover: 'Places up or down since the preseason' },
+];
+const heading = (s: (typeof SORTS)[number]) => ({ href: url({ sort: s.key }), title: s.hover, class: s.key === sort ? 'fw-bold' : 'fw-normal' });
+const WHO = [['back', 'Top returner'], ['in', 'Top transfer in'], ['lost', 'Top loss']] as const;
+---
+<GenericPage title={`${title} | ${name} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={withParams(path, { season: String(season) }, { season: String(current) })}>
+  <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+  <div class="container my-4" id="preseason" data-flag="bball-preseason">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+      <h1 class="fs-3 m-0">{title}</h1>
+      <div class="d-flex flex-wrap gap-2">
+        <label class="visually-hidden" for="preseason-conference">Conference</label>
+        <select id="preseason-conference" class="form-select w-auto" onchange={SELECT_NAV}>
+          <option value={url({ conference: '' })} selected={!conference}>All conferences</option>
+          {conferences.map((c) => (<option value={url({ conference: c.id })} selected={c.id === conference}>{c.name}</option>))}
+        </select>
+        <label class="visually-hidden" for="preseason-season">Season</label>
+        <select id="preseason-season" class="form-select w-auto" onchange={SELECT_NAV}>
+          {[...seasons].reverse().map((s) => (<option value={url({ season: String(s), conference: '' })} selected={s === season}>{seasonLabelFor(league, s)}</option>))}
+        </select>
+      </div>
+    </div>
+    {lines.length === 0 ? (<p class="text-muted" id="preseason-empty">No preseason outlook for {label}.</p>) : (<Fragment>
+      <p class="small text-muted">The rating is what last season's results pointed to. It does not know who transferred, signed or left, so read it beside the players each team kept, added and lost.</p>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle table-fix-first-col" id="preseason-board">
+          <thead><tr>
+            <th scope="col">Team</th>
+            <th scope="col" class="text-end" aria-sort={sort === 'rank' ? 'ascending' : undefined}><a {...heading({ key: 'rank', label: '', hover: `Preseason place among ${teams} Division I teams` })}>Place</a></th>
+            {LATER.map((s) => (<th scope="col" class="text-end text-nowrap" aria-sort={s.key === sort ? (s.key === 'now' ? 'ascending' : 'descending') : undefined}><a {...heading(s)}>{s.label}</a></th>))}
+            <th scope="col" class="text-nowrap"><abbr title="Points per 100 possessions against an average team; eight teams in ten finish inside the bar">Rating and range</abbr></th>
+            {SORTS.map((s) => (<th scope="col" class="text-end text-nowrap" aria-sort={s.key === sort ? 'descending' : undefined}><a {...heading(s)}>{s.label}</a></th>))}
+            {WHO.map(([, head]) => (<th scope="col" class="text-nowrap">{head}</th>))}
+          </tr></thead>
+          <tbody>
+            {lines.map((l) => { const who = teamOf(l.id), href = teamHrefFromEspn({ id: l.id }, league, season); return (
+              <tr id={`team-${l.id}`} data-team={l.id}>
+                <th scope="row" class="fw-normal text-nowrap"><TeamLogoPicture league={league} id={l.id} class="me-1" size={18} lazy small />{href ? (<a href={carryAdminParams(href, Astro.url.search)}><span class="d-md-none">{who.tricode}</span><span class="d-none d-md-inline">{who.name}</span></a>) : (<Fragment><span class="d-md-none">{who.tricode}</span><span class="d-none d-md-inline">{who.name}</span></Fragment>)}</th>
+                <td class="text-end numeral">{l.rank}</td>
+                <td class="text-end text-nowrap">{l.now ? (<Fragment><span class="numeral">{`#${l.now.rank}`}</span>{l.now.wins !== null && (<span class="d-block small text-muted">{`${l.now.wins}-${l.now.losses}`}</span>)}</Fragment>) : dash}</td>
+                <td class="text-end numeral">{l.moved === null ? dash : l.moved === 0 ? '0' : generateMarginalString(l.moved, 1, 0)}</td>
+                <td class="text-nowrap"><span class="numeral d-inline-block text-end me-2" style="min-width:3.2em">{generateMarginalString(l.rating, 1, 1)}</span><svg width={W} height="14" viewBox={`0 0 ${W} 14`} role="img" aria-label={`Likely between ${generateMarginalString(l.lo, 1, 1)} and ${generateMarginalString(l.hi, 1, 1)}`} class="align-middle">
+                  {min < 0 && max > 0 && (<line x1={x(0)} x2={x(0)} y1="0" y2="14" stroke="currentColor" stroke-opacity="0.35" />)}
+                  <line x1={x(l.lo)} x2={x(l.hi)} y1="7" y2="7" stroke="var(--bs-blue)" stroke-width="6" stroke-linecap="round" stroke-opacity="0.45" />
+                  <circle cx={x(l.rating)} cy="7" r="4" fill="var(--bs-blue)" />
+                </svg></td>
+                <td class="text-end text-nowrap"><span class="numeral">{`${Math.round(l.wins)}-${Math.round(l.wins + l.losses) - Math.round(l.wins)}`}</span><span class="d-block small text-muted">{`${l.winsLo} to ${l.winsHi} wins`}</span></td>
+                <td class="text-end numeral">{l.back === null ? dash : `${Math.round(l.back)}%`}</td>
+                {WHO.map(([key]) => { const p = l.top[key]; return (<td class="text-nowrap">{p ? (<Fragment><span title={line(p)}>{p.name}</span><span class="d-block small text-muted">{`${per(p.pts, p.games)} pts`}{p.team && (<span title={p.team}>{`, ${key === 'in' ? 'from' : 'to'} ${schoolOf(p)}`}</span>)}</span></Fragment>) : dash}</td>); })}
+              </tr>); })}
+          </tbody>
+        </table>
+      </div>
+      <p class="small text-muted mb-0">The bar and the wins hold about 8 teams in 10: checked on the 2022 to 2026 seasons, the bar held 77% and the wins 80%. The record is the regular season on the schedule as played, without conference tournaments. Top players are by last season's points, rebounds and assists; a loss with no team named is on no college roster this season. Freshmen have no college numbers yet, so none is listed.</p>
+    </Fragment>)}
+  </div>
+</GenericPage>
