@@ -44,11 +44,12 @@ export const METHODS: readonly Method[] = [
         test: {
             nba: 'As the base of our season odds, on 3,376 games from 2023-24 to 2025-26 it did slightly better than ratings from box scores (log loss 0.617 against 0.619).',
             wnba: 'As the base of our season odds, on 461 games from 2024 and 2025 it tied ratings from box scores.',
-            mbb: 'It is checked against other published ratings, not against a simpler method on games it had not seen.',
-            wbb: 'It is checked against other published ratings, not against a simpler method on games it had not seen.',
+            // the plain margin has its own fitted scale and temperature
+            mbb: 'Used the way our pregame projection uses it, with last season\'s ratings blended in, it did far better than a team\'s plain margin per 100 possessions so far in each season from 2022-23 to 2025-26: a log loss of 0.535 against 0.601 on 22,963 games, each forecast from earlier games only. Lower is better. It missed the final margin by 9.1 points on average, against 10.2. The plain margin is an easy rival, because it ignores the schedule, and some of our settings were chosen after seeing these seasons.',
+            wbb: 'Used the way our pregame projection uses it, with last season\'s ratings blended in, it did far better than a team\'s plain margin per 100 possessions so far in each season from 2022-23 to 2025-26: a log loss of 0.464 against 0.565 on 22,316 games, each forecast from earlier games only. Lower is better. It missed the final margin by 9.9 points on average, against 11.9. The plain margin is an easy rival, because it ignores the schedule, and some of our settings were chosen after seeing these seasons.',
         },
         fails: 'It rates the season so far: a trade or an injury last week barely moves it.',
-        source: 'nba/nba_season_sim.py SIM_CONSTANTS comment; model_ledger.json {mbb,wbb} pregame_ratings_constants' },
+        source: 'nba/nba_season_sim.py SIM_CONSTANTS comment; tools/models/mbb_prediction/rating_ideas_check.json raw_against_today' },
     { id: 'daily-rating', name: 'Current impact', leagues: PRO,
         what: 'How many points per 100 possessions a player is worth today, on offense and defense.',
         how: 'It starts from what the player\'s box scores of the last year say, then moves with how the team does when the player is on the floor, game by game.',
