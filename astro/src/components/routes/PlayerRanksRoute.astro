@@ -1,0 +1,74 @@
+---
+// src/components/routes/PlayerRanksRoute.astro
+// /<league>/players/ranks (ACC-2026-0227, behind 'bball-player-rank-table'): a season's players ranked in each box score stat among those with
+// enough minutes to count. The values and ranks are the Data API's; routes/basketball/playerRanks.ts picks the view, the sort and the conference.
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import TeamLogoPicture from '../TeamLogoPicture.astro';
+import { basketball, seasonLabelFor } from '../../basketball/config';
+import { fmtDec, fmtInt, fmtPct } from '../../nba/format';
+import { playerHref, seasonQuery, teamHrefFromEspn, withParams } from '../../nba/links';
+import { RANK_ROWS, type PlayerRanksParams } from '../../routes/basketball/playerRanks';
+import { carryAdminParams, SELECT_NAV } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { LEAGUES, leaguePath, PRO_LEAGUES } from '../../utils/league';
+import { cleanName, generateColorRampValue } from '../../utils/misc';
+import { RANK_VIEWS, statTitle, type RankStat, type RankView } from '../../utils/playerRanks';
+
+interface Props { data: PlayerRanksParams }
+const { season, seasons, current, view, sort, rows, listed, scales, minMinutes, qualified, names, links, conference } = Astro.props.data;
+const cfg = basketball(Astro.locals.league), league = cfg.league, label = seasonLabelFor(league, season), name = LEAGUES[league].name, pro = PRO_LEAGUES.includes(league);
+const path = leaguePath(league, '/players/ranks'), { stats, noun } = RANK_VIEWS[view], sorted = stats.find((s) => s.key === sort)!;
+const conf = conference?.selected ?? 'all', confName = conference?.options.find((o) => o.slug === conf)?.label;
+const state = { season: String(season), view: view as string, sort, conference: conf };
+const carry = (href: string) => carryAdminParams(href, Astro.url.search);
+const url = (over: Partial<typeof state>) => {
+    const next = { ...state, ...over };
+    return carry(withParams(path, next, { season: String(current), view: 'game', sort: RANK_VIEWS[next.view as RankView].first, conference: 'all' }));
+};
+const title = `Player ranks, ${label}`;
+const description = `${name} players ranked ${noun} in ${label}, among everyone who has played a quarter of a team's minutes.`;
+const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES[league].shortName, url: carry(leaguePath(league, '/')), active: false }, { title: 'Players', url: carry(leaguePath(league, '/players')), active: false }, { title: 'Ranks', active: true }];
+const teamOf = (id: number | null) => { const t = id === null ? undefined : (cfg.teams.inSeason(id, season) ?? cfg.teams.byEspnId(id)); return t && { name: cleanName(t), tricode: t.tricode }; };
+const pageId = (id: number) => (links ? links.get(id) : id);
+const text = (s: RankStat, v: number | null) => (v === null ? '—' : s.kind === 'pct' ? fmtPct(v) : fmtDec(v));
+---
+<GenericPage title={`${title} | ${name} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={withParams(path, { season: String(season) }, { season: String(current) })}>
+  <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+  <div class="container my-4" id="player-ranks" data-flag="bball-player-rank-table">
+    <h1 class="fs-3">{title}</h1>
+    <ul class="nav nav-tabs mb-3">
+      {(Object.keys(RANK_VIEWS) as RankView[]).map((v) => (<li class="nav-item"><a class:list={['nav-link', { active: v === view }]} aria-current={v === view ? 'page' : undefined} href={url({ view: v, sort: RANK_VIEWS[v].first })}>{RANK_VIEWS[v].label}</a></li>))}
+    </ul>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+      {conference && (<Fragment>
+        <label class="visually-hidden" for="ranks-conference">Conference</label>
+        <select id="ranks-conference" class="form-select w-auto" onchange={SELECT_NAV}>
+          <option value={url({ conference: 'all' })} selected={conf === 'all'}>All conferences</option>
+          {conference.options.map((o) => (<option value={url({ conference: o.slug })} selected={o.slug === conf}>{o.label}</option>))}
+        </select>
+      </Fragment>)}
+      <label class="visually-hidden" for="ranks-season">Season</label>
+      {/* every option names its season: the bare page can fall back to last season */}
+      <select id="ranks-season" class="form-select w-auto" onchange={SELECT_NAV}>{[...seasons].reverse().map((s) => (<option value={carry(withParams(path, { ...state, season: String(s) }, { season: '', view: 'game', sort: RANK_VIEWS[view].first, conference: 'all' }))} selected={s === season}>{seasonLabelFor(league, s)}</option>))}</select>
+    </div>
+    {rows.length === 0 ? (<p class="text-muted" id="player-ranks-empty">{qualified === 0 ? `No ranked players for ${label}.` : `Nobody${confName ? ` in the ${confName}` : ''} has enough attempts to be ranked in ${sorted.label} yet.`}</p>) : (<Fragment>
+      <p class="small text-muted">{`${listed > RANK_ROWS ? `The top ${RANK_ROWS} of ${fmtInt(listed)}` : `${fmtInt(listed)}`} ${confName ? `${confName} ` : ''}players by ${sorted.name}. Each number is followed by its place among the ${fmtInt(qualified)} players with at least ${fmtInt(Math.ceil(minMinutes))} minutes.`}</p>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle table-fix-first-col mb-2" id="player-ranks-table">
+          <thead><tr>
+            <th scope="col">Player</th><th scope="col">Team</th><th scope="col" class="text-center"><abbr title="Games">G</abbr></th>
+            {stats.map((s) => (<th scope="col" class="text-center text-nowrap" aria-sort={s.key === sort ? (s.key.startsWith('tov') ? 'ascending' : 'descending') : undefined}>{s.ranked === false ? (<abbr title={statTitle(s)}>{s.label}</abbr>) : (<a href={url({ sort: s.key })} title={statTitle(s)} class={s.key === sort ? 'fw-bold' : 'fw-normal'}>{s.label}</a>)}</th>))}
+          </tr></thead>
+          <tbody>{rows.map((r) => { const id = pageId(r.athlete_id), who = names.get(r.athlete_id) ?? `ESPN athlete ${r.athlete_id}`, team = teamOf(r.team_id), href = team ? teamHrefFromEspn({ id: r.team_id }, league, season) : null; return (
+            <tr data-player={r.athlete_id}>
+              <th scope="row" class="fw-normal text-nowrap">{id ? (<a href={carry(playerHref(id, seasonQuery(season, current), league))}>{who}</a>) : who}</th>
+              <td class="text-nowrap">{team && (<Fragment><TeamLogoPicture league={league} id={r.team_id!} class="me-1" size={18} lazy small />{href ? (<a href={carry(href)} title={team.name}>{team.tricode}</a>) : (<span title={team.name}>{team.tricode}</span>)}</Fragment>)}</td>
+              <td class="text-center numeral">{r.games}</td>
+              {stats.map((s) => { const rank = s.ranked === false ? null : r[`${s.key}_rank`], scale = scales.get(s.key); return (<td class:list={['text-center', 'numeral', 'text-nowrap', rank !== null && generateColorRampValue(scale!.percentile(rank), 100)]}>{text(s, r[s.key])}{rank !== null && (<span class="text-small">{` (${fmtInt(scale!.place(rank))})`}</span>)}</td>); })}
+            </tr>); })}</tbody>
+        </table>
+      </div>
+      <p class="small text-muted">{`${pro ? 'Regular-season games only.' : 'Every game counts, tournaments included.'} The bar is a quarter of the minutes a team has played, so it rises through a season. Players level on a number share a place.${view === 'game' || view === 'per36' ? ' Turnovers rank from fewest to most.' : ' A percentage also needs enough attempts to be ranked; three-point percentage never has enough in one season.'}`}</p>
+    </Fragment>)}
+  </div>
+</GenericPage>

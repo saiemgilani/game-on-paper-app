@@ -3450,3 +3450,21 @@ captures, the ranks are the ones since sportsdataverse-py's rating gates: no NBA
 ## `preseason-mbb-2026.json.gz`
 Every men's team before 2025-26 (ACC-2026-0316): the 34 columns the page reads of sdv-db's `preseason_outlook`, built 2026-12-25 from the public release
 files by sportsdataverse-py's `mbb_preseason_outlook(2026)` and sdv-db's `college_ranks.team_changes`. Decimals are cut to four places, nothing else edited.
+
+## `box-splits.json.gz`
+The reads behind the player box by period and garbage time (ACC-2026-0227, `resources/boxSplits.ts`) for the two finals whose page payloads are committed:
+ATL 95 at ORL 120, the 2025 play-in (`nba`, league game 0052400101, 3.9 minutes of garbage time), and `mbb` 401820775 (contest 6456375, one overtime, no
+garbage time). `splits` is every `game_player_box_splits` row of the game but the whole-game family, in the module's columns, from sportsdataverse-py's
+function that fills the table, run on the public release files on 2026-12-26; `crosswalk` and `roster` are the season's published crosswalk rows; `box` and
+the men's `roster` are `game-stints-mbb-401820775.json.gz`'s. No other edits. Over the whole 2024-25 NBA season (28,304 player games matched) the splits' points,
+field goals, threes and free throws equal ESPN's box in every one, and rebounds, assists and fouls in 99.8% or more.
+
+**Used by:** `test/boxSplits.test.ts`.
+
+## `player-ranks.json.gz`
+Every qualified player of 2025-26 with his box score numbers and ranks (ACC-2026-0227, `resources/playerSeasonRanks.ts`): 280 in the NBA (all three views'
+columns) and 2,996 in men's college (the per-game view), from sportsdataverse-py's `player_season_ranks`, the function that fills the table, run on the
+public player box release files on 2026-12-26. Rows are arrays in the order of `columns`, decimals cut to six places. `names` are the box's own by ESPN id,
+`crosswalk` the season's ESPN and league player ids, and `pct` the producer's percentile of each view's first stat, which the page works out itself.
+
+**Used by:** `test/playerRanks.test.ts`.
