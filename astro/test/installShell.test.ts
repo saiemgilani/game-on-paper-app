@@ -1,13 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, vi } from 'vitest';
 import edge from './fixtures/flag-evidence/edge-2026-12-26.json';
-import { inspect, publicPolicy, readBrowserBody, shellSummary } from '../scripts/lib/install-shell.mjs';
+import { assetText, inspect, paths, publicPolicy, readBrowserBody, shellSummary } from '../scripts/lib/install-shell.mjs';
+import manifest from '../public/app.webmanifest?raw';
+
+const icons = (JSON.parse(manifest).icons as { src: string }[]).map(icon => icon.src);
 
 // Public anonymous probe, 2026-12-26 02:50 UTC. Only paths, clients and states retained.
 test('distinguishes a common challenge from a browser-only failure and a broken comparison', () => {
-    const rows = edge.shell;
+    // Include the four additional matched icon controls captured at 06:57 UTC.
+    const rows = [...edge.shell, ...icons.flatMap(path => ['node', 'chromium'].map(client => ({ path, client, state: 'match' })))];
     const report = shellSummary(rows);
-    expect(report.matched).toEqual(['/sw.js']);
+    expect(report.matched).toEqual(['/sw.js', ...icons]);
+    expect(shellSummary(edge.shell).incomplete).toEqual(icons);
     expect(report.challengedBoth).toHaveLength(6);
     expect(report.challengedOne).toEqual([]);
     expect(report.incomplete).toEqual([]);
@@ -25,6 +30,20 @@ test('distinguishes a common challenge from a browser-only failure and a broken 
 const body = (name: string) => readFileSync(new URL('../public/' + name, import.meta.url), 'utf8');
 const offline = body('offline.html');
 const response = { status: 200, headers: { 'content-type': 'text/html; charset=UTF-8' }, text: offline };
+
+test('the precached and install icons match the deployed files byte for byte', async () => {
+    for (const path of icons) {
+        expect(Object.hasOwn(paths, path)).toBe(true);
+        const bytes = readFileSync(new URL('../public' + path, import.meta.url));
+        const headers = { 'content-type': 'image/png' };
+        const expected = bytes.toString('base64');
+        const text = await readBrowserBody({ body: async () => bytes, headers: () => headers }, 100);
+        expect(inspect(path, { status: 200, headers, text }, expected).state).toBe('match');
+        expect(inspect(path, { status: 200, headers, text: assetText(bytes.subarray(1), 'image/png') }, expected).state).toBe('mismatch');
+        expect(inspect(path, response, expected).state).toBe('wrong-type');
+        expect(inspect(path, { ...response, text: '<title>Just a moment...</title>' }, expected).state).toBe('challenge');
+    }
+});
 
 test('shell files require the correct content and MIME type, allowing checkout line endings', () => {
     const lf = offline.replaceAll('\r\n', '\n');
@@ -69,9 +88,9 @@ test.each([
 test('browser reads release timers on success and reject stalled bodies', async () => {
     vi.useFakeTimers();
     try {
-        await expect(readBrowserBody(new Response(offline), 20)).resolves.toBe(offline);
+        await expect(readBrowserBody({ body: async () => Buffer.from(offline), headers: () => response.headers }, 20)).resolves.toBe(offline);
         expect(vi.getTimerCount()).toBe(0);
-        const stalled = { text: () => new Promise(() => {}) };
+        const stalled = { body: () => new Promise(() => {}) };
         const check = expect(readBrowserBody(stalled, 20)).rejects.toMatchObject({ name: 'TimeoutError' });
         await vi.advanceTimersByTimeAsync(20);
         await check;

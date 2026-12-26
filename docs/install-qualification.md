@@ -8,6 +8,12 @@ workers so the report describes the first response, even if an interactive
 browser could subsequently clear a challenge. It does not register a worker,
 create a subscription or send a notification.
 
+Check all four manifest icons in both clients, including the 192px icon
+precached alongside the offline page. Each PNG must match the checked-in
+bytes. A working service worker script alone cannot prove that installation
+can fetch its dependencies. A successful probe still requires physical
+device checks before signoff.
+
 ## Reading the results
 
 Each JSON line includes the path, client and result. For HTTP responses it

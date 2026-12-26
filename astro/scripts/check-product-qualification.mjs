@@ -7,9 +7,9 @@ import { PREDICTION_LEAGUES, predictionPrefix } from '../src/utils/predictionSco
 import { collegeRegularReport } from './lib/basketball-season-report.mjs';
 import { expectedSeason } from './lib/flag-evidence-checks.mjs';
 import { collegeWindow, finalRequests, readCollegeWindow, readFinal } from './lib/settlement-review.mjs';
-import { inspect } from './lib/install-shell.mjs';
+import { assetText, inspect, paths } from './lib/install-shell.mjs';
 import { coachAction, coachReport, compareSettlements, deploymentTimestamp, readCollegeMetadata, readSchedule, trackedSeason } from './lib/product-qualification.mjs';
-import { previewSources, projectionSources } from './lib/preview-sources.mjs';
+import { nflPropsSource, previewSources, projectionSources } from './lib/preview-sources.mjs';
 
 const run = promisify(execFile);
 const cwd = fileURLToPath(new URL('../', import.meta.url));
@@ -138,14 +138,15 @@ async function timeline() {
 // Compare the deployed install shell with this checkout, including the offline
 // route to which Workers redirects /offline.html. Do not register a worker.
 async function assets() {
-    for (const file of ['app.webmanifest', 'sw.js', 'offline.html']) {
-        const path = file === 'offline.html' ? '/offline' : '/' + file;
+    for (const [path, { file, types }] of Object.entries(paths)) {
+        if (!file) continue;
         let state = 'unavailable', http = null, observation = null;
         try {
             const res = await fetch('https://gameonpaper.com' + path, { redirect: 'error', signal: AbortSignal.timeout(15_000) });
             http = res.status;
-            const source = await readFile(new URL('../public/' + file, import.meta.url), 'utf8');
-            const result = inspect(path, { status: http, headers: Object.fromEntries(res.headers), text: await res.text() }, source);
+            const source = assetText(await readFile(new URL('../public/' + file, import.meta.url)), types[0]);
+            const text = assetText(await res.arrayBuffer(), res.headers.get('content-type'));
+            const result = inspect(path, { status: http, headers: Object.fromEntries(res.headers), text }, source);
             observation = { result: result.state, csp: result.csp, ray: /^[a-f0-9]{16,32}-[A-Z]{3}$/i.test(result.ray) ? result.ray : null };
             if (['match', 'missing', 'mismatch'].includes(result.state)) state = result.state;
             if (result.state === 'wrong-type') state = 'mismatch';
@@ -155,8 +156,9 @@ async function assets() {
     }
 }
 
-const [sources, projections] = await Promise.all([previewSources(get), projectionSources(get), predictions(), college(), timeline(), assets()]);
-out.previewSources = [...sources, ...projections];
+const [sources, projections, props] = await Promise.all([previewSources(get), projectionSources(get), nflPropsSource(get),
+    predictions(), college(), timeline(), assets()]);
+out.previewSources = [...sources, ...projections, props];
 for (const source of out.previewSources) record(source.state);
 out.manual = {
     install: out.assets.every(asset => asset.state === 'match') ? 'verify-on-devices'

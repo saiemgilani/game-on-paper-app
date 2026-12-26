@@ -18,6 +18,17 @@ export interface LocationRow {
     game_id: Id; team_id: Id; opponent_id: Id; is_home: boolean | null; dist_from_home_km: number | null; tz_shift_from_home: number | null; rest_days: number | null;
 }
 export const LOCATION_COLUMNS = 'game_id,team_id,opponent_id,is_home,dist_from_home_km,tz_shift_from_home,rest_days';
+/** A null measurement is an unknown place or an opener. Never coerce a missing field into NaN or a blank into zero. */
+export function validLocation(row: LocationRow): boolean {
+    const numeric = (value: unknown) => typeof value === 'number' && Number.isFinite(value);
+    return [row.game_id, row.team_id, row.opponent_id].every(id =>
+        (typeof id === 'number' || typeof id === 'string') && /^[1-9]\d*$/.test(String(id)) && Number.isSafeInteger(Number(id)))
+        && String(row.team_id) !== String(row.opponent_id)
+        && (row.is_home === null || typeof row.is_home === 'boolean')
+        && (row.dist_from_home_km === null || (numeric(row.dist_from_home_km) && row.dist_from_home_km >= 0))
+        && (row.tz_shift_from_home === null || (numeric(row.tz_shift_from_home) && Math.abs(row.tz_shift_from_home) <= 24))
+        && (row.rest_days === null || (Number.isSafeInteger(row.rest_days) && row.rest_days >= 0));
+}
 export interface TravelScheduleRow {
     game_id: Id; season_type: string; start_date: string; start_time_tbd: boolean | null; completed: boolean | null; neutral_site: boolean | null; venue: string | null;
     home_id: Id; home_team: string; home_division: string | null; home_points: number | null;
@@ -65,11 +76,18 @@ export const clockText = (m: number): string => `${Math.floor(m / 60) % 12 || 12
 
 /** One entry for each FBS team in each game of a season, oldest first. */
 export function travelGames(locations: readonly LocationRow[], schedule: readonly TravelScheduleRow[], zones: readonly TeamZoneRow[]): TravelGame[] {
-    const at = new Map(locations.map((l) => [`${l.game_id}:${l.team_id}`, l])), zoneOf = new Map(zones.map((z) => [Number(z.team_id), z.timezone])), last = new Map<number, TravelGame>();
+    const at = new Map<string, LocationRow>();
+    for (const location of locations) {
+        const key = `${location.game_id}:${location.team_id}`;
+        if (at.has(key) || !validLocation(location)) throw new Error('invalid or duplicate travel row');
+        at.set(key, location);
+    }
+    const zoneOf = new Map(zones.map((z) => [Number(z.team_id), z.timezone])), last = new Map<number, TravelGame>();
     const days = (l: LocationRow | undefined) => (l && l.rest_days !== null ? Number(l.rest_days) + 1 : null);
     return [...schedule].sort((a, b) => a.start_date.localeCompare(b.start_date) || Number(a.game_id) - Number(b.game_id)).flatMap((g) => (['home', 'away'] as const).flatMap((side): TravelGame[] => {
         const other = side === 'home' ? 'away' : 'home', team = Number(g[`${side}_id`]), l = at.get(`${g.game_id}:${g[`${side}_id`]}`);
         if (g[`${side}_division`] !== 'fbs' || !l) return [];
+        if (String(l.opponent_id) !== String(g[`${other}_id`])) throw new Error('travel row disagrees with schedule');
         const miles = l.dist_from_home_km === null ? null : Number(l.dist_from_home_km) * MILES, shift = l.tz_shift_from_home === null ? null : Number(l.tz_shift_from_home);
         const site = g.neutral_site ? 'neutral' : side, trip = site === 'away' || (miles === null ? site === 'neutral' : miles > TRIP_MILES);
         const zone = zoneOf.get(team), bodyClock = zone && !g.start_time_tbd ? clockMinutes(g.start_date, zone) : null, own = days(l);

@@ -112,4 +112,20 @@ describe('the page', () => {
             expect([down.astro.response.status, down.astro.response.headers.get('Retry-After'), down.held, down.page.includes('id="travel-unavailable"')]).toEqual([503, '60', false, true]);
         }
     });
+    test('a partial or conflicting location feed cannot publish a cached leaderboard', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const locations = TABLES.game_locations;
+        const target = locations.find(r => r.game_id === 401760378 && r.team_id === HAWAII)!;
+        const rest = locations.filter(row => row !== target);
+        try {
+            for (const bad of [rest, [...locations, target], [...rest, { ...target, opponent_id: SAM_HOUSTON }],
+                [...rest, { ...target, dist_from_home_km: -1 }]]) {
+                TABLES.game_locations = bad;
+                const down = await open('/travel');
+                expect([down.astro.response.status, down.held]).toEqual([503, false]);
+            }
+        } finally {
+            TABLES.game_locations = locations;
+        }
+    });
 });
