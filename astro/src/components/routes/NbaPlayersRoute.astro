@@ -22,8 +22,9 @@ const cfg = basketball(Astro.locals.league);
 const league = cfg.league;
 const name = LEAGUES[league].shortName;
 const stars = isFeatureEnabled('bball-starred-players', Astro.locals);
-// the draft page and the player ranks are linked here: the college menu has no room for them (/mbb/leaders is at its size budget)
-const college = ([['bball-draft-board', '/draft', 'College ratings of drafted players'], ['bball-player-rank-table', '/players/ranks', 'Player ranks']] as const)
+// the draft page, the player ranks and the programs' NBA players are linked here: the college menu has no room for them (/mbb/leaders is at its size budget)
+const college = ([['bball-draft-board', '/draft', 'College ratings of drafted players'], ['bball-player-rank-table', '/players/ranks', 'Player ranks'], ['bball-college-pros', '/pros', 'Programs in the NBA']] as const)
+  .filter(([flag]) => flag !== 'bball-college-pros' || league === 'mbb')
   .flatMap(([flag, path, text]) => ((league === 'mbb' || league === 'wbb') && isFeatureEnabled(flag, Astro.locals) ? [{ text, href: keepPreviewSurface(carryAdminParams(leaguePath(league, path), Astro.url.search), Astro.originPathname ?? Astro.url.pathname) }] : []));
 const lp = (p: string) => leaguePath(league, p);
 const label = seasonLabelFor(league, season);
