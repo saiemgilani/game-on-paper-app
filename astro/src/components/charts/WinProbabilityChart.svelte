@@ -5,7 +5,7 @@ import { leagueFromLocation, retryLightLogoOnce, teamLogoUrl } from '../../utils
 import {LineController} from "chart.js";
 import { cleanAbbreviation, roundNumber, getNumberWithOrdinal, translateValue, getCurrentViewport, adjustTeamColorsForContrast, hexToRgb, waitForElement } from '../../utils/misc';
 import { SPECIAL_IMAGES, SPECIAL_IMAGES_DARK } from '../../utils/constants'
-import { GradientFillLineController, chartGridLines, wpGradientColors } from '../../resources/chart'
+import { GradientFillLineController, chartGridLines, clearChart, wpGradientColors } from '../../resources/chart'
 import { wpMarkerGate, wpMarkerTitle } from '../../basketball/periods';
 import { composeChartPng, exportTime, wpExportFooter } from '../../utils/chartExport'
 import { momentText, stretchText } from '../../utils/wpLenses'
@@ -339,6 +339,7 @@ async function generateChart() {
                     // a missing dark variant must not cost the chart its logo: retry the light one once
                     homeImage.onerror = () => retryLightLogoOnce(homeImage, teamLogoUrl(leagueFromLocation(), homeTeam.id, false, season), location.href);
                     homeImage.onload = () => {                                            // when the image loads
+                        if (!chart.ctx) return;                                             // a redraw took this chart down first
                         chart.homeTeamImage = homeImage;                                    // save it as a property so it can be accessed from the draw method
                         chart.render();                                                 // and force re-render to include it
                     };
@@ -361,6 +362,7 @@ async function generateChart() {
                     // a missing dark variant must not cost the chart its logo: retry the light one once
                     awayImage.onerror = () => retryLightLogoOnce(awayImage, teamLogoUrl(leagueFromLocation(), awayTeam.id, false, season), location.href);
                     awayImage.onload = () => {                                            // when the image loads
+                        if (!chart.ctx) return;                                             // a redraw took this chart down first
                         chart.awayTeamImage = awayImage;                                    // save it as a property so it can be accessed from the draw method
                         chart.render();                                                 // and force re-render to include it
                     };
@@ -497,7 +499,7 @@ async function waitToGenerateChart() {
 // redraw when the theme flips: the per-theme colours, and the dark flag the ticks, borders and grid alpha read at
 // generation, must follow the new theme with or without `colors` (CodeRabbit on #339)
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-    Chart.getChart("wpChart")?.destroy()
+    clearChart("wpChart")
     waitToGenerateChart()
 })
 
@@ -508,7 +510,7 @@ $effect(() => {
     if (!opened) { opened = true; return; }
     untrack(() => {
         still = true;
-        Chart.getChart("wpChart")?.destroy()
+        clearChart("wpChart")
         waitToGenerateChart()
     });
 })

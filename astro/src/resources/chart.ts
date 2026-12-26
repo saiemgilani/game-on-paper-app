@@ -1,4 +1,4 @@
-import {LineController, type UpdateMode} from "chart.js";
+import {Chart, LineController, type UpdateMode} from "chart.js";
 import { color } from "chart.js/helpers";
 import { SPECIAL_IMAGES, SPECIAL_IMAGES_DARK } from "../utils/constants";
 import { teamLogoUrl, type League } from "../utils/league";
@@ -19,6 +19,19 @@ export function chartTeamLogo(league: League, teamId: string | number, dark: boo
 export function chartTeamLogoUrl(league: League, teamId: string | number, dark: boolean): string {
     const key = String(teamId);
     return (dark ? SPECIAL_IMAGES_DARK[key] : undefined) ?? SPECIAL_IMAGES[key] ?? teamLogoUrl(league, key, dark);
+}
+
+/**
+ * Takes the chart off canvas `id` so a new one can be drawn there. destroy() leaves the canvas a width of 300, which it did
+ * not have before; the next chart then pairs that with the height the page gives it, and keeps that shape: twice as tall
+ * as it should be on a laptop (ACC-2026-0645). Only for a canvas whose markup sets no width.
+ */
+export function clearChart(id: string) {
+    const chart = Chart.getChart(id);
+    if (!chart) return;
+    const { canvas } = chart;
+    chart.destroy();
+    canvas.removeAttribute('width');
 }
 
 // The grid-line colour every Chart.js axis on the site shares: the theme's text colour (`ink`, the

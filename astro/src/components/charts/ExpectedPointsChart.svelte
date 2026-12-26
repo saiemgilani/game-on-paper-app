@@ -2,7 +2,7 @@
 <script>
 import { untrack } from 'svelte';
 import Chart from 'chart.js/auto';
-import { chartGridLines } from '../../resources/chart';
+import { chartGridLines, clearChart } from '../../resources/chart';
 import { cleanAbbreviation,  getCurrentViewport, adjustTeamColorsForContrast, hexToRgb, calculateCumulativeSums, roundNumber, waitForElement } from '../../utils/misc';
 // staticHead: the page has its own heading (the chart's page for other sites, 'chart-embeds'), so the chart leaves its out
 const { id, plays, homeTeam, awayTeam, colors = null, staticHead = false } = $props();
@@ -172,7 +172,7 @@ async function waitToGenerateChart() {
 // redraw when the theme flips: the per-theme colours, and the dark flag the ticks, borders and grid alpha read at
 // generation, must follow the new theme with or without `colors` (CodeRabbit on #339)
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-    Chart.getChart("epChart")?.destroy()
+    clearChart("epChart")
     waitToGenerateChart()
 })
 
@@ -183,7 +183,7 @@ $effect(() => {
     if (!opened) { opened = true; return; }
     untrack(() => {
         still = true;
-        Chart.getChart("epChart")?.destroy()
+        clearChart("epChart")
         waitToGenerateChart()
     });
 })
