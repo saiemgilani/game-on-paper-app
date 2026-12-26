@@ -1,6 +1,6 @@
 ---
 // src/components/routes/BlendedRatingRoute.astro
-// /mbb/players/rating (ACC-2026-0497, behind 'bball-blended-rating'): the season's players by one blended rating, with its offense and
+// /<mbb|wbb>/players/rating (ACC-2026-0497, behind 'bball-blended-rating'): the season's players by one blended rating, with its offense and
 // defense. The note says what the rating was tested against and what it did not improve: keep both halves together.
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import TeamLogoPicture from '../TeamLogoPicture.astro';
@@ -16,20 +16,20 @@ import { generateColorRampValue, generateMarginalString } from '../../utils/misc
 import { rankPercentile } from '../../utils/reportCard';
 
 interface Props { data: BlendedRatingParams }
-const { season, seasons, through, sort, playerClass, team, teams, rows, matched, rated } = Astro.props.data;
-const current = LEAGUES.mbb.seasons[LEAGUES.mbb.seasons.length - 1];
-const label = seasonLabelFor('mbb', season);
+const { league, season, seasons, through, sort, playerClass, team, teams, rows, matched, rated } = Astro.props.data;
+const current = LEAGUES[league].seasons[LEAGUES[league].seasons.length - 1];
+const label = seasonLabelFor(league, season);
 const params: Record<string, string> = { season: String(season), team: team === undefined ? '' : String(team), class: playerClass ?? '', sort };
-const url = (p: Record<string, string>) => ratingHref({ ...params, ...p }, seasons[seasons.length - 1]);
+const url = (p: Record<string, string>) => ratingHref(league, { ...params, ...p }, seasons[seasons.length - 1]);
 const title = `Blended player rating, ${label}`;
-const description = `Every rated Division I men's player, ${label}: one number from the box score, last season and on-court results, split into offense and defense.`;
-const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES.mbb.shortName, url: leaguePath('mbb', '/'), active: false }, { title: 'Players', url: leaguePath('mbb', '/players'), active: false }, { title: 'Blended rating', active: true }];
+const description = `Every rated Division I ${league === 'mbb' ? "men's" : "women's"} player, ${label}: one number from the box score, last season and on-court results, split into offense and defense.`;
+const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES[league].shortName, url: leaguePath(league, '/'), active: false }, { title: 'Players', url: leaguePath(league, '/players'), active: false }, { title: 'Blended rating', active: true }];
 const teamById = new Map(teams.map((t) => [t.id, t]));
 const HEAD: Record<RatingSort, string> = { offense: 'Offense', defense: 'Defense', rating: 'Rating' };
 const COLUMNS: RatingSort[] = ['rating', 'offense', 'defense']; // the rating first: a phone cuts the last column off
 const q = seasonQuery(season, current);
 ---
-<GenericPage title={`${title} | ${LEAGUES.mbb.name} | Game on Paper`} subtitle={description} slug={leaguePath('mbb', '/players/rating')} breadcrumbs={breadcrumbs} description={description} canonicalPath={url({ team: '', class: '', sort: 'rating' })}>
+<GenericPage title={`${title} | ${LEAGUES[league].name} | Game on Paper`} subtitle={description} slug={leaguePath(league, '/players/rating')} breadcrumbs={breadcrumbs} description={description} canonicalPath={url({ team: '', class: '', sort: 'rating' })}>
   <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
   <div class="container my-4" data-flag="bball-blended-rating">
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
@@ -47,7 +47,7 @@ const q = seasonQuery(season, current);
         </select>
         <label class="visually-hidden" for="rating-season">Season</label>
         <select id="rating-season" class="form-select w-auto" onchange={SELECT_NAV}>
-          {[...seasons].reverse().map((s) => (<option value={url({ season: String(s), team: '' })} selected={s === season}>{seasonLabelFor('mbb', s)}</option>))}
+          {[...seasons].reverse().map((s) => (<option value={url({ season: String(s), team: '' })} selected={s === season}>{seasonLabelFor(league, s)}</option>))}
         </select>
       </div>
     </div>
@@ -64,11 +64,11 @@ const q = seasonQuery(season, current);
           <tbody>
             {rows.map((p) => {
               const t = teamById.get(p.team);
-              const teamUrl = teamHrefFromEspn({ id: p.team }, 'mbb', season);
+              const teamUrl = teamHrefFromEspn({ id: p.team }, league, season);
               return (
                 <tr data-player={p.id ?? ''}>
-                  <th scope="row" class="fw-normal text-nowrap"><span class="text-muted numeral me-1">{p.ranks[sort]}</span>{p.id === null ? p.name : <a href={playerHref(p.id, q, 'mbb')}>{p.name}</a>}</th>
-                  <td class="text-center">{t && (teamUrl ? <a href={teamUrl} title={t.name}><TeamLogoPicture league="mbb" id={p.team} class="" size={24} alt={t.name} lazy small /></a> : <TeamLogoPicture league="mbb" id={p.team} class="" size={24} alt={t.name} lazy small />)}</td>
+                  <th scope="row" class="fw-normal text-nowrap"><span class="text-muted numeral me-1">{p.ranks[sort]}</span>{p.id === null ? p.name : <a href={playerHref(p.id, q, league)}>{p.name}</a>}</th>
+                  <td class="text-center">{t && (teamUrl ? <a href={teamUrl} title={t.name}><TeamLogoPicture league={league} id={p.team} class="" size={24} alt={t.name} lazy small /></a> : <TeamLogoPicture league={league} id={p.team} class="" size={24} alt={t.name} lazy small />)}</td>
                   <td class="text-center d-none d-sm-table-cell">{p.class ? `${p.class[0].toUpperCase()}${p.class[1]}` : '—'}</td>
                   <td class="text-center numeral d-none d-sm-table-cell">{fmtInt(p.minutes)}</td>
                   {COLUMNS.map((c) => (<td class:list={['text-center', 'numeral', generateColorRampValue(rankPercentile(p.ranks[c], rated), 100)]}>{generateMarginalString(p[c], 1, 1)}</td>))}

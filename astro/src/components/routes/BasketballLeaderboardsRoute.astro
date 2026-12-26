@@ -173,7 +173,7 @@ const currentNote = !vsCurrent ? '' : `Season impact is the regular season’s p
           <label class="visually-hidden" for="lb-board">Board</label>
           <select id="lb-board" class="form-select w-auto" onchange={NAV}>
             {boards.map((b) => (<option value={fresh({ board: b })} selected={b === board} data-flag={WAR_BOARDS.includes(b) ? 'bball-war-boards' : undefined}>{boardLabel(b, pro, bpmOnly)}{plusMark(lp(`/leaderboards?board=${b}`), Astro.locals)}</option>))}
-            {league === 'mbb' && isFeatureEnabled('bball-blended-rating', Astro.locals) && (<option value={lp('/players/rating')} data-flag="bball-blended-rating">Blended rating</option>)}
+            {!pro && isFeatureEnabled('bball-blended-rating', Astro.locals) && (<option value={lp('/players/rating')} data-flag="bball-blended-rating">Blended rating</option>)}
             <option value={`${lp('/leaders')}${q}`}>Recent Form</option>
           </select>
           {board === 'teams' && (

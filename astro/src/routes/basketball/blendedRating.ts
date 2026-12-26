@@ -1,6 +1,6 @@
 /**
- * Page-side step of /mbb/players/rating, behind 'bball-blended-rating' (ACC-2026-0497): one blended rating a player, from the saved copy
- * in static/mbb-blended-rating.json (python/tools/build_blended_rating.py). No table serves it, so there is no read that can fail.
+ * Page-side step of /<mbb|wbb>/players/rating, behind 'bball-blended-rating' (ACC-2026-0497): one blended rating a player, from the saved copy
+ * in static/<league>-blended-rating.json (python/tools/build_blended_rating.py). No table serves it, so there is no read that can fail.
  * ?season=&team=&class=&sort=, best first. A rank is among the season's rated players, whatever is filtered.
  */
 import type { AstroGlobal } from 'astro';
@@ -17,6 +17,8 @@ export type RatingSort = (typeof RATING_SORTS)[number];
 /** a board shows this many players; a team's always fits */
 export const RATING_ROWS = 100;
 
+export type RatingLeague = 'mbb' | 'wbb';
+
 export interface RatedPlayer {
     /** ESPN athlete id; null when the season's roster has none */
     id: number | null;
@@ -27,10 +29,11 @@ export interface RatedPlayer {
     offense: number;
     defense: number;
     rating: number;
-    /** 1 + the season's rated players above him on each measure */
+    /** 1 + the season's rated players above this one on each measure */
     ranks: Record<RatingSort, number>;
 }
 export interface BlendedRatingParams {
+    league: RatingLeague;
     season: number;
     seasons: number[];
     /** the last day whose games count, YYYY-MM-DD */
@@ -61,31 +64,36 @@ export function rankPlayers(rows: readonly Row[]): RatedPlayer[] {
     return players;
 }
 
-// the file is 0.2 MB, so it loads with the first request for the page and not with every page
-let saved: Promise<{ through: string; players: RatedPlayer[]; season: number }[]> | undefined;
-const load = () => (saved ??= import('../../static/mbb-blended-rating.json').then(({ default: file }) =>
-    Object.entries((file as unknown as Saved).seasons).map(([season, s]) => ({ season: Number(season), through: s.through, players: rankPlayers(s.rows) })).sort((a, b) => a.season - b.season)));
+type SavedSeason = { through: string; players: RatedPlayer[]; season: number };
+// each file is 0.2 MB, so it loads with the first request for its page and not with every page
+const FILES: Record<RatingLeague, () => Promise<{ default: unknown }>> = {
+    mbb: () => import('../../static/mbb-blended-rating.json'),
+    wbb: () => import('../../static/wbb-blended-rating.json'),
+};
+const saved: Partial<Record<RatingLeague, Promise<SavedSeason[]>>> = {};
+const load = (league: RatingLeague) => (saved[league] ??= FILES[league]().then(({ default: file }) =>
+    Object.entries((file as Saved).seasons).map(([season, s]) => ({ season: Number(season), through: s.through, players: rankPlayers(s.rows) })).sort((a, b) => a.season - b.season)));
 
-export const ratingHref = (params: Record<string, string>, current: number) =>
-    withParams(leaguePath('mbb', '/players/rating'), params, { season: String(current), team: '', class: '', sort: 'rating' });
+export const ratingHref = (league: RatingLeague, params: Record<string, string>, current: number) =>
+    withParams(leaguePath(league, '/players/rating'), params, { season: String(current), team: '', class: '', sort: 'rating' });
 
-export async function prepareBlendedRating(Astro: AstroGlobal): Promise<{ notFound: true } | BlendedRatingParams> {
-    Astro.locals.league = 'mbb';
+export async function prepareBlendedRating(Astro: AstroGlobal, league: RatingLeague): Promise<{ notFound: true } | BlendedRatingParams> {
+    Astro.locals.league = league;
     if (!isFeatureEnabled('bball-blended-rating', Astro.locals)) {
         uncacheable(Astro);
         return { notFound: true };
     }
-    const all = await load();
+    const all = await load(league);
     const q = Astro.url.searchParams;
     const { season, through, players } = all.find((s) => String(s.season) === q.get('season')) ?? all[all.length - 1];
     const sort = RATING_SORTS.find((s) => s === q.get('sort')) ?? 'rating';
     const playerClass = parseClass(q);
-    const known = basketball('mbb').teams;
+    const known = basketball(league).teams;
     const teams = [...new Set(players.map((p) => p.team))]
         .flatMap((id) => { const t = known.inSeason(id, season) ?? known.byEspnId(id); return t ? [{ id, name: cleanName(t) }] : []; })
         .sort((a, b) => a.name.localeCompare(b.name));
     const team = teams.find((t) => String(t.id) === q.get('team'))?.id;
     const kept = players.filter((p) => (team === undefined || p.team === team) && (!playerClass || p.class === playerClass)).sort((a, b) => b[sort] - a[sort]);
-    setCache(Astro, seasonCache('mbb'));
-    return { season, seasons: all.map((s) => s.season), through, sort, playerClass, team, teams, rows: kept.slice(0, RATING_ROWS), matched: kept.length, rated: players.length };
+    setCache(Astro, seasonCache(league));
+    return { league, season, seasons: all.map((s) => s.season), through, sort, playerClass, team, teams, rows: kept.slice(0, RATING_ROWS), matched: kept.length, rated: players.length };
 }
