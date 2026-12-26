@@ -2,22 +2,22 @@
 
 exports[`the text > says the season in fixed sentences 1`] = `
 {
-  "luck": "Its play was worth 10.6 wins and it won 12: 1.4 more than it deserved, the 12th most of 136 FBS teams.",
+  "luck": "Their play was worth 10.6 wins and they won 12: 1.4 more than they deserved, the 12th most of 136 FBS teams.",
   "played": [
-    "Its best performance was the 28-7 win over Alabama, 0.36 EPA per play better than its opponent.",
-    "Its worst was the 16-9 win over Georgia Tech, 0.06 EPA per play worse than its opponent.",
-    "It won 1 game in which the other team was better per play, and lost none in which it was better itself.",
-    "Its most exciting game was the 39-34 loss to Ole Miss, with 4 lead changes: 50th of the season's 955 rated games by excitement.",
+    "Their best performance was the 28-7 win over Alabama, 0.36 EPA per play better than their opponent.",
+    "Their worst was the 16-9 win over Georgia Tech, 0.06 EPA per play worse than their opponent.",
+    "They won 1 game in which the other team was better per play, and lost none in which they were better themselves.",
+    "Their most exciting game was the 39-34 loss to Ole Miss, with 4 lead changes: 50th of the season's 955 rated games by excitement.",
   ],
-  "returning": "70% of its 2025 production came back in 2026: 72% on offense and 68% on defense. That was 4th of 138 FBS teams.",
+  "returning": "70% of their 2025 production came back in 2026: 72% on offense and 68% on defense. That was 4th of 138 FBS teams.",
   "story": [
     "georgia finished the 2025 season 12-2.",
     "It ended with a 39-34 loss to Ole Miss (College Football Playoff Quarterfinal at the Allstate Sugar Bowl).",
-    "It won 1 more game than in 2024 (11-3).",
-    "It outscored opponents by 14.5 points a game, 32.1 to 17.6.",
-    "It went 4-2 in games decided by 8 points or fewer and 5-2 against ranked teams.",
-    "Its longest winning streak was 9 games.",
+    "They won 1 more game than in 2024 (11-3).",
+    "They outscored opponents by 14.5 points a game, 32.1 to 17.6.",
+    "georgia went 4-2 in games decided by 8 points or fewer and 5-2 against ranked teams.",
+    "Their longest winning streak was 9 games.",
   ],
-  "unit": "Its strongest part was its run defense, 9th of 136 FBS teams, and its weakest its pass defense, 73rd.",
+  "unit": "Their strongest part was their run defense, 9th of 136 FBS teams, and their weakest their pass defense, 73rd.",
 }
 `;

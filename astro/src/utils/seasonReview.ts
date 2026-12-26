@@ -91,37 +91,38 @@ function storyOf(name: string, season: number, done: boolean, games: readonly Te
     const t = tally(games), out: string[] = [];
     const bowls = games.filter((g) => g.postseason), last = bowls.at(-1);
     out.push(done ? `${name} finished the ${season} season ${recordOf(games)}.` : `${name} is ${recordOf(games)} in the ${season} season.`);
-    if (last) out.push(`${done ? 'It ended with' : 'Its latest postseason game was'} ${aScored(last, nameOf)}${last.note ? ` (${last.note})` : ''}.`);
-    else if (done) out.push('It did not play in the postseason.');
+    if (last) out.push(`${done ? 'It ended with' : 'Their latest postseason game was'} ${aScored(last, nameOf)}${last.note ? ` (${last.note})` : ''}.`);
+    else if (done) out.push('They did not play in the postseason.');
     if (done && before.length > 0) {
         const more = t.wins - tally(before).wins;
-        out.push(more === 0 ? `It won as many games as in ${season - 1} (${recordOf(before)}).` : `It won ${count(Math.abs(more), `${more > 0 ? 'more' : 'fewer'} game`)} than in ${season - 1} (${recordOf(before)}).`);
+        out.push(more === 0 ? `They won as many games as in ${season - 1} (${recordOf(before)}).` : `They won ${count(Math.abs(more), `${more > 0 ? 'more' : 'fewer'} game`)} than in ${season - 1} (${recordOf(before)}).`);
     }
     const per = (v: number) => formatNumber(v / games.length, 1, 1), gap = t.pf - t.pa;
-    out.push(gap === 0 ? `It scored ${per(t.pf)} points a game and allowed as many.` : `${gap > 0 ? 'It outscored opponents' : 'Opponents outscored it'} by ${per(Math.abs(gap))} points a game, ${per(Math.max(t.pf, t.pa))} to ${per(Math.min(t.pf, t.pa))}.`);
+    out.push(gap === 0 ? `They scored ${per(t.pf)} points a game and allowed as many.` : `${gap > 0 ? 'They outscored opponents' : 'Opponents outscored them'} by ${per(Math.abs(gap))} points a game, ${per(Math.max(t.pf, t.pa))} to ${per(Math.min(t.pf, t.pa))}.`);
+    // the name, not "They", which after "Opponents outscored them" could be the opponents
     const close = games.filter((g) => Math.abs(g.pf - g.pa) <= ONE_SCORE), ranked = games.filter((g) => g.opponent.rank !== null);
-    out.push(`${close.length === 0 ? `None of its games was decided by ${ONE_SCORE} points or fewer` : `It went ${recordOf(close)} in games decided by ${ONE_SCORE} points or fewer`}${ranked.length === 0 ? ' and it played no ranked team' : `${close.length === 0 ? ', and it went' : ' and'} ${recordOf(ranked)} against ranked teams`}.`);
+    out.push(`${close.length === 0 ? `None of ${name}'s games was decided by ${ONE_SCORE} points or fewer` : `${name} went ${recordOf(close)} in games decided by ${ONE_SCORE} points or fewer`}${ranked.length === 0 ? ' and they played no ranked team' : `${close.length === 0 ? ', and they went' : ' and'} ${recordOf(ranked)} against ranked teams`}.`);
     const wins = longestRun(games, 'W'), losses = longestRun(games, 'L');
-    if (wins >= RUN && wins === games.length) out.push('It won every game.');
-    else if (losses >= RUN && losses === games.length) out.push('It lost every game.');
+    if (wins >= RUN && wins === games.length) out.push('They won every game.');
+    else if (losses >= RUN && losses === games.length) out.push('They lost every game.');
     else {
-        if (wins >= RUN) out.push(`Its longest winning streak was ${wins} games.`);
-        if (losses >= RUN) out.push(`Its longest losing streak was ${losses} games.`);
+        if (wins >= RUN) out.push(`Their longest winning streak was ${wins} games.`);
+        if (losses >= RUN) out.push(`Their longest losing streak was ${losses} games.`);
     }
     return out;
 }
 
 function playedText(games: readonly ReviewGame[], best: ReviewGame | null, worst: ReviewGame | null, wildest: ReviewGame | null, nameOf: NameOf): string[] {
-    const out: string[] = [], per = (g: ReviewGame) => `${formatNumber(Math.abs(g.net!), 2, 2)} EPA per play ${g.net! >= 0 ? 'better' : 'worse'} than its opponent`;
+    const out: string[] = [], per = (g: ReviewGame) => `${formatNumber(Math.abs(g.net!), 2, 2)} EPA per play ${g.net! >= 0 ? 'better' : 'worse'} than their opponent`;
     if (best && worst && best !== worst) {
-        out.push(`Its best performance was the ${scored(best, nameOf)}, ${per(best)}.`);
-        out.push(`Its worst was the ${scored(worst, nameOf)}, ${per(worst)}.`);
+        out.push(`Their best performance was the ${scored(best, nameOf)}, ${per(best)}.`);
+        out.push(`Their worst was the ${scored(worst, nameOf)}, ${per(worst)}.`);
         const stolen = games.filter((g) => g.net !== null && g.net < 0 && g.result === 'W').length, lost = games.filter((g) => g.net !== null && g.net > 0 && g.result === 'L').length;
-        out.push(stolen + lost === 0 ? 'The team that was better per play won every one of its games.'
-            : `It won ${stolen === 0 ? 'no game' : count(stolen, 'game')} in which the other team was better per play, and lost ${lost === 0 ? 'none' : lost} in which it was better itself.`);
+        out.push(stolen + lost === 0 ? 'Every one of their games was won by the team that was better per play.'
+            : `They won ${stolen === 0 ? 'no game' : count(stolen, 'game')} in which the other team was better per play, and lost ${lost === 0 ? 'none' : lost} in which they were better themselves.`);
     }
     if (wildest) {
-        out.push(`Its most exciting game was the ${scored(wildest, nameOf)}${wildest.leadChanges === null ? '' : `, with ${wildest.leadChanges === 0 ? 'no lead changes' : count(wildest.leadChanges, 'lead change')}`}${wildest.geiRank === null || wildest.geiOf === null ? '' : `: ${ordinal(wildest.geiRank)} of the season's ${wildest.geiOf} rated games by excitement`}.`);
+        out.push(`Their most exciting game was the ${scored(wildest, nameOf)}${wildest.leadChanges === null ? '' : `, with ${wildest.leadChanges === 0 ? 'no lead changes' : count(wildest.leadChanges, 'lead change')}`}${wildest.geiRank === null || wildest.geiOf === null ? '' : `: ${ordinal(wildest.geiRank)} of the season's ${wildest.geiOf} rated games by excitement`}.`);
     }
     return out;
 }
@@ -137,7 +138,7 @@ function unitsOf(row: ReviewSummaryRow | undefined, n: number): Pick<SeasonRevie
     const parts = REVIEW_UNITS.flatMap((u, i) => u.tail === '' ? [] : [{ name: u.off as string, rank: units[i].off.rank }, { name: u.def as string, rank: units[i].def.rank }])
         .flatMap((p) => p.rank === null ? [] : [{ name: p.name, rank: p.rank }]).sort((a, b) => a.rank - b.rank);
     if (parts.length < 2 || parts[0].rank === parts.at(-1)!.rank) return { units, unitText: null };
-    return { units, unitText: `Its strongest part was its ${parts[0].name}, ${ordinal(parts[0].rank)} of ${n} FBS teams, and its weakest its ${parts.at(-1)!.name}, ${ordinal(parts.at(-1)!.rank)}.` };
+    return { units, unitText: `Their strongest part was their ${parts[0].name}, ${ordinal(parts[0].rank)} of ${n} FBS teams, and their weakest their ${parts.at(-1)!.name}, ${ordinal(parts.at(-1)!.rank)}.` };
 }
 
 /**
@@ -149,10 +150,10 @@ export function luckText(row: ReviewSummaryRow | undefined, n: number, done: boo
     const wins = numberOrNull(row?.paper_index_wins), counted = numberOrNull(row?.paper_index_games_n), games = own.wins + own.losses;
     if (deserved === null || luck === null || wins === null || counted === null || wins > own.wins || counted - wins > own.losses) return null;
     const short = counted < games;
-    const lead = `${short ? `In the ${counted} of its ${games} games we have play-by-play for, its` : 'Its'} play was worth ${formatNumber(deserved, 1, 1)} wins and it ${done ? 'won' : 'has won'} ${wins}`;
-    if (Math.abs(luck) < EVEN_LUCK) return `${lead}: about what it deserved.`;
+    const lead = `${short ? `In the ${counted} of their ${games} games we have play-by-play for, their` : 'Their'} play was worth ${formatNumber(deserved, 1, 1)} wins and they ${done ? 'won' : 'have won'} ${wins}`;
+    if (Math.abs(luck) < EVEN_LUCK) return `${lead}: about what they deserved.`;
     const place = rank === null ? '' : luck > 0 ? `, the ${ordinal(rank)} most of ${n} FBS teams` : `, the ${ordinal(n - rank + 1)} fewest of ${n} FBS teams`;
-    return `${lead}: ${formatNumber(Math.abs(luck), 1, 1)} ${luck > 0 ? 'more' : 'fewer'} than it deserved${place}.`;
+    return `${lead}: ${formatNumber(Math.abs(luck), 1, 1)} ${luck > 0 ? 'more' : 'fewer'} than they deserved${place}.`;
 }
 
 /** What came back the season after, ranked among that season's FBS teams; null when there is no row to read. */
@@ -162,7 +163,7 @@ export function returningText(season: number, id: string, rows: readonly ReviewR
     const pct = (v: number) => formatPercent(v, 0), off = numberOrNull(own.off_returning), def = numberOrNull(own.def_returning);
     const sides = [off === null ? null : `${pct(off)} on offense`, def === null ? null : `${pct(def)} on defense`].filter((s) => s !== null).join(' and ');
     const rank = 1 + teams.filter((r) => r.overall_returning! > own.overall_returning!).length;
-    return `${pct(own.overall_returning!)} of its ${season} production came back in ${season + 1}${own.is_estimated ? ' by our estimate' : ''}${sides ? `: ${sides}` : ''}. That was ${ordinal(rank)} of ${teams.length} FBS teams.`;
+    return `${pct(own.overall_returning!)} of their ${season} production came back in ${season + 1}${own.is_estimated ? ' by our estimate' : ''}${sides ? `: ${sides}` : ''}. That was ${ordinal(rank)} of ${teams.length} FBS teams.`;
 }
 
 export interface ReviewReads {
