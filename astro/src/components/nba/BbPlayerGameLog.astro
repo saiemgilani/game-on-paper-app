@@ -15,11 +15,12 @@ import { bbGameSetLabel, pickGames, type BbGameSet } from '../../utils/bballGame
 import { PLAYER_DIRS, PLAYER_KEYS, filledKeys, playerLogRows, shadeTable, spread, type PlayerKey } from '../../utils/bballGameLogs';
 import { generateMarginalString } from '../../utils/misc';
 import { isNcaaDashboards } from '../../basketball/dashboards';
-import { basketball } from '../../basketball/config';
+import { basketball, pronounWords } from '../../basketball/config';
 
 interface Props { games: PlayerGame[]; reads: PlayerLogReads | null; set?: BbGameSet }
 const { games, reads, set = 'all' } = Astro.props;
-const league = basketball(Astro.locals.league).league;
+const { league, pronoun } = basketball(Astro.locals.league);
+const { he, his } = pronounWords(pronoun);
 
 const dash = '—';
 const dec = (d: number) => (v: number | null) => (v === null ? dash : fmtDec(v, d));
@@ -33,13 +34,13 @@ const COLS: Record<PlayerKey, { label: string; title: string; fmt: (v: number | 
     blk: { label: 'BLK', title: 'Blocks', fmt: dec(0) },
     tov: { label: 'TOV', title: 'Turnovers', fmt: dec(0) },
     ts_pct: { label: 'TS%', title: 'True shooting: points per two shooting possessions, PTS / (2 × (FGA + 0.44 × FTA))', fmt: (v) => (v === null ? dash : fmtPct(v)) },
-    usg_pct: { label: 'USG%', title: "Usage: the share of his team's possessions he ended while on the floor", fmt: (v) => (v === null ? dash : `${fmtDec(v, 1)}%`) },
-    poss: { label: 'Poss', title: 'Offensive possessions he was on the floor for', fmt: dec(0) },
-    plus_minus: { label: '+/-', title: 'Point differential while he was on the floor', fmt: (v) => (v === null ? dash : generateMarginalString(v, 0, 0)) },
-    off_rtg: { label: 'ORtg', title: 'Points scored per 100 possessions while he was on the floor', fmt: dec(1) },
-    def_rtg: { label: 'DRtg', title: 'Points allowed per 100 possessions while he was on the floor', fmt: dec(1) },
-    poe: { label: 'POE', title: 'Points over expected: field-goal points minus the shot-quality model’s expected points for his shots', fmt: signed },
-    epv: { label: 'EPV+', title: 'EPV added on his own events: points plus the expected possession value after, minus before', fmt: signed },
+    usg_pct: { label: 'USG%', title: `Usage: the share of ${his} team's possessions ${he} ended while on the floor`, fmt: (v) => (v === null ? dash : `${fmtDec(v, 1)}%`) },
+    poss: { label: 'Poss', title: `Offensive possessions ${he} was on the floor for`, fmt: dec(0) },
+    plus_minus: { label: '+/-', title: `Point differential while ${he} was on the floor`, fmt: (v) => (v === null ? dash : generateMarginalString(v, 0, 0)) },
+    off_rtg: { label: 'ORtg', title: `Points scored per 100 possessions while ${he} was on the floor`, fmt: dec(1) },
+    def_rtg: { label: 'DRtg', title: `Points allowed per 100 possessions while ${he} was on the floor`, fmt: dec(1) },
+    poe: { label: 'POE', title: `Points over expected: field-goal points minus the shot-quality model’s expected points for ${his} shots`, fmt: signed },
+    epv: { label: 'EPV+', title: `EPV added on ${his} own events: points plus the expected possession value after, minus before`, fmt: signed },
 };
 
 const all = reads ? playerLogRows(games, reads, isNcaaDashboards(league)) : [];
@@ -66,7 +67,7 @@ const venueMark = { home: 'vs', away: '@', neutral: 'vs' } as const;
   )}
   <div class="table-responsive">
     <table class="table table-sm align-middle mb-0" id="player-game-log-table">
-      <caption class="small text-muted">{bbGameSetLabel(shownSet)}. Each shaded number is ranked among his {fmtInt(all.length)} games this season (none under three).{reads && !reads.played && ' A game without a field-goal attempt is not listed.'}</caption>
+      <caption class="small text-muted">{bbGameSetLabel(shownSet)}. Each shaded number is ranked among {his} {fmtInt(all.length)} games this season (none under three).{reads && !reads.played && ' A game without a field-goal attempt is not listed.'}</caption>
       <thead><tr>
         <th scope="col">Date</th><th scope="col">Opp</th><th scope="col">Result</th>
         {keys.map((k) => (<Fragment><th scope="col" class="text-end"><abbr title={COLS[k].title}>{COLS[k].label}</abbr></th>{k === 'tov' && (<Fragment><th scope="col" class="text-end">FG</th><th scope="col" class="text-end">3P</th><th scope="col" class="text-end">FT</th></Fragment>)}</Fragment>))}

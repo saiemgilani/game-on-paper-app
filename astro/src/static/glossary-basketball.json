@@ -38,7 +38,7 @@
         {
             "term": "Expected possession value (EPV) and EPV added",
             "slug": "expected-possession-value-epv-and-epv-added",
-            "definition": "EPV is the points the team with the ball is expected to score before the possession ends, from the state after each play: how the possession started, the period and clock, the offense's margin at its start, whether it is in transition, the last event, free throws still to come and the zone of the latest shot. A boosted-tree model fitted on earlier seasons prices it (WNBA and college EPV is also scaled to the season's scoring level on earlier dates). EPV added on a play is points + EPV after &minus; EPV before; a play that ends the possession is charged the opponent's next start above an average start, so a live-ball turnover costs more than a dead-ball one. In the game page's EPV box, Off. EPV is a team's EPV added with the ball, Def. EPV the opponent's (lower is better), Net the difference, and Off./poss and Def./poss each per possession; a player's EPV added (EPV+ in the game log) counts his own shots, turnovers, rebounds, fouls, steals and blocks, a defender taking the negative, and On off., On def. and On net are the team's and opponent's EPV added while he was on the floor and their difference. These are sums, like +/-.",
+            "definition": "EPV is the points the team with the ball is expected to score before the possession ends, from the state after each play: how the possession started, the period and clock, the offense's margin at its start, whether it is in transition, the last event, free throws still to come and the zone of the latest shot. A boosted-tree model fitted on earlier seasons prices it (WNBA and college EPV is also scaled to the season's scoring level on earlier dates). EPV added on a play is points + EPV after &minus; EPV before; a play that ends the possession is charged the opponent's next start above an average start, so a live-ball turnover costs more than a dead-ball one. In the game page's EPV box, Off. EPV is a team's EPV added with the ball, Def. EPV the opponent's (lower is better), Net the difference, and Off./poss and Def./poss each per possession; a player's EPV added (EPV+ in the game log) counts the player's own shots, turnovers, rebounds, fouls, steals and blocks, a defender taking the negative, and On off., On def. and On net are the team's and opponent's EPV added while the player was on the floor and their difference. These are sums, like +/-.",
             "source": "",
             "flag": "bball-epv"
         }
@@ -84,7 +84,7 @@
         {
             "term": "Impact ratings (RAPM, SPM, BPM, BOBAN)",
             "slug": "impact-ratings-rapm-spm-bpm-boban",
-            "definition": "The player page's Impact panel: plus-minus ratings in points per 100 possessions for offense, defense and net, positive better at both ends. RAPM (regularized adjusted plus-minus) is a ridge regression of each possession's points on the ten players on the floor, so a player's number is his team's scoring margin with him, adjusted for teammates and opponents and shrunk toward 0; Adj. RAPM shrinks it toward a box-score prior instead. SPM (statistical plus-minus) fits box-score stats to the season's RAPM, BPM is box plus-minus, and BOBAN is a Kalman-filtered estimate of current skill across his seasons. NBA and WNBA ratings cover the regular season; college shows RAPM, from lineup data, and box BPM. Impact WAR is a separate estimate from <a href='#glossary-section-W'>WAR</a> in the Value block, with no interval.",
+            "definition": "The player page's Impact panel: plus-minus ratings in points per 100 possessions for offense, defense and net, positive better at both ends. RAPM (regularized adjusted plus-minus) is a ridge regression of each possession's points on the ten players on the floor, so a player's number is the team's scoring margin with the player on the floor, adjusted for teammates and opponents and shrunk toward 0; Adj. RAPM shrinks it toward a box-score prior instead. SPM (statistical plus-minus) fits box-score stats to the season's RAPM, BPM is box plus-minus, and BOBAN is a Kalman-filtered estimate of current skill across the player's seasons. NBA and WNBA ratings cover the regular season; college shows RAPM, from lineup data, and box BPM. Impact WAR is a separate estimate from <a href='#glossary-section-W'>WAR</a> in the Value block, with no interval.",
             "source": "",
             "flag": "bball-impact"
         },
@@ -132,12 +132,12 @@
         {
             "term": "On/off",
             "slug": "on-off",
-            "definition": "A player's team with him on the floor and off it: ORtg, DRtg and Net per 100 possessions on, off, and On &minus; off (on minus off; for DRtg, lower is better). On the team and player pages it covers the season, Min on and Min off being the minutes of each side. The game page's in-game lineups split one game the same way: +/- on and off, On &minus; off (the margins' difference) and the Net, ORtg and DRtg differences. With or without you (WOWY) splits a team's season four ways for two teammates: together, each without the other, and neither.",
+            "definition": "A team with a player on the floor and off it: ORtg, DRtg and Net per 100 possessions on, off, and On &minus; off (on minus off; for DRtg, lower is better). On the team and player pages it covers the season, Min on and Min off being the minutes of each side. The game page's in-game lineups split one game the same way: +/- on and off, On &minus; off (the margins' difference) and the Net, ORtg and DRtg differences. With or without you (WOWY) splits a team's season four ways for two teammates: together, each without the other, and neither.",
             "source": "",
             "flag": "bball-on-off",
             "leagueNotes": {
-                "nba": "the off side counts only the team's games over his time with it, so a traded player is not credited with how the team changed",
-                "wnba": "the off side counts only the team's games over his time with it, so a traded player is not credited with how the team changed",
+                "nba": "the off side counts only the team's games over the player's time with it, so a traded player is not credited with how the team changed",
+                "wnba": "the off side counts only the team's games over the player's time with it, so a traded player is not credited with how the team changed",
                 "mbb": "the off side is the rest of the team's season",
                 "wbb": "the off side is the rest of the team's season"
             }
@@ -222,7 +222,7 @@
         {
             "term": "Plus-minus (+/-)",
             "slug": "plus-minus",
-            "definition": "Points scored minus points allowed while a player was on the floor; for a lineup, while that unit was. Positive is better, but it is the team's result while he played, so it moves with his teammates and opponents (<a href='#glossary-section-I'>RAPM</a> adjusts for them). In the game leaders' scoring table, +/&minus; is something else: his points against his season average.",
+            "definition": "Points scored minus points allowed while a player was on the floor; for a lineup, while that unit was. Positive is better, but it is the team's result while the player was on the floor, so it moves with teammates and opponents (<a href='#glossary-section-I'>RAPM</a> adjusts for them). In the game leaders' scoring table, +/&minus; is something else: points against the player's season average.",
             "source": ""
         },
         {
@@ -235,7 +235,7 @@
         {
             "term": "Possessions (Poss)",
             "slug": "possessions-poss",
-            "definition": "Beside a player or a lineup, possessions are counted one by one from the play-by-play, not estimated from the box score: a possession belongs to the lineup on the floor when it starts. Poss in the Impact box and game logs is offensive possessions with him on the floor, the in-game lineups show possessions for / against, and WAR's Poss is offensive plus defensive possessions over 2. The game page's four factors use the box-score estimate under <a href='#glossary-section-O'>offensive rating</a>.",
+            "definition": "Beside a player or a lineup, possessions are counted one by one from the play-by-play, not estimated from the box score: a possession belongs to the lineup on the floor when it starts. Poss in the Impact box and game logs is offensive possessions with the player on the floor, the in-game lineups show possessions for / against, and WAR's Poss is offensive plus defensive possessions over 2. The game page's four factors use the box-score estimate under <a href='#glossary-section-O'>offensive rating</a>.",
             "source": "",
             "flag": "bball-impact-box"
         }
@@ -267,7 +267,7 @@
         {
             "term": "Season impact and current impact",
             "slug": "season-impact-and-current-impact",
-            "definition": "Two rows of the NBA player page's Impact table, per 100 possessions. Season impact is the regular season's plus-minus impact shrunk toward his box-score prior: credit for what happened this season. Current impact is his expected impact going forward as of the latest weekly date: the same prior, updated by how he has played against it with older games counting less, from games before that date only, so early in a season it is mostly the prior. From 2006-07.",
+            "definition": "Two rows of the NBA player page's Impact table, per 100 possessions. Season impact is the regular season's plus-minus impact shrunk toward the player's box-score prior: credit for what happened this season. Current impact is the player's expected impact going forward as of the latest weekly date: the same prior, updated by how the player has done against it with older games counting less, from games before that date only, so early in a season it is mostly the prior. From 2006-07.",
             "source": "",
             "flag": "bball-current-impact",
             "leagues": [
@@ -372,7 +372,7 @@
         {
             "term": "Wins above replacement (WAR)",
             "slug": "wins-above-replacement-war",
-            "definition": "The wins a player added over a replacement-level player: (rating &minus; replacement level) &times; his possessions / 100 / points per win. His rating is points per 100 possessions above a league-average player (NBA and WNBA: the mean of his BPM, RAPM and BOBAN; college: box plus-minus), anchored so his team's possession-weighted rating matches its net rating, then centered on the league. Replacement level, the box-score rating of the players who together played the league's least-used possessions, and points per win are set per league from earlier seasons. The range is a 90% interval from resampling each team's games. VORP is the same surplus in points: a full season of one team's possessions at one point per 100 above replacement is 1. Shown in the player page's Value block, the WAR leaderboards and the <a href='#glossary-section-D'>depth ladder</a>.",
+            "definition": "The wins a player added over a replacement-level player: (rating &minus; replacement level) &times; the player's possessions / 100 / points per win. The rating is points per 100 possessions above a league-average player (NBA and WNBA: the mean of BPM, RAPM and BOBAN; college: box plus-minus), anchored so the team's possession-weighted rating matches its net rating, then centered on the league. Replacement level, the box-score rating of the players who together played the league's least-used possessions, and points per win are set per league from earlier seasons. The range is a 90% interval from resampling each team's games. VORP is the same surplus in points: a full season of one team's possessions at one point per 100 above replacement is 1. Shown in the player page's Value block, the WAR leaderboards and the <a href='#glossary-section-D'>depth ladder</a>.",
             "source": "",
             "flag": "bball-war"
         },

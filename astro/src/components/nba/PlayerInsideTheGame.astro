@@ -8,11 +8,12 @@ import type { PlayerItg } from '../../resources/insideTheGame';
 import { GRAVITY_SPLITS, LEVERAGE_PARTS } from '../../resources/insideTheGame';
 import { clipHref, ITG_SOURCE, signed } from '../../utils/insideTheGame';
 import { fmtDate, fmtDec, fmtInt, fmtPct } from '../../nba/format';
-import { basketball, seasonLabelFor } from '../../basketball/config';
+import { basketball, pronounWords, seasonLabelFor } from '../../basketball/config';
 
 interface Props { data: PlayerItg; season: number; name: string }
 const { data, season, name } = Astro.props;
-const league = basketball(Astro.locals.league).league;
+const { league, pronoun } = basketball(Astro.locals.league);
+const { him, His } = pronounWords(pronoun);
 const label = seasonLabelFor(league, season);
 const sq = data.shotQuality?.[0] ?? null;
 const grav = data.gravity?.[0] ?? null;
@@ -52,7 +53,7 @@ const clipLabel = (game: string, score: number | null) => `Clip on nba.com: ${ga
     <h3 class="h6">Gravity</h3>
     {data.gravity === null ? (<p class="text-muted small">{unavailable('Gravity')}</p>) : !grav ? (<p class="text-muted small" id="itg-gravity-empty">{notListed('gravity')}</p>) : (<div class="table-responsive col-lg-6 px-0">
       <table class="table table-sm align-middle mb-0">
-        <caption class="small text-muted">Gravity is how much a player pulls defenders toward him, per tracking frame; {fmtInt(grav.games_played)} GP.</caption>
+        <caption class="small text-muted">Gravity is how much a player pulls defenders toward {him}, per tracking frame; {fmtInt(grav.games_played)} GP.</caption>
         <thead><tr><th scope="col"><span class="visually-hidden">Split</span></th><th scope="col" class="text-end">Score</th><th scope="col" class="text-end">Frames</th></tr></thead>
         <tbody>
           <tr><th scope="row" class="fw-normal">Overall</th><td class="numeral text-end fw-bold">{fmtDec(grav.avg_gravity_score, 1)}</td><td class="numeral text-end">{fmtInt(grav.frames)}</td></tr>
@@ -76,7 +77,7 @@ const clipLabel = (game: string, score: number | null) => `Clip on nba.com: ${ga
     <h3 class="h6">Handle scores</h3>
     {data.handles === null ? (<p class="text-muted small">{unavailable('Handle scores')}</p>) : data.handles.length === 0 ? (<p class="text-muted small" id="itg-handles-empty">No {label} handle of {name} scored 60 or more, the bar nba.com publishes a handle at.</p>) : (<div class="table-responsive col-lg-6 px-0">
       <table class="table table-sm align-middle mb-0">
-        <caption class="small text-muted">His best handles of the season (nba.com publishes handles scoring 60 or more).</caption>
+        <caption class="small text-muted">{His} best handles of the season (nba.com publishes handles scoring 60 or more).</caption>
         <thead><tr><th scope="col">Game</th><th scope="col" class="text-end">Score</th><th scope="col" class="text-end">Dribbles</th><th scope="col" class="text-end">Moves</th><th scope="col"><span class="visually-hidden">Clip</span></th></tr></thead>
         <tbody>
           {data.handles.map((h) => { const game = `${h.away_team_abbreviation ?? ''} at ${h.home_team_abbreviation ?? ''}${h.game_date ? `, ${fmtDate(h.game_date)}` : ''}`; return (<tr><td class="text-nowrap small">{game}</td><td class="numeral text-end fw-bold">{fmtDec(h.handle_score, 1)}</td><td class="numeral text-end">{fmtInt(h.dribbles)}</td><td class="numeral text-end">{fmtInt(h.total_maneuvers)}</td><td>{clipHref(h.video_med_url) ? (<a href={clipHref(h.video_med_url)} rel="noopener" aria-label={clipLabel(game, h.handle_score)}>Clip</a>) : ''}</td></tr>); })}
@@ -88,7 +89,7 @@ const clipLabel = (game: string, score: number | null) => `Clip on nba.com: ${ga
     <h3 class="h6">Dunk scores</h3>
     {data.dunks === null ? (<p class="text-muted small">{unavailable('Dunk scores')}</p>) : data.dunks.length === 0 ? (<p class="text-muted small" id="itg-dunks-empty">No {label} dunks for {name}.</p>) : (<div class="table-responsive col-lg-6 px-0">
       <table class="table table-sm align-middle mb-0">
-        <caption class="small text-muted">His highest-scoring dunks, with nba.com’s jump, power and style subscores.</caption>
+        <caption class="small text-muted">{His} highest-scoring dunks, with nba.com’s jump, power and style subscores.</caption>
         <thead><tr><th scope="col">Game</th><th scope="col" class="text-end">Score</th><th scope="col" class="text-end">Jump</th><th scope="col" class="text-end">Power</th><th scope="col" class="text-end">Style</th></tr></thead>
         <tbody>
           {data.dunks.map((d) => (<tr><td class="text-nowrap small">{d.matchup ?? ''}{d.game_date ? ` ${fmtDate(d.game_date)}` : ''}</td><td class="numeral text-end fw-bold">{fmtDec(d.dunk_score, 1)}</td><td class="numeral text-end">{fmtDec(d.jump_subscore, 1)}</td><td class="numeral text-end">{fmtDec(d.power_subscore, 1)}</td><td class="numeral text-end">{fmtDec(d.style_subscore, 1)}</td></tr>))}

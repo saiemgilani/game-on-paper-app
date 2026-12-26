@@ -42,7 +42,7 @@ const cellStyle = (min: number | null, started: boolean) =>
   )}
   <div class="table-responsive">
     <table class="table table-sm align-middle mb-0" id="rotation-table">
-      <caption class="small text-muted">Every player who played, most minutes first. Each cell is one final game in date order: darker is more minutes (full shade at {full}), a bar on top marks a start, an outline a game he did not play.</caption>
+      <caption class="small text-muted">Every player who played, most minutes first. Each cell is one final game in date order: darker is more minutes (full shade at {full}), a bar on top marks a start, an outline a game the player missed.</caption>
       <thead><tr><th scope="col" class="text-end">#</th><th scope="col">Player</th><th scope="col" class="text-end">G</th><th scope="col" class="text-end">GS</th><th scope="col" class="text-end">MPG</th><th scope="col">Minutes by game</th></tr></thead>
       <tbody>
         {rot.players.map((p, i) => (

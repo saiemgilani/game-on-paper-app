@@ -79,7 +79,7 @@ const cutoff = careers ? 'one full season of games' : "half the most games any t
                 {sourcing.college ? (
                     <p class="m-0 mb-2 text-muted text-small" id="coach-coverage">A season counts for a head coach only when the card's record agrees with the team's, so most seasons that changed coach mid-way have no row: {BBALL_COACH_UNCREDITED[league]} of {shortName} team-seasons are left out{careers ? ', so careers count only the credited games' : ''}.</p>
                 ) : (
-                    <p class="m-0 mb-2 text-muted text-small" id="coach-coverage">A season counts for a head coach only when his games can be placed one by one: {BBALL_COACH_UNCREDITED[league]} of {shortName} regular-season games have no coach credited{careers ? ', so careers count only the credited games' : ''}.</p>
+                    <p class="m-0 mb-2 text-muted text-small" id="coach-coverage">A season counts for a head coach only when its games can be placed one by one: {BBALL_COACH_UNCREDITED[league]} of {shortName} regular-season games have no coach credited{careers ? ', so careers count only the credited games' : ''}.</p>
                 )}
             </div>
             <div class="ms-auto col-lg-5 col-xs-12">

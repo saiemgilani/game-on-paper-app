@@ -3,7 +3,7 @@
  * latest `current_impact` row (BB-D39) as two rows of the Impact table. Nothing is computed: each value is the producer's
  * (rule B6), and neither table ships an interval, so the rows show none.
  */
-import type { Pronoun } from '../basketball/config';
+import { pronounWords, type Pronoun } from '../basketball/config';
 import type { CurrentImpactRow } from '../resources/currentImpact';
 import type { PlayerImpactRow } from '../resources/playerImpact';
 import { numberOrNull } from './misc';
@@ -49,7 +49,7 @@ export function currentImpactPanel(seasonRows: readonly PlayerImpactRow[], curre
 }
 
 const SEASON_HOVER = (p: Pronoun) => `The regular season’s plus-minus impact, shrunk toward ${p} box-score prior: credit for what happened this season, per 100 possessions`;
-const CURRENT_HOVER = (p: Pronoun) => `${p === 'her' ? 'Her' : 'His'} expected impact going forward, as of the date in the caption: the same prior, updated by how ${p === 'her' ? 'she' : 'he'} has played against it, with older games counting less. Uses only games before the date`;
+const CURRENT_HOVER = (p: Pronoun) => `${pronounWords(p).His} expected impact going forward, as of the date in the caption: the same prior, updated by how ${pronounWords(p).he} has played against it, with older games counting less. Uses only games before the date`;
 const cellOf = (col: string, value: number | null): ImpactCell => ({ col, value, rank: null, pct: null });
 const priorText = (t: Trio, net: boolean) => `off ${signed1(t.off)}, def ${signed1(t.def)}${net ? `, net ${signed1(t.net)}` : ''}`;
 

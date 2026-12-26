@@ -27,12 +27,12 @@ import { isNcaaDashboards } from '../../basketball/dashboards';
 // 'gop-plus' is on keeps BPM, the free headline number (owner 2026-12-07); the rest of the panel is Plus
 interface Props { rows?: PlayerImpactRow[] | null; current?: { seasonRows: PlayerImpactRow[] | null; current: CurrentImpactRow[] | null }; season: number; name: string; relabelWar?: boolean; /** the WNBA page: the two rows carry 'wnba-current-impact' (resources/currentImpact.ts currentImpactFlag) */ wnba?: boolean; bpmOnly?: boolean }
 const { rows, current, season, name, relabelWar = false, bpmOnly = false, wnba = false } = Astro.props;
-const league = basketball(Astro.locals.league).league;
+const { league, pronoun } = basketball(Astro.locals.league);
 const college = isNcaaDashboards(league);
 const label = seasonLabelFor(league, season);
 const panel = rows ? impactPanel(rows, college, relabelWar, bpmOnly) : null;
 const cur = current ? currentImpactPanel(current.seasonRows ?? [], current.current ?? []) : null;
-const extra = currentImpactMeasures(cur, wnba ? 'her' : 'his');
+const extra = currentImpactMeasures(cur, pronoun);
 // the two rows sit with the per-100 ratings, before WAR (in wins)
 const warAt = panel ? panel.measures.findIndex((m) => m.net.col === 'war') : -1;
 const measures = !panel ? extra : warAt < 0 ? [...panel.measures, ...extra] : [...panel.measures.slice(0, warAt), ...extra, ...panel.measures.slice(warAt)];

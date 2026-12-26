@@ -11,7 +11,7 @@ import { signed1 } from '../../utils/shotQuality';
 import { fmtDec, fmtInt } from '../../nba/format';
 import { playerHref, seasonQuery } from '../../nba/links';
 import { formatRank, generateColorRampValue, ordinal } from '../../utils/misc';
-import { basketball, seasonLabelFor } from '../../basketball/config';
+import { basketball, pronounWords, seasonLabelFor } from '../../basketball/config';
 
 interface Props {
     war: PlayerWarRow[] | null;
@@ -25,7 +25,8 @@ interface Props {
     name: string;
 }
 const { war, impact, season, current, hisSeasons, personId, name } = Astro.props;
-const league = basketball(Astro.locals.league).league;
+const { league, pronoun } = basketball(Astro.locals.league);
+const { his } = pronounWords(pronoun);
 const table = war ? careerTable(war, impact) : null;
 const dash = '—';
 const fmt = (c: CareerColumn, v: number | null) => (v == null ? dash : c.format === 'int' ? fmtInt(v) : c.format === 'signed1' ? signed1(v) : fmtDec(v, 1));
@@ -49,7 +50,7 @@ const trendTitle = (key: string, label: string) => `${label} percentile by seaso
   {impact === null && (<p class="small text-muted mb-2" id="career-impact-unavailable">RAPM and BPM are temporarily unavailable.</p>)}
   <div class="table-responsive">
     <table class="table table-sm align-middle mb-0" id="career-table">
-      <caption class="small text-muted">Regular season, per season. Click a dotted number for its league rank, percentile and sample. Shading by percentile; the foot row is his percentile by season, the dashed line the league median.</caption>
+      <caption class="small text-muted">Regular season, per season. Click a dotted number for its league rank, percentile and sample. Shading by percentile; the foot row is {his} percentile by season, the dashed line the league median.</caption>
       <thead><tr><th scope="col">Season</th>{table.columns.map((c) => (<th scope="col" class="text-end"><abbr title={c.hover}>{c.label}</abbr></th>))}</tr></thead>
       <tbody>
         {table.rows.map((r) => (
