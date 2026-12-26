@@ -133,16 +133,78 @@ async function fbsStandings(): Promise<ESPNConferenceStandings[] | null> {
     return ordered;
 }
 
-/**
- * loadStandings, and whether every conference's fetch came back (`complete`). A page that caches its standings
- * caches only a complete read: a partial one (a conference's fetch failed and its block was dropped) would hold
- * the missing conference out for the whole cache window.
- */
+// Division membership from ESPN's AFC and NFC feeds, December 26, 2026.
+const NFL_DIVISIONS: Record<string, Record<string, number[]>> = {
+    '8': { '4': [2, 20, 15, 17], '12': [33, 4, 23, 5], '13': [30, 34, 11, 10], '6': [13, 24, 7, 12] },
+    '7': { '1': [6, 21, 19, 28], '10': [3, 8, 16, 9], '11': [29, 27, 1, 18], '3': [25, 22, 26, 14] },
+};
+
+// A successful HTTP response can contain an empty or truncated field. Keep
+// useful rows for this request but never cache the omission for the entire slate.
+function independentFields(results: (ESPNConferenceStandings | null)[], ids: string[], league: League) {
+    const years = new Set(results.map(group => group?.season?.year));
+    let complete = years.size === 1;
+    const teams = new Set<string>();
+
+    function block(group: ESPNConferenceStandings, year?: number, expected?: number[]) {
+        const entries = group.standings?.entries;
+        if (!hasText(group.name) || !Array.isArray(entries) || !entries.length ||
+            !Number.isInteger(year) || group.standings?.season !== year) {
+            complete = false;
+            return null;
+        }
+        if (expected && entries.length !== expected.length) complete = false;
+        const rows = entries.filter(entry => {
+            const id = entry?.team?.id;
+            if (typeof id !== 'string' || !/^[1-9]\d*$/.test(id) || teams.has(id) ||
+                (expected && !expected.includes(Number(id))) || !validEntry(entry) ||
+                (league === 'nfl' && (!hasText(entry.team?.shortDisplayName ?? entry.team?.displayName ?? entry.team?.abbreviation)
+                    || !hasText(entry.stats?.find(s => s.name === 'vs. Div.')?.displayValue)))) {
+                complete = false;
+                return false;
+            }
+            teams.add(id);
+            return true;
+        });
+        return rows.length ? { ...group, standings: { ...group.standings, entries: rows } } : null;
+    }
+
+    const fields = results.map((group, i) => {
+        const id = ids[i];
+        if (!group || group.id !== id || !hasText(group.name)) {
+            complete = false;
+            return null;
+        }
+        const year = group.season?.year;
+        const field = league === 'cfb' && year === 2026 ? FBS_2026.get(id) : undefined;
+        const divisions: Record<string, number[]> | undefined = league === 'nfl' ? NFL_DIVISIONS[id]
+            : field && !Array.isArray(field) ? { '167': field.east, '168': field.west } : undefined;
+        if (!divisions && (Array.isArray(field) || !group.children?.length)) return block(group, year, field && Array.isArray(field) ? field : undefined);
+        const children = Array.isArray(group.children) ? group.children : [];
+        const remaining = new Set(divisions ? Object.keys(divisions) : children.map(child => child?.id));
+        if (group.standings?.entries?.length || !children.length) {
+            complete = false;
+            return null;
+        }
+        const valid = children.flatMap(child => {
+            if (!child?.id || !remaining.delete(child.id)) {
+                complete = false;
+                return [];
+            }
+            if (league === 'nfl' && child.standings?.entries?.length !== 4) complete = false;
+            const result = block(child, year, year === 2026 ? divisions?.[child.id] : undefined);
+            return result ? [result] : [];
+        });
+        if (remaining.size) complete = false;
+        return { ...group, children: valid };
+    });
+    return { fields, complete };
+}
 export async function readStandings(league: League): Promise<{ groups: StandingsGroup[]; complete: boolean }> {
     const ids = league === 'nfl' ? NFL_CONFERENCES : STANDINGS_CONFERENCES;
     const bulk = league === 'cfb' ? await fbsStandings() : null;
-    const results = bulk ?? await Promise.all(ids.map((g) => retrieveConferenceStandings(g, league)));
-    const complete = results.every((c) => !!c);
+    const { fields: results, complete } = bulk ? { fields: bulk, complete: true }
+        : independentFields(await Promise.all(ids.map(g => retrieveConferenceStandings(g, league))), ids, league);
     const groups = results.flatMap((c, i): (StandingsGroup | null)[] => {
         if (!c || c.standings?.entries?.length) return [toGroup(c, ids[i], league)];
         const divisions = (c.children ?? [])

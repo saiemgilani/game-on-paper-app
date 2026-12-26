@@ -36,6 +36,13 @@ separately.
   Inspect unexpected injected markup separately. Both leagues' small charts
   (`/charts/league`) and National Trends (`/charts/trends`) must contain
   their own page marker.
+- **Policy drift.** A verified file or page must serve the same anonymous
+  Content Security Policy header and value as the wildcard rule in the deployed
+  revision's `public/_headers`. Missing headers, a changed policy or simultaneous
+  enforcement and report-only headers fail the check. Compare `policyDrift`
+  with the deployed revision and edge rules before device testing. The probe
+  omits raw policy values and skips policy comparisons on challenges. A match
+  cannot establish report delivery or authorize enforcement.
 - **Wrong canonical.** Each chart must declare exactly one canonical link
   matching the requested path and league. A matching heading alone cannot
   distinguish the NFL and college pages. These checks do not measure hydration
