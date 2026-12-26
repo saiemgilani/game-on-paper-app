@@ -23,7 +23,9 @@ FILE = (FIX / "nfl_air_yards_2026.parquet").read_bytes()
 ROWS = pl.read_parquet(io.BytesIO(FILE))
 THROWS = {r["id"]: r for r in ROWS.filter(game_id=GAME, air_yards_source="nfl").to_dicts()}
 # the passing and receiving box columns worked out from air yards: the only ones that may move
-BOX_COLUMNS = {"AirYds", "AirYdsPct", "CompAirYds", "YAC", "aDOT"}
+BOX_MOVES = {(box, c) for box in ("pass", "receiver") for c in ("AirYds", "AirYdsPct", "CompAirYds", "YAC", "aDOT")}
+# target depth in the usage boxes, which sportsdataverse-py fills for the NFL from 7f7b0d95 on (#2086). No page prints it
+USAGE_MOVES = {(box, c) for box in ("player_usage", "position_group_usage") for c in ("adot", "air_yards", "air_yards_targets")}
 
 
 def _file(frame):
@@ -103,8 +105,9 @@ def _moved(was, now, path=()):
 def test_nothing_else_on_the_page_moves(filled, before):
     moved = set(_moved(before, filled[1]))
     boxes = {p for p in moved if p[0] in ("advBoxScore", "advBoxScoreSpans")}
-    assert {p[-1] for p in boxes} == BOX_COLUMNS
-    assert {p[-2] for p in boxes} == {"pass", "receiver"}
+    columns = {p[-2:] for p in boxes}
+    assert columns - USAGE_MOVES == BOX_MOVES
+    assert columns & USAGE_MOVES in (set(), USAGE_MOVES)
     assert {p for p in moved if p[0] == "plays"} == {("plays", c) for c in ay.VALUES}
     situational = {p for p in moved if p[0] in ("situationalStats", "situationalStatsSpans")}
     assert situational and all("passing_profile" in p for p in situational)
