@@ -6,9 +6,9 @@
  */
 import { roundNumber, generateColorRampValue } from '../../utils/misc';
 import ColumnPicker from './ColumnPicker.astro';
-import { teamLogoUrl, leaguePath } from '../../utils/league';
+import { leaguePath } from '../../utils/league';
 import { WEEKLY_METRICS, type WeekRow, type WeeklyCategory } from '../../resources/weeklyLeaders';
-import DarkModeLogos from '../DarkModeLogos.astro';
+import TeamLogoPicture from '../TeamLogoPicture.astro';
 import PlayerLink from '../player/PlayerLink.astro';
 import "../../styles/bootstrap-icons-subset.css";
 
@@ -37,7 +37,6 @@ function cell(r: WeekRow, k: string, visibility = ""): string {
 const league = Astro.locals.league === 'nfl' ? 'nfl' : 'cfb';
 const lp = (path: string) => leaguePath(league, path);
 ---
-<DarkModeLogos teamIds={rows.map((r) => r.team_id)} />
 <div class="container">
     <div class="row mb-3">
         <div class="col-12">
@@ -62,7 +61,9 @@ const lp = (path: string) => leaguePath(league, path);
                                 <td class="text-right" colspan="1">{i + 1}</td>
                                 <td class="text-left text-nowrap" colspan="1"><PlayerLink id={r.player_id} season={season}><strong>{r.name}</strong></PlayerLink></td>
                                 <Fragment set:html={cell(r, metric, PHONE_ONLY)} />
-                                <td class="text-left text-nowrap" colspan="1"><a href={lp(`/year/${season}/team/${r.team_id}`)}><img class={`team-logo-${r.team_id} me-2`} width="20" height="20" src={teamLogoUrl(league, r.team_id, false)} alt=""/><span>{r.team}</span></a></td>
+                                <td class="text-left text-nowrap" colspan="1"><a href={lp(`/year/${season}/team/${r.team_id}`)}><TeamLogoPicture
+                                    league={league} id={r.team_id} class="me-2" size={20} small={100} leaderboard lazy={i >= 12}
+                                /><span>{r.team}</span></a></td>
                                 <td class="text-left text-nowrap" colspan="1"><a href={lp(`/game/${r.game_id}`)}>{r.home ? "vs" : "at"} {r.opponent}</a></td>
                                 <td class="text-left text-nowrap" colspan="1">{r.line}</td>
                                 {Object.keys(columns).map((k) => <Fragment set:html={cell(r, k, k == metric ? DESKTOP_ONLY : "")} />)}

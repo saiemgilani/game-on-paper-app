@@ -96,6 +96,23 @@ describe('the swap', () => {
         expect(el.hasAttribute('data-fallback-shown')).toBe(false);
     });
 
+    test('a board retries a failed dark source with its light logo before the team shield', () => {
+        const pic = document.createElement('picture');
+        const light = '/assets/img/gt-old-gold.png';
+        const dark = '/assets/img/gt-old-gold-dark.png';
+        pic.innerHTML = `<source media="screen and (prefers-color-scheme: dark)" srcset="${dark}">`;
+        document.body.appendChild(pic);
+        const el = img(light, { 'data-fallback': 'team' });
+        pic.appendChild(el);
+        Object.defineProperty(el, 'currentSrc', { get: () => pic.querySelector('source') ? dark : el.src });
+        fail(el);
+        expect(pic.querySelector('source')).toBeNull();
+        expect(el.getAttribute('src')).toBe(light);
+        expect(el.hasAttribute('data-fallback-shown')).toBe(false);
+        fail(el);
+        expect(el.getAttribute('src')).toBe(FALLBACK_SRC.team);
+    });
+
     test('a srcset and a <picture>\'s sources no longer win over the art', () => {
         const pic = document.createElement('picture');
         pic.innerHTML = `<source media="(prefers-color-scheme: dark)" srcset="${LOGO.replace('/500/', '/500-dark/')}">`;

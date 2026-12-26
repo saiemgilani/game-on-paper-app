@@ -8,14 +8,14 @@ import ColumnPicker from './ColumnPicker.astro';
  * who gets the default view only).
  */
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
-import DarkModeLogos from "../DarkModeLogos.astro";
+import TeamLogoPicture from "../TeamLogoPicture.astro";
 import PlayerLink from "../player/PlayerLink.astro";
 import FreshnessStamp from "../FreshnessStamp.astro";
 import type { SdvPin } from "../../resources/sdv";
 import { SELECT_NAV, carryAdminParams } from "../../utils/adminView";
 import { freshnessStamp } from "../../utils/freshness";
 import { PLAYER_LEADERBOARD_CATEGORIES, datasetJsonLd, plusTeaserJsonLd } from "../../utils/seo";
-import { LEAGUES, teamLogoUrl, leaguePath } from "../../utils/league";
+import { LEAGUES, leaguePath } from "../../utils/league";
 import { USAGE, USAGE_FIRST_SEASON, USAGE_METRICS, USAGE_MINIMUM_LABEL, formatUsage, type UsageRow } from "../../utils/usageBoard";
 import PhoneFold from "./PhoneFold.astro";
 import PlusTeaser from "../plus/PlusTeaser.astro";
@@ -93,7 +93,6 @@ const seasonUrl = (s: number) => `${leaguePath(league, `/year/${s}/players/${USA
             </div>
         </div>
     </div>
-    <DarkModeLogos teamIds={content.map((p) => p.pos_team_id)} />
     <div class="container">
         <div class="row mb-3">
             <div class="col-12">
@@ -118,7 +117,9 @@ const seasonUrl = (s: number) => `${leaguePath(league, `/year/${s}/players/${USA
                                     <td class="text-right">{i + 1}</td>
                                     <td class="text-left text-nowrap"><PlayerLink id={p.player_id} season={season}><strong>{p.player_name}</strong></PlayerLink></td>
                                     <td class={`text-center fw-bold ${PHONE_ONLY}`}>{formatUsage(metric, p[metric])}</td>
-                                    <td class="text-left text-nowrap"><a href={leaguePath(league, `/year/${season}/team/${p.pos_team_id}`)} title={p.pos_team}><img class={`team-logo-${p.pos_team_id} me-md-2`} width="20px" src={teamLogoUrl(league, p.pos_team_id, false)} alt={p.pos_team} /><span class="d-none d-md-inline">{p.pos_team}</span></a></td>
+                                    <td class="text-left text-nowrap"><a href={leaguePath(league, `/year/${season}/team/${p.pos_team_id}`)} title={p.pos_team}><TeamLogoPicture
+                                        league={league} id={p.pos_team_id} class="me-md-2" alt={p.pos_team} size={20} small={100} leaderboard lazy={i >= 12}
+                                    /><span class="d-none d-md-inline">{p.pos_team}</span></a></td>
                                     <td class="text-center">{p.position_group ?? ""}</td>
                                     <td class="text-center">{formatUsage('games', p.games)}</td>
                                     {Object.keys(USAGE_METRICS).map((k) => <td class={`text-center${k === metric ? ` fw-bold ${DESKTOP_ONLY}` : ""}`}>{formatUsage(k, p[k])}</td>)}

@@ -8,7 +8,7 @@
  */
 import { FOOTBALL_DEC22_OFF } from './helpers/footballOff';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { normalizeAstroSnapshot } from './helpers/normalizeAstroSnapshot';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -56,8 +56,7 @@ vi.mock('../src/resources/sdv', async (orig) => {
     };
 });
 
-const ROOT = fileURLToPath(new URL('../', import.meta.url)).replaceAll('\\', '/').replace(/\/$/, '');
-const normalize = (html: string) => html.replaceAll(ROOT, '<astro-root>').replace(/ uid="[^"]*"/g, ' uid=""').replace(/data-astro-cid-[a-z0-9]+/g, 'data-astro-cid-x')
+const normalize = (html: string) => normalizeAstroSnapshot(html)
     .replace(/\d{1,2}\/\d{1,2}\/\d{4}, \d{1,2}:\d{2} [AP]M/g, '<local-date>');
 
 let container: AstroContainer;
@@ -136,11 +135,14 @@ describe("'nfl-weekly-leaders' on: the NFL 2026 week 13 boards and Top performan
         expect(html).toContain('href="/nfl/players/4426338?season=2026"');
         expect(html).toContain('href="/nfl/game/401873103"');
         // A failed ESPN request must leave a fixed slot. The adjacent team name labels the link.
-        const logos = [...html.matchAll(/<img class="team-logo-\d+ me-2"[^>]*><span>[^<]+<\/span>/g)];
+        const logos = [...html.matchAll(/<picture class="team-logo-\d+"><source [^>]+><img class="me-2"[^>]*><\/picture><span>[^<]+<\/span>/g)];
         expect(logos).toHaveLength(rows.length);
+        expect(logos[0][0]).toContain('/i/teamlogos/nfl/500-dark/den.png&amp;w=100&amp;h=100');
+        expect(logos[0][0]).toContain('/i/teamlogos/nfl/500/den.png&amp;w=100&amp;h=100');
         for (const [logo] of logos) {
             expect(logo).toContain('width="20" height="20"');
-            expect(logo).toContain('alt=""');
+            // Astro serializes a bound empty string as a bare alt attribute.
+            expect(logo).toMatch(/ alt(?:="")?>/);
         }
         // every passer read is linked (the box score names all 35 by ESPN id)
         expect((strip(html).split('<tbody')[1].match(/href="\/nfl\/players\//g) ?? []).length).toBe(rows.length);

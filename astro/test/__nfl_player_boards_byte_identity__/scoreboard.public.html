@@ -182,16 +182,25 @@
         var kind = kindOf(img);
         if (!kind || img.getAttribute('src') === art[kind]) return; // the art itself failed: stop here
         var src = img.getAttribute('src');
+        var picture = img.parentElement;
+        if (img.getAttribute('data-fallback') === 'team' && picture && picture.tagName === 'PICTURE' &&
+            img.currentSrc && img.currentSrc !== img.src && picture.querySelector('source')) {
+            picture.querySelectorAll('source').forEach(function (s) { s.remove(); });
+            return;
+        }
         var url = contentUrl(img);
         img.__fallbackPending = true; // a scheme change before the check answers decides again (it may never answer)
         check(url, function (ok) {
-            if (img.getAttribute('src') !== src) return; // an island gave it another src (or the art) meanwhile            if (contentUrl(img) !== url) return swap(img);
+            if (img.getAttribute('src') !== src) return; // an island gave it another src (or the art) meanwhile
+            if (contentUrl(img) !== url) return swap(img);
             img.__fallbackPending = false;
             img.__fallbackSrcFailed = ok; // its content: url() logo shows and loaded: try again if the scheme changes
             if (ok) return;
-            img.setAttribute('data-fallback-shown', kind);            img.removeAttribute('srcset');
+            img.setAttribute('data-fallback-shown', kind);
+            img.removeAttribute('srcset');
             var pic = img.parentElement;
-            if (pic && pic.tagName === 'PICTURE') pic.querySelectorAll('source').forEach(function (s) { s.remove(); });            img.style.setProperty('content', 'normal', 'important');
+            if (pic && pic.tagName === 'PICTURE') pic.querySelectorAll('source').forEach(function (s) { s.remove(); });
+            img.style.setProperty('content', 'normal', 'important');
             img.src = art[kind];
         });
     }

@@ -188,6 +188,19 @@ describe("'weekly-leaders' on", () => {
         expect(html).not.toContain('EPA per Play Leaders');
         expect(html).not.toContain('ranked by EPA per play');
         expect(html).toContain('data-week="13"');
+        const logos = [...html.matchAll(/<picture class="team-logo-\d+">(.*?)<\/picture>/g)];
+        expect(logos).toHaveLength(bodyRows(html).length);
+        expect(logos.length).toBeGreaterThan(12);
+        for (const [index, [, logo]] of logos.entries()) {
+            expect(logo).toContain('<source media="screen and (prefers-color-scheme: dark)"');
+            expect(logo).toContain('<img class="me-2" width="20" height="20"');
+            expect(logo).toContain('data-fallback="team"');
+            if (!logo.includes('/assets/img/')) {
+                expect(logo).toMatch(/srcset="https:\/\/a\.espncdn\.com\/combiner\/i\?img=\/i\/teamlogos\/ncaa\/500-dark\/\d+\.png&amp;w=100&amp;h=100"/);
+                expect(logo).toMatch(/src="https:\/\/a\.espncdn\.com\/combiner\/i\?img=\/i\/teamlogos\/ncaa\/500\/\d+\.png&amp;w=100&amp;h=100"/);
+            }
+            expect(logo.includes('loading="lazy"')).toBe(index >= 12);
+        }
         // TFD-5g's season-board consistency columns (on, here too) never reach a week board or its dropdown
         for (const t of ['Game σ', 'Floor', 'Ceiling', 'Boom %', 'Bust %']) expect(html).not.toContain(`>${t}<`);
         const rows = bodyRows(html);
