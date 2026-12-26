@@ -2,6 +2,7 @@
 // BB-G48's "Tonight" on the league hub, behind 'bball-hub-tonight' (on top of 'bball-hub'): the night's standouts by game score
 // and a win-probability sparkline on each final card. Real ESPN scoreboard captures with the real player_box and play_wp rows
 // of those days (fixtures/README.md); the Data API is a mocked retrieveRowsFrom and fetch fails the file on any network call.
+import '../helpers/capturedSiteCss';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';

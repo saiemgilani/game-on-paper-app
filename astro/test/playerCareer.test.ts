@@ -3,6 +3,7 @@
 // page-side step (the flag gates both reads; a failed read keeps the page and is never cached), the panel (a click opens rank,
 // cohort, percentile and sample) and the page: flag off is byte for byte the NBA byte-identity capture. On real Data API rows
 // (fixtures/README.md: player-career.json.gz). Every read is mocked.
+import './helpers/capturedSiteCss';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';

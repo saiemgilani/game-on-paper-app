@@ -262,7 +262,11 @@ export async function retrieveGameSources(gameId: string | number, league: Leagu
 }
 
 /** What a card draws from the page's processed game: the plays' win-probability track and the Paper Index. */
-export interface CardPage { plays: Record<string, unknown>[], paperIndex?: { homeShare: number }, state: CardState }
+export interface CardPage {
+    plays: Record<string, unknown>[], paperIndex?: { homeShare: number }, state: CardState,
+    /** drawn from a recent final's old copy (its refresh running or failed): the card is served, never kept */
+    oldCopy?: true,
+}
 const CARD_PLAY_KEYS = ['scrimmage_play', 'winProbability', 'period', 'pos_team', 'homeScore', 'awayScore', 'scoringPlay'] as const satisfies readonly (keyof ProcessedPlay)[];
 
 /** A processed game slimmed to what a card reads (copies: the page may mutate its plays while rendering). */
@@ -287,7 +291,7 @@ export async function retrieveCardPage(gameId: string | number, league: League, 
         const game = got.game ?? decodeFootballGame(got.text, league, gameId, true);
         const page = cardPage(game);
         if (page.plays.length && game.plays.every(p => p.winProbability)) await got.keep();
-        return page;
+        return got.stale && recentTtl > 0 ? { ...page, oldCopy: true } : page;
     } catch (e) {
         console.error(`ERROR while fetching the processed game for a share card, ${league} ${gameId}: ${e}`);
         return null;
@@ -437,10 +441,10 @@ const BUSY_RETRIES = 4;
 const BUSY_DELAY_MS = 500;
 
 /** `live`: a live game's read for the shared copy, which the processor counts against its live cap (X-GOP-Live) */
-export async function requestProcessor(path: string, cacheTTL: number, query = '', timeoutMs?: number, notFoundTtl = 1, live = false): Promise<string> {
+export async function requestProcessor(path: string, cacheTTL: number, query = '', timeoutMs?: number, notFoundTtl = 1, live = false, recent = false): Promise<string> {
     for (let attempt = 0; ; attempt++) {
         try {
-            return await requestProcessorOnce(path, cacheTTL, query, timeoutMs, notFoundTtl, live);
+            return await requestProcessorOnce(path, cacheTTL, query, timeoutMs, notFoundTtl, live, recent);
         } catch (e) {
             if (!(e instanceof ProcessorError) || e.status !== 503 || e.noRetry || attempt >= BUSY_RETRIES) throw e;
             await new Promise((r) => setTimeout(r, BUSY_DELAY_MS * 2 ** attempt));
@@ -448,7 +452,7 @@ export async function requestProcessor(path: string, cacheTTL: number, query = '
     }
 }
 
-async function requestProcessorOnce(path: string, cacheTTL: number, query: string, timeoutMs: number | undefined, notFoundTtl: number, live: boolean): Promise<string> {
+async function requestProcessorOnce(path: string, cacheTTL: number, query: string, timeoutMs: number | undefined, notFoundTtl: number, live: boolean, recent: boolean): Promise<string> {
     if (!PYTHON_HTTP_TOKEN) {
         throw Error("PYTHON_HTTP_TOKEN not set, can not fire request")
     }
@@ -476,9 +480,10 @@ async function requestProcessorOnce(path: string, cacheTTL: number, query: strin
                 // sport's processor version means a deploy that changes what processes it
                 // invalidates it without any zone purge, and any other deploy keeps it; the page-side tag purge then re-renders
                 // from a fresh API response.
-                // the shared live copy's refresh (live, TTL 0: resources/liveCopy.ts) keys apart, so it never reads an entry
-                // another read of the game stored, and so does a recent final's ('recent-final-copy'); every other key is as it was
-                cacheKey: `${PYTHON_HTTP_URL}/${path}?v=${processorVersion(path.split('/', 1)[0])}${query ? `&${query}` : ''}${cacheTTL === 0 ? live ? '&live=1' : '&recent=1' : ''}`,
+                // the shared live copy's refresh (TTL 0: resources/liveCopy.ts) keys apart, so it never reads an entry another
+                // read of the game stored. So do a recent final's reads ('recent-final-copy'), its refresh and its read with
+                // R2 down each under their own. Every other key is as it was
+                cacheKey: `${PYTHON_HTTP_URL}/${path}?v=${processorVersion(path.split('/', 1)[0])}${query ? `&${query}` : ''}${recent ? cacheTTL === 0 ? '&recent=1' : '&recent=edge' : live && cacheTTL === 0 ? '&live=1' : ''}`,
             }
         })
         text = await req.text();
@@ -523,7 +528,8 @@ const LIVE_COMPUTE_TIMEOUT_MS = 120_000;
  * `recentTtl` (retrieveProcessedGame): with 'recent-final-copy' on, a final in its first two days is read the same way
  * through its own copy, refreshed after that many seconds. It is no live game, so it carries no X-GOP-Live. Its payload is
  * kept only if it is itself final: ESPN's page can say so before what the processor reads does. With R2 down it is held at
- * the edge for `recentTtl` too, never the final's year: the read at settlement would keep that entry for good.
+ * the edge for `recentTtl`, under a key of its own: the read at settlement uses the ordinary key, and would keep for good
+ * whatever it found there.
  */
 async function requestProcessLive(gameId: string | number, cacheTTL: number, league: League, source: string | undefined, fallbackOnRetired: boolean,
     notFoundTtl: number, live: boolean, forCard = false, recentTtl = 0): Promise<LiveRead & { game?: ProcessedGame }> {
@@ -540,7 +546,7 @@ async function requestProcessLive(gameId: string | number, cacheTTL: number, lea
         return { text, stale: false, keep: async () => {} };
     }
     const read = await sharedLiveCopy(league, gameId, recent ? recentTtl : cacheTTL, processorVersion(league), async shared => {
-        const text = await requestProcessor(`${league}/${gameId}/process`, shared ? 0 : recent ? recentTtl : cacheTTL, '', LIVE_COMPUTE_TIMEOUT_MS, notFoundTtl, capped);
+        const text = await requestProcessor(`${league}/${gameId}/process`, shared ? 0 : recent ? recentTtl : cacheTTL, '', LIVE_COMPUTE_TIMEOUT_MS, notFoundTtl, capped, recent);
         decode(text, forCard); // a malformed refresh can still fall back to a recent valid copy
         return text;
     }, text => decode(text, false), recent);

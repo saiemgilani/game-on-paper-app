@@ -4,6 +4,7 @@
 // rewritten since only for the radar charts' loading slot, which reserves their height for every viewer;
 // this file imports nothing the change added under src/, so it runs unchanged on both. A `site` in the props (the
 // flag's selector) must change nothing while the flag is off.
+import './helpers/capturedSiteCss';
 import { FOOTBALL_DEC22_OFF } from './helpers/footballOff';
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';

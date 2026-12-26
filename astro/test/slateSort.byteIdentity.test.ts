@@ -7,6 +7,7 @@
 // once, when the phone rows of a page without a sort control began listing its games in progress first under one
 // "Live now" header (test/scoreboardLivePhone.render.test.ts): its two live games moved there, and the 4:00 PM header,
 // whose only game was one of them, went; every row and everything outside the phone list is byte for byte the same.
+import './helpers/capturedSiteCss';
 import { FOOTBALL_DEC22_OFF } from './helpers/footballOff';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

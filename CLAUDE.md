@@ -337,12 +337,13 @@ again if a page still shows the old markup):
   needs the purge once that deploy is out: an old sheet's hash is answered with
   the current sheet (`astro/src/utils/assetUrl.ts`).
 
-`'lean-site-css'` (off, `'off'` or `'on'` only): `GenericPage` and the pregame page link `site-lean.css` in place of
+`'lean-site-css'` (on since 2026-12-26; `'off'` or `'on'` only): `GenericPage` and the pregame page link `site-lean.css` in place of
 bootstrap.min, base, nav-header and dark-game, and the scoreboards link `schedule-lean.css` in place of bootstrap.min,
 index and dark-index. `node scripts/lean-css.mjs` writes both with `game-lean.css` (the deploy runs it too), add-only for
 the same reason, and `test/leanSiteCss.test.ts` fails on a stale one: rerun it after a CSS edit or a new class anywhere
 in `src/`. A page cached before a flip keeps the links it was rendered with, and both versions style it, so a flip needs
-no purge. `--prune` prunes these two as well: with the flag on, it needs every page purged (`tags=league-flip`).
+no purge. `--prune` prunes these two as well: once the flag has been on, it needs every page purged (`tags=league-flip`),
+also after the flag is turned off again, since pages cached while it was on still link the two sheets.
 
 **Admin tools are a different thing and are never promoted.** They render only
 for a request the middleware authenticated with the `gop_admin` session cookie
@@ -613,8 +614,13 @@ processor for it, and holds the payload and the page it got for a year.
   after that. The game page is held until the game settles (an hour at least) instead of a year, so its next view after
   that carries ESPN's corrections. A copy that can't be refreshed keeps being served; a page drawn from one, or while
   its refresh runs, is held 10 minutes and logged "recent final served from its last shared copy". It never sends
-  `X-GOP-Live`, so the live cap does not count it. A `?source=` or pinned source, live games and settled finals are
+  `X-GOP-Live`, so the live cap does not count it. With R2 down each colo holds its own payload for that time, under a
+  key of its own (`&recent=edge`), so the read at settlement never finds it. A share card drawn from such an old copy is
+  held 10 minutes and not kept. A `?source=` or pinned source, live games and settled finals are
   unchanged.
+- **Turning it on:** a final cached before that deploy keeps the page it has for the rest of its year, as today. To move the
+  last two days' finals over at once, run `purge-game-cache` with `tags=game-completed` once the deploy is out (it
+  empties every final page, so ask first).
 - **Off:** none of it runs (`test/recentFinalCopy.test.ts` holds the request to today's).
 
 ## Final-score alerts (`'web-push'`)

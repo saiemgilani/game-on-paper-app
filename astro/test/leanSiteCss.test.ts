@@ -5,12 +5,12 @@ import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/containe
 import { beforeAll, describe, expect, test } from 'vitest';
 import { buildSiteCss, publishedLeanCss, runtimePrefixes, selectorText, SITE } from '../scripts/lean-css.mjs';
 
-// 'lean-site-css' (off): an ordinary page links site-lean.css, and a scoreboard schedule-lean.css, in place of the
-// sheets scripts/lean-css.mjs builds them from. Off, the head is today's links, in order, nothing between them.
+// 'lean-site-css' (on since 2026-12-26): an ordinary page links site-lean.css, and a scoreboard schedule-lean.css, in place
+// of the sheets scripts/lean-css.mjs builds them from. Off, the head is those sheets' links, in order, nothing between them.
 type Site = (typeof SITE)[number];
 const [PAGE, SCHEDULE] = SITE as [Site, Site];
 const link = (file: string) => `<link href="/assets/css/${file}" rel="stylesheet"${file === 'bootstrap.min.css' ? ' crossorigin="anonymous"' : ''}>`;
-const today = (site: Site) => site.sheets.map(link).join('');
+const sheets = (site: Site) => site.sheets.map(link).join('');
 const lean = (site: Site) => link(site.output.split('/').pop()!);
 const selectors = (css: string) => new Set<string>(selectorText(css).split('\n').flatMap((s: string) => s.split(',').map((x) => x.trim().replace(/\s+/g, ' '))));
 
@@ -71,23 +71,23 @@ const scoreboard = async (locals: Record<string, unknown>) => {
         request: new Request('https://gameonpaper.com/nfl'), locals: { league: 'nfl', ...locals } as any,
     });
 };
-const ON = { flagOverrides: { 'lean-site-css': true } };
+const OFF = { flagOverrides: { 'lean-site-css': false } };
 const plain = (h: string) => h.replace(/uid="[^"]*"/g, '');
 
 describe.each([['an ordinary page', PAGE, generic], ['a scoreboard', SCHEDULE, scoreboard]] as const)('%s', (_name, site, render) => {
-    test('public and preview viewers get today\'s links; on, one link where they were and nothing else moves', async () => {
-        const [off, preview, on] = [await render({}), await render({ preview: true }), await render(ON)];
-        for (const html of [off, preview]) {
-            expect(html).toContain(today(site));
-            expect(html).not.toContain('-lean.css');
+    test('public and preview viewers get the one link; off, the links it stands for are there and nothing else moves', async () => {
+        for (const locals of [{}, { preview: true }]) {
+            const [on, off] = [await render(locals), await render({ ...locals, ...OFF })];
+            expect(off).toContain(sheets(site));
+            expect(off).not.toContain('-lean.css');
+            expect(on.split(lean(site))).toHaveLength(2);
+            for (const s of site.sheets) expect(on).not.toContain(`/assets/css/${s}`);
+            expect(plain(on.replace(lean(site), sheets(site)))).toBe(plain(off));
         }
-        expect(on.split(lean(site))).toHaveLength(2);
-        for (const s of site.sheets) expect(on).not.toContain(`/assets/css/${s}`);
-        expect(plain(on.replace(lean(site), today(site)))).toBe(plain(off));
     }, 60_000);
 
     test('every rule whose classes are all on the rendered page is still in its sheet', async () => {
-        const html = await render({ preview: true, ...ON });
+        const html = await render({ preview: true });
         const used = new Set([...html.matchAll(/\sclass="([^"]*)"/g)].flatMap((m) => m[1]!.split(/\s+/)));
         const kept = selectors(publishedLeanCss(undefined, site.output));
         const needed = site.sheets.flatMap((s) => [...selectors(readFileSync(new URL(`../public/assets/css/${s}`, import.meta.url), 'utf8'))]).filter((sel) => {

@@ -215,14 +215,40 @@ describe("'recent-final-copy' on", () => {
         const { text, maxAge } = await route();
         expect(text).toBe('fresh');
         expect(maxAge).toBeLessThanOrEqual(24 * 3600);
-        expect(net.calls[0].init.cf.cacheKey).not.toMatch(/recent/);
+        // under a key of its own: the read at settlement asks the ordinary one, and keeps what it gets for good
+        expect(net.calls[0].init.cf.cacheKey).toMatch(/&recent=edge$/);
         expect(net.calls[0].init.cf.cacheTtlByStatus['200-299']).toBe(6 * 3600);
     });
 
     test('the share card reads the same copy', async () => {
         await keep('kept', 1000);
         const { retrieveCardPage } = await import('../src/resources/python');
-        expect((await retrieveCardPage(ID, 'cfb', YEAR, undefined, true, false, 600))?.plays).toHaveLength(20);
+        const page = await retrieveCardPage(ID, 'cfb', YEAR, undefined, true, false, 600);
+        expect(page?.plays).toHaveLength(20);
+        expect(page?.oldCopy).toBeUndefined();
         expect(net.calls).toHaveLength(0);
+    });
+
+    test("a share card drawn from an old copy is held ten minutes and not kept; one from a good copy is kept", async () => {
+        const { shareCardRoute } = await import('../src/routes/shareCard');
+        const { env } = await import('cloudflare:workers');
+        const put = vi.spyOn(env.ESPN_API_CACHE, 'put');
+        const card = async () => {
+            espn.page = { gameId: Number(ID), gamepackageJSON: { header: payload('espn', 24).header } };
+            const held: any[] = [];
+            const url = new URL(`https://gameonpaper.com/game/${ID}/card.png`);
+            put.mockClear();
+            const res = await shareCardRoute('cfb')({ params: { id: ID }, url, locals: {}, cache: { set: (v: unknown) => held.push(v) } } as any);
+            return { status: res.status, control: res.headers.get('Cache-Control'), held: held.at(-1)?.maxAge, cards: put.mock.calls.filter(([k]) => /card/.test(String(k))).length };
+        };
+        await keep('kept', 20 * HOUR);
+        net.status = 503;
+        expect(await card()).toEqual({ status: 200, control: 'public, max-age=600', held: 600, cards: 0 });
+        net.status = 200;
+        await keep('kept', 1000);
+        const good = await card();
+        expect([good.status, good.cards]).toEqual([200, 1]);
+        expect(good.held).toBeGreaterThan(24 * 3600);
+        put.mockRestore();
     });
 });
