@@ -67,19 +67,20 @@ async function scoreboard() {
     } catch { return null; }
 }
 
-const { result, gaps, review } = await monitorUsage(api, season, get, day ? { day, events: await scoreboard() } : undefined);
+const { result, gaps, review, scheduleGaps = [] } = await monitorUsage(api, season, get, day ? { day, events: await scoreboard() } : undefined);
 console.log(JSON.stringify(result));
 if (result.status !== 'pass') process.exitCode = 1;
 if (day) {
     console.log(JSON.stringify({ season, scoreboard: review ?? { day, status: 'unverified' } }));
     if (review?.status !== 'pass') process.exitCode = 1;
 }
-// Bound diagnostic traffic if a whole week or season is absent.
-const revision = gaps.length ? await rawRevision() : null;
-for (const gap of gaps.slice(0, 16)) {
+// Prioritize the requested day and retain a single revision and request cap.
+const targets = [...scheduleGaps, ...gaps];
+const revision = targets.length ? await rawRevision() : null;
+for (const gap of targets.slice(0, 16)) {
     const state = revision ? await raw(gap, revision) : 'revision unavailable';
-    const check = state === 'final with plays' ? 'credits and ingestion'
+    const check = state === 'final with plays' ? (gap.schedule ? 'schedule ingestion' : 'credits and ingestion')
         : ['not final', 'no plays', 'HTTP 404'].includes(state) ? 'raw scrape' : 'verify sources';
-    console.log(JSON.stringify({ season, game: gap.game, missingSides: gap.missingSides, revision, raw: state, check }));
+    console.log(JSON.stringify({ season, game: gap.game, schedule: gap.schedule, missingSides: gap.missingSides, revision, raw: state, check }));
 }
-if (gaps.length > 16) console.log(JSON.stringify({ remaining: gaps.length - 16 }));
+if (targets.length > 16) console.log(JSON.stringify({ remaining: targets.length - 16 }));

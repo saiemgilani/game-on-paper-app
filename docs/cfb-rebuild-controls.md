@@ -125,8 +125,14 @@ cut still lacked plays and stories for 2025 finals 401754622 (59–12) and
 
 ### Missing feeds and score checks
 
-The coverage probe inspects up to five additional missing FBS-participant
-stories per season, in addition to pinned controls and team conflicts.
+The coverage probe checks the play source for each pinned historical final
+missing a story, regardless of its FBS flag. On Dec 26, all 42 such finals
+had plays matching the scheduled teams, with EPA and WPA on all 4,482
+plays. Check story generation and ingestion. Those prices alone do not
+establish full game coverage. Retain the partial-game markers.
+
+The probe also inspects up to five additional missing FBS-participant
+stories per season, alongside the two 2025 feeds and team conflict samples.
 `unsampled_gaps` counts gaps outside that sample. Inspect `source_samples`
 for failed requests before drawing conclusions. The full schedule remains
 the denominator. New requests change the digest, so verify the expanded cut
@@ -137,6 +143,19 @@ two probability inputs are absent or non-finite. Stanford's full sequence
 digest remains authoritative. On a mismatch, `score_differences` compares
 the ten plays from 401858308407 through 401858308445 with the validated
 23–14 replay. An empty list still requires checking the rest of the game.
+
+`away_point_deficit` distinguishes two captured cases. The early replay
+lost one point on plays 91–100. The Dec 26 serving cut lost it on all 93
+plays numbered 91 through 184, ending 43–28 instead of 44–28. Play
+numbers are not contiguous in the 181 captured rows. A range appears
+only if the entire ordered path matches the reference after accounting for
+that difference. Both cases fail the release check. A null range means the
+discrepancy needs further investigation.
+
+The probe repeats the ranking target, tails, missing-value queries and all
+three game controls after checking stories. If any read changes during
+the comparison, rerun against a stable cut even if the dataset timestamps
+are unchanged.
 
 ### Check a proposed 2026 repair offline
 
