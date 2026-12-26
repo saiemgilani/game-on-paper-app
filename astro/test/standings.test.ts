@@ -7,15 +7,23 @@ import { loadStandings, parseStandingsEntry, readStandings, sortStandings } from
 const capture = (league: string, g: string) =>
     JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/standings-${league}-${g}-2026.json.gz`, import.meta.url))).toString());
 const CAPTURED: Record<string, string[]> = { cfb: ["8", "37"], nfl: ["8"] };
-// `everyGroup`: every conference answers (with a captured body), as when no fetch fails
+// The all-FBS capture supplies the actual conference fields in the independent
+// fallback. NFC group 7 was captured Dec 26, 2026, reduced to team and stat fields.
 const espn = vi.hoisted(() => ({ everyGroup: false, read: vi.fn(), individual: vi.fn() }));
 vi.mock("../src/resources/espn", () => ({
     retrieveConferenceStandings: async (g: string, league = "cfb") => {
         if (g === '80') return espn.read() ?? null;
-        espn.individual(g);
-        return CAPTURED[league]?.includes(String(g)) ? capture(league, String(g)) : espn.everyGroup ? capture(league, CAPTURED[league][0]) : null;
+        const override = espn.individual(g);
+        if (override !== undefined) return override;
+        if (espn.everyGroup && league === 'cfb') return conference(g);
+        return CAPTURED[league]?.includes(g) || espn.everyGroup ? capture(league, g) : null;
     },
 }));
+
+function conference(id: string) {
+    const root = capture('cfb', '80');
+    return { season: root.season, ...root.children.find((group: { id: string }) => group.id === id) };
+}
 
 // the real shape: repeated stat blocks, overall first, records named exactly
 const entry = {
@@ -179,6 +187,91 @@ describe("readStandings: whether every conference came back (a partial read is n
         expect(groups).toEqual(await loadStandings("cfb"));
         expect(complete).toBe(false);
         expect((await readStandings("nfl")).complete).toBe(false);
+    });
+    it.each(['empty', 'wrong conference', 'bad entry', 'malformed children', 'missing team', 'missing division', 'mixed seasons'])(
+        'keeps healthy fallback rows but never caches a CFB response with %s', async reason => {
+            espn.everyGroup = true;
+            const sec = conference('8');
+            if (reason === 'empty') sec.standings.entries = [];
+            if (reason === 'wrong conference') sec.id = '5';
+            if (reason === 'bad entry') sec.standings.entries[0].stats = null;
+            if (reason === 'malformed children') {
+                sec.standings.entries = [null];
+                sec.children = {};
+            }
+            if (reason === 'missing team') sec.standings.entries.pop();
+            if (reason === 'mixed seasons') sec.standings.season--;
+            espn.individual.mockImplementation(id => {
+                if (id === '8') return sec;
+                if (id === '37' && reason === 'missing division') {
+                    const sun = conference(id);
+                    sun.children.pop();
+                    return sun;
+                }
+            });
+            try {
+                const { complete, groups } = await readStandings('cfb');
+                expect(complete).toBe(false);
+                expect(groups.find(g => g.groupId === '5')?.rows).toHaveLength(18);
+                if (reason === 'bad entry' || reason === 'missing team') expect(groups[0].rows).toHaveLength(15);
+                if (reason === 'malformed children') expect(groups.some(g => g.groupId === '8')).toBe(false);
+                if (reason === 'missing division') expect(groups.find(g => g.groupId === '37')?.rows).toHaveLength(7);
+            } finally { espn.individual.mockReset(); espn.everyGroup = false; }
+        });
+    it.each(['empty', 'truncated', 'duplicate', 'malformed', 'missing team'])(
+        'preserves the other NFL conference after a %s division response', async reason => {
+            const afc = capture('nfl', '8');
+            if (reason === 'empty') afc.children[0].standings.entries = [];
+            if (reason === 'truncated') afc.children.pop();
+            if (reason === 'duplicate') afc.children[0] = afc.children[1];
+            if (reason === 'malformed') afc.children = {};
+            if (reason === 'missing team') afc.children[0].standings.entries.pop();
+            espn.everyGroup = true;
+            espn.individual.mockReturnValueOnce(afc);
+            try {
+                const { complete, groups } = await readStandings('nfl');
+                expect(complete).toBe(false);
+                expect(groups.filter(g => g.name.startsWith('NFC')).flatMap(g => g.rows)).toHaveLength(16);
+                const afcRows = groups.filter(g => g.name.startsWith('AFC')).map(g => [g.groupId, g.rows.length]);
+                const healthy = [['12', 4], ['13', 4], ['6', 4]];
+                if (reason === 'malformed') expect(afcRows).toEqual([]);
+                else if (reason === 'truncated') expect(afcRows).toEqual([['4', 4], ['12', 4], ['13', 4]]);
+                else if (reason === 'missing team') expect(afcRows).toEqual([['4', 3], ...healthy]);
+                else expect(afcRows).toEqual(healthy);
+                expect(new Set(groups.map(g => g.groupId)).size).toBe(groups.length);
+            } finally { espn.everyGroup = false; }
+        });
+    it('preserves both conference records when a team crosses seasons', async () => {
+        const earlier = conference('8');
+        const later = conference('5');
+        later.season.year = later.standings.season = 2027;
+        const moved = earlier.standings.entries[0];
+        later.standings.entries.push(moved);
+        espn.individual.mockReturnValueOnce(earlier).mockReturnValueOnce(later);
+        const { groups, complete } = await readStandings('cfb');
+        expect(complete).toBe(false);
+        const seasons = groups.flatMap(g => g.rows).filter(r => r.teamId === moved.team.id).map(r => r.season);
+        expect(seasons).toEqual([2026, 2027]);
+    });
+    it.each(['cfb', 'nfl'] as const)('keeps an unverified %s season visible without applying the 2026 field or caching it', async league => {
+        espn.individual.mockImplementation(id => {
+            const group = league === 'cfb' ? conference(id) : capture(league, id);
+            group.season.year = 2027;
+            for (const block of group.standings ? [group] : group.children) block.standings.season = 2027;
+            if (league === 'cfb' && id === '8') group.standings.entries.pop();
+            if (league === 'nfl' && id === '8') {
+                group.children[0].id = '40';
+                const [east, north] = group.children;
+                [east.standings.entries[0], north.standings.entries[0]] = [north.standings.entries[0], east.standings.entries[0]];
+            }
+            return group;
+        });
+        try {
+            const { groups, complete } = await readStandings(league);
+            expect(complete).toBe(false);
+            expect(groups.flatMap(g => g.rows)).toHaveLength(league === 'cfb' ? 137 : 32);
+            if (league === 'nfl') expect(groups[0].groupId).toBe('40');
+        } finally { espn.individual.mockReset(); }
     });
     it("every fetch answered: complete", async () => {
         espn.everyGroup = true;

@@ -2,9 +2,10 @@
 // revision, without a cookie. No service worker registration or push delivery.
 import { readFile } from 'node:fs/promises';
 import { launchOptions, loadChromium } from './lib/browser.mjs';
-import { inspect, origin, paths, readBrowserBody, shellSummary } from './lib/install-shell.mjs';
+import { inspect, origin, paths, publicPolicy, readBrowserBody, shellSummary } from './lib/install-shell.mjs';
 
 const timeout = 20_000;
+const policy = publicPolicy(await readFile(new URL('../public/_headers', import.meta.url), 'utf8'));
 const chromium = await loadChromium();
 const browser = await chromium.launch(launchOptions());
 
@@ -37,7 +38,7 @@ try {
         for (const [client, read] of Object.entries({ node: nodeRead, chromium: chromeRead })) {
             let result;
             try {
-                result = inspect(path, await read(origin + path), expected);
+                result = inspect(path, await read(origin + path), expected, policy);
             } catch (error) {
                 result = { state: 'unavailable', error: error.name };
             }

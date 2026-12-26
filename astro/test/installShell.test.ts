@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, vi } from 'vitest';
 import edge from './fixtures/flag-evidence/edge-2026-12-26.json';
-import { inspect, readBrowserBody, shellSummary } from '../scripts/lib/install-shell.mjs';
+import { inspect, publicPolicy, readBrowserBody, shellSummary } from '../scripts/lib/install-shell.mjs';
 
 // Public anonymous probe, 2026-12-26 02:50 UTC. Only paths, clients and states retained.
 test('distinguishes a common challenge from a browser-only failure and a broken comparison', () => {
@@ -90,4 +90,47 @@ test('only verified responses supply CSP evidence and raw policy never escapes',
     const other = { ...response.headers, 'content-security-policy': 'report-uri /api/csp-report-other' };
     expect(inspect('/offline', { ...response, headers: other }, offline).csp)
         .toEqual({ enforced: true, reportOnly: false, reportsToApp: false });
+});
+
+test('anonymous shell checks require the deployed policy, including its mode, only on verified content', () => {
+    // The anonymous /sw.js response matched this exact _headers rule on 2026-12-26.
+    const worker = body('sw.js');
+    const source = body('_headers');
+    const rule = publicPolicy(source);
+    const enforced = 'content-security-policy';
+    const reportOnly = 'content-security-policy-report-only';
+    const name = source.toLowerCase().includes(reportOnly + ':') ? reportOnly : enforced;
+    const other = name === enforced ? reportOnly : enforced;
+    const policy = source.match(/^\s*Content-Security-Policy(?:-Report-Only)?:\s*(.+)$/mi)![1];
+    const probe = (headers: Record<string, string>, text = worker) => inspect('/sw.js', {
+        status: 200, headers: { 'content-type': 'application/javascript', ...headers }, text,
+    }, worker, rule);
+    expect(probe({ [name]: policy }).state).toBe('match');
+    expect(probe({ [name]: policy }, worker + 'x').state).toBe('mismatch');
+    expect(probe({ 'cf-mitigated': 'challenge' }).state).toBe('challenge');
+    for (const headers of [
+        {}, { [name]: policy + '; script-src nonce-secret' }, { [name]: policy.replace('/api/csp-report', '/elsewhere') },
+        { [name]: policy, [other]: policy }, { [other]: policy },
+    ]) {
+        const result = probe(headers);
+        expect(result.state).toBe('policy-drift');
+        expect(JSON.stringify(result)).not.toContain('secret');
+    }
+    const alternate = publicPolicy(source.replace(/^  content-security-policy(?:-report-only)?:/mi, '  ' + other + ':'));
+    expect(alternate({ [other]: policy })).toBe(true);
+    expect(alternate({ [name]: policy })).toBe(false);
+    expect(() => publicPolicy('')).toThrow();
+    expect(() => publicPolicy(source + '\n' + source)).toThrow();
+    expect(() => publicPolicy(source.replace(/^\/\*$/m, '/unrelated'))).toThrow();
+});
+
+test('policy drift remains visible beside a challenge and never qualifies as matched', () => {
+    const rows = edge.shell.map(row => row.path !== '/sw.js' ? row : {
+        ...row, state: row.client === 'node' ? 'policy-drift' : 'challenge',
+    });
+    const report = shellSummary(rows);
+    expect(report.policyDrift).toEqual(['/sw.js']);
+    expect(report.challengedOne).toEqual(['/sw.js']);
+    expect(report.matched).toEqual([]);
+    expect(report.content).toEqual([]);
 });
