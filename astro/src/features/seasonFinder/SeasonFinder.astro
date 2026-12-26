@@ -11,7 +11,7 @@ import { ongoingSeason, statText, writeAnswer } from './answer';
 import SeasonRead from './SeasonRead.astro';
 import { FINDER_PAGE_ROWS } from './data';
 import { conditionText, defaultSort, FINDER_CONDITIONS, finderColumns, finderConferences, finderStats, isSearch, POSITIONS, seasonFinderSearch, sortedBy, type FinderCondition } from './filters';
-import { LEAGUES, leaguePath, teamLogoUrl } from '../../utils/league';
+import { LEAGUES, leaguePath, smallTeamLogo } from '../../utils/league';
 import { cleanTextForTeam } from '../../utils/misc';
 import { adminParams, carryAdminParams } from '../../utils/adminView';
 import { keepPreviewSurface } from '../../utils/preview';
@@ -249,7 +249,7 @@ const wide = { player: 'max-width: 11rem', team: 'max-width: 14rem' }[kind];
           </thead>
           <tbody>
             {rows.map((r) => {
-              const logo = r.teamId !== null && (<img class={`team-logo-${r.teamId} me-2`} width="20" height="20" src={teamLogoUrl(league, r.teamId, false)} alt="" />);
+              const logo = r.teamId !== null && (<img class={`team-logo-${r.teamId} me-2`} width="20" height="20" src={smallTeamLogo(league, r.teamId)} alt="" />);
               const teamHref = r.teamId !== null ? leaguePath(league, `/year/${r.season}/team/${r.teamId}`) : null;
               const label = (name: string | null) => cleanTextForTeam(name ?? '—', r.teamId ?? 0);
               const named = player ? (<span>{label(r.teamAbbr)}</span>) : (<Fragment><span class="d-none d-sm-inline">{label(r.name)}</span><span class="d-sm-none">{label(r.teamAbbr ?? r.name)}</span></Fragment>);

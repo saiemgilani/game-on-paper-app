@@ -152,4 +152,16 @@ export const platform = {
     // characters gets a page that search engines are told to skip. On promotion: the sitemap lists the pages by itself.
     // Off: the pages are the 404 and /glossary is byte-for-byte today's.
     'glossary-term-pages': 'preview',
+    // ACC-2026-0458: one stylesheet a page instead of three or four, with the rules no page can match left out. Every page but the
+    // finished game page links site-lean.css (46 KB sent becomes 22 KB) and the scoreboards schedule-lean.css (43 KB becomes 15 KB).
+    // Nothing should look different. scripts/lean-css.mjs builds both, as it does the game page's sheet ('lean-game-css').
+    // Infrastructure, not a page, so it is 'off' or 'on' and never 'preview'; an admin compares with ?flags=lean-site-css:off.
+    // Off: the three or four links. On since 2026-12-26. Roll back: back to 'off' and deploy (no purge).
+    'lean-site-css': 'on',
+    // ACC-2026-0458: a football final's first two days read one shared processed copy (R2, resources/liveCopy.ts), as a live game does, instead
+    // of one per colo's edge cache. The copy is computed again after ten minutes while the game is just over, then every six hours, and a page
+    // from it is held until the game settles (two days after kickoff), when the copy kept for good takes over with ESPN's corrections in it.
+    // Infrastructure: global, never per viewer, so 'off' or 'on'. Off: no R2 read or write, today's processor call and page cache. The copies sit
+    // under processed/live/, which the bucket's rule clears after 2 days. On since 2026-12-26. Roll back: back to 'off' and deploy.
+    'recent-final-copy': 'on',
 } as const satisfies Record<string, FeatureState>;

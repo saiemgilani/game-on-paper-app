@@ -38,11 +38,11 @@ const notes = Object.entries(entry.leagueNotes ?? {}) as [League, string][];
         {entry.source && <p class="text-small"><a href={entry.source}>Where this definition comes from</a></p>}
         {seen.map((s) => (
             <h2 class="fs-5">{s.title}</h2>
-            <ul class="list-unstyled mb-3">{s.links.map((l) => <li><a href={keep(l.path)}>{l.title}</a></li>)}</ul>
+            <ul class="list-unstyled mb-3">{s.links.map((l) => <li><a class="d-inline-block py-1" href={keep(l.path)}>{l.title}</a></li>)}</ul>
         ))}
         {related.length > 0 && (
             <h2 class="fs-5">Related Terms</h2>
-            <ul class="list-unstyled mb-3" id="term-related">{related.map((t) => <li><a href={site(termPath(t))}>{t.term}</a></li>)}</ul>
+            <ul class="list-unstyled mb-3" id="term-related">{related.map((t) => <li><a class="d-inline-block py-1" href={site(termPath(t))}>{t.term}</a></li>)}</ul>
         )}
         <p class="mb-3 text-small"><a href={`${glossary}#${entry.slug}`}>Every term in the glossary</a></p>
     </div>

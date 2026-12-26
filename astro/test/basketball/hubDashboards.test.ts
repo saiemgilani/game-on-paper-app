@@ -1,3 +1,4 @@
+import '../helpers/capturedSiteCss';
 import { selectElement } from '../../src/utils/selectElement';
 // astro/test/basketball/hubDashboards.test.ts
 // BB-G49's dashboards on the league hub, behind 'bball-hub-dashboards' (on top of 'bball-hub'): the season's WAR leaders and

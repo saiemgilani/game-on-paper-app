@@ -1,7 +1,7 @@
 import type { APIContext } from 'astro';
 import { isFeatureEnabled } from './features';
 import { isProPath } from './pro';
-import { isPlusGatedPage, isPlusPath, plusNextCookie } from './plus';
+import { isPlusGatedPage, isPlusPath, isSharedSignInPath, plusNextCookie } from './plus';
 import { PREVIEW_LINK_PARAM, PREVIEW_PATH_PREFIX } from './preview';
 import { PAGE_CACHE_TAG } from './pageCacheTag';
 import { markOfflineFinal } from './pwa';
@@ -101,6 +101,11 @@ export function isPerViewerRender(context: ViewerContext, url: URL): boolean {
       || /^\/(account(\/|$)|billing\/)/.test(url.pathname);
 }
 
+/** The subscriber's own pages: sign-in, account, billing and /plus. The Pro pages a buyer may read first (/pro, its methodology) are not. */
+function isAccountPage(path: string): boolean {
+  return isSharedSignInPath(path) || isPlusPath(path) || /^\/(account(\/|$)|billing\/)/.test(path);
+}
+
 export function withPreviewCacheGuard(context: CacheContext, response: Response): Response {
   const url = new URL(context.request.url);
   // Scoped to the preview state: once the flag is 'on' the span means the same
@@ -115,7 +120,8 @@ export function withPreviewCacheGuard(context: CacheContext, response: Response)
     // Preserve only that exact restriction. Always replace any cacheable policy.
     if (response.headers.get('Cache-Control') !== 'private, no-store')
       response.headers.set('Cache-Control', 'no-store');
-    if (isPreviewPath) response.headers.set('X-Robots-Tag', 'noindex');
+    // the sign-in and account pages are nobody's search result, and some of their URLs carry a token
+    if (isPreviewPath || isAccountPage(url.pathname)) response.headers.set('X-Robots-Tag', 'noindex');
   }
   return response;
 }

@@ -1,0 +1,59 @@
+---
+// ACC-2026-0227, behind 'bball-box-splits': the Players panel's choice of the whole game, garbage time left out or one
+// period ('select'), and the box for that choice ('box'), from the producer's split rows. Links, not a script: the same
+// `?garbage=out` as the garbage-time toggle, or `?period=`, landing back on this panel.
+import { SELECT_NAV } from '../../../utils/adminView';
+import type { NbaGame } from '../../../resources/nbaGame';
+import type { BoxSplitView } from '../../../utils/boxSplits';
+import { PERIOD_PARAM } from '../../../utils/boxSplits';
+import { GARBAGE_PARAM } from '../../../routes/basketball/game';
+import { periodLong } from '../../../basketball/periods';
+import { basketball } from '../../../basketball/config';
+import { dash } from '../../../nba/data/game';
+import { fmtDec, fmtPct } from '../../../nba/format';
+import { gameHref } from '../../../nba/links';
+import { cleanAbbreviation } from '../../../utils/misc';
+
+interface Props { game: NbaGame; view: BoxSplitView | null; part: 'select' | 'box' }
+const { game, view, part } = Astro.props;
+const base = gameHref(basketball(Astro.locals.league).league, game.id);
+const label = (p: number) => periodLong(p, game.regulation, game.periodKind);
+const pick = view?.pick ?? null;
+const what = pick === 'out' ? 'garbage time out' : pick == null ? '' : label(pick);
+const cols = ['MIN', 'PTS', 'REB', 'AST', 'STL', 'BLK', 'TOV', 'PF', 'FG', '3PT', 'FT', 'TS%'];
+---
+{part === 'select' && !view && (<p class="text-muted small" id="box-splits-unavailable" data-flag="bball-box-splits">The box by period is temporarily unavailable: these are the whole game's numbers.</p>)}
+{part === 'select' && view && (
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2" id="box-splits" data-flag="bball-box-splits">
+  <label class="small text-muted mb-0" for="box-split">Show</label>
+  <select id="box-split" class="form-select form-select-sm w-auto" onchange={SELECT_NAV}>
+    <option value={`${base}#players`} selected={pick == null}>Whole game</option>
+    {view.garbageMinutes != null && <option value={`${base}?${GARBAGE_PARAM}=out#players`} selected={pick === 'out'}>Garbage time out</option>}
+    {view.periods.map((p) => <option value={`${base}?${PERIOD_PARAM}=${p}#players`} selected={pick === p}>{label(p)}</option>)}
+  </select>
+  {pick === 'out' && <span class="small text-muted" id="box-splits-out">{`${fmtDec(view.garbageMinutes, 1)} minutes of garbage time left out.`}</span>}
+</div>)}
+{part === 'box' && view?.lines && (
+<div class="row" data-flag="bball-box-splits">
+  {(['away', 'home'] as const).map((s) => {
+    const abbr = cleanAbbreviation(game[s].team);
+    return (
+      <div class="col-12"><div class="table-responsive">
+        <table class="table table-sm numeral table-fix-first-col pbv-table" id={`box-${s}-split`} aria-label={`${abbr} player box score, ${what}`}>
+          <thead><tr><th scope="col" class="text-start">{abbr}</th>{cols.map((c) => <th scope="col" class="text-end">{c}</th>)}</tr></thead>
+          <tbody>
+            {view.lines![s].map((r) => (
+              <tr>
+                <th scope="row" class="text-start fw-normal"><span class="pbv-full">{r.label}</span><span class="pbv-short">{r.short}</span>{r.position ? <span class="text-muted"> {r.position}</span> : null}</th>
+                <td class="text-end">{fmtDec(r.seconds / 60, 1)}</td>
+                {[r.points, r.reb, r.ast, r.stl, r.blk, r.tov, r.pf].map((v) => <td class="text-end">{v}</td>)}
+                <td class="text-end">{`${r.fgm}-${r.fga}`}</td><td class="text-end">{`${r.fg3m}-${r.fg3a}`}</td><td class="text-end">{`${r.ftm}-${r.fta}`}</td>
+                <td class="text-end">{dash(r.ts_pct, (x) => fmtPct(x, 1))}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div></div>);
+  })}
+  <p class="small text-muted" id="box-splits-note">Counted from the play-by-play, so rebounds, assists and fouls can differ slightly from the official box score.</p>
+</div>)}

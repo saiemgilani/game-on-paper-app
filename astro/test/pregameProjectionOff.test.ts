@@ -6,6 +6,7 @@
 // manifest's root, utils/flagEvidence.ts). The December image optimization changed only the 219 logo URLs and
 // added lazy loading to the 136 bracket slots. The 83 dark picture URLs use the same parameter order as the bracket.
 // The rest of the original capture remains byte-for-byte intact.
+import './helpers/capturedSiteCss';
 import { renderLocals } from './helpers/renderLocals';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';

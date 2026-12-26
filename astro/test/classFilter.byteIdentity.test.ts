@@ -4,6 +4,7 @@
 // this file imports nothing the change added, so it runs unchanged on both. The CFB board snapshots were rewritten by
 // #567, when 'leaderboard-consistency' went public: the diff is its five columns, menu entries and glossary help. The
 // board's 'weekly-leaders' Week select is absent here only because this file's fetch mock returns no week rows.
+import './helpers/capturedSiteCss';
 import { FOOTBALL_DEC22_OFF } from './helpers/footballOff';
 import { renderLocals } from './helpers/renderLocals';
 import { readFileSync } from 'node:fs';

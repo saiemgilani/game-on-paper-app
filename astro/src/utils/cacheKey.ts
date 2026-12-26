@@ -81,6 +81,8 @@ export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
     'spoilers', 'state', 'variant',
     // the draft pages' draft, round and school (utils/draftPipeline.ts; `group` and `state` are above)
     'draft', 'round', 'school',
+    // the best stretches page's decade (routes/basketball/savedBoards.ts; `seasons` is above)
+    'decade',
     // the honor the honors page shows (utils/honors.ts; `season` and `school` are above)
     'award',
     // the football game page's quarter, half or clock range (utils/gameSpan.ts), keyed on what it parses to (keyedRequest)

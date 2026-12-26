@@ -5,6 +5,7 @@
 // the page and is never cached), the Impact table's rows and caption, and the page: flag off is byte for byte the NBA
 // byte-identity capture. On real producer output (fixtures/README.md: current-impact.json.gz).
 // Every read is mocked.
+import './helpers/capturedSiteCss';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';

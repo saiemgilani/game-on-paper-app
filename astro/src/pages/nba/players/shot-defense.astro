@@ -1,0 +1,12 @@
+---
+// src/pages/nba/players/shot-defense.astro: what shooters made against each NBA defender (ACC-2026-0257), behind 'bball-shot-defense'
+import ShotDefense from '../../../components/nba/ShotDefense.astro';
+import { prepareShotDefense } from '../../../routes/basketball/savedBoards';
+
+const r = await prepareShotDefense(Astro);
+if ('notFound' in r) {
+    return Astro.rewrite('/404');
+}
+---
+
+<ShotDefense data={r} />

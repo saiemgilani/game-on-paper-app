@@ -2,7 +2,7 @@
     // The bracket simulator's island (/<mbb|wbb>/bracketology/pick, 'bball-bracket-picker'). The server renders it empty, so one cached page
     // serves everyone; the picks live in the address (?date= and ?picks=), read once the page is up. utils/bracketSim.ts holds the rules.
     import { onMount } from 'svelte';
-    import { teamLogoUrl, type League } from '../../utils/league';
+    import { smallTeamLogo, type League } from '../../utils/league';
     import { oneIn } from '../../utils/bracketPick';
     import { FIRST_FOUR, GAMES, PARTS, choose, decode, encode, margin, merge, none, picksChance, play, sidesOf, winChance, type SimBracket, type SimModel } from '../../utils/bracketSim';
 
@@ -88,7 +88,7 @@
                                     {#if team !== null}
                                         {@const t = bracket.teams[team]}
                                         <span class="text-muted numeral sim-seed">{t.seed}</span>
-                                        <img class={`team-logo-${t.id}`} width="20" height="20" src={teamLogoUrl(league, t.id, false)} alt="" />
+                                        <img class={`team-logo-${t.id}`} width="20" height="20" loading="lazy" src={smallTeamLogo(league, t.id)} alt="" />
                                         <span class="sim-name text-truncate">{t.name}</span>
                                         <span class="numeral">{both ? pct(winChance(bracket, model, team, sides[1 - i]!)) : ''}</span>
                                     {:else if 'game' in from && from.game < FIRST_FOUR}

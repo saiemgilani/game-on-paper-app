@@ -1,0 +1,16 @@
+---
+// src/pages/wbb/players/ranks.astro: the season's players ranked in each box score stat (ACC-2026-0227), behind 'bball-player-rank-table'
+import PlayerRanksRoute from '../../../components/routes/PlayerRanksRoute.astro';
+import { preparePlayerRanks } from '../../../routes/basketball/playerRanks';
+import { unavailable } from '../../../routes/basketball/cache';
+
+const r = await preparePlayerRanks(Astro, 'wbb');
+if ('unavailable' in r) {
+    return unavailable('wbb', 'The player ranks are temporarily unavailable. Please try again shortly.');
+}
+if ('notFound' in r) {
+    return Astro.rewrite('/404');
+}
+---
+
+<PlayerRanksRoute data={r} />

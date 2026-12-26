@@ -23,7 +23,8 @@ import type { APIContext, APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 import { retrieveGamePageGuarded } from '../resources/espn';
 import { APP_VERSION, cardPage, retrieveCardPage, retrieveSettledGame, retrieveShareCard, type ProcessedGame } from '../resources/python';
-import { isLiveGame } from '../resources/liveCopy';
+import { FINAL_RETRY_MS, isLiveGame } from '../resources/liveCopy';
+import { isSettledFinal, recentFinalTtl } from '../utils/settledGame';
 import { calculatePredictedPointMargin, calculatePredictedWinProb, retrieveTeamSummaries } from '../resources/sdv';
 import { getGameCacheConfig } from '../utils/config';
 import { CURRENT_YEAR, METRIC_YEAR } from '../utils/constants';
@@ -136,7 +137,7 @@ export function shareCardRoute(league: League): APIRoute {
         // play-by-play run.
         const comp = header.competitions[0];
         // `true`: the card route reads no `?source=`, so any source here is a pin
-        const page = state === 'pre' ? null : settled ? cardPage(settled) : await retrieveCardPage(id, league, getGameCacheConfig(comp.date, comp.status).maxAge || 30, source, true, isLiveGame(comp));
+        const page = state === 'pre' ? null : settled ? cardPage(settled) : await retrieveCardPage(id, league, getGameCacheConfig(comp.date, comp.status).maxAge || 30, source, true, isLiveGame(comp), recentFinalTtl(comp), isSettledFinal(comp));
         const png = await retrieveShareCard(id, league, state, variant, state === 'pre' ? await projection(header, league) : undefined, logos, page);
         if (!png) return new Response('Card unavailable', { status: 502, headers: NO_STORE });
 
@@ -144,6 +145,8 @@ export function shareCardRoute(league: League): APIRoute {
         // plays are missing or were processed in another state (the page's cache lags a transition),
         // which would otherwise stand as the final card for a year.
         const keep = !guarded.regressed && !unknown && (state === 'pre' || page?.state === state);
+        // a recent final's old copy: held as long as its next refresh is away, not kept, so the corrected card replaces it
+        if (keep && page?.oldCopy) return cardResponse(png, state, true, cache, FINAL_RETRY_MS / 1000);
         if (keep && key) await safeCachePut(env.ESPN_API_CACHE, key, png, CARD_MAX_AGE[state]);
         return cardResponse(png, state, keep, cache);
     };

@@ -47,6 +47,8 @@ const gameNote = espnGame.gamepackageJSON.header.gameNote ?? "";
 const isChampEvent = isChampionshipEvent(gameNote);
 // 'championship-gold-contrast' (on): on a title game's page, gold-aa on the body darkens championship.css's gold
 // text in light mode (its links, outline buttons and note). Off, the body is today's.
+// 'lean-site-css': one stylesheet, the four below less the rules no page can match (scripts/lean-css.mjs)
+const leanCss = isFeatureEnabled('lean-site-css', Astro.locals);
 const goldAA = isChampEvent && isFeatureEnabled('championship-gold-contrast', Astro.locals);
 
 const statusDescription = game.status.type.description ?? "Scheduled";
@@ -177,10 +179,10 @@ const gameColors = isFeatureEnabled('game-colours', Astro.locals) ? (league === 
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <SiteIcons />
-        <link href={assetUrl('/assets/css/bootstrap.min.css')} rel="stylesheet" crossorigin="anonymous">
+        { leanCss ? (<link href={assetUrl('/assets/css/site-lean.css')} rel="stylesheet">) : (<Fragment><link href={assetUrl('/assets/css/bootstrap.min.css')} rel="stylesheet" crossorigin="anonymous">
         <link href={assetUrl('/assets/css/base.css')} rel="stylesheet">
         <link href={assetUrl('/assets/css/nav-header.css')} rel="stylesheet">
-        <link href={assetUrl('/assets/css/dark-game.css')} rel="stylesheet">
+        <link href={assetUrl('/assets/css/dark-game.css')} rel="stylesheet"></Fragment>) }
         { (isChampEvent) && (<link href={assetUrl('/assets/css/championship.css')} rel="stylesheet" />) }
 
         <meta http-equiv="content-type" content="text/html; charset=UTF-8">

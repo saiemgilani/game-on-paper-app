@@ -139,4 +139,12 @@ describe('college copy', () => {
         expect(await page(false)).not.toContain('/mbb/draft');
         expect(await page(true, 'nba')).not.toContain('/draft"');
     });
+    test("the men's players page alone links the programs' NBA players, with 'bball-college-pros' on", async () => {
+        const { prepareBasketballPlayers } = await import('../../src/routes/basketball/players');
+        const data: any = await prepareBasketballPlayers(fakeAstro('/mbb/players').a, 'mbb');
+        const page = (on: boolean, league = 'mbb') => container.renderToString(NbaPlayersRoute, { props: { data }, locals: { league, preview: true, flagOverrides: { 'bball-college-pros': on } } as unknown as App.Locals });
+        expect(await page(true)).toMatch(/href="\/mbb\/pros"[^>]*>Programs in the NBA/);
+        expect(await page(false)).not.toContain('/pros"');
+        for (const league of ['wbb', 'nba']) expect(await page(true, league), league).not.toContain('/pros"');
+    });
 });

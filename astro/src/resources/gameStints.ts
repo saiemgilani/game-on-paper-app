@@ -57,35 +57,37 @@ export function retrieveShiftReads(league: BasketballLeague, season: number, esp
     return readStints(league, season, espnGameId, homeId, awayId, true);
 }
 
-async function readStints(league: BasketballLeague, season: number, espnGameId: string, homeId: number, awayId: number, withMinutes: boolean): Promise<ShiftReads> {
-    const s = String(season);
-    const read = <T>(source: Parameters<typeof retrieveRowsFrom>[0], table: string, q: Record<string, string>) =>
-        retrieveRowsFrom<T>(source, table, { season: s, ...q }, TTL, true, NBA_READ_TIMEOUT_MS);
+const seasonRead = (season: number) => <T>(source: Parameters<typeof retrieveRowsFrom>[0], table: string, q: Record<string, string>) =>
+    retrieveRowsFrom<T>(source, table, { season: String(season), ...q }, TTL, true, NBA_READ_TIMEOUT_MS);
+
+/** The game id the producer's per-game tables use (the pros' stats game id, college's stats.ncaa.org contest id); null when the ESPN game is not mapped. */
+export async function retrieveProducerGameId(league: BasketballLeague, season: number, espnGameId: string): Promise<string | null> {
+    if (PRO_LEAGUES.includes(league)) return (await retrieveProGame(league, season, espnGameId))?.gameId ?? null;
+    const box = await retrieveCollegeBox(league, season, espnGameId);
+    return box[0]?.contest_id ? String(box[0].contest_id) : null;
+}
+
+/** Each of the two teams' players by the producer's player id (as a string: the pros' are bigints, college's text): the ESPN athlete id and the side. */
+export async function retrieveEspnPlayers(league: BasketballLeague, season: number, homeId: number, awayId: number): Promise<Map<string, { espn: string; side: 'home' | 'away' }>> {
     const pro = PRO_LEAGUES.includes(league);
-    let gameId: string;
-    if (pro) {
-        const x = await retrieveProGame(league, season, espnGameId);
-        if (!x) return { stints: [], minutes: {} };
-        gameId = x.gameId;
-    } else {
-        const box = await retrieveCollegeBox(league, season, espnGameId);
-        if (!box[0]?.contest_id) return { stints: [], minutes: {} };
-        gameId = String(box[0].contest_id);
-    }
     // the crosswalk's producer-id column: nba_player_id / wnba_player_id, ncaa_player_id in college
     const idCol = pro ? `${league}_player_id` : 'ncaa_player_id';
-    const roster = (teamId: number) => read<Record<string, string | number | null>>(BASKETBALL[league].gamesSource, pro ? 'player_crosswalk' : 'ncaa_player_crosswalk',
+    const roster = (teamId: number) => seasonRead(season)<Record<string, string | number | null>>(BASKETBALL[league].gamesSource, pro ? 'player_crosswalk' : 'ncaa_player_crosswalk',
         { espn_team_id: String(teamId), select: `${idCol},espn_athlete_id`, limit: ROSTER_LIMIT });
-    const [stints, home, away, impact] = await Promise.all([
-        read<StintRow>(leagueSource(league), 'game_stints', { game_id: gameId, select: STINT_SELECT, limit: STINT_LIMIT }),
-        roster(homeId),
-        roster(awayId),
-        withMinutes ? retrieveGamePlayerImpact(league, season, gameId) : [],
-    ]);
-    // ids compared as strings: the pros' are bigints, college's text
+    const [home, away] = await Promise.all([roster(homeId), roster(awayId)]);
     const tag = (rows: typeof home, side: 'home' | 'away') =>
         rows.filter((r) => r[idCol] != null && r.espn_athlete_id != null).map((r) => [String(r[idCol]), { espn: String(r.espn_athlete_id), side }] as const);
-    const espn = new Map([...tag(home, 'home'), ...tag(away, 'away')]);
+    return new Map([...tag(home, 'home'), ...tag(away, 'away')]);
+}
+
+async function readStints(league: BasketballLeague, season: number, espnGameId: string, homeId: number, awayId: number, withMinutes: boolean): Promise<ShiftReads> {
+    const gameId = await retrieveProducerGameId(league, season, espnGameId);
+    if (!gameId) return { stints: [], minutes: {} };
+    const [stints, espn, impact] = await Promise.all([
+        seasonRead(season)<StintRow>(leagueSource(league), 'game_stints', { game_id: gameId, select: STINT_SELECT, limit: STINT_LIMIT }),
+        retrieveEspnPlayers(league, season, homeId, awayId),
+        withMinutes ? retrieveGamePlayerImpact(league, season, gameId) : [],
+    ]);
     const minutes: ShiftReads['minutes'] = {};
     for (const r of impact) { const m = espn.get(String(r.player_id)); if (m) minutes[m.espn] = r.minutes; }
     return { stints: stints.flatMap((r) => { const m = espn.get(String(r.player_id)); return m ? [{ ...r, ...m }] : []; }), minutes };

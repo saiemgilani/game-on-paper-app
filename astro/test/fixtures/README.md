@@ -1661,8 +1661,8 @@ The rated pregame projections for the schedule's projection column (Q21 on GOP#4
 `wp_prior_exp_home_margin`, sdv-db#236) re-captured live on 2026-11-18 the same way (1,330 rows), kept to team 17 (the
 Nets, 82 games, all rated: the rated prior rates a team from opening night). No other edits. Both re-captured live on 2026-11-18 to keep `home_team_id`; every margin was unchanged.
 The MBB rows gained `result_vs_proj` on 2026-12-22 (ACC-2026-0292): sdv-db's own `season_products.with_result_vs_proj` (main
-ad6b1ab) over these rows and `game-set-mbb-2026.json.gz`'s finals (17 home, 21 away). The NBA rows have none on purpose: the
-producer grades `exp_home_margin` in every league, and the pros' column shows `wp_prior_exp_home_margin`.
+ad6b1ab) over these rows and `game-set-mbb-2026.json.gz`'s finals (17 home, 21 away). The NBA rows gained `wp_prior_result_vs_proj` on 2026-12-26 (ACC-2026-0292), the pros' own result column,
+by the same rule against `wp_prior_exp_home_margin` over these rows and `game-set-nba-2026.json.gz`'s finals (42 home, 40 away).
 
 **Used by:** `test/bballScheduleContext.test.ts`.
 
@@ -3450,3 +3450,21 @@ captures, the ranks are the ones since sportsdataverse-py's rating gates: no NBA
 ## `preseason-mbb-2026.json.gz`
 Every men's team before 2025-26 (ACC-2026-0316): the 34 columns the page reads of sdv-db's `preseason_outlook`, built 2026-12-25 from the public release
 files by sportsdataverse-py's `mbb_preseason_outlook(2026)` and sdv-db's `college_ranks.team_changes`. Decimals are cut to four places, nothing else edited.
+
+## `box-splits.json.gz`
+The reads behind the player box by period and garbage time (ACC-2026-0227, `resources/boxSplits.ts`) for the two finals whose page payloads are committed:
+ATL 95 at ORL 120, the 2025 play-in (`nba`, league game 0052400101, 3.9 minutes of garbage time), and `mbb` 401820775 (contest 6456375, one overtime, no
+garbage time). `splits` is every `game_player_box_splits` row of the game but the whole-game family, in the module's columns, from sportsdataverse-py's
+function that fills the table, run on the public release files on 2026-12-26; `crosswalk` and `roster` are the season's published crosswalk rows; `box` and
+the men's `roster` are `game-stints-mbb-401820775.json.gz`'s. No other edits. Over the whole 2024-25 NBA season (28,304 player games matched) the splits' points,
+field goals, threes and free throws equal ESPN's box in every one, and rebounds, assists and fouls in 99.8% or more.
+
+**Used by:** `test/boxSplits.test.ts`.
+
+## `player-ranks.json.gz`
+Every qualified player of 2025-26 with his box score numbers and ranks (ACC-2026-0227, `resources/playerSeasonRanks.ts`): 280 in the NBA (all three views'
+columns) and 2,996 in men's college (the per-game view), from sportsdataverse-py's `player_season_ranks`, the function that fills the table, run on the
+public player box release files on 2026-12-26. Rows are arrays in the order of `columns`, decimals cut to six places. `names` are the box's own by ESPN id,
+`crosswalk` the season's ESPN and league player ids, and `pct` the producer's percentile of each view's first stat, which the page works out itself.
+
+**Used by:** `test/playerRanks.test.ts`.

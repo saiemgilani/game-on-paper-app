@@ -169,6 +169,14 @@ describe('per-subscriber billing pages stay out of the cache', () => {
         }
         expect((await run('/accounts')).res.headers.get('cache-control')).toBeNull();
     });
+
+    test('sign-in, account, billing and /plus pages are kept out of search results; what a buyer reads first is not', async () => {
+        FLAGS['gop-plus'] = 'on';
+        FLAGS['pro'] = 'on';
+        const robots = async (path: string) => (await run(path, { email: 'coach@example.edu' })).res.headers.get('x-robots-tag');
+        for (const path of ['/pro/login', '/pro/auth', '/account', '/account/email', '/billing/portal', '/plus', '/plus/fourth-downs']) expect(await robots(path), path).toBe('noindex');
+        for (const path of ['/pricing', '/pro/methodology', '/year/2025/teams/drive-efficiency', '/']) expect(await robots(path), path).toBeNull();
+    });
 });
 
 describe('the entitlement', () => {
@@ -807,7 +815,7 @@ describe('CSV', () => {
         } finally { espn.comp = FINAL_COMP; }
         const read = processorRead(old);
         expect(read).toMatchObject({ notFoundTtl: 600, settled: true });
-        expect(procCalls[0]).toEqual([GAME_ID, read.ttl, 'cfb', undefined, true, 600, true, false]);
+        expect(procCalls[0]).toEqual([GAME_ID, read.ttl, 'cfb', undefined, true, 600, true, false, 0]);
     });
 
     test('the export route: CSV for a subscriber, 404 for anything outside the list, never cacheable', async () => {
@@ -1180,7 +1188,7 @@ describe('pages', () => {
         expect(team).toMatch(/<a\b[^>]*\bhref="\/plus\/fourth-downs\?league=nfl"[^>]*>NFL<\/a>/);
         expect(team).toContain('2 decisions: 1 agreed with the bot (50%)');
         expect(team).toContain('href="/nfl/game/401"');
-        expect(team).toContain('https://a.espncdn.com/i/teamlogos/nfl/');
+        expect(team).toContain('https://a.espncdn.com/combiner/i?img=/i/teamlogos/nfl/');
         expect(team).not.toContain('id="fourth-down-board"');
         // college is unchanged with the flag on: no board, the college team list, /game links
         const college = await page('/plus/fourth-downs?season=2025', { flagOverrides: { 'cfb-plus-fourth-downs': false } });

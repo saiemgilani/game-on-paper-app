@@ -1,3 +1,4 @@
+import './helpers/capturedSiteCss';
 import { FOOTBALL_DEC22_OFF } from './helpers/footballOff';
 import { fileURLToPath } from 'node:url';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';

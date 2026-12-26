@@ -659,4 +659,23 @@ export const basketball = {
     // shooting, play types, impact), read from the panels under it (components/nba/PlayerReportCard.astro,
     // utils/reportCard.ts; ACC-2026-0501). Off: the page is unchanged.
     'bball-report-card': 'preview',
+    // Timeout habits (ACC-2026-0538), /nba/teams/timeouts: how many timeouts each team, or each coach, uses, how early the first one comes, how
+    // often a run against the team gets one, and how many are left late. Habits, never ranked. The rows ship with the site
+    // (static/nba-timeout-habits-*.json). Off: the site's 404 and no menu entry.
+    'bball-timeout-habits': 'preview',
+    // Player ranks (ACC-2026-0227), /<league>/players/ranks: a season's players with their rank in every box-score number, per game, per 36 minutes
+    // and shooting, among those with enough minutes (player_season_ranks). Off: the site's 404, no menu entry and no link on the players page.
+    'bball-player-rank-table': 'preview',
+    // The player box by part of the game (ACC-2026-0227), on a finished game's page: a select shows one period, or the game without garbage time
+    // (game_player_box_splits). Off: no read and the page is today's, byte for byte.
+    'bball-box-splits': 'preview',
+    // Best stretches (ACC-2026-0471), /nba/players/stretches: each player's best run of two to five straight seasons by regularized plus-minus,
+    // with its error, for all seasons or one decade. The rows ship with the site (static/nba-best-stretches.json). Off: the 404 and no menu entry.
+    'bball-best-stretches': 'preview',
+    // College programs in the NBA (ACC-2026-0465), /mbb/pros: how many NBA players each school has sent since the 2003 draft, and what they did
+    // there. The rows ship with the site (static/mbb-college-pros.json). Off: the site's 404 and no link on the players page.
+    'bball-college-pros': 'preview',
+    // Shot defense (ACC-2026-0257), /nba/players/shot-defense: what shooters made with each player as the closest defender, against what they usually
+    // make, a season at a time. The rows ship with the site (static/nba-shot-defense.json). Off: the site's 404 and no menu entry.
+    'bball-shot-defense': 'preview',
 } as const satisfies Record<string, FeatureState>;

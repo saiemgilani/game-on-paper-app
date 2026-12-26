@@ -14,7 +14,7 @@ import { allTimeRanks } from "../../routes/allTime";
 import type { TeamLeadersLoad } from "../../routes/teamLeaders";
 import { SELECT_NAV } from "../../utils/adminView";
 import { metricTitle } from "../../utils/chartBuilder";
-import { LEAGUES, leaguePath, teamLogoUrl } from "../../utils/league";
+import { LEAGUES, leaguePath, smallTeamLogo } from "../../utils/league";
 import { cleanField, formatRank, generateColorRampValue, metricHasBetterSide } from "../../utils/misc";
 import { plusMark, PLUS_TEASER_ROWS, teaserCutsBoard } from "../../utils/plus";
 import { datasetJsonLd, plusTeaserJsonLd } from "../../utils/seo";
@@ -126,7 +126,7 @@ const dataset = datasetJsonLd({ name: `${h1}: ${title}`, description, url: pageU
                         {programs?.slice(0, shown).map((p, i) => (
                             <tr>
                                 <td class="text-right numeral text-nowrap">{ranks[i]}</td>
-                                <td class="text-left text-nowrap"><a href={leaguePath(league, `/team/${p.team_id}`)}><img class={`team-logo-${p.team_id} me-2`} width="20" height="20" src={teamLogoUrl(league, p.team_id, false)} alt="" loading="lazy" /><strong>{cleanField(p, "pos_team")}</strong></a></td>
+                                <td class="text-left text-nowrap"><a href={leaguePath(league, `/team/${p.team_id}`)}><img class={`team-logo-${p.team_id} me-2`} width="20" height="20" src={smallTeamLogo(league, p.team_id)} alt="" loading="lazy" /><strong>{cleanField(p, "pos_team")}</strong></a></td>
                                 <td class:list={["text-center numeral", shade(metric, i + 1, programs.length)]}>{formatTeamStat(metric, p.value)}</td>
                                 <td class="text-center numeral">{p.seasons}</td>
                                 <td class="text-center numeral">{p.first}</td>
@@ -138,7 +138,7 @@ const dataset = datasetJsonLd({ name: `${h1}: ${title}`, description, url: pageU
                             <tr>
                                 <td class="text-right numeral text-nowrap">{ranks[i]}</td>
                                 {allTime && <td class="text-center numeral">{t.season}</td>}
-                                <td class="text-left text-nowrap"><a href={leaguePath(league, `/year/${t.season}/team/${t.team_id}`)}><img class={`team-logo-${t.team_id} me-2`} width="20" height="20" src={teamLogoUrl(league, t.team_id, false)} alt="" loading="lazy" /><strong>{cleanField(t, "pos_team")}</strong></a></td>
+                                <td class="text-left text-nowrap"><a href={leaguePath(league, `/year/${t.season}/team/${t.team_id}`)}><img class={`team-logo-${t.team_id} me-2`} width="20" height="20" src={smallTeamLogo(league, t.team_id)} alt="" loading="lazy" /><strong>{cleanField(t, "pos_team")}</strong></a></td>
                                 {columns.map((m) => <td class:list={["text-center numeral", shade(m, t[`${m}_rank`])]}>{formatTeamStat(m, t[m])}</td>)}
                                 {seasonRank && <td class="text-center numeral">{t[`${metric}_rank`] == null ? "-" : formatRank(Number(t[`${metric}_rank`]))}</td>}
                                 <td class="text-left text-nowrap">{t.conference ?? "-"}</td>

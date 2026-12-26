@@ -265,7 +265,7 @@ describe('the Usage board page', () => {
         expect(teaser).toContain('See the rest of the 2025 usage leaders with Game on Paper Plus.');
         expect(teaser).toContain('href="/pricing#plus"');
         expect(teaser).toContain('>Usage (Plus)</option>');
-        const dataset = (html: string) => [...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1])).flat().find((x) => x['@type'] === 'Dataset');
+        const dataset = (html: string) => [...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1])).flat().find((x) => [x['@type']].flat().includes('Dataset'));
         expect(dataset(teaser)).toMatchObject({ isAccessibleForFree: false, hasPart: { isAccessibleForFree: false, cssSelector: '.plus-gated' } });
         // no player or logo past the cut reaches the page
         expect(tbody(teaser).match(/href="\/players\//g)).toHaveLength(PLUS_TEASER_ROWS);

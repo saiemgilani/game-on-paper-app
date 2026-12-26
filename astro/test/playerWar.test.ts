@@ -4,6 +4,7 @@
 // reads; a failed read keeps the page and is never cached), the panel and the page: flag off is byte for byte the NBA
 // byte-identity capture; with the Impact panel on, Value closes it and its own WAR reads "Impact WAR". On real producer
 // output (fixtures/README.md: player-war.json.gz). Every read is mocked.
+import './helpers/capturedSiteCss';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';

@@ -8,7 +8,7 @@ import DarkModeLogos from '../DarkModeLogos.astro';
 import type { ChampionsData } from '../../routes/champions';
 import type { TitleTeam } from '../../utils/champions';
 import { CFP_FIRST_SEASON, championsLabel } from '../../utils/champions';
-import { LEAGUES, leaguePath, teamLogoUrl } from '../../utils/league';
+import { LEAGUES, leaguePath, smallTeamLogo } from '../../utils/league';
 import { cleanTextForTeam } from '../../utils/misc';
 import { carryAdminParams } from '../../utils/adminView';
 
@@ -51,7 +51,7 @@ const shownIds = [...new Set(games.flatMap((g) => [g.winner.id, g.loser.id]))];
           {games.map((g) => {
             const teamCell = (t: TitleTeam) => (
               <a href={href(`/year/${g.season}/team/${t.id}`)} class="text-nowrap">
-                <img class={`img-fluid team-logo-${t.id} me-2`} width="20" height="20" src={teamLogoUrl(league, t.id, false, g.season)} alt="" loading="lazy" />
+                <img class={`img-fluid team-logo-${t.id} me-2`} width="20" height="20" src={smallTeamLogo(league, t.id, g.season)} alt="" loading="lazy" />
                 <span class="d-md-none">{cleanTextForTeam(t.abbr, t.id)}</span><span class="d-none d-md-inline">{cleanTextForTeam(t.name, t.id)}</span>
               </a>
             );

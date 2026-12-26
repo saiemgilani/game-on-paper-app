@@ -10,7 +10,7 @@ import { buildBracket, oddsShade, pct } from '../utils/playoff';
 import { isFeatureEnabled } from '../utils/features';
 import { carryAdminParams } from '../utils/adminView';
 import { keepPreviewSurface } from '../utils/preview';
-import { footballTeamHref, teamLogoUrl } from '../utils/league';
+import { footballTeamHref, smallTeamLogo } from '../utils/league';
 import { CURRENT_YEAR } from '../utils/constants';
 import { cleanTextForTeam, roundNumber } from '../utils/misc';
 import { teamAbbr } from '../utils/teams';
@@ -155,7 +155,7 @@ const subtitle = projection?.official
                                         <tr>
                                             <td class="text-center fw-bold numeral">{s.seed}</td>
                                             <td class="text-left text-nowrap">
-                                                <a href={href(t.team_id)}><img class={`team-logo-${t.team_id} me-1`} width="18" height="18" src={teamLogoUrl('cfb', t.team_id, false)} alt="" /><span class="d-md-none">{abbrs[t.team_id]}</span><span class="d-none d-md-inline">{names[t.team_id]}</span></a>
+                                                <a href={href(t.team_id)}><img class={`team-logo-${t.team_id} me-1`} width="18" height="18" src={smallTeamLogo('cfb', t.team_id)} alt="" /><span class="d-md-none">{abbrs[t.team_id]}</span><span class="d-none d-md-inline">{names[t.team_id]}</span></a>
                                                 {s.auto && <span class="small text-body-secondary fw-bold ms-1" title="Automatic bid">AQ</span>}
                                             </td>
                                             {v.rank && <td class="text-center text-muted numeral">{v.rank.get(t.team_id) ?? '—'}</td>}
@@ -171,7 +171,7 @@ const subtitle = projection?.official
                             <tbody>
                                 {v.lastOut.map((t) => (
                                     <tr>
-                                        <td class="text-left text-nowrap"><a href={href(t.team_id)}><img class={`team-logo-${t.team_id} me-1`} width="18" height="18" src={teamLogoUrl('cfb', t.team_id, false)} alt="" /><span class="d-md-none">{abbrs[t.team_id]}</span><span class="d-none d-md-inline">{names[t.team_id]}</span></a></td>
+                                        <td class="text-left text-nowrap"><a href={href(t.team_id)}><img class={`team-logo-${t.team_id} me-1`} width="18" height="18" src={smallTeamLogo('cfb', t.team_id)} alt="" /><span class="d-md-none">{abbrs[t.team_id]}</span><span class="d-none d-md-inline">{names[t.team_id]}</span></a></td>
                                         <td class="text-center text-muted">{record(t.record)}</td>
                                         <td class:list={["text-center", "numeral", oddsShade(t.playoff)]}>{pct(t.playoff)}</td>
                                     </tr>
@@ -210,7 +210,7 @@ const subtitle = projection?.official
                         <tbody>
                             {contenders.map((t) => (
                                 <tr>
-                                    <td class="text-left text-nowrap"><a href={href(t.team_id)}><img class={`team-logo-${t.team_id} me-1`} width="18" height="18" src={teamLogoUrl('cfb', t.team_id, false)} alt="" /><span class="d-md-none">{abbrs[t.team_id]}</span><span class="d-none d-md-inline">{names[t.team_id]}</span></a></td>
+                                    <td class="text-left text-nowrap"><a href={href(t.team_id)}><img class={`team-logo-${t.team_id} me-1`} width="18" height="18" src={smallTeamLogo('cfb', t.team_id)} alt="" /><span class="d-md-none">{abbrs[t.team_id]}</span><span class="d-none d-md-inline">{names[t.team_id]}</span></a></td>
                                     <td class="text-left text-muted small d-none d-md-table-cell">{t.conference}</td>
                                     <td class="text-center">{record(t.record)}</td>
                                     <td class="text-center text-muted d-none d-md-table-cell">{roundNumber(t.wins, 1, 1)}-{roundNumber(t.losses, 1, 1)}</td>

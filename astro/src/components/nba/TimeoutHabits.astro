@@ -1,0 +1,74 @@
+---
+// src/components/nba/TimeoutHabits.astro
+// /nba/teams/timeouts (ACC-2026-0538, behind 'bball-timeout-habits'): how each team, or each coach, uses timeouts in a regular season. Habits, not
+// grades, so no column is ranked or shaded: the study behind them found that timeouts don't stop runs. The rows are routes/basketball/timeoutHabits.ts.
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import { listedSeasons, seasonLabelFor } from '../../basketball/config';
+import { teamName } from '../../nba/data/teams';
+import { fmtDec, fmtPct } from '../../nba/format';
+import { seasonQuery, teamHref, withParams } from '../../nba/links';
+import { FEW_GAMES, type Habit, type HabitView, type TimeoutHabitsParams } from '../../routes/basketball/timeoutHabits';
+import { carryAdminParams, SELECT_NAV } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { leaguePath } from '../../utils/league';
+
+interface Props { data: TimeoutHabitsParams }
+const { view, season, seasons, sort, rows, average, habits } = Astro.props.data;
+const path = leaguePath('nba', '/teams/timeouts'), latest = seasons.at(-1)!, label = seasonLabelFor('nba', season);
+const carry = (href: string) => carryAdminParams(href, Astro.url.search);
+const url = (over: { view?: HabitView; season?: number; sort?: Habit }) => {
+    const next = { view, season, sort, ...over };
+    return carry(withParams(path, { ...next, season: String(next.season) }, { view: 'teams', season: String(latest), sort: 'perGame' }));
+};
+const COLUMNS: Record<Habit, { label: string; hover: string; text: (v: number | null) => string }> = {
+    perGame: { label: 'Per game', hover: 'Timeouts charged a game, challenges included', text: (v) => fmtDec(v) },
+    first: { label: 'First at', hover: 'Minutes into the game when the first timeout is called', text: (v) => fmtDec(v) },
+    early: { label: 'Early', hover: 'Share of games with a timeout in the first five minutes', text: (v) => fmtPct(v, 0) },
+    down5: { label: 'During a run', hover: 'Share of possessions with a timeout when outscored by 5 or more over the last six possessions', text: (v) => fmtPct(v) },
+    run: { label: 'Run against', hover: 'Points outscored by over the last six possessions when a timeout is called', text: (v) => fmtDec(v) },
+    left: { label: 'Left at 3:00', hover: 'Timeouts left with three minutes to go in the fourth quarter', text: (v) => fmtDec(v) },
+    short: { label: 'Under 2 left', hover: 'Share of games with fewer than two timeouts left at three minutes to go', text: (v) => fmtPct(v, 0) },
+};
+const columns = habits.map((key) => ({ key, ...COLUMNS[key] }));
+const coaches = view === 'coaches', pages = new Set(listedSeasons('nba')), newest = listedSeasons('nba').at(-1)!;
+const teamUrl = (id: number) => (pages.has(season) ? carry(teamHref(id, seasonQuery(season, newest), 'nba')) : undefined);
+const title = `${coaches ? 'Coaches' : 'Teams'} and Their Timeouts, ${label}`;
+const description = `How each NBA ${coaches ? 'coach' : 'team'} used timeouts in ${label}: how many, how early the first one came and how large a run it took.`;
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'NBA', url: carry(leaguePath('nba', '/')), active: false }, { title: 'Teams', url: carry(leaguePath('nba', '/teams')), active: false }, { title: 'Timeout habits', active: true }];
+const few = rows.some((r) => r.games < FEW_GAMES), interim = rows.some((r) => r.interim);
+---
+<GenericPage title={`${title} | NBA | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={path}>
+  <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+  <div class="container my-4" id="timeout-habits" data-flag="bball-timeout-habits">
+    <h1 class="fs-3">{title}</h1>
+    <ul class="nav nav-tabs mb-3">{(['teams', 'coaches'] as const).map((v) => (
+      <li class="nav-item"><a class:list={['nav-link', { active: v === view }]} aria-current={v === view ? 'page' : undefined} href={url({ view: v })}>{v === 'teams' ? 'Teams' : 'Coaches'}</a></li>))}
+    </ul>
+    <div class="mb-3">
+      <label class="visually-hidden" for="timeout-habits-season">Season</label>
+      <select id="timeout-habits-season" class="form-select w-auto" onchange={SELECT_NAV}>{[...seasons].reverse().map((s) => (<option value={url({ season: s })} selected={s === season}>{seasonLabelFor('nba', s)}</option>))}</select>
+    </div>
+    <p class="small text-muted">These are habits, not grades: we found no sign that a timeout stops a run, and scoring right after one doesn't repeat from season to season.</p>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle table-fix-first-col mb-2" id="timeout-habits-table">
+        <thead><tr>
+          <th scope="col">{coaches ? 'Coach' : 'Team'}</th>{coaches && (<th scope="col">Team</th>)}<th scope="col" class="text-center"><abbr title="Games">G</abbr></th>
+          {columns.map((c) => (<th scope="col" class="text-center text-nowrap" aria-sort={sort === c.key ? (c.key === 'first' ? 'ascending' : 'descending') : undefined}><a href={url({ sort: c.key })} title={c.hover} class:list={{ 'fw-bold': sort === c.key, 'fw-normal': sort !== c.key }}>{c.label}</a></th>))}
+        </tr></thead>
+        <tbody>{rows.map((r) => (
+          <tr data-team={r.team}>
+            <th scope="row" class="fw-normal text-nowrap">{coaches ? `${r.name}${r.interim ? '*' : ''}` : (<a href={teamUrl(r.team)}><span class="d-md-none">{r.tricode}</span><span class="d-none d-md-inline">{teamName(r.team, season)}</span></a>)}</th>
+            {coaches && (<td><a href={teamUrl(r.team)}>{r.tricode}</a></td>)}
+            <td class="text-center numeral">{r.games}</td>
+            {columns.map((c) => (<td class="text-center numeral">{c.text(r[c.key])}</td>))}
+          </tr>))}</tbody>
+        <tfoot><tr>
+          <th scope="row" class="fw-normal text-nowrap">Average team</th>{coaches && (<td></td>)}<td></td>
+          {columns.map((c) => (<td class="text-center numeral">{c.text(average[c.key])}</td>))}
+        </tr></tfoot>
+      </table>
+    </div>
+    <p class="small text-muted">Regular season, first four quarters. {coaches && few && `Coaches with fewer than ${FEW_GAMES} games are listed last. `}{interim && '* Interim coach. '}First at is in minutes from tipoff. A run is being outscored by 5 or more over the last six possessions; the final two minutes are left out of both run columns. The league's required timeouts are charged to a team and count here; only one before the 7:00 mark of the first quarter is sure to be the team's own choice. Timeouts used on a challenge count per game and nowhere else. The number and length of timeouts changed in 2017-18, so compare seasons on one side of it.{habits.includes('left') ? '' : ' Timeouts left are known from 2017-18 on.'}</p>
+    {coaches && (<p class="small text-muted mb-0">Coach names and dates are from <a href="https://en.wikipedia.org/">Wikipedia</a>. This table is shared under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. A coach keeps the games a stand-in ran.</p>)}
+  </div>
+</GenericPage>

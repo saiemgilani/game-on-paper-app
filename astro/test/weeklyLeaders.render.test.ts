@@ -4,6 +4,7 @@
  * weekly-leaders-cfb-2026-w13.json.gz). Off, the board and the scoreboard are the pre-flag pages byte for
  * byte (snapshots written by main's code, before this change) and no weekly read is made.
  */
+import './helpers/capturedSiteCss';
 import { FOOTBALL_DEC22_OFF } from './helpers/footballOff';
 import { renderLocals } from './helpers/renderLocals';
 import { readFileSync } from 'node:fs';

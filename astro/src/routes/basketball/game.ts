@@ -24,6 +24,8 @@ import { basketballStoryHeader, storyMatchesHeader, storyView } from '../../util
 import { hasEpv, retrieveEpvBox, type EpvBoxReads } from '../../resources/epvBox';
 import { RATED_PRIOR_TTL, retrieveRatedPrior, type RatedPrior } from '../../resources/pregameProjection';
 import { retrieveGarbageTime, type GarbageReads } from '../../resources/garbageTime';
+import { retrieveBoxSplits } from '../../resources/boxSplits';
+import { pickFrom, type BoxSplitPick, type BoxSplitRow } from '../../utils/boxSplits';
 import { hasGameReport, retrieveGameItg, type GameItg } from '../../resources/insideTheGame';
 import { leagueContextFromRows } from '../../nba/adapters';
 import type { LeagueContext } from '../../nba/dashboard';
@@ -83,6 +85,8 @@ export type BasketballGamePrep = { notFound: true } | { unavailable: true }
     epv?: EpvBoxReads | null;
     /** BB-G2, only with 'bball-garbage-time' and 'bball-impact-box' on and a final; `reads` null when the log's read failed */
     garbage?: { reads: GarbageReads | null; out: boolean };
+    /** ACC-2026-0227, only with 'bball-box-splits' on and a final: the player box by period and garbage time, and which was asked for; `rows` null when the read failed */
+    boxSplits?: { rows: BoxSplitRow[] | null; asked: BoxSplitPick };
     /** 'bball-inside-the-game', an NBA final from 2026-27 only: nba.com's game report; null when a read failed */
     itg?: GameItg | null;
     /** BB-G35, only with 'bball-game-leaders' on and a final; null when the read failed (the panel says so) */
@@ -274,6 +278,8 @@ async function finalPanels(Astro: AstroGlobal, league: BasketballLeague, r: Bask
     const withEpv = final && isFeatureEnabled('bball-epv', Astro.locals) && hasEpv(league, r.game.season);
     // the toggle sits beside the Impact box: no box, no toggle and no read
     const withGarbage = withImpact && isFeatureEnabled('bball-garbage-time', Astro.locals);
+    // ACC-2026-0227: the Players panel's box by period; it needs neither the toggle nor the Impact box
+    const withBoxSplits = final && isFeatureEnabled('bball-box-splits', Astro.locals);
     const withLeaders = final && isFeatureEnabled('bball-game-leaders', Astro.locals);
     const withShooting = final && isFeatureEnabled('bball-game-shooting', Astro.locals);
     const withFinalStints = final && withStints;
@@ -294,8 +300,8 @@ async function finalPanels(Astro: AstroGlobal, league: BasketballLeague, r: Bask
     const withItg = final && isFeatureEnabled('bball-inside-the-game', Astro.locals) && hasGameReport(league, r.game.season);
     // BB-G62's play marker: the pros' possession log flags a final's 2-for-1 possessions
     const withTwoForOne = final && hasTwoForOne(league) && isFeatureEnabled('bball-two-for-one', Astro.locals);
-    if (!withImpact && !withFlow && !withShooting && !withFinalStints && !withShift && !withLeaders && !withEpv && !withGrid && !withExpected && !withSituational && !withViews && !withProps && !withStory && !withItg && !withTwoForOne) return { ...r, ...live };
-    const [impact, flow, epv, garbage, averages, shooting, stints, shift, season, expected, counted, playerSeason, playerProps, story, itg, twoForOne] = await Promise.all([
+    if (!withImpact && !withFlow && !withShooting && !withFinalStints && !withShift && !withLeaders && !withEpv && !withGrid && !withExpected && !withSituational && !withViews && !withProps && !withStory && !withItg && !withTwoForOne && !withBoxSplits) return { ...r, ...live };
+    const [impact, flow, epv, garbage, averages, shooting, stints, shift, season, expected, counted, playerSeason, playerProps, story, itg, twoForOne, boxSplits] = await Promise.all([
         withImpact ? readPanel('impact box', league, r.game, r.game.season, (l, s, g, h, a) => retrieveImpactBox(l, s, g, h, a, withInGame)) : undefined,
         withFlow ? readPanel('game flow', league, r.game, r.game.season, retrieveGameFlow) : undefined,
         withEpv ? readPanel('EPV box', league, r.game, r.game.season, retrieveEpvBox) : undefined,
@@ -313,19 +319,20 @@ async function finalPanels(Astro: AstroGlobal, league: BasketballLeague, r: Bask
         withStory ? readPanel('game story', league, r.game, r.game.season, (lg, _s, id) => retrieveGameStory(BASKETBALL[lg].gamesSource, id).then((s) => s ?? false)) : undefined,
         withItg ? readPanel('Inside the Game report', league, r.game, r.game.season, (lg, s, id) => retrieveGameItg(lg, s, id)) : undefined,
         withTwoForOne ? readPanel('2-for-1 possessions', league, r.game, r.game.season, (lg, s, id) => retrieveTwoForOneGame(lg, s, id)) : undefined,
+        withBoxSplits ? readPanel('player box splits', league, r.game, r.game.season, retrieveBoxSplits) : undefined,
     ]);
     // a story row whose teams or final score differ from the game's header (a stale or partial ingest) counts as no row:
     // the processor's story stays, and a recent final waits for tonight's build (utils/gameStory storyMatchesHeader)
     const storyRow = story && story.summary && !storyMatchesHeader(story.summary, basketballStoryHeader(r.game)) ? false : story;
     // the panels are decorative: a failed read renders the rest of the page, never cached; a final the nightly products have
     // not reached yet is held for the season pages' window, not the Data API final's year
-    if (impact === null || impact?.inGame === null || flow === null || epv === null || garbage === null || season === null || shooting === null || stints === null || shift === null || averages === null || expected === null || counted === null || playerSeason === null || playerProps === null || story === null || itg === null || twoForOne === null) uncacheable(Astro);
+    if (impact === null || impact?.inGame === null || flow === null || epv === null || garbage === null || season === null || shooting === null || stints === null || shift === null || averages === null || expected === null || counted === null || playerSeason === null || playerProps === null || story === null || itg === null || twoForOne === null || boxSplits === null) uncacheable(Astro);
     // season averages move with every game (and arrive after it): a final that reads them follows the nightly ingest too
     // a season with no league curve yet (fgPct null: no total row) draws no signature: held for the season window too; so is a
     // recent final with no stints yet (the nightly build), not an old one (stints start with recent seasons: never coming)
     // (BB-G37's units can land a night after the impact rows: no units yet is the season window too)
     // (BB-G62: nearly every game has a flagged possession, so none means its log's 2-for-1 columns are not loaded yet)
-    else if (r.game.source === 'data_api' && (impact?.players.length === 0 || impact?.inGame?.units.length === 0 || (flow && !flow.home && !flow.away) || season !== undefined || shooting?.fgPct === null || (((stints && Object.keys(stints).length === 0) || shift?.stints.length === 0) && recentFinal(r.game)) || averages !== undefined || (expected && (!expected.home || !expected.away)) || (counted && !counted.home.length) || (epv && (epv.players.length === 0 || epv.team.length < 2 || epv.plays.length === 0)) || playerSeason !== undefined || playerProps?.length === 0 || (storyRow === false && recentFinal(r.game)) || (itg && itg.shots.length === 0 && recentFinal(r.game)) || twoForOne?.rows.length === 0)) setCache(Astro, seasonCache(league));
+    else if (r.game.source === 'data_api' && (impact?.players.length === 0 || impact?.inGame?.units.length === 0 || (flow && !flow.home && !flow.away) || season !== undefined || shooting?.fgPct === null || (((stints && Object.keys(stints).length === 0) || shift?.stints.length === 0) && recentFinal(r.game)) || averages !== undefined || (expected && (!expected.home || !expected.away)) || (counted && !counted.home.length) || (epv && (epv.players.length === 0 || epv.team.length < 2 || epv.plays.length === 0)) || playerSeason !== undefined || playerProps?.length === 0 || (storyRow === false && recentFinal(r.game)) || (itg && itg.shots.length === 0 && recentFinal(r.game)) || twoForOne?.rows.length === 0 || boxSplits?.length === 0)) setCache(Astro, seasonCache(league));
     // the rows ride on the sides, where a processor game already has them
     // a final with no splits: each side's situational rows (Q23), from the grid's read or its own
     const sit = r.game.home.splits || r.game.away.splits ? undefined : (season?.game ?? counted ?? undefined);
@@ -335,6 +342,7 @@ async function finalPanels(Astro: AstroGlobal, league: BasketballLeague, r: Bask
     const game = storyRow && storyView(storyRow, false) ? { ...marked, story: storyRow } : marked; // a row with no priced edge keeps the processor's
     return { ...r, game, ...(impact !== undefined ? { impact } : {}), ...(flow !== undefined ? { flow } : {}), ...(epv !== undefined ? { epv } : {}),
         ...(garbage !== undefined ? { garbage: { reads: garbage, out: Astro.url.searchParams.get(GARBAGE_PARAM) === 'out' } } : {}),
+        ...(boxSplits !== undefined ? { boxSplits: { rows: boxSplits, asked: pickFrom(Astro.url.searchParams, GARBAGE_PARAM) } } : {}),
         ...(season !== undefined ? { season } : {}), ...(shooting !== undefined ? { shooting } : {}),
         ...(withStints ? { shotFilters: { stints: stints ?? null, ...(withShotViews ? { views: { garbage: garbage ?? null } } : {}) } } : {}), ...(shift !== undefined ? { shift } : {}),
         ...(averages !== undefined ? { averages } : {}), ...(playerSeason !== undefined ? { playerSeason } : {}),

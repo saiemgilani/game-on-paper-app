@@ -6,6 +6,7 @@
  * NFL board and scoreboard are the pre-flag pages byte for byte (snapshots written by main's code, before this change)
  * and no weekly read is made.
  */
+import './helpers/capturedSiteCss';
 import { FOOTBALL_DEC22_OFF } from './helpers/footballOff';
 import { readFileSync } from 'node:fs';
 import { normalizeAstroSnapshot } from './helpers/normalizeAstroSnapshot';
@@ -241,6 +242,18 @@ describe("'nfl-leaderboard-consistency' on", () => {
         // Jaxon Smith-Njigba 2025: boom 23.5%, bust 17.6% over 17 games, as nfl.receiving carries them
         const jsn = rowsOf(html).find((r) => r[1].includes('Smith-Njigba'))!;
         expect(jsn.slice(-2)).toEqual(['23.5%', '17.6%']);
+    }, 60_000);
+    test('Bust % has no published rank: Rk is the position, and players on the same share are marked tied', async () => {
+        seasonRows = cons.receiving;
+        const html = await board('?sort=bust_rate', PREVIEW, { season: 2025, category: 'receiving', metric: 'bust_rate' });
+        expect(summaryFilters[0]).toMatchObject({ TEPA_rank__isnull: 'false' });
+        // the 2025 receivers in the capture: two at 3/16, three at 3/17, six at 2/17, one below
+        const ranks = (page: string) => rowsOf(page).map((r) => r[0]).filter(Boolean); // the header rows have no rank
+        const share = (cons.receiving as { bust_rate: number }[]).map((r) => r.bust_rate).sort((a, b) => b - a);
+        expect(ranks(html)).toEqual(['T-1', 'T-1', 'T-3', 'T-3', 'T-3', 'T-6', 'T-6', 'T-6', 'T-6', 'T-6', 'T-6', '12']);
+        // no two floors are equal, so none is marked
+        const floor = await board('?sort=EPAplay_p10', PREVIEW, { season: 2025, category: 'receiving', metric: 'EPAplay_p10' });
+        expect(ranks(floor)).toEqual(share.map((_, i) => String(i + 1)));
     }, 60_000);
     test('a week board has no consistency columns (one game per row)', async () => {
         const html = await board('?week=13', PREVIEW);

@@ -611,4 +611,25 @@ export const basketball = {
         selectors: { [NBA_FINAL]: 'body:not(:has([data-flag="bball-broadcast-delay"])) #players-panel' },
         gates: ['live-game-check'], todo: 'Pick a delay during a live NBA game and check that a play shows that much later. A final checks absence only.',
     },
+    'bball-timeout-habits': {
+        leagues: ['nba'], routes: ['/nba/teams/timeouts?season=2026', '/nba/teams/timeouts?season=2026&view=coaches'], reads: [], sources: ['static/nba-timeout-habits-teams.json and -coaches.json, built from the public nba_timeout_habits release'], prs: [1138],
+    },
+    'bball-player-rank-table': {
+        leagues: BB, routes: ['/nba/players/ranks?season=2026', '/mbb/players/ranks?season=2026'],
+        reads: [...games(['player_season_ranks', 'player_career_box']), ...games(['player_crosswalk'], PRO), ...stats(['team_group_seasons', 'group_seasons'], COLLEGE)], prs: [1138],
+    },
+    'bball-box-splits': {
+        // two finals with garbage time, so the select offers it beside the periods
+        leagues: BB, routes: ['/nba/game/401909279?period=1', '/wbb/game/401919954?garbage=out'],
+        reads: [...stats(['game_player_box_splits']), ...games(['schedule_crosswalk', 'player_crosswalk'], PRO), ...games(['ncaa_player_crosswalk'], COLLEGE), ...stats(['ncaa_player_box'], COLLEGE)], prs: [1138],
+    },
+    'bball-best-stretches': {
+        leagues: ['nba'], routes: ['/nba/players/stretches', '/nba/players/stretches?seasons=2&decade=2000'], reads: [], sources: ['static/nba-best-stretches.json, built from the public nba_best_stretches release'], prs: [1141],
+    },
+    'bball-college-pros': {
+        leagues: ['mbb'], routes: ['/mbb/pros', '/mbb/pros?school=96'], reads: [], sources: ['static/mbb-college-pros.json, built from the public nba_college_to_pro release'], prs: [1141],
+    },
+    'bball-shot-defense': {
+        leagues: ['nba'], routes: ['/nba/players/shot-defense?season=2026', '/nba/players/shot-defense?season=2024&pos=C'], reads: [], sources: ['static/nba-shot-defense.json, built from the public nba_stats_shooting release'], prs: [1141],
+    },
 } satisfies Partial<Record<FlagName, FlagEvidence>>;

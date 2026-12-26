@@ -137,6 +137,10 @@ describe('the game page', () => {
         expect(net.espn).toBe(0);
         await vi.advanceTimersByTimeAsync(1);
         expect(net.espn).toBe(1);
+        // yesterday's final then looks for its shared copy ('recent-final-copy'), which waits two seconds and no more
+        await vi.advanceTimersByTimeAsync(1999);
+        expect(net.process).toBe(0);
+        await vi.advanceTimersByTimeAsync(1);
         expect((await pending).text).toBe('processor');
     });
 
