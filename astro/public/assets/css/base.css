@@ -1,3 +1,12 @@
+/* gop-tokens */
+:root {
+  --gop-font-size-body: .875rem;
+  --gop-font-size-header: 1rem;
+  --gop-masthead-rule: #e5e5e5;
+  --gop-masthead-text: #727272;
+}
+/* end gop-tokens */
+
 @font-face {
   font-family: 'Chivo';
   src: url('../fonts/chivo/Chivo-Regular.woff2') format('woff2'), url('../fonts/chivo/Chivo-Regular.ttf') format('truetype');
@@ -18,11 +27,11 @@
 }
 
 body {
-  font-size: .875rem;
+  font-size: var(--gop-font-size-body);
 }
 
 header {
-  font-size: 1rem !important;
+  font-size: var(--gop-font-size-header) !important;
 }
 
 .feather {
@@ -71,7 +80,7 @@ header {
 
 .sidebar .nav-link .feather {
   margin-right: 4px;
-  color: #727272;
+  color: var(--gop-masthead-text);
 }
 
 .sidebar .nav-link.active {
@@ -127,10 +136,10 @@ header {
  */
 .blog-footer {
   padding: 2.5rem 0;
-  color: #727272;
+  color: var(--gop-masthead-text);
   text-align: center;
   /* background-color: #f9f9f9; */
-  border-top: .05rem solid #e5e5e5;
+  border-top: .05rem solid var(--gop-masthead-rule);
 }
 .blog-footer p:last-child {
   margin-bottom: 0;
@@ -152,13 +161,13 @@ Target Matrix
   width: 5em !important; 
   line-height: 1em !important; 
   border-inline-end: 1px solid !important;
-  border-inline-end-color: #e5e5e5 !important; 
+  border-inline-end-color: var(--gop-masthead-rule) !important; 
 }
 
 .tm-segment {
   line-height: 1em !important;
   border-inline-end: 1px solid !important;
-  border-inline-end-color: #e5e5e5 !important; 
+  border-inline-end-color: var(--gop-masthead-rule) !important; 
 }
 /* Play marks: solid pictograms trailing the play text (see utils/playIcons.ts). One flat colour
    per family, derived from the row palette; the dark-mode values live in dark-game.css. */

@@ -1,0 +1,201 @@
+{
+  "script": "python/tools/check_receiver_opponent_adjustment.py",
+  "first_seasons": [
+    2005,
+    2013
+  ],
+  "record": {
+    "pairs": 1151,
+    "teams": 121,
+    "stability": {
+      "raw": 0.168,
+      "adjusted": 0.1711,
+      "gain": 0.0031,
+      "se": 0.0025
+    },
+    "prediction": {
+      "raw": 0.056524,
+      "gain": -5.1e-05,
+      "se": 3.7e-05
+    },
+    "low_samples": {
+      "pairs": 404,
+      "most_plays": 42.0,
+      "gain": 7.9e-05
+    },
+    "gates": {
+      "G1": false,
+      "G2": false,
+      "G3": false,
+      "G4": true
+    },
+    "shown": false,
+    "within_season": {
+      "games": 26032,
+      "slope": 1.2666,
+      "se": 0.1072
+    }
+  },
+  "inputs": {
+    "adv_receiving_2005.parquet": {
+      "size": 180457,
+      "sha256": "fdfe9f6d0241462397274be200981644c2c70c8f8d88be0cec0f8d323a1ccdf4"
+    },
+    "adv_passing_2005.parquet": {
+      "size": 162304,
+      "sha256": "8a93c27e283d32e9632085612e1cf63c0c1da4a620049b03cc23024676ebfc7e"
+    },
+    "adv_team_gamelog_2005.parquet": {
+      "size": 241145,
+      "sha256": "86a173d8230118c80030100fbd96a2abf33eeda9374a4d1045f894adb2b04502"
+    },
+    "cfb_adjusted_breakdowns_2005.parquet": {
+      "size": 122458,
+      "sha256": "6cbd6809306d7e4aa60f8ff71c4434b22343dd4dbbe5a85afefe06b760efad1b"
+    },
+    "adv_receiving_2006.parquet": {
+      "size": 197503,
+      "sha256": "1c5860c5f356f6f7ff4b673a57610c7521a5ccae067fcd73a817934d1411ca87"
+    },
+    "adv_passing_2006.parquet": {
+      "size": 182654,
+      "sha256": "119f4aef26729bf9116e248b11833afc42b9c24294eb267d26c33bbefce10533"
+    },
+    "adv_team_gamelog_2006.parquet": {
+      "size": 261104,
+      "sha256": "5375ad141b93803eff5c17aead8239ca4a6737301574e545f0d4e88b765cccd7"
+    },
+    "cfb_adjusted_breakdowns_2006.parquet": {
+      "size": 122941,
+      "sha256": "73e1c162b3f7767ce47566b97ca8f093369169cf10d84481d4c802ccd7b537c7"
+    },
+    "adv_receiving_2007.parquet": {
+      "size": 214625,
+      "sha256": "f23ef1c0159bf0b19e6eddc9d4c85e6f64e64fb327afa52947008a562e38d91f"
+    },
+    "adv_passing_2007.parquet": {
+      "size": 201893,
+      "sha256": "c0de99a12762b7464c60f1706c577535170dd87a3a892216b3f96f5a78fae6fb"
+    },
+    "adv_team_gamelog_2007.parquet": {
+      "size": 273769,
+      "sha256": "d1a7d770e3a6b84f625b76b0a71662cca52180a0241164817f596e1ca47e67f8"
+    },
+    "cfb_adjusted_breakdowns_2007.parquet": {
+      "size": 122698,
+      "sha256": "04217960e654caed37ba2aabc2aa7504741039d0ac12187649d88e404858d5ec"
+    },
+    "adv_receiving_2008.parquet": {
+      "size": 222853,
+      "sha256": "ff09b9aca516203aa19cb5cd32b6dfbff5caff68450bfa9bcc8a05d609c852ed"
+    },
+    "adv_passing_2008.parquet": {
+      "size": 218814,
+      "sha256": "9afcae4d5cbddd54dba03e1ad4f0e4c4c209e350020fef8b680f151e470f7883"
+    },
+    "adv_team_gamelog_2008.parquet": {
+      "size": 293688,
+      "sha256": "b5517b2505f83d4eae009b21484e4b26331fdad5af5c777c782e6c0d6e797d78"
+    },
+    "cfb_adjusted_breakdowns_2008.parquet": {
+      "size": 122994,
+      "sha256": "5cf8ad391b45513811daf4564d53ad62064f97440bdd06c371f135cfb58257ec"
+    },
+    "adv_receiving_2009.parquet": {
+      "size": 231385,
+      "sha256": "3e1819c32a7502cec69fac9f9cbe7af885acd76a729e6f4e86af6c913db5b0cb"
+    },
+    "adv_passing_2009.parquet": {
+      "size": 228009,
+      "sha256": "bc61181e0b3e9d35f2e824284ffd0c8638081f3823d2a7b38aad3faec40d4dfa"
+    },
+    "adv_team_gamelog_2009.parquet": {
+      "size": 298436,
+      "sha256": "5db184d3b9e9e27e8b967596488e7d101d6d7894e9439a07cfd8fab3c5c694dc"
+    },
+    "cfb_adjusted_breakdowns_2009.parquet": {
+      "size": 122863,
+      "sha256": "3937d4b59e79432474cc5ca257d7cfb3c17be84fc573f07f1821cef373a0e4f0"
+    },
+    "adv_receiving_2010.parquet": {
+      "size": 232787,
+      "sha256": "b710a3c1838604c88b27dc376468b41c1a47286e633617ca8ba1806d173911cc"
+    },
+    "adv_passing_2010.parquet": {
+      "size": 224059,
+      "sha256": "780c0afc88edfd98655080f7da456cc94b3137a137d9cb5278a522d748f77d9e"
+    },
+    "adv_team_gamelog_2010.parquet": {
+      "size": 297968,
+      "sha256": "2a818eae76a60065cda455c0e9ba1f6b68b4d3da3b677d3109734ead8b337d47"
+    },
+    "cfb_adjusted_breakdowns_2010.parquet": {
+      "size": 122835,
+      "sha256": "808f8fdb0590769d2e3adb94b9c4aaaf03bbfd62ba836c02506e066898ee1662"
+    },
+    "adv_receiving_2011.parquet": {
+      "size": 241183,
+      "sha256": "6125e60cd7c30300ee07bdbbe896de37c3741df6ead4e960cea66dbfb87ee138"
+    },
+    "adv_passing_2011.parquet": {
+      "size": 225737,
+      "sha256": "c42ba1441b9263febcf918916e801ffc7785a249dea091f79d67ad4195d28705"
+    },
+    "adv_team_gamelog_2011.parquet": {
+      "size": 303834,
+      "sha256": "7ced085f62d8a58c88e86dda81715900879be0beceb89635fcba6032b4da5e79"
+    },
+    "cfb_adjusted_breakdowns_2011.parquet": {
+      "size": 122841,
+      "sha256": "913765ede3bd7f59c06a9e6b2dda68a4cc3472b2158ed20451a6565596608eae"
+    },
+    "adv_receiving_2012.parquet": {
+      "size": 252681,
+      "sha256": "d1e6d6a38977ad08cc75a8378003df4226d695bda6cb2b407b94bdaedea6eeb2"
+    },
+    "adv_passing_2012.parquet": {
+      "size": 229910,
+      "sha256": "6ad64ddb10e0f6a0f7c8ab4aaf1042198444eb4d761b44db22be32a440f15538"
+    },
+    "adv_team_gamelog_2012.parquet": {
+      "size": 312078,
+      "sha256": "c36fa600fd4790ccce3533bbdbd076df504fcb603148203b4283710027223fd3"
+    },
+    "cfb_adjusted_breakdowns_2012.parquet": {
+      "size": 125385,
+      "sha256": "49f7838a507c322929fabdb580e450a9cc5ea98553a02c79388ad8d63b4c01a7"
+    },
+    "adv_receiving_2013.parquet": {
+      "size": 258784,
+      "sha256": "5ac95c3d75813dbc596fb20687d806536bbc96d2c0af4b853a2126f3218c0779"
+    },
+    "adv_passing_2013.parquet": {
+      "size": 227785,
+      "sha256": "978094aebdf5ab3d03c571fbbf8611e90976d46c52b222778e1e8051210ace58"
+    },
+    "adv_team_gamelog_2013.parquet": {
+      "size": 318621,
+      "sha256": "f06c3104a3c0fc73acc5ee141c3f9c04cf2653073b1205a17fb4b516f68dbdde"
+    },
+    "cfb_adjusted_breakdowns_2013.parquet": {
+      "size": 125805,
+      "sha256": "5a8429ce540ed0635c08ea8718ed0f33aaac67d0e7635af14ac02ce63eb6eb0c"
+    },
+    "adv_receiving_2014.parquet": {
+      "size": 250512,
+      "sha256": "96334958435b599d491c03eba55d74073f04deacd4e51ec18731193c0b5fd7fa"
+    },
+    "adv_passing_2014.parquet": {
+      "size": 219360,
+      "sha256": "4ddc861375a5e10b57e6ba3baa645ddc2ec4f2dcc61e03a5973ad023956c19af"
+    },
+    "adv_team_gamelog_2014.parquet": {
+      "size": 322119,
+      "sha256": "be1b70432897be61420457e7a4d17c0eee7b70dcae911352b6f513f29a69582d"
+    },
+    "cfb_adjusted_breakdowns_2014.parquet": {
+      "size": 127545,
+      "sha256": "6dd284d822faef95ff429f8cb95be8195c89f227a7af51904693a4ce30e7a035"
+    }
+  }
+}

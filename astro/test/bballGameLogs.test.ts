@@ -319,6 +319,15 @@ describe('the logs', () => {
         expect(html).not.toContain('undefined');
         expect(html).not.toContain('NaN');
     });
+    // NM-0899: the same real games drawn under each league, which only picks the words (no women's game-log capture yet)
+    test("player: the column help and caption follow the league's pronoun", async () => {
+        const reads = await retrievePlayerGameLog('nba', 2026, PID);
+        const [nba, wnba] = await Promise.all((['nba', 'wnba'] as const).map((l) => render(BbPlayerGameLog, { games: mpjGames(), reads }, l, `/${l}/players/${PID}`)));
+        expect(nba).toContain('possessions he ended while on the floor');
+        expect(nba).toContain('is ranked among his ');
+        for (const s of ['possessions she ended while on the floor', 'while she was on the floor', 'expected points for her shots', 'EPV added on her own events', 'is ranked among her ']) expect(wnba).toContain(s);
+        expect(wnba).not.toMatch(/\b(his|he|him)\b/i);
+    });
     test('player, college: impact and EPV columns through the crosswalk; with no pair they are left out', async () => {
         const reads = await retrievePlayerGameLog('mbb', 2026, COLLEGE_PID);
         const html = await render(BbPlayerGameLog, { games: boozerGames(), reads }, 'mbb', `/mbb/players/${COLLEGE_PID}`);

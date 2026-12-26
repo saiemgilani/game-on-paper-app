@@ -226,6 +226,8 @@ interface RequestOptions<T> {
     source: SdvSource;
     query?: URLSearchParams;
     cacheTTL: CacheTTL<T>;
+    /** Used instead of `cacheTTL` when the key names an ingest stamp: the next ingest reads a new key. */
+    stampedTTL?: number;
     timeoutMs?: number;
     pin?: SdvPin;
 }
@@ -280,13 +282,14 @@ function rememberPayload(cacheKey: string, raw: string, now: number, ttlS: numbe
 }
 
 async function requestSDV<T>(endpoint: string, options: RequestOptions<T>, decode: Decoder<T>): Promise<T> {
-    const { source, query, cacheTTL, timeoutMs, pin } = options;
+    const { source, query, timeoutMs, pin } = options;
     const endpointURL = query?.size ? `${endpoint}?${query}` : endpoint;
     try {
         if (!SDV_AUTH_TOKEN) throw new Error('SDV_AUTH_TOKEN not set, can not fire request');
         // Preserve CFB's historical keys and namespace the other leagues.
         const key = source.namespace ? `${source.namespace}/${endpointURL}` : endpointURL;
         const stamp = pin?.version ?? await endpointStamp(source.schema, endpoint, query);
+        const cacheTTL = stamp && options.stampedTTL ? options.stampedTTL : options.cacheTTL;
         const cacheKey = await generateSDVCacheKey(stamp ? `${key}#${stamp}` : key);
         try {
             const cached = await readSDVCache(cacheKey, cacheTTL, endpointURL, decode);
@@ -328,7 +331,8 @@ async function requestSDV<T>(endpoint: string, options: RequestOptions<T>, decod
             console.warn(`SDV pinned read could not confirm its stamp, not cached: ${endpointURL}`);
         } else {
             const ttl = typeof cacheTTL === 'function' ? cacheTTL(result) : cacheTTL;
-            await safeCachePut(env.SDV_API_CACHE, cacheKey, contentRaw, ttl);
+            // 0: the caller keeps the rows elsewhere (nbaGames.ts retrieveNbaGameRows); KV refuses a TTL under a minute
+            if (ttl > 0) await safeCachePut(env.SDV_API_CACHE, cacheKey, contentRaw, ttl);
         }
         return result;
     } catch (error) {

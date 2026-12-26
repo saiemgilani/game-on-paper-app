@@ -545,20 +545,14 @@ export function plusExportHref(league: League, gameId: string | number, file: Pl
     return `/plus/export/${league}/${gameId}/${file}`;
 }
 
-export interface PlusPlan { price: string | null; href: string | null }
-
 /**
- * Plus's two plans from env: a price (`PLUS_PRICE_MONTHLY`, `PLUS_PRICE_ANNUAL`, the text the card shows, e.g. "$6/mo")
- * and a Stripe Payment Link (`PLUS_LINK_MONTHLY`, `PLUS_LINK_ANNUAL`, https only). A plan sells only when it has both:
- * `href` is null unless the price is set too, so the card never shows "Price to come" beside a live Subscribe button.
+ * The price text of Plus's two plans from env (`PLUS_PRICE_MONTHLY`, `PLUS_PRICE_ANNUAL`, e.g. "$6/mo"), for a card shown
+ * while Checkout isn't configured. Null reads "Price to come". Nothing sells from it: a sale goes through
+ * /billing/checkout, which records what the buyer agreed to.
  */
-export function plusPlans(get: (name: string) => string | undefined): { monthly: PlusPlan; annual: PlusPlan } {
-    const plan = (term: 'MONTHLY' | 'ANNUAL'): PlusPlan => {
-        const price = (get(`PLUS_PRICE_${term}`) ?? '').trim().slice(0, 40) || null;
-        const link = get(`PLUS_LINK_${term}`);
-        return { price, href: price && link && link.startsWith('https://') ? link : null };
-    };
-    return { monthly: plan('MONTHLY'), annual: plan('ANNUAL') };
+export function plusPrices(get: (name: string) => string | undefined): { monthly: string | null; annual: string | null } {
+    const price = (term: 'MONTHLY' | 'ANNUAL') => (get(`PLUS_PRICE_${term}`) ?? '').trim().slice(0, 40) || null;
+    return { monthly: price('MONTHLY'), annual: price('ANNUAL') };
 }
 
 // ---- saved teams ----

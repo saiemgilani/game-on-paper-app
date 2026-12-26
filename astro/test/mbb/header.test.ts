@@ -107,6 +107,8 @@ describeBballNav('mbb', {
         'bball-team-tonight': [],
         'bball-projected-box': [],
         'bball-skills': [],
+        'bball-trade-builder': [],
+        'bball-past-ratings': [],
         'bball-player-rank-table': [],
         'bball-timeout-habits': [],
         'bball-best-stretches': [],

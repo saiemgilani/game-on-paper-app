@@ -1,0 +1,62 @@
+/* The site's design tokens: the one place that names its shared colors, font stack and base sizes.
+   No page links this file. Each stylesheet that reads a token starts with a copy of the ones it reads, and
+   test/designTokens.test.ts fails when a copy differs. A copy in every sheet, not one linked file, because a browser can
+   hold sheets from different deploys (they are cached for a year, and a page cached before a deploy keeps its old links):
+   a sheet that counted on another for a value could find none and lose the color.
+   To change or add a token, edit it here, then: UPDATE_DESIGN_TOKENS=1 npx vitest run test/designTokens.test.ts
+   and node scripts/lean-css.mjs. A color used in one place stays a literal.
+   A token does not change in dark mode: a rule that uses --gop-ramp-9 needs its dark half with --gop-dark-ramp-9. */
+:root {
+  --gop-font-sans: "Chivo", "Chivo Fallback", "Chivo Fallback Roboto", "Fira Mono", serif;
+  --gop-font-size-body: .875rem;
+  --gop-font-size-header: 1rem;
+  --gop-muted: #6c757d;
+  --gop-rule: #dee2e6;
+  --gop-masthead-bg: #f9f9f9;
+  --gop-masthead-rule: #e5e5e5;
+  --gop-masthead-text: #727272;
+  --gop-gold: #b3a369; /* title games */
+  --gop-gold-text: #7d6e31; /* the same gold as text on white: 5.1:1 */
+  --gop-favorite: #2394fd;
+  /* good (9, green) to bad (0, purple); 4 and 5 are unshaded */
+  --gop-ramp-0: #AF52DE;
+  --gop-ramp-1: #C37DE6;
+  --gop-ramp-2: #D7A8EE;
+  --gop-ramp-3: #EBD3F6;
+  --gop-ramp-5: #ffffff;
+  --gop-ramp-6: #CCF1D5;
+  --gop-ramp-7: #99E3AC;
+  --gop-ramp-8: #66D582;
+  --gop-ramp-9: #34C759;
+  --gop-ramp-text-1: #833DA6;
+  --gop-ramp-text-2: #57296F;
+  --gop-ramp-text-3: #2B1437;
+  --gop-ramp-text-6: #0D3116;
+  --gop-ramp-text-7: #1A632C;
+  --gop-ramp-text-8: #279542;
+
+  /* dark mode */
+  --gop-dark-bg: #181a1b;
+  --gop-dark-raised: #232627;
+  --gop-dark-ink: #e8e6e3;
+  --gop-dark-text: #d1cdc7;
+  --gop-dark-text-secondary: #9e9689;
+  --gop-dark-muted: #b2aba1;
+  --gop-dark-rule: #545b5e;
+  --gop-dark-rule-subtle: #383d3f;
+  --gop-dark-border: #736b5e;
+  --gop-dark-link: #3391ff;
+  --gop-dark-primary: #2394fd;
+  --gop-dark-primary-fill: #0250c4;
+  --gop-dark-gold: #b3a369;
+  /* the ramp's dark values, for text and fills alike */
+  --gop-dark-ramp-0: #BF5AF2;
+  --gop-dark-ramp-1: #CF83F5;
+  --gop-dark-ramp-2: #DFACF8;
+  --gop-dark-ramp-3: #EFD5FB;
+  --gop-dark-ramp-5: #ffffff;
+  --gop-dark-ramp-6: #CBF3D5;
+  --gop-dark-ramp-7: #97E8AB;
+  --gop-dark-ramp-8: #63DC81;
+  --gop-dark-ramp-9: #30D158;
+}

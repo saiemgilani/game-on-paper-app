@@ -1,0 +1,349 @@
+{
+  "script": "python/tools/check_player_opponent_adjustment.py",
+  "seasons": [
+    2014,
+    2026
+  ],
+  "record": {
+    "passing": {
+      "pairs": 761,
+      "teams": 133,
+      "stability": {
+        "raw": 0.3613,
+        "adjusted": 0.3764,
+        "gain": 0.0151,
+        "se": 0.0071
+      },
+      "prediction": {
+        "raw": 0.016534,
+        "gain": -0.00015,
+        "se": 7.1e-05
+      },
+      "low_samples": {
+        "pairs": 255,
+        "most_plays": 242.0,
+        "gain": -0.000443
+      },
+      "gates": {
+        "G1": true,
+        "G2": true,
+        "G3": true
+      },
+      "shown": true
+    },
+    "rushing": {
+      "pairs": 1890,
+      "teams": 136,
+      "stability": {
+        "raw": 0.3609,
+        "adjusted": 0.3742,
+        "gain": 0.0134,
+        "se": 0.0041
+      },
+      "prediction": {
+        "raw": 0.017279,
+        "gain": -0.000115,
+        "se": 4.7e-05
+      },
+      "low_samples": {
+        "pairs": 630,
+        "most_plays": 83.0,
+        "gain": -0.00015
+      },
+      "gates": {
+        "G1": true,
+        "G2": true,
+        "G3": true
+      },
+      "shown": true
+    },
+    "receiving": {
+      "pairs": 2068,
+      "teams": 135,
+      "stability": {
+        "raw": 0.2431,
+        "adjusted": 0.2497,
+        "gain": 0.0066,
+        "se": 0.0029
+      },
+      "prediction": {
+        "raw": 0.058747,
+        "gain": -0.000112,
+        "se": 6.4e-05
+      },
+      "low_samples": {
+        "pairs": 695,
+        "most_plays": 43.0,
+        "gain": -0.000205
+      },
+      "gates": {
+        "G1": true,
+        "G2": false,
+        "G3": true
+      },
+      "shown": false
+    }
+  },
+  "inputs": {
+    "adv_team_gamelog_2014.parquet": {
+      "size": 322119,
+      "sha256": "be1b70432897be61420457e7a4d17c0eee7b70dcae911352b6f513f29a69582d"
+    },
+    "cfb_adjusted_breakdowns_2014.parquet": {
+      "size": 127545,
+      "sha256": "6dd284d822faef95ff429f8cb95be8195c89f227a7af51904693a4ce30e7a035"
+    },
+    "adv_passing_2014.parquet": {
+      "size": 219360,
+      "sha256": "4ddc861375a5e10b57e6ba3baa645ddc2ec4f2dcc61e03a5973ad023956c19af"
+    },
+    "adv_team_gamelog_2015.parquet": {
+      "size": 326596,
+      "sha256": "ee1cca648d63d3f3b1d29e6528ce6d3fc3d5444370bf15c251ef9609a1ec4a99"
+    },
+    "cfb_adjusted_breakdowns_2015.parquet": {
+      "size": 127465,
+      "sha256": "03986f8fa022685e2425d575536a59fa63a47e0441e60b40d27c3723ffb12ff0"
+    },
+    "adv_passing_2015.parquet": {
+      "size": 228814,
+      "sha256": "ff9b16cf1547c1bd60c1ee865c4d72f0fc70b01aab66dbb0b13facd5efb06cd1"
+    },
+    "adv_team_gamelog_2016.parquet": {
+      "size": 323039,
+      "sha256": "1cd2a39cafbf8c4bbadf20a208ab9f795271676a4fa4c6e318c66fc8c2f8da77"
+    },
+    "cfb_adjusted_breakdowns_2016.parquet": {
+      "size": 127439,
+      "sha256": "d7b9a5bf37f46450bd6d2d53965762f099bc2bea9865cc25cad87134b2966e9b"
+    },
+    "adv_passing_2016.parquet": {
+      "size": 221553,
+      "sha256": "653bf702a989dc13082684aa455991543ca6ba4522a1b04eb144c54757115f8b"
+    },
+    "adv_team_gamelog_2017.parquet": {
+      "size": 326828,
+      "sha256": "550a6c2ad8bf557f5f1f81d19dea0d176b4685705a6e4088a3a7991775d477d1"
+    },
+    "cfb_adjusted_breakdowns_2017.parquet": {
+      "size": 128708,
+      "sha256": "42ca98dc22cc1c9aba7848a5a28694f216453bc5dc5ede364ca8c368e18ebdc2"
+    },
+    "adv_passing_2017.parquet": {
+      "size": 223584,
+      "sha256": "66e20ea37ee58c3575f8a074957e6cd2b7475b0a704025a64e286101a0ed6885"
+    },
+    "adv_team_gamelog_2018.parquet": {
+      "size": 331388,
+      "sha256": "3320929cd525ac5325ea50ece3825fc01ec72518d1cc93b25427bb1fd8a13f85"
+    },
+    "cfb_adjusted_breakdowns_2018.parquet": {
+      "size": 128605,
+      "sha256": "88a46fff712c721beaced725569faa03ac131bfb41ff9ba4e088424976b5e539"
+    },
+    "adv_passing_2018.parquet": {
+      "size": 233261,
+      "sha256": "bcb47b015c2a08fbfe6469c2fcb9c9b4309d31dd7d08a137341037d11fd2d2e3"
+    },
+    "adv_team_gamelog_2019.parquet": {
+      "size": 330096,
+      "sha256": "8d3f59b867a9ceebec49e77113d9625ccc78fa43b055d9a5bc3712775a335bbc"
+    },
+    "cfb_adjusted_breakdowns_2019.parquet": {
+      "size": 128486,
+      "sha256": "049d29a91c627a5eed3e8d062bc9ba5cadcd40897b2d4c5ce2933997165b7a64"
+    },
+    "adv_passing_2019.parquet": {
+      "size": 233394,
+      "sha256": "ebaa615f98108877633b1a528745473dac23deabbadb86beb28080997c1da078"
+    },
+    "adv_team_gamelog_2020.parquet": {
+      "size": 233187,
+      "sha256": "d3a0cb6a98b8b190e4ba06a37e64cf6896df203902fb8468974d063d57a8e90b"
+    },
+    "cfb_adjusted_breakdowns_2020.parquet": {
+      "size": 128000,
+      "sha256": "8843297ed96d823c38e63d825f55553de9ceffbff81bb45afa1c819ba4a8742f"
+    },
+    "adv_passing_2020.parquet": {
+      "size": 153339,
+      "sha256": "1865012701cbf76c6c50e9677be7ecfdcc089ce62f95fc3cbf4a28c06ee75832"
+    },
+    "adv_team_gamelog_2021.parquet": {
+      "size": 315544,
+      "sha256": "07f79e8e7c9de07eeaffde53bbacd0304c3d0df7ff50bbc9635c39047a3e1bec"
+    },
+    "cfb_adjusted_breakdowns_2021.parquet": {
+      "size": 128623,
+      "sha256": "6fff27b2e705cc381a7749b8949b9ae0e3cf92e24d94c8f128f84f97d937a40c"
+    },
+    "adv_passing_2021.parquet": {
+      "size": 220230,
+      "sha256": "ca7c912e22c0461e73cb9ed15f166198e7ac3d5bc1e0aac586859a9c9cc90806"
+    },
+    "adv_team_gamelog_2022.parquet": {
+      "size": 320634,
+      "sha256": "e2398b96e8240fd1d7c839f1b74bb8f2c511b2b592dc5a6a9043a6a5b87cea67"
+    },
+    "cfb_adjusted_breakdowns_2022.parquet": {
+      "size": 129280,
+      "sha256": "a28b01e5e33f0cb1bf1f5c3361281fd42973867700845811ba9211cfb57c09b0"
+    },
+    "adv_passing_2022.parquet": {
+      "size": 222622,
+      "sha256": "a492cfdb50eae50a70134caced8b2ee7df12754889ddaf6afa7d7552e7cf090b"
+    },
+    "adv_team_gamelog_2023.parquet": {
+      "size": 327976,
+      "sha256": "432586ebf978169f393da1d269d7e0ac653186b65803c0c1fd1baeb736751807"
+    },
+    "cfb_adjusted_breakdowns_2023.parquet": {
+      "size": 130074,
+      "sha256": "f351a02248de1cdd84feb38a57417dcb0f01cc55a3d8b74c7c8a65c35aa8e1a0"
+    },
+    "adv_passing_2023.parquet": {
+      "size": 232541,
+      "sha256": "696beced2ea0193dff71268a8404e2e3baef3bf58eb37646deb726f25875de16"
+    },
+    "adv_team_gamelog_2024.parquet": {
+      "size": 341500,
+      "sha256": "7c4ac71fe31e6213ac8200285933ddd544536f8e897dd8aa59d3dd8e0ead6400"
+    },
+    "cfb_adjusted_breakdowns_2024.parquet": {
+      "size": 130595,
+      "sha256": "b68dfe8e80f4b4fbd4fe1490e97bba683adb3ad68f940ae5f92848ab3455965f"
+    },
+    "adv_passing_2024.parquet": {
+      "size": 232292,
+      "sha256": "e2238cb6eba9e7a38a8a75ccb87897d873248c5dbefbebf95d4e68eca7307d84"
+    },
+    "adv_team_gamelog_2025.parquet": {
+      "size": 345308,
+      "sha256": "f03497138466e525520135e7800f33818793911edf234e149b92dada46043416"
+    },
+    "cfb_adjusted_breakdowns_2025.parquet": {
+      "size": 131744,
+      "sha256": "7572bb1f6774690353e763514ab32e518b02737f3c350fd3cfe7778211200ffb"
+    },
+    "adv_passing_2025.parquet": {
+      "size": 254991,
+      "sha256": "e7abb0f25af25fedb54d88586cbff408034b1cf3492cd9165a8714c590f95b0b"
+    },
+    "adv_team_gamelog_2026.parquet": {
+      "size": 342765,
+      "sha256": "fef85d043bce37ee21fb8bf4255e6c2c0809b6fad5b99b5f6c82d5779cd5eaeb"
+    },
+    "cfb_adjusted_breakdowns_2026.parquet": {
+      "size": 132893,
+      "sha256": "288347184360caa07dd6fe731cd1b6db6fcf8b81562270a57e98d459a64d62e2"
+    },
+    "adv_passing_2026.parquet": {
+      "size": 267407,
+      "sha256": "3a71a5aaeb4b7b42400e3cf6a898e60bd8803e6854266c28cdbac8c3dc8b25f4"
+    },
+    "adv_rushing_2014.parquet": {
+      "size": 172433,
+      "sha256": "e5c02d336d5b6942780c8f9fff8f5345babf81c59c6f9154d7c06b4578488107"
+    },
+    "adv_rushing_2015.parquet": {
+      "size": 176994,
+      "sha256": "7deff11ace650e310acc480421c64d1b37e90017dd79db8065f0d6f1e8f825fc"
+    },
+    "adv_rushing_2016.parquet": {
+      "size": 175356,
+      "sha256": "475e984d5842fc555ddc9efa0336f8d00cf5f67ef7ac2bae9694a45d6d8d6552"
+    },
+    "adv_rushing_2017.parquet": {
+      "size": 179125,
+      "sha256": "80250784f74205f521db3faca828f74720cf6e22e5ad5f68661a8e897629a54f"
+    },
+    "adv_rushing_2018.parquet": {
+      "size": 183899,
+      "sha256": "088c1bd47ef71beaf5fea14a43d8fe2a15c893c96541c670ed8a2b9a2f383a6b"
+    },
+    "adv_rushing_2019.parquet": {
+      "size": 180367,
+      "sha256": "2cc14d3f79029d843592e184d81317c0a5c144e8c769c2e3bc110b35728cc409"
+    },
+    "adv_rushing_2020.parquet": {
+      "size": 118046,
+      "sha256": "e92519aeca4c17623495a8e12c995262c18bd69072644641022b0b80530510e5"
+    },
+    "adv_rushing_2021.parquet": {
+      "size": 167401,
+      "sha256": "ed0ea964c9c5674119e5d84a792a43b6f3521299781917aa7d13055c36cea2d7"
+    },
+    "adv_rushing_2022.parquet": {
+      "size": 170731,
+      "sha256": "ee5cee641f9ff56dc618371779a4d667cc8e8b0c60228c44dd0abe99735cb0a6"
+    },
+    "adv_rushing_2023.parquet": {
+      "size": 178660,
+      "sha256": "360a4cf3ea3582cf9e6402f49db14a816d8d294299f9f5e769f800d45c6ce909"
+    },
+    "adv_rushing_2024.parquet": {
+      "size": 188365,
+      "sha256": "83148db04a4cc004f38007e1f88cf07a32f7dc6201538b45f97832f814d245f8"
+    },
+    "adv_rushing_2025.parquet": {
+      "size": 193721,
+      "sha256": "5d0c7c5ca9a27b5119b1b4d02855b370e290fde2d19ef85131931faff4275cd6"
+    },
+    "adv_rushing_2026.parquet": {
+      "size": 194011,
+      "sha256": "b63379f54fb6ff655ef331d33b691100e8cc22d0f82cd660b272111370a64a74"
+    },
+    "adv_receiving_2014.parquet": {
+      "size": 250512,
+      "sha256": "96334958435b599d491c03eba55d74073f04deacd4e51ec18731193c0b5fd7fa"
+    },
+    "adv_receiving_2015.parquet": {
+      "size": 249720,
+      "sha256": "5c01415cc4d7589bbb8471ef7dad3e6ee4331d31c9fb80baac4f6d8cf2110b44"
+    },
+    "adv_receiving_2016.parquet": {
+      "size": 245760,
+      "sha256": "90abccd580fcdbfcff24f7d7d5ff7b658922b38104218c696b25e86c499b721d"
+    },
+    "adv_receiving_2017.parquet": {
+      "size": 251117,
+      "sha256": "2391b8e5ad864cfac52b6fa3a19ae5615bca4be8552c6480b150059475164668"
+    },
+    "adv_receiving_2018.parquet": {
+      "size": 257863,
+      "sha256": "d67946bbbc2c5f2dc356a3f9a807ee55ab5fbf0b7b6380a5bb00f0db8d51d61a"
+    },
+    "adv_receiving_2019.parquet": {
+      "size": 258285,
+      "sha256": "c4411b88ef391e367036cf522c3a8d03e1efc8fe3dd9bb162766b6d926967700"
+    },
+    "adv_receiving_2020.parquet": {
+      "size": 169321,
+      "sha256": "42e7173faa5da523e85d095091509f4af433f7dea6f31177b8f451079060311c"
+    },
+    "adv_receiving_2021.parquet": {
+      "size": 243423,
+      "sha256": "cd952226f4d76b742d1aef9e4dae72808777de8697299094cb7f1c17a13fb968"
+    },
+    "adv_receiving_2022.parquet": {
+      "size": 248100,
+      "sha256": "474bf309f794ef2c26351e172da9e3508e5ce0f12f62761c754bca7b9843b43a"
+    },
+    "adv_receiving_2023.parquet": {
+      "size": 255353,
+      "sha256": "bbff4b61bbc6e029655eb435c99b70460460393599f08fe5d4160239df473410"
+    },
+    "adv_receiving_2024.parquet": {
+      "size": 257888,
+      "sha256": "5874314dd5609ab8283f1c1557b1147e5afebfa5aefa4356a703a9827cd0e2c5"
+    },
+    "adv_receiving_2025.parquet": {
+      "size": 341307,
+      "sha256": "e0aa3c50504231de9459fadc0301b0c684f8f0756f0b37de8345fa3bbcc051f7"
+    },
+    "adv_receiving_2026.parquet": {
+      "size": 401401,
+      "sha256": "383b33636c49cfca761eb5645844dff321acdebe5b7e9e55a39b7cd9e78871ae"
+    }
+  }
+}

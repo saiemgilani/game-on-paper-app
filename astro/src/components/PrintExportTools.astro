@@ -30,8 +30,8 @@ const { game = false } = Astro.props;
     body :not(#print) { color: black !important; }
     body :not(#print):not([class*="hulk-bg-"]) { background-color: transparent !important; }
     /* text tints keep the light theme's green and purple */
-    body .hulk-text-green:not(#print) { color: rgb(52, 199, 89) !important; }
-    body .hulk-text-purple:not(#print) { color: rgb(175, 82, 222) !important; }
+    body .hulk-text-green:not(#print) { color: var(--gop-ramp-9) !important; }
+    body .hulk-text-purple:not(#print) { color: var(--gop-ramp-0) !important; }
     /* light logos on white paper; 59 and 61 are DarkModeLogos.astro's own images (SPECIAL_IMAGES) */
     img[class*="team-logo-"]:not(#print):not(.team-logo-59):not(.team-logo-61) { content: normal !important; }
     img.team-logo-59:not(#print) { content: url('/assets/img/gt-old-gold.png') !important; }

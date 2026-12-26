@@ -2,6 +2,7 @@
 .unit_battles_cache/
 .win_chances_cache/
 .roster_continuity_cache/
+.team_wins_cache/
 .coach_wins_cache/
 .game_totals_cache/
 .market_rating_cache/

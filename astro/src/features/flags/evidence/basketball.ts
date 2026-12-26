@@ -195,6 +195,14 @@ export const basketball = {
         leagues: ['nba'], routes: ['/nba/teams/tonight'],
         reads: [...games(['current_impact', 'player_impact', 'espn_injuries', 'player_crosswalk'], ['nba']), ...stats(['player_stats_advanced'], ['nba'])], requires: ['bball-current-impact'], prs: [1029],
     },
+    'bball-past-ratings': {
+        leagues: PRO, routes: ['/nba/players/ratings', '/nba/players/ratings?season=2024&date=2024-01-02', '/wnba/players/ratings'],
+        reads: games(['current_impact', 'player_impact'], PRO), requires: ['bball-current-impact', 'wnba-current-impact'], prs: [1149],
+    },
+    'bball-trade-builder': {
+        leagues: ['nba'], routes: ['/nba/teams/trade', '/nba/teams/trade?team=BOS&with=LAL'],
+        reads: [...games(['current_impact'], ['nba']), ...stats(['player_stats_advanced'], ['nba'])], requires: ['bball-current-impact'], prs: [1149],
+    },
     'bball-projected-box': {
         leagues: ['nba'], routes: ['/nba/projections'],
         reads: stats(['projected_box', 'projected_box_grades'], ['nba']), prs: [1092],
@@ -623,6 +631,10 @@ export const basketball = {
         leagues: BB, routes: ['/nba/game/401909279?period=1', '/wbb/game/401919954?garbage=out'],
         reads: [...stats(['game_player_box_splits']), ...games(['schedule_crosswalk', 'player_crosswalk'], PRO), ...games(['ncaa_player_crosswalk'], COLLEGE), ...stats(['ncaa_player_box'], COLLEGE)], prs: [1138],
     },
+    'bball-minutes-box': {
+        leagues: PRO, routes: ['/nba/game/401909279#minutes', '/wnba/game/401856890#minutes'],
+        reads: [...stats(['game_stints', 'game_player_impact'], PRO), ...games(['schedule_crosswalk', 'player_crosswalk'], PRO)], requires: ['bball-shift-chart'], prs: [1149],
+    },
     'bball-best-stretches': {
         leagues: ['nba'], routes: ['/nba/players/stretches', '/nba/players/stretches?seasons=2&decade=2000'], reads: [], sources: ['static/nba-best-stretches.json, built from the public nba_best_stretches release'], prs: [1141],
     },
@@ -631,5 +643,11 @@ export const basketball = {
     },
     'bball-shot-defense': {
         leagues: ['nba'], routes: ['/nba/players/shot-defense?season=2026', '/nba/players/shot-defense?season=2024&pos=C'], reads: [], sources: ['static/nba-shot-defense.json, built from the public nba_stats_shooting release'], prs: [1141],
+    },
+    // the page draws the same game from the stored copy as from the reads, so nothing on it marks the flag (no selector), and
+    // a local build's R2 holds no copies, so only a production card measures these pages
+    'bball-packs': {
+        leagues: BB, routes: [NBA_FINAL, MBB_FINAL], reads: games(['schedule', 'pbp', 'team_box', 'player_box', 'play_wp', 'game_team_rates', 'game_player_rates', 'game_excitement']),
+        sources: ['R2: PRO_BUCKET processed/bball/<league>/<id>.json.gz'], selector: null, prs: [1147],
     },
 } satisfies Partial<Record<FlagName, FlagEvidence>>;

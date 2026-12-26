@@ -1,5 +1,12 @@
+/* gop-tokens */
 :root {
-    --bs-primary: #b3a369; /* #eeb211*/
+  --gop-gold: #b3a369;
+  --gop-gold-text: #7d6e31;
+  --gop-dark-ink: #e8e6e3;
+}
+/* end gop-tokens */
+:root {
+    --bs-primary: var(--gop-gold); /* #eeb211*/
     --bs-primary-hover: #b3a369AA; /* #eeb211*/
 }
 
@@ -48,13 +55,13 @@ a:hover {
     .btn-outline-primary::selection {
         background-color: var(--bs-primary) !important;
         border-color:  var(--bs-primary) !important;
-        color: #e8e6e3 !important;
+        color: var(--gop-dark-ink) !important;
     }
 
     .btn-outline-primary:hover {
         background-color: var(--bs-primary) !important;
         border-color:  var(--bs-primary) !important;
-        color: #e8e6e3 !important;
+        color: var(--gop-dark-ink) !important;
     }
 }
 
@@ -70,20 +77,20 @@ a:hover {
     :where(.gold-aa) a,
     :where(.gold-aa) a:hover,
     :where(.gold-aa) .championship-text {
-        color: #7d6e31;
+        color: var(--gop-gold-text);
     }
 
     :where(.gold-aa) .btn-outline-primary {
-        border-color: #7d6e31;
-        color: #7d6e31 !important;
+        border-color: var(--gop-gold-text);
+        color: var(--gop-gold-text) !important;
     }
 
     :where(.gold-aa) .btn-outline-primary::selection,
     :where(.gold-aa) .btn-outline-primary:hover,
     :where(.gold-aa) .btn-outline-primary:active,
     :where(.gold-aa) .btn-outline-primary.active {
-        background-color: #7d6e31 !important;
-        border-color: #7d6e31 !important;
+        background-color: var(--gop-gold-text) !important;
+        border-color: var(--gop-gold-text) !important;
         color: #ffffff !important;
     }
 }

@@ -48,7 +48,7 @@ const PRO: readonly Spec[] = [
     ['Adj. RAPM', 'RAPM shrunk toward a box-score prior, per 100 possessions', 'o_adj_rapm', 'd_adj_rapm', 'adj_rapm'],
     ['SPM', 'Statistical plus-minus: box-score features fit to the season’s RAPM, per 100 possessions', 'ospm', 'dspm', 'spm'],
     ['BPM', 'Box plus-minus, per 100 possessions', 'obpm', 'dbpm', 'bpm'],
-    ['BOBAN', 'Bayesian Online Box-Augmented Net: a Kalman-filtered estimate of current skill across his seasons, per 100 possessions', null, null, 'boban_filtered_skill'],
+    ['BOBAN', 'Bayesian Online Box-Augmented Net: a Kalman-filtered estimate of current skill across the player’s seasons, per 100 possessions', null, null, 'boban_filtered_skill'],
     ['WAR', 'Wins above replacement (replacement level −2.0 per 100 possessions), in wins', null, null, 'war'],
 ];
 /**

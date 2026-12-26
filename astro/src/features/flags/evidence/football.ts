@@ -323,10 +323,8 @@ export const football = {
         requires: ['game-phone-layout'], gates: ['owner-decision'], prs: [1060],
     },
     'cfb-ratings-shelf': {
-        // the TeamCard's own team_summaries row: the flag adds no read
-        leagues: ['cfb'], routes: ['/year/2025/team/333', '/year/2025/team/2390'], reads: [],
-        sources: ['the TeamCard\'s team_summaries row (net_adj_epa, net_adj_epa_rank)'],
-        prs: [855],
+        leagues: ['cfb'], routes: ['/year/2025/team/333', '/year/2025/team/2390'], reads: ['cfb/ratings', 'cfb/team_summaries'],
+        prs: [855, 1148],
         todo: 'SRS and Elo rows wait on a source the stack publishes itself (no table serves an SRS; the schedule Elo is not ours)',
     },
     'team-leaders': {
@@ -381,6 +379,7 @@ export const football = {
     'cfb-similar-seasons': { leagues: ['cfb'], routes: ['/players/4426338?season=2023'], reads: ['cfb/usage_players', 'cfb/passing'], gates: ['owner-decision'], prs: [1032] },
     'cfb-running-value': { leagues: ['cfb'], routes: ['/players/4426338?season=2023'], reads: [], sources: ['static: the player page’s own game log'], gates: ['owner-decision'], prs: [1032] },
     'cfb-player-scores': { leagues: ['cfb'], routes: ['/players/4426338?season=2023'], reads: ['cfb/passing', 'cfb/usage_players'], gates: ['owner-decision'], prs: [1032] },
+    'cfb-player-schedule-adjustment': { leagues: ['cfb'], routes: ['/players/4426338?season=2023', '/players/4890973?season=2024', '/players/5079720?season=2025'], reads: ['cfb/adv_passing', 'cfb/adv_rushing', 'cfb/adv_receiving', 'cfb/adjusted_breakdowns'], gates: ['owner-decision'], prs: [1148] },
     'cfb-player-lists': {
         leagues: ['cfb'], routes: ['/players/positions/qb', '/players/positions/lb?season=2025&conference=SEC', '/players/positions/wr?season=2023', '/players/positions/k'],
         reads: ['cfb/passing', 'cfb/usage_players', 'cfb/usage_tackles', 'cfb/usage_st_kickers', 'cfb/usage_st_punters', 'cfb/rosters'], gates: ['owner-decision'], prs: [1032],

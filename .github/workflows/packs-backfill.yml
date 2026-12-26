@@ -8,7 +8,8 @@
 # A scheduled run gets the minutes left in its window (GitHub can start it late) and is stopped by SIGINT 5 minutes
 # before the window closes; one that starts outside its window does nothing. Once the dry run shows every settled
 # final covered, disable the schedule (gh workflow disable packs-backfill.yml) or leave it: a covered run is status
-# reads only.
+# reads only. The schedule builds football. Basketball's copies (nba, wnba, mbb, wbb) are built by hand, for the leagues a
+# dispatch names, until its pages read them for everyone ('bball-packs').
 #
 #   dry_run: coverage only, the per-league launch gate (every settled final of the current and previous season)
 #   stale:   also rewrite copies another processor wrote (run only after a change that alters payloads). Once the
@@ -30,10 +31,10 @@ on:
   workflow_dispatch:
     inputs:
       leagues:
-        description: "leagues (comma-separated: cfb, nfl)"
+        description: "leagues (comma-separated: cfb, nfl, nba, wnba, mbb, wbb)"
         default: "cfb,nfl"
       seasons:
-        description: "2026-2004 or a comma list; empty = the current season back to 2004"
+        description: "2026-2004 or a comma list (basketball: the year a season ends); empty = the current season back to 2004"
         default: ""
       window:
         description: "build only in these UTC hours; empty = any hour (dry runs read at any hour regardless)"
@@ -99,10 +100,10 @@ jobs:
           RUN_DIR: /tmp/gop-packs-${{ github.run_id }}-${{ github.run_attempt }}
         run: |
           # inputs are checked here, so the remote command below only ever sees these shapes
-          [[ "$LEAGUES" =~ ^(cfb|nfl)(,(cfb|nfl))*$ ]] || { echo "::error::leagues: cfb and/or nfl"; exit 1; }
-          # both leagues label a season by the year it starts (August/September): before August it is last year's
-          [ -n "$SEASONS" ] || SEASONS="$(( $(date -u +%Y) - ($(date -u +%-m) < 8 ? 1 : 0) ))-2004"
-          [[ "$SEASONS" =~ ^(19|20)[0-9]{2}(-(19|20)[0-9]{2}|(,(19|20)[0-9]{2})*)$ ]] || { echo "::error::seasons: 2026-2004 or 2026,2025"; exit 1; }
+          [[ "$LEAGUES" =~ ^(cfb|nfl|nba|wnba|mbb|wbb)(,(cfb|nfl|nba|wnba|mbb|wbb))*$ ]] || { echo "::error::leagues: cfb, nfl, nba, wnba, mbb, wbb"; exit 1; }
+          # empty = each league's current season back to 2004, which the builder works out: football names a season by the
+          # year it starts, basketball by the year it ends
+          [[ -z "$SEASONS" || "$SEASONS" =~ ^(19|20)[0-9]{2}(-(19|20)[0-9]{2}|(,(19|20)[0-9]{2})*)$ ]] || { echo "::error::seasons: 2026-2004 or 2026,2025"; exit 1; }
           [[ "$WINDOW" != *[[:space:]]* ]] || { echo "::error::window: no spaces, for example 07-10,13-16"; exit 1; }
           for w in ${WINDOW//,/ }; do
             [[ "$w" =~ ^([0-9]{1,2})-([0-9]{1,2})$ ]] && (( 10#${BASH_REMATCH[1]} <= 23 && 10#${BASH_REMATCH[2]} <= 24 \

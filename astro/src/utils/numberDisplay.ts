@@ -14,6 +14,9 @@ export function roundNumber(value: string | number | undefined | null, power10: 
     return /^-0(\.0*)?$/.test(out) ? out.slice(1) : out
 }
 
+/** The change between two numbers as the page prints them, so a row adds up: 9.96 to 10.44 prints 10.0 and 10.4, a change of 0.4. */
+export const printedChange = (before: number, after: number, fixed: number): number => Number(roundNumber(after, fixed, fixed)) - Number(roundNumber(before, fixed, fixed));
+
 /** Treat missing or malformed producer values as absent. */
 export function numberOrNull(v: unknown): number | null {
     if (v === null || v === undefined) return null;

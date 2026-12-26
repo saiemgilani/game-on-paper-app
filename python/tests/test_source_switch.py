@@ -84,9 +84,11 @@ def test_no_source_param_never_reaches_the_dispatcher(client, app_mod, monkeypat
     assert "provenance" not in first
     # and the payload is stable: nothing was appended non-deterministically
     # EXCEPT `qa`, whose live half counts this game's polls on purpose
-    # (python/qa.py, docs/qa-payload.md) -- so it is compared separately.
+    # (python/qa.py, docs/qa-payload.md) -- so it is compared separately --
+    # and `updatedAt`, the wall-clock second each response was built (not ordered: a clock can step back).
     assert first.pop("qa")["live"]["polls"] == 1
     assert second.pop("qa")["live"]["polls"] == 2
+    assert first.pop("updatedAt") and second.pop("updatedAt")
     assert first == second
 
 
@@ -95,7 +97,8 @@ def test_source_espn_is_the_same_payload_plus_provenance(client, app_mod, monkey
     plain = client.get("/cfb/400869270/process", headers=auth()).get_json()
     stamped = client.get("/cfb/400869270/process?source=espn", headers=auth()).get_json()
     prov = stamped.pop("provenance")
-    plain.pop("qa"), stamped.pop("qa")  # per-request by design; see above
+    for body in (plain, stamped):  # per-request by design; see above
+        del body["qa"], body["updatedAt"]
     assert stamped == plain
     assert prov["source"] == "espn" and prov["requested"] == "espn"
     assert prov["fallback_used"] is False

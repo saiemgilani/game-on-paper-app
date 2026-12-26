@@ -3468,3 +3468,27 @@ public player box release files on 2026-12-26. Rows are arrays in the order of `
 `crosswalk` the season's ESPN and league player ids, and `pct` the producer's percentile of each view's first stat, which the page works out itself.
 
 **Used by:** `test/playerRanks.test.ts`.
+
+## `cfb-player-schedule.json`
+Four college player seasons for the schedule-adjusted EPA panel (ACC-2026-0300): Kyle McCord's passing in 2024 (`mccord`), Bo Nix's in 2023 (`nix`),
+Ashton Jeanty's rushing in 2024 (`jeanty`) and Jeremiah Smith's receiving in 2024 (`smith`). `rows` are his school's games in `adv_passing`, `adv_rushing` or
+`adv_receiving`, `passing` (for `smith`) the school's passing rows, `games` its game ids and opponents, and
+`defenses` every FBS team's `epa_pass_def_shrunk` and `epa_rush_def_shrunk` for the two seasons, from the public release files of 2026-12-25 and 26.
+`expected` is what `python/tools/check_player_opponent_adjustment.py`'s `player_games` gives for the first three; for `smith` it is the
+same sum in polars over the games naming a receiver on 80% of the passes. The input floats are cut to twelve places and `expected` is not; no other edits.
+
+**Used by:** `test/cfbPlayerSchedule.test.ts`, which holds the page's numbers to the tool's to nine places.
+
+## `minutes-box-stints.json.gz`
+Who was on the floor in five finals (ACC-2026-0227, `utils/minutesBox.ts`), by ESPN game id: `stints` rows are `[ESPN athlete id, side, period, clock in,
+clock out]` from the public `nba_game_stints` / `wnba_game_stints` releases, matched to ESPN's players by the `nba_crosswalk` / `wnba_crosswalk` ones, read on
+2026-12-26. `second` (the WNBA games) is each play's `athlete_id_2` from `espn_wnba_pbp`: the committed `wnba/game_*_api.json` captures were read without it.
+
+**Used by:** `test/minutesBox.test.ts`.
+
+## `past-ratings.json.gz`
+The daily ratings on real rating dates (ACC-2026-0426, `resources/currentImpact.ts`), from the public `nba_current_impact`, `wnba_current_impact`,
+`nba_player_impact` and `wnba_player_impact` releases, read on 2026-12-26: for the NBA's 2026 and 2027 and the WNBA's 2026, `dates` is every rating date,
+`days` every player's row on some of them (seven columns, ratings cut to four places) and `players` the season's named players. No other edits.
+
+**Used by:** `test/pastRatings.test.ts`.

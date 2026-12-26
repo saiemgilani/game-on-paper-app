@@ -3,8 +3,8 @@ import { FOOTBALL_DEC22_OFF } from './helpers/footballOff';
 import { fileURLToPath } from 'node:url';
 import { normalizeAstroSnapshot } from './helpers/normalizeAstroSnapshot';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
-import { beforeAll, describe, expect, test, vi } from 'vitest';
-import { ratingsShelfRows } from '../src/utils/ratingsShelf';
+import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { ratingsShelfRows, TEAM_RATING_COLUMNS, type TeamRatingRow } from '../src/utils/ratingsShelf';
 import type { SDVTeamSummary } from '../src/resources/sdv';
 
 // ACC-2026-0301 'cfb-ratings-shelf'. Off, the team-season page is byte for byte main's: the snapshots under
@@ -17,7 +17,28 @@ const ALABAMA_2025 = {
     net_adj_epa: 0.29161339777814677, net_adj_epa_rank: 13.0, EPAplay_margin: 0.07907356106906109, EPAplay_margin_rank: 34.0,
 } as unknown as SDVTeamSummary;
 
+// Alabama's and Miami's rows of the cfb_ratings release's 2025 file, the producer of cfb/ratings (2026-12-26)
+const RATINGS_2025: TeamRatingRow[] = [
+    { season: 2025, team_id: 2390, adj_off_epa: 0.16919614869319133, adj_def_epa: -0.26763931689936604, adj_net: 0.43683546559255737, fei_off: 0.622996633211093, fei_def: -1.1367656678591962, fei_net: 1.7597623010702892, off_rank: 16, def_rank: 5, net_rank: 6, fei_off_rank: 28, fei_def_rank: 5, fei_net_rank: 6 },
+    { season: 2025, team_id: 333, adj_off_epa: 0.14908951750823787, adj_def_epa: -0.14252388026990886, adj_net: 0.29161339777814677, fei_off: 0.6724805659750492, fei_def: -0.45559914128265905, fei_net: 1.1280797072577082, off_rank: 19, def_rank: 23, net_rank: 13, fei_off_rank: 25, fei_def_rank: 31, fei_net_rank: 16 },
+];
+
 describe('ratingsShelfRows', () => {
+    test("the season's ratings row: six ratings, and its net is the summary's own", () => {
+        const rows = ratingsShelfRows(ALABAMA_2025, 2025, RATINGS_2025[1]);
+        expect(rows.map((r) => [r.label, r.value.toFixed(2), r.rank])).toEqual([
+            ['Net Adj EPA/Play', '0.29', 13], ['Off Adj EPA/Play', '0.15', 19], ['Def Adj EPA/Play', '-0.14', 23],
+            ['Net Adj EPA/Drive', '1.13', 16], ['Off Adj EPA/Drive', '0.67', 25], ['Def Adj EPA/Drive', '-0.46', 31],
+        ]);
+        expect([rows[0].value, rows[0].rank]).toEqual([Number(ALABAMA_2025.net_adj_epa), Number(ALABAMA_2025.net_adj_epa_rank)]);
+        expect(rows[1].value - rows[2].value).toBeCloseTo(rows[0].value, 9);
+        expect(rows[4].value - rows[5].value).toBeCloseTo(rows[3].value, 9);
+    });
+    test("a missing value has no row; another season's row, or no row, is the summary's one number", () => {
+        expect(ratingsShelfRows(ALABAMA_2025, 2025, { ...RATINGS_2025[1], fei_off: null, off_rank: null }).map((r) => [r.label, r.rank])).toEqual([
+            ['Net Adj EPA/Play', 13], ['Off Adj EPA/Play', null], ['Def Adj EPA/Play', 23], ['Net Adj EPA/Drive', 16], ['Def Adj EPA/Drive', 31]]);
+        for (const none of [null, undefined, { ...RATINGS_2025[1], season: 2024 }]) expect(ratingsShelfRows(ALABAMA_2025, 2025, none)).toHaveLength(1);
+    });
     test('a real row: one rating, its value, rank and basis', () => {
         const rows = ratingsShelfRows(ALABAMA_2025, 2025);
         expect(rows).toHaveLength(1);
@@ -36,9 +57,14 @@ describe('ratingsShelfRows', () => {
 });
 
 let summaryRow: SDVTeamSummary | null = ALABAMA_2025;
+const feed: { reads: string[]; rows: TeamRatingRow[]; status: number } = { reads: [], rows: RATINGS_2025, status: 200 };
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),
-    wrappedFetch: async () => new Response('{"data":[]}', { status: 200 }),
+    wrappedFetch: async (url: unknown) => {
+        if (!/\/ratings\?/.test(String(url))) return new Response('{"data":[]}', { status: 200 });
+        feed.reads.push(String(url));
+        return new Response(JSON.stringify({ data: feed.rows, next: null }), { status: feed.status });
+    },
 }));
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
@@ -73,12 +99,13 @@ describe('the Ratings panel on the season team page', () => {
         const { getContainerRenderer } = await import('@astrojs/svelte/container-renderer');
         page = await AstroContainer.create({ renderers: await loadRenderers([getContainerRenderer()]) });
     });
+    beforeEach(() => { feed.reads = []; feed.rows = RATINGS_2025; feed.status = 200; });
     const render = async (path: string, id: string, locals: object) => {
         const { default: Page } = await import(/* @vite-ignore */ path);
         return page.renderToString(Page, { params: { year: '2025', id }, request: new Request(`https://gameonpaper.com/year/2025/team/${id}`), locals: locals as App.Locals });
     };
 
-    test('flag on: one row with the value, rank and basis', async () => {
+    test('flag on: a row a rating, with the value, rank and basis, from one read of the season', async () => {
         summaryRow = ALABAMA_2025;
         const html = await render(CFB, '333', { flagOverrides: { 'cfb-ratings-shelf': true, 'method-notes': true } });
         expect(html).toContain('data-flag="cfb-ratings-shelf"');
@@ -91,8 +118,43 @@ describe('the Ratings panel on the season team page', () => {
         const subtitle = shelf.slice(0, shelf.indexOf('<table'));
         expect(subtitle).toContain('FBS vs FBS games only.');
         expect(subtitle).not.toMatch(/not adjusted/i);
+        const table = shelf.slice(shelf.indexOf('<table'), shelf.indexOf('</table>'));
+        for (const cell of ['Off Adj EPA/Play', '-0.14', '#23', 'Def Adj EPA/Drive', '-0.46', '#31']) expect(table).toContain(cell);
+        expect(table).not.toMatch(/NaN|undefined|null/);
+        expect(feed.reads).toHaveLength(1);
+        const query = new URL(feed.reads[0]).searchParams;
+        expect([query.get('season'), query.get('team_id'), query.get('select')]).toEqual(['2025', null, TEAM_RATING_COLUMNS.join(',')]);
+    });
+    test('a failed ratings read, or a season without the team: the summary row alone', async () => {
+        summaryRow = ALABAMA_2025;
+        const shelfOf = (html: string) => html.slice(html.indexOf('data-flag="cfb-ratings-shelf"')).split('</table>')[0];
+        feed.status = 500;
+        const failed = shelfOf(await render(CFB, '333', { flagOverrides: { 'cfb-ratings-shelf': true } }));
+        feed.status = 200; feed.rows = [RATINGS_2025[0]];
+        const absent = shelfOf(await render(CFB, '333', { flagOverrides: { 'cfb-ratings-shelf': true } }));
+        for (const shelf of [failed, absent]) {
+            expect(shelf).toContain('Net Adj EPA/Play');
+            expect(shelf).not.toContain('EPA/Drive');
+        }
+    });
+    test('a render around a failed ratings read is not kept', async () => {
+        summaryRow = ALABAMA_2025;
+        const { loadSeasonTeam } = await import('../src/routes/seasonTeam');
+        const header = async () => {
+            const headers = new Headers();
+            // the public panels whose reads are stubbed empty here keep a render out of the cache too, so they are off
+            await loadSeasonTeam({
+                params: { year: '2025', id: '333' }, url: new URL('https://gameonpaper.com/year/2025/team/333'), cache: { set: () => {} }, response: { headers },
+                locals: { flagOverrides: { 'cfb-ratings-shelf': true, 'cfb-projected-schedule': false, 'game-set-filter': false, 'season-target-tree': false } },
+            } as any, 'cfb');
+            return headers.get('Cache-Control');
+        };
+        expect(await header()).toBeNull();
+        feed.status = 500;
+        expect(await header()).toBe('no-store');
     });
     test('flag on, no rating this season (no row, or last season\'s fallback): no panel', async () => {
+        feed.rows = [];
         summaryRow = null;
         expect(await render(CFB, '333', { flagOverrides: { 'cfb-ratings-shelf': true } })).not.toContain('cfb-ratings-shelf');
         summaryRow = { ...ALABAMA_2025, season: 2024 } as SDVTeamSummary;
@@ -101,6 +163,7 @@ describe('the Ratings panel on the season team page', () => {
     test('flag on: the NFL page has no panel (college only)', async () => {
         summaryRow = { ...ALABAMA_2025, team_id: 22 } as unknown as SDVTeamSummary;
         expect(await render(NFL, '22', { flagOverrides: { 'cfb-ratings-shelf': true } })).not.toContain('cfb-ratings-shelf');
+        expect(feed.reads).toEqual([]);
     });
     // a public viewer (every preview flag off) and a preview viewer with only this flag off
     const offCases: [string, object][] = [
@@ -113,6 +176,7 @@ describe('the Ratings panel on the season team page', () => {
             const html = await render(CFB, '333', locals);
             expect(html).toContain('Advanced Stats');
             expect(html).not.toContain('cfb-ratings-shelf');
+            expect(feed.reads).toEqual([]);
             await expect(normalize(html)).toMatchFileSnapshot(`./__ratings_shelf_byte_identity__/${name}.html`);
         });
     }

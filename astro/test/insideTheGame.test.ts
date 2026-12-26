@@ -238,6 +238,14 @@ describe('the panels', () => {
         expect(html).toContain('71.5');
         clean(html);
     });
+    // NM-0899: real rows (no women's capture has every table), drawn under each league, which only picks the words
+    test("player: the captions' words follow the league", async () => {
+        const data = { gravity: [DURANT], handles: [HANDLE], dunks: [DUNK] };
+        const [nba, wnba] = [await player(data), await player(data, 'wnba')];
+        for (const s of ['toward him, per', 'His best handles', 'His highest-scoring dunks']) expect(nba).toContain(s);
+        for (const s of ['toward her, per', 'Her best handles', 'Her highest-scoring dunks']) expect(wnba).toContain(s);
+        expect(wnba).not.toMatch(/\b(his|he|him)\b/i);
+    });
     test('player: a 500 is "unavailable", no row is "not on the list" with the qualifier, an absent table draws nothing', async () => {
         const html = await player({ shotQuality: null, gravity: [], handles: [] }, 'wnba');
         expect(html).toContain('Shot quality is temporarily unavailable.');

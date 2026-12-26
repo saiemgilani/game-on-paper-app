@@ -1,0 +1,14 @@
+---
+// What a buyer agrees to, inside each checkout form on /pricing: how the plan renews (the slot), then a required box that
+// posts the version of /terms it was drawn with (pages/billing/checkout.ts refuses a sale without it). Agreed wording:
+// change it only with the owner's yes. How disputes are settled is said in the terms alone (Section 8), not here.
+// The same for every viewer, since the page is cached.
+import { TERMS_VERSION } from '../utils/legalPages';
+---
+<p class="text-small mb-2"><slot /></p>
+<div class="form-check mb-2">
+    <label class="form-check-label text-small">
+        <input class="form-check-input" type="checkbox" name="terms" value={TERMS_VERSION} required />
+        I agree to the <a href="/terms">Terms of Use</a> and the <a href="/privacy">Privacy Policy</a>.
+    </label>
+</div>

@@ -12,6 +12,7 @@ vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV
 
 import { memEnv, SESSION as kv } from './helpers/memKV';
 import { addHold, applySubscription, closeDispute, GRACE_MS, liftRefunds, parseHold, periodOver, subscriptionState, verifyStripeSignature } from '../src/utils/billing';
+import { TERMS_VERSION } from '../src/utils/legalPages';
 import { POST as webhook } from '../src/pages/billing/webhook';
 import { POST as checkout } from '../src/pages/billing/checkout';
 import { mintProCookie, PRO_COOKIE } from '../src/utils/pro';
@@ -526,7 +527,7 @@ describe('POST /billing/checkout', () => {
     const as = async (email: string) => ({ cookie: `${PRO_COOKIE}=${await mintProCookie(email, 'pro-secret')}` });
     const buy = (fields: Record<string, string>, preview = true, headers: Record<string, string> = {}) => checkout({
         request: new Request('https://gameonpaper.com/billing/checkout', {
-            method: 'POST', body: new URLSearchParams(fields).toString(),
+            method: 'POST', body: new URLSearchParams({ terms: TERMS_VERSION, ...fields }).toString(),
             headers: { 'content-type': 'application/x-www-form-urlencoded', origin: 'https://gameonpaper.com', ...headers },
         }),
         locals: { preview },
@@ -548,10 +549,33 @@ describe('POST /billing/checkout', () => {
             'metadata[gop_email]': 'a@example.com', 'subscription_data[metadata][gop_email]': 'a@example.com',
             'subscription_data[metadata][gop_plan]': 'gop_plus_annual', 'subscription_data[metadata][gop_price]': 'price_x',
             'automatic_tax[enabled]': 'true',
+            'metadata[gop_terms]': TERMS_VERSION, 'subscription_data[metadata][gop_terms]': TERMS_VERSION,
             success_url: 'https://gameonpaper.com/billing/success?session_id={CHECKOUT_SESSION_ID}',
         });
         expect(made.get('client_reference_id')).toMatch(/^[0-9a-f]{32}$/);
+        const at = made.get('metadata[gop_terms_at]')!;
+        expect(new Date(at).toISOString()).toBe(at);
+        expect(Math.abs(Date.now() - Date.parse(at))).toBeLessThan(60_000);
+        expect(made.get('subscription_data[metadata][gop_terms_at]')).toBe(at);
         expect(await kv.get('bill:open:a@example.com', 'json')).toBeNull();  // a typed address's checkouts are never tracked
+    });
+
+    test.each([
+        ['gop_plus_annual', '/pricing?billing=terms#plus'], ['gop_pro_monthly', '/pricing?billing=terms#pricing-card'],
+    ])('%s: no agreement to today\'s terms, no sale: back to the card, and Stripe is never asked', async (plan, to) => {
+        for (const terms of ['', 'on', 'draft-2026-01-01', `${TERMS_VERSION} `]) {
+            const r = await buy({ plan, email: 'a@example.com', terms });
+            expect([r.status, r.headers.get('location')], JSON.stringify(terms)).toEqual([303, to]);
+        }
+        const none = await checkout({
+            request: new Request('https://gameonpaper.com/billing/checkout', {
+                method: 'POST', body: `plan=${plan}&email=a%40example.com`, headers: { 'content-type': 'application/x-www-form-urlencoded', origin: 'https://gameonpaper.com' },
+            }),
+            locals: { preview: true },
+        } as any);
+        expect(none.headers.get('location')).toBe(to);
+        expect((await buy({ plan, terms: '' }, true, await as('a@example.com'))).headers.get('location')).toBe(to);
+        expect(calls.filter((c) => c.url.includes('api.stripe.com'))).toEqual([]);
     });
 
     test('a second attempt expires the first; one already paid sends a signed-in buyer to manage it', async () => {

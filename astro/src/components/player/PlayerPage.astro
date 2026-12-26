@@ -44,6 +44,7 @@ import { rushingProfile, usageProfile } from '../../utils/playerProfile';
 import NeighborRanks from '../leaderboards/NeighborRanks.astro';
 import PassDirectionTable from '../team/PassDirectionTable.astro';
 import PlayerValue from './PlayerValue.astro';
+import CfbPlayerSchedule from './CfbPlayerSchedule.astro';
 import CfbPlayerScore from './CfbPlayerScore.astro';
 import CfbSimilarSeasons from './CfbSimilarSeasons.astro';
 import RunningValue from './RunningValue.astro';
@@ -73,7 +74,7 @@ interface Props {
 const { player, season, sections } = Astro.props;
 const league = Astro.locals.league ?? 'cfb';
 
-const { seasonRows, games, splits, espnGameIds, leagueBreaks, leagueCohort, splitBreaks, splitCohorts, teamRows, neighborLists, passPlays, war, career, similar, score, failed } = sections;
+const { seasonRows, games, splits, espnGameIds, leagueBreaks, leagueCohort, splitBreaks, splitCohorts, teamRows, neighborLists, passPlays, war, career, similar, score, schedule, failed } = sections;
 // 'player-profile-tiles' (TFD-13): the rushing half reads the season rows above, the usage half its own read (routes/player.ts)
 const profileOn = season !== null && isFeatureEnabled('player-profile-tiles', Astro.locals);
 const profileRushing = profileOn ? rushingProfile(seasonRows, season as number) : null;
@@ -107,7 +108,7 @@ const headerTeamId = teamIds[0] ?? identityTeam?.team_id ?? null;
 // page renders byte-for-byte what it rendered before this existed -- and the
 // CAREER view has no game log to add one to, so it does not ask. The QA half is
 // fetched only for an admin, because only an admin is shown it.
-// Ceiling: `routes/player.ts`'s PLAYER_CACHE is maxAge 1h, swr 6h, so a cached
+// Ceiling: `routes/player.ts`'s PLAYER_CACHE (the current season's) is maxAge 1h, swr 6h, so a cached
 // page can serve a badge up to ~7h stale (maxAge + swr, the window Cloudflare
 // serves the old copy from while revalidating) while a game runs. Left alone
 // deliberately -- shortening the whole page's policy for one row is the wrong
@@ -295,6 +296,9 @@ const teamContextColumns: [(t: Record<string, any>) => string, string][] = [
 
         {/* 'cfb-player-scores': read only with the flag on, in a season view that scores his position (routes/player.ts) */}
         {score !== undefined && season !== null && <CfbPlayerScore season={season} name={name} score={score} unavailable={UNAVAILABLE} />}
+
+        {/* 'cfb-player-schedule-adjustment': read only with the flag on, in a season view from SCHEDULE_FIRST_SEASON (routes/player.ts) */}
+        {schedule !== undefined && <CfbPlayerSchedule season={season} lines={schedule} unavailable={UNAVAILABLE} />}
 
         {/* 'cfb-running-value': the game log's EPA added up, no read of its own */}
         {league === 'cfb' && isFeatureEnabled('cfb-running-value', Astro.locals) && <RunningValue name={name} season={season} games={gameLog} />}
