@@ -1,0 +1,100 @@
+---
+// src/components/routes/NcaaHistoryRoute.astro
+// /<mbb|wbb>/tournaments/ncaa (ACC-2026-0536, behind 'bball-ncaa-history'): one season's NCAA tournament, its Final Four and four regions
+// with every seed and score, then each season's title game. utils/ncaaTournament.ts lays the bracket out.
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import TeamLogoPicture from '../TeamLogoPicture.astro';
+import NcaaRounds from '../nba/NcaaRounds.astro';
+import { basketball } from '../../basketball/config';
+import { teamHrefFromEspn } from '../../nba/links';
+import { NCAA_CANCELED, NCAA_FIRST_SEASON, ncaaHistoryHref, type NcaaHistoryParams } from '../../routes/basketball/ncaaHistory';
+import { RUNS_FIRST_SEASON } from '../../routes/basketball/runs';
+import { SELECT_NAV } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { isFeatureEnabled } from '../../utils/features';
+import { LEAGUES, leaguePath } from '../../utils/league';
+import { overtimeLabel } from '../../utils/ncaaTournament';
+
+interface Props { data: NcaaHistoryParams }
+const { league, season, seasons, bracket, finals } = Astro.props.data;
+const cfg = basketball(league);
+const whose = league === 'mbb' ? "Men's" : "Women's";
+const title = `${season} ${whose} NCAA Tournament`;
+const url = ncaaHistoryHref(league, season === seasons[0] ? undefined : season);
+const description = `The ${season} ${whose.toLowerCase()} NCAA tournament bracket with every seed and score, and every title game since ${NCAA_FIRST_SEASON[league]}.`;
+const runs = isFeatureEnabled('bball-series', Astro.locals);
+const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES[league].shortName, url: leaguePath(league, '/'), active: false },
+    ...(runs ? [{ title: 'Tournaments', url: leaguePath(league, '/tournaments'), active: false }] : []), { title: 'NCAA tournament', active: true }];
+const final = finals.find((r) => r.season === season);
+const played = bracket.regions.length > 0;
+const team = (id: number | string, s: number) => ({ id: Number(id), logo: cfg.teams.byEspnId(Number(id)) !== undefined, href: teamHrefFromEspn({ id }, league, s) });
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} slug={url} breadcrumbs={breadcrumbs} description={description} canonicalPath={url}>
+  <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+  <div class="container my-4" data-flag="bball-ncaa-history">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+      <h1 class="fs-3 m-0">{title}</h1>
+      {seasons.length > 0 && (
+        <div>
+          <label class="visually-hidden" for="ncaa-season">Season</label>
+          <select id="ncaa-season" class="form-select w-auto" onchange={SELECT_NAV}>
+            {seasons.map((s) => (<option value={ncaaHistoryHref(league, s)} selected={s === season}>{s}</option>))}
+          </select>
+        </div>
+      )}
+    </div>
+    {season === NCAA_CANCELED ? (<p class="text-muted" id="ncaa-empty">The {season} tournament was canceled.</p>)
+      : !played ? (<p class="text-muted" id="ncaa-empty">There is no bracket for {season} yet.</p>)
+      : (
+        <Fragment>
+          {final && <p class="mb-3" id="ncaa-champion">No. {final.winner_seed} seed {final.winner} won the title, {final.winner_score}-{final.loser_score} over {final.loser}.</p>}
+          <nav class="d-md-none d-flex flex-wrap gap-3 mb-3 text-small" aria-label="Parts of the page">
+            {bracket.regions.map((r, i) => (<a href={`#region-${i + 1}`}>{r.name}</a>))}
+            <a href="#ncaa-champions">Title games</a>
+          </nav>
+          <section class="mb-4" id="ncaa-finals">
+            <h2 class="fs-5 mb-2">Final Four</h2>
+            <NcaaRounds league={league} rounds={bracket.finals} places={2} />
+          </section>
+          {bracket.regions.map((r, i) => (
+            <section class="mb-4" id={`region-${i + 1}`} data-region={r.name}>
+              <h2 class="fs-5 mb-2">{r.name}</h2>
+              <NcaaRounds league={league} rounds={r.rounds} places={r.places} />
+            </section>
+          ))}
+          {runs && season >= RUNS_FIRST_SEASON[league] && <p><a href={leaguePath(league, `/tournaments?season=${season}`)}>Each team's run in {season}, with player lines</a></p>}
+        </Fragment>
+      )}
+    {finals.length > 0 && (
+      <section id="ncaa-champions">
+        <h2 class="fs-5">Title games</h2>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle table-fix-first-col">
+            <thead><tr>
+              <th scope="col">Season</th>
+              <th scope="col">Champion</th>
+              <th scope="col" class="text-center">Seed</th>
+              <th scope="col" class="text-center">Score</th>
+              <th scope="col">Runner-up</th>
+              <th scope="col" class="text-center">Seed</th>
+            </tr></thead>
+            <tbody>
+              {finals.map((r) => (
+                <tr data-final={r.season}>
+                  <th scope="row" class="fw-normal numeral"><a href={ncaaHistoryHref(league, r.season)}>{r.season}</a></th>
+                  {([[r.winner_id, r.winner, r.winner_seed], [r.loser_id, r.loser, r.loser_seed]] as const).map(([id, name, seed], i) => { const t = team(id, r.season); return (
+                    <Fragment>
+                      {i === 1 && <td class="text-center text-nowrap numeral">{r.winner_score}-{r.loser_score}{r.overtimes > 0 && <span class="text-muted text-small"> {overtimeLabel(r.overtimes)}</span>}</td>}
+                      <td class="text-nowrap">{t.logo && <TeamLogoPicture league={league} id={t.id} class="me-1" size={18} lazy small />}{t.href ? <a href={t.href}>{name}</a> : name}</td>
+                      <td class="text-center numeral">{seed}</td>
+                    </Fragment>); })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    )}
+    <p class="small text-muted">Opening and First Four games are not shown. Teams carry the names they use now.</p>
+  </div>
+</GenericPage>

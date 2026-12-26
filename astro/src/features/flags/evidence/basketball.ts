@@ -167,6 +167,10 @@ export const basketball = {
     'bball-blended-rating': {
         leagues: COLLEGE, routes: ['/mbb/players/rating', '/mbb/players/rating?season=2026&class=fr', '/wbb/players/rating', '/wbb/leaderboards?board=teams'], reads: [], sources: ['a saved copy, static/<league>-blended-rating.json (python/tools/build_blended_rating.py)'], requires: ['bball-leaderboards-v2'], prs: [1108, 1112],
     },
+    'bball-ncaa-history': {
+        leagues: COLLEGE, routes: ['/mbb/tournaments/ncaa', '/wbb/tournaments/ncaa?season=1987'],
+        reads: games(['ncaa_tournament_games'], COLLEGE), prs: [],
+    },
     'bball-playoff-scorers': {
         leagues: ['nba'], routes: ['/nba/series/scorers?season=2026', '/nba/series/scorers?view=windows&season=2026'],
         reads: [...games(['playoff_series_players', 'player_crosswalk'], ['nba']), ...stats(['team_season_rates'], ['nba'])], prs: [1048],

@@ -1,0 +1,16 @@
+---
+// src/pages/wbb/tournaments/ncaa.astro: a season's NCAA tournament bracket and every champion (ACC-2026-0536), behind 'bball-ncaa-history'
+import NcaaHistoryRoute from '../../../components/routes/NcaaHistoryRoute.astro';
+import { unavailable } from '../../../routes/basketball/cache';
+import { prepareNcaaHistory } from '../../../routes/basketball/ncaaHistory';
+
+const r = await prepareNcaaHistory(Astro, 'wbb');
+if ('unavailable' in r) {
+    return unavailable('wbb', 'The NCAA tournament brackets are temporarily unavailable. Please try again shortly.');
+}
+if ('notFound' in r) {
+    return Astro.rewrite('/404');
+}
+---
+
+<NcaaHistoryRoute data={r} />
