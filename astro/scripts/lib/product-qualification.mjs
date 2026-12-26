@@ -360,15 +360,18 @@ export function coachReport({ league, season, regular, control, sources, incompl
 
 // The prior season distinguishes a specific missing build from a broken
 // source. A row count is never the producer's eligible-team denominator.
-/** @param {unknown} [repeat] Independently observed report for the same season. */
-export function coachAction(current, prior, repeat = null) {
+/**
+ * @param {unknown} [repeat] Independently observed report for the same season.
+ * @param {unknown} [controlRepeat] Control from the same independent read.
+ */
+export function coachAction(current, prior, repeat = null, controlRepeat = null) {
     if (current.control !== false || current.state === 'unavailable' || prior?.control !== true
         || current.league !== prior.league || prior.season !== current.season - 1
         || prior.state !== 'present' || prior.regular.coach_seasons !== 'present') return 'verify-sources';
     if (!current.regular.firstCompleted) return 'await-first-final';
     if (current.regular.coach_seasons === 'present') return 'verify-producer-coverage';
     return current.regular.coach_seasons === 'missing' && current.regular.ncaa_rapm === 'present'
-        && isDeepStrictEqual(current, repeat) ? 'verify-coach-build' : 'verify-sources';
+        && isDeepStrictEqual(current, repeat) && isDeepStrictEqual(prior, controlRepeat) ? 'verify-coach-build' : 'verify-sources';
 }
 
 export function assetState(http, expected, actual) {

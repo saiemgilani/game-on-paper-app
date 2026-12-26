@@ -1,8 +1,9 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { collegeRegularReport, seasonContext } from '../scripts/lib/basketball-season-report.mjs';
 import { assetState, coachAction, coachReport, compareSettlements, deploymentTimestamp, finalSchedulePath, predictionReport, predictionReview, readCollegeMetadata, readSchedule, trackedSeason } from '../scripts/lib/product-qualification.mjs';
 import capturedFinals from './fixtures/college-neutral-finals.json';
-import { finalRequests } from '../scripts/lib/settlement-review.mjs';
+import endMarkers from './fixtures/settlement-end-markers.json';
+import { finalRequests, readFinal, reviewFinal } from '../scripts/lib/settlement-review.mjs';
 import { predictionKey } from '../src/utils/predictionScores';
 
 // Inputs from fixtures/pregame-projection.json.gz, mbb.2027.401909524.
@@ -367,9 +368,11 @@ describe('independent final inventory', () => {
         expect((await review(byTeam)).finalReview?.[0].action).toBe('review-designation');
         const conflict = structuredClone(header);
         conflict.competitions[0].competitors[0].score = '0';
+        const inconsistent = structuredClone(header);
+        Object.assign(inconsistent.competitions[0].competitors[0], { id: '0' });
         const nonNeutral = structuredClone(header);
         nonNeutral.competitions[0].neutralSite = false;
-        for (const pending of [review(metadata, conflict), review(metadata, nonNeutral),
+        for (const pending of [review(metadata, conflict), review(metadata, inconsistent), review(metadata, nonNeutral),
             review({ ...metadata, neutral: false }), review(metadata, header, { ...page, priors: new Map() })]) {
             expect((await pending).finalReview?.[0].state).toBe('unavailable');
         }
@@ -525,16 +528,57 @@ describe('independent final inventory', () => {
     });
 });
 
+// ESPN summaries captured Dec 26 2026. Only public header and terminal fields are retained.
+// The timing controls and conflicting fields below exercise guard boundaries.
+test.each(endMarkers)('an explicit $league final distinguishes an in-game load from an unresolved omission', async ({ league, header, terminal }) => {
+    const gameId = header.id;
+    const game = header.competitions[0];
+    const [home, away] = game.competitors;
+    const end = Date.parse(terminal.wallclock);
+    const record = {
+        gameId, league, season: header.season.year, seasonType: header.season.type,
+        kickoff: game.date, at: Date.parse(game.date) - 60_000,
+        home: home.team, away: away.team,
+        final: { home: Number(home.score), away: Number(away.score), at: end + 60_000 },
+    };
+    const request = finalRequests([league + '/' + gameId])![0];
+    const payload = league === 'nfl' ? { header, drives: { previous: [{ plays: [terminal] }] } } : { header, plays: [terminal] };
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(end + 120_000);
+    vi.stubGlobal('fetch', async () => Response.json(payload));
+    try {
+        const probe = await readFinal(request);
+        const stamp = new Date(end - 1).toISOString();
+        expect(reviewFinal(probe, record, [], stamp)).toEqual({ input: 1, state: 'mismatch', action: 'await-schedule', timing: 'during-game' });
+        expect(reviewFinal(probe, record, [], terminal.wallclock).action).toBe('review-schedule');
+        clock.mockReturnValueOnce(end - 1);
+        expect(reviewFinal(probe, record, [], stamp).action).toBe('review-schedule');
+        for (const changed of [null, { ...terminal, id: '1' }, { ...terminal, type: {} },
+            { ...terminal, wallclock: '2026-02-30T12:00:00Z' }, { ...terminal, homeScore: terminal.homeScore + 1 },
+            { ...terminal, wallclock: new Date(end + 120_000).toISOString().replace('.000Z', 'Z') }]) {
+            expect(reviewFinal({ ...probe, terminal: changed }, record, [], stamp).action).toBe('review-schedule');
+        }
+        const wrong = { ...record, final: { ...record.final, home: record.final.home + 1 } };
+        expect(reviewFinal(probe, wrong, [], stamp).action).toBe('verify-sources');
+        probe.header.competitions[0].competitors[0].id = away.id;
+        expect(reviewFinal(probe, record, [], stamp).state).toBe('unavailable');
+    } finally {
+        clock.mockRestore();
+        vi.unstubAllGlobals();
+    }
+});
+
 test('only identifies a coach-only gap with a working prior-season control', () => {
     const regular = { firstCompleted: '2026-11-01', coach_seasons: 'missing', ncaa_rapm: 'present' };
     const current = { league: 'wbb', season: 2027, control: false, state: 'missing', regular };
     const prior = { ...current, season: 2026, control: true, state: 'present',
         regular: { ...regular, coach_seasons: 'present' } };
-    expect(coachAction(current, prior, { ...current })).toBe('verify-coach-build');
+    expect(coachAction(current, prior, { ...current }, { ...prior })).toBe('verify-coach-build');
+    expect(coachAction(current, prior, current)).toBe('verify-sources');
+    expect(coachAction(current, prior, current, { ...prior, state: 'missing' })).toBe('verify-sources');
     expect(coachAction(current, prior)).toBe('verify-sources');
-    expect(coachAction(current, prior, { ...current, regular: prior.regular })).toBe('verify-sources');
+    expect(coachAction(current, prior, { ...current, regular: prior.regular }, prior)).toBe('verify-sources');
     for (const change of [{ league: 'mbb' }, { state: 'missing' }, { season: 2025 }, { control: false }]) {
-        expect(coachAction(current, { ...prior, ...change }, current)).toBe('verify-sources');
+        expect(coachAction(current, { ...prior, ...change }, current, { ...prior, ...change })).toBe('verify-sources');
     }
     expect(coachAction({ ...current, regular: { ...regular, ncaa_rapm: 'missing' } }, prior)).toBe('verify-sources');
     expect(coachAction({ ...current, regular: prior.regular, state: 'present' }, prior)).toBe('verify-producer-coverage');
