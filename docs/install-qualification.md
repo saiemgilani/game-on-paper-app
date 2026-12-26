@@ -15,6 +15,16 @@ also includes status, media type and Cloudflare Ray ID when present. Retain
 the timestamp and Ray ID with the operator report. Exit 0 requires every check
 to match. A missing browser prevents a valid comparison.
 
+The final summary on stderr groups the same checks by path. Keep stdout as
+JSON Lines for the individual request times and Ray IDs. `challengedBoth`
+calls for comparing the two events with the edge owner. For `challengedOne`,
+use the other client as a control. Check `content` and `incomplete` independently.
+A blocked client can coincide with a different failure in the other client.
+A missing summary, a duplicate or absent client, or a network error leaves the
+comparison incomplete. Never infer that an observed challenge also blocks
+ordinary users. Record the [owner review](production-evidence.md#owner-review)
+separately.
+
 - **Challenge.** Check the Ray ID against Cloudflare events. Repeat the
   navigation on a normal connection and both physical devices. A challenge
   encountered only by automation is still an unverified browser check.

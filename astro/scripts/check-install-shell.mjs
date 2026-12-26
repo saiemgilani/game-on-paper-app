@@ -2,7 +2,7 @@
 // revision, without a cookie. No service worker registration or push delivery.
 import { readFile } from 'node:fs/promises';
 import { launchOptions, loadChromium } from './lib/browser.mjs';
-import { inspect, origin, paths, readBrowserBody } from './lib/install-shell.mjs';
+import { inspect, origin, paths, readBrowserBody, shellSummary } from './lib/install-shell.mjs';
 
 const timeout = 20_000;
 const chromium = await loadChromium();
@@ -30,6 +30,7 @@ async function chromeRead(url) {
     }
 }
 
+const rows = [];
 try {
     for (const [path, { file }] of Object.entries(paths)) {
         const expected = file ? await readFile(new URL('../public/' + file, import.meta.url), 'utf8') : undefined;
@@ -40,10 +41,13 @@ try {
             } catch (error) {
                 result = { state: 'unavailable', error: error.name };
             }
+            rows.push({ path, client, state: result.state });
             console.log(JSON.stringify({ at: new Date().toISOString(), path, client, ...result }));
             if (result.state !== 'match') process.exitCode = 1;
         }
     }
 } finally {
+    // Keep stdout machine-readable as one record per request.
+    console.error(JSON.stringify(shellSummary(rows)));
     await browser.close();
 }

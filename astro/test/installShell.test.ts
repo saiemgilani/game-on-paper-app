@@ -1,6 +1,26 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, vi } from 'vitest';
-import { inspect, readBrowserBody } from '../scripts/lib/install-shell.mjs';
+import edge from './fixtures/flag-evidence/edge-2026-12-26.json';
+import { inspect, readBrowserBody, shellSummary } from '../scripts/lib/install-shell.mjs';
+
+// Public anonymous probe, 2026-12-26 02:50 UTC. Only paths, clients and states retained.
+test('distinguishes a common challenge from a browser-only failure and a broken comparison', () => {
+    const rows = edge.shell;
+    const report = shellSummary(rows);
+    expect(report.matched).toEqual(['/sw.js']);
+    expect(report.challengedBoth).toHaveLength(6);
+    expect(report.challengedOne).toEqual([]);
+    expect(report.incomplete).toEqual([]);
+    const [first, second, ...rest] = rows;
+    const mismatch = { ...first, state: 'wrong-type', ray: 'withheld' };
+    const mixed = shellSummary([mismatch, second, ...rest]);
+    expect(mixed.challengedOne).toEqual([first.path]);
+    expect(mixed.content).toEqual([first.path]);
+    expect(JSON.stringify(mixed)).not.toContain('withheld');
+    for (const pair of [[first], [first, first], [first, second, second], [first, { ...second, state: 'unavailable' }]]) {
+        expect(shellSummary([...pair, ...rest]).incomplete).toEqual([first.path]);
+    }
+});
 
 const body = (name: string) => readFileSync(new URL('../public/' + name, import.meta.url), 'utf8');
 const offline = body('offline.html');

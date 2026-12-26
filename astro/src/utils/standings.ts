@@ -3,9 +3,13 @@ import type { League } from "./league";
 
 /**
  * FBS conference group ids in display order: the P4, then the G5, then the
- * rebuilt Pac-12 and the independents. '80' (all FBS) is deliberately absent.
+ * rebuilt Pac-12 and the independents. Group 80 contains the conferences in ESPN order.
  */
-const STANDINGS_CONFERENCES = ["8", "5", "4", "1", "151", "17", "37", "15", "12", "9", "18"];
+const FBS_2026 = new Map<string, number>([
+    ['8', 16], ['5', 18], ['4', 16], ['1', 17], ['151', 14], ['17', 10],
+    ['37', 14], ['15', 13], ['12', 10], ['9', 8], ['18', 2],
+]);
+const STANDINGS_CONFERENCES = [...FBS_2026.keys()];
 
 /**
  * NFL conference group ids, AFC then NFC. The conference itself carries no
@@ -48,7 +52,7 @@ function toGroup(
 /**
  * Every standings block for a league, in display order.
  *
- * One fetch per conference. A conference without divisions carries its entries
+ * A conference without divisions carries its entries
  * on the group itself; one with divisions carries none and nests them as
  * `children` -- every NFL conference, and in CFB the Sun Belt (East/West, #334).
  * An NFL division is its own block. A CFB conference stays one block, with its
@@ -59,6 +63,42 @@ export async function loadStandings(league: League): Promise<StandingsGroup[]> {
     return (await readStandings(league)).groups;
 }
 
+// The all-FBS standings response has the same team entries as the individual
+// endpoints. Only use it for a verified field. Realignment or a truncated
+// response falls back to independent conference reads, never a partial cache.
+async function fbsStandings(): Promise<ESPNConferenceStandings[] | null> {
+    const root = await retrieveConferenceStandings('80', 'cfb', AbortSignal.timeout(2500));
+    if (root?.id !== '80' || root.season?.year !== 2026 || !Array.isArray(root.children)
+        || root.children.length !== STANDINGS_CONFERENCES.length) return null;
+    const groups = new Map(root.children.map(group => [group?.id, group]));
+    const seen = new Set<string>();
+    const ordered: ESPNConferenceStandings[] = [];
+    for (const id of STANDINGS_CONFERENCES) {
+        const group = groups.get(id);
+        if (!group?.name) return null;
+        const divisions = id === '37' ? group.children : [group];
+        if (!Array.isArray(divisions) || (id === '37' && (group.standings?.entries?.length ||
+            divisions.length !== 2 || divisions[0]?.id !== '167' || divisions[1]?.id !== '168'))) return null;
+        const expected = FBS_2026.get(id)! / divisions.length;
+        for (const division of divisions) {
+            const rows = division.standings?.entries;
+            if (division.standings?.season !== root.season.year || !Array.isArray(rows)
+                || rows.length !== expected) return null;
+            for (const entry of rows) {
+                const team = entry?.team?.id;
+                if (typeof team !== 'string' || !/^[1-9]\d*$/.test(team) || seen.has(team)
+                    || !entry.team?.location || !Array.isArray(entry.stats) || entry.stats.some(s => !s)) return null;
+                const stats = new Set(entry.stats.filter(s => s.displayValue).map(s => s.name));
+                if (!['overall', 'vs. Conf.', 'pointsFor', 'pointsAgainst', 'pointDifferential', 'streak', 'playoffSeed']
+                    .every(field => stats.has(field))) return null;
+                seen.add(team);
+            }
+        }
+        ordered.push(group);
+    }
+    return ordered;
+}
+
 /**
  * loadStandings, and whether every conference's fetch came back (`complete`). A page that caches its standings
  * caches only a complete read: a partial one (a conference's fetch failed and its block was dropped) would hold
@@ -66,7 +106,8 @@ export async function loadStandings(league: League): Promise<StandingsGroup[]> {
  */
 export async function readStandings(league: League): Promise<{ groups: StandingsGroup[]; complete: boolean }> {
     const ids = league === 'nfl' ? NFL_CONFERENCES : STANDINGS_CONFERENCES;
-    const results = await Promise.all(ids.map((g) => retrieveConferenceStandings(g, league)));
+    const bulk = league === 'cfb' ? await fbsStandings() : null;
+    const results = bulk ?? await Promise.all(ids.map((g) => retrieveConferenceStandings(g, league)));
     const complete = results.every((c) => !!c);
     const groups = results.flatMap((c, i): (StandingsGroup | null)[] => {
         if (!c || c.standings?.entries?.length) return [toGroup(c, ids[i], league)];
