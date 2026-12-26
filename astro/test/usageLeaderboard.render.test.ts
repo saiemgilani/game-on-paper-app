@@ -172,6 +172,17 @@ describe('the page files', () => {
             const html = await res.text();
             expect(html).toContain('id="usage-board"');
             expect(html).toContain(league === 'cfb' ? 'Emmett Johnson' : 'Christian McCaffrey');
+            const team = league === 'nfl' ? 'nfl/500/sf.png' : 'ncaa/500/158.png';
+            expect(html).toContain(`<source media="screen and (prefers-color-scheme: dark)" srcset="https://a.espncdn.com/combiner/i?img=/i/teamlogos/${team.replace('/500/', '/500-dark/')}&amp;w=100&amp;h=100"`);
+            expect(html).toContain(`<img class="me-md-2" width="20" height="20" src="https://a.espncdn.com/combiner/i?img=/i/teamlogos/${team}&amp;w=100&amp;h=100"`);
+            const images = [...html.matchAll(/<img class="me-md-2"[^>]+>/g)];
+            expect(images.length).toBeGreaterThan(12);
+            expect(images.filter(([tag]) => !tag.includes('loading="lazy"'))).toHaveLength(12);
+            if (league === 'cfb') {
+                expect(html).toContain('srcset="/assets/img/gt-old-gold-dark.png"');
+                expect(html).toContain('src="/assets/img/gt-old-gold.png" alt="Georgia Tech"');
+                expect(html).toContain('src="/assets/img/ennui-uga.png" alt="Georgia"');
+            }
             expect(seen.some((u) => u.pathname.endsWith(`/${league}/usage_players`))).toBe(true);
         });
         test(`[${league}] off: the 404 rewrite, as today, and no usage read`, async () => {
@@ -263,8 +274,10 @@ describe('the Usage board page', () => {
             // by id: Astro escapes an apostrophe in a name, so a name check alone could pass over a leak
             if (!shownIds.has(String(r.player_id))) expect(new RegExp(`/players/${r.player_id}(?!\\d)`).test(teaser), r.player_name).toBe(false);
             expect(teaser.includes(`>${r.player_name}<`), r.player_name).toBe(false);
-            // the team cell's link (DarkModeLogos also writes the site's fixed logo overrides, team-logo-59 and -61, which are not rows)
-            if (!rows.slice(0, PLUS_TEASER_ROWS).some((s) => s.pos_team_id === r.pos_team_id)) expect(teaser).not.toContain(`href="/year/2025/team/${r.pos_team_id}"`);
+            if (!rows.slice(0, PLUS_TEASER_ROWS).some((s) => s.pos_team_id === r.pos_team_id)) {
+                expect(teaser).not.toContain(`href="/year/2025/team/${r.pos_team_id}"`);
+                expect(teaser).not.toContain(`<picture class="team-logo-${r.pos_team_id}"`);
+            }
         }
         // a Plus viewer: no teaser flag, the whole board
         const full = await container.renderToString(Page, { props: { season: 2025, metric: 'touch_share', rows },

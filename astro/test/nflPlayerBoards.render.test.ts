@@ -136,11 +136,14 @@ describe("'nfl-weekly-leaders' on: the NFL 2026 week 13 boards and Top performan
         expect(html).toContain('href="/nfl/players/4426338?season=2026"');
         expect(html).toContain('href="/nfl/game/401873103"');
         // A failed ESPN request must leave a fixed slot. The adjacent team name labels the link.
-        const logos = [...html.matchAll(/<img class="team-logo-\d+ me-2"[^>]*><span>[^<]+<\/span>/g)];
+        const logos = [...html.matchAll(/<picture class="team-logo-\d+"><source [^>]+><img class="me-2"[^>]*><\/picture><span>[^<]+<\/span>/g)];
         expect(logos).toHaveLength(rows.length);
+        expect(logos[0][0]).toContain('/i/teamlogos/nfl/500-dark/den.png&amp;w=100&amp;h=100');
+        expect(logos[0][0]).toContain('/i/teamlogos/nfl/500/den.png&amp;w=100&amp;h=100');
         for (const [logo] of logos) {
             expect(logo).toContain('width="20" height="20"');
-            expect(logo).toContain('alt=""');
+            // Astro serializes a bound empty string as a bare alt attribute.
+            expect(logo).toMatch(/ alt(?:="")?>/);
         }
         // every passer read is linked (the box score names all 35 by ESPN id)
         expect((strip(html).split('<tbody')[1].match(/href="\/nfl\/players\//g) ?? []).length).toBe(rows.length);
