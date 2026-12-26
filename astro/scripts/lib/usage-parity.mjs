@@ -166,10 +166,10 @@ export function rawGameState({ game, season, type, home, away }, data) {
 // The season totals use only the served schedule. A public scoreboard can
 // independently show a final that has not reached that schedule yet.
 function reviewDay(season, rows, { day, events }) {
-    const unknown = { day, status: 'unverified' };
+    const unknown = { review: { day, status: 'unverified' }, scheduleGaps: [] };
     if (!rows || !Array.isArray(events) || !events.length) return unknown;
     const schedule = new Map(rows.map(row => [String(row.game_id), row]));
-    const seen = new Set(), conflicts = [];
+    const seen = new Set(), conflicts = [], scheduleGaps = [];
     let finals = 0;
     const eastern = new Intl.DateTimeFormat('en-US', {
         timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit',
@@ -196,12 +196,19 @@ function reviewDay(season, rows, { day, events }) {
         if (!franchise(home.id) || !franchise(away.id)) continue;
         finals++;
         const row = schedule.get(game);
-        if (!row) conflicts.push({ game, schedule: 'missing' });
-        else if (row.season_type_id !== event.season.type || String(row.home_id) !== String(home.id)
-            || String(row.away_id) !== String(away.id)) conflicts.push({ game, schedule: 'identity mismatch' });
-        else if (!row.completed) conflicts.push({ game, schedule: 'not final' });
+        if (row && (row.season_type_id !== event.season.type || String(row.home_id) !== String(home.id)
+            || String(row.away_id) !== String(away.id))) {
+            conflicts.push({ game, schedule: 'identity mismatch' });
+        } else if (!row?.completed) {
+            // Check the raw file against ESPN even before the schedule catches
+            // up. A schedule gap has no credit denominator or missingSides.
+            const scheduleState = row ? 'not final' : 'missing';
+            conflicts.push({ game, schedule: scheduleState });
+            scheduleGaps.push({ game, season, type: event.season.type, home: String(home.id),
+                away: String(away.id), schedule: scheduleState });
+        }
     }
-    return finals ? { day, status: conflicts.length ? 'fail' : 'pass', finals, conflicts } : unknown;
+    return finals ? { review: { day, status: conflicts.length ? 'fail' : 'pass', finals, conflicts }, scheduleGaps } : unknown;
 }
 
 // Only the operator monitor incurs the extra metadata reads. Retry a moving
@@ -224,8 +231,8 @@ export async function monitorUsage(api, season, getJson, scoreboard) {
         const after = await version();
         if (!before || !after) return { result: { ...result, status: 'fail', metadata: 'unavailable' }, gaps: [] };
         if (before === after) {
-            const review = scoreboard ? reviewDay(season, schedule, scoreboard) : undefined;
-            return review ? { result, gaps, review } : { result, gaps };
+            const audit = scoreboard ? reviewDay(season, schedule, scoreboard) : undefined;
+            return audit ? { result, gaps, review: audit.review, scheduleGaps: audit.scheduleGaps } : { result, gaps };
         }
     }
     return { result: { status: 'fail', reason: 'ingest changed during comparison' }, gaps: [] };

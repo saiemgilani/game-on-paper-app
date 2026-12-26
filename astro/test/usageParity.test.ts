@@ -219,3 +219,15 @@ test('malformed or ambiguous scoreboards cannot certify the schedule', async () 
         expect((await auditDay(holiday, events)).review).toEqual({ day: '20261225', status: 'unverified' });
     }
 });
+
+test('raw diagnostics use the ESPN identity for schedule gaps only on a complete stable day', async () => {
+    const seattle = { game: '401873143', season: 2026, type: 2, home: '26', away: '14' };
+    expect((await auditDay()).scheduleGaps).toEqual([{ ...seattle, schedule: 'not final' }]);
+    expect((await auditDay(holiday.slice(0, 2))).scheduleGaps).toEqual([{ ...seattle, schedule: 'missing' }]);
+    expect((await auditDay(holiday.map(r => ({ ...r, completed: true })))).scheduleGaps).toEqual([]);
+    const reversed = holiday.map(r => ({ ...r, home_id: r.away_id, away_id: r.home_id }));
+    expect((await auditDay(reversed)).scheduleGaps).toEqual([]);
+    // A late duplicate must discard even a previously valid candidate.
+    expect((await auditDay(holiday, [...christmas.events, christmas.events[0]])).scheduleGaps).toEqual([]);
+    expect((await auditDay(holiday, christmas.events, false)).scheduleGaps).toBeUndefined();
+});

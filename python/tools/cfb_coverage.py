@@ -238,10 +238,13 @@ def stories(season: int, read: Callable = rows) -> Row:
     samples = []
     # Always inspect the known missing feeds, even when the story has returned.
     feeds = set(FEED_CONTROLS.get(season, ()))
-    # Probe newly missing FBS stories too, without an unbounded season scan.
-    sampled_gaps = set(fbs_gaps).difference(feeds)
+    # A pinned missing story with priced plays needs a different producer
+    # repair from a missing feed. Check every such final, even if it sorts
+    # beyond the ordinary FBS sample or the schedule omits its FBS flag.
+    pinned_gaps = expected_ids.intersection(absent)
+    sampled_gaps = set(fbs_gaps).difference(feeds, pinned_gaps)
     conflicted = sorted(finals.keys() & set(team_conflicts))[:5]
-    for game in sorted(feeds.union(conflicted, sorted(sampled_gaps)[:5])):
+    for game in sorted(feeds.union(pinned_gaps, conflicted, sorted(sampled_gaps)[:5])):
         try:
             plays = read(f"pbp?season={season}&game_id={game}&select=game_id,id,homeTeamId,awayTeamId,EPA,wpa")
         except (ServingHTTPError, requests.ConnectionError, requests.Timeout, requests.exceptions.ChunkedEncodingError) as error:
@@ -329,12 +332,20 @@ def probe(expected: str | None = None) -> list[Row]:
 
     def read(path: str) -> list[Row]:
         result = rows(path)
-        pages[path] = read_digest(result)
+        digest = read_digest(result)
+        if pages.setdefault(path, digest) != digest:
+            raise ContractError("serving data changed during coverage check")
         return result
 
-    result = [ranking(2026, 401874295, 401874295199, read), *(stories(year, read) for year in SEASONS)]
-    result.extend(live_control(game, read) for game in GAMES)
+    ranking_report = ranking(2026, 401874295, 401874295199, read)
+    controls = [live_control(game, read) for game in GAMES]
+    result = [ranking_report, *(stories(year, read) for year in SEASONS), *controls]
     result.append(control_inventory(read))
+    # Recheck each distinct successful query once, including story, source,
+    # schedule and inventory reads discovered during the scan. The frozen
+    # path list bounds traffic even when the first pass repeated a query.
+    for path in list(pages):
+        read(path)
     if revisions() != before:
         raise ContractError("feed changed during coverage check")
     # A failed supplemental request leaves the conflict intact. Keep its

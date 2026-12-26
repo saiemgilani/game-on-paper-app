@@ -17,6 +17,26 @@ SCORE_PATH = ["game_id", "season", "game_play_number", "id", "period", "homeTeam
 STANFORD_SHA256 = "7dcab6ecb58c4f5baec59719342e261f566d063d1e97c2e24fd28f3906bd6094"
 
 
+def _score_digest(ordered: pl.DataFrame) -> str:
+    rows = ordered.select(SCORE_PATH).write_csv(include_header=False, line_terminator="\n")
+    return hashlib.sha256(rows.encode()).hexdigest()
+
+
+def _stanford_deficit(ordered: pl.DataFrame) -> Row | None:
+    """Identify the two captured one-point deficits only on an exact full-path match."""
+    # The early replay lost a point on plays 91–100. The serving cut on
+    # Dec 26 still had the loss through play number 184, including the
+    # final. The 181 captured rows have non-contiguous play numbers.
+    # Probe a copy for diagnosis only. The original control stays failed.
+    for end in (100, 184):
+        affected = pl.col("game_play_number").is_between(91, end)
+        comparison = ordered.with_columns((pl.col("awayScore") + affected.cast(pl.Int64)).alias("awayScore"))
+        if _score_digest(comparison) == STANFORD_SHA256:
+            ids = ordered.filter(affected)["id"]
+            return {"first_play": ids[0], "last_play": ids[-1], "plays": len(ids)}
+    return None
+
+
 def play_control(game: int, plays: pl.DataFrame) -> Row:
     if game in CONTROLS:
         report = shootout(game, plays)
@@ -37,8 +57,7 @@ def play_control(game: int, plays: pl.DataFrame) -> Row:
     if any(not plays[name].dtype.is_integer() for name in SCORE_PATH):
         return {**report, "failure": "expected integer play identities, order and scores"}
     ordered = plays.sort("game_play_number")
-    rows = ordered.select(SCORE_PATH).write_csv(include_header=False, line_terminator="\n")
-    if hashlib.sha256(rows.encode()).hexdigest() != STANFORD_SHA256:
+    if _score_digest(ordered) != STANFORD_SHA256:
         # The full digest still decides the result. Localize the ten known stale
         # credits by immutable ID, even if a producer has reordered the plays.
         window = (401858308407, 401858308410, 401858308415, 401858308419, 401858308423,
@@ -46,6 +65,7 @@ def play_control(game: int, plays: pl.DataFrame) -> Row:
         observed = ordered.filter(pl.col("id").is_in(window)).select("id", "awayScore", "homeScore").rows()
         scores = {pid: [away, home] for pid, away, home in observed}
         return {**report, "failure": "Stanford play inventory, teams or scoring sequence changed",
+                "away_point_deficit": _stanford_deficit(ordered),
                 "expected_away_home": [23, 14],
                 "score_differences": [{"play": pid, "away_home": scores.get(pid)}
                                       for pid in window if scores.get(pid) != [23, 14]]}

@@ -179,6 +179,29 @@ def test_served_period_fields_distinguish_absent_rows_columns_and_invalid_values
     assert not empty["period_fields"]["passed"] and not any(empty["period_fields"]["absent"].values())
 
 
+def test_missing_controls_have_source_checks_even_when_fbs_flags_are_absent():
+    # The 2007 capture has 18 controls and no FBS metadata. Replay the
+    # absent partial stories with no source plays available.
+    rows = capture()
+    controls = cfb_coverage.STORY_CONTROLS[2007]
+    finals = [r for r in rows["schedule"] if r["game_id"] in controls]
+    whole = [r for r in rows["summary"] if r["game_id"] in controls and not r["pbp_partial"]]
+    queries = []
+
+    def read(path):
+        if path.startswith("schedule?"):
+            return finals
+        if path.startswith("game_story_summary?"):
+            return whole
+        queries.append(int(path.split("game_id=")[1].split("&")[0]))
+        return []
+
+    result = stories(2007, read)
+    expected = sorted(set(controls) - {r["game_id"] for r in whole})
+    assert len(expected) > 5 and queries == result["missing_control_stories"] == expected
+    assert not result["passed"] and all(s["finding"] == "no plays" for s in result["source_samples"])
+
+
 def test_2025_missing_feeds_cannot_disappear_from_the_schedule_check():
     # SDV schedule, stories and empty play feeds, Dec 25. Set the missing
     # partial marker on the FSU control to isolate the schedule check.
@@ -391,12 +414,28 @@ def test_source_diagnostics_separate_missing_plays_from_stale_story():
 def test_stanford_checks_the_whole_score_path_even_when_the_final_matches():
     corrected = pl.read_parquet(REPLAY).reverse()
     assert play_control(STANFORD, corrected)["passed"]
-    assert not play_control(STANFORD, pl.read_parquet(FIXTURE.with_name("cfb_2026_stanford.parquet")))["passed"]
+    served = pl.read_parquet(FIXTURE.with_name("cfb_2026_stanford.parquet"))
+    original = play_control(STANFORD, served.reverse())
+    assert not original["passed"]
+    changed = served.join(corrected.select("id", "awayScore"), on="id").filter(
+        pl.col("awayScore_right") != pl.col("awayScore")
+    ).sort("game_play_number")
+    assert changed.height == 93 and (changed["awayScore_right"] - changed["awayScore"]).to_list() == [1] * 93
+    assert original["away_point_deficit"] == {
+        "first_play": 401858308407, "last_play": changed["id"][-1], "plays": 93,
+    }
     # The earlier SDK replay briefly dropped from 23 points to 22, then recovered to 30.
     stale = corrected.with_columns(pl.when(pl.col("game_play_number").is_between(91, 100))
                                   .then(22).otherwise(pl.col("awayScore")).alias("awayScore"))
     failure = play_control(STANFORD, stale)
     assert "scoring sequence" in failure["failure"]
+    assert not failure["passed"] and failure["away_point_deficit"] == {
+        "first_play": 401858308407, "last_play": 401858308445, "plays": 10,
+    }
+    # A second discrepancy must not be hidden by the ten familiar scores.
+    other = stale.with_columns(pl.when(pl.col("game_play_number") == 101)
+                               .then(22).otherwise(pl.col("awayScore")).alias("awayScore"))
+    assert play_control(STANFORD, other)["away_point_deficit"] is None
     assert failure["score_differences"] == [
         {"play": play, "away_home": [22, 14]}
         for play in (401858308407, 401858308410, 401858308415, 401858308419, 401858308423,

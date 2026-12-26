@@ -45,13 +45,25 @@ the next load. A conflicting or unverified day exits nonzero. The daily
 comparison cannot certify dates or games absent from the public feed, and
 never adds a game to the official usage denominator.
 
+With `--day`, raw checks cover public finals with a missing or incomplete
+schedule entry first, then missing credit pairs, sharing one 16-game cap
+and one raw revision. A `schedule` field in place of `missingSides` means
+that the raw identity came from the public final. If the raw file already
+has plays for a verified final, check schedule ingestion before diagnosing
+missing credits. Conflicting team or phase assignments require independent
+review. They cannot create a new raw target from the scoreboard.
+
+On Dec 26 at 06:56 UTC the Dec 25 scoreboard showed 401873143 as final.
+The served schedule and the raw file at `7bc3e4fab` were both still
+nonfinal. Only 401873141 and 401873142 counted as missing credit pairs.
+
 Only a stable snapshot produces individual gap records. `missingSides` identifies
 which side lacks credits. The monitor compares the raw event ID, competition,
 season, phase and both team assignments before suggesting a next check. For
 example, the Dec 25 capture at `7bc3e4fab` still had 401873141 and 401873142
 scheduled, even though the served schedule had both finals. A `raw scrape`
 finding directs the source owner to check game status and play collection.
-A matching final with plays directs the owner to `credits and ingestion`.
+A matching credit-gap final with plays directs the owner to `credits and ingestion`.
 A mismatched or unverifiable response requires independent source review.
 These hints never authorize a refresh or change the failing coverage grade.
 
