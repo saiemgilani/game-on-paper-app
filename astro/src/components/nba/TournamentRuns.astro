@@ -8,7 +8,9 @@ import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astr
 import { seasonLabelFor } from '../../basketball/config';
 import { LEAGUES, leaguePath } from '../../utils/league';
 import { EARLY_EVENTS_FIRST_SEASON, earlyEventsHref } from '../../routes/basketball/earlyEvents';
+import { ncaaHistoryHref } from '../../routes/basketball/ncaaHistory';
 import { runHref, runsIndexHref, runStatus, type RunsIndexParams } from '../../routes/basketball/runs';
+import { carryAdminParams } from '../../utils/adminView';
 import { isFeatureEnabled } from '../../utils/features';
 
 interface Props { data: RunsIndexParams }
@@ -37,6 +39,7 @@ const KIND: Record<string, string> = { ncaa: 'NCAA tournament', postseason: 'Pos
             <noscript><button type="submit" class="btn btn-sm btn-outline-secondary">Apply</button></noscript>
         </form>
         {season >= EARLY_EVENTS_FIRST_SEASON && isFeatureEnabled('bball-early-events', Astro.locals) && <p><a href={earlyEventsHref(league, season, current)}>Early-season tournaments</a></p>}
+        {isFeatureEnabled('bball-ncaa-history', Astro.locals) && <p><a href={carryAdminParams(ncaaHistoryHref(league, season === current ? undefined : season), Astro.url.search)}>NCAA tournament brackets by season</a></p>}
         {tournaments.length === 0 && <p class="text-muted" id="runs-empty">No {label} tournament games yet.</p>}
         {tournaments.map((t) => (
             <section class="mb-4" data-tournament={t.key}>

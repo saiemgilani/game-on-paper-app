@@ -167,6 +167,10 @@ export const basketball = {
     'bball-blended-rating': {
         leagues: COLLEGE, routes: ['/mbb/players/rating', '/mbb/players/rating?season=2026&class=fr', '/wbb/players/rating', '/wbb/leaderboards?board=teams'], reads: [], sources: ['a saved copy, static/<league>-blended-rating.json (python/tools/build_blended_rating.py)'], requires: ['bball-leaderboards-v2'], prs: [1108, 1112],
     },
+    'bball-ncaa-history': {
+        leagues: COLLEGE, routes: ['/mbb/tournaments/ncaa', '/wbb/tournaments/ncaa?season=1987'],
+        reads: games(['ncaa_tournament_games'], COLLEGE), prs: [1130],
+    },
     'bball-playoff-scorers': {
         leagues: ['nba'], routes: ['/nba/series/scorers?season=2026', '/nba/series/scorers?view=windows&season=2026'],
         reads: [...games(['playoff_series_players', 'player_crosswalk'], ['nba']), ...stats(['team_season_rates'], ['nba'])], prs: [1048],
@@ -210,6 +214,9 @@ export const basketball = {
     },
     'bball-team-range': {
         leagues: BB, routes: ['/nba/teams/range?season=2026', '/mbb/teams/range?season=2026&stat=allowed'], reads: games(['schedule']), prs: [1033, 1063],
+    },
+    'bball-preseason': {
+        leagues: COLLEGE, routes: ['/mbb/teams/preseason', '/wbb/teams/preseason?sort=moved'], reads: [...games(['preseason_outlook'], COLLEGE), ...stats(['team_strength'], COLLEGE)], prs: [1130],
     },
     'bball-betting-record': {
         leagues: BB, routes: ['/nba/teams/betting?season=2026', '/mbb/teams/betting?season=2026'], reads: [...games(['schedule', 'game_lines']), ...stats(['coach_seasons'])], prs: [1033, 1034],

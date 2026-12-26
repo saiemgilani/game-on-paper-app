@@ -19,7 +19,7 @@ export type CollegeLeague = 'mbb' | 'wbb';
 
 const TTL = 6 * 60 * 60;
 /** The first season sdv-db's tournament_run_games is built for (the ESPN schedule release's first postseason). */
-const RUNS_FIRST_SEASON: Record<CollegeLeague, number> = { mbb: 2003, wbb: 2006 };
+export const RUNS_FIRST_SEASON: Record<CollegeLeague, number> = { mbb: 2003, wbb: 2006 };
 
 export interface RunGameRow {
     season: number;
