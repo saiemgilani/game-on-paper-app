@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -14,7 +15,7 @@ vi.mock('astro:env/server', async (orig) => ({
 }));
 
 import { FLAGS } from '../src/utils/features';
-import { legalReady, privacyParts } from '../src/utils/legalPages';
+import { legalReady, privacyParts, TERMS_VERSION, termsVersion } from '../src/utils/legalPages';
 
 const PART_FLAGS = ['starred-players-sync', 'bball-starred-players', 'nba', 'gop-plus', 'follow-alerts', 'web-push', 'pwa', 'data-error-report'];
 const STARS = { 'starred-players-sync': true, 'bball-starred-players': true, nba: true, 'gop-plus': true };
@@ -60,6 +61,26 @@ describe('the flag', () => {
         // Astro.rewrite, which a container has no route for
         await expect(page(name, { preview: true, flagOverrides: { 'legal-pages': false } })).rejects.toThrow('/404');
         await expect(page(name, {})).rejects.toThrow('/404');
+    });
+});
+
+describe('the terms a buyer agrees to', () => {
+    // A sale records the version alone (gop_terms), so one version must always mean one text. If this fails you changed
+    // /terms: give the text a new version in utils/legalPages.ts, then put the new pair here, and keep git's copy of the old.
+    test('a version names one text', () => {
+        const text = readFileSync(new URL('../src/pages/terms.astro', import.meta.url), 'utf8').split('<div class="container')[1].replace(/\s+/g, ' ');
+        expect([TERMS_VERSION, createHash('sha256').update(text).digest('hex').slice(0, 16)]).toEqual(['draft-2026-12-26', '76b069c4a5cdd5e0']);
+    });
+    test("checkout goes public only with the pages it links: 'legal-pages' first, and Pro's own terms", () => {
+        for (const flag of ['gop-plus', 'pro'] as const) if (FLAGS[flag] === 'on') expect(FLAGS['legal-pages'], flag).toBe('on');
+        if (FLAGS.pro !== 'on') return;
+        // Pro has its own contract: the page, and a Pro form that links it and posts its version, not the shared one
+        expect(existsSync(new URL('../src/pages/pro/terms.astro', import.meta.url))).toBe(true);
+        expect(readFileSync(new URL('../src/components/routes/PricingRoute.astro', import.meta.url), 'utf8')).toContain('/pro/terms');
+    });
+    test('a mistyped effective date keeps the draft version instead of breaking the pages', () => {
+        expect(termsVersion('January 1, 2030')).toBe('2030-01-01');
+        for (const date of [null, 'soon', 'Janury 41, 2030']) expect(termsVersion(date), String(date)).toMatch(/^draft-/);
     });
 });
 
