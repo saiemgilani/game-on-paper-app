@@ -2,7 +2,7 @@
     // Pick the top four: twelve ranked teams with their records, and the four the committee had on top. A move is a team; each pick is final
     // and answered at once.
     import { PICKS, rankingLabel, type FourGame } from '../../utils/cfbDailyGames';
-    import { teamLogoUrl } from '../../utils/league';
+    import { smallTeamLogo } from '../../utils/league';
     interface Props { game: FourGame; moves: number[]; play: (move: number) => void }
     const { game, moves, play }: Props = $props();
     const over = $derived(moves.length >= PICKS);
@@ -21,7 +21,7 @@
         {@const shown = over || moves.includes(i)}
         <li>
             <button type="button" class={['team', shown && right(i) && 'yes', moves.includes(i) && !right(i) && 'no']} disabled={shown} onclick={() => play(i)}>
-                <img class={`team-logo-${t.id}`} width="32" height="32" src={teamLogoUrl('cfb', t.id, false)} alt="" />
+                <img class={`team-logo-${t.id}`} width="32" height="32" src={smallTeamLogo('cfb', t.id)} alt="" />
                 <span class="flex-fill"><span class="fw-bold d-block">{t.name}</span><span class="small d-block"><span class="numeral">{t.won}-{t.lost}</span>, <span class="numeral">{t.rankedWon}-{t.rankedLost}</span> against ranked teams</span><span class="small d-block">{t.conference}</span></span>
                 {#if shown}<span class="numeral fw-bold text-nowrap">No. {t.rank}{#if moves.includes(i)}<span aria-hidden="true">{' '}{right(i) ? '✓' : '✗'}</span><span class="visually-hidden">, your pick, {right(i) ? 'right' : 'wrong'}</span>{/if}</span>{/if}
             </button>

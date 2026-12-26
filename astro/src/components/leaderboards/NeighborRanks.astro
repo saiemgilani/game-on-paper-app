@@ -21,7 +21,7 @@
  * a phone without JS still gets the first one.
  */
 import DarkModeLogos from '../DarkModeLogos.astro';
-import { teamLogoUrl } from '../../utils/league';
+import { smallTeamLogo } from '../../utils/league';
 import type { NeighborList } from '../../utils/neighbors';
 
 interface Props {
@@ -31,7 +31,7 @@ interface Props {
 const { lists, kind } = Astro.props;
 const league = Astro.locals.league ?? 'cfb';
 // the light logo: for football the id path (as before); for the WNBA, whose logos ESPN serves only by abbreviation, that path (BB-G12)
-const logoSrc = (teamId: string) => teamLogoUrl(league, teamId, false);
+const logoSrc = (teamId: string) => smallTeamLogo(league, teamId);
 const teamIds = [...new Set(lists.flatMap((l) => l.rows.filter((r) => kind === 'team' || r.team).map((r) => r.teamId)))];
 const pickerId = `nb-metric-${kind}`;
 // the player tables carry a Team column, so their four lists sit two to a row

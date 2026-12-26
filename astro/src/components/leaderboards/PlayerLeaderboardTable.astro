@@ -1,7 +1,7 @@
 ---
 import { formatStat, cleanField, retrieveValue, generateColorRampValue, formatRank, tiedRanks, numberOrNull } from '../../utils/misc';
 import ColumnPicker from './ColumnPicker.astro';
-import { teamLogoUrl, leaguePath, LEAGUES } from '../../utils/league';
+import { smallTeamLogo, leaguePath, LEAGUES } from '../../utils/league';
 import { retrievePlayerSummaries, type SDVPlayerSummary, SummaryType }  from '../../resources/sdv';
 import { formatPlayerMetric, playerBoardSort } from '../../utils/players';
 import { leagueAverageFor, type LeagueAverageIndex } from '../../utils/leagueAverages';
@@ -220,7 +220,7 @@ const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAI
                                     <td class="text-left text-nowrap" colspan="1"><PlayerLink id={p.player_id} season={allTime ? p.season : season}><strong>{cleanField(p, nameField)}</strong></PlayerLink></td>
                                     {phoneSorted && <Fragment set:html={generateMetricCell(p, category, metric, PHONE_ONLY)} />}
                                     {allTime && (<td class="text-center numeral" colspan="1">{p.season}</td>)}
-                                    <td class="text-left text-nowrap" colspan="1"><a href={leaguePath(Astro.locals.league, `/year/${allTime ? p.season : season}/team/${p.team_id}`)}><img class={`team-logo-${p.team_id} me-2`} width="20px" src={teamLogoUrl(Astro.locals.league, p.team_id, false)} alt={`ESPN team id ${p.team_id} ${cleanField(p, nameField)}`} title={p.pos_team}/><span>{cleanField(p, "pos_team")}</span></a></td>
+                                    <td class="text-left text-nowrap" colspan="1"><a href={leaguePath(Astro.locals.league, `/year/${allTime ? p.season : season}/team/${p.team_id}`)}><img class={`team-logo-${p.team_id} me-2`} width="20px" src={smallTeamLogo(Astro.locals.league, p.team_id)} alt={`ESPN team id ${p.team_id} ${cleanField(p, nameField)}`} title={p.pos_team}/><span>{cleanField(p, "pos_team")}</span></a></td>
                                     <Fragment set:html={generateMetricCell(p, category, "games")} />
                                     <Fragment set:html={generateMetricRow(p)} />
                                 </tr>
@@ -237,7 +237,7 @@ const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAI
                                 <td class="text-right text-muted" colspan="1">—</td>
                                 <td class="text-left text-nowrap" colspan="1"><PlayerLink id={p.player_id} season={season}><strong>{cleanField(p, nameField)}</strong></PlayerLink></td>
                                 {phoneSorted && <Fragment set:html={generateMetricCell(p, category, metric, PHONE_ONLY, true)} />}
-                                <td class="text-left text-nowrap" colspan="1"><a href={leaguePath(Astro.locals.league, `/year/${season}/team/${p.team_id}`)}><img class={`team-logo-${p.team_id} me-2`} width="20px" src={teamLogoUrl(Astro.locals.league, p.team_id, false)} alt={`ESPN team id ${p.team_id} ${cleanField(p, nameField)}`} title={p.pos_team}/><span>{cleanField(p, "pos_team")}</span></a></td>
+                                <td class="text-left text-nowrap" colspan="1"><a href={leaguePath(Astro.locals.league, `/year/${season}/team/${p.team_id}`)}><img class={`team-logo-${p.team_id} me-2`} width="20px" src={smallTeamLogo(Astro.locals.league, p.team_id)} alt={`ESPN team id ${p.team_id} ${cleanField(p, nameField)}`} title={p.pos_team}/><span>{cleanField(p, "pos_team")}</span></a></td>
                                 <Fragment set:html={generateMetricCell(p, category, "games", "", true)} />
                                 <Fragment set:html={generateMetricRow(p, true)} />
                             </tr>

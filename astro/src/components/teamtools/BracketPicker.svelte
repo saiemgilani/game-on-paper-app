@@ -2,7 +2,7 @@
     // The bracket picker's island (/playoff/pick, 'cfb-bracket-picker'). The server renders it empty, so one cached page serves everyone; the
     // picks live in the address (?picks=), read once the page is up. utils/bracketPick.ts holds the rules.
     import { onMount } from 'svelte';
-    import { teamLogoUrl } from '../../utils/league';
+    import { smallTeamLogo } from '../../utils/league';
     import { choose, decodePicks, encodePicks, favorites, gameCount, oneIn, pickGames, pickOdds, type PickTeam, type Picks } from '../../utils/bracketPick';
 
     interface Props { season: number; teams: PickTeam[]; rounds: string[]; /** each finished game's winner, by seed */ results: Picks }
@@ -70,7 +70,7 @@
                                     aria-pressed={team ? game.pick === seed : undefined} onclick={() => set(choose(teams, picks, game.index, seed!))}>
                                     {#if team}
                                         <span class="text-muted numeral pick-seed">{team.seed}</span>
-                                        <img class={`team-logo-${team.id}`} width="20" height="20" src={teamLogoUrl('cfb', team.id, false)} alt="" />
+                                        <img class={`team-logo-${team.id}`} width="20" height="20" loading="lazy" src={smallTeamLogo('cfb', team.id)} alt="" />
                                         <span class="pick-name text-truncate">{team.name}</span>
                                         {#if game.pick === seed && results[game.index] !== null}<span aria-hidden="true">{game.pick === results[game.index] ? '✓' : '✗'}</span><span class="visually-hidden">{game.pick === results[game.index] ? 'right' : 'wrong'}</span>{/if}
                                         <span class="numeral">{game.chances ? pct(game.chances[i]) : ''}</span>

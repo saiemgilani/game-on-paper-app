@@ -2,7 +2,7 @@
 import { COACH_ALL_TIME_LIMIT, COACH_BOARDS, COACH_MIN_PLAYS, COACH_VIEW_SEASONS, coachBestDir, coachBoardColumns, coachGamesFloor, coachNextDir, formatCoachCell, formatSeasonSpan, numericValue, rankCoachRows, resolveCoachSort, sortCoachRows, splitByMinPlays, type CoachRow, type CoachSortDir } from '../../utils/coaches';
 import ColumnPicker from './ColumnPicker.astro';
 import { MEME_STRING_LIST } from '../../utils/constants';
-import { teamLogoUrl, leaguePath } from '../../utils/league';
+import { smallTeamLogo, leaguePath } from '../../utils/league';
 import { cleanField, countRegexMatches, generateColorRampValue } from '../../utils/misc';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import "../../styles/bootstrap-icons-subset.css";
@@ -70,7 +70,7 @@ const arrow = (dir ?? coachBestDir(sortColumn)) === 'asc' ? 'up' : 'down';
 // 'coach-sort-dir': only the sorted heading says which way it runs, and carries the flag's root
 const ariaSort = (key: string) => (dir && key === sortKey ? (dir === 'asc' ? 'ascending' : 'descending') : undefined);
 const teamHref = (row: CoachRow) => leaguePath(league, `/year/${row.season}/team/${row.pos_team_id}`);
-const logoSrc = (row: CoachRow) => teamLogoUrl(league, String(row.pos_team_id), false);
+const logoSrc = (row: CoachRow) => smallTeamLogo(league, String(row.pos_team_id));
 const teamIds = careers ? [] : [...new Set(listed.concat(partial).map((r) => String(r.pos_team_id)))];
 // Rk, Coach, Team|Teams, G|Seasons, Plays (unless the board drops it), then the board's metrics
 const showPlays = !def.hidePlays;

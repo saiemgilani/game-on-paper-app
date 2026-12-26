@@ -10,7 +10,7 @@ import type { MultiplesParams } from "../../routes/league";
 import { SELECT_NAV } from "../../utils/adminView";
 import { assetUrl } from "../../utils/assetUrl";
 import { METRIC_YEAR } from "../../utils/constants";
-import { LEAGUES, leaguePath, teamLogoUrl } from "../../utils/league";
+import { LEAGUES, leaguePath, smallTeamLogo } from "../../utils/league";
 import { STANDARD_THEME_COLOR, formatMetricValue, generateTeamMetricTitle, pickGameColors } from "../../utils/misc";
 import { FLIPPED_NOTE, MULTIPLES_METRICS, multiplesHref, type MultiplesMetric } from "../../utils/multiples";
 
@@ -36,7 +36,7 @@ const [low, high] = metric === 'def' ? [max, min] : [min, max];
 // one color decision per theme: the team's line must read on the page and stand apart from the median's theme blue
 const teams = charts?.teams.map((t) => {
     const { light, dark } = pickGameColors(colors[t.id], { color: STANDARD_THEME_COLOR });
-    return { ...t, logo: teamLogoUrl(league, t.id, false), colors: { light: { line: light.home, median: light.away }, dark: { line: dark.home, median: dark.away } } };
+    return { ...t, logo: smallTeamLogo(league, t.id), colors: { light: { line: light.home, median: light.away }, dark: { line: dark.home, median: dark.away } } };
 }) ?? [];
 ---
 
