@@ -2,7 +2,7 @@
     // The realignment island (/realignment, 'cfb-realignment'). The server renders the conferences as they are, so one cached page serves everyone;
     // the moves live in the address (?moves=), read once the page is up. utils/realignment.ts holds the arithmetic.
     import { onMount, type Snippet } from 'svelte';
-    import { teamLogoUrl } from '../../utils/league';
+    import { teamLogoSrc } from '../../utils/league';
     import { INDEPENDENT, MOST_MOVES, conferenceNames, decodeMoves, encodeMoves, keptRivalries, moveTeam, realign, trip, type Moves, type RealignRivalry, type RealignTeam } from '../../utils/realignment';
     import { onMap } from '../../utils/stadiums';
 
@@ -72,7 +72,10 @@
             <ul class="list-unstyled" id="realign-moves">
                 {#each moved as m (m.team.id)}
                     <li class="mb-1">
-                        <img class={`team-logo-${m.team.id} me-2`} width="20" height="20" src={teamLogoUrl('cfb', m.team.id, false)} alt="" />{m.team.name}: {label(m.team.conference)} to {label(m.to)}{#if m.miles.was !== null && m.miles.now !== null}, {n(m.miles.was)} miles from its league on average before and {n(m.miles.now)} now{/if}.
+                        <picture class={`team-logo-${m.team.id}`}>
+                            <source media="screen and (prefers-color-scheme: dark)" srcset={teamLogoSrc('cfb', m.team.id, true, 64)} />
+                            <img class="me-2" data-fallback="team" width="20" height="20" src={teamLogoSrc('cfb', m.team.id, false, 64)} alt="" />
+                        </picture>{m.team.name}: {label(m.team.conference)} to {label(m.to)}{#if m.miles.was !== null && m.miles.now !== null}, {n(m.miles.was)} miles from its league on average before and {n(m.miles.now)} now{/if}.
                         <button type="button" class="btn btn-sm btn-link p-0 ms-1 align-baseline" onclick={() => set(moveTeam(teams, moves, m.team.id, m.team.conference))}>Undo</button>
                     </li>
                 {/each}
@@ -96,7 +99,15 @@
         <svg viewBox="0 0 975 610" class="position-absolute top-0 start-0 w-100" aria-hidden="true">
             {#if middle && league !== INDEPENDENT}{#each dots.filter((d) => !d.gone) as d (d.team.id)}<line x1={middle.x.toFixed(1)} y1={middle.y.toFixed(1)} x2={d.x.toFixed(1)} y2={d.y.toFixed(1)} stroke="#0d6efd" stroke-opacity="0.5" stroke-width="2" />{/each}{/if}
         </svg>
-        {#each dots as d (d.team.id)}<img class={[`team-logo-${d.team.id}`, 'realign-dot position-absolute', d.gone && 'realign-gone']} style={`left: ${(d.x / 9.75).toFixed(2)}%; top: ${(d.y / 6.1).toFixed(2)}%`} width="28" height="28" src={teamLogoUrl('cfb', d.team.id, false)} alt="" title={d.gone ? `${d.team.name}, moved away` : d.team.name} />{/each}
+        {#each dots as d (d.team.id)}
+            <picture class={`team-logo-${d.team.id}`}>
+                <source media="screen and (prefers-color-scheme: dark)" srcset={teamLogoSrc('cfb', d.team.id, true, 64)} />
+                <img class={['realign-dot position-absolute', d.gone && 'realign-gone']}
+                    style={`left: ${(d.x / 9.75).toFixed(2)}%; top: ${(d.y / 6.1).toFixed(2)}%`}
+                    width="28" height="28" data-fallback="team" src={teamLogoSrc('cfb', d.team.id, false, 64)}
+                    alt="" title={d.gone ? `${d.team.name}, moved away` : d.team.name} />
+            </picture>
+        {/each}
     </div>
     <h2 class="fs-5">Conferences</h2>
     <div class="table-responsive">

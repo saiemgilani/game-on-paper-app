@@ -477,6 +477,20 @@ describe('realignment', async () => {
         expect(shown(h)).toContain('Start from the 2026 conferences');
         // the first league is on the map, every member once
         expect((h.match(/realign-dot/g) ?? []).length).toBe(teams.filter((t) => t.conference === [...new Set(teams.map((x) => x.conference))].sort()[0]).length);
+        // Each dot chooses one compact source. Per-team CSS for every conference
+        // would also download the default light image on dark screens.
+        const doc = new JSDOM(h).window.document;
+        const mapDots = doc.querySelectorAll<HTMLImageElement>('#realign-map picture > img.realign-dot');
+        expect(mapDots).toHaveLength((h.match(/realign-dot/g) ?? []).length);
+        for (const dot of mapDots) {
+            const source = dot.parentElement!.querySelector('source')!;
+            expect(source.media).toBe('screen and (prefers-color-scheme: dark)');
+            expect([dot.width, dot.height, dot.dataset.fallback]).toEqual([28, 28, 'team']);
+            if (!dot.src.startsWith('/assets/img/')) {
+                expect(dot.src).toMatch(/combiner\/i\?img=.*\/500\/\d+\.png&w=64&h=64$/);
+                expect(source.srcset).toMatch(/combiner\/i\?img=.*\/500-dark\/\d+\.png&w=64&h=64$/);
+            }
+        }
         expect(shown(h)).not.toMatch(/NaN|undefined|null|Infinity/);
     });
     test('a team without a stadium fails the page rather than leaving its league', async () => {
