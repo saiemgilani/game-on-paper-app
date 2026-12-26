@@ -49,7 +49,7 @@ export const GET: APIRoute = async ({ params, locals }) => {
     let csv: string | null;
     try {
         if (league !== 'cfb' && league !== 'nfl') {
-            const game = await retrieveBasketballGameAsPage(id, league);
+            const game = await retrieveBasketballGameAsPage(id, league, locals);
             csv = !game?.plays?.length ? null : file === 'plays.csv' ? bballPlaysCsv(game, id) : bballBoxCsv(game, id);
         } else {
             const sourceSwitch = isFeatureEnabled('source-switch', locals);

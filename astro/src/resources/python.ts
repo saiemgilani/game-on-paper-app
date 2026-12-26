@@ -588,11 +588,11 @@ const previousSettledKeys = (league: League, gameId: string | number): string[] 
 // R2 is a shortcut, never a dependency: a read or write slower than this is abandoned (a read
 // falls through to the processor), so a stalled binding cannot hold a page render.
 const R2_WAIT_MS = 2000;
-const within = <T,>(p: Promise<T>, what: string, waitMs = R2_WAIT_MS): Promise<T> => Promise.race([p,
+export const within = <T,>(p: Promise<T>, what: string, waitMs = R2_WAIT_MS): Promise<T> => Promise.race([p,
     new Promise<T>((_, reject) => setTimeout(() => reject(new Error(`${what} took over ${waitMs} ms`)), waitMs))]);
 // the read that comes before ESPN (retrieveSettledGame) runs on every uncached football game, live ones too, so a slow
 // R2 costs them this at most; the read after ESPN has called the game settled keeps the full wait.
-const R2_FIRST_WAIT_MS = 750;
+export const R2_FIRST_WAIT_MS = 750;
 
 /** readSettled's answer when R2 failed or timed out, as distinct from null, no copy kept */
 const READ_FAILED = Symbol('settled-final read failed');

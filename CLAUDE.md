@@ -628,6 +628,15 @@ processor for it, and holds the payload and the page it got for a year.
   empties every final page, so ask first).
 - **Off:** none of it runs (`test/recentFinalCopy.test.ts` holds the request to today's).
 
+## Kept copies of settled basketball finals (`'bball-packs'`)
+The basketball half of football's settled copy (`utils/settledGame.ts`), in preview: `resources/basketballPack.ts`. A final two
+days old opens from one R2 object, `processed/bball/<league>/<id>.json.gz`, holding what the page was read from (the Data
+API's rows and the GEI row, or the processor's payload where the Data API has no game), never what was worked out from it.
+- **Stale:** a copy whose rows were read with other columns is never drawn from. A copy whose tables have ingested since
+  (nightly, for a season in progress) is still drawn; the visit that finds it a week old rebuilds it behind the page.
+- **Bulk build:** `packs-backfill` with `leagues: nba,wnba,mbb,wbb` (its schedule stays football). Ask first, as for football.
+- **When it goes on:** a page cached before then keeps its year; it needs no purge, since both draw the same page.
+
 ## Final-score alerts (`'web-push'`)
 NM-0385 Phase 1, behind `'web-push'` (preview) and `'pwa'` (the push arrives through `public/sw.js`). On a football game
 that has not finished, a bell beside Share and Watch (`components/game/PushFollow.astro`, mounted in `GameHeader.astro`)

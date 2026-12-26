@@ -106,7 +106,7 @@ describe('buildSettledPack without R2', () => {
 
 describe('POST /admin/api/packs', () => {
     test('refuses a league without packs, a bad id list, and a cross-site request', async () => {
-        expect((await post({ league: 'mbb', ids: [ID] })).status).toBe(400);
+        expect((await post({ league: 'nhl', ids: [ID] })).status).toBe(400);
         expect((await post({ league: 'cfb', ids: [] })).status).toBe(400);
         expect((await post({ league: 'cfb', ids: Array.from({ length: 9 }, (_, i) => String(400869270 + i)) })).status).toBe(400);
         expect((await post({ league: 'cfb', ids: ['12ab'] })).status).toBe(400);

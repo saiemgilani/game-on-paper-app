@@ -50,6 +50,58 @@ def test_settled_finals_rule():
     assert [g["id"] for g in bp.settled_finals("cfb", 2025, "k", now)] == ["401752942"]  # naive time read as UTC
 
 
+def test_basketball_finals():
+    now = dt.datetime(2026, 1, 10, tzinfo=dt.UTC)
+    urls = []
+    old = "2025-12-01T00:00Z"
+    rows = [
+        {"id": 401766458, "date": old, "status_type_completed": True, "play_by_play_available": True},
+        {"id": 401766458, "date": old, "status_type_completed": True, "play_by_play_available": True},  # listed twice
+        {"id": "401766459", "date": old, "status_type_completed": "true", "play_by_play_available": None},  # text flag
+        {"id": 401766460, "date": old, "status_type_completed": False, "play_by_play_available": True},  # postponed
+        {"id": 401766461, "date": old, "status_type_completed": True, "play_by_play_available": False},  # no plays
+        {"id": 401766462, "date": "2026-01-09T00:00Z", "status_type_completed": True},  # yesterday's
+    ]
+    bp.get_json = lambda url, *a, **k: urls.append(url) or {"data": rows}
+    assert [g["id"] for g in bp.settled_finals("mbb", 2026, "k", now)] == ["401766458", "401766459"]
+    assert "/v1/mbb/schedule?" in urls[0] and "play_by_play_available" in urls[0] and "season=2026" in urls[0]
+    # the NBA's flag is wrong for games that do have plays: it is neither asked for nor a reason to skip one
+    bp.settled_finals("nba", 2026, "k", now)
+    assert "play_by_play_available" not in urls[1]
+
+
+def test_current_season():
+    def on(league, *day):
+        return bp.current_season(league, dt.datetime(*day, tzinfo=dt.UTC))
+
+    assert [on("cfb", 2026, 7, 31), on("cfb", 2026, 8, 1), on("nfl", 2027, 1, 5)] == [2025, 2026, 2026]
+    assert [on("nba", 2026, 9, 30), on("nba", 2026, 10, 1), on("mbb", 2027, 1, 5)] == [2026, 2027, 2027]
+    assert [on("wnba", 2026, 5, 1), on("wnba", 2026, 12, 1)] == [2026, 2026]
+
+
+def test_no_seasons_named_is_each_leagues_own_run():
+    seen, sizes = {}, {}
+
+    def finals(league, season):
+        seen.setdefault(league, []).append(season)
+        return [{"id": f"40{season}{i:02}", "season": season, "kickoff": "2020-01-01T00:00Z"} for i in range(8)][
+            : 8 if season == 2010 else 0
+        ]
+
+    def answer(url, body):
+        if body.get("dryRun"):
+            return status(body)
+        sizes.setdefault(body["league"], []).append(len(body["ids"]))
+        return status(body, "built")
+
+    assert run_main(["--leagues", "nfl,nba"], answer, finals) == 0
+    now = dt.datetime.now(dt.UTC)
+    for lg in ("nfl", "nba"):
+        assert seen[lg] == list(range(bp.current_season(lg, now), 2003, -1)), lg
+    # a basketball build is a few reads, so its requests carry the endpoint's full 8 games
+    assert sizes == {"nfl": [4, 4], "nba": [8]}
+
+
 def test_refused_login_stops_after_one_call():
     reset()
     calls = []

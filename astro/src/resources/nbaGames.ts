@@ -28,6 +28,9 @@ const SEL = {
 export const playerBoxSelect = (league: BasketballLeague): string =>
     PRO_LEAGUES.includes(league) ? SEL.player_box : SEL.player_box.split(',').filter((c) => c !== 'plus_minus' && c !== 'reason').join(',');
 
+/** Every column a game's reads ask for: a kept copy read with other columns is not used (resources/basketballPack.ts). */
+export const gameColumns = (league: BasketballLeague): string => JSON.stringify({ ...SEL, player_box: playerBoxSelect(league) });
+
 type Row = Record<string, any>;
 
 /** Ids reach a URL and a cache key: refuse anything but an ESPN-sized number before either exists. */
@@ -40,22 +43,26 @@ const scheduleTTL = (content: any) => (isTrue(content?.data?.[0]?.status_type_co
 
 // retrieveNbaSchedule and retrieveNbaGameRows read the schedule through this one function: same query,
 // same cache key, same TTL rule, so neither can pin the other's entry at a different lifetime.
-const readSchedule = shareGameRead((id: string, league: BasketballLeague) =>
-    retrieveRowsFrom<Row>(BASKETBALL[league].gamesSource, 'schedule', { id, select: SEL.schedule, limit: '1' }, scheduleTTL, true, NBA_READ_TIMEOUT_MS));
+const readSchedule = shareGameRead((id: string, league: BasketballLeague, keep: 0 | 1) =>
+    retrieveRowsFrom<Row>(BASKETBALL[league].gamesSource, 'schedule', { id, select: SEL.schedule, limit: '1' }, keep ? scheduleTTL : 0, true, NBA_READ_TIMEOUT_MS));
 
 export async function retrieveNbaSchedule(id: string, league: BasketballLeague): Promise<Row | null> {
     assertGameId(id, league);
-    return (await readSchedule(id, league))[0] ?? null;
+    return (await readSchedule(id, league, 1))[0] ?? null;
 }
 
-/** All seven tables for a completed game, in parallel, strict (a failed read rejects the whole thing). */
-export async function retrieveNbaGameRows(id: string, league: BasketballLeague): Promise<DataApiGameRows> {
+/**
+ * All seven tables for a completed game, in parallel, strict (a failed read rejects the whole thing).
+ * `keep` false: the rows are not written to KV. The bulk builder's reads go to R2 instead (resources/basketballPack.ts), and
+ * seven year-long KV entries for each of a few hundred thousand old games would be paid for and never read.
+ */
+export async function retrieveNbaGameRows(id: string, league: BasketballLeague, keep = true): Promise<DataApiGameRows> {
     assertGameId(id, league);
     const q = (extra: Record<string, string> = {}) => ({ game_id: id, limit: '5000', ...extra });
     const get = (table: keyof typeof SEL, query: Record<string, string>) =>
-        retrieveRowsFrom<Row>(BASKETBALL[league].gamesSource, table, query, YEAR, true, NBA_READ_TIMEOUT_MS);
+        retrieveRowsFrom<Row>(BASKETBALL[league].gamesSource, table, query, keep ? YEAR : 0, true, NBA_READ_TIMEOUT_MS);
     const [schedule, pbp, team_box, player_box, play_wp, game_team_rates, game_player_rates] = await Promise.all([
-        readSchedule(id, league),
+        readSchedule(id, league, keep ? 1 : 0),
         get('pbp', q({ select: SEL.pbp, order: 'game_play_number' })),
         get('team_box', q({ select: SEL.team_box })),
         get('player_box', q({ select: playerBoxSelect(league) })),
@@ -80,10 +87,10 @@ const excitementTTL = (content: any) => {
  * 'bball-gei': an ingested final's `{lg}.game_excitement` rows ([] = none), read apart from the seven game tables and only
  * where the flag is on. Decorative, so it never fails the page: a failed read is logged and answers null.
  */
-export async function retrieveGameExcitement(id: string, league: BasketballLeague): Promise<Row[] | null> {
+export async function retrieveGameExcitement(id: string, league: BasketballLeague, keep = true): Promise<Row[] | null> {
     try {
         assertGameId(id, league);
-        return await retrieveRowsFrom<Row>(BASKETBALL[league].gamesSource, 'game_excitement', { game_id: id, select: SEL.game_excitement, limit: '1' }, excitementTTL, true, NBA_READ_TIMEOUT_MS);
+        return await retrieveRowsFrom<Row>(BASKETBALL[league].gamesSource, 'game_excitement', { game_id: id, select: SEL.game_excitement, limit: '1' }, keep ? excitementTTL : 0, true, NBA_READ_TIMEOUT_MS);
     } catch (e: any) {
         console.error(`${league} game ${id}: game_excitement read failed: ${e?.message ?? e}`);
         return null;

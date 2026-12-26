@@ -1,4 +1,6 @@
 """R2 precompute of settled finals: fill `processed/g{CACHE_GENERATION}/{league}/{id}.json.gz` before crawlers do.
+Basketball (nba, wnba, mbb, wbb) has its own copies, `processed/bball/{league}/{id}.json.gz`, made from the Data API;
+only a game the Data API does not have costs the processor anything. Name those leagues in --leagues to build them.
 
 The Worker's /admin/api/packs does the work (astro/src/pages/admin/api/packs.ts): for each id it keeps a copy this
 processor wrote, else runs /process through the API and writes the payload to R2. One request runs its ids one at a
@@ -6,6 +8,9 @@ time, so `--lanes` is how many processor workers this holds. Run it in the quiet
 
   ADMIN_USER=... ADMIN_PASS=... SDV_API_KEY=... PYTHONUNBUFFERED=1 \
     python -I scripts/build_packs.py --leagues cfb,nfl --seasons 2026-2004 --window 07-10,13-16 >> build_packs.log 2>&1
+
+Football seasons are named by the year they start, basketball's by the year they end (2026 is 2025-26; the WNBA's is its
+calendar year), so give the two sports a run each. Without --seasons a run covers the league's current one back to 2004.
 
 Pass 1 builds the missing copies (each one a crawler would otherwise compute on the page's clock), every season newest
 first; pass 2 rebuilds the stale ones (another processor wrote them; pages keep serving them meanwhile). The manifest
@@ -61,6 +66,20 @@ SCHEDULE = {
         lambda r: r["away_score"] is not None,
     ),
 }
+BASKETBALL = ("nba", "wnba", "mbb", "wbb")
+for _lg in BASKETBALL:
+    SCHEDULE[_lg] = (
+        {
+            "select": "id,date,status_type_completed" + (",play_by_play_available" if _lg in ("mbb", "wbb") else ""),
+            "limit": "10000",
+        },
+        lambda r: r["id"],
+        lambda r: r["date"],
+        # some seasons were loaded with the flag as text. College games ESPN has no plays for are left out: there is nothing
+        # to keep. The NBA's and WNBA's own flag says no for games that do have plays, so it is not read for them
+        lambda r: str(r["status_type_completed"]).lower() == "true"
+        and str(r.get("play_by_play_available")).lower() != "false",
+    )
 GAME_ID = re.compile(r"^\d{6,12}$")  # the endpoint's own id rule: one bad id refuses the whole request
 STATUS_CHUNK = 200  # ids per dry-run request (R2 heads only)
 # Settled finals with no play-by-play to build from: every build answered "Game ID N has no PBP" (the processor got
@@ -226,7 +245,8 @@ def settled_finals(league: str, season: int, key: str, now: dt.datetime) -> list
                 raise
             log(f"{league} {season}: schedule fetch failed ({e}), retrying")
             STOP.wait(30 * (attempt + 1))
-    out = []
+    out: list[dict] = []
+    seen: set[str] = set()  # a schedule can hold a game twice
     for r in rows:
         game_id, kickoff = gid(r), start(r)
         if not game_id or not kickoff:
@@ -236,9 +256,17 @@ def settled_finals(league: str, season: int, key: str, now: dt.datetime) -> list
             ko = ko.replace(tzinfo=dt.UTC)
         if not GAME_ID.match(str(game_id)):
             log(f"{league} {season}: skipping id {game_id!r} (not a game id)")
-        elif done(r) and now - ko >= SETTLED_AFTER:
+        elif done(r) and now - ko >= SETTLED_AFTER and str(game_id) not in seen:
+            seen.add(str(game_id))
             out.append({"id": str(game_id), "season": season, "kickoff": kickoff})
     return out
+
+
+def current_season(league: str, now: dt.datetime) -> int:
+    """The season the league is in: football's is the year it starts, basketball's the year it ends."""
+    if league in ("cfb", "nfl"):
+        return now.year - (now.month < 8)
+    return now.year if league == "wnba" else now.year + (now.month >= 10)
 
 
 def in_window(window: list[tuple[int, int]], hour: int) -> bool:
@@ -336,8 +364,8 @@ def main() -> int:
     ap.add_argument("--leagues", default="cfb,nfl")
     ap.add_argument(
         "--seasons",
-        default="2026-2004",
-        help="newest-oldest, e.g. 2026-2004, or a comma list",
+        default="",
+        help="newest-oldest, e.g. 2026-2004, or a comma list (empty: each league's current season back to 2004)",
     )
     ap.add_argument(
         "--window",
@@ -350,8 +378,8 @@ def main() -> int:
     ap.add_argument(
         "--batch",
         type=int,
-        default=4,
-        help="ids per build request (the endpoint takes 8)",
+        default=0,
+        help="ids per build request (the endpoint takes 8; default 4, and 8 for basketball, whose builds are reads)",
     )
     ap.add_argument("--out", default="packs-out", help="manifests and state")
     ap.add_argument(
@@ -374,11 +402,12 @@ def main() -> int:
     if not (user and pw and key):
         sys.exit("set ADMIN_USER, ADMIN_PASS and SDV_API_KEY")
     auth = base64.b64encode(f"{user}:{pw}".encode()).decode()
+    named: list[int] = []
     if "-" in args.seasons:
         lo, hi = sorted(int(x) for x in args.seasons.split("-"))  # 2004-2026 means the same as 2026-2004
-        seasons = list(range(hi, lo - 1, -1))
-    else:
-        seasons = [int(x) for x in args.seasons.split(",")]
+        named = list(range(hi, lo - 1, -1))
+    elif args.seasons:
+        named = [int(x) for x in args.seasons.split(",")]
     window = [tuple(int(h) for h in w.split("-")) for w in args.window.split(",") if w]
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -388,6 +417,8 @@ def main() -> int:
     counts_lock = threading.Lock()
 
     for league in args.leagues.split(","):
+        seasons = named or list(range(current_season(league, now), 2003, -1))
+        batch_size = args.batch or (8 if league in BASKETBALL else 4)
         games: list[dict] = []
         state: dict[str, dict] = {}
         processor = generation = None
@@ -429,7 +460,7 @@ def main() -> int:
             if args.max_builds:
                 todo = todo[: args.max_builds]
             if not args.dry_run and todo:
-                batches = [todo[i : i + args.batch] for i in range(0, len(todo), args.batch)]
+                batches = [todo[i : i + batch_size] for i in range(0, len(todo), batch_size)]
 
                 # a request that used up its retries (429s, 5xx, network) stops this league: its queued batches
                 # would only spend their own retries on the same trouble. The next league still runs.

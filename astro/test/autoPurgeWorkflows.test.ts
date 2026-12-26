@@ -224,6 +224,22 @@ function purges(stale: boolean | null, dryRun: boolean | null, built: boolean, c
     return Boolean(new Function(`return (${js});`)());
 }
 
+describe('packs-backfill.yml reads its leagues and seasons', () => {
+    // the checks at the top of the build step, alone: what they let through is all the remote command ever sees
+    const checks = buildRun.match(/^\[\[ "\$LEAGUES"[\s\S]*?(?=\n\[\[ "\$WINDOW")/m)?.[0] ?? '';
+    const accepts = (LEAGUES: string, SEASONS = '') => spawnSync('bash', ['-ec', checks], { env: { ...process.env, LEAGUES, SEASONS } }).status === 0;
+    test.runIf(bash)('football and basketball leagues, and nothing a shell would read', () => {
+        expect(checks).toContain('leagues: cfb, nfl, nba');
+        for (const l of ['cfb,nfl', 'nba', 'nba,wnba,mbb,wbb']) expect(accepts(l), l).toBe(true);
+        for (const l of ['', 'nhl', 'nba,', 'nba wbb', "nba'; id; '"]) expect(accepts(l), l).toBe(false);
+        for (const s of ['', '2026-2004', '2026,2025', '2027']) expect(accepts('nba', s), s).toBe(true);
+        for (const s of ['26', '2026-', "2026'; id; '"]) expect(accepts('nba', s), s).toBe(false);
+    });
+    test('the schedule builds football alone', () => {
+        expect(buildJob).toMatch(/\n {10}LEAGUES: \$\{\{ inputs\.leagues \|\| 'cfb,nfl' \}\}\n/);
+    });
+});
+
 describe('packs-backfill.yml purges every final game page once a --stale pass that built a copy stops', () => {
     test('the builder hands its exit code and whether it built a copy to the purge job', () => {
         expect(buildJob).toMatch(/\n {6}- name: Build packs from the API host\n {8}id: build\n/);
