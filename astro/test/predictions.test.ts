@@ -223,9 +223,12 @@ describe('the snapshot job: what bots and outages can do to it', () => {
         const list = SESSION.list.bind(SESSION);
         (SESSION as any).list = async (o: any) => ({ ...(await list(o)), keys: (await list(o)).keys.map((k: any) => ({ ...k, metadata: { ...k.metadata, line: undefined, margin: 99 } })) });
         await SESSION.put(key, '{}', { metadata: later } as any);
+        // The new rating should land only once the later line is safe to retain.
+        board.summaries.set(2026, [{ team_id: 10, net_adj_epa: 0.4 }, { team_id: 20, net_adj_epa: 0.05 }]);
         try {
             expect(await runPredictionSnapshot('cfb', () => NOW + HOUR)).toEqual({ recorded: 0, settled: 0 });
             expect(await runPredictionSnapshot('cfb', () => NOW + 3 * HOUR)).toEqual({ recorded: 1, settled: 0 });
+            expect((await SESSION.getWithMetadata(key)).metadata).toMatchObject({ line: later.line });
         } finally { (SESSION as any).list = list; }
     });
 
@@ -326,6 +329,55 @@ describe('the market line saved with each projection', () => {
         expect(mergePrediction(original, rescheduled)?.line).toEqual(original.line);
         expect(mergePrediction({ ...original, final: { home: 101, away: 110, at: T0 + HOUR } }, fresh)).toBeNull();
         expect(original.line?.at).toBe(T0);
+    });
+
+    test('rejects ambiguous events before creating a forecast or recording a line', async () => {
+        prior(-4.2);
+        for (const change of ['missing', 'duplicate', 'nested', 'id', 'same', 'competition']) {
+            const e = structuredClone(nba);
+            const [a, b] = e.competitions[0].competitors;
+            if (change === 'missing') delete a.homeAway;
+            if (change === 'duplicate') a.homeAway = b.homeAway;
+            if (change === 'nested') a.team.id = b.id;
+            if (change === 'id') e.competitions[0].id = 'other';
+            if (change === 'same') a.id = a.team.id = b.id;
+            if (change === 'competition') e.competitions.push(e.competitions[0]);
+            expect((await run(T0, e)).recorded, change).toBe(0);
+        }
+        expect(await stored()).toBeUndefined();
+    });
+
+    test('a staggered poll cannot overwrite a new forecast or a final missing from its list', async () => {
+        prior(-4.2);
+        await run(T0, nba);
+        const forecast = await stored();
+        const key = predictionKey('nba', 2027, id);
+        const list = SESSION.list.bind(SESSION);
+        try {
+            (SESSION as any).list = async () => ({ keys: [], list_complete: true });
+            prior(-1.5);
+            expect((await run(T0 + HOUR, nba)).recorded).toBe(0);
+            expect((await SESSION.getWithMetadata(key)).metadata).toEqual(forecast);
+            const final = reprice(null);
+            final.competitions[0].status.type = { name: 'STATUS_FINAL', state: 'post', completed: true };
+            for (const c of final.competitions[0].competitors) c.score = c.homeAway === 'home' ? '101' : '110';
+            const at = Date.parse(nba.date) + 3 * HOUR;
+            const settled = { ...forecast, final: { home: 102, away: 110, at } };
+            (SESSION as any).list = async () => ({ keys: [{ name: key, metadata: forecast }], list_complete: true });
+            await SESSION.put(key, '{}', { metadata: settled } as any);
+            expect((await run(at, final)).settled).toBe(0);
+            expect((await SESSION.getWithMetadata(key)).metadata).toEqual(settled);
+        } finally { (SESSION as any).list = list; }
+    });
+
+    test('two simultaneous polls on a cold game write once per isolate', async () => {
+        prior(-4.2);
+        const put = vi.spyOn(SESSION, 'put');
+        try {
+            const polls = await Promise.all([run(T0, nba), run(T0, nba)]);
+            expect(polls[0].recorded + polls[1].recorded).toBe(1);
+            expect(put).toHaveBeenCalledTimes(1);
+        } finally { put.mockRestore(); }
     });
 
     test('holds a reversed or ambiguous final pending without touching the recorded projection or line', async () => {
@@ -560,7 +612,9 @@ describe('every league (NFL, NBA, WNBA, MBB, WBB): the number its own pregame pa
         const pre = event(header.id, { home: String(prior.home_team_id), away: String(prior.away_team_id),
             date: header.competitions[0].date, state: 'pre', season: 2027, neutral: true });
         board.today.events = [pre];
-        for (const priors of [[{ ...prior, away_team_id: prior.home_team_id }], [prior, prior], [prior]]) {
+        for (const priors of [[{ ...prior, away_team_id: prior.home_team_id }], [{ ...prior, away_team_id: undefined }],
+            [{ ...prior, rated_home_prob: '  ' }], [{ ...prior, rated_home_prob: false }], [{ ...prior, exp_home_margin: '0x40' }],
+            [prior, prior], [prior]]) {
             board.priors = priors;
             const recorded = priors.length === 1 && priors[0] === prior ? 1 : 0;
             expect((await runPredictionSnapshot('mbb', () => NOW)).recorded).toBe(recorded);

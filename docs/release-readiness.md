@@ -66,6 +66,13 @@ A college action of `verify-coach-build` requires a working previous season, a
 current final, current RAPM and a matching repeat of the season and ingestion metadata. Check the coach producer for that season before
 any reload. Other sources and the producer coverage threshold remain independent.
 
+Each snapshot rechecks KV metadata before writing a forecast or final.
+Overlapping writers for the same game in one Worker isolate skip the
+contended update and rely on a later poll. KV does not serialize writers
+across isolates. If two isolates both read the same stale metadata before
+writing, the last write can still win. Keep independent verification in
+place and review competing snapshots before an owner correction.
+
 ### Verify a disputed final
 
 Supply up to 20 distinct **public** ESPN events to the same read-only command.
@@ -100,14 +107,17 @@ Agreement still requires correction history and owner review.
   its line, timestamps, kickoff and teams, and record the correction provenance.
   Reconcile again afterward. Do not backfill or recompute a forecast.
 - `review-reversed-score` means that on a college neutral court ESPN and
-  the schedule agree on the final teams and scores. The stable prior agrees
-  with the recorded forecast's opposite order. The stored points match the
+  the schedule agree on the final teams and scores. The stable prior matches
+  the recorded forecast order. Both final sources reverse that order.
+  The stored points match the
   final positions instead of the original teams. Confirm the gamebook and
   review by team ID. Never flip the prediction, spread or stored result
   automatically.
 - `review-designation` means the same neutral reassignment occurred but
   the stored points already match each team. Do not swap the scores. Both
-  actions remain mismatches, excluded from the tracker and verified sample.
+  actions remain mismatches, excluded from the verified sample and the
+  college page's scored totals. The raw `tracker` report still includes the
+  originally stored results.
   A changing prior, a tie, or disagreement between sources blocks this
   classification. For example, review the public schedule and prior for
   MBB 401917571 before passing `--verify-final mbb/401917571`.

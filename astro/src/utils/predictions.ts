@@ -64,10 +64,19 @@ export function shouldSnapshot(scheduledMinute: number, flag: FeatureState | und
     return (flag ?? 'off') !== 'off' && scheduledMinute % SNAPSHOT_EVERY_MIN === 0;
 }
 
+// Apply the same identity rules before recording a line and before scoring it.
+// Array positions are not a home designation, including on neutral courts.
 const sides = (e: ESPNScheduleEvent) => {
-    const comps = e.competitions?.[0]?.competitors ?? [];
-    const home = comps.find((c: any) => c.homeAway === 'home') ?? comps[0];
-    const away = comps.find((c: any) => c.homeAway === 'away') ?? comps[1];
+    const game = e.competitions?.[0];
+    if (!game || e.competitions?.length !== 1 || !/^[1-9][0-9]*$/.test(String(e.id)) || String(game.id) !== String(e.id)
+        || !Array.isArray(game.competitors) || game.competitors.length !== 2) return null;
+    const home = game.competitors.find(c => c?.homeAway === 'home');
+    const away = game.competitors.find(c => c?.homeAway === 'away');
+    if (!home || !away || String(home.id) === String(away.id)) return null;
+    for (const club of [home, away]) {
+        if (!/^[1-9][0-9]*$/.test(String(club.id)) ||
+            (club.team?.id != null && String(club.team.id) !== String(club.id))) return null;
+    }
     return { home, away };
 };
 
@@ -104,12 +113,13 @@ export function epaProjector(league: FootballTracker, ratings: ReadonlyMap<strin
 }
 
 /** One game's pregame card numbers from its rated_priors row (the pros' wp_prior_* columns, college's own). */
-export interface PriorRow { home: string; away?: string; margin: number | null; pHome: number | null }
+export interface PriorRow { home: string; away: string | null; margin: number | null; pHome: number | null }
 /** Basketball's projection from game id -> its rated_priors row; require the card's home side and numbers, plus the college opponent. */
-export function priorProjector(rows: ReadonlyMap<string, PriorRow>): Projector {
+export function priorProjector(rows: ReadonlyMap<string, PriorRow>, league: Exclude<PredictionLeague, FootballTracker>): Projector {
+    const college = league === 'mbb' || league === 'wbb';
     return (h, a, _neutral, gameId) => {
         const r = rows.get(gameId);
-        return r && r.home === h && (r.away === undefined || r.away === a)
+        return r && r.home === h && (!college || r.away === a)
             && finite(r.margin) && finite(r.pHome) && r.pHome >= 0 && r.pHome <= 1 ? { margin: r.margin, pHome: r.pHome } : null;
     };
 }
@@ -125,8 +135,9 @@ export function buildPrediction(e: ESPNScheduleEvent, league: PredictionLeague, 
     const status: any = comp?.status ?? e.status;
     const kickoff = Date.parse(e.date ?? comp?.date);
     if (status?.type?.state !== 'pre' || status?.type?.completed === true || !Number.isFinite(kickoff) || now >= kickoff) return null;
-    const { home, away } = sides(e);
-    if (!home?.id || !away?.id) return null;
+    const teams = sides(e);
+    if (!teams) return null;
+    const { home, away } = teams;
     const neutral = comp?.neutralSite === true;
     const projector = typeof project === 'function' ? project : epaProjector(league as FootballTracker, project);
     const p = projector(String(home.id), String(away.id), neutral, String(e.id));
@@ -172,15 +183,9 @@ function sameProjection(a: PredictionRecord, b: PredictionRecord): boolean {
 
 /** A final must name both original sides explicitly. Never rely on array order here. */
 export function canSettlePrediction(record: PredictionRecord, e: ESPNScheduleEvent): boolean {
-    const competition = e.competitions?.[0];
-    if (e.competitions?.length !== 1 || competition?.competitors?.length !== 2
-        || record.gameId !== String(e.id) || record.gameId !== String(competition.id)
-        || record.season !== Number(e.season?.year) || record.seasonType !== Number(e.season?.type)) return false;
-    const { home, away } = sides(e);
-    return home?.homeAway === 'home' && away?.homeAway === 'away'
-        && matchesPredictionTeams(record, home.id, away.id)
-        && (home.team?.id == null || String(home.team.id) === record.home.id)
-        && (away.team?.id == null || String(away.team.id) === record.away.id);
+    const teams = sides(e);
+    return !!teams && record.gameId === String(e.id) && record.season === Number(e.season?.year)
+        && record.seasonType === Number(e.season?.type) && matchesPredictionTeams(record, teams.home.id, teams.away.id);
 }
 
 /** A game that was not played out: ESPN can mark one `completed` with a placeholder score (0-0, 1-0). */
@@ -196,7 +201,9 @@ export function finalScore(e: ESPNScheduleEvent): { home: number; away: number }
     const status: any = e.competitions?.[0]?.status ?? e.status;
     const name = String(status?.type?.name ?? '');
     if (status?.type?.completed !== true || !/^STATUS_FINAL/.test(name) || NOT_PLAYED.test(name)) return null;
-    const { home, away } = sides(e);
+    const teams = sides(e);
+    if (!teams) return null;
+    const { home, away } = teams;
     // a missing score is no final, never a 0 (Number(null) and Number('') are 0)
     const num = (v: unknown) => typeof v === 'number' ? v
         : typeof v === 'string' && /^(0|[1-9][0-9]*)$/.test(v) ? Number(v) : NaN;
