@@ -3,6 +3,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TOKENS } from './helpers/gopTokens';
+import { reachableFiles } from '../scripts/lean-css.mjs';
 
 // public/assets/css/gop-tokens.css names the site's shared colors. A sheet that reads some starts with a copy of those,
 // so it never depends on another sheet, which a browser may hold from an older deploy (that file's header).
@@ -42,11 +43,14 @@ describe('design tokens', () => {
         expect([...used(css)].filter((n) => !names.has(n))).toEqual([]);
     });
 
-    test('a style in src reads only tokens that nav-header.css, on every page, carries', () => {
+    test('a style in src reads only tokens its page carries: nav-header.css everywhere but the scoreboards, which link index.css', () => {
         const files = readdirSync(join(ASTRO, 'src'), { recursive: true, encoding: 'utf8' }).filter((f) => /\.(astro|svelte|ts|css)$/.test(f));
         const names = files.flatMap((f) => [...used(readFileSync(join(ASTRO, 'src', f), 'utf8'))]);
         const carried = new Set(defined(read('nav-header.css')));
         expect(names.filter((n) => !carried.has(n))).toEqual([]);
+        const scoreboard = new Set(defined(read('index.css')));
+        const onScoreboard = reachableFiles([join(ASTRO, 'src/components/schedule/SchedulePage.astro')]).flatMap((f) => [...used(readFileSync(f, 'utf8'))]);
+        expect(onScoreboard.filter((n) => !scoreboard.has(n))).toEqual([]);
         const links = files.filter((f) => readFileSync(join(ASTRO, 'src', f), 'utf8').includes('/assets/css/gop-tokens.css'));
         expect(links, 'the sheets carry it: no page links it').toEqual([]);
     });

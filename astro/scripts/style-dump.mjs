@@ -20,7 +20,7 @@ const routes = process.argv.slice(2);
 if (!routes.length) routes.push('/', '/nfl', '/glossary');
 
 const CSS = new URL('../public/assets/css/', import.meta.url);
-const selectors = readdirSync(CSS).filter((f) => f.endsWith('.css') && !/^(bootstrap|game-lean)/.test(f))
+const selectors = readdirSync(CSS).filter((f) => f.endsWith('.css') && !/^bootstrap|-lean\.css$/.test(f))
     .map((f) => readFileSync(new URL(f, CSS), 'utf8').replace(/\/\*[^]*?\*\/|\{[^{}]*\}/g, ' ')).join(' ');
 /** Each class alone, then each group of classes one element must carry together, as className strings. */
 const classes = [...new Set([/\.-?[a-z_][\w-]*/gi, /(?:\.-?[a-z_][\w-]*){2,}/gi]
