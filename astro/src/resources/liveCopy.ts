@@ -24,6 +24,16 @@ const R2_WAIT_MS = 2000;
 const within = <T,>(p: Promise<T>, what: string): Promise<T> => Promise.race([p,
     new Promise<T>((_, reject) => setTimeout(() => reject(new Error(`live copy ${what} took over ${R2_WAIT_MS} ms`)), R2_WAIT_MS))]);
 
+/**
+ * 'recent-final-copy' (ACC-2026-0458): the same shared copy for a football final in its first two days, between the live
+ * copy and the one kept for good (python.ts settledKey). Global like the flag above, for the same reason. Off: never read
+ * or written, and the final is computed by each colo that asks.
+ */
+const RECENT_FINAL_FLAG = 'recent-final-copy';
+export const recentFinalCopyOn = (): boolean => FLAGS[RECENT_FINAL_FLAG] === 'on';
+/** under processed/live/, so the bucket's two-day rule (live-copies-2d) clears these too */
+export const recentFinalKey = (league: string, gameId: string | number) => `processed/live/${league}/final-${gameId}.json.gz`;
+
 export const liveKey = (league: string, gameId: string | number) => `processed/live/${league}/${gameId}.json.gz`;
 
 interface Kept { text: string; etag: string; uploadedMs: number; computedMs: number; processor: string }
@@ -129,10 +139,14 @@ export interface LiveRead {
  * the caller has parsed it.
  * shortcut: a game with no copy yet (its first live view) is computed by every concurrent viewer once; a create-only
  * claim would cover it, if the minute after kickoff ever shows up in the request log.
+ * `final`: the game is a final in its first two days. Its copy has its own key, is served however old it is (nothing
+ * older than two days is there), and is marked `stale` only when its refresh failed: a final nobody opened overnight is
+ * hours old by then, and that is normal.
  */
 export async function sharedLiveCopy(league: string, gameId: string | number, ttlSeconds: number, processor: string,
-    compute: (shared: boolean) => Promise<string>, validateCopy?: (text: string) => void): Promise<LiveRead> {
-    const key = liveKey(league, gameId);
+    compute: (shared: boolean) => Promise<string>, validateCopy?: (text: string) => void, final = false): Promise<LiveRead> {
+    const key = final ? recentFinalKey(league, gameId) : liveKey(league, gameId);
+    const maxAgeMs = final ? Infinity : LIVE_STALE_MAX_MS;
     const found = await readLive(key);
     // R2 down: the read as with the flag off (its edge entry, `shared` false), nothing kept
     if (found === undefined) return { text: await compute(false), stale: false, keep: async () => {} };
@@ -151,8 +165,8 @@ export async function sharedLiveCopy(league: string, gameId: string | number, tt
     // ages are taken when served: a fallback comes after a compute that may have run for a while
     const served = (k: Kept, copyReason: LiveRead['copyReason'], refreshStatus?: number): LiveRead => {
         const now = Date.now();
-        if (now - k.computedMs >= LIVE_STALE_MAX_MS) throw new ProcessorError(503, `live copy of ${key} is over ten minutes old, its refresh failing or in flight`);
-        return { text: k.text, copyReason, refreshStatus, copyAgeMs: Math.max(0, now - k.computedMs), stale: now - k.computedMs > 2 * ttlSeconds * 1000, keep: noop };
+        if (now - k.computedMs >= maxAgeMs) throw new ProcessorError(503, `live copy of ${key} is over ten minutes old, its refresh failing or in flight`);
+        return { text: k.text, copyReason, refreshStatus, copyAgeMs: Math.max(0, now - k.computedMs), stale: final ? copyReason === 'refresh-failed' : now - k.computedMs > 2 * ttlSeconds * 1000, keep: noop };
     };
     if (kept !== null && kept.processor === processor && now - kept.uploadedMs < ttlSeconds * 1000) return served(kept, 'within-ttl');
     const claimed = kept !== null ? await claim(key, kept, processor) : null;
@@ -161,7 +175,7 @@ export async function sharedLiveCopy(league: string, gameId: string | number, tt
     try {
         text = await compute(true);
     } catch (e) {
-        if (kept !== null && passing(e) && Date.now() - kept.computedMs < LIVE_STALE_MAX_MS) {
+        if (kept !== null && passing(e) && Date.now() - kept.computedMs < maxAgeMs) {
             console.warn(`live copy ${key}: refresh failed, serving the copy from ${new Date(kept.computedMs).toISOString()}: ${e}`);
             const status = (e as { status?: unknown })?.status;
             return served(kept, 'refresh-failed', typeof status === 'number' ? status : undefined);

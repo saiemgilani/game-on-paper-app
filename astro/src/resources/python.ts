@@ -11,7 +11,7 @@ import { decodeFootballGame } from './footballResponse'
 import { currentPaperIndex } from "../utils/paperIndex"
 import { NoPlaysError, ProcessorError } from "./processorErrors"
 import { isSettledFinal, processable } from "../utils/settledGame"
-import { liveCopyOn, sharedLiveCopy, type LiveRead } from "./liveCopy"
+import { liveCopyOn, recentFinalCopyOn, sharedLiveCopy, type LiveRead } from "./liveCopy"
 
 export { NoPlaysError, ProcessorError }
 
@@ -51,9 +51,9 @@ function cleanUpBoxScores(rows: object[], pbp: ProcessedGame): void {
 const OLDER_COPY = new WeakMap<object, number>();
 /** seconds a page rendered from `game` may be cached, when it is an older generation's copy; null when it is not one */
 export const olderCopyMaxAge = (game: ProcessedGame | null | undefined): number | null => (game != null ? OLDER_COPY.get(game) ?? null : null);
-// 'live-shared-copy': the older copies that are a live game's last shared copy (resources/liveCopy.ts), not a final's
+// 'live-shared-copy': the older copies that are a live game's last shared copy (resources/liveCopy.ts), or a recent final's, not an older generation's
 const STALE_LIVE = new WeakSet<object>();
-const fallbackInfo = new WeakMap<object, { source: 'live' | 'settled'; ageMs?: number; generationKey?: string; reason?: LiveRead['copyReason'] | 'invalid-payload' | 'processor-error' | 'read-failed'; status?: number }>();
+const fallbackInfo = new WeakMap<object, { source: 'live' | 'recent-final' | 'settled'; ageMs?: number; generationKey?: string; reason?: LiveRead['copyReason'] | 'invalid-payload' | 'processor-error' | 'read-failed'; status?: number }>();
 /** Expose only metadata, never the payload, URL or raw processor error. */
 export function fallbackContext(game: ProcessedGame, league: League) {
     return { processor: processorVersion(league), retrySeconds: olderCopyMaxAge(game), ...fallbackInfo.get(game) };
@@ -79,8 +79,10 @@ export function olderCopyHold(answered: boolean, e: unknown): number {
  * `settled`: the game is a settled final, so its payload is read from and kept in R2 (settledKey).
  * `live`: ESPN calls the game in progress, so with 'live-shared-copy' on it is read through the shared live copy
  * (requestProcessLive); a refresh that failed renders the last copy, marked like an older generation's (olderCopyMaxAge).
+ * `recentTtl`: seconds a final's shared copy serves in its first two days (utils/settledGame.ts recentFinalTtl), 0 for any
+ * other game; used only with 'recent-final-copy' on.
  */
-export async function retrieveProcessedGame(gameId: string | number, cacheTTL: number, league: League = 'cfb', source?: string, fallbackOnRetired = false, notFoundTtl = 1, settled = false, live = false): Promise<ProcessedGame> {
+export async function retrieveProcessedGame(gameId: string | number, cacheTTL: number, league: League = 'cfb', source?: string, fallbackOnRetired = false, notFoundTtl = 1, settled = false, live = false, recentTtl = 0): Promise<ProcessedGame> {
     // a `source` (the 'source-switch' path: an admin's ?source= or a pin) never reaches R2: the key carries none
     const key = settled && !source ? settledKey(league, gameId) : null;
     const read = key ? await readSettled(key) : null;
@@ -97,14 +99,14 @@ export async function retrieveProcessedGame(gameId: string | number, cacheTTL: n
     let pbp: ProcessedGame;
     let answered = false;
     try {
-        const got = await requestProcessLive(gameId, cacheTTL, league, source, fallbackOnRetired, notFoundTtl, live);
+        const got = await requestProcessLive(gameId, cacheTTL, league, source, fallbackOnRetired, notFoundTtl, live, false, recentTtl);
         content = got.text;
         answered = true;
         pbp = shapeProcessedGame(got.game ?? decodeFootballGame(content, league, gameId), league);
         if (got.stale) {
-            OLDER_COPY.set(pbp, cacheTTL);
+            OLDER_COPY.set(pbp, recentTtl || cacheTTL);
             STALE_LIVE.add(pbp);
-            fallbackInfo.set(pbp, { source: 'live', ageMs: got.copyAgeMs, reason: got.copyReason, status: got.refreshStatus });
+            fallbackInfo.set(pbp, { source: recentTtl ? 'recent-final' : 'live', ageMs: got.copyAgeMs, reason: got.copyReason, status: got.refreshStatus });
         }
         await got.keep(); // a live payload is shared only once it has shaped
     } catch (e) {
@@ -279,9 +281,9 @@ export function cardPage(game: ProcessedGame): CardPage {
  * costs the API drawing only: the play-by-play pipeline runs once per page cache window, for the
  * page, and never again for a card. `state` is the state that payload was processed in.
  */
-export async function retrieveCardPage(gameId: string | number, league: League, cacheTTL: number, source?: string, fallbackOnRetired = false, live = false): Promise<CardPage | null> {
+export async function retrieveCardPage(gameId: string | number, league: League, cacheTTL: number, source?: string, fallbackOnRetired = false, live = false, recentTtl = 0): Promise<CardPage | null> {
     try {
-        const got = await requestProcessLive(gameId, cacheTTL, league, source, fallbackOnRetired, 1, live, true);
+        const got = await requestProcessLive(gameId, cacheTTL, league, source, fallbackOnRetired, 1, live, true, recentTtl);
         const game = got.game ?? decodeFootballGame(got.text, league, gameId, true);
         const page = cardPage(game);
         if (page.plays.length && game.plays.every(p => p.winProbability)) await got.keep();
@@ -475,8 +477,8 @@ async function requestProcessorOnce(path: string, cacheTTL: number, query: strin
                 // invalidates it without any zone purge, and any other deploy keeps it; the page-side tag purge then re-renders
                 // from a fresh API response.
                 // the shared live copy's refresh (live, TTL 0: resources/liveCopy.ts) keys apart, so it never reads an entry
-                // another read of the game stored; every other key is as it was
-                cacheKey: `${PYTHON_HTTP_URL}/${path}?v=${processorVersion(path.split('/', 1)[0])}${query ? `&${query}` : ''}${live && cacheTTL === 0 ? '&live=1' : ''}`,
+                // another read of the game stored, and so does a recent final's ('recent-final-copy'); every other key is as it was
+                cacheKey: `${PYTHON_HTTP_URL}/${path}?v=${processorVersion(path.split('/', 1)[0])}${query ? `&${query}` : ''}${cacheTTL === 0 ? live ? '&live=1' : '&recent=1' : ''}`,
             }
         })
         text = await req.text();
@@ -518,26 +520,32 @@ const LIVE_COMPUTE_TIMEOUT_MS = 120_000;
  * game's plain read. A `source` read (an admin's ?source= or a pin) keeps its own edge entry, never the shared copy, but
  * still counts against the box's live cap. The shared copy's refresh skips the edge cache (a TTL of 0 for a 2xx, under
  * its own key): a colo's entry up to a TTL old would otherwise be stamped as computed now. With the flag off, requestProcess as is.
+ * `recentTtl` (retrieveProcessedGame): with 'recent-final-copy' on, a final in its first two days is read the same way
+ * through its own copy, refreshed after that many seconds. It is no live game, so it carries no X-GOP-Live. Its payload is
+ * kept only if it is itself final: ESPN's page can say so before what the processor reads does.
  */
 async function requestProcessLive(gameId: string | number, cacheTTL: number, league: League, source: string | undefined, fallbackOnRetired: boolean,
-    notFoundTtl: number, live: boolean, forCard = false): Promise<LiveRead & { game?: ProcessedGame }> {
+    notFoundTtl: number, live: boolean, forCard = false, recentTtl = 0): Promise<LiveRead & { game?: ProcessedGame }> {
     const capped = live && liveCopyOn();
+    const recent = !live && recentTtl > 0 && recentFinalCopyOn();
     // Keep the parsed candidate for the caller. The fallback may be a different response.
     let candidate: { text: string; game: ProcessedGame } | undefined;
     const decode = (text: string, allowPartial: boolean) => {
         if (candidate?.text !== text) candidate = { text, game: decodeFootballGame(text, league, gameId, allowPartial) };
         return candidate.game;
     };
-    if (!capped || source) {
+    if (!(capped || recent) || source) {
         const text = await requestProcess(gameId, cacheTTL, league, source, fallbackOnRetired, notFoundTtl, capped);
         return { text, stale: false, keep: async () => {} };
     }
-    const read = await sharedLiveCopy(league, gameId, cacheTTL, processorVersion(league), async shared => {
-        const text = await requestProcessor(`${league}/${gameId}/process`, shared ? 0 : cacheTTL, '', LIVE_COMPUTE_TIMEOUT_MS, notFoundTtl, true);
+    const read = await sharedLiveCopy(league, gameId, recent ? recentTtl : cacheTTL, processorVersion(league), async shared => {
+        const text = await requestProcessor(`${league}/${gameId}/process`, shared ? 0 : cacheTTL, '', LIVE_COMPUTE_TIMEOUT_MS, notFoundTtl, capped);
         decode(text, forCard); // a malformed refresh can still fall back to a recent valid copy
         return text;
-    }, text => decode(text, false));
-    return { ...read, game: decode(read.text, forCard) };
+    }, text => decode(text, false), recent);
+    const game = decode(read.text, forCard);
+    const keep = recent && game.header.competitions[0].status.type.completed !== true ? async () => {} : read.keep;
+    return { ...read, keep, game };
 }
 
 /**

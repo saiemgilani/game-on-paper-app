@@ -13,13 +13,13 @@ import { GAME_PAGE_MANIFEST, evaluateManifest } from '../utils/manifest';
 import { retrieveGamePageGuarded, type ESPNPlayByPlayResponse, type GuardedGamePage } from '../resources/espn';
 import { gopStorage } from '../utils/telemetry';
 import { fallbackContext, isStaleLiveCopy, NoPlaysError, olderCopyMaxAge, ProcessorError, retrieveProcessedGame, retrieveSettledGame, type ProcessedGame } from '../resources/python';
-import { isLiveGame } from '../resources/liveCopy';
+import { isLiveGame, recentFinalCopyOn } from '../resources/liveCopy';
 import { getGameCacheConfig, type GameCacheStatus } from '../utils/config';
 import { isFeatureEnabled } from '../utils/features';
 import { isArchiveGame, setNoindex } from '../utils/seo';
 import { SOURCE_PARAM } from '../utils/adminView';
 import { gameSourceRead } from '../utils/sourceOverride';
-import { hasPlaceholderCompetitor, isSettledFinal, processable, type GameComp } from '../utils/settledGame';
+import { hasPlaceholderCompetitor, isSettledFinal, processable, recentFinalTtl, secondsToSettle, type GameComp } from '../utils/settledGame';
 import { leaguePath, type League } from '../utils/league';
 import { warmShareCards } from './shareCard';
 import { retrieveFirstFinal } from '../resources/sdv';
@@ -146,7 +146,7 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
         if (!game && processable(comp0)) {
             const read = processorRead(comp0);
             try {
-                game = await retrieveProcessedGame(id, read.ttl, league, source, pinned, read.notFoundTtl, read.settled, read.live);
+                game = await retrieveProcessedGame(id, read.ttl, league, source, pinned, read.notFoundTtl, read.settled, read.live, read.recentTtl);
             } catch (e) {
                 // no plays yet (the processor's 200 with none) before the game starts: the pregame page under the game's
                 // own cache policy. Thrown on, it was no-store, so every view of a scheduled game re-fetched ESPN and called
@@ -217,7 +217,7 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
             if (gop) {
                 gop.render_outcome = 'degraded';
                 gop.events.push({ table: 'error_log', row: {
-                    service: 'astro', level: 'warn', message: isStaleLiveCopy(game) ? 'live game served from its last shared copy' : 'settled final served from an older generation copy',
+                    service: 'astro', level: 'warn', message: isStaleLiveCopy(game) ? `${comp0.status?.type?.completed ? 'recent final' : 'live game'} served from its last shared copy` : 'settled final served from an older generation copy',
                     stack: null, path: leaguePath(league, `/game/${id}`), game_id: String(id),
                     context: JSON.stringify({
                         league, gameState: comp0.status?.type?.state, ...fallbackContext(game, league),
@@ -238,7 +238,7 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
             // no plays yet: 6 h at most, as basketball's (owner, 2026-12-05): PreGamePage renders through failed Data API
             // lookups, and its line and weather go stale, so a hollow or old preview must not stand for a day
             const [models, talent] = isPregame(comp0, game) ? await Promise.all([modelsRead, talentRead]) : [];
-            const holds = [olderCopyAge, models?.failed || talent === null ? 5 * 60 : null, firstFinalFailed ? 5 * 60 : null, firstFinalPending ? 60 * 60 : null, excitementFailed ? 5 * 60 : null, excitementPending ? 60 * 60 : null, rankUnsettled, hasPlaceholderCompetitor(comp0) ? 60 * 60 : null, noPlaysYet ? PREGAME_HOLD : null].filter((n): n is number => n !== null);
+            const holds = [olderCopyAge, source ? null : recentFinalHold(comp0, game), models?.failed || talent === null ? 5 * 60 : null, firstFinalFailed ? 5 * 60 : null, firstFinalPending ? 60 * 60 : null, excitementFailed ? 5 * 60 : null, excitementPending ? 60 * 60 : null, rankUnsettled, hasPlaceholderCompetitor(comp0) ? 60 * 60 : null, noPlaysYet ? PREGAME_HOLD : null].filter((n): n is number => n !== null);
             Astro.cache.set(holds.length ? { ...config, maxAge: Math.min(config.maxAge ?? Infinity, ...holds) } : config); // a hold only shortens
             // 'share-card': keep this game's played card in KV, drawn from the game
             // just processed, after the page is sent (routes/shareCard.ts); never from an older copy, which a kept
@@ -291,10 +291,21 @@ function notFoundTtl(comp: GameComp): number {
     return isSettledFinal(comp) ? 10 * 60 : 1;
 }
 
+/**
+ * 'recent-final-copy': how long a page of a final that has not settled is kept. Its numbers may come from a copy a few hours
+ * old, so it is held until the game settles, when the next view reads the copy kept for good with ESPN's corrections in it,
+ * not for the final's year. A minute when the processor's own read was not final yet. Null: flag off, or any other game.
+ */
+function recentFinalHold(comp: GameComp, game: ProcessedGame | null): number | null {
+    const left = game && recentFinalCopyOn() ? secondsToSettle(comp) : 0;
+    if (left === 0) return null;
+    return game?.header?.competitions?.[0]?.status?.type?.completed === true ? Math.max(60 * 60, left) : 60;
+}
+
 /** The processor call the game page makes for a game ESPN's header describes: its cache TTL, its 404 TTL, and whether
  * it is a settled final (read from the kept copy). One place, so another reader of the same game asks the same way. */
-export function processorRead(comp: { date: string; status: GameCacheStatus }): { ttl: number; notFoundTtl: number; settled: boolean; live: boolean } {
-    return { ttl: getGameCacheConfig(comp.date, comp.status).maxAge || 30, notFoundTtl: notFoundTtl(comp), settled: isSettledFinal(comp), live: isLiveGame(comp) };
+export function processorRead(comp: { date: string; status: GameCacheStatus }): { ttl: number; notFoundTtl: number; settled: boolean; live: boolean; recentTtl: number } {
+    return { ttl: getGameCacheConfig(comp.date, comp.status).maxAge || 30, notFoundTtl: notFoundTtl(comp), settled: isSettledFinal(comp), live: isLiveGame(comp), recentTtl: recentFinalTtl(comp) };
 }
 
 /**
@@ -316,5 +327,5 @@ export async function retrieveProcessedGameAsPage(id: string, league: League, so
     if (!comp0) return sourceSwitch && guarded.fetchFailed === true ? retrieveProcessedGame(id, 30, league, source, true) : null;
     if (!processable(comp0)) return null;
     const read = processorRead(comp0);
-    return retrieveProcessedGame(id, read.ttl, league, source, true, read.notFoundTtl, read.settled, read.live);
+    return retrieveProcessedGame(id, read.ttl, league, source, true, read.notFoundTtl, read.settled, read.live, read.recentTtl);
 }
