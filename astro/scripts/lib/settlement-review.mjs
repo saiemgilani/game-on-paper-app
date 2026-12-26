@@ -36,7 +36,7 @@ export function sameTeams(record, row) {
 
 // Called only after metadata validation and two matching, complete schedule reads.
 // A review action is never a patch. Do not expose probabilities or source records.
-export function reviewFinal({ input, gameId, header }, record, schedule, stamp) {
+export function reviewFinal({ input, gameId, header }, record, schedule, stamp, prior = null) {
     const unknown = { input, state: 'unavailable', action: 'verify-sources' };
     const game = header?.competitions?.[0];
     if (!record?.final || record.gameId !== gameId || !isLeakFree(record) || ![2, 3].includes(record.seasonType)
@@ -49,14 +49,21 @@ export function reviewFinal({ input, gameId, header }, record, schedule, stamp) 
 
     const football = isFootballTracker(record.league);
     const row = schedule.find(r => String(football ? r.game_id : r.id) === gameId);
-    if (row && (!sameTeams(record, row) || (football ? row.status : row.status_type_name) !== 'STATUS_FINAL'
+    // A neutral-site reassignment is actionable only with a stable prior in
+    // forecast order and both independent finals in the opposite order.
+    // Never transpose the record, its line or its score to force a match.
+    const reversed = row && (record.league === 'mbb' || record.league === 'wbb')
+        && record.neutral === true && game.neutralSite === true && prior?.neutral === true
+        && sameTeams(record, prior) && sameTeams(record, { home_id: row.away_id, away_id: row.home_id });
+    if (row && ((!reversed && !sameTeams(record, row)) || (football ? row.status : row.status_type_name) !== 'STATUS_FINAL'
         || (football ? row.season_type_id : row.season_type) !== record.seasonType)) return unknown;
     let storedAgrees = true, scheduleAgrees = true;
     for (const side of ['home', 'away']) {
         const club = game.competitors.find(c => c?.homeAway === side);
-        if (!club || !/^[1-9]\d*$/.test(club.team?.id) || club.team.id !== record[side]?.id
+        const original = reversed ? (side === 'home' ? 'away' : 'home') : side;
+        if (!club || !/^[1-9]\d*$/.test(club.team?.id) || club.team.id !== record[original]?.id
             || typeof club.score !== 'string' || !/^(0|[1-9]\d*)$/.test(club.score) || !Number.isSafeInteger(Number(club.score))) return unknown;
-        if (Number(club.score) !== record.final[side]) storedAgrees = false;
+        if (Number(club.score) !== record.final[original]) storedAgrees = false;
         if (row) {
             const score = row[side + (football ? '_points' : '_score')];
             if (score === null) return unknown;
@@ -66,6 +73,13 @@ export function reviewFinal({ input, gameId, header }, record, schedule, stamp) 
     if (record.home.id === record.away.id) return unknown;
     const beforeStart = Date.parse(stamp) < Date.parse(record.kickoff);
     if (row && beforeStart) return unknown;
+    if (reversed) {
+        if (!scheduleAgrees || row.home_score === row.away_score) return unknown;
+        if (storedAgrees) return { input, state: 'mismatch', action: 'review-designation' };
+        if (record.final.home === row.home_score && record.final.away === row.away_score)
+            return { input, state: 'mismatch', action: 'review-reversed-score' };
+        return unknown;
+    }
     if (!row && storedAgrees && beforeStart) return { input, state: 'mismatch', action: 'await-schedule' };
     if (storedAgrees && row && scheduleAgrees) return { input, state: 'checked', action: 'none' };
     if (storedAgrees) return { input, state: 'mismatch', action: 'review-schedule' };

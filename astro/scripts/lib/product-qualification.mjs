@@ -310,7 +310,7 @@ export async function compareSettlements(keys, league, season, schedule, recheck
         if (requested.length) {
             report.finalReview = requested.map(item => {
                 const record = keys.find(k => k.metadata.gameId === item.gameId)?.metadata;
-                const result = reviewFinal(item, record, schedule.body.data, stamp);
+                const result = reviewFinal(item, record, schedule.body.data, stamp, priors?.get(Number(item.gameId)));
                 if (!record || record.seasonType === 1) {
                     report.calibrationReview.regular.state = report.calibrationReview.postseason.state = 'investigate';
                 } else if (result.state !== 'checked') {

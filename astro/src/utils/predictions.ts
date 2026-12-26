@@ -104,12 +104,13 @@ export function epaProjector(league: FootballTracker, ratings: ReadonlyMap<strin
 }
 
 /** One game's pregame card numbers from its rated_priors row (the pros' wp_prior_* columns, college's own). */
-export interface PriorRow { home: string; margin: number | null; pHome: number | null }
-/** Basketball's projection from game id -> its rated_priors row; none when the row's home side is not ESPN's or a number is missing, as the card. */
+export interface PriorRow { home: string; away?: string; margin: number | null; pHome: number | null }
+/** Basketball's projection from game id -> its rated_priors row; require the card's home side and numbers, plus the college opponent. */
 export function priorProjector(rows: ReadonlyMap<string, PriorRow>): Projector {
-    return (h, _a, _neutral, gameId) => {
+    return (h, a, _neutral, gameId) => {
         const r = rows.get(gameId);
-        return r && r.home === h && finite(r.margin) && finite(r.pHome) ? { margin: r.margin, pHome: r.pHome } : null;
+        return r && r.home === h && (r.away === undefined || r.away === a)
+            && finite(r.margin) && finite(r.pHome) && r.pHome >= 0 && r.pHome <= 1 ? { margin: r.margin, pHome: r.pHome } : null;
     };
 }
 
@@ -171,8 +172,9 @@ function sameProjection(a: PredictionRecord, b: PredictionRecord): boolean {
 
 /** A final must name both original sides explicitly. Never rely on array order here. */
 export function canSettlePrediction(record: PredictionRecord, e: ESPNScheduleEvent): boolean {
-    const competitors = e.competitions?.[0]?.competitors;
-    if (competitors?.length !== 2 || record.gameId !== String(e.id)
+    const competition = e.competitions?.[0];
+    if (e.competitions?.length !== 1 || competition?.competitors?.length !== 2
+        || record.gameId !== String(e.id) || record.gameId !== String(competition.id)
         || record.season !== Number(e.season?.year) || record.seasonType !== Number(e.season?.type)) return false;
     const { home, away } = sides(e);
     return home?.homeAway === 'home' && away?.homeAway === 'away'
@@ -196,7 +198,8 @@ export function finalScore(e: ESPNScheduleEvent): { home: number; away: number }
     if (status?.type?.completed !== true || !/^STATUS_FINAL/.test(name) || NOT_PLAYED.test(name)) return null;
     const { home, away } = sides(e);
     // a missing score is no final, never a 0 (Number(null) and Number('') are 0)
-    const num = (v: unknown) => (v === null || v === undefined || String(v).trim() === '' ? NaN : Number(v));
+    const num = (v: unknown) => typeof v === 'number' ? v
+        : typeof v === 'string' && /^(0|[1-9][0-9]*)$/.test(v) ? Number(v) : NaN;
     const hs = num(home?.score), as = num(away?.score);
-    return Number.isFinite(hs) && Number.isFinite(as) ? { home: hs, away: as } : null;
+    return Number.isSafeInteger(hs) && hs >= 0 && Number.isSafeInteger(as) && as >= 0 ? { home: hs, away: as } : null;
 }

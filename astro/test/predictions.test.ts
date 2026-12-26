@@ -4,6 +4,7 @@
  * snapshot and scored once the game is final. Nothing is ever recorded for a game that has started: no backfill from
  * after-the-fact data. In-memory KV with metadata; the scoreboard and team summaries are stubbed; no network.
  */
+import capturedFinals from './fixtures/college-neutral-finals.json';
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
@@ -336,7 +337,7 @@ describe('the market line saved with each projection', () => {
         final.competitions[0].status.type = { name: 'STATUS_FINAL', state: 'post', completed: true };
         for (const c of final.competitions[0].competitors) c.score = c.homeAway === 'home' ? '101' : '110';
         const at = Date.parse(nba.date) + 3 * HOUR;
-        for (const change of ['reverse', 'missing', 'team', 'replacement', 'phase', 'season']) {
+        for (const change of ['reverse', 'missing', 'team', 'replacement', 'phase', 'season', 'id', 'duplicate', 'boolean', 'negative', 'fraction']) {
             const event = structuredClone(final);
             const [a, b] = event.competitions[0].competitors;
             if (change === 'reverse') [a.homeAway, b.homeAway] = [b.homeAway, a.homeAway];
@@ -345,9 +346,18 @@ describe('the market line saved with each projection', () => {
             if (change === 'replacement') a.id = b.id;
             if (change === 'phase') event.season.type = 3;
             if (change === 'season') event.season.year++;
+            if (change === 'id') event.competitions[0].id = 'other';
+            if (change === 'duplicate') event.competitions.push(event.competitions[0]);
+            if (change === 'boolean') a.score = true;
+            if (change === 'negative') a.score = '-2';
+            if (change === 'fraction') a.score = '101.5';
             expect((await run(at, event)).settled, change).toBe(0);
             expect(await stored()).toEqual(forecast);
         }
+        board.today.events = [final, structuredClone(final)];
+        board.today.events[1].competitions[0].competitors[0].score = '100';
+        expect((await runPredictionSnapshot('nba', () => at)).settled).toBe(0);
+        expect(await stored()).toEqual(forecast);
         final.competitions[0].competitors.reverse();
         expect((await run(at, final)).settled).toBe(1);
         expect((await stored()).final).toMatchObject({ home: 101, away: 110 });
@@ -545,11 +555,23 @@ describe('every league (NFL, NBA, WNBA, MBB, WBB): the number its own pregame pa
         expect(r.margin).toBeCloseTo(calculatePredictedPointMargin(0.0, 0.15, false, 'nfl', 12)!, 9);
     });
 
+    test('a switched opponent or duplicate rated prior cannot create a new forecast', async () => {
+        const { prior, header } = capturedFinals[0];
+        const pre = event(header.id, { home: String(prior.home_team_id), away: String(prior.away_team_id),
+            date: header.competitions[0].date, state: 'pre', season: 2027, neutral: true });
+        board.today.events = [pre];
+        for (const priors of [[{ ...prior, away_team_id: prior.home_team_id }], [prior, prior], [prior]]) {
+            board.priors = priors;
+            const recorded = priors.length === 1 && priors[0] === prior ? 1 : 0;
+            expect((await runPredictionSnapshot('mbb', () => NOW)).recorded).toBe(recorded);
+        }
+    });
+
     test('college basketball: the pregame card\'s numbers for every D-I game, settled from the day before once ESPN\'s day turns over', async () => {
         board.priors = [
-            { game_id: 501, home_team_id: 10, exp_home_margin: 4.5, rated_home_prob: 0.66 },
-            { game_id: 502, home_team_id: 99, exp_home_margin: 2, rated_home_prob: 0.6 },  // its home side is not ESPN's: no card, no record
-            { game_id: 503, home_team_id: 30, exp_home_margin: null, rated_home_prob: null },  // a side yet to play: no card
+            { game_id: 501, away_team_id: 20, home_team_id: 10, exp_home_margin: 4.5, rated_home_prob: 0.66 },
+            { game_id: 502, away_team_id: 20, home_team_id: 99, exp_home_margin: 2, rated_home_prob: 0.6 },  // its home side is not ESPN's: no card, no record
+            { game_id: 503, away_team_id: 40, home_team_id: 30, exp_home_margin: null, rated_home_prob: null },  // a side yet to play: no card
         ];
         board.today.events = [
             event('501', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'pre', season: 2027 }),
@@ -557,13 +579,13 @@ describe('every league (NFL, NBA, WNBA, MBB, WBB): the number its own pregame pa
             event('503', { home: '30', away: '40', date: '2026-11-28T20:00:00Z', state: 'pre', season: 2027 }),
             event('504', { home: '30', away: '40', date: '2026-11-28T20:00:00Z', state: 'pre', season: 2026 }),  // before the first tracked season
         ];
-        board.priors.push({ game_id: 504, home_team_id: 30, exp_home_margin: 2, rated_home_prob: 0.6 });
+        board.priors.push({ game_id: 504, away_team_id: 40, home_team_id: 30, exp_home_margin: 2, rated_home_prob: 0.6 });
         expect(await runPredictionSnapshot('mbb', () => NOW)).toEqual({ recorded: 1, settled: 0 });
         expect(board.dayArgs[0]).toEqual(['mbb', null, { group: '50' }]);
         // nothing recorded was waiting for a final off today's board: no day-before read
         expect(board.dayArgs).toHaveLength(1);
         expect(board.priorQueries).toHaveLength(1);
-        expect(board.priorQueries[0]).toMatchObject({ source: 'mbb', table: 'rated_priors', q: { season: '2027', select: 'game_id,home_team_id,exp_home_margin,rated_home_prob' } });
+        expect(board.priorQueries[0]).toMatchObject({ source: 'mbb', table: 'rated_priors', q: { season: '2027', select: 'game_id,home_team_id,away_team_id,exp_home_margin,rated_home_prob' } });
         const list = await listPredictions('mbb', 2027);
         expect(list).toHaveLength(1);
         const [r] = list;
@@ -571,7 +593,7 @@ describe('every league (NFL, NBA, WNBA, MBB, WBB): the number its own pregame pa
         // the next day: today's board has moved on and the game is final on the day before
         // 506 is on both boards, 'pre' today: recorded from today's; 505 is still 'pre' on the day before (postponed):
         // never recorded from that board
-        board.priors.push({ game_id: 505, home_team_id: 10, exp_home_margin: 1, rated_home_prob: 0.55 }, { game_id: 506, home_team_id: 30, exp_home_margin: 3, rated_home_prob: 0.62 });
+        board.priors.push({ game_id: 505, away_team_id: 20, home_team_id: 10, exp_home_margin: 1, rated_home_prob: 0.55 }, { game_id: 506, away_team_id: 40, home_team_id: 30, exp_home_margin: 3, rated_home_prob: 0.62 });
         const g506 = (state: 'pre' | 'in' | 'post') => event('506', { home: '30', away: '40', date: '2026-11-29T23:00:00Z', state, season: 2027 });
         board.today = { day: '2026-11-29', events: [g506('pre')], degraded: false };
         board.before = { day: '2026-11-28', events: [event('501', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'post', hs: 70, as: 61, season: 2027 }),

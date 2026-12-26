@@ -73,17 +73,39 @@ async function summaryRows(league: FootballTracker, season: number): Promise<{ i
     });
 }
 
+// Preserve source ordering, but never use response order to resolve two
+// priors or scoreboard events claiming the same game. Retry on the next poll.
+function uniqueGames<T>(rows: T[], key: (row: T) => string): Map<string, T> {
+    const games = new Map<string, T>();
+    const duplicates = new Set<string>();
+    for (const row of rows) {
+        const id = key(row);
+        if (games.has(id)) duplicates.add(id);
+        games.set(id, row);
+    }
+    for (const id of duplicates) games.delete(id);
+    return games;
+}
+
 /** game id -> its rated_priors row as the pregame card reads it: the pros' rated prior, college's own columns
  * (resources/pregameProjection.ts servedPrior). One season-wide read, held as long as the card's; the card reads the
  * game's row under its own key, so the two can sit a nightly rebuild apart for up to that hold. */
 async function priorsBySeason(league: BasketballLeague, season: number): Promise<Map<string, PriorRow>> {
     const pro = PRO_LEAGUES.includes(league);
     const [margin, prob] = pro ? ['wp_prior_exp_home_margin', 'wp_prior_home_prob'] : ['exp_home_margin', 'rated_home_prob'];
+    // College opponents can switch on a neutral court. Verify both participants,
+    // even when the home side still matches the pregame card.
+    const teams = pro ? 'home_team_id' : 'home_team_id,away_team_id';
     const rows = await retrieveRowsFrom<Record<string, number | string | null>>(BASKETBALL[league].gamesSource, 'rated_priors',
-        { season: String(season), select: `game_id,home_team_id,${margin},${prob}`, limit: PRIORS_LIMIT }, RATED_PRIOR_TTL, true);
+        { season: String(season), select: `game_id,${teams},${margin},${prob}`, limit: PRIORS_LIMIT }, RATED_PRIOR_TTL, true);
     if (rows.length >= Number(PRIORS_LIMIT)) console.warn(`prediction snapshot ${league} ${season}: rated_priors returned ${rows.length} rows, the limit; games past it get no projection`);
     const num = (raw: unknown) => (raw === null || raw === undefined || raw === '' ? null : Number(raw));
-    return new Map(rows.map((r) => [String(r.game_id), { home: String(r.home_team_id), margin: num(r[margin]), pHome: num(r[prob]) }]));
+    const priors = new Map<string, PriorRow>();
+    for (const [id, r] of uniqueGames(rows, r => String(r.game_id))) {
+        priors.set(id, { home: String(r.home_team_id), ...(pro ? {} : { away: String(r.away_team_id) }),
+            margin: num(r[margin]), pHome: num(r[prob]) });
+    }
+    return priors;
 }
 
 /** ISO day -> the ESPN date of the day before it (YYYYMMDD) */
@@ -145,8 +167,8 @@ export async function runPredictionSnapshot(league: PredictionLeague, clock: () 
         return priorProjector(rows);
     };
     const settleOnlyIds = new Set(settleOnly.map((e) => String(e.id)));
-    for (const e of all) {
-        const prior = existing.get(String(e.id));
+    for (const [id, e] of uniqueGames(all, e => String(e.id))) {
+        const prior = existing.get(id);
         const final = finalScore(e);
         if (final) {
             // A game with no record stays unrecorded. A recorded one is settled against the FINAL event's start, not
