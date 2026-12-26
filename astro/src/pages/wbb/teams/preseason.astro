@@ -1,0 +1,16 @@
+---
+// src/pages/wbb/teams/preseason.astro: every team before its season (ACC-2026-0316), behind 'bball-preseason'
+import PreseasonRoute from '../../../components/routes/PreseasonRoute.astro';
+import { preparePreseason } from '../../../routes/basketball/preseason';
+import { unavailable } from '../../../routes/basketball/cache';
+
+const r = await preparePreseason(Astro, 'wbb');
+if ('unavailable' in r) {
+    return unavailable('wbb', 'The preseason outlook is temporarily unavailable. Please try again shortly.');
+}
+if ('notFound' in r) {
+    return Astro.rewrite('/404');
+}
+---
+
+<PreseasonRoute data={r} />
