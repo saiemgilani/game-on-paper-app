@@ -21,12 +21,17 @@ test('every rating says how it tested in every league that shows it, and names t
 });
 test('the page: a section a rating, no record\'s file name on it, and the 404 with the flag off', async () => {
     const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
-    const pages = { nba: () => import('../src/pages/nba/methods.astro'), mbb: () => import('../src/pages/mbb/methods.astro') };
-    for (const l of ['nba', 'mbb'] as const) {
+    const pages = {
+        nba: () => import('../src/pages/nba/methods.astro'), wnba: () => import('../src/pages/wnba/methods.astro'),
+        mbb: () => import('../src/pages/mbb/methods.astro'), wbb: () => import('../src/pages/wbb/methods.astro'),
+    };
+    for (const l of LEAGUES) {
         const { default: Page } = await pages[l]();
         const html = await container.renderToString(Page, { request: new Request(`https://gameonpaper.com/${l}/methods`), locals: { preview: true, flagOverrides: bballOnly('bball-methods') } as any });
         for (const m of METHODS) expect(html.includes(`<section id="${m.id}"`), `${l} ${m.id}`).toBe(m.leagues.includes(l));
         const main = html.slice(html.indexOf('id="methods"'), html.indexOf('id="changes"'));
+        // each league's own test text, so a college page can't show the other's
+        expect(main).toContain(testOf(METHODS.find((m) => m.id === 'team-strength')!, l).replaceAll("'", '&#39;'));
         expect(main).not.toMatch(/\.json|\.py|project-files/);
         expect(html).toContain(l === 'nba' ? 'December 23, 2026: RAPM, BPM and WAR' : 'changes are listed here yet');
         // the container can't serve the rewrite target; that the page asks for /404 is the check
