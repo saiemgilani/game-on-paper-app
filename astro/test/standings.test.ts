@@ -115,13 +115,36 @@ describe('the complete FBS response', () => {
         expect(groups.flatMap(g => g.rows)).toHaveLength(138);
         expect(groups[6].divisions?.map(d => d.rows.length)).toEqual([7, 7]);
     });
-    it.each(['missing group', 'split season', 'duplicate', 'partial', 'division', 'null stat', 'missing record', 'bad team'])('falls back on %s', async reason => {
+    it.each([
+        'missing group', 'split season', 'duplicate', 'partial', 'division', 'null stat', 'missing record', 'bad team',
+        'substitute', 'conference swap', 'division swap', 'blank location', 'non-string location',
+        'bad pointsFor', 'bad pointsAgainst', 'blank points', 'unsafe points', 'missing overall points',
+    ])('falls back on %s', async reason => {
         const data = capture('cfb', '80');
         const first = data.children[0].standings;
         if (reason === 'missing group') data.children.shift();
         if (reason === 'split season') first.season--;
         if (reason === 'duplicate') first.entries[0] = first.entries[1];
         if (reason === 'bad team') first.entries[0].team.id = '0';
+        if (reason === 'substitute') first.entries[0].team.id = '999999';
+        if (reason === 'conference swap') {
+            const other = data.children[1].standings.entries;
+            [first.entries[0], other[0]] = [other[0], first.entries[0]];
+        }
+        if (reason === 'division swap') {
+            const [east, west] = data.children.at(-1).children.map((d: { standings: { entries: unknown[] } }) => d.standings.entries);
+            [east[0], west[0]] = [west[0], east[0]];
+        }
+        const row = first.entries[0];
+        if (reason === 'blank location') row.team.location = '   ';
+        if (reason === 'non-string location') row.team.location = 42;
+        // Home and Away repeat these stats. A later valid value cannot stand in for the first block.
+        const stat = (name: string) => row.stats.find((s: { name: string }) => s.name === name);
+        if (reason === 'bad pointsFor') stat('pointsFor').displayValue = 'NaN';
+        if (reason === 'bad pointsAgainst') stat('pointsAgainst').displayValue = '12x';
+        if (reason === 'blank points') stat('pointsFor').displayValue = ' ';
+        if (reason === 'unsafe points') stat('pointsAgainst').displayValue = '99999999999999999999';
+        if (reason === 'missing overall points') row.stats.splice(row.stats.indexOf(stat('pointsFor')), 1);
         if (reason === 'null stat') first.entries[0].stats.push(null);
         if (reason === 'missing record') first.entries[0].stats = first.entries[0].stats.filter((s: {name: string}) => s.name !== 'overall');
         if (reason === 'partial') first.entries.pop();

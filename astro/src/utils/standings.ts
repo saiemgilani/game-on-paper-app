@@ -5,9 +5,21 @@ import type { League } from "./league";
  * FBS conference group ids in display order: the P4, then the G5, then the
  * rebuilt Pac-12 and the independents. Group 80 contains the conferences in ESPN order.
  */
-const FBS_2026 = new Map<string, number>([
-    ['8', 16], ['5', 18], ['4', 16], ['1', 17], ['151', 14], ['17', 10],
-    ['37', 14], ['15', 13], ['12', 10], ['9', 8], ['18', 2],
+// Team IDs in numeric order, checked against all eleven conference feeds
+// on Dec 25, 2026. Recheck membership (including both Sun Belt divisions)
+// before enabling a new season. ESPN may reorder teams as results change.
+const FBS_2026 = new Map<string, number[] | { east: number[]; west: number[] }>([
+    ['8', [2, 8, 57, 61, 96, 99, 142, 145, 201, 238, 245, 251, 333, 344, 2579, 2633]],
+    ['5', [26, 30, 77, 84, 120, 127, 130, 135, 158, 164, 194, 213, 264, 275, 356, 2294, 2483, 2509]],
+    ['4', [9, 12, 38, 66, 197, 239, 248, 252, 254, 277, 2116, 2132, 2305, 2306, 2628, 2641]],
+    ['1', [24, 25, 52, 59, 97, 103, 150, 152, 153, 154, 183, 221, 228, 258, 259, 2390, 2567]],
+    ['151', [5, 58, 151, 202, 218, 235, 242, 249, 349, 2226, 2426, 2429, 2636, 2655]],
+    ['17', [23, 62, 167, 2005, 2439, 2440, 2449, 2459, 2638, 2751]],
+    ['37', { east: [256, 276, 290, 295, 324, 2026, 2247], west: [6, 309, 2032, 2348, 2433, 2572, 2653] }],
+    ['15', [16, 113, 189, 193, 195, 2006, 2050, 2084, 2117, 2199, 2309, 2649, 2711]],
+    ['12', [48, 55, 98, 166, 338, 2229, 2335, 2393, 2534, 2623]],
+    ['9', [21, 36, 68, 204, 265, 278, 326, 328]],
+    ['18', [41, 87]],
 ]);
 const STANDINGS_CONFERENCES = [...FBS_2026.keys()];
 
@@ -63,6 +75,39 @@ export async function loadStandings(league: League): Promise<StandingsGroup[]> {
     return (await readStandings(league)).groups;
 }
 
+function hasText(value: unknown): value is string {
+    return typeof value === 'string' && value.trim().length > 0;
+}
+
+// The scalar stats repeat in every split. Validate the first block before
+// "overall" so a valid Home total cannot mask missing or corrupt points.
+function validEntry(entry: ESPNStandingsEntry): boolean {
+    if (!hasText(entry.team?.location) || !Array.isArray(entry.stats) || entry.stats.some(s => !s)) return false;
+    const overall = entry.stats.findIndex(s => s.name === 'overall');
+    if (overall < 0 || !hasText(entry.stats[overall].displayValue) ||
+        !hasText(entry.stats.find(s => s.name === 'vs. Conf.')?.displayValue)) return false;
+    const block = entry.stats.slice(0, overall);
+    for (const name of ['pointsFor', 'pointsAgainst', 'playoffSeed', 'pointDifferential', 'streak']) {
+        const value = block.find(s => s.name === name)?.displayValue;
+        if (!hasText(value)) return false;
+        if (name === 'pointDifferential' || name === 'streak') continue;
+        if (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value))) return false;
+    }
+    return true;
+}
+
+function validField(group: ESPNConferenceStandings, expected: number[]): boolean {
+    const rows = group.standings?.entries;
+    if (!hasText(group.name) || group.standings?.season !== 2026 ||
+        !Array.isArray(rows) || rows.length !== expected.length) return false;
+    const remaining = new Set(expected.map(String));
+    for (const entry of rows) {
+        const team = entry?.team?.id;
+        if (typeof team !== 'string' || !remaining.delete(team) || !validEntry(entry)) return false;
+    }
+    return remaining.size === 0;
+}
+
 // The all-FBS standings response has the same team entries as the individual
 // endpoints. Only use it for a verified field. Realignment or a truncated
 // response falls back to independent conference reads, never a partial cache.
@@ -71,28 +116,17 @@ async function fbsStandings(): Promise<ESPNConferenceStandings[] | null> {
     if (root?.id !== '80' || root.season?.year !== 2026 || !Array.isArray(root.children)
         || root.children.length !== STANDINGS_CONFERENCES.length) return null;
     const groups = new Map(root.children.map(group => [group?.id, group]));
-    const seen = new Set<string>();
     const ordered: ESPNConferenceStandings[] = [];
-    for (const id of STANDINGS_CONFERENCES) {
+    for (const [id, field] of FBS_2026) {
         const group = groups.get(id);
-        if (!group?.name) return null;
-        const divisions = id === '37' ? group.children : [group];
-        if (!Array.isArray(divisions) || (id === '37' && (group.standings?.entries?.length ||
-            divisions.length !== 2 || divisions[0]?.id !== '167' || divisions[1]?.id !== '168'))) return null;
-        const expected = FBS_2026.get(id)! / divisions.length;
-        for (const division of divisions) {
-            const rows = division.standings?.entries;
-            if (division.standings?.season !== root.season.year || !Array.isArray(rows)
-                || rows.length !== expected) return null;
-            for (const entry of rows) {
-                const team = entry?.team?.id;
-                if (typeof team !== 'string' || !/^[1-9]\d*$/.test(team) || seen.has(team)
-                    || !entry.team?.location || !Array.isArray(entry.stats) || entry.stats.some(s => !s)) return null;
-                const stats = new Set(entry.stats.filter(s => s.displayValue).map(s => s.name));
-                if (!['overall', 'vs. Conf.', 'pointsFor', 'pointsAgainst', 'pointDifferential', 'streak', 'playoffSeed']
-                    .every(field => stats.has(field))) return null;
-                seen.add(team);
-            }
+        if (!group || !hasText(group.name)) return null;
+        if (Array.isArray(field)) {
+            if (!validField(group, field)) return null;
+        } else {
+            const divisions = group.children;
+            if (group.standings?.entries?.length || !Array.isArray(divisions) || divisions.length !== 2 ||
+                divisions[0]?.id !== '167' || divisions[1]?.id !== '168' ||
+                !validField(divisions[0], field.east) || !validField(divisions[1], field.west)) return null;
         }
         ordered.push(group);
     }

@@ -43,10 +43,11 @@ describe('shared Cloudflare Insights failures', () => {
         })));
         const before = JSON.stringify(edge);
         const summary = summarize(daily, daily, search, story);
-        expect(summary).toContain('Affected preview loads: 2 (2 with CORS errors)');
-        expect(summary).toContain('only the captured beacon error pair: 1');
-        expect(summary).toContain('attribution unverified: 1');
-        expect(summary).toContain('other signatures: 0');
+        const lines = summary.split('\n');
+        expect(lines).toContain('Affected preview loads: 2 (2 with CORS errors).');
+        expect(lines).toContain('HTTP 200 with only the captured beacon error pair: 1.');
+        expect(lines).toContain('Redacted console, attribution unverified: 1.');
+        expect(lines).toContain('Mixed failures or other signatures: 0.');
         expect(summary).not.toContain(search.route);
         expect(summary).not.toContain('beacon.min.js');
         expect(JSON.stringify(edge)).toBe(before);
@@ -57,8 +58,8 @@ describe('shared Cloudflare Insights failures', () => {
             summarize({ ...daily, problems: [...daily.problems, ...story.problems] }),
             summarize({ ...daily, errors: [daily.errors[0], null] }), summarize({ ...daily, problems: undefined }),
             summarize({ ...daily, http: 503 }), summarize({ ...daily, errors: [daily.errors[0], 'TypeError'] })]) {
-            expect(mixed).toContain('other signatures: 1');
-            expect(mixed).toContain('only the captured beacon error pair: 0');
+            expect(mixed.split('\n')).toContain('Mixed failures or other signatures: 1.');
+            expect(mixed.split('\n')).toContain('HTTP 200 with only the captured beacon error pair: 0.');
         }
     });
 
