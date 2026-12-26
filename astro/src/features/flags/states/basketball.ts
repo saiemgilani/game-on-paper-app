@@ -302,6 +302,16 @@ export const basketball = {
     // espn_injuries, player_crosswalk). The ratings are 'bball-current-impact' numbers: once Plus launches a viewer without it gets
     // the Plus card. The Season menu links it. Off: the route is the site's 404 and the menu has no link.
     'bball-team-tonight': 'preview',
+    // Ratings by date (ACC-2026-0426), /<nba|wnba>/players/ratings?season=&date=: every player's daily rating as it stood on a past rating date,
+    // ranked among those with enough possessions by then, beside where the player is now (current_impact, player_impact). The ratings follow
+    // 'bball-current-impact' / 'wnba-current-impact': once Plus launches a viewer without it gets the Plus card. The Leaderboards menu links
+    // it. Off: the route is the site's 404 and the menu has no link.
+    'bball-past-ratings': 'preview',
+    // The trade builder (ACC-2026-0426), /nba/teams/trade?team=&with=&send=&get=: players moved between two NBA teams, and each team's rating
+    // and 82-game win pace before and after (current_impact, player_stats_advanced; a point's worth in wins is static/team-wins-model.json).
+    // The ratings are 'bball-current-impact' numbers: once Plus launches a viewer without it gets the Plus card. The Tools menu links it.
+    // Off: the route is the site's 404 and the menu has no link.
+    'bball-trade-builder': 'preview',
     // Projected box scores (ACC-2026-0426), /nba/projections: each NBA player's chance of playing, minutes and stats in the next game,
     // kept as they were before tip-off, with how far the season's have been off (projected_box, projected_box_grades). A Plus page
     // (BBALL_PLUS_FLAGS): once Plus launches a viewer without it gets the Plus card. The Season menu links it. Off: the site's 404.
@@ -669,6 +679,9 @@ export const basketball = {
     // The player box by part of the game (ACC-2026-0227), on a finished game's page: a select shows one period, or the game without garbage time
     // (game_player_box_splits). Off: no read and the page is today's, byte for byte.
     'bball-box-splits': 'preview',
+    // The player box for the minutes the reader picks (ACC-2026-0227), a panel on an NBA or WNBA final's page, counted from the plays and the shift
+    // chart's stints: it needs 'bball-shift-chart' on, and draws nothing when the count is far from the official box. Off: the page is today's.
+    'bball-minutes-box': 'preview',
     // Best stretches (ACC-2026-0471), /nba/players/stretches: each player's best run of two to five straight seasons by regularized plus-minus,
     // with its error, for all seasons or one decade. The rows ship with the site (static/nba-best-stretches.json). Off: the 404 and no menu entry.
     'bball-best-stretches': 'preview',

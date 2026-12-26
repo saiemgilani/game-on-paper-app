@@ -1,0 +1,91 @@
+---
+// src/components/nba/TradeBuilder.astro
+// /nba/teams/trade (ACC-2026-0426): two teams, players moved between them, and each team's rating and 82-game win pace before and after
+// (utils/tradeBuilder.ts). Every control is a link or a select of URLs, so a trade is its link. `data` null: the ratings are Plus's.
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import TeamLogoPicture from '../TeamLogoPicture.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
+import type { TradeBuilderParams } from '../../routes/basketball/tradeBuilder';
+import { fmtDec, fmtInt } from '../../nba/format';
+import { teamById } from '../../nba/data/teams';
+import { playerHref, teamHref } from '../../nba/links';
+import { carryAdminParams, SELECT_NAV } from '../../utils/adminView';
+import { snapshotDay } from '../../utils/bracketology';
+import { isFeatureEnabled } from '../../utils/features';
+import { LEAGUES, leaguePath } from '../../utils/league';
+import { generateMarginalString } from '../../utils/misc';
+import { WINS_RECORD, MOST_MOVED } from '../../utils/tradeBuilder';
+
+interface Props { data: TradeBuilderParams | null }
+const { data } = Astro.props;
+const path = leaguePath('nba', '/teams/trade');
+const title = 'Trade Builder';
+const description = 'Move players between two NBA teams and see what it does to both teams\' rating and win pace.';
+const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES.nba.shortName, url: leaguePath('nba', '/'), active: false }, { title: 'Teams', url: leaguePath('nba', '/teams'), active: false }, { title, active: true }];
+const net = (v: number) => generateMarginalString(v, 1, 1);
+const who = (id: number) => { const t = teamById(id); return { espn: t?.espn_id ?? null, name: t?.name ?? `Team ${id}`, tricode: t?.tricode ?? String(id) }; };
+const href = (team: number, other: number, send: readonly number[] = [], get: readonly number[] = []) => carryAdminParams(
+    `${path}?${[`team=${who(team).tricode}`, `with=${who(other).tricode}`, send.length && `send=${send.join(',')}`, get.length && `get=${get.join(',')}`].filter(Boolean).join('&')}`, Astro.url.search);
+const [a, b] = data ? data.teams.map((t) => t.id) : [];
+const byName = data ? [...data.choices].sort((x, y) => who(x).name.localeCompare(who(y).name)) : [];
+const moved = data ? data.send.length + data.get.length : 0;
+const toggled = (list: readonly number[], id: number) => (list.includes(id) ? list.filter((v) => v !== id) : [...list, id]);
+/** the link that moves a player, or takes the move back */
+const moveHref = (from: number, id: number) => (from === a ? href(a, b, toggled(data!.send, id), data!.get) : href(a, b, data!.send, toggled(data!.get, id)));
+const full = (from: number) => (from === a ? data!.send : data!.get).length >= MOST_MOVED;
+---
+<GenericPage title={`${title} | NBA | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={path}>
+  <div class="container my-4" id="trade-builder" data-flag="bball-trade-builder">
+    <h1 class="fs-3">{title}</h1>
+    {data === null ? (<PlusTeaser inPanel rest="what a trade would do to both teams" />) : (<Fragment>
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <label class="visually-hidden" for="trade-builder-team">First team</label>
+        <select id="trade-builder-team" class="form-select w-auto" onchange={SELECT_NAV}>{byName.filter((id) => id !== b).map((id) => (<option value={href(id, b)} selected={id === a}>{who(id).name}</option>))}</select>
+        <span class="text-muted small">and</span>
+        <label class="visually-hidden" for="trade-builder-with">Second team</label>
+        <select id="trade-builder-with" class="form-select w-auto" onchange={SELECT_NAV}>{byName.filter((id) => id !== a).map((id) => (<option value={href(a, id)} selected={id === b}>{who(id).name}</option>))}</select>
+        {moved > 0 && (<a class="small" id="trade-builder-reset" href={href(a, b)}>Start over</a>)}
+      </div>
+      {moved === 0 && (<p class="text-muted small" id="trade-builder-empty">Pick the players each team sends.</p>)}
+      <div class="table-responsive">
+        <table class="table table-sm align-middle" id="trade-builder-result">
+          <thead>
+            <tr><th scope="col" rowspan="2">Team</th><th scope="colgroup" colspan="3" class="text-center"><abbr title="Points per 100 possessions against the average team">Rating</abbr></th><th scope="colgroup" colspan="3" class="text-center"><abbr title="Wins over 82 games at that rating">Win pace</abbr></th></tr>
+            <tr>{[0, 1].map(() => (<Fragment><th scope="col" class="text-center">Now</th><th scope="col" class="text-center">After</th><th scope="col" class="text-center">Change</th></Fragment>))}</tr>
+          </thead>
+          <tbody>
+            {data.teams.map((t) => { const w = who(t.id); return (
+              <tr data-team={t.id}>
+                <th scope="row" class="fw-normal text-nowrap"><a href={teamHref(t.id, '', 'nba')}>{w.espn && (<TeamLogoPicture league="nba" id={w.espn} class="me-1" size={18} lazy small />)}<span class="d-md-none">{w.tricode}</span><span class="d-none d-md-inline">{w.name}</span></a></th>
+                <td class="text-center numeral">{net(t.before.rating)}</td><td class="text-center numeral">{moved && t.after ? net(t.after.rating) : '—'}</td><td class="text-center numeral fw-bold">{moved && t.after ? net(t.after.rating - t.before.rating) : '—'}</td>
+                <td class="text-center numeral">{fmtInt(t.before.wins)}</td><td class="text-center numeral">{moved && t.after ? fmtInt(t.after.wins) : '—'}</td><td class="text-center numeral fw-bold">{moved && t.after ? generateMarginalString(Math.round(t.after.wins) - Math.round(t.before.wins), 1, 0) : '—'}</td>
+              </tr>); })}
+          </tbody>
+        </table>
+      </div>
+      {data.teams.filter((t) => t.after === null).map((t) => (<p class="small" id="trade-builder-short">{who(t.id).name} would have too few players left to rate.</p>))}
+      <div class="row g-4">
+        {data.teams.map((t) => { const other = t.id === a ? b : a; return (
+          <section class="col-lg-6" data-roster={t.id}>
+            <h2 class="fs-5">{who(t.id).name}</h2>
+            <div class="table-responsive">
+              <table class="table table-sm align-middle mb-2">
+                <thead><tr><th scope="col">Player</th><th scope="col" class="text-center"><abbr title="Minutes per game">Min.</abbr></th><th scope="col" class="text-center"><abbr title="Daily net rating, points per 100 possessions">Rating</abbr></th><th scope="col" aria-label="Move"></th></tr></thead>
+                <tbody>
+                  {t.players.map((p) => (
+                    <tr data-player={p.id} class:list={{ 'table-active': p.added }}>
+                      <th scope="row" class:list={['fw-normal', { 'text-decoration-line-through': p.gone }]}><a href={playerHref(p.id, '', 'nba')}>{p.name}</a></th>
+                      <td class="text-center numeral">{fmtDec(p.minutes)}</td><td class="text-center numeral">{p.unrated ? '—' : net(p.net)}</td>
+                      <td class="text-end text-nowrap small">{p.added ? (<a href={moveHref(other, p.id)} aria-label={`Send ${p.name} back`}>Undo</a>) : p.gone ? (<a href={moveHref(t.id, p.id)} aria-label={`Keep ${p.name}`}>Undo</a>)
+                        : !full(t.id) && (<a href={moveHref(t.id, p.id)} aria-label={`Send ${p.name} to ${who(other).name}`}>Send to {who(other).tricode}</a>)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>); })}
+      </div>
+      <p class="small text-muted mt-3" id="trade-builder-note">Daily ratings as of {snapshotDay(data.asOf)}, weighted by each team's ten busiest players' minutes. Injuries, salaries and fit are not in it. From {WINS_RECORD.from} to {WINS_RECORD.through} the win pace missed a team's remaining games by {fmtDec(WINS_RECORD.miss)} wins per 82 on average, against {fmtDec(WINS_RECORD.evenMiss)} for calling every team average.{isFeatureEnabled('bball-methods', Astro.locals) && (<Fragment> <a href={`${leaguePath('nba', '/methods')}#daily-rating`}>How the ratings work</a>.</Fragment>)}</p>
+    </Fragment>)}
+  </div>
+</GenericPage>

@@ -3468,3 +3468,17 @@ public player box release files on 2026-12-26. Rows are arrays in the order of `
 `crosswalk` the season's ESPN and league player ids, and `pct` the producer's percentile of each view's first stat, which the page works out itself.
 
 **Used by:** `test/playerRanks.test.ts`.
+
+## `minutes-box-stints.json.gz`
+Who was on the floor in five finals (ACC-2026-0227, `utils/minutesBox.ts`), by ESPN game id: `stints` rows are `[ESPN athlete id, side, period, clock in,
+clock out]` from the public `nba_game_stints` / `wnba_game_stints` releases, matched to ESPN's players by the `nba_crosswalk` / `wnba_crosswalk` ones, read on
+2026-12-26. `second` (the WNBA games) is each play's `athlete_id_2` from `espn_wnba_pbp`: the committed `wnba/game_*_api.json` captures were read without it.
+
+**Used by:** `test/minutesBox.test.ts`.
+
+## `past-ratings.json.gz`
+The daily ratings on real rating dates (ACC-2026-0426, `resources/currentImpact.ts`), from the public `nba_current_impact`, `wnba_current_impact`,
+`nba_player_impact` and `wnba_player_impact` releases, read on 2026-12-26: for the NBA's 2026 and 2027 and the WNBA's 2026, `dates` is every rating date,
+`days` every player's row on some of them (seven columns, ratings cut to four places) and `players` the season's named players. No other edits.
+
+**Used by:** `test/pastRatings.test.ts`.

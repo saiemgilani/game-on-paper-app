@@ -1,0 +1,16 @@
+---
+// src/pages/nba/players/ratings.astro: the daily ratings on a past date (ACC-2026-0426), behind 'bball-past-ratings'
+import PastRatingsRoute from '../../../components/routes/PastRatingsRoute.astro';
+import { preparePastRatings } from '../../../routes/basketball/pastRatings';
+import { unavailable } from '../../../routes/basketball/cache';
+
+const r = await preparePastRatings(Astro, 'nba');
+if ('unavailable' in r) {
+    return unavailable('nba', 'The player ratings are temporarily unavailable. Please try again shortly.');
+}
+if ('notFound' in r) {
+    return Astro.rewrite('/404');
+}
+---
+
+<PastRatingsRoute league="nba" data={'locked' in r ? null : r} />
