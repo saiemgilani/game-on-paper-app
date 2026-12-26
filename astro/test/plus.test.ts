@@ -1070,9 +1070,11 @@ describe('pages', () => {
                 expect(box[0]).toContain(`value="${TERMS_VERSION}"`);
                 expect(box[0]).toMatch(/\srequired(\s|>|\/)/);
                 expect(box[0]).not.toContain('checked');
-                expect(form).toContain('href="/terms"');
-                expect(form).toContain('href="/privacy"');
+                // the whole sentence, so nothing about disputes comes back in other words: the terms say it (test/legalPages.test.ts)
+                const label = form.match(/<label[^>]*>\s*(<input[^>]*name="terms"[\s\S]*?)<\/label>/)![1].replace(/<input[^>]*>/, '').replace(/\s+/g, ' ').trim();
+                expect(label).toBe('I agree to the <a href="/terms">Terms of Use</a> and the <a href="/privacy">Privacy Policy</a>.');
                 expect(form).toContain('until you cancel');
+                expect(form).not.toMatch(/dispute|court|class action|jury/i);
             }
             expect(forms[0]).toContain('within 14 days of paying for a full refund');
             expect(forms[1]).not.toContain('refund');  // Pro's rule is in its own terms, which have no page yet
