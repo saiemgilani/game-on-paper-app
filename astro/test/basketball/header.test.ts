@@ -17,6 +17,8 @@ describeBballNav('nba', {
         '  Shot Making /nba/leaderboards?board=poe',
         '  Skill Scores /nba/players/skills',
         '  Player Ranks /nba/players/ranks',
+        '  Shot Defense /nba/players/shot-defense',
+        '  Best Stretches /nba/players/stretches',
         '  Recent Form /nba/leaders',
         '  Career Leaders /nba/all-time/players/pts',
         '  # Teams',
@@ -121,6 +123,8 @@ describeBballNav('nba', {
         'bball-lineup-builder': ['  Lineup Builder /nba/lineups/build'],
         'bball-player-rank-table': ['  Player Ranks /nba/players/ranks'],
         'bball-timeout-habits': ['  Timeout Habits /nba/teams/timeouts?view=coaches'],
+        'bball-best-stretches': ['  Best Stretches /nba/players/stretches'],
+        'bball-shot-defense': ['  Shot Defense /nba/players/shot-defense'],
         'game-finder': [
             '  Game Finder /nba/games/find',
         ],

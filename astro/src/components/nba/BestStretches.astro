@@ -1,0 +1,68 @@
+---
+// src/components/nba/BestStretches.astro
+// /nba/players/stretches (ACC-2026-0471, behind 'bball-best-stretches'): each player's best run of two to five straight seasons by regularized
+// plus-minus, with its error, for all seasons or one decade. The rows are routes/basketball/savedBoards.ts.
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import { listedSeasons } from '../../basketball/config';
+import { fmtDec, fmtInt } from '../../nba/format';
+import { playerHref, seasonQuery, withParams } from '../../nba/links';
+import { STRETCH_YEARS, type StretchesParams, type StretchRow } from '../../routes/basketball/savedBoards';
+import { carryAdminParams, SELECT_NAV } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { leaguePath } from '../../utils/league';
+import { generateMarginalString } from '../../utils/misc';
+
+interface Props { data: StretchesParams }
+const { years, decade, decades, rows, near } = Astro.props.data;
+const path = leaguePath('nba', '/players/stretches'), newest = listedSeasons('nba').at(-1)!, pages = new Set(listedSeasons('nba'));
+const carry = (href: string) => carryAdminParams(href, Astro.url.search);
+const url = (over: { seasons?: number; decade?: number | null }) => {
+    const next = { seasons: years, decade, ...over };
+    return carry(withParams(path, { seasons: String(next.seasons), decade: String(next.decade ?? '') }, { seasons: '5', decade: '' }));
+};
+const words: Record<number, string> = { 2: 'Two', 3: 'Three', 4: 'Four', 5: 'Five' };
+/** 2021-22 to 2025-26 is "2021-26"; a run over the turn of the century keeps four digits. */
+const span = (r: StretchRow) => { const first = r.last - r.years; return `${first}-${Math.floor(first / 100) === Math.floor(r.last / 100) ? String(r.last).slice(2) : r.last}`; };
+const signed = (v: number) => generateMarginalString(v, 1, 1);
+const title = `Best ${words[years]}-Season Stretches${decade ? `, ${decade}s` : ''}`;
+const description = `The best ${words[years].toLowerCase()} straight NBA seasons of each player's career${decade ? ` that ended in the ${decade}s` : ' since 1996-97'}, by regularized plus-minus.`;
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'NBA', url: carry(leaguePath('nba', '/')), active: false }, { title: 'Players', url: carry(leaguePath('nba', '/players')), active: false }, { title: 'Best stretches', active: true }];
+---
+<GenericPage title={`${title} | NBA | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={withParams(path, { seasons: String(years), decade: String(decade ?? '') }, { seasons: '5', decade: '' })}>
+  <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+  <div class="container my-4" id="best-stretches" data-flag="bball-best-stretches">
+    <h1 class="fs-3">{title}</h1>
+    <ul class="nav nav-tabs mb-3">{STRETCH_YEARS.map((y) => (
+      <li class="nav-item"><a class:list={['nav-link', { active: y === years }]} aria-current={y === years ? 'page' : undefined} href={url({ seasons: y })} aria-label={`${y} seasons`}>{y}<span class="d-none d-md-inline">{' seasons'}</span></a></li>))}
+    </ul>
+    <div class="mb-3">
+      <label class="visually-hidden" for="best-stretches-decade">Decade</label>
+      <select id="best-stretches-decade" class="form-select w-auto" onchange={SELECT_NAV}>
+        <option value={url({ decade: null })} selected={decade === null}>Since 1996-97</option>{decades.map((d) => (<option value={url({ decade: d })} selected={d === decade}>{`Ended in the ${d}s`}</option>))}
+      </select>
+    </div>
+    {near > 0 && (<p id="best-stretches-near">{near === 1 ? `One other player is too close to ${rows[0].name} to call.` : `${near} other players are too close to ${rows[0].name} to call.`}</p>)}
+    <div class="table-responsive">
+      <table class="table table-sm align-middle table-fix-first-col mb-2" id="best-stretches-table">
+        <thead><tr>
+          <th scope="col">Player</th><th scope="col">Seasons</th>
+          <th scope="col" class="text-center text-nowrap"><abbr title="Points per 100 possessions better than the league average, give or take one standard error">Rating</abbr></th>
+          <th scope="col" class="text-center"><abbr title="Points added per 100 possessions on offense">Offense</abbr></th>
+          <th scope="col" class="text-center"><abbr title="Points saved per 100 possessions on defense">Defense</abbr></th>
+          <th scope="col" class="text-center"><abbr title="Offensive possessions over the whole stretch">Poss</abbr></th>
+        </tr></thead>
+        <tbody>{rows.map((r, i) => (
+          <tr data-player={r.id}>
+            <th scope="row" class="fw-normal text-nowrap"><span class="numeral text-muted me-1">{i + 1}</span> {pages.has(r.last) ? <a href={carry(playerHref(r.id, seasonQuery(r.last, newest), 'nba'))}>{r.name}</a> : r.name}</th>
+            <td class="text-nowrap numeral">{span(r)}</td>
+            <td class="text-center text-nowrap numeral">{signed(r.rating)} <span class="text-muted text-small">{`± ${fmtDec(r.error)}`}</span></td>
+            <td class="text-center numeral">{signed(r.off)}</td>
+            <td class="text-center numeral">{signed(r.def)}</td>
+            <td class="text-center numeral">{fmtInt(r.poss)}</td>
+          </tr>))}</tbody>
+      </table>
+    </div>
+    <p class="small text-muted">Regular season only, one stretch a player. The rating is points per 100 possessions against the league average of the same seasons, adjusted for teammates and opponents. A stretch needs 2,000 offensive possessions a season on average and 1,000 in every season.</p>
+    <p class="small text-muted">Compare players within one length: a longer stretch has more evidence, so its ratings are held back less. Seasons before 1996-97 have no play-by-play, so players such as Michael Jordan and John Stockton are missing their best years.</p>
+  </div>
+</GenericPage>

@@ -1,0 +1,106 @@
+---
+// src/components/nba/CollegePros.astro
+// /mbb/pros (ACC-2026-0465, behind 'bball-college-pros'): the NBA players each college has sent since the 2003 draft and what they did there, or one
+// school's players. The rows are routes/basketball/savedBoards.ts.
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import TeamLogoPicture from '../TeamLogoPicture.astro';
+import { basketball, listedSeasons, seasonLabelFor } from '../../basketball/config';
+import { fmtDec, fmtInt } from '../../nba/format';
+import { playerHref, seasonQuery, teamHrefFromEspn, withParams } from '../../nba/links';
+import { PRO_FROM, SCHOOLS_SHOWN, type ProRow, type ProSort, type ProsParams } from '../../routes/basketball/savedBoards';
+import { carryAdminParams, SELECT_NAV } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { leaguePath } from '../../utils/league';
+import { cleanName } from '../../utils/misc';
+import { keepPreviewSurface } from '../../utils/preview';
+
+interface Props { data: ProsParams }
+const { through, from, sort, schools, school, players } = Astro.props.data;
+const path = leaguePath('mbb', '/pros'), here = Astro.originPathname ?? Astro.url.pathname, newest = listedSeasons('nba').at(-1)!;
+const keep = (href: string) => keepPreviewSurface(carryAdminParams(href, Astro.url.search), here);
+const url = (over: { school?: number | null; from?: number; sort?: ProSort }) => {
+    const next = { school, from, sort, ...over };
+    return keep(withParams(path, { school: String(next.school ?? ''), from: String(next.from), sort: next.sort }, { school: '', from: String(PRO_FROM[0]), sort: 'players' }));
+};
+const teams = basketball('mbb').teams;
+const teamOf = (id: number) => { const team = teams.byEspnId(id) ?? teams.inSeason(id, teams.seasonsOf(id, through)?.at(-1) ?? through); return { tricode: team!.tricode, name: cleanName(team!) }; };
+const named = schools.map((s) => ({ ...s, ...teamOf(s.school) }));
+const chosen = school === null ? null : teamOf(school);
+const options = [...named].sort((a, b) => a.name.localeCompare(b.name));
+const COLUMNS: { key: ProSort; label: string; hover: string; text: (v: number) => string }[] = [
+    { key: 'players', label: 'Players', hover: 'Players with an NBA regular-season game', text: fmtInt },
+    { key: 'drafted', label: 'Drafted', hover: 'Players who were drafted', text: fmtInt },
+    { key: 'firstRound', label: '1st round', hover: 'First-round picks', text: fmtInt },
+    { key: 'minutes', label: 'Minutes', hover: 'NBA regular-season minutes', text: fmtInt },
+    { key: 'war', label: 'WAR', hover: 'Wins above replacement over their NBA careers', text: (v) => fmtDec(v) },
+];
+const since = from === PRO_FROM[0] ? 'since the 2003 draft' : `since the ${from} draft`;
+const title = chosen ? `${chosen.name} in the NBA` : 'College Programs in the NBA';
+const description = chosen ? `Every ${chosen.name} player who reached the NBA ${since}, with games, minutes and wins above replacement.` : `The NBA players each men's college program has sent ${since}: draft picks, minutes and wins above replacement.`;
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'MBB', url: keep(leaguePath('mbb', '/')), active: false }, ...(chosen ? [{ title: 'Programs in the NBA', url: url({ school: null }), active: false }, { title: chosen.name, active: true }] : [{ title: 'Programs in the NBA', active: true }])];
+const pro = (r: ProRow) => keep(playerHref(r.id, seasonQuery(r.last, newest), 'nba'));
+const teamPage = school === null ? null : teamHrefFromEspn({ id: school }, 'mbb');
+const years = (r: ProRow) => (r.first === r.last ? seasonLabelFor('nba', r.first) : `${r.first - 1}-${String(r.last).slice(2)}`);
+---
+<GenericPage title={`${title} | Men's College Basketball | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={withParams(path, { school: String(school ?? '') }, { school: '' })}>
+  <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+  <div class="container my-4" id="college-pros" data-flag="bball-college-pros">
+    <h1 class="fs-3">{chosen && (<TeamLogoPicture league="mbb" id={school!} class="me-2" size={32} />)}{title}</h1>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+      <div>
+        <label class="visually-hidden" for="college-pros-from">Draft classes</label>
+        <select id="college-pros-from" class="form-select w-auto" onchange={SELECT_NAV}>{PRO_FROM.map((y) => (<option value={url({ from: y })} selected={y === from}>{y === PRO_FROM[0] ? 'Every class since 2003' : `Classes since ${y}`}</option>))}</select>
+      </div>
+      <div>
+        <label class="visually-hidden" for="college-pros-school">School</label>
+        <select id="college-pros-school" class="form-select w-auto" onchange={SELECT_NAV}>
+          <option value={url({ school: null })} selected={school === null}>Every school</option>{chosen && !options.some((o) => o.school === school) && (<option value={url({})} selected>{chosen.name}</option>)}{options.map((o) => (<option value={url({ school: o.school })} selected={o.school === school}>{o.name}</option>))}
+        </select>
+      </div>
+    </div>
+    {chosen === null ? (
+      <div class="table-responsive">
+        <table class="table table-sm align-middle table-fix-first-col mb-2" id="college-pros-table">
+          <thead><tr>
+            <th scope="col">School</th>
+            {COLUMNS.map((c) => (<th scope="col" class="text-center text-nowrap" aria-sort={sort === c.key ? 'descending' : undefined}><a href={url({ sort: c.key })} title={c.hover} class:list={{ 'fw-bold': sort === c.key, 'fw-normal': sort !== c.key }}>{c.label}</a></th>))}
+            <th scope="col"><abbr title="Most wins above replacement">Best player</abbr></th>
+          </tr></thead>
+          <tbody>{named.slice(0, SCHOOLS_SHOWN).map((s) => (
+            <tr data-school={s.school}>
+              <th scope="row" class="fw-normal text-nowrap"><a href={url({ school: s.school })}><TeamLogoPicture league="mbb" id={s.school} class="me-1" size={18} lazy small /><span class="d-md-none">{s.tricode}</span><span class="d-none d-md-inline">{s.name}</span></a></th>
+              {COLUMNS.map((c) => (<td class="text-center numeral">{c.text(s[c.key])}</td>))}
+              <td class="text-nowrap"><a href={pro(s.best)}>{s.best.name}</a></td>
+            </tr>))}</tbody>
+        </table>
+      </div>
+    ) : players.length === 0 ? (<p class="text-muted" id="college-pros-empty">{`No ${chosen.name} player from these classes has played in the NBA.`}</p>) : (
+      <div class="table-responsive">
+        <table class="table table-sm align-middle table-fix-first-col mb-2" id="college-pros-players">
+          <thead><tr>
+            <th scope="col">Player</th>
+            <th scope="col" class="text-center"><abbr title="Draft year, or the year an undrafted player reached the NBA">Class</abbr></th>
+            <th scope="col" class="text-center"><abbr title="Overall draft pick">Pick</abbr></th>
+            <th scope="col" class="text-center"><abbr title="First to last NBA season">Seasons</abbr></th>
+            <th scope="col" class="text-center"><abbr title="NBA regular-season games">G</abbr></th>
+            <th scope="col" class="text-center"><abbr title="NBA regular-season minutes">Minutes</abbr></th>
+            <th scope="col" class="text-center"><abbr title="Wins above replacement over the player's NBA career">WAR</abbr></th>
+          </tr></thead>
+          <tbody>{players.map((r) => (
+            <tr data-player={r.id}>
+              <th scope="row" class="fw-normal text-nowrap"><a href={pro(r)}>{r.name}</a></th>
+              <td class="text-center numeral">{r.entered}</td>
+              <td class="text-center numeral">{r.pick ?? '—'}</td>
+              <td class="text-center text-nowrap numeral">{years(r)}</td>
+              <td class="text-center numeral">{fmtInt(r.games)}</td>
+              <td class="text-center numeral">{fmtInt(r.minutes)}</td>
+              <td class="text-center numeral">{fmtDec(r.war)}</td>
+            </tr>))}</tbody>
+        </table>
+      </div>
+    )}
+    {chosen === null && named.length > SCHOOLS_SHOWN && (<p class="small text-muted">{`The first ${SCHOOLS_SHOWN} of ${named.length} schools. Pick any other from the list above.`}</p>)}
+    {teamPage && (<p class="small"><a href={keep(teamPage)}>{`${chosen!.name} team page`}</a></p>)}
+    <p class="small text-muted">{`NBA regular seasons through ${seasonLabelFor('nba', through)}. A player who changed schools counts for the last one. Undrafted players who reached the NBA before 2005-06 are missing. WAR adds up over a career, so older classes have had longer to collect it.`}</p>
+  </div>
+</GenericPage>

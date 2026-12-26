@@ -1,0 +1,12 @@
+---
+// src/pages/mbb/pros.astro: the NBA players each college has sent (ACC-2026-0465), behind 'bball-college-pros'
+import CollegePros from '../../components/nba/CollegePros.astro';
+import { preparePros } from '../../routes/basketball/savedBoards';
+
+const r = await preparePros(Astro);
+if ('notFound' in r) {
+    return Astro.rewrite('/404');
+}
+---
+
+<CollegePros data={r} />

@@ -159,6 +159,8 @@ export const BASKETBALL_NAV: { leaderboards: NavMenu; season: NavMenu; tools: Na
                 { label: 'Shot Making', path: '/leaderboards?board=poe', flags: [LB, 'bball-war-boards'] },
                 { label: 'Skill Scores', path: '/players/skills', leagues: ['nba'], flags: ['bball-skills'] },
                 { label: 'Player Ranks', path: '/players/ranks', leagues: PRO, flags: ['bball-player-rank-table'] },
+                { label: 'Shot Defense', path: '/players/shot-defense', leagues: ['nba'], flags: ['bball-shot-defense'] },
+                { label: 'Best Stretches', path: '/players/stretches', leagues: ['nba'], flags: ['bball-best-stretches'] },
                 { label: 'Recent Form', path: '/leaders' },
                 // the career boards (utils/bballAllTime.ts): "Career", not football's "All-Time", since the box scores start in 2001-02 at the earliest
                 { label: 'Career Leaders', path: '/all-time/players/pts', flags: ['bball-all-time'] },

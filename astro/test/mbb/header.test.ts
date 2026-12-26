@@ -109,6 +109,8 @@ describeBballNav('mbb', {
         'bball-skills': [],
         'bball-player-rank-table': [],
         'bball-timeout-habits': [],
+        'bball-best-stretches': [],
+        'bball-shot-defense': [],
         'game-finder': [
             '  Game Finder /mbb/games/find',
         ],

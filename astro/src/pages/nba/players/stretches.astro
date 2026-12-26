@@ -1,0 +1,12 @@
+---
+// src/pages/nba/players/stretches.astro: each NBA player's best run of seasons (ACC-2026-0471), behind 'bball-best-stretches'
+import BestStretches from '../../../components/nba/BestStretches.astro';
+import { prepareStretches } from '../../../routes/basketball/savedBoards';
+
+const r = await prepareStretches(Astro);
+if ('notFound' in r) {
+    return Astro.rewrite('/404');
+}
+---
+
+<BestStretches data={r} />

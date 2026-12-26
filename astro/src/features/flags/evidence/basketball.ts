@@ -623,4 +623,13 @@ export const basketball = {
         leagues: BB, routes: ['/nba/game/401909279?period=1', '/wbb/game/401919954?garbage=out'],
         reads: [...stats(['game_player_box_splits']), ...games(['schedule_crosswalk', 'player_crosswalk'], PRO), ...games(['ncaa_player_crosswalk'], COLLEGE), ...stats(['ncaa_player_box'], COLLEGE)], prs: [1138],
     },
+    'bball-best-stretches': {
+        leagues: ['nba'], routes: ['/nba/players/stretches', '/nba/players/stretches?seasons=2&decade=2000'], reads: [], sources: ['static/nba-best-stretches.json, built from the public nba_best_stretches release'], prs: [1141],
+    },
+    'bball-college-pros': {
+        leagues: ['mbb'], routes: ['/mbb/pros', '/mbb/pros?school=96'], reads: [], sources: ['static/mbb-college-pros.json, built from the public nba_college_to_pro release'], prs: [1141],
+    },
+    'bball-shot-defense': {
+        leagues: ['nba'], routes: ['/nba/players/shot-defense?season=2026', '/nba/players/shot-defense?season=2024&pos=C'], reads: [], sources: ['static/nba-shot-defense.json, built from the public nba_stats_shooting release'], prs: [1141],
+    },
 } satisfies Partial<Record<FlagName, FlagEvidence>>;

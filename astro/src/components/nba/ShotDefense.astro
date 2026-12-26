@@ -1,0 +1,78 @@
+---
+// src/components/nba/ShotDefense.astro
+// /nba/players/shot-defense (ACC-2026-0257, behind 'bball-shot-defense'): what shooters made with each player as the closest defender, against what they
+// usually make. Ranked at the rim, where it repeats from season to season (0.56 on 2,035 pairs of seasons with 150 shots); threes get a count and no
+// percentage, since theirs doesn't (0.07). The rows are routes/basketball/savedBoards.ts.
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import { listedSeasons, seasonLabelFor } from '../../basketball/config';
+import { fmtDec, fmtPct } from '../../nba/format';
+import { playerHref, seasonQuery, teamHref, withParams } from '../../nba/links';
+import { DEFENSE_POS, type DefensePos, type DefenseRow, type DefenseSort, type ShotDefenseParams } from '../../routes/basketball/savedBoards';
+import { carryAdminParams, SELECT_NAV } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { leaguePath } from '../../utils/league';
+import { generateColorRampValue, generateMarginalString } from '../../utils/misc';
+import { rankPercentile } from '../../utils/reportCard';
+
+interface Props { data: ShotDefenseParams }
+const { season, seasons, pos, sort, floor, average, all, rows } = Astro.props.data;
+const path = leaguePath('nba', '/players/shot-defense'), latest = seasons.at(-1)!, label = seasonLabelFor('nba', season), q = seasonQuery(season, listedSeasons('nba').at(-1)!);
+const carry = (href: string) => carryAdminParams(href, Astro.url.search);
+const url = (over: { season?: number; pos?: DefensePos | null; sort?: DefenseSort }) => {
+    const next = { season, pos, sort, ...over };
+    return carry(withParams(path, { season: String(next.season), pos: next.pos ?? '', sort: next.sort }, { season: String(latest), pos: '', sort: 'rimDiff' }));
+};
+const points = (v: number) => generateMarginalString(v * 100, 1, 1);
+/** Shaded by place among the season's listed players, whatever the position shown; a lower number is better defense. */
+const shader = (key: 'rimDiff' | 'twoDiff') => (r: DefenseRow) => generateColorRampValue(rankPercentile(1 + all.filter((x) => x[key] < r[key]).length, all.length), 100);
+interface Column { key: DefenseSort; label: string; hover: string; text: (r: DefenseRow) => string; shade?: (r: DefenseRow) => string | null; foot?: string }
+const COLUMNS: Column[] = [
+    { key: 'rimPct', label: 'Rim FG%', hover: 'Field-goal percentage allowed within six feet', text: (r) => fmtPct(r.rimPct), foot: fmtPct(average.rimPct) },
+    { key: 'rimDiff', label: 'Rim diff', hover: 'Rim FG% allowed, less what the same shooters usually make there, in percentage points', text: (r) => points(r.rimDiff), shade: shader('rimDiff'), foot: points(average.rimDiff) },
+    { key: 'rim', label: 'Rim shots', hover: 'Shots defended within six feet, a game', text: (r) => fmtDec(r.rim / r.games) },
+    { key: 'twoDiff', label: '2P% diff', hover: '2P% allowed, less what the same shooters usually make, in percentage points', text: (r) => points(r.twoDiff), shade: shader('twoDiff'), foot: points(average.twoDiff) },
+    { key: 'two', label: 'Twos', hover: 'Two-pointers defended, a game', text: (r) => fmtDec(r.two / r.games) },
+    { key: 'three', label: 'Threes', hover: 'Three-pointers defended, a game', text: (r) => fmtDec(r.three / r.games) },
+];
+const title = `Shot Defense, ${label}`;
+const description = `What NBA shooters made against each defender in ${label}, compared with what they usually make.`;
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'NBA', url: carry(leaguePath('nba', '/')), active: false }, { title: 'Players', url: carry(leaguePath('nba', '/players')), active: false }, { title: 'Shot defense', active: true }];
+---
+<GenericPage title={`${title} | NBA | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={withParams(path, { season: String(season) }, { season: String(latest) })}>
+  <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+  <div class="container my-4" id="shot-defense" data-flag="bball-shot-defense">
+    <h1 class="fs-3">{title}</h1>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+      <div>
+        <label class="visually-hidden" for="shot-defense-season">Season</label>
+        <select id="shot-defense-season" class="form-select w-auto" onchange={SELECT_NAV}>{[...seasons].reverse().map((s) => (<option value={url({ season: s })} selected={s === season}>{seasonLabelFor('nba', s)}</option>))}</select>
+      </div>
+      <div>
+        <label class="visually-hidden" for="shot-defense-pos">Position</label>
+        <select id="shot-defense-pos" class="form-select w-auto" onchange={SELECT_NAV}><option value={url({ pos: null })} selected={pos === null}>Every position</option>{Object.entries(DEFENSE_POS).map(([key, name]) => (<option value={url({ pos: key as DefensePos })} selected={key === pos}>{name}</option>))}</select>
+      </div>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle table-fix-first-col mb-2" id="shot-defense-table">
+        <thead><tr>
+          <th scope="col">Player</th><th scope="col" class="text-center">Team</th><th scope="col" class="text-center d-none d-md-table-cell"><abbr title="Position">Pos</abbr></th><th scope="col" class="text-center d-none d-md-table-cell"><abbr title="Games">G</abbr></th>
+          {COLUMNS.map((c) => (<th scope="col" class="text-center text-nowrap" aria-sort={sort === c.key ? (c.foot ? 'ascending' : 'descending') : undefined}><a href={url({ sort: c.key })} title={c.hover} class:list={{ 'fw-bold': sort === c.key, 'fw-normal': sort !== c.key }}>{c.label}</a></th>))}
+        </tr></thead>
+        <tbody>{rows.map((r) => (
+          <tr data-player={r.id}>
+            <th scope="row" class="fw-normal text-nowrap"><a href={carry(playerHref(r.id, q, 'nba'))}>{r.name}</a></th>
+            <td class="text-center"><a href={carry(teamHref(r.team, q, 'nba'))}>{r.tricode}</a></td>
+            <td class="text-center d-none d-md-table-cell">{r.pos}</td>
+            <td class="text-center numeral d-none d-md-table-cell">{r.games}</td>
+            {COLUMNS.map((c) => (<td class:list={['text-center', 'numeral', c.shade?.(r)]}>{c.text(r)}</td>))}
+          </tr>))}</tbody>
+        <tfoot><tr>
+          <th scope="row" class="fw-normal text-nowrap">League</th><td></td><td class="d-none d-md-table-cell"></td><td class="d-none d-md-table-cell"></td>
+          {COLUMNS.map((c) => (<td class="text-center numeral">{c.foot}</td>))}
+        </tr></tfoot>
+      </table>
+    </div>
+    <p class="small text-muted">{`Regular season, players with ${floor} or more shots defended within six feet. The NBA credits each shot to the closest defender. The diff columns are percentage points against what the same shooters usually make, so lower is better; colors compare the season's listed players.`}</p>
+    <p class="small text-muted">{`Compare players within one season, since the NBA's usual percentages shift between seasons.${average.rimDiff < -0.005 ? ` In this one shooters made ${points(average.rimDiff).slice(1)} points less at the rim than usual.` : ''} A player's number at the rim tends to carry over to the next season. The percentage opponents make on threes hardly does, so only the count is shown.`}</p>
+  </div>
+</GenericPage>

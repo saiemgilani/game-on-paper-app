@@ -669,4 +669,13 @@ export const basketball = {
     // The player box by part of the game (ACC-2026-0227), on a finished game's page: a select shows one period, or the game without garbage time
     // (game_player_box_splits). Off: no read and the page is today's, byte for byte.
     'bball-box-splits': 'preview',
+    // Best stretches (ACC-2026-0471), /nba/players/stretches: each player's best run of two to five straight seasons by regularized plus-minus,
+    // with its error, for all seasons or one decade. The rows ship with the site (static/nba-best-stretches.json). Off: the 404 and no menu entry.
+    'bball-best-stretches': 'preview',
+    // College programs in the NBA (ACC-2026-0465), /mbb/pros: how many NBA players each school has sent since the 2003 draft, and what they did
+    // there. The rows ship with the site (static/mbb-college-pros.json). Off: the site's 404 and no link on the players page.
+    'bball-college-pros': 'preview',
+    // Shot defense (ACC-2026-0257), /nba/players/shot-defense: what shooters made with each player as the closest defender, against what they usually
+    // make, a season at a time. The rows ship with the site (static/nba-shot-defense.json). Off: the site's 404 and no menu entry.
+    'bball-shot-defense': 'preview',
 } as const satisfies Record<string, FeatureState>;
