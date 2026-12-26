@@ -180,8 +180,8 @@ describe('the page files', () => {
             expect(images.filter(([tag]) => !tag.includes('loading="lazy"'))).toHaveLength(12);
             if (league === 'cfb') {
                 expect(html).toContain('srcset="/assets/img/gt-old-gold-dark.png"');
-                expect(html).toContain('src="/assets/img/gt-old-gold.png" alt="Georgia Tech"');
-                expect(html).toContain('src="/assets/img/ennui-uga.png" alt="Georgia"');
+                expect(html).toContain('src="/assets/img/gt-old-gold.png" data-fallback="team" alt="Georgia Tech"');
+                expect(html).toContain('src="/assets/img/ennui-uga.png" data-fallback="team" alt="Georgia"');
             }
             expect(seen.some((u) => u.pathname.endsWith(`/${league}/usage_players`))).toBe(true);
         });

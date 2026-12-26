@@ -118,7 +118,7 @@ const seasonUrl = (s: number) => `${leaguePath(league, `/year/${s}/players/${USA
                                     <td class="text-left text-nowrap"><PlayerLink id={p.player_id} season={season}><strong>{p.player_name}</strong></PlayerLink></td>
                                     <td class={`text-center fw-bold ${PHONE_ONLY}`}>{formatUsage(metric, p[metric])}</td>
                                     <td class="text-left text-nowrap"><a href={leaguePath(league, `/year/${season}/team/${p.pos_team_id}`)} title={p.pos_team}><TeamLogoPicture
-                                        league={league} id={p.pos_team_id} class="me-md-2" alt={p.pos_team} size={20} small={100} lightOnPrint lazy={i >= 12}
+                                        league={league} id={p.pos_team_id} class="me-md-2" alt={p.pos_team} size={20} small={100} leaderboard lazy={i >= 12}
                                     /><span class="d-none d-md-inline">{p.pos_team}</span></a></td>
                                     <td class="text-center">{p.position_group ?? ""}</td>
                                     <td class="text-center">{formatUsage('games', p.games)}</td>

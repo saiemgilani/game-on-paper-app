@@ -8,7 +8,7 @@
  */
 import { FOOTBALL_DEC22_OFF } from './helpers/footballOff';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { normalizeAstroSnapshot } from './helpers/normalizeAstroSnapshot';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -56,8 +56,7 @@ vi.mock('../src/resources/sdv', async (orig) => {
     };
 });
 
-const ROOT = fileURLToPath(new URL('../', import.meta.url)).replaceAll('\\', '/').replace(/\/$/, '');
-const normalize = (html: string) => html.replaceAll(ROOT, '<astro-root>').replace(/ uid="[^"]*"/g, ' uid=""').replace(/data-astro-cid-[a-z0-9]+/g, 'data-astro-cid-x')
+const normalize = (html: string) => normalizeAstroSnapshot(html)
     .replace(/\d{1,2}\/\d{1,2}\/\d{4}, \d{1,2}:\d{2} [AP]M/g, '<local-date>');
 
 let container: AstroContainer;

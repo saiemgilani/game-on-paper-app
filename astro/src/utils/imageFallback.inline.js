@@ -52,6 +52,14 @@
         var kind = kindOf(img);
         if (!kind || img.getAttribute('src') === art[kind]) return; // the art itself failed: stop here
         var src = img.getAttribute('src');
+        // A board's dark source may be missing while the light image still works.
+        // Removing the source makes the browser retry src once. A second error goes to the shield.
+        var picture = img.parentElement;
+        if (img.getAttribute('data-fallback') === 'team' && picture && picture.tagName === 'PICTURE' &&
+            img.currentSrc && img.currentSrc !== img.src && picture.querySelector('source')) {
+            picture.querySelectorAll('source').forEach(function (s) { s.remove(); });
+            return;
+        }
         var url = contentUrl(img);
         img.__fallbackPending = true; // a scheme change before the check answers decides again (it may never answer)
         check(url, function (ok) {

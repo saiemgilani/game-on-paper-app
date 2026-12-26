@@ -62,7 +62,7 @@ const lp = (path: string) => leaguePath(league, path);
                                 <td class="text-left text-nowrap" colspan="1"><PlayerLink id={r.player_id} season={season}><strong>{r.name}</strong></PlayerLink></td>
                                 <Fragment set:html={cell(r, metric, PHONE_ONLY)} />
                                 <td class="text-left text-nowrap" colspan="1"><a href={lp(`/year/${season}/team/${r.team_id}`)}><TeamLogoPicture
-                                    league={league} id={r.team_id} class="me-2" size={20} small={100} lightOnPrint lazy={i >= 12}
+                                    league={league} id={r.team_id} class="me-2" size={20} small={100} leaderboard lazy={i >= 12}
                                 /><span>{r.team}</span></a></td>
                                 <td class="text-left text-nowrap" colspan="1"><a href={lp(`/game/${r.game_id}`)}>{r.home ? "vs" : "at"} {r.opponent}</a></td>
                                 <td class="text-left text-nowrap" colspan="1">{r.line}</td>

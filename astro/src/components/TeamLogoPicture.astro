@@ -9,17 +9,17 @@ interface Props {
     alt?: string;
     title?: string;
     lazy?: boolean;
-    /** Match PrintExportTools' light paper logos even on a dark device. */
-    lightOnPrint?: boolean;
+    /** Weekly and usage boards print the light logo and opt into a light retry before the shield. */
+    leaderboard?: boolean;
     /** True uses the existing 120px table assets. A pixel width sizes both sources explicitly. */
     small?: boolean | number;
 }
-const { league, id, size, class: classes, alt = '', title, lazy = false, lightOnPrint = false, small = false } = Astro.props;
-const media = lightOnPrint ? 'screen and (prefers-color-scheme: dark)' : '(prefers-color-scheme: dark)';
+const { league, id, size, class: classes, alt = '', title, lazy = false, leaderboard = false, small = false } = Astro.props;
+const media = leaderboard ? 'screen and (prefers-color-scheme: dark)' : '(prefers-color-scheme: dark)';
 const pixels = typeof small === 'number' ? small : undefined;
 const dark = pixels ? teamLogoSrc(league, id, true, pixels) : darkTableLogo(teamLogoSrc(league, id, true));
 const light = teamLogoSrc(league, id, false, pixels ?? (small ? 120 : undefined));
 // Keep the identifier on the picture. Legacy img.team-logo-* CSS replacements
 // fetch eagerly and would override the browser's choice of dark or light image.
 ---
-<picture class={`team-logo-${id}`}><source media={media} srcset={dark} /><img class={classes} width={size} height={size} loading={lazy ? 'lazy' : undefined} src={light} alt={alt} title={title} /></picture>
+<picture class={`team-logo-${id}`}><source media={media} srcset={dark} /><img class={classes} width={size} height={size} loading={lazy ? 'lazy' : undefined} src={light} data-fallback={leaderboard ? 'team' : undefined} alt={alt} title={title} /></picture>

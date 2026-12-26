@@ -1,5 +1,6 @@
 import { FOOTBALL_DEC22_OFF } from './helpers/footballOff';
 import { fileURLToPath } from 'node:url';
+import { normalizeAstroSnapshot } from './helpers/normalizeAstroSnapshot';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { ratingsShelfRows } from '../src/utils/ratingsShelf';
@@ -60,7 +61,7 @@ vi.mock('../src/resources/espn', async (orig) => ({
 }));
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url)).replaceAll('\\', '/').replace(/\/$/, '');
-const normalize = (html: string) => html.replaceAll(ROOT, '<astro-root>').replace(/ uid="[^"]*"/g, ' uid=""').replace(/data-astro-cid-[a-z0-9]+/g, 'data-astro-cid-x');
+const normalize = (html: string) => normalizeAstroSnapshot(html.replaceAll(ROOT, '<astro-root>'));
 const CFB = '../src/pages/year/[year]/team/[id].astro';
 const NFL = '../src/pages/nfl/year/[year]/team/[id].astro';
 
