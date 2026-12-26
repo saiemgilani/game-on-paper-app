@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { JSDOM } from 'jsdom';
+import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 
@@ -148,10 +150,15 @@ describe('POST /report-error', () => {
 });
 
 describe('the page and its link', () => {
+    const selectors = FLAG_EVIDENCE['data-error-report'].selectors!;
     const footer = async (locals: object) => (await AstroContainer.create())
         .renderToString((await import('../src/components/Footer.astro')).default, { locals: { league: 'nfl', ...locals } as any });
     test('the footer links it only while the flag is on', async () => {
-        expect(await footer({ preview: true })).toContain('href="/report-error"');
+        const html = await footer({ preview: true });
+        expect(html).toContain('href="/report-error"');
+        const links = JSDOM.fragment(html);
+        expect(links.querySelector(selectors['/teams'])).not.toBeNull();
+        expect(links.querySelector(selectors['/report-error'])).toBeNull();
         const off = await footer({ preview: true, flagOverrides: { 'data-error-report': false } });
         expect(off).not.toContain('report-error');
     }, 60_000);
@@ -161,6 +168,7 @@ describe('the page and its link', () => {
         const locals = { league: 'cfb', preview: true } as any;
         const fresh = await container.renderToString(Page, { request: new Request(`${ORIGIN}/report-error`), locals });
         expect(fresh).toContain('data-flag="data-error-report"');
+        expect(JSDOM.fragment(fresh).querySelector(selectors['/report-error'])).not.toBeNull();
         for (const name of [...Object.keys(DATA_REPORT_FIELDS), 'website']) expect(fresh).toContain(`name="${name}"`);
         expect(fresh).not.toContain('report-problem');
         const refused = await container.renderToString(Page, { request: post({ page: 'nowhere', wrong: '<b>0.41</b>' }), locals });
