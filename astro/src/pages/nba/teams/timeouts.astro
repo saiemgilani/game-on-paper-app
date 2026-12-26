@@ -1,0 +1,12 @@
+---
+// src/pages/nba/teams/timeouts.astro: how each NBA team and coach uses timeouts (ACC-2026-0538), behind 'bball-timeout-habits'
+import TimeoutHabits from '../../../components/nba/TimeoutHabits.astro';
+import { prepareTimeoutHabits } from '../../../routes/basketball/timeoutHabits';
+
+const r = await prepareTimeoutHabits(Astro);
+if ('notFound' in r) {
+    return Astro.rewrite('/404');
+}
+---
+
+<TimeoutHabits data={r} />

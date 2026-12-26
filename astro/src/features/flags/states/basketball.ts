@@ -659,4 +659,14 @@ export const basketball = {
     // shooting, play types, impact), read from the panels under it (components/nba/PlayerReportCard.astro,
     // utils/reportCard.ts; ACC-2026-0501). Off: the page is unchanged.
     'bball-report-card': 'preview',
+    // Timeout habits (ACC-2026-0538), /nba/teams/timeouts: how many timeouts each team, or each coach, uses, how early the first one comes, how
+    // often a run against the team gets one, and how many are left late. Habits, never ranked. The rows ship with the site
+    // (static/nba-timeout-habits-*.json). Off: the site's 404 and no menu entry.
+    'bball-timeout-habits': 'preview',
+    // Player ranks (ACC-2026-0227), /<league>/players/ranks: a season's players with their rank in every box-score number, per game, per 36 minutes
+    // and shooting, among those with enough minutes (player_season_ranks). Off: the site's 404, no menu entry and no link on the players page.
+    'bball-player-rank-table': 'preview',
+    // The player box by part of the game (ACC-2026-0227), on a finished game's page: a select shows one period, or the game without garbage time
+    // (game_player_box_splits). Off: no read and the page is today's, byte for byte.
+    'bball-box-splits': 'preview',
 } as const satisfies Record<string, FeatureState>;
