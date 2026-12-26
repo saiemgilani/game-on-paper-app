@@ -285,9 +285,9 @@ export function cardPage(game: ProcessedGame): CardPage {
  * costs the API drawing only: the play-by-play pipeline runs once per page cache window, for the
  * page, and never again for a card. `state` is the state that payload was processed in.
  */
-export async function retrieveCardPage(gameId: string | number, league: League, cacheTTL: number, source?: string, fallbackOnRetired = false, live = false, recentTtl = 0): Promise<CardPage | null> {
+export async function retrieveCardPage(gameId: string | number, league: League, cacheTTL: number, source?: string, fallbackOnRetired = false, live = false, recentTtl = 0, settled = false): Promise<CardPage | null> {
     try {
-        const got = await requestProcessLive(gameId, cacheTTL, league, source, fallbackOnRetired, 1, live, true, recentTtl);
+        const got = await requestProcessLive(gameId, cacheTTL, league, source, fallbackOnRetired, 1, live, true, recentTtl, settled && !source);
         const game = got.game ?? decodeFootballGame(got.text, league, gameId, true);
         const page = cardPage(game);
         if (page.plays.length && game.plays.every(p => p.winProbability)) await got.keep();
@@ -698,9 +698,10 @@ export async function buildSettledPack(league: PackLeague, gameId: string, force
         return { state: 'failed', processor, error: `r2 head: ${e}`, ms: Date.now() - t0 };
     }
     try {
-        // a year at the edge, as a final's page holds it, under the page's own cache entry (same path, same key); the
-        // entry is keyed on processorVersion, so no stale answer. A bound per id: one stalled game fails alone.
-        const content = await requestProcessor(`${league}/${gameId}/process`, 60 * 60 * 24 * 365, '', PACK_PROCESS_TIMEOUT_MS, 1, false, settledEdgeKey(true));
+        // the page's own cache entry (same path, same key), keyed on processorVersion, so no stale answer. Held a year, as a
+        // final's page holds it, but not at all with 'recent-final-copy' on: whether the game has settled is known only from
+        // the answer, and an early one left there would be kept for good later. A bound per id: one stalled game fails alone.
+        const content = await requestProcessor(`${league}/${gameId}/process`, recentFinalCopyOn() ? 0 : 60 * 60 * 24 * 365, '', PACK_PROCESS_TIMEOUT_MS, 1, false, settledEdgeKey(true));
         const game = decodeFootballGame(content, league, gameId);
         shapeProcessedGame(game, league); // kept only if it renders, as retrieveProcessedGame does
         // ESPN's word, by the page's own rule: a game still live, or final under two days, is never kept as settled

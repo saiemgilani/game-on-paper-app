@@ -215,6 +215,8 @@ describe("'recent-final-copy' on", () => {
         const { buildSettledPack } = await import('../src/resources/python');
         expect((await buildSettledPack('cfb', ID, true)).state).toBe('built');
         expect(net.calls[1].init.cf.cacheKey).toBe(net.calls[0].init.cf.cacheKey);
+        // the builder learns whether the game has settled from the answer, so it leaves none at the edge for that read to find
+        expect([0, 1].map((i) => net.calls[i].init.cf.cacheTtlByStatus['200-299'])).toEqual([YEAR, 0]);
         const pinned = await retrieveProcessedGame(ID, 60, 'cfb', 'shield', true, 1, false, false, 600);
         expect(pinned.plays[0].text).toBe('fresh');
         const live = await retrieveProcessedGame(ID, 60, 'cfb', undefined, true, 1, false, true, 0);
@@ -238,6 +240,15 @@ describe("'recent-final-copy' on", () => {
         expect(page?.plays).toHaveLength(20);
         expect(page?.oldCopy).toBeUndefined();
         expect(net.calls).toHaveLength(0);
+    });
+
+    test('the card of a settled final with no kept copy reads the settled entry too', async () => {
+        const { shareCardRoute } = await import('../src/routes/shareCard');
+        net.body = JSON.stringify(payload('fresh', 72));
+        espn.page = { gameId: Number(ID), gamepackageJSON: { header: payload('espn', 72).header } };
+        const url = new URL(`https://gameonpaper.com/game/${ID}/card.png`);
+        await shareCardRoute('cfb')({ params: { id: ID }, url, locals: {}, cache: { set: () => {} } } as any);
+        expect(net.calls.filter((c) => /\/process/.test(c.url)).map((c) => c.init.cf.cacheKey)).toEqual([expect.stringMatching(/&settled=1$/)]);
     });
 
     test("a share card drawn from an old copy is held ten minutes and not kept; one from a good copy is kept", async () => {

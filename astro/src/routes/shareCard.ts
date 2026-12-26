@@ -24,7 +24,7 @@ import { env } from 'cloudflare:workers';
 import { retrieveGamePageGuarded } from '../resources/espn';
 import { APP_VERSION, cardPage, retrieveCardPage, retrieveSettledGame, retrieveShareCard, type ProcessedGame } from '../resources/python';
 import { FINAL_RETRY_MS, isLiveGame } from '../resources/liveCopy';
-import { recentFinalTtl } from '../utils/settledGame';
+import { isSettledFinal, recentFinalTtl } from '../utils/settledGame';
 import { calculatePredictedPointMargin, calculatePredictedWinProb, retrieveTeamSummaries } from '../resources/sdv';
 import { getGameCacheConfig } from '../utils/config';
 import { CURRENT_YEAR, METRIC_YEAR } from '../utils/constants';
@@ -137,7 +137,7 @@ export function shareCardRoute(league: League): APIRoute {
         // play-by-play run.
         const comp = header.competitions[0];
         // `true`: the card route reads no `?source=`, so any source here is a pin
-        const page = state === 'pre' ? null : settled ? cardPage(settled) : await retrieveCardPage(id, league, getGameCacheConfig(comp.date, comp.status).maxAge || 30, source, true, isLiveGame(comp), recentFinalTtl(comp));
+        const page = state === 'pre' ? null : settled ? cardPage(settled) : await retrieveCardPage(id, league, getGameCacheConfig(comp.date, comp.status).maxAge || 30, source, true, isLiveGame(comp), recentFinalTtl(comp), isSettledFinal(comp));
         const png = await retrieveShareCard(id, league, state, variant, state === 'pre' ? await projection(header, league) : undefined, logos, page);
         if (!png) return new Response('Card unavailable', { status: 502, headers: NO_STORE });
 
