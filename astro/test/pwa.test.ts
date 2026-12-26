@@ -78,10 +78,14 @@ function fakeCaches() {
     };
 }
 
-async function worker() {
+const offline = readFileSync(new URL('../public/offline.html', import.meta.url), 'utf8');
+const icon = readFileSync(new URL('../public/assets/img/web-app-manifest-192x192.png', import.meta.url));
+async function worker(replacement?: { path: string; response: Response }) {
     const handlers: Record<string, (e: any) => void> = {};
     const net = vi.fn(async (r: Req | string): Promise<Response> => {
-        if (keyOf(r).endsWith('/offline')) return new Response('offline page', { headers: { 'content-type': 'text/html' } });
+        if (replacement && keyOf(r).endsWith(replacement.path)) return replacement.response;
+        if (keyOf(r).endsWith('/offline')) return new Response(offline, { headers: { 'content-type': 'text/html' } });
+        if (keyOf(r).endsWith('/web-app-manifest-192x192.png')) return new Response(new Uint8Array(icon), { headers: { 'content-type': 'image/png' } });
         return new Response('img');
     });
     const { stores, api } = fakeCaches();
@@ -143,7 +147,7 @@ describe('public/sw.js', () => {
         expect(await (await w.get('/game/401999999', nav))!.text()).toBe('live');
         expect([...(w.stores.get('gop-pages-v1')?.keys() ?? [])]).toEqual([]);
         w.net.mockImplementationOnce(down);
-        expect(await (await w.get('/game/401999999', nav))!.text()).toBe('offline page');
+        expect(await (await w.get('/game/401999999', nav))!.text()).toBe(offline);
     });
 
     test('per-viewer paths, APIs, non-GETs, other origins and non-navigation fetches are left to the network', async () => {
@@ -170,6 +174,26 @@ describe('public/sw.js', () => {
             w.net.mockImplementationOnce(async () => new Response('js'));
             expect(await (await w.get('/_astro/app.abc123.js'))!.text()).toBe('js');
         } finally { failing.put = false; }
+    });
+
+    test('rejects edge challenges and invalid shell responses even on HTTP 200', async () => {
+        for (const [path, body, headers] of [
+            ['/offline', offline, { 'content-type': 'text/html', 'cf-mitigated': 'challenge' }],
+            ['/offline', '<title>Just a moment...</title>', { 'content-type': 'text/html' }],
+            ['/web-app-manifest-192x192.png', 'not an icon', { 'content-type': 'image/png' }],
+            ['/web-app-manifest-192x192.png', 'challenge', { 'content-type': 'text/html' }],
+        ] as const) {
+            await expect(worker({ path, response: new Response(body, { headers }) })).rejects.toThrow();
+        }
+    });
+
+    test('an incomplete or wrong-sized PNG cannot replace the shell icon', async () => {
+        const resized = new Uint8Array(icon);
+        resized[19] = 32;
+        for (const bytes of [resized, new Uint8Array(icon.subarray(0, -12))]) {
+            const response = new Response(bytes, { headers: { 'content-type': 'image/png' } });
+            await expect(worker({ path: '/web-app-manifest-192x192.png', response })).rejects.toThrow('Invalid offline icon');
+        }
     });
 
     test('the offline page is kept as a plain 200 copy of /offline, not /offline.html (a 307 there)', async () => {
@@ -211,7 +235,7 @@ describe('public/sw.js', () => {
         w.net.mockImplementationOnce(async () => new Response('gone', { status: 404, headers: { 'content-type': 'text/html' } }));
         await w.get('/game/1', nav);
         w.net.mockImplementationOnce(down);
-        expect(await (await w.get('/game/1', nav))!.text()).toBe('offline page');
+        expect(await (await w.get('/game/1', nav))!.text()).toBe(offline);
     });
 
     test('a failed write keeps the copy it would have replaced', async () => {
@@ -268,11 +292,21 @@ describe('public/sw.js', () => {
         } finally { vi.useRealTimers(); }
     });
 
+    test('a challenge during refresh cannot replace the installed icon', async () => {
+        const w = await worker();
+        const path = '/assets/img/web-app-manifest-192x192.png';
+        w.net.mockImplementationOnce(async () => new Response('challenge', { headers: { 'content-type': 'text/html' } }));
+        await w.get(path);
+        w.net.mockImplementationOnce(down);
+        const res = await w.get(path);
+        expect(Buffer.from(await res!.arrayBuffer())).toEqual(icon);
+    });
+
     test('offline, the offline page\'s icon comes from the shell copy', async () => {
         const w = await worker();
         w.net.mockImplementationOnce(down);
         const res = await w.get('/assets/img/web-app-manifest-192x192.png');
-        expect(await res!.text()).toBe('img');
+        expect(Buffer.from(await res!.arrayBuffer())).toEqual(icon);
     });
 
     test('kept finals are capped at 40, oldest first', async () => {
