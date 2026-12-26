@@ -40,6 +40,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     sdvIngestStamp: async () => '2026-12-23T22:21:00Z',
 }));
 const { BREAK_EVEN, LINES_HELD_OUT, lineBoard, spreadText, totalText } = await import('../src/utils/lineBoard');
+const { gameState } = await import('../src/utils/unitBattles');
 const { bowlRows } = await import('../src/utils/bowlLines');
 const { BET_SPLITS, betRows, betSides, betSituations, sortBets } = await import('../src/utils/bettingRecord');
 const { default: MODEL } = await import('../src/static/game-totals-model.json');
@@ -152,6 +153,10 @@ describe('our numbers', () => {
         expect(own).toHaveLength(11);
         expect(new Set(books.map((r) => r.book))).toEqual(new Set(['Bovada', 'DraftKings', 'Draft Kings']));
         for (const g of own) for (const k of ['spread', 'spread_open', 'over_under', 'over_under_open'] as const) expect(priced.find((r) => r.game_id === g.game_id)![k], `${g.game_id} ${k}`).toBeCloseTo(g[k], 6);
+    });
+    test('a 0-0 score is a game that was not played', () => {
+        const at = (home_points: number | null, away_points: number | null, start_date = '2026-12-01') => gameState({ start_date, home_points, away_points }, NOW);
+        expect([at(0, 0), at(3, 0), at(null, null), at(null, null, '2026-12-28'), at(0, 0, '2026-12-28')]).toEqual(['none', 'final', 'none', 'next', 'next']);
     });
     test('how numbers are written', () => {
         expect([-6.5, 3, 0, -0.001, -34.166667].map((v) => spreadText(v))).toEqual(['-6.5', '+3', 'PK', 'PK', '-34.17']);

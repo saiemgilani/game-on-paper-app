@@ -91,8 +91,9 @@ export const weekLabel = (key: string): string => (key === POSTSEASON ? 'Bowls a
 /** A game this many days past its date (UTC: the table has no kickoff time) with no score was canceled or never entered. */
 const PENDING_DAYS = 3;
 export type GameState = 'next' | 'final' | 'none';
+/** A 0-0 score is a game that was not played: football settles ties in overtime. */
 export const gameState = (g: { start_date: string; home_points: number | null; away_points: number | null }, now: number): GameState =>
-    (g.home_points !== null && g.away_points !== null ? 'final' : now - Date.parse(g.start_date.slice(0, 10)) < PENDING_DAYS * 864e5 ? 'next' : 'none');
+    (g.home_points !== null && g.away_points !== null && g.home_points + g.away_points > 0 ? 'final' : now - Date.parse(g.start_date.slice(0, 10)) < PENDING_DAYS * 864e5 ? 'next' : 'none');
 
 /**
  * Every week's games with their four chances, graded where the game is over. Null when the season has no games yet.

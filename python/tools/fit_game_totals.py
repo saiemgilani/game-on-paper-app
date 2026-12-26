@@ -146,7 +146,7 @@ def main() -> int:
     fit = [r for r in rows if r["season"] in TRAIN]
     weights = np.linalg.lstsq(np.array([r["x"] for r in fit]), np.array([r["total"] for r in fit], dtype=float), rcond=None)[0]
     market = {r["game_id"]: r for y in HOLDOUT for r in read(args.cache, LINES, y, inputs).iter_rows(named=True)}
-    held = [r | {"line": market[r["game_id"]]} for r in rows if r["season"] in HOLDOUT and r["game_id"] in market and market[r["game_id"]]["over_under"] is not None]
+    held = [r | {"line": market[r["game_id"]]} for r in rows if r["season"] in HOLDOUT and r["game_id"] in market and None not in (market[r["game_id"]]["over_under"], market[r["game_id"]]["spread"])]
 
     def col(f) -> np.ndarray:  # noqa: ANN001
         return np.array([f(r) for r in held], dtype=float)
