@@ -50,6 +50,7 @@ const billingNote = ({
 const { sent = 'no' } = Astro.props as { sent?: 'no' | 'ok' | 'invalid' | 'human' | 'failed' };
 ---
 <GenericPage title={proOn ? "Pricing | Game on Paper Pro" : "Pricing | Game on Paper"} subtitle={proOn ? "Game on Paper Pro plans and prices" : "Game on Paper Plus"} slug="/pricing" canonicalPath="/pricing"
+    description={plusOn && !proOn ? 'What Game on Paper Plus includes and what it costs: the full advanced team boards, all-time leaderboards, stat search and fourth-down history, by the month or the year.' : undefined}
     breadcrumbs={proOn ? [{ title: 'Pro', url: '/pro', active: false }, { title: 'Pricing', active: true }] : [{ title: 'Home', url: leaguePath(Astro.locals.league, '/'), active: false }, { title: 'Pricing', active: true }]}
     heading={proOn ? "Game on Paper Pro pricing" : "Game on Paper Plus pricing"}>
     {billingNote && <div class="container"><p class="alert alert-secondary text-small" id="billing-note">{billingNote}</p></div>}
