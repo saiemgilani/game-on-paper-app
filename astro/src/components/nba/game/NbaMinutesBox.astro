@@ -1,6 +1,6 @@
 ---
 // ACC-2026-0227, behind 'bball-minutes-box': a final's player box for the minutes the reader picks, from one minute's start to
-// another's end. The server draws the last regulation period to the end of the game and sends the game packed by minute
+// another's end. The server draws the last five minutes of regulation to the end of the game (the period boxes are 'bball-box-splits') and sends the game packed by minute
 // (utils/minutesBox.ts); the script adds up any other choice, with no request.
 import type { NbaGame } from '../../../resources/nbaGame';
 import { periodShort } from '../../../basketball/periods';
@@ -9,7 +9,7 @@ import { minuteClock, minutesCells, minutesLines, type MinutesPack } from '../..
 
 interface Props { game: NbaGame; pack: MinutesPack }
 const { game, pack } = Astro.props;
-const from = pack.minutes.findIndex((m) => m.period === Math.min(game.regulation, game.periods));
+const from = pack.minutes.findIndex((m) => m.period === Math.min(game.regulation, game.periods) && m.from <= 300);
 const to = pack.minutes.length - 1;
 const label = (i: number, clock: number) => `${periodShort(pack.minutes[i].period, game.regulation, game.periodKind)} ${minuteClock(clock)}`;
 const lines = new Map(minutesLines(pack, from, to).map((l) => [l.player, minutesCells(l)]));

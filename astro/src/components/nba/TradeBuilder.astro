@@ -14,6 +14,8 @@ import { snapshotDay } from '../../utils/bracketology';
 import { isFeatureEnabled } from '../../utils/features';
 import { LEAGUES, leaguePath } from '../../utils/league';
 import { generateMarginalString } from '../../utils/misc';
+import { printedChange } from '../../utils/numberDisplay';
+import { UNRATED } from '../../utils/teamTonight';
 import { WINS_RECORD, MOST_MOVED } from '../../utils/tradeBuilder';
 
 interface Props { data: TradeBuilderParams | null }
@@ -57,13 +59,13 @@ const full = (from: number) => (from === a ? data!.send : data!.get).length >= M
             {data.teams.map((t) => { const w = who(t.id); return (
               <tr data-team={t.id}>
                 <th scope="row" class="fw-normal text-nowrap"><a href={teamHref(t.id, '', 'nba')}>{w.espn && (<TeamLogoPicture league="nba" id={w.espn} class="me-1" size={18} lazy small />)}<span class="d-md-none">{w.tricode}</span><span class="d-none d-md-inline">{w.name}</span></a></th>
-                <td class="text-center numeral">{net(t.before.rating)}</td><td class="text-center numeral">{moved && t.after ? net(t.after.rating) : '—'}</td><td class="text-center numeral fw-bold">{moved && t.after ? net(t.after.rating - t.before.rating) : '—'}</td>
-                <td class="text-center numeral">{fmtInt(t.before.wins)}</td><td class="text-center numeral">{moved && t.after ? fmtInt(t.after.wins) : '—'}</td><td class="text-center numeral fw-bold">{moved && t.after ? generateMarginalString(Math.round(t.after.wins) - Math.round(t.before.wins), 1, 0) : '—'}</td>
+                <td class="text-center numeral">{net(t.before.rating)}</td><td class="text-center numeral">{moved && t.after ? net(t.after.rating) : '—'}</td><td class="text-center numeral fw-bold">{moved && t.after ? net(printedChange(t.before.rating, t.after.rating, 1)) : '—'}</td>
+                <td class="text-center numeral">{fmtInt(t.before.wins)}</td><td class="text-center numeral">{moved && t.after ? fmtInt(t.after.wins) : '—'}</td><td class="text-center numeral fw-bold">{moved && t.after ? generateMarginalString(printedChange(t.before.wins, t.after.wins, 0), 1, 0) : '—'}</td>
               </tr>); })}
           </tbody>
         </table>
       </div>
-      {data.teams.filter((t) => t.after === null).map((t) => (<p class="small" id="trade-builder-short">{who(t.id).name} would have too few players left to rate.</p>))}
+      {data.teams.filter((t) => t.after === null).map((t) => (<p class="small" data-short={t.id}>{who(t.id).name} would have too few players left to rate.</p>))}
       <div class="row g-4">
         {data.teams.map((t) => { const other = t.id === a ? b : a; return (
           <section class="col-lg-6" data-roster={t.id}>
@@ -85,7 +87,7 @@ const full = (from: number) => (from === a ? data!.send : data!.get).length >= M
             </div>
           </section>); })}
       </div>
-      <p class="small text-muted mt-3" id="trade-builder-note">Daily ratings as of {snapshotDay(data.asOf)}, weighted by each team's ten busiest players' minutes. Injuries, salaries and fit are not in it. From {WINS_RECORD.from} to {WINS_RECORD.through} the win pace missed a team's remaining games by {fmtDec(WINS_RECORD.miss)} wins per 82 on average, against {fmtDec(WINS_RECORD.evenMiss)} for calling every team average.{isFeatureEnabled('bball-methods', Astro.locals) && (<Fragment> <a href={`${leaguePath('nba', '/methods')}#daily-rating`}>How the ratings work</a>.</Fragment>)}</p>
+      <p class="small text-muted mt-3" id="trade-builder-note">Daily ratings as of {snapshotDay(data.asOf)}, weighted by the minutes of each team's ten busiest players. Injuries, salaries and fit are not counted.{data.teams.some((t) => t.players.some((p) => p.unrated)) && ` A player with no rating yet counts as ${net(UNRATED)}.`} From {WINS_RECORD.from} to {WINS_RECORD.through}, win pace missed by {fmtDec(WINS_RECORD.miss)} wins per 82 games on average; calling every team average missed by {fmtDec(WINS_RECORD.evenMiss)}.{isFeatureEnabled('bball-methods', Astro.locals) && (<Fragment> <a href={`${leaguePath('nba', '/methods')}#daily-rating`}>How the ratings work</a>.</Fragment>)}</p>
     </Fragment>)}
   </div>
 </GenericPage>

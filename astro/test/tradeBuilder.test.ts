@@ -15,6 +15,7 @@ import { MOST_MOVED, tradeBuilder, winPace, WINS_RECORD } from '../src/utils/tra
 import { averageTeam, rosters, teamRating, teamsTonight } from '../src/utils/teamTonight';
 import { teamById } from '../src/nba/data/teams';
 import { bballOnly } from './helpers/flags';
+import { withoutRoot } from './helpers/astroRoot';
 
 const plain = (html: string) => html.replace(/&(?:amp|#38);/g, '&');
 
@@ -87,7 +88,7 @@ describe('/nba/teams/trade', () => {
         expect([...html.matchAll(/data-roster="(\d+)"/g)].map((m) => Number(m[1]))).toEqual(top);
         expect(html).toContain('id="trade-builder-empty"');
         expect(cells(html, top[0]).filter((c) => c === '—')).toHaveLength(4);
-        expect(section(html)).not.toMatch(/NaN|undefined|null/);
+        expect(withoutRoot(section(html))).not.toMatch(/NaN|undefined|null/);
     });
     test('a trade in the link: the numbers, the players marked, links that undo it', async () => {
         const [a, b] = [busiest(BOS), busiest(LAL)];
@@ -97,6 +98,8 @@ describe('/nba/teams/trade', () => {
         const c = cells(html, BOS);
         expect(c.slice(3, 5)).toEqual([bos.before.wins, bos.after!.wins].map((w) => String(Math.round(w))));
         expect(c).not.toContain('—');
+        // each Change is the difference of the two numbers printed
+        for (const k of [0, 3]) expect(Number(c[k + 2])).toBeCloseTo(Number(c[k + 1]) - Number(c[k]), 6);
         const row = html.match(new RegExp(`<tr data-player="${a.id}"[\\s\\S]*?</tr>`))![0];
         expect(row).toContain('text-decoration-line-through');
         expect(row).toContain(`href="/nba/teams/trade?team=BOS&with=LAL&get=${b.id}"`);

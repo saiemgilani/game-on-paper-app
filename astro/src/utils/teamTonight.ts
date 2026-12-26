@@ -14,7 +14,7 @@ export const MIN_GAMES = 3;
 /** Fewer than this many players left and there is no team to rate. */
 const FEWEST = 7;
 /** A player with minutes and no rating yet: a replacement player's, as checked. */
-const UNRATED = -2;
+export const UNRATED = -2;
 
 export interface MinutesRow { player_id: number; player_name: string | null; team_id: number; gp: number | null; min: number | null }
 export interface InjuryRow { as_of_date: string; athlete_id: number | string | null; athlete_display_name: string | null; status: string | null; detail_type: string | null; detail_return_date: string | null }

@@ -92,10 +92,10 @@ describe('the panel', () => {
         const body = html.split('id="minutes"')[1].split('id="shifts"')[0];
         expect(html).toContain('href="#minutes"');
         expect(body).toContain('data-flag="bball-minutes-box"');
-        expect(body).toMatch(/<option value="36" selected[^>]*>Q4 12:00</);
+        expect(body).toMatch(/<option value="43" selected[^>]*>Q4 5:00</);
         expect(body).toMatch(/<option value="47" selected[^>]*>Q4 0:00</);
         expect(body).not.toMatch(/NaN|undefined/);
-        const lines = sums(p, 36, 47);
+        const lines = sums(p, 43, 47);
         p.players.forEach((player, i) => {
             const row = body.split(`data-player="${i}"`)[1].split('</tr>')[0];
             expect(/^[^>]*\bhidden/.test(row)).toBe(!lines.has(player.id));

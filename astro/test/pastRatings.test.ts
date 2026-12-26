@@ -12,6 +12,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({ ...(await orig<typeof import(
 import { listedSeasons } from '../src/basketball/config';
 import { dateInForce, defaultDate, floorOn, pastRatings } from '../src/utils/pastRatings';
 import { bballOnly } from './helpers/flags';
+import { withoutRoot } from './helpers/astroRoot';
 
 const plain = (html: string) => html.replace(/&(?:amp|#38);/g, '&');
 
@@ -86,33 +87,35 @@ describe('/<league>/players/ratings', () => {
     };
     test('bare: four weeks ago beside now, every rating date in the select', async () => {
         const html = await (await page()).text();
-        expect(html).toContain('from games before November 24, 2026');
+        expect(html).toMatch(/<option value="[^"]*" selected[^>]*>November 24, 2026</);
         expect(html).toContain('Now is December 26, 2026');
         expect(html.match(/<tr data-player="/g)).toHaveLength(100);
         expect(html.match(/<select id="past-date"[\s\S]*?<\/select>/)![0].match(/<option/g)).toHaveLength(N.dates[2027].length);
-        expect(section(html)).not.toMatch(/NaN|undefined|null/);
+        expect(withoutRoot(section(html))).not.toMatch(/NaN|undefined|null/);
     });
     test('a past season\'s date, sorted by defense: each row is the producer\'s, and the sort is kept by the date select', async () => {
         const html = plain(await (await page('?season=2026&date=2026-01-08&sort=def')).text());
-        expect(html).toContain('from games before January 6, 2026, with at least 250 offensive possessions');
+        expect(html).toContain('players with at least 250 offensive possessions before that date.');
         const [best] = pastRatings({ rows: N.days[JAN], floor: 250 }, N.players[2026], { rows: N.days[LATEST], floor: 250 }, 'def');
         const row = html.match(new RegExp(`<tr data-player="${best.id}"[\\s\\S]*?</tr>`))![0];
         const cells = [...row.matchAll(/<td[^>]*>([^<]*)<\/td>/g)].map((m) => m[1]);
         const minus = (v: string) => Number(v.replace('−', '-'));
-        expect(cells[0]).toBe('1');
-        expect(cells.slice(1, 4).map(minus)).toEqual([best.net, best.off, best.def].map((v) => Number(v.toFixed(1))));
+        expect(cells.slice(0, 2)).toEqual([best.team, '1']);
+        expect(cells.slice(2, 5).map(minus)).toEqual([best.net, best.off, best.def].map((v) => Number(v.toFixed(1))));
+        // Change is the difference of the two numbers printed
+        for (const r of [...html.matchAll(/<tr data-player="\d+"[\s\S]*?<\/tr>/g)].map((m) => [...m[0].matchAll(/<td[^>]*>([^<]*)<\/td>/g)].map((c) => c[1]))) if (r[7] !== '—') expect(minus(r[7])).toBeCloseTo(minus(r[6]) - minus(r[4]), 6);
         expect(html).toMatch(/value="\/nba\/players\/ratings\?season=2026&date=2026-04-07&sort=def"/);
     });
     test('the latest date has nothing to compare with; a bad season or date falls back', async () => {
         const html = await (await page(`?date=${LATEST}`)).text();
         expect(html).not.toContain('>Now</th>');
-        expect(await (await page('?season=1999&date=soon&sort=x')).text()).toContain('from games before November 24, 2026');
+        expect(await (await page('?season=1999&date=soon&sort=x')).text()).toMatch(/<option value="[^"]*" selected[^>]*>November 24, 2026</);
     });
     test('before the newest season\'s first rating, the season before is the newest', async () => {
         const real = sdv.from.getMockImplementation()!;
         sdv.from.mockImplementation(async (s: unknown, t: string, q: Record<string, string>) => (Number(q.season) === listedSeasons('nba').at(-1) && t === 'current_impact' ? [] : real(s, t, q)));
         const html = await (await page(`?date=${JAN}`)).text();
-        expect(html).toContain('from games before January 6, 2026');
+        expect(html).toMatch(/<option value="[^"]*" selected[^>]*>January 6, 2026</);
         expect(html).toContain('Now is April 7, 2026');
     });
     test('the WNBA, on its own floor', async () => {

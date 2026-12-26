@@ -1,5 +1,7 @@
 // The minutes box's page half (utils/minutesBox.ts packs the game): the reader's minutes added up. The page's script imports this
-// file, so it imports nothing.
+// file, so it imports only roundNumber's module, which imports nothing.
+import { roundNumber } from './numberDisplay';
+
 export const MINUTES_STATS = ['pts', 'reb', 'ast', 'stl', 'blk', 'tov', 'pf', 'fgm', 'fga', 'fg3m', 'fg3a', 'ftm', 'fta'] as const;
 export type MinutesStat = (typeof MINUTES_STATS)[number];
 export type Counts = Record<MinutesStat, number>;
@@ -37,10 +39,10 @@ export function minutesLines(pack: MinutesPack, from: number, to: number): Minut
 export function minutesCells(l: MinutesLine): string[] {
     const attempts = 2 * (l.fga + 0.44 * l.fta);
     return [
-        l.seconds == null ? '–' : (l.seconds / 60).toFixed(1),
+        l.seconds == null ? '–' : roundNumber(l.seconds / 60, 1, 1),
         ...[l.pts, l.reb, l.ast, l.stl, l.blk, l.tov, l.pf].map(String),
         `${l.fgm}-${l.fga}`, `${l.fg3m}-${l.fg3a}`, `${l.ftm}-${l.fta}`,
-        attempts > 0 ? `${((l.pts / attempts) * 100).toFixed(1)}%` : '–',
+        attempts > 0 ? `${roundNumber((l.pts / attempts) * 100, 1, 1)}%` : '–',
     ];
 }
 /** 'M:SS' left in the period. */
