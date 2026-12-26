@@ -14,6 +14,7 @@ import json
 import math
 import os
 from collections.abc import Callable
+from time import monotonic
 from typing import Any
 
 import polars as pl
@@ -25,6 +26,7 @@ from tools.nfl_usage import ContractError, Row, ServingHTTPError, api, timestamp
 
 LIMIT = 10_000
 MAX_FBS_GAPS = 300
+FULL_AUDIT_SECONDS = 15 * 60
 SEASONS = (*range(2007, 2014), 2024, 2025)
 # Do not let a missing final fall out of the denominator while checking restored feeds.
 FEED_CONTROLS = {2025: (401754622, 401778314)}
@@ -367,11 +369,19 @@ def control_inventory(read: Callable) -> Row:
 def probe(expected: str | None = None, *, inspect_fbs: bool = False) -> list[Row]:
     # /meta may be cached. Hash the exact rows we consume, before normalizing
     # IDs, and bind every query to an independently verified frozen cut.
+    deadline = monotonic() + FULL_AUDIT_SECONDS if inspect_fbs else None
+
+    def check_budget() -> None:
+        if deadline is not None and monotonic() >= deadline:
+            raise ContractError("incomplete FBS inspection: time budget exhausted")
+
     before = revisions()
     pages: dict[str, str] = {}
 
     def read(path: str) -> list[Row]:
+        check_budget()
         result = rows(path)
+        check_budget()
         digest = read_digest(result)
         if pages.setdefault(path, digest) != digest:
             raise ContractError("serving data changed during coverage check")
@@ -393,8 +403,10 @@ def probe(expected: str | None = None, *, inspect_fbs: bool = False) -> list[Row
     # path list bounds traffic even when the first pass repeated a query.
     for path in list(pages):
         read(path)
+    check_budget()
     if revisions() != before:
         raise ContractError("feed changed during coverage check")
+    check_budget()
     # A failed supplemental request leaves the conflict intact. Keep its
     # diagnostics, but never certify or offer a digest of an incomplete cut.
     if any("error" in sample for row in result for sample in row.get("source_samples", [])):

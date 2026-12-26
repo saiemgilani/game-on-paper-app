@@ -117,8 +117,10 @@ test('raw status reads plays nested under completed drives', () => {
     for (const drive of drives.previous) {
         expect(rawGameState(gap, { header, drives: { previous: [drive] } })).toBe('unverified play span');
     }
-    const stale = { previous: [{ plays: [kickoff, { ...end, homeScore: kickoff.homeScore }] }] };
-    expect(rawGameState(gap, { header, drives: stale })).toBe('unverified play score');
+    for (const side of ['homeScore', 'awayScore'] as const) {
+        const stale = { previous: [{ plays: [kickoff, { ...end, [side]: kickoff[side] }] }] };
+        expect(rawGameState(gap, { header, drives: stale })).toBe('unverified play score');
+    }
     expect(rawGameState(gap, { header })).toBe('no plays');
     expect(rawGameState({ ...gap, game: '401772980' }, { header, drives })).toBe('wrong game');
     expect(rawGameState({ ...gap, home: '17', away: '12' }, { header, drives })).toBe('team mismatch');
