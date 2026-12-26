@@ -129,6 +129,11 @@ export default async (page, base) => {
   const explain = page.locator('[data-gp-explain]');
   if (await page.locator('#decision-summary-panel').count()) {
     if ((await explain.count()) !== 1) fail('the fourth-down panel has no explainer toggle');
+    // The preview embeds fourth downs under Drives. We left the strip on Box Score.
+    if (await page.locator('[data-ptab="drives"] #decision-summary-panel').count()) {
+      await tabs.getByRole('tab', { name: 'Drives' }).click();
+      await shows('drives', 'fourth-down explainer');
+    }
     await explain.scrollIntoViewIfNeeded();
     if (await explainerOpen()) fail('the fourth-down explainer starts open');
     await explain.click();
