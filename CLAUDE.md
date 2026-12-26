@@ -615,7 +615,8 @@ processor for it, and holds the payload and the page it got for a year.
   that carries ESPN's corrections. A copy that can't be refreshed keeps being served; a page drawn from one, or while
   its refresh runs, is held 10 minutes and logged "recent final served from its last shared copy". It never sends
   `X-GOP-Live`, so the live cap does not count it. With R2 down each colo holds its own payload for that time, under a
-  key of its own (`&recent=edge`), so the read at settlement never finds it. A share card drawn from such an old copy is
+  key of its own (`&recent=edge`). The read at settlement, whose payload is kept for good, has one too (`&settled=1`), so
+  it finds neither that nor what a colo stored before the flag went on. A share card drawn from such an old copy is
   held 10 minutes and not kept. A `?source=` or pinned source, live games and settled finals are
   unchanged.
 - **When it goes on:** a final cached before that deploy keeps the page it has for the rest of its year, as today. To move the
