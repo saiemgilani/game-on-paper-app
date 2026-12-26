@@ -74,26 +74,31 @@ def _plays_frame(game):
     return plays if isinstance(plays, pl.DataFrame) else None
 
 
-def window_frame(game, frame):
-    """``frame`` with only the columns the per-window code can read: each window filters
-    and re-aggregates the frame, so columns nobody reads are paid for each time."""
+def window_frame(game, frame, builders=None):
+    """``frame`` with only the columns the per-window code (or just ``builders``) can read: each
+    window filters and re-aggregates the frame, so columns nobody reads are paid for each time."""
     try:
-        return frame.select(columns_read(type(game), frame.columns))
+        return frame.select(columns_read(type(game), frame.columns, builders))
     except Exception as e:  # the full frame is only slower
         logging.getLogger("root").warning(f"window columns not read, using all: {e}")
         return frame
 
 
-def build_window(build, plays, frame):
+def build_window(build, plays, frame, empty_ok=True):
     """``build`` on the narrow ``plays``, or on the full ``frame`` if that fails: a column
-    missed by ``window_frame`` must cost time, never a window."""
+    missed by ``window_frame`` must cost time, never a window. ``empty_ok=False`` also tries the
+    full frame when the narrow one gives nothing (a builder may return None for a missing column)."""
     try:
-        return build(plays)
+        built = build(plays)
+        if empty_ok or built or plays.width == frame.width:
+            return built
+        reason = "it gave nothing"
     except Exception as e:
         if plays.width == frame.width:
             raise
-        logging.getLogger("root").warning(f"narrow window failed, using all columns: {e}")
-        return build(frame)
+        reason = e
+    logging.getLogger("root").warning(f"narrow window failed, using all columns: {reason}")
+    return build(frame)
 
 
 def spanned_box(game, raw_span):

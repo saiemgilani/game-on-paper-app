@@ -5,12 +5,15 @@ page, on a frame of about 600 columns of which they read about half; carrying th
 rest through every filter and ``with_columns`` is about a quarter of the cost of a window.
 ``span_box.window_frame`` keeps the columns this module names.
 
+``create_situational_stats`` alone reads about a sixth of the frame, so it gets its own,
+narrower answer (``SITUATIONAL``).
+
 The answer comes from the installed sportsdataverse's own source, read once per process
 (about 0.3 s), and never from a stored list: the image and the evidence job build with a
 newer sportsdataverse than ``uv.lock``, and a list written for the locked one dropped
 ``text`` once a later version read it, which failed every window.
 
-A column counts as read when the source of either function, or of any sportsdataverse
+A column counts as read when the source of the builder, or of any sportsdataverse
 function, method or module constant it reaches, names it: as a string,
 as an f-string with a hole (``f"{role}_player_id"``), or as two strings joined. That
 errs towards keeping.
@@ -27,6 +30,8 @@ from sportsdataverse.cfb.cfb_situational_stats import create_situational_stats
 
 # create_box_score calls it only when the pipeline has not run; it names every column
 _SKIP = {"run_processing_pipeline"}
+
+SITUATIONAL = (create_situational_stats,)
 
 
 def _strings(value):
@@ -52,9 +57,9 @@ def _methods(value):
     return [m.fget if isinstance(m, property) else getattr(m, "__func__", m) for m in members]
 
 
-def _reached(cls):
-    """The two window builders and every sportsdataverse function they can reach."""
-    seen, todo = {}, [cls.create_box_score, create_situational_stats]
+def _reached(cls, builders):
+    """The ``builders`` and every sportsdataverse function they can reach."""
+    seen, todo = {}, list(builders)
     while todo:
         fn = inspect.unwrap(todo.pop())
         if (
@@ -92,10 +97,10 @@ def _reached(cls):
 
 
 @functools.lru_cache(maxsize=None)
-def _named(cls):
-    """Every string the window builders name, and the pattern of their f-strings."""
+def _named(cls, builders):
+    """Every string the ``builders`` name, and the pattern of their f-strings."""
     names, patterns = set(), set()
-    for fn, tree in _reached(cls).items():
+    for fn, tree in _reached(cls, builders).items():
         for node in ast.walk(tree):
             if isinstance(node, ast.Constant) and isinstance(node.value, str):
                 names.add(node.value)
@@ -108,9 +113,10 @@ def _named(cls):
     return frozenset(names), re.compile("|".join(sorted(patterns)) or r"(?!)")
 
 
-def columns_read(cls, columns):
-    """The ``columns`` the window builders of the processor class ``cls`` may read, in order."""
-    names, pattern = _named(cls)
+def columns_read(cls, columns, builders=None):
+    """The ``columns`` that ``builders`` may read for the processor class ``cls``, in order. By default
+    both window builders, ``create_box_score`` and ``create_situational_stats``."""
+    names, pattern = _named(cls, builders or (cls.create_box_score, create_situational_stats))
     return [
         c
         for c in columns

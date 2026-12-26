@@ -22,6 +22,7 @@ import game_story
 import paper_index
 import span_box
 from football_records import fill_success, reshape_records
+from span_box_columns import SITUATIONAL
 
 # the windows a situational summary is built for
 _SPAN_KEYS = ("q1", "q2", "q3", "q4", "h1", "h2", "ot")
@@ -134,9 +135,13 @@ class FootballGame:
         with self.optional("situational stats"):
             frame = getattr(game, "plays_frame", None)
             if frame is not None:
+                hid, aid = frame["homeTeamId"][0], frame["awayTeamId"][0]
                 with self.measure("situational"):
-                    sit = situational_stats.create_situational_stats(
-                        frame, frame["homeTeamId"][0], frame["awayTeamId"][0]
+                    sit = span_box.build_window(
+                        lambda plays: situational_stats.create_situational_stats(plays, hid, aid),
+                        span_box.window_frame(game, frame, SITUATIONAL),
+                        frame,
+                        empty_ok=False,
                     )
                 if sit:
                     processed_game["situationalStats"] = sit
@@ -198,7 +203,7 @@ class FootballGame:
         if frame is not None:
             with self.measure("span_summaries"):  # one stage for the whole window loop
                 hid, aid = frame["homeTeamId"][0], frame["awayTeamId"][0]
-                narrow = span_box.window_frame(game, frame)
+                narrow = span_box.window_frame(game, frame, SITUATIONAL)
                 sit_spans = {}
                 for key in _SPAN_KEYS:
                     parsed = span_box.parse_span(key)

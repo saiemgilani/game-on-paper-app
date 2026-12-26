@@ -112,7 +112,9 @@ def test_window_situational_stats_match_from_the_narrow_frame(processed, league,
     football_pipeline.FootballGame(
         league, GAMES[league], game, payload, lambda stage: nullcontext()
     )._add_window_summaries()
-    assert set(widths) == {span_box.window_frame(game, frame).width}  # none fell back
+    narrow = span_box.window_frame(game, frame, span_box_columns.SITUATIONAL).width
+    assert set(widths) == {narrow}  # none fell back
+    assert narrow <= frame.width * 0.2
     stats = payload["situationalStatsSpans"]
     assert len(stats) >= 6
     home, away = frame["homeTeamId"][0], frame["awayTeamId"][0]
@@ -121,17 +123,61 @@ def test_window_situational_stats_match_from_the_narrow_frame(processed, league,
         assert _text(block) == _text(wide), key
 
 
+@pytest.mark.parametrize("league", LEAGUES)
+def test_the_whole_game_situational_stats_match_from_the_narrow_frame(processed, league, monkeypatch):
+    game = processed[league]
+    frame = game.plays_frame
+    build, widths = football_pipeline.situational_stats.create_situational_stats, []
+
+    def recorded(plays, *args, **kwargs):
+        widths.append(plays.width)
+        return build(plays, *args, **kwargs)
+
+    monkeypatch.setattr(football_pipeline.situational_stats, "create_situational_stats", recorded)
+    payload = {"plays": []}
+    football_pipeline.FootballGame(league, GAMES[league], game, payload, lambda stage: nullcontext()).enrich()
+    # the whole game, then the windows: every one on the narrow frame
+    assert set(widths) == {span_box.window_frame(game, frame, span_box_columns.SITUATIONAL).width}
+    wide = build(frame, frame["homeTeamId"][0], frame["awayTeamId"][0])
+    assert wide and _text(payload["situationalStats"]) == _text(wide)
+
+
+@pytest.mark.parametrize("league", LEAGUES)
+def test_a_missed_column_keeps_the_whole_game_situational_stats(processed, league, monkeypatch):
+    """The builder answers a missing required column with None, not an error: that tries the full frame too."""
+    game, read = processed[league], span_box.columns_read
+    frame = game.plays_frame
+    monkeypatch.setattr(
+        span_box, "columns_read", lambda cls, cols, builders: [c for c in read(cls, cols, builders) if c != "EPA"]
+    )
+    build, home, away = football_pipeline.situational_stats.create_situational_stats, frame["homeTeamId"][0], frame["awayTeamId"][0]
+    assert build(span_box.window_frame(game, frame, span_box_columns.SITUATIONAL), home, away) is None
+    payload = {"plays": []}
+    football_pipeline.FootballGame(league, GAMES[league], game, payload, lambda stage: nullcontext()).enrich()
+    assert _text(payload["situationalStats"]) == _text(build(frame, home, away))
+
+
+def test_the_situational_columns_are_a_subset_of_the_shared_ones(processed):
+    """The situational columns are a subset of the columns both builders read."""
+    game = processed["cfb"]
+    both = span_box.window_frame(game, game.plays_frame).columns
+    only = span_box.window_frame(game, game.plays_frame, span_box_columns.SITUATIONAL).columns
+    assert set(only) < set(both)
+
+
 @pytest.mark.parametrize("missed", ["EPA", "pass", "period"])
 def test_a_missed_column_costs_time_not_a_window(processed, league_boxes, missed, monkeypatch):
     game, expected = processed["cfb"], league_boxes
     read = span_box.columns_read
-    monkeypatch.setattr(span_box, "columns_read", lambda cls, cols: [c for c in read(cls, cols) if c != missed])
+    monkeypatch.setattr(
+        span_box, "columns_read", lambda cls, cols, builders: [c for c in read(cls, cols, builders) if c != missed]
+    )
     boxes = span_box.all_span_boxes(game)
     assert {k: _text(v) for k, v in boxes.items()} == expected
 
 
 def test_unreadable_source_uses_the_full_frame(processed, monkeypatch):
-    def unreadable(cls, columns):
+    def unreadable(cls, columns, builders):
         raise OSError("could not get source code")
 
     monkeypatch.setattr(span_box, "columns_read", unreadable)
