@@ -15,7 +15,7 @@ const BLOCK = /\/\* gop-tokens \*\/\n[^]*?\/\* end gop-tokens \*\/\n/;
 const used = (text: string) => new Set([...text.matchAll(/var\(\s*(--gop-[\w-]+)/g)].map((m) => m[1]!));
 const defined = (text: string) => [...text.matchAll(/(--gop-[\w-]+)\s*:/g)].map((m) => m[1]!);
 
-const sheets = readdirSync(CSS).filter((f) => f.endsWith('.css') && !/^(bootstrap|gop-tokens|game-lean)/.test(f));
+const sheets = readdirSync(CSS).filter((f) => f.endsWith('.css') && !/^(bootstrap|gop-tokens)|-lean\.css$/.test(f));
 const readers = sheets.filter((f) => used(read(f)).size);
 /** The block `file` must start with: the tokens it reads, in gop-tokens.css's order. */
 const blockFor = (file: string) => {
@@ -35,8 +35,8 @@ describe('design tokens', () => {
         expect([...used(css)].filter((n) => !TOKENS.has(n))).toEqual([]);
     });
 
-    test('game-lean.css defines every token it reads', () => {
-        const css = read('game-lean.css');
+    test.each(['game-lean.css', 'site-lean.css', 'schedule-lean.css'])('%s, a generated sheet, defines every token it reads', (file) => {
+        const css = read(file);
         const names = new Set(defined(css));
         expect(names.size).toBeGreaterThan(10);
         expect([...used(css)].filter((n) => !names.has(n))).toEqual([]);

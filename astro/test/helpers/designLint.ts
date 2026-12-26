@@ -43,12 +43,12 @@ export function countViolations(path: string, text: string): Counts {
         .filter(([, n]) => n > 0));
 }
 
-/** The files the rules cover: the site's markup, scripts and styles, and its hand-written sheets (game-lean.css is generated from them). */
+/** The files the rules cover: the site's markup, scripts and styles, and its hand-written sheets (the -lean.css sheets are generated from them). */
 export function lintedFiles(astro: string): Record<string, string> {
     const src = readdirSync(join(astro, 'src'), { recursive: true, encoding: 'utf8' })
         .filter((f) => /\.(astro|svelte|ts|js|mjs|css)$/.test(f)).map((f) => `src/${f.replace(/\\/g, '/')}`);
     const css = readdirSync(join(astro, 'public/assets/css'))
-        .filter((f) => f.endsWith('.css') && !/^(bootstrap|gop-tokens|game-lean)/.test(f)).map((f) => `public/assets/css/${f}`);
+        .filter((f) => f.endsWith('.css') && !/^(bootstrap|gop-tokens)|-lean\.css$/.test(f)).map((f) => `public/assets/css/${f}`);
     return Object.fromEntries([...src, ...css].sort().map((f) => [f, readFileSync(join(astro, f), 'utf8')]));
 }
 
