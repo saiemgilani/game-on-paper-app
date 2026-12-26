@@ -3250,7 +3250,10 @@ For `test/cfbPollRatings.test.ts`, beside `rankings-analytics.json.gz` (whose po
 snapshot of 2005 to 2026, the weeks through which at least 97% of its teams' own win and loss totals agree with the `espn_cfb_schedules` release,
 the independent check on which week a snapshot belongs to. `oracle`: for every AP, Coaches and CFP poll week of 2004, 2014, 2020 and 2025, the FPI
 place, preseason place and move of each team shown and the teams both ratings have above or below the poll, computed in Python from the same rows
-without the site's code. Built 2026-12-24.
+without the site's code. Built 2026-12-24. Added 2026-12-26: `matchup_line`, the closing spread of every 2019, 2020, 2024 and 2025 game between two FBS
+teams from the `cfb_matchup_line` release, and `market`, each team's rating through every regular-season week of 2020 and 2025 from those spreads:
+the settings of `python/tools/fit_market_rating.py` solved as one stacked least-squares problem (`numpy.linalg.lstsq`), sharing no code with that
+script or the site.
 
 ### `cfb-season-review.json.gz`
 
@@ -3327,6 +3330,12 @@ Behind ACC-2026-0527: `priors`, every men's college game's pregame rating row fr
 lists them), from sportsdataverse-py's `mbb_pregame_projections` (the function that fills sdv-db's `rated_priors`) over the public release files, built
 2026-12-24. `expected`, by day: each team of `bracketology-mbb-2026.json.gz`'s field with its rating and its chance to reach every round, worked out apart
 from the site in Python (scipy's normal distribution, round by round over the whole bracket).
+
+## `ncaa-tournament-games.json.gz`
+
+`ncaa_tournament_games` rows for test/ncaaHistory.test.ts (ACC-2026-0536): the whole men's 1985, 2021 and 2026 and women's 1984, 1987 and
+2026 tournaments, and every season's title game (men 1985 to 2026, women 1982 to 2026, no 2020). Real results: the NCAA's records books
+to 2022 (men) and 2005 (women), and ESPN's schedule after that. From 2003 every score equals ESPN's.
 
 ## `mini-games.json.gz`
 Behind ACC-2026-0542, `nba` and `wnba`: `rows`, every regular season of 20 games (WNBA 15) from 1996-97 (1997) to 2025-26 (2026), the columns the page
@@ -3437,3 +3446,7 @@ captures, the ranks are the ones since sportsdataverse-py's rating gates: no NBA
 
 **To regenerate:** rerun the two calls, keep `n_players == 5` and `poss >= 150` (WNBA 75), sort by `poss` descending, and gzip
 `{nba, wnba, source}`.
+
+## `preseason-mbb-2026.json.gz`
+Every men's team before 2025-26 (ACC-2026-0316): the 34 columns the page reads of sdv-db's `preseason_outlook`, built 2026-12-25 from the public release
+files by sportsdataverse-py's `mbb_preseason_outlook(2026)` and sdv-db's `college_ranks.team_changes`. Decimals are cut to four places, nothing else edited.

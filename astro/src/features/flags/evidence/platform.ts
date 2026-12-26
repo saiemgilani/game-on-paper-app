@@ -55,7 +55,13 @@ export const platform = {
         leagues: ['site'], routes: ['/report-error', '/teams'], reads: [],
         sources: ['a form post to the feedback forum (DISCORD_INBOX_WEBHOOK_URL) and the feedback tracker (KV GOP_ADMIN); reads nothing'],
         gates: ['owner-decision'], prs: [1071],
-        todo: 'before promotion: both Turnstile keys set, and a line in the privacy page saying what the form keeps',
+        todo: 'before promotion: both Turnstile keys set, and the privacy page public (legal-pages: it says what the form keeps once this is on)',
+    },
+    'legal-pages': {
+        leagues: ['site'], routes: ['/terms', '/privacy'], reads: [],
+        sources: ["the pages' own text; which optional parts show comes from the flags and secrets in utils/legalPages.ts"],
+        gates: ['owner-decision'], prs: [1133],
+        todo: 'before promotion: the effective date and mailing address set, and each optional part of the privacy page checked against what is on that day',
     },
     'coach-sort-dir': {
         leagues: ['cfb', 'nfl', 'nba', 'mbb'], routes: ['/year/2025/coaches/fourth-downs?sort=go_rate_when_model_says_kick', '/nfl/coaches/efficiency?dir=asc', '/nba/coaches?sort=def_rtg&dir=desc'],
@@ -76,5 +82,10 @@ export const platform = {
     'panel-toggle-all': {
         leagues: ['cfb', 'nfl', 'nba', 'wnba', 'mbb', 'wbb'], routes: ['/game/401628333', '/nba/game/401811022', '/year/2025/team/61', '/nfl/year/2025/team/12'],
         reads: [], sources: ['the page itself'], gates: ['owner-decision'], prs: [1102],
+    },
+    'glossary-term-pages': {
+        leagues: ['cfb', 'nfl'], routes: ['/glossary/expected-points-added-epa', '/nfl/glossary/expected-points-added-epa', '/glossary'], reads: [],
+        sources: ['the glossary entries in the repository (static/glossary.json); nothing is read'], gates: ['owner-decision'], prs: [1134],
+        todo: 'before promotion: both owners agree to pages beside the glossary (#226 kept every definition on one page; parked 2026-12-03 until search data came in). A demotion after that needs purge-game-cache tags=glossary: the pages cache for a day',
     },
 } satisfies Partial<Record<FlagName, FlagEvidence>>;

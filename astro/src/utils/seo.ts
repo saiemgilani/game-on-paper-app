@@ -68,7 +68,7 @@ export function termSlugs(terms: Term[]): Map<Term, string> {
     return out;
 }
 
-/** Link to one entry on the single glossary page (#226: no per-term pages), resolved against the list it sits in. */
+/** Link to one entry on the single glossary page (#226: the glossary is every definition's home; 'glossary-term-pages' adds a page per term, utils/glossaryTerms.ts), resolved against the list it sits in. */
 export function glossaryHref(entry: Term, terms: Term[]): string {
     return `/glossary/#${termSlugs(terms).get(entry) ?? termSlug(entry.term)}`;
 }
@@ -94,6 +94,20 @@ export function definitionText(html: string): string {
                 : NAMED_ENTITIES[name.toLowerCase()] ?? m)
         .replace(/\s+/g, ' ')
         .trim();
+}
+
+/** One term's own page: the same node as its entry in the glossary's set (`@id`), at the page's address. */
+export function definedTermJsonLd(entry: Term & { slug: string }, path: string) {
+    const set = `${ORIGIN}/glossary/`;
+    return {
+        '@context': 'https://schema.org',
+        '@type': 'DefinedTerm',
+        '@id': `${set}#${entry.slug}`,
+        url: new URL(path, ORIGIN).href,
+        name: entry.term,
+        description: definitionText(entry.definition),
+        inDefinedTermSet: set,
+    };
 }
 
 /** The glossary as a DefinedTermSet -- the featured-snippet shape for "what is EPA". */

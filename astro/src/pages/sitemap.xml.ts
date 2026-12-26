@@ -4,6 +4,7 @@ import { winPathSeasons } from '../utils/winPath';
 import { AVAILABLE_SEASONS, CFB_FLAGGED_TEAM_CATEGORIES, CURRENT_YEAR, METRIC_YEAR, NFL_FLAGGED_TEAM_CATEGORIES, teamCategoryFirstSeason } from '../utils/constants';
 import { BASKETBALL_LEAGUES, LEAGUES, leaguePath, nflPostseasonWeeks, teamCategoriesFor } from '../utils/league';
 import { LEADERBOARD_CATEGORIES, PLAYER_LEADERBOARD_CATEGORIES } from '../utils/seo';
+import { TERM_PAGES_FLAG, glossaryTerms, termIndexed, termPath } from '../utils/glossaryTerms';
 import { GUIDES, guidePath } from '../utils/guides';
 import { METRIC_PAGES, metricPagePath, metricSeasons } from '../utils/metricPages';
 import { USAGE, USAGE_FIRST_SEASON } from '../utils/usageBoard';
@@ -63,9 +64,12 @@ function buildEntries(): SitemapEntry[] {
         ...(FLAGS['playoff-projection'] === 'on' ? [{ loc: '/playoff', lastmod: today, changefreq: 'daily', priority: '0.6' }] : []),
         { loc: '/standings/', lastmod: today, changefreq: 'weekly', priority: '0.6' },
         { loc: '/glossary/', lastmod: today, changefreq: 'monthly', priority: '0.5' },
+        // a page per term (server-rendered: no trailing slash), once public; a short definition's page is noindex
+        ...(FLAGS[TERM_PAGES_FLAG] === 'on' ? glossaryTerms().filter(termIndexed).map((t) => ({ loc: termPath(t), lastmod: today, changefreq: 'monthly', priority: '0.4' })) : []),
         { loc: '/data-sources/', lastmod: today, changefreq: 'monthly', priority: '0.4' },
         // server-rendered, so no trailing slash; listed once the page is public
         ...(FLAGS['about-page'] === 'on' ? [{ loc: '/about', lastmod: today, changefreq: 'monthly', priority: '0.4' }] : []),
+        ...(FLAGS['legal-pages'] === 'on' ? ['/terms', '/privacy'].map((loc) => ({ loc, lastmod: today, changefreq: 'monthly', priority: '0.3' })) : []),
         ...(FLAGS['cfb-conference-ladder'] === 'on' ? [{ loc: '/conferences', lastmod: today, changefreq: 'weekly', priority: '0.5' }] : []),
         // server-rendered hubs, one per conference the ladder draws (defunct ones included), once the flag is public
         ...(FLAGS['cfb-conference-hub'] === 'on' ? CONFERENCE_LINES.map((c) => ({ loc: hubPath(c), lastmod: today, changefreq: 'weekly', priority: '0.5' })) : []),

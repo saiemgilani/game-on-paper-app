@@ -1,0 +1,49 @@
+---
+/** One glossary term ('glossary-term-pages', ACC-2026-0120): /glossary/<slug> and its copies under each league's header. */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import type { GlossaryEntry } from '../../resources/glossary';
+import { carryAdminParams } from '../../utils/adminView';
+import { isFeatureEnabled } from '../../utils/features';
+import { fromGlossary, relatedTerms, termBoards, termDescription, termMetricLinks, termPath } from '../../utils/glossaryTerms';
+import { LEAGUES, type League } from '../../utils/league';
+import { keepPreviewSurface } from '../../utils/preview';
+import { definedTermJsonLd } from '../../utils/seo';
+import { sitePagePath } from '../../utils/sitePages';
+
+interface Props { entry: GlossaryEntry }
+const { entry } = Astro.props;
+
+const league = Astro.locals.league ?? 'cfb';
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), Astro.originPathname ?? Astro.url.pathname);
+const site = (path: string) => keep(sitePagePath(league, path, Astro.locals));
+const glossary = site('/glossary/');
+const path = termPath(entry);
+const sport = entry.sports?.length === 2 ? '' : entry.sports?.[0] === 'basketball' ? 'Basketball ' : 'Football ';
+const description = termDescription(entry);
+const crumbs: PageBreadcrumb[] = [{ title: 'Glossary', url: glossary, active: false }, { title: entry.term, url: path, active: true }];
+
+const related = relatedTerms(entry);
+const football = league === 'nfl' ? 'nfl' : 'cfb';
+const metrics = isFeatureEnabled('metric-pages', Astro.locals) ? termMetricLinks(entry, football) : [];
+const seen = [{ title: 'Leaderboards', links: termBoards(entry, football, Astro.locals) }, { title: 'All Seasons', links: metrics }].filter((s) => s.links.length > 0);
+const notes = Object.entries(entry.leagueNotes ?? {}) as [League, string][];
+---
+
+<GenericPage title={`${entry.term}: ${sport}Stats Glossary | Game on Paper`} subtitle={description} description={description} slug={path} breadcrumbs={crumbs} canonicalPath={path} jsonLd={[definedTermJsonLd(entry, path)]}>
+    <div class="container" data-flag="glossary-term-pages">
+        <h1 class="fs-3 mb-2">{entry.term}</h1>
+        <div class="mb-3" id="term-definition"><Fragment set:html={fromGlossary(entry.definition, glossary)} />{notes.length > 0 && (
+            <ul class="list-unstyled small text-muted mt-1 mb-0">{notes.map(([lg, note]) => <li><strong>{LEAGUES[lg].shortName}:</strong> <Fragment set:html={fromGlossary(note, glossary)} /></li>)}</ul>
+        )}</div>
+        {entry.source && <p class="text-small"><a href={entry.source}>Where this definition comes from</a></p>}
+        {seen.map((s) => (
+            <h2 class="fs-5">{s.title}</h2>
+            <ul class="list-unstyled mb-3">{s.links.map((l) => <li><a href={keep(l.path)}>{l.title}</a></li>)}</ul>
+        ))}
+        {related.length > 0 && (
+            <h2 class="fs-5">Related Terms</h2>
+            <ul class="list-unstyled mb-3" id="term-related">{related.map((t) => <li><a href={site(termPath(t))}>{t.term}</a></li>)}</ul>
+        )}
+        <p class="mb-3 text-small"><a href={`${glossary}#${entry.slug}`}>Every term in the glossary</a></p>
+    </div>
+</GenericPage>

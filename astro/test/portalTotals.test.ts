@@ -103,6 +103,8 @@ describe('the counts', () => {
             .toContain('Of the departures, 2 have committed without a listed destination.');
         expect(await summary(true, [row('QB', 'Utah', 'Hawaii')])).not.toContain('without a listed destination');
         expect(portalTotals([row('QB', 'Utah', 'Hawaii')], 2026, easternDay).unlisted).toBe(0);
+        // nor an open entry, a withdrawal or a departure from outside the FBS
+        expect(portalTotals([row('QB', 'Utah', null, 'entered'), row('QB', 'Utah', null, 'withdrawn'), row('QB', 'Montana', null, 'committed')], 2026, easternDay).unlisted).toBe(0);
     });
     test('a loss left an FBS team for good; a gain committed to one; FCS counts on the FBS side only', () => {
         const t = totals();

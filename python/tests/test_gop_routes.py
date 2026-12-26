@@ -227,7 +227,8 @@ def test_customer_detail_binds_the_address_and_the_key_and_refuses_anything_else
 def test_the_queries_tab_runs_only_files_from_its_directory(client, monkeypatch):
     names = [q["name"] for q in client.get("/gop/admin/queries", headers={"X-GOP-Key": "k"}).get_json()["queries"]]
     assert {"top_routes", "top_ips", "errors_by_route", "web_vitals_by_page", "signins_by_method_day",
-            "new_customers_by_week", "feature_events_by_tier", "slowest_upstream", "rollout_fallbacks"} <= set(names)
+            "new_customers_by_week", "feature_events_by_tier", "slowest_upstream", "rollout_fallbacks",
+            "espn_stall_recovery"} <= set(names)
     ran = []
     monkeypatch.setattr(gop_routes, "_run_query", lambda sql: ran.append(sql) or (["a"], [[1]], False))
     # a name is looked up in the listing, never joined into a path, and never run as SQL

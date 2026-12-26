@@ -42,7 +42,7 @@ afterAll(() => vi.useRealTimers());
 describe("flag off: today's pages", () => {
     test('the pregame page (MARQ at MICH, a real scheduled capture)', async () => {
         const espnGame = gz('pregame-projection').pages['401909524'];
-        const html = await container.renderToString(NbaPreGamePage, { props: { espnGame }, locals: renderLocals({ league: 'mbb', flagOverrides: { 'image-fallback': false, 'pwa': false, 'data-error-report': false, 'plus-gold-logo': false } }) });
+        const html = await container.renderToString(NbaPreGamePage, { props: { espnGame }, locals: renderLocals({ league: 'mbb', flagOverrides: { 'image-fallback': false, 'pwa': false, 'data-error-report': false, 'legal-pages': false, 'plus-gold-logo': false } }) });
         await expect(normalize(html)).toMatchFileSnapshot(snap('pregame-off-mbb'));
     });
     test("the bracketology bracket (the 2025-26 men's final snapshot)", async () => {
@@ -51,7 +51,7 @@ describe("flag off: today's pages", () => {
             league: 'mbb', seasons: [2025, 2026, 2027], current: 2027, view: 'bracket', conference: null,
             pick: { snapshot: f.snapshot, season: 2026, fallback: true }, data: { sims: f.sims, bracket: f.bracket, resume: f.resume },
         };
-        const html = await container.renderToString(BracketologyRoute, { props: { data }, locals: { league: 'mbb', preview: true, flagOverrides: { 'bball-series': false, 'bball-bracket-picker': false, 'bball-conferences': false, 'bball-lineup-finder': false, 'bball-team-history': false, 'bball-save-image': false, 'image-fallback': false, 'pwa': false, 'data-error-report': false, 'plus-gold-logo': false, 'bball-all-time': false, 'bball-college-coaches': false } } as unknown as App.Locals });
+        const html = await container.renderToString(BracketologyRoute, { props: { data }, locals: { league: 'mbb', preview: true, flagOverrides: { 'bball-series': false, 'bball-bracket-picker': false, 'bball-conferences': false, 'bball-lineup-finder': false, 'bball-team-history': false, 'bball-save-image': false, 'image-fallback': false, 'pwa': false, 'data-error-report': false, 'legal-pages': false, 'plus-gold-logo': false, 'bball-all-time': false, 'bball-college-coaches': false } } as unknown as App.Locals });
         await expect(normalize(html)).toMatchFileSnapshot(snap('bracket-off-mbb'));
     });
 });
