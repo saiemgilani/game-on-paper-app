@@ -91,6 +91,13 @@ describe("the page, 'bball-ncaa-history'", () => {
         expect(html.split('</head>')[0]).not.toContain('Michigan');
         expect(html.match(/data-final="/g)).toHaveLength(41);
     });
+    test("an admin's request-only flags stay on the links between the pages", async () => {
+        const q = '&admin_view=preview&flags=bball-ncaa-history%3Aon', kept = /admin_view=preview&#38;flags=bball-ncaa-history%3Aon|admin_view=preview&(amp;)?flags=bball-ncaa-history%3Aon/;
+        const link = (html: string, start: string) => html.match(new RegExp(`href="(${start}[^"]*)"`))![1];
+        expect(link((await get('mbb', `?season=2026${q}`)).html, '/mbb/tournaments/ncaa')).toMatch(kept);
+        const { html } = await get('mbb', `/ncaa?season=2026${q}`);
+        for (const start of ['/mbb/tournaments/ncaa\\?season=1985', '/mbb/tournaments\\?season=2026', '/mbb/game/', '/mbb/team/']) expect(link(html, start), start).toMatch(kept);
+    });
     test('1985: seeds and scores, with no game page to link and no overtime where there was none', async () => {
         const { html } = await get('mbb', '/ncaa?season=1985');
         expect(text(html)).toContain('No. 8 seed Villanova won the title, 66-64 over Georgetown.');

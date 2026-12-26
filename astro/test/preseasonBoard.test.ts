@@ -85,6 +85,18 @@ describe('/<mbb|wbb>/teams/preseason', () => {
         expect(strip(html)).toBe(strip(await (await page('?season=2026')).text()));
         expect(ids(await (await page('?season=2026&conference=nope')).text())).toHaveLength(365);
     });
+    test('the bare page is the newest season with an outlook; an asked season is never swapped', async () => {
+        sdv.from.mockImplementation(async (_s: unknown, _t: string, q: { season: string }) => (q.season === '2026' ? OUTLOOK : []));
+        const bare = await (await page()).text();
+        expect(ids(bare)).toHaveLength(365);
+        expect(bare).toMatch(/<h1[^>]*>Preseason Outlook, 2025-26</);
+        expect(bare).toMatch(/<link rel="canonical" href="[^"]*\/mbb\/teams\/preseason\?season=2026"/);
+        expect(sdv.from.mock.calls.map((c) => c[2].season)).toEqual(['2027', '2026']);
+        expect(bare).toContain('<option value="/mbb/teams/preseason?season=2027"');
+        expect(await (await page('?season=2027')).text()).toContain('id="preseason-empty"');
+        for (const c of sdv.from.mock.calls) expect(c[5]).toBeGreaterThan(0); // a stalled read ends as the 503
+        for (const c of sdv.rows.mock.calls) expect(c[6]).toBeGreaterThan(0);
+    });
     test('before the season has ratings: dashes for today; no rows: says so; a failed read is the 503; off is the 404', async () => {
         sdv.rows.mockResolvedValue([]);
         const early = await (await page('?season=2026')).text();

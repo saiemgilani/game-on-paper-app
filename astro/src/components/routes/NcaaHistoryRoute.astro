@@ -9,7 +9,7 @@ import { basketball } from '../../basketball/config';
 import { teamHrefFromEspn } from '../../nba/links';
 import { NCAA_CANCELED, NCAA_FIRST_SEASON, ncaaHistoryHref, type NcaaHistoryParams } from '../../routes/basketball/ncaaHistory';
 import { RUNS_FIRST_SEASON } from '../../routes/basketball/runs';
-import { SELECT_NAV } from '../../utils/adminView';
+import { carryAdminParams, SELECT_NAV } from '../../utils/adminView';
 import { assetUrl } from '../../utils/assetUrl';
 import { isFeatureEnabled } from '../../utils/features';
 import { LEAGUES, leaguePath } from '../../utils/league';
@@ -25,6 +25,7 @@ const description = `The ${season} ${whose.toLowerCase()} NCAA tournament bracke
 const runs = isFeatureEnabled('bball-series', Astro.locals);
 const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES[league].shortName, url: leaguePath(league, '/'), active: false },
     ...(runs ? [{ title: 'Tournaments', url: leaguePath(league, '/tournaments'), active: false }] : []), { title: 'NCAA tournament', active: true }];
+const carry = (href: string) => carryAdminParams(href, Astro.url.search);
 const final = finals.find((r) => r.season === season);
 const played = bracket.regions.length > 0;
 const team = (id: number | string, s: number) => ({ id: Number(id), logo: cfg.teams.byEspnId(Number(id)) !== undefined, href: teamHrefFromEspn({ id }, league, s) });
@@ -62,7 +63,7 @@ const team = (id: number | string, s: number) => ({ id: Number(id), logo: cfg.te
               <NcaaRounds league={league} rounds={r.rounds} places={r.places} />
             </section>
           ))}
-          {runs && season >= RUNS_FIRST_SEASON[league] && <p><a href={leaguePath(league, `/tournaments?season=${season}`)}>Each team's run in {season}, with player lines</a></p>}
+          {runs && season >= RUNS_FIRST_SEASON[league] && <p><a href={carry(leaguePath(league, `/tournaments?season=${season}`))}>Each team's run in {season}, with player lines</a></p>}
         </Fragment>
       )}
     {finals.length > 0 && (
@@ -81,11 +82,11 @@ const team = (id: number | string, s: number) => ({ id: Number(id), logo: cfg.te
             <tbody>
               {finals.map((r) => (
                 <tr data-final={r.season}>
-                  <th scope="row" class="fw-normal numeral"><a href={ncaaHistoryHref(league, r.season)}>{r.season}</a></th>
+                  <th scope="row" class="fw-normal numeral"><a href={carry(ncaaHistoryHref(league, r.season))}>{r.season}</a></th>
                   {([[r.winner_id, r.winner, r.winner_seed], [r.loser_id, r.loser, r.loser_seed]] as const).map(([id, name, seed], i) => { const t = team(id, r.season); return (
                     <Fragment>
                       {i === 1 && <td class="text-center text-nowrap numeral">{r.winner_score}-{r.loser_score}{r.overtimes > 0 && <span class="text-muted text-small"> {overtimeLabel(r.overtimes)}</span>}</td>}
-                      <td class="text-nowrap">{t.logo && <TeamLogoPicture league={league} id={t.id} class="me-1" size={18} lazy small />}{t.href ? <a href={t.href}>{name}</a> : name}</td>
+                      <td class="text-nowrap">{t.logo && <TeamLogoPicture league={league} id={t.id} class="me-1" size={18} lazy small />}{t.href ? <a href={carry(t.href)}>{name}</a> : name}</td>
                       <td class="text-center numeral">{seed}</td>
                     </Fragment>); })}
                 </tr>

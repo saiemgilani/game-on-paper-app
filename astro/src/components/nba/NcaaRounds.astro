@@ -5,6 +5,7 @@ import TeamLogoPicture from '../TeamLogoPicture.astro';
 import { basketball } from '../../basketball/config';
 import { gameHref } from '../../nba/links';
 import type { CollegeLeague } from '../../routes/basketball/runs';
+import { carryAdminParams } from '../../utils/adminView';
 import { overtimeLabel, type NcaaRound } from '../../utils/ncaaTournament';
 
 interface Props { league: CollegeLeague; rounds: NcaaRound[]; places: number }
@@ -22,7 +23,7 @@ const known = (id: number) => cfg.teams.byEspnId(id) !== undefined;
           const note = g.noContest ? 'No contest' : overtimeLabel(g.overtimes);
           return (
             <li style={`--ncaa-row: ${(g.slot - 1) * 2 ** i + 1} / span ${2 ** i}`}>
-              <Tag class="card border rounded text-reset text-decoration-none px-2 py-1 text-small" {...(Tag === 'a' ? { href: gameHref(league, g.gameId!) } : {})} data-ncaa-game={`${r.teams}-${g.slot}`}>
+              <Tag class="card border rounded text-reset text-decoration-none px-2 py-1 text-small" {...(Tag === 'a' ? { href: carryAdminParams(gameHref(league, g.gameId!), Astro.url.search) } : {})} data-ncaa-game={`${r.teams}-${g.slot}`}>
                 {g.sides.map((s) => (
                   <span class:list={['d-flex', 'align-items-center', 'gap-1', s.won ? 'fw-bold' : 'text-muted']}>
                     <span class="numeral text-muted fw-normal ncaa-seed">{s.seed}</span>

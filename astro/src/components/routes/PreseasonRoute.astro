@@ -52,7 +52,8 @@ const WHO = [['back', 'Top returner'], ['in', 'Top transfer in'], ['lost', 'Top 
         </select>
         <label class="visually-hidden" for="preseason-season">Season</label>
         <select id="preseason-season" class="form-select w-auto" onchange={SELECT_NAV}>
-          {[...seasons].reverse().map((s) => (<option value={url({ season: String(s), conference: '' })} selected={s === season}>{seasonLabelFor(league, s)}</option>))}
+          {/* every option names its season: the bare page can fall back to last season */}
+          {[...seasons].reverse().map((s) => (<option value={withParams(path, { season: String(s), sort }, { season: '', sort: 'rank' })} selected={s === season}>{seasonLabelFor(league, s)}</option>))}
         </select>
       </div>
     </div>
