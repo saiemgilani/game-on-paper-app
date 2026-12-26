@@ -21,6 +21,8 @@ export interface PreseasonParams {
     /** every team's lowest and highest range end, so a conference's strips keep the league's scale */
     scale: [number, number];
     teams: number;
+    /** false before the season's first games: nobody is known to be back or gone, and the schedule may still be filling in */
+    started: boolean;
 }
 
 export async function preparePreseason(Astro: AstroGlobal, league: CollegeLeague): Promise<{ notFound: true } | { unavailable: true } | PreseasonParams> {
@@ -58,5 +60,6 @@ export async function preparePreseason(Astro: AstroGlobal, league: CollegeLeague
         conferences: [...names].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name)),
         lines: sortPreseason(conference ? board.filter((l) => l.conferenceId === conference) : board, sort),
         scale: [Math.min(...board.map((l) => l.lo)), Math.max(...board.map((l) => l.hi))], teams: board.length,
+        started: board.some((l) => l.back !== null),
     };
 }

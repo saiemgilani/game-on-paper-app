@@ -45,6 +45,8 @@ export interface KeptFinal {
     hold: number;
     /** the copy is due to be built again (buildBasketballPack) */
     due: boolean;
+    /** when the copy was written, in ms */
+    written: number;
 }
 
 export const basketballPackKey = (league: BasketballLeague, id: string): string => `processed/bball/${league}/${id}.json.gz`;
@@ -89,14 +91,15 @@ export async function retrieveKeptFinal(id: string, league: BasketballLeague, st
         const meta = found?.obj.customMetadata;
         if (!found || meta?.columns !== columns) return null;
         const copy = JSON.parse(found.text) as FinalCopy;
-        const age = (Date.now() - found.obj.uploaded.getTime()) / 1000;
+        const written = found.obj.uploaded.getTime();
+        const age = (Date.now() - written) / 1000;
         // a Data API outage is when a copy is worth most: the page does not wait it out for the stamp
         const now = await within(stamp, 'ingest stamp').catch(() => undefined);
         if (copy.kind === 'processor') {
             const game = fromProcessor(copy.payload, league);
             // the Data API may have ingested the game since: asked again a day on, as few finals need this copy
             const due = meta.processor !== processorVersion(league) || (meta.stamp !== now && age >= DAY);
-            return { game, due: due && now !== undefined, hold: due || now === undefined ? HOUR : DAY };
+            return { game, written, due: due && now !== undefined, hold: due || now === undefined ? HOUR : DAY };
         }
         const bad = sanityGate(copy.rows, league);
         if (bad) throw new Error(bad);
@@ -104,7 +107,7 @@ export async function retrieveKeptFinal(id: string, league: BasketballLeague, st
         const noGei = withGei && !drawsGei(game.excitement); // no row it draws from yet: an hour, as the page's own read holds it
         const moved = meta.stamp !== now;
         const due = age >= RECHECK && (moved || noGei);
-        return { game, due: due && now !== undefined, hold: due || noGei || now === undefined ? HOUR : moved ? Math.max(HOUR, Math.round(RECHECK - age)) : YEAR };
+        return { game, written, due: due && now !== undefined, hold: due || noGei || now === undefined ? HOUR : moved ? Math.max(HOUR, Math.round(RECHECK - age)) : YEAR };
     } catch (e) {
         console.warn(`${key} unusable, reading the game as without it: ${e}`);
         return null;
@@ -158,9 +161,10 @@ async function readFinal(league: BasketballLeague, id: string): Promise<FinalCop
 /**
  * One settled final's copy, for the bulk builder (football's buildSettledPack; the answer is the same shape). A copy read with
  * today's columns, whose tables have not ingested since, is fresh unless `force`; a dry run reads the state alone. One another
- * write replaced while this read is fresh too: that copy is the newer.
+ * write replaced while this read is fresh too: that copy is the newer. `seen`: when the copy a page found due was written. A
+ * fresh one written after it is what that page wanted built, by a visit it overlapped, so `force` does not build it again.
  */
-export async function buildBasketballPack(league: BasketballLeague, id: string, force = false, dryRun = false): Promise<PackResult> {
+export async function buildBasketballPack(league: BasketballLeague, id: string, force = false, dryRun = false, seen?: number): Promise<PackResult> {
     const t0 = Date.now();
     const done = (r: Omit<PackResult, 'ms'>): PackResult => ({ ...r, ms: Date.now() - t0 });
     const bucket = env.PRO_BUCKET;
@@ -173,7 +177,8 @@ export async function buildBasketballPack(league: BasketballLeague, id: string, 
         kept = head?.customMetadata;
         const fresh = kept?.columns === await columnsId(league) && kept?.stamp === stamp
             && (kept.kind !== 'processor' || kept.processor === processorVersion(league));
-        if (head && fresh && !force) return done({ state: 'fresh', processor: kept?.processor, gzipBytes: head.size });
+        const rebuilt = seen !== undefined && head !== null && head.uploaded.getTime() > seen;
+        if (head && fresh && (!force || rebuilt)) return done({ state: 'fresh', processor: kept?.processor, gzipBytes: head.size });
         if (dryRun) return done({ state: head ? 'stale' : 'missing', processor: kept?.processor, gzipBytes: head?.size });
     } catch (e) {
         return done({ state: 'failed', error: `r2 head: ${e}` });
