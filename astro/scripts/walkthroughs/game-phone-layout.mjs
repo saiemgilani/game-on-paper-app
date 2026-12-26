@@ -11,6 +11,10 @@ export default async (page, base) => {
   // the recording shows the settled page
   await page.locator('astro-island:not([ssr]) #span-stats').waitFor({ state: 'attached', timeout: 30_000 });
   const fail = (msg) => { throw new Error(msg); };
+  // A classic scrollbar must not narrow the page when the next chunk arrives.
+  const gutter = await page.evaluate(() => !CSS.supports('scrollbar-gutter: stable')
+    || getComputedStyle(document.documentElement).scrollbarGutter === 'stable');
+  if (!gutter) fail('The game page does not reserve space for the vertical scrollbar');
   // Recreate the flex row before the parser reaches Expected Points. Measure
   // both layouts in one task so the walkthrough never paints the hidden chart.
   const stable = await page.locator('#wp-section').evaluate((wp) => {

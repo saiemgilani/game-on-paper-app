@@ -217,6 +217,8 @@ describe('game-phone-layout', () => {
             const html = await render(league, true);
             const doc = new JSDOM(html).window.document;
             // Only the response prefix through the chart can have arrived when it first paints.
+            const gutter = /@media screen\s*\{\s*html\s*\{\s*scrollbar-gutter:\s*stable;/;
+            expect([...doc.head.querySelectorAll('style')].some(style => gutter.test(style.textContent ?? ''))).toBe(true);
             const prefix = html.slice(0, html.indexOf('id="ep-section"'));
             // The first column can paint before the EP sibling arrives. An auto
             // margin here shifts WP by half the viewport when the row fills.
