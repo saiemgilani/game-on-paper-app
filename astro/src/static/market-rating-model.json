@@ -1,0 +1,100 @@
+{
+  "script": "python/tools/fit_market_rating.py",
+  "train": [
+    2016,
+    2021
+  ],
+  "holdout": [
+    2022,
+    2026
+  ],
+  "decay": 0.6,
+  "prior": 1,
+  "carry": 0.9,
+  "home": 2.5,
+  "home_games": 5,
+  "last_prior": 0.05,
+  "new_team": 10,
+  "record": {
+    "games": 3530,
+    "miss": 3.556,
+    "tuning_miss": 3.835,
+    "tuning_miss_without_fading": 3.87,
+    "by_season": {
+      "2022": 3.62,
+      "2023": 3.39,
+      "2024": 3.79,
+      "2025": 3.6,
+      "2026": 3.38
+    },
+    "by_weeks": {
+      "1-3": 4.53,
+      "4-8": 3.5,
+      "9-99": 3.05
+    },
+    "equal_weight": {
+      "miss": 4.746,
+      "gain": [
+        -1.19,
+        0.206
+      ]
+    },
+    "last_season": {
+      "miss": 6.899,
+      "gain": [
+        -3.343,
+        0.164
+      ]
+    }
+  },
+  "inputs": {
+    "cfb_matchup_line_2015.parquet": {
+      "size": 657727,
+      "sha256": "56d568b0803b95a8810f630c17fd97dece37327feb33b8d035fea18dfa805e39"
+    },
+    "cfb_matchup_line_2016.parquet": {
+      "size": 653549,
+      "sha256": "4c2e9843578600aa61b687c248e02353dcf01626ed4430f0b17680540adad7cb"
+    },
+    "cfb_matchup_line_2017.parquet": {
+      "size": 669405,
+      "sha256": "6bee8e796a7b9dc4738dcb00670c8c1787c464c04e65dff73dfceacba346d00d"
+    },
+    "cfb_matchup_line_2018.parquet": {
+      "size": 667010,
+      "sha256": "560b6dc77d01fbcc95fcae2a8fe15098483896a14a96c63a77e7aa1b753af2ac"
+    },
+    "cfb_matchup_line_2019.parquet": {
+      "size": 667768,
+      "sha256": "e327ea41eb252fd35de358b5ed323bb12a2da21c4e7fbb271ea43c375f3d7858"
+    },
+    "cfb_matchup_line_2020.parquet": {
+      "size": 519240,
+      "sha256": "e7c33f9862b8b923e4ca5af4fa1589665775c5f107dac15c15253baf2bf8668c"
+    },
+    "cfb_matchup_line_2021.parquet": {
+      "size": 665303,
+      "sha256": "74d6a4f3d99929ba35e4e2220850461a8b51751692a57ed63eddfb03a754341d"
+    },
+    "cfb_matchup_line_2022.parquet": {
+      "size": 671386,
+      "sha256": "1e714b8e919441479dbb973f826bf78df6b4af3721106c45b5f9dd1d93768e40"
+    },
+    "cfb_matchup_line_2023.parquet": {
+      "size": 681238,
+      "sha256": "ebc3cc7032745fafab12c36d26d1319c308aa09ce0d66f67edb3dd1b36654532"
+    },
+    "cfb_matchup_line_2024.parquet": {
+      "size": 691612,
+      "sha256": "0403b32c945a43371ff564d134e65e7fe2ee200bed56bb8b4bc0e9adda2c832d"
+    },
+    "cfb_matchup_line_2025.parquet": {
+      "size": 699940,
+      "sha256": "3f1a6c603a81448b31251d8d8b6dace44c62b43dca25e3eb4199bd2bb56c18c2"
+    },
+    "cfb_matchup_line_2026.parquet": {
+      "size": 692592,
+      "sha256": "aa19ffb24d00fd2b36837d86a9ef4cf8ebfc5dbe70d32cc527693b8603c635b5"
+    }
+  }
+}

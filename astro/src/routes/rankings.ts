@@ -5,11 +5,12 @@
  */
 import type { AstroGlobal } from 'astro';
 import { withDeadline } from '../resources/footballBestGames';
-import { retrieveCfbRatingsByWeek, retrieveFpiByWeek, retrieveNflRatingsByWeek, retrievePolls, retrievePollSummaries } from '../resources/rankings';
+import { retrieveCfbRatingsByWeek, retrieveClosingLines, retrieveFpiByWeek, retrieveNflRatingsByWeek, retrievePolls, retrievePollSummaries } from '../resources/rankings';
 import { carryAdminParams } from '../utils/adminView';
 import { METRIC_YEAR } from '../utils/constants';
 import { isFeatureEnabled } from '../utils/features';
 import { LEAGUES } from '../utils/league';
+import { MARKET_FIRST_SEASON, marketRanks, type MarketLine } from '../utils/marketRating';
 import { POLL_RATINGS_FLAG, pollRatings, type FpiRank, type PollRatings } from '../utils/pollRatings';
 import { keepPreviewSurface } from '../utils/preview';
 import {
@@ -87,12 +88,14 @@ export async function prepareRankings(Astro: AstroGlobal): Promise<null | { notF
     if (view === 'poll') return preparePollTable(Astro, season, seasons, askedPoll);
     try {
         const beside = view === 'gop' && isFeatureEnabled(POLL_RATINGS_FLAG, Astro.locals);
-        const [rows, ratings, summaries, fpi] = await Promise.all([
+        const [rows, ratings, summaries, fpi, lines] = await Promise.all([
             view === 'volatility' ? [] : retrievePolls(season),
             view === 'gop' ? retrieveCfbRatingsByWeek(season) : [],
             view === 'volatility' ? retrievePollSummaries(season) : [],
             // the page is whole without ESPN's column, so its failed read costs the column, not the page
             beside ? retrieveFpiByWeek(season).catch((e): null => { console.error(`ERROR while reading the ${season} weekly FPI: ${e}`); return null; }) : ([] as FpiRank[]),
+            // the market's column likewise: this season's lines and last season's
+            beside && season >= MARKET_FIRST_SEASON ? Promise.all([season, season - 1].map(retrieveClosingLines)).catch((e): null => { console.error(`ERROR while reading the ${season} closing lines: ${e}`); return null; }) : ([[], []] as MarketLine[][]),
         ]);
         const polls = POLL_KEYS.filter((p) => (view === 'volatility' ? summaries : rows).some((r) => r.poll === p));
         const { poll, known } = pickPoll(polls, asked);
@@ -109,10 +112,10 @@ export async function prepareRankings(Astro: AstroGlobal): Promise<null | { notF
             const weeks = compareWeeks(rows, ratings, poll);
             const picked = pickWeek(weeks, query.get('week'), weekSlug);
             exact &&= picked.known;
-            exact &&= fpi !== null;
+            exact &&= fpi !== null && lines !== null;
             if (picked.week) {
                 const comparison = comparePoll(rows, ratings, picked.week);
-                data = { view, weeks, week: picked.week, comparison, final: own.some(isFinal), ...(beside && { ratings: pollRatings(rows, fpi ?? [], season, picked.week, comparison) }) };
+                data = { view, weeks, week: picked.week, comparison, final: own.some(isFinal), ...(beside && { ratings: pollRatings(rows, fpi ?? [], season, picked.week, comparison, marketRanks(lines?.[0] ?? [], lines?.[1] ?? [], picked.week.through)) }) };
             }
         }
         // neither an empty season nor the stand-in for a poll, week or team it does not have is kept

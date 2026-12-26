@@ -214,12 +214,13 @@ const sides = ratings && !teaser ? [
                                     <th><abbr title={`Places GoP has the team above (▲) or below (▼) the ${name}`}>Diff</abbr></th>
                                     {gop.comparison.others.map((p) => <th><a href={tableHref(gop.week, p)}>{POLLS[p].short}</a></th>)}
                                     {ratings?.fpi && <th><abbr title={`ESPN's Football Power Index rank through Week ${gop.week.through}`}>FPI</abbr></th>}
+                                    {ratings?.market && <th><abbr title={`The betting market's rank, from closing point spreads through Week ${gop.week.through}`}>Market</abbr></th>}
                                     {ratings?.preseason && <th><abbr title={`Place in the preseason ${POLLS[ratings.preseason].name}`}>Pre</abbr></th>}
                                 </tr>
                             </thead>
                             <tbody>
                                 {entries.map((r) => {
-                                    if (r === null) return <tr class="table-secondary"><td colspan={4 + gop.comparison.others.length + (ratings ? 1 + Number(ratings.fpi) + Number(ratings.preseason !== null) : 0)} class="text-start text-muted small">GoP Top {POLL_DEPTH}, Unranked in the {name}</td></tr>;
+                                    if (r === null) return <tr class="table-secondary"><td colspan={4 + gop.comparison.others.length + (ratings ? 1 + Number(ratings.fpi) + Number(ratings.market) + Number(ratings.preseason !== null) : 0)} class="text-start text-muted small">GoP Top {POLL_DEPTH}, Unranked in the {name}</td></tr>;
                                     const t = pollTeam(r.team_id), diff = places(r.diff), beside = ratings?.rows[r.team_id], move = places(beside?.move ?? null);
                                     return (
                                         <tr data-team={r.team_id}>
@@ -230,6 +231,7 @@ const sides = ratings && !teaser ? [
                                             <td class={`numeral text-nowrap ${diff.class}`}>{diff.label}</td>
                                             {gop.comparison.others.map((p) => <td class="numeral">{nr(r.others[p])}</td>)}
                                             {ratings?.fpi && <td class="numeral">{beside?.fpi ?? '—'}</td>}
+                                            {ratings?.market && <td class="numeral">{beside?.market ?? '—'}</td>}
                                             {ratings?.preseason && <td class="numeral">{nr(beside?.preseason)}</td>}
                                         </tr>
                                     );
@@ -263,7 +265,9 @@ const sides = ratings && !teaser ? [
                         </div>
                     )}
                 </div>
+                {ratings?.market && <p class="text-muted text-small" id="rankings-market">Market ranks teams by the closing point spreads of this season's FBS vs FBS games, the latest weeks counting most, with last season's lines as a start. It uses no scores.</p>}
                 {ratings && !ratings.fpi && <p class="text-muted text-small" id="rankings-no-fpi">ESPN's FPI is not available as it stood after the Week {gop.week.through} games.</p>}
+                {ratings && !ratings.market && <p class="text-muted text-small" id="rankings-no-market">Closing point spreads are not available for the Week {gop.week.through} ratings, so there is no Market column.</p>}
                 {ratings && !ratings.preseason && <p class="text-muted text-small" id="rankings-no-preseason">The {season} preseason polls are not available, so neither are preseason places.</p>}
                 {ratings?.preseason && ratings.preseason !== poll && <p class="text-muted text-small" id="rankings-preseason">Pre is the preseason {POLLS[ratings.preseason].name}, since the {name} had none.</p>}
             </Fragment>
