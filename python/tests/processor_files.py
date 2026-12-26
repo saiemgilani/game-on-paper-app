@@ -33,7 +33,7 @@ def files_run(sport: str) -> list[str]:
     import app as app_mod
     import nfl_air_yards
 
-    nfl_air_yards._get = lambda url: (FIXTURES / "nfl_air_yards_2026.parquet").read_bytes()
+    setattr(nfl_air_yards, "_get", lambda url: (FIXTURES / "nfl_air_yards_2026.parquet").read_bytes())
     app_mod.TEL.push = lambda *a, **k: None
     client = app_mod.app.test_client()
     ran: set[str] = set()

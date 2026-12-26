@@ -9,6 +9,7 @@ import io
 import json
 import urllib.error
 from datetime import datetime, timedelta, timezone
+from email.message import Message
 
 import polars as pl
 import pytest
@@ -118,7 +119,7 @@ def test_the_first_half_box_is_cut_from_the_filled_plays(filled, before):
 
 @pytest.mark.parametrize(
     "error",
-    [urllib.error.HTTPError(ay.URL, 404, "Not Found", None, None), TimeoutError("slow"), OSError("reset")],
+    [urllib.error.HTTPError(ay.URL, 404, "Not Found", Message(), None), TimeoutError("slow"), OSError("reset")],
     ids=["replaced", "slow", "reset"],
 )
 def test_a_failed_read_waits_and_says_so(monkeypatch, before, error):
@@ -145,7 +146,7 @@ def test_college_never_asks(monkeypatch):
 
 
 class _Processor:
-    plays_frame = pl.DataFrame({"id": [1]})
+    plays_frame: pl.DataFrame | None = pl.DataFrame({"id": [1]})
 
 
 NOW = datetime(2026, 12, 26, tzinfo=timezone.utc)
@@ -202,7 +203,8 @@ def test_a_failed_read_is_tried_again_after_five_minutes(monkeypatch, served):
     assert ay.season_throws(2026, 1000.0 + ay.RETRY_SECONDS - 1) is None
     assert len(served) == 1
     monkeypatch.setattr(ay, "_get", lambda url: FILE)
-    assert ay.season_throws(2026, 1000.0 + ay.RETRY_SECONDS).height
+    throws = ay.season_throws(2026, 1000.0 + ay.RETRY_SECONDS)
+    assert throws is not None and throws.height
 
 
 def test_a_download_that_trickles_is_given_up(monkeypatch):
