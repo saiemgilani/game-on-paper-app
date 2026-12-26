@@ -19,6 +19,7 @@ from sportsdataverse.cfb import cfb_drive_summary as drive_summary
 from sportsdataverse.cfb import cfb_situational_stats as situational_stats
 
 import game_story
+import nfl_air_yards
 import paper_index
 import span_box
 from football_records import fill_success, reshape_records
@@ -105,6 +106,15 @@ class FootballGame:
 
         fill_success(processed_game["plays"])
         reshape_records(processed_game["plays"])
+
+    def fill_air_yards(self) -> None:
+        """The NFL's air yards on a final's plays and box, before enrich() cuts the quarter and half boxes."""
+        if self.league != "nfl":
+            return
+        with self.optional("air yards"), self.measure("air_yards"):
+            source = nfl_air_yards.apply(self.processor, self.payload, self.game_id)
+            if source:
+                self.payload["airYardsSource"] = source
 
     def enrich(self) -> None:
         game, processed_game = self.processor, self.payload

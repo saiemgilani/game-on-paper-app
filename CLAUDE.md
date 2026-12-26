@@ -624,6 +624,17 @@ processor for it, and holds the payload and the page it got for a year.
   empties every final page, so ask first).
 - **Off:** none of it runs (`test/recentFinalCopy.test.ts` holds the request to today's).
 
+## Air yards of an NFL final
+`python/nfl_air_yards.py`: a finished NFL game from 2006 on takes the NFL's air yards for every charted throw from the published
+`espn_nfl_pbp` season file (rows whose `air_yards_source` is `nfl`), and its passing and receiving boxes are cut again. A live
+game keeps ESPN's completions, and so do other leagues. `airYardsSource` on the payload says how it went:
+- `nfl`: filled. `espn`: the file will never have this game (the preseason, the Pro Bowl, a week gone by), so it keeps ESPN's.
+- `waiting`: not in the file yet, or the file could not be read. The processor answers 203, the edge and the page hold it an
+  hour at most, and neither `retrieveProcessedGame` nor `packs-backfill` keeps it in R2. `test/nflAirYardsWait.test.ts` pins this.
+- `CompAirYds` counts ESPN's completions, the published boxes the NFL's: 12 to 48 throws a season differ.
+- A final saved before this keeps its old numbers until `packs-backfill` rebuilds it (`stale`), then `purge-game-cache` with
+  `tags=game-completed`. **The season files must carry the NFL rows first** (nfl-data's rebuild), or every recent final waits.
+
 ## Final-score alerts (`'web-push'`)
 NM-0385 Phase 1, behind `'web-push'` (preview) and `'pwa'` (the push arrives through `public/sw.js`). On a football game
 that has not finished, a bell beside Share and Watch (`components/game/PushFollow.astro`, mounted in `GameHeader.astro`)

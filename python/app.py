@@ -30,6 +30,7 @@ from library_logs import show_library_warnings
 import gop_routes
 import espn_proxy
 import dq
+import nfl_air_yards
 from football_pipeline import FootballGame
 import qa
 from football_cards import card_response
@@ -403,6 +404,8 @@ def _process_game(league: str, game_id: int, source: str | None = None):
         football.normalize()
         if source is not None:
             processed_game["provenance"] = _provenance(fetched.served, source, fetched.fallback)
+        if fetched.served == "espn":  # the published numbers are on ESPN's play ids
+            football.fill_air_yards()
         football.enrich()
 
         # Data-quality signal on every response (python/qa.py): the packaged
@@ -445,7 +448,9 @@ def _process_game(league: str, game_id: int, source: str | None = None):
             )
         response = Response(body_bytes, mimetype="application/json")
         response.headers["X-Result-Cache"] = "MISS"
-        return response, 200
+        # 203: the same payload, but its air yards are still to come, so the Worker's edge cache holds it an hour, not a
+        # final's year (astro/src/resources/python.ts)
+        return response, 203 if processed_game.get("airYardsSource") == nfl_air_yards.WAITING else 200
     except AssetFetchError as e:
         # the fetch FAILED (an ESPN outage, a rate limit): the answer is unknown, not a bug here, so no
         # 500 and stack trace. 503 + Retry-After as the basketball route answers: the Worker holds an older

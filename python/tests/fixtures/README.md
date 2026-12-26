@@ -180,3 +180,11 @@ one by hand.
 
 `sdv_py_sha.txt` is the sportsdataverse-py they were saved with. When a `uv.lock` bump changes an
 output on purpose, save again and list the moved values in the pull request.
+
+## nfl_air_yards_2026.parquet
+
+What `nfl_air_yards.py` reads from release `espn_nfl_pbp`: the seven columns it needs, for three 2026 games: JAX at CLE
+(401872922, the game of `nfl_summary_401872922`; 45 charted throws), 401872656 (57) and one of the preseason (401873271,
+where `air_yards_source` is `espn`). Made on 2026-12-26 by running nfl-data's
+`nfl_espn_build/native_air_yards.py` over the published `play_by_play_2026.parquet` and `model_pbp_2026.parquet`, since
+the published file did not carry the NFL's numbers yet. Cut it again from the release once it does.
