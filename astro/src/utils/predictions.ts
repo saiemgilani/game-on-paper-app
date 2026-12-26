@@ -156,17 +156,31 @@ export function buildPrediction(e: ESPNScheduleEvent, league: PredictionLeague, 
     };
 }
 
+// A spread is relative to the home team at capture. A new designation needs
+// its own quote, even when the book and numeric spread happen to be equal.
+function canKeepLine(prior: PredictionRecord, next: PredictionRecord): boolean {
+    return prior.league === next.league && prior.season === next.season && prior.seasonType === next.seasonType
+        && prior.gameId === next.gameId && matchesPredictionTeams(prior, next.home?.id, next.away?.id)
+        && (!prior.line || prior.line.at < Date.parse(next.kickoff));
+}
+
+// A line move does not advance the projection timestamp. A key read can lag
+// the list on the quote alone, even when its projection is more recent.
+export function hasCurrentPredictionLine(listed: PredictionRecord, current: PredictionRecord): boolean {
+    const quote = listed.line;
+    if (!quote || !canKeepLine(listed, current)) return true;
+    const line = current.line;
+    return !!line && (line.at > quote.at
+        || (line.at === quote.at && line.spread === quote.spread && line.book === quote.book));
+}
+
 /**
  * What to store for a game already recorded, or null when nothing changed. An unchanged projection keeps the time it was
  * first recorded. Retain the first read of an unchanged or dropped line only for the same teams and designation.
  */
 export function mergePrediction(prior: PredictionRecord, next: PredictionRecord): PredictionRecord | null {
     if (prior.final) return null;
-    // A spread is relative to the home team at capture. A new designation needs
-    // its own quote, even when the book and numeric spread happen to be equal.
-    if (prior.league !== next.league || prior.season !== next.season || prior.seasonType !== next.seasonType
-        || prior.gameId !== next.gameId || !matchesPredictionTeams(prior, next.home.id, next.away.id)
-        || (prior.line && prior.line.at >= Date.parse(next.kickoff))) return next;
+    if (!canKeepLine(prior, next)) return next;
     const same = sameProjection(prior, next);
     const moved = next.line !== undefined && (next.line.spread !== prior.line?.spread || next.line.book !== prior.line.book);
     if (same && !moved) return null;

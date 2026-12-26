@@ -347,6 +347,40 @@ describe('the market line saved with each projection', () => {
         expect(await stored()).toBeUndefined();
     });
 
+    test('a key read behind the listed quote cannot drop or downgrade it during a refresh or settlement', async () => {
+        prior(-4.2);
+        await run(T0, nba);
+        const original = await stored();
+        await run(T0 + HOUR, reprice(-3));
+        const listed = await stored();
+        expect(listed.at).toBe(original.at);
+        expect(listed.line?.at).toBe(T0 + HOUR);
+        const key = predictionKey('nba', 2027, id);
+        const list = SESSION.list.bind(SESSION);
+        const final = reprice(null);
+        final.competitions[0].status.type = { name: 'STATUS_FINAL', state: 'post', completed: true };
+        for (const c of final.competitions[0].competitors) c.score = c.homeAway === 'home' ? '101' : '110';
+        const at = Date.parse(nba.date) + 3 * HOUR;
+        prior(-1.5);
+        try {
+            (SESSION as any).list = async () => ({ keys: [{ name: key, metadata: listed }], list_complete: true });
+            for (const stale of [
+                original, { ...original, line: undefined },
+                { ...original, margin: -2, at: T0 + 2 * HOUR },
+                { ...listed, line: { ...listed.line, spread: -1 } },
+                { ...listed, line: { ...listed.line, book: 'Other' } },
+            ]) {
+                await SESSION.put(key, '{}', { metadata: stale } as any);
+                expect((await run(T0 + 3 * HOUR, reprice(null))).recorded).toBe(0);
+                expect((await run(at, final)).settled).toBe(0);
+                expect((await SESSION.getWithMetadata(key)).metadata).toEqual(stale);
+            }
+            await SESSION.put(key, '{}', { metadata: listed } as any);
+            expect((await run(at, final)).settled).toBe(1);
+            expect((await SESSION.getWithMetadata(key)).metadata).toMatchObject({ line: listed.line });
+        } finally { (SESSION as any).list = list; }
+    });
+
     test('a staggered poll cannot overwrite a new forecast or a final missing from its list', async () => {
         prior(-4.2);
         await run(T0, nba);

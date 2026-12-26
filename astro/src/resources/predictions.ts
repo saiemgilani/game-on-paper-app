@@ -17,7 +17,7 @@ import { NBA_READ_TIMEOUT_MS } from './nbaGames';
 import { isFeatureEnabled } from '../utils/features';
 import {
     buildPrediction, canSettlePrediction, collegeFinalQuery, reviewCollegeFinals, type CollegeReview, epaProjector, finalScore, FIRST_TRACKED_SEASON, isFootballTracker, predictionKey, predictionPrefix, mergePrediction, priorProjector,
-    summaryYearFor, trackedSeasons, type FootballTracker, type PredictionLeague, type PredictionRecord, type PriorRow, type Projector,
+    hasCurrentPredictionLine, summaryYearFor, trackedSeasons, type FootballTracker, type PredictionLeague, type PredictionRecord, type PriorRow, type Projector,
 } from '../utils/predictions';
 
 const kv = (): KVNamespace => (env as any).SESSION;
@@ -55,7 +55,7 @@ async function updatePrediction(candidate: PredictionRecord, expected: Predictio
         if (!!latest !== !!expected || (latest === null) !== (value === null)) return false;
         if (latest && (latest.v !== 1 || latest.final || latest.league !== league
             || latest.season !== season || latest.gameId !== gameId
-            || latest.at < (expected?.at ?? 0))) return false;
+            || !expected || latest.at < expected.at || !hasCurrentPredictionLine(expected, latest))) return false;
         const next = decide(latest);
         if (!next) return false;
         await kv().put(key, JSON.stringify(next), { metadata: next });
