@@ -1073,8 +1073,7 @@ describe('pages', () => {
                 expect(form).toContain('href="/terms"');
                 expect(form).toContain('href="/privacy"');
                 expect(form).toContain('until you cancel');
-                expect(form).toContain('including no class actions or jury trial as far as the law allows');
-                expect(form).not.toContain('Leon County');  // the terms name the courts (test/legalPages.test.ts)
+                expect(form).not.toMatch(/Leon County|class action|jury/i);  // the terms say it (test/legalPages.test.ts)
             }
             expect(forms[0]).toContain('within 14 days of paying for a full refund');
             expect(forms[1]).not.toContain('refund');  // Pro's rule is in its own terms, which have no page yet

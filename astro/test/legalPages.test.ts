@@ -70,7 +70,9 @@ describe('the terms a buyer agrees to', () => {
     test('a version names one text', () => {
         const text = readFileSync(new URL('../src/pages/terms.astro', import.meta.url), 'utf8').split('<div class="container')[1].replace(/\s+/g, ' ');
         expect([TERMS_VERSION, createHash('sha256').update(text).digest('hex').slice(0, 16)]).toEqual(['draft-2026-12-26', '76b069c4a5cdd5e0']);
-        expect(text).toContain('state or federal courts in Leon County, Florida');  // the checkout box leaves this to the terms
+        // the checkout box leaves these to the terms, where a card above Section 8 calls them out
+        expect(text).toMatch(/8\. Disputes<\/h2> <div class="card mb-3"> <div class="card-body"> <p class="mb-0"><strong>Please read this section\. It affects your rights\.<\/strong> [^<]*Leon County, Florida[^<]*class action[^<]*jury trial/);
+        expect(text).toContain('state or federal courts in Leon County, Florida');
     });
     test("checkout goes public only with the pages it links: 'legal-pages' first, and Pro's own terms", () => {
         for (const flag of ['gop-plus', 'pro'] as const) if (FLAGS[flag] === 'on') expect(FLAGS['legal-pages'], flag).toBe('on');
