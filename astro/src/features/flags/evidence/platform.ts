@@ -55,7 +55,13 @@ export const platform = {
         leagues: ['site'], routes: ['/report-error', '/teams'], reads: [],
         sources: ['a form post to the feedback forum (DISCORD_INBOX_WEBHOOK_URL) and the feedback tracker (KV GOP_ADMIN); reads nothing'],
         gates: ['owner-decision'], prs: [1071],
-        todo: 'before promotion: both Turnstile keys set, and a line in the privacy page saying what the form keeps',
+        todo: 'before promotion: both Turnstile keys set, and the privacy page public (legal-pages: it says what the form keeps once this is on)',
+    },
+    'legal-pages': {
+        leagues: ['site'], routes: ['/terms', '/privacy'], reads: [],
+        sources: ["the pages' own text; which optional parts show comes from the flags and secrets in utils/legalPages.ts"],
+        gates: ['owner-decision'], prs: [1133],
+        todo: 'before promotion: the effective date and mailing address set, and each optional part of the privacy page checked against what is on that day',
     },
     'coach-sort-dir': {
         leagues: ['cfb', 'nfl', 'nba', 'mbb'], routes: ['/year/2025/coaches/fourth-downs?sort=go_rate_when_model_says_kick', '/nfl/coaches/efficiency?dir=asc', '/nba/coaches?sort=def_rtg&dir=desc'],
