@@ -74,11 +74,11 @@ def _plays_frame(game):
     return plays if isinstance(plays, pl.DataFrame) else None
 
 
-def window_frame(game, frame):
-    """``frame`` with only the columns the per-window code can read: each window filters
-    and re-aggregates the frame, so columns nobody reads are paid for each time."""
+def window_frame(game, frame, builders=None):
+    """``frame`` with only the columns the per-window code (or just ``builders``) can read: each
+    window filters and re-aggregates the frame, so columns nobody reads are paid for each time."""
     try:
-        return frame.select(columns_read(type(game), frame.columns))
+        return frame.select(columns_read(type(game), frame.columns, builders))
     except Exception as e:  # the full frame is only slower
         logging.getLogger("root").warning(f"window columns not read, using all: {e}")
         return frame
