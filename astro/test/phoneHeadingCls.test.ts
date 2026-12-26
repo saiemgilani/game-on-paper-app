@@ -17,8 +17,9 @@ vi.mock('astro:middleware', () => ({ defineMiddleware: (fn: unknown) => fn }));
 vi.mock('cloudflare:workers', () => ({ env: {} }));
 
 import { FONT_PRELOAD_LINK, onRequest, withFontPreload } from '../src/middleware';
+import { withTokens } from './helpers/gopTokens';
 
-const css = (file: string) => readFileSync(new URL(`../public/assets/css/${file}`, import.meta.url), 'utf8').replace(/\/\*[^]*?\*\//g, '');
+const css = (file: string) => withTokens(readFileSync(new URL(`../public/assets/css/${file}`, import.meta.url), 'utf8')).replace(/\/\*[^]*?\*\//g, '');
 
 /** Every @font-face block for `family`, as { descriptor -> value }. */
 function faces(text: string, family: string) {

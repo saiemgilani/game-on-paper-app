@@ -162,6 +162,6 @@ export const platform = {
     // of one per colo's edge cache. The copy is computed again after ten minutes while the game is just over, then every six hours, and a page
     // from it is held until the game settles (two days after kickoff), when the copy kept for good takes over with ESPN's corrections in it.
     // Infrastructure: global, never per viewer, so 'off' or 'on'. Off: no R2 read or write, today's processor call and page cache. The copies sit
-    // under processed/live/, which the bucket's rule clears after 2 days. Roll back: back to 'off' and deploy.
-    'recent-final-copy': 'off',
+    // under processed/live/, which the bucket's rule clears after 2 days. On since 2026-12-26. Roll back: back to 'off' and deploy.
+    'recent-final-copy': 'on',
 } as const satisfies Record<string, FeatureState>;

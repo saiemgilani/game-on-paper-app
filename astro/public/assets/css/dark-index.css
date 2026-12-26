@@ -1,3 +1,21 @@
+/* gop-tokens */
+:root {
+  --gop-dark-bg: #181a1b;
+  --gop-dark-raised: #232627;
+  --gop-dark-ink: #e8e6e3;
+  --gop-dark-text: #d1cdc7;
+  --gop-dark-text-secondary: #9e9689;
+  --gop-dark-muted: #b2aba1;
+  --gop-dark-rule: #545b5e;
+  --gop-dark-rule-subtle: #383d3f;
+  --gop-dark-border: #736b5e;
+  --gop-dark-link: #3391ff;
+  --gop-dark-primary: #2394fd;
+  --gop-dark-primary-fill: #0250c4;
+  --gop-dark-gold: #b3a369;
+}
+/* end gop-tokens */
+
 @media (prefers-color-scheme: dark) {
     /*
                             _______
@@ -21,37 +39,37 @@
     */
     /* User-Agent Style */
     html {
-        background-color: #181a1b !important;
+        background-color: var(--gop-dark-bg) !important;
     }
     html, body, input, textarea, select, button {
-        background-color: #181a1b;
+        background-color: var(--gop-dark-bg);
     }
     html, body, input, textarea, select, button {
-        border-color: #736b5e;
-        color: #e8e6e3;
+        border-color: var(--gop-dark-border);
+        color: var(--gop-dark-ink);
     }
     a {
-        color: #3391ff;
+        color: var(--gop-dark-link);
     }
     table {
-        border-color: #545b5e;
+        border-color: var(--gop-dark-rule);
     }
     ::placeholder {
-        color: #b2aba1;
+        color: var(--gop-dark-muted);
     }
     input:-webkit-autofill,
     textarea:-webkit-autofill,
     select:-webkit-autofill {
         background-color: #555b00 !important;
-        color: #e8e6e3 !important;
+        color: var(--gop-dark-ink) !important;
     }
     ::selection {
         background-color: #004daa !important;
-        color: #e8e6e3 !important;
+        color: var(--gop-dark-ink) !important;
     }
     ::-moz-selection {
         background-color: #004daa !important;
-        color: #e8e6e3 !important;
+        color: var(--gop-dark-ink) !important;
     }
 
     /* Invert Style */
@@ -76,8 +94,8 @@
         rgba(24, 26, 27, 0));
     }
     body {
-        color: rgb(209, 205, 199);
-        background-color: rgb(24, 26, 27); -webkit-tap-highlight-color: transparent; 
+        color: var(--gop-dark-text);
+        background-color: var(--gop-dark-bg); -webkit-tap-highlight-color: transparent; 
     }
     [tabindex="-1"]:focus:not(:focus-visible) {
         outline-color: initial !important;
@@ -96,7 +114,7 @@
         background-color: rgb(63, 54, 7);
     }
     a {
-        color: rgb(35, 148, 253);
+        color: var(--gop-dark-primary);
         text-decoration-color: initial;
     }
     a:hover {
@@ -117,11 +135,11 @@
         color: inherit;
     }
     kbd {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(28, 30, 31);
     }
     caption {
-        color: rgb(158, 150, 137);
+        color: var(--gop-dark-text-secondary);
     }
     tbody,
     td,
@@ -147,14 +165,14 @@
         list-style-image: initial;
     }
     .blockquote-footer {
-        color: rgb(158, 150, 137);
+        color: var(--gop-dark-text-secondary);
     }
     .img-thumbnail {
-        background-color: rgb(24, 26, 27);
-        border-color: rgb(56, 61, 63);
+        background-color: var(--gop-dark-bg);
+        border-color: var(--gop-dark-rule-subtle);
     }
     .figure-caption {
-        color: rgb(158, 150, 137);
+        color: var(--gop-dark-text-secondary);
     }
     .row {
         --bs-gutter-x: 1.5rem;
@@ -466,8 +484,8 @@
         --darkreader-bg--bs-table-active-bg: rgba(0, 0, 0, 0.1);
         --darkreader-text--bs-table-hover-color: #d1cdc7;
         --darkreader-bg--bs-table-hover-bg: rgba(0, 0, 0, 0.07);
-        color: rgb(209, 205, 199);
-        border-color: rgb(56, 61, 63);
+        color: var(--gop-dark-text);
+        border-color: var(--gop-dark-rule-subtle);
     }
     .table > :not(caption) > * > * {
         background-color: var(--darkreader-bg--bs-table-bg);
@@ -497,7 +515,7 @@
         --darkreader-text--bs-table-active-color: #e8e6e3;
         --darkreader-bg--bs-table-hover-bg: #2f3335;
         --darkreader-text--bs-table-hover-color: #e8e6e3;
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         border-color: rgb(35, 58, 96);
     }
     .table-secondary {
@@ -508,7 +526,7 @@
         --darkreader-text--bs-table-active-color: #e8e6e3;
         --darkreader-bg--bs-table-hover-bg: #313537;
         --darkreader-text--bs-table-hover-color: #e8e6e3;
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         border-color: rgb(62, 67, 70);
     }
     .table-success {
@@ -519,7 +537,7 @@
         --darkreader-text--bs-table-active-color: #e8e6e3;
         --darkreader-bg--bs-table-hover-bg: #2d443c;
         --darkreader-text--bs-table-hover-color: #e8e6e3;
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         border-color: rgb(64, 69, 72);
     }
     .table-info {
@@ -530,7 +548,7 @@
         --darkreader-text--bs-table-active-color: #e8e6e3;
         --darkreader-bg--bs-table-hover-bg: #1a444c;
         --darkreader-text--bs-table-hover-color: #e8e6e3;
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         border-color: rgb(38, 84, 93);
     }
     .table-warning {
@@ -541,7 +559,7 @@
         --darkreader-text--bs-table-active-color: #e8e6e3;
         --darkreader-bg--bs-table-hover-bg: #4e4117;
         --darkreader-text--bs-table-hover-color: #e8e6e3;
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         border-color: rgb(96, 81, 34);
     }
     .table-danger {
@@ -552,7 +570,7 @@
         --darkreader-text--bs-table-active-color: #e8e6e3;
         --darkreader-bg--bs-table-hover-bg: #442023;
         --darkreader-text--bs-table-hover-color: #e8e6e3;
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         border-color: rgb(85, 45, 47);
     }
     .table-light {
@@ -563,7 +581,7 @@
         --darkreader-text--bs-table-active-color: #e8e6e3;
         --darkreader-bg--bs-table-hover-bg: #26292b;
         --darkreader-text--bs-table-hover-color: #e8e6e3;
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         border-color: rgb(57, 61, 64);
     }
     .table-dark {
@@ -574,58 +592,58 @@
         --darkreader-text--bs-table-active-color: #e8e6e3;
         --darkreader-bg--bs-table-hover-bg: #282c2d;
         --darkreader-text--bs-table-hover-color: #e8e6e3;
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         border-color: rgb(121, 112, 99);
     }
     .form-text {
-        color: rgb(158, 150, 137);
+        color: var(--gop-dark-text-secondary);
     }
     .form-control {
-        color: rgb(209, 205, 199);
-        background-color: rgb(24, 26, 27);
+        color: var(--gop-dark-text);
+        background-color: var(--gop-dark-bg);
         border-color: rgb(60, 65, 68);
     }
     .form-control:focus {
-        color: rgb(209, 205, 199);
-        background-color: rgb(24, 26, 27);
+        color: var(--gop-dark-text);
+        background-color: var(--gop-dark-bg);
         border-color: rgb(1, 57, 137);
         outline-color: initial;
         box-shadow: rgba(2, 80, 196, 0.25) 0px 0px 0px 0.25rem;
     }
     .form-control::-webkit-input-placeholder {
-        color: rgb(158, 150, 137);
+        color: var(--gop-dark-text-secondary);
     }
     .form-control::placeholder {
-        color: rgb(158, 150, 137);
+        color: var(--gop-dark-text-secondary);
     }
     .form-control:disabled,
     .form-control[readonly] {
-        background-color: rgb(35, 38, 39);
+        background-color: var(--gop-dark-raised);
     }
     .form-control::file-selector-button {
-        color: rgb(209, 205, 199);
-        background-color: rgb(35, 38, 39);
+        color: var(--gop-dark-text);
+        background-color: var(--gop-dark-raised);
         border-color: inherit;
     }
     .form-control:hover:not(:disabled):not([readonly])::file-selector-button {
         background-color: rgb(42, 45, 47);
     }
     .form-control::-webkit-file-upload-button {
-        color: rgb(209, 205, 199);
-        background-color: rgb(35, 38, 39);
+        color: var(--gop-dark-text);
+        background-color: var(--gop-dark-raised);
         border-color: inherit;
     }
     .form-control:hover:not(:disabled):not([readonly])::-webkit-file-upload-button {
         background-color: rgb(42, 45, 47);
     }
     .form-control-plaintext {
-        color: rgb(209, 205, 199);
+        color: var(--gop-dark-text);
         background-color: transparent;
         border-color: transparent;
     }
     .form-select {
-        color: rgb(209, 205, 199);
-        background-color: rgb(24, 26, 27);
+        color: var(--gop-dark-text);
+        background-color: var(--gop-dark-bg);
         background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3e%3c/svg%3e");
         border-color: rgb(60, 65, 68);
     }
@@ -639,11 +657,11 @@
         background-image: none;
     }
     .form-select:disabled {
-        color: rgb(158, 150, 137);
-        background-color: rgb(35, 38, 39);
+        color: var(--gop-dark-text-secondary);
+        background-color: var(--gop-dark-raised);
     }
     .form-check-input {
-        background-color: rgb(24, 26, 27);
+        background-color: var(--gop-dark-bg);
         border-color: rgba(140, 130, 115, 0.25);
     }
     .form-check-input:focus {
@@ -652,7 +670,7 @@
         box-shadow: rgba(2, 80, 196, 0.25) 0px 0px 0px 0.25rem;
     }
     .form-check-input:checked {
-        background-color: rgb(2, 80, 196);
+        background-color: var(--gop-dark-primary-fill);
         border-color: rgb(1, 71, 174); 
     }
     .form-check-input:checked[type="checkbox"] {
@@ -662,7 +680,7 @@
         background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='2' fill='%23fff'/%3e%3c/svg%3e"); 
     }
     .form-check-input[type="checkbox"]:indeterminate {
-        background-color: rgb(2, 80, 196);
+        background-color: var(--gop-dark-primary-fill);
         border-color: rgb(1, 71, 174);
         background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='M6 10h8'/%3e%3c/svg%3e");
     }
@@ -686,7 +704,7 @@
         rgba(2, 80, 196, 0.25) 0px 0px 0px 0.25rem;
     }
     .form-range::-webkit-slider-thumb {
-        background-color: rgb(2, 80, 196);
+        background-color: var(--gop-dark-primary-fill);
         border-color: initial;
     }
     .form-range::-webkit-slider-thumb:active {
@@ -710,15 +728,15 @@
         color: transparent;
     }
     .input-group-text {
-        color: rgb(209, 205, 199);
-        background-color: rgb(35, 38, 39);
+        color: var(--gop-dark-text);
+        background-color: var(--gop-dark-raised);
         border-color: rgb(60, 65, 68);
     }
     .valid-feedback {
         color: rgb(117, 230, 178);
     }
     .valid-tooltip {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgba(20, 108, 67, 0.9);
     }
     .form-control.is-valid,
@@ -762,7 +780,7 @@
         color: rgb(223, 70, 85);
     }
     .invalid-tooltip {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgba(165, 29, 42, 0.9);
     }
     .form-control.is-invalid,
@@ -803,13 +821,13 @@
         color: rgb(223, 70, 85);
     }
     .btn {
-        color: rgb(209, 205, 199);
+        color: var(--gop-dark-text);
         text-decoration-color: initial;
         background-color: transparent;
         border-color: transparent;
     }
     .btn:hover {
-        color: rgb(209, 205, 199);
+        color: var(--gop-dark-text);
     }
     .btn-check:focus + .btn,
     .btn:focus {
@@ -817,18 +835,18 @@
         box-shadow: rgba(2, 80, 196, 0.25) 0px 0px 0px 0.25rem;
     }
     .btn-primary {
-        color: rgb(232, 230, 227);
-        background-color: rgb(2, 80, 196);
+        color: var(--gop-dark-ink);
+        background-color: var(--gop-dark-primary-fill);
         border-color: rgb(1, 71, 174);
     }
     .btn-primary:hover {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(9, 75, 172);
         border-color: rgb(9, 79, 182);
     }
     .btn-check:focus + .btn-primary,
     .btn-primary:focus {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(9, 75, 172);
         border-color: rgb(9, 79, 182);
         box-shadow: rgba(2, 72, 174, 0.5) 0px 0px 0px 0.25rem;
@@ -838,7 +856,7 @@
     .btn-primary.active,
     .btn-primary:active,
     .show > .btn-primary.dropdown-toggle {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(8, 70, 162);
         border-color: rgb(10, 81, 185);
     }
@@ -851,23 +869,23 @@
     }
     .btn-primary.disabled,
     .btn-primary:disabled {
-        color: rgb(232, 230, 227);
-        background-color: rgb(2, 80, 196);
+        color: var(--gop-dark-ink);
+        background-color: var(--gop-dark-primary-fill);
         border-color: rgb(1, 71, 174);
     }
     .btn-secondary {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(88, 95, 99);
         border-color: rgb(102, 94, 83);
     }
     .btn-secondary:hover {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(75, 81, 84);
         border-color: rgb(109, 102, 90);
     }
     .btn-check:focus + .btn-secondary,
     .btn-secondary:focus {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(75, 81, 84);
         border-color: rgb(109, 102, 90);
         box-shadow: rgba(90, 98, 102, 0.5) 0px 0px 0px 0.25rem;
@@ -877,7 +895,7 @@
     .btn-secondary.active,
     .btn-secondary:active,
     .show > .btn-secondary.dropdown-toggle {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(70, 76, 79);
         border-color: rgb(111, 103, 91);
     }
@@ -890,23 +908,23 @@
     }
     .btn-secondary.disabled,
     .btn-secondary:disabled {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(88, 95, 99);
         border-color: rgb(102, 94, 83);
     }
     .btn-success {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(20, 108, 67);
         border-color: rgb(32, 175, 109);
     }
     .btn-success:hover {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(17, 92, 57);
         border-color: rgb(34, 183, 113);
     }
     .btn-check:focus + .btn-success,
     .btn-success:focus {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(17, 92, 57);
         border-color: rgb(34, 183, 113);
         box-shadow: rgba(48, 122, 88, 0.5) 0px 0px 0px 0.25rem;
@@ -916,7 +934,7 @@
     .btn-success.active,
     .btn-success:active,
     .show > .btn-success.dropdown-toggle {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(16, 86, 54);
         border-color: rgb(35, 184, 115);
     }
@@ -929,23 +947,23 @@
     }
     .btn-success.disabled,
     .btn-success:disabled {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(20, 108, 67);
         border-color: rgb(32, 175, 109);
     }
     .btn-info {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(10, 162, 192);
         border-color: rgb(9, 143, 170);
     }
     .btn-info:hover {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(11, 145, 172);
         border-color: rgb(10, 136, 162);
     }
     .btn-check:focus + .btn-info,
     .btn-info:focus {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(11, 145, 172);
         border-color: rgb(10, 136, 162);
         box-shadow: rgba(9, 138, 163, 0.5) 0px 0px 0px 0.25rem;
@@ -955,7 +973,7 @@
     .btn-info.active,
     .btn-info:active,
     .show > .btn-info.dropdown-toggle {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(10, 139, 164);
         border-color: rgb(10, 136, 162);
     }
@@ -968,23 +986,23 @@
     }
     .btn-info.disabled,
     .btn-info:disabled {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(10, 162, 192);
         border-color: rgb(9, 143, 170);
     }
     .btn-warning {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(200, 150, 0);
         border-color: rgb(176, 132, 0);
     }
     .btn-warning:hover {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(178, 133, 0);
         border-color: rgb(169, 126, 0);
     }
     .btn-check:focus + .btn-warning,
     .btn-warning:focus {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(178, 133, 0);
         border-color: rgb(169, 126, 0);
         box-shadow: rgba(174, 131, 5, 0.5) 0px 0px 0px 0.25rem;
@@ -994,7 +1012,7 @@
     .btn-warning.active,
     .btn-warning:active,
     .show > .btn-warning.dropdown-toggle {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(170, 127, 0);
         border-color: rgb(169, 126, 0);
     }
@@ -1007,23 +1025,23 @@
     }
     .btn-warning.disabled,
     .btn-warning:disabled {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(200, 150, 0);
         border-color: rgb(176, 132, 0);
     }
     .btn-danger {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(165, 29, 42);
         border-color: rgb(148, 26, 37);
     }
     .btn-danger:hover {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(150, 36, 47);
         border-color: rgb(153, 37, 48);
     }
     .btn-check:focus + .btn-danger,
     .btn-danger:focus {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(150, 36, 47);
         border-color: rgb(153, 37, 48);
         box-shadow: rgba(147, 26, 38, 0.5) 0px 0px 0px 0.25rem;
@@ -1033,7 +1051,7 @@
     .btn-danger.active,
     .btn-danger:active,
     .show > .btn-danger.dropdown-toggle {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(141, 34, 44);
         border-color: rgb(156, 38, 49);
     }
@@ -1046,23 +1064,23 @@
     }
     .btn-danger.disabled,
     .btn-danger:disabled {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(165, 29, 42);
         border-color: rgb(148, 26, 37);
     }
     .btn-light {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(27, 30, 31);
         border-color: rgb(50, 54, 56);
     }
     .btn-light:hover {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(27, 29, 30);
         border-color: rgb(49, 54, 56);
     }
     .btn-check:focus + .btn-light,
     .btn-light:focus {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(27, 29, 30);
         border-color: rgb(49, 54, 56);
         box-shadow: rgba(48, 52, 54, 0.5) 0px 0px 0px 0.25rem;
@@ -1072,7 +1090,7 @@
     .btn-light.active,
     .btn-light:active,
     .show > .btn-light.dropdown-toggle {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(27, 29, 30);
         border-color: rgb(49, 54, 56);
     }
@@ -1085,24 +1103,24 @@
     }
     .btn-light.disabled,
     .btn-light:disabled {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(27, 30, 31);
         border-color: rgb(50, 54, 56);
     }
     .btn-dark {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(28, 30, 31);
         border-color: rgb(128, 119, 105);
     }
     .btn-dark:hover {
-        color: rgb(232, 230, 227);
-        background-color: rgb(24, 26, 27);
+        color: var(--gop-dark-ink);
+        background-color: var(--gop-dark-bg);
         border-color: rgb(130, 121, 107);
     }
     .btn-check:focus + .btn-dark,
     .btn-dark:focus {
-        color: rgb(232, 230, 227);
-        background-color: rgb(24, 26, 27);
+        color: var(--gop-dark-ink);
+        background-color: var(--gop-dark-bg);
         border-color: rgb(130, 121, 107);
         box-shadow: rgba(52, 57, 59, 0.5) 0px 0px 0px 0.25rem;
     }
@@ -1111,7 +1129,7 @@
     .btn-dark.active,
     .btn-dark:active,
     .show > .btn-dark.dropdown-toggle {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(22, 24, 25);
         border-color: rgb(131, 121, 107);
     }
@@ -1124,17 +1142,17 @@
     }
     .btn-dark.disabled,
     .btn-dark:disabled {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(28, 30, 31);
         border-color: rgb(128, 119, 105);
     }
     .btn-outline-primary {
-        color: rgb(35, 148, 253);
+        color: var(--gop-dark-primary);
         border-color: rgb(1, 71, 174);
     }
     .btn-outline-primary:hover {
-        color: rgb(232, 230, 227);
-        background-color: rgb(2, 80, 196);
+        color: var(--gop-dark-ink);
+        background-color: var(--gop-dark-primary-fill);
         border-color: rgb(1, 71, 174);
     }
     .btn-check:focus + .btn-outline-primary,
@@ -1146,8 +1164,8 @@
     .btn-outline-primary.active,
     .btn-outline-primary.dropdown-toggle.show,
     .btn-outline-primary:active {
-        color: rgb(232, 230, 227);
-        background-color: rgb(2, 80, 196);
+        color: var(--gop-dark-ink);
+        background-color: var(--gop-dark-primary-fill);
         border-color: rgb(1, 71, 174);
     }
     .btn-check:active + .btn-outline-primary:focus,
@@ -1159,15 +1177,15 @@
     }
     .btn-outline-primary.disabled,
     .btn-outline-primary:disabled {
-        color: rgb(35, 148, 253);
+        color: var(--gop-dark-primary);
         background-color: transparent;
     }
     .btn-outline-secondary {
-        color: rgb(158, 150, 137);
+        color: var(--gop-dark-text-secondary);
         border-color: rgb(102, 94, 83);
     }
     .btn-outline-secondary:hover {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(88, 95, 99);
         border-color: rgb(102, 94, 83);
     }
@@ -1180,7 +1198,7 @@
     .btn-outline-secondary.active,
     .btn-outline-secondary.dropdown-toggle.show,
     .btn-outline-secondary:active {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(88, 95, 99);
         border-color: rgb(102, 94, 83);
     }
@@ -1193,7 +1211,7 @@
     }
     .btn-outline-secondary.disabled,
     .btn-outline-secondary:disabled {
-        color: rgb(158, 150, 137);
+        color: var(--gop-dark-text-secondary);
         background-color: transparent;
     }
     .btn-outline-success {
@@ -1201,7 +1219,7 @@
         border-color: rgb(32, 175, 109);
     }
     .btn-outline-success:hover {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(20, 108, 67);
         border-color: rgb(32, 175, 109);
     }
@@ -1214,7 +1232,7 @@
     .btn-outline-success.active,
     .btn-outline-success.dropdown-toggle.show,
     .btn-outline-success:active {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(20, 108, 67);
         border-color: rgb(32, 175, 109);
     }
@@ -1235,7 +1253,7 @@
         border-color: rgb(9, 143, 170);
     }
     .btn-outline-info:hover {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(10, 162, 192);
         border-color: rgb(9, 143, 170);
     }
@@ -1248,7 +1266,7 @@
     .btn-outline-info.active,
     .btn-outline-info.dropdown-toggle.show,
     .btn-outline-info:active {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(10, 162, 192);
         border-color: rgb(9, 143, 170);
     }
@@ -1269,7 +1287,7 @@
         border-color: rgb(176, 132, 0);
     }
     .btn-outline-warning:hover {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(200, 150, 0);
         border-color: rgb(176, 132, 0);
     }
@@ -1282,7 +1300,7 @@
     .btn-outline-warning.active,
     .btn-outline-warning.dropdown-toggle.show,
     .btn-outline-warning:active {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(200, 150, 0);
         border-color: rgb(176, 132, 0);
     }
@@ -1303,7 +1321,7 @@
         border-color: rgb(148, 26, 37);
     }
     .btn-outline-danger:hover {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(165, 29, 42);
         border-color: rgb(148, 26, 37);
     }
@@ -1316,7 +1334,7 @@
     .btn-outline-danger.active,
     .btn-outline-danger.dropdown-toggle.show,
     .btn-outline-danger:active {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(165, 29, 42);
         border-color: rgb(148, 26, 37);
     }
@@ -1337,7 +1355,7 @@
         border-color: rgb(50, 54, 56);
     }
     .btn-outline-light:hover {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(27, 30, 31);
         border-color: rgb(50, 54, 56);
     }
@@ -1350,7 +1368,7 @@
     .btn-outline-light.active,
     .btn-outline-light.dropdown-toggle.show,
     .btn-outline-light:active {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(27, 30, 31);
         border-color: rgb(50, 54, 56);
     }
@@ -1367,11 +1385,11 @@
         background-color: transparent;
     }
     .btn-outline-dark {
-        color: rgb(209, 205, 199);
+        color: var(--gop-dark-text);
         border-color: rgb(128, 119, 105);
     }
     .btn-outline-dark:hover {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(28, 30, 31);
         border-color: rgb(128, 119, 105);
     }
@@ -1384,7 +1402,7 @@
     .btn-outline-dark.active,
     .btn-outline-dark.dropdown-toggle.show,
     .btn-outline-dark:active {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(28, 30, 31);
         border-color: rgb(128, 119, 105);
     }
@@ -1397,11 +1415,11 @@
     }
     .btn-outline-dark.disabled,
     .btn-outline-dark:disabled {
-        color: rgb(209, 205, 199);
+        color: var(--gop-dark-text);
         background-color: transparent;
     }
     .btn-link {
-        color: rgb(35, 148, 253);
+        color: var(--gop-dark-primary);
         text-decoration-color: initial;
     }
     .btn-link:hover {
@@ -1409,7 +1427,7 @@
     }
     .btn-link.disabled,
     .btn-link:disabled {
-        color: rgb(158, 150, 137);
+        color: var(--gop-dark-text-secondary);
     }
     .dropdown-toggle::after {
         border-top-color: initial;
@@ -1418,9 +1436,9 @@
         border-left-color: transparent;
     }
     .dropdown-menu {
-        color: rgb(209, 205, 199);
+        color: var(--gop-dark-text);
         list-style-image: initial;
-        background-color: rgb(24, 26, 27);
+        background-color: var(--gop-dark-bg);
         border-color: rgba(140, 130, 115, 0.15);
     }
     .dropdown-menu-start {
@@ -1490,7 +1508,7 @@
         border-top-color: rgba(140, 130, 115, 0.15);
     }
     .dropdown-item {
-        color: rgb(209, 205, 199);
+        color: var(--gop-dark-text);
         text-decoration-color: initial;
         background-color: transparent;
         border-color: initial;
@@ -1502,20 +1520,20 @@
     }
     .dropdown-item.active,
     .dropdown-item:active {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         text-decoration-color: initial;
-        background-color: rgb(2, 80, 196);
+        background-color: var(--gop-dark-primary-fill);
     }
     .dropdown-item.disabled,
     .dropdown-item:disabled {
-        color: rgb(158, 150, 137);
+        color: var(--gop-dark-text-secondary);
         background-color: transparent;
     }
     .dropdown-header {
-        color: rgb(158, 150, 137);
+        color: var(--gop-dark-text-secondary);
     }
     .dropdown-item-text {
-        color: rgb(209, 205, 199);
+        color: var(--gop-dark-text);
     }
     .dropdown-menu-dark {
         color: rgb(214, 210, 205);
@@ -1527,13 +1545,13 @@
     }
     .dropdown-menu-dark .dropdown-item:focus,
     .dropdown-menu-dark .dropdown-item:hover {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgba(24, 26, 27, 0.15);
     }
     .dropdown-menu-dark .dropdown-item.active,
     .dropdown-menu-dark .dropdown-item:active {
-        color: rgb(232, 230, 227);
-        background-color: rgb(2, 80, 196);
+        color: var(--gop-dark-ink);
+        background-color: var(--gop-dark-primary-fill);
     }
     .dropdown-menu-dark .dropdown-item.disabled,
     .dropdown-menu-dark .dropdown-item:disabled {
@@ -1555,33 +1573,33 @@
         text-decoration-color: initial;
     }
     .nav-link.disabled {
-        color: rgb(158, 150, 137);
+        color: var(--gop-dark-text-secondary);
     }
     .nav-tabs {
-        border-bottom-color: rgb(56, 61, 63);
+        border-bottom-color: var(--gop-dark-rule-subtle);
     }
     .nav-tabs .nav-link {
         border-color: transparent;
     }
     .nav-tabs .nav-link:focus,
     .nav-tabs .nav-link:hover {
-        border-color: rgb(53, 58, 60) rgb(53, 58, 60) rgb(56, 61, 63);
+        border-color: rgb(53, 58, 60) rgb(53, 58, 60) var(--gop-dark-rule-subtle);
     }
     .nav-tabs .nav-link.disabled {
-        color: rgb(158, 150, 137);
+        color: var(--gop-dark-text-secondary);
         background-color: transparent;
         border-color: transparent;
     }
     .nav-tabs .nav-item.show .nav-link,
     .nav-tabs .nav-link.active {
         color: rgb(181, 175, 166);
-        background-color: rgb(24, 26, 27);
-        border-color: rgb(56, 61, 63) rgb(56, 61, 63) rgb(48, 52, 54);
+        background-color: var(--gop-dark-bg);
+        border-color: var(--gop-dark-rule-subtle) var(--gop-dark-rule-subtle) rgb(48, 52, 54);
     }
     .nav-pills .nav-link.active,
     .nav-pills .show > .nav-link {
-        color: rgb(232, 230, 227);
-        background-color: rgb(2, 80, 196);
+        color: var(--gop-dark-ink);
+        background-color: var(--gop-dark-primary-fill);
     }
     .navbar-brand {
         text-decoration-color: initial;
@@ -1637,11 +1655,11 @@
         color: rgba(232, 230, 227, 0.9);
     }
     .navbar-dark .navbar-brand {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
     }
     .navbar-dark .navbar-brand:focus,
     .navbar-dark .navbar-brand:hover {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
     }
     .navbar-dark .navbar-nav .nav-link {
         color: rgba(232, 230, 227, 0.55);
@@ -1655,7 +1673,7 @@
     }
     .navbar-dark .navbar-nav .nav-link.active,
     .navbar-dark .navbar-nav .show > .nav-link {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
     }
     .navbar-dark .navbar-toggler {
         color: rgba(232, 230, 227, 0.55);
@@ -1670,10 +1688,10 @@
     .navbar-dark .navbar-text a,
     .navbar-dark .navbar-text a:focus,
     .navbar-dark .navbar-text a:hover {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
     }
     .card {
-        background-color: rgb(24, 26, 27);
+        background-color: var(--gop-dark-bg);
         border-color: rgba(140, 130, 115, 0.13);
     }
     .card > .list-group {
@@ -1704,7 +1722,7 @@
         }
     }
     .accordion-button {
-        color: rgb(209, 205, 199);
+        color: var(--gop-dark-text);
         background-color: transparent;
         border-color: rgba(140, 130, 115, 0.13);
     }
@@ -1734,43 +1752,43 @@
         list-style-image: initial;
     }
     .breadcrumb-item + .breadcrumb-item::before {
-        color: rgb(158, 150, 137);
+        color: var(--gop-dark-text-secondary);
     }
     .breadcrumb-item.active {
-        color: rgb(158, 150, 137);
+        color: var(--gop-dark-text-secondary);
     }
     .pagination {
         list-style-image: initial;
     }
     .page-link {
-        color: rgb(35, 148, 253);
+        color: var(--gop-dark-primary);
         text-decoration-color: initial;
-        background-color: rgb(24, 26, 27);
-        border-color: rgb(56, 61, 63);
+        background-color: var(--gop-dark-bg);
+        border-color: var(--gop-dark-rule-subtle);
     }
     .page-link:hover {
         color: rgb(85, 169, 247);
-        background-color: rgb(35, 38, 39);
-        border-color: rgb(56, 61, 63);
+        background-color: var(--gop-dark-raised);
+        border-color: var(--gop-dark-rule-subtle);
     }
     .page-link:focus {
         color: rgb(85, 169, 247);
-        background-color: rgb(35, 38, 39);
+        background-color: var(--gop-dark-raised);
         outline-color: initial;
         box-shadow: rgba(2, 80, 196, 0.25) 0px 0px 0px 0.25rem;
     }
     .page-item.active .page-link {
-        color: rgb(232, 230, 227);
-        background-color: rgb(2, 80, 196);
+        color: var(--gop-dark-ink);
+        background-color: var(--gop-dark-primary-fill);
         border-color: rgb(1, 71, 174);
     }
     .page-item.disabled .page-link {
-        color: rgb(158, 150, 137);
-        background-color: rgb(24, 26, 27);
-        border-color: rgb(56, 61, 63);
+        color: var(--gop-dark-text-secondary);
+        background-color: var(--gop-dark-bg);
+        border-color: var(--gop-dark-rule-subtle);
     }
     .badge {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
     }
     .alert {
         border-color: transparent;
@@ -1843,11 +1861,11 @@
         color: rgb(221, 218, 213);
     }
     .progress {
-        background-color: rgb(35, 38, 39);
+        background-color: var(--gop-dark-raised);
     }
     .progress-bar {
-        color: rgb(232, 230, 227);
-        background-color: rgb(2, 80, 196);
+        color: var(--gop-dark-ink);
+        background-color: var(--gop-dark-primary-fill);
     }
     .progress-bar-striped {
         background-image: linear-gradient(45deg,
@@ -1869,22 +1887,22 @@
         background-color: rgb(27, 30, 31);
     }
     .list-group-item-action:active {
-        color: rgb(209, 205, 199);
-        background-color: rgb(35, 38, 39);
+        color: var(--gop-dark-text);
+        background-color: var(--gop-dark-raised);
     }
     .list-group-item {
         text-decoration-color: initial;
-        background-color: rgb(24, 26, 27);
+        background-color: var(--gop-dark-bg);
         border-color: rgba(140, 130, 115, 0.13);
     }
     .list-group-item.disabled,
     .list-group-item:disabled {
-        color: rgb(158, 150, 137);
-        background-color: rgb(24, 26, 27);
+        color: var(--gop-dark-text-secondary);
+        background-color: var(--gop-dark-bg);
     }
     .list-group-item.active {
-        color: rgb(232, 230, 227);
-        background-color: rgb(2, 80, 196);
+        color: var(--gop-dark-ink);
+        background-color: var(--gop-dark-primary-fill);
         border-color: rgb(1, 71, 174);
     }
     .list-group-item-primary {
@@ -1897,7 +1915,7 @@
         background-color: rgb(51, 55, 57);
     }
     .list-group-item-primary.list-group-item-action.active {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(6, 53, 122);
         border-color: rgb(10, 85, 197);
     }
@@ -1911,7 +1929,7 @@
         background-color: rgb(53, 57, 59);
     }
     .list-group-item-secondary.list-group-item-action.active {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(53, 57, 59);
         border-color: rgb(117, 109, 96);
     }
@@ -1925,7 +1943,7 @@
         background-color: rgb(49, 70, 63);
     }
     .list-group-item-success.list-group-item-action.active {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(12, 65, 40);
         border-color: rgb(124, 115, 102);
     }
@@ -1939,7 +1957,7 @@
         background-color: rgb(32, 70, 78);
     }
     .list-group-item-info.list-group-item-action.active {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(4, 65, 77);
         border-color: rgb(123, 115, 101);
     }
@@ -1953,7 +1971,7 @@
         background-color: rgb(80, 67, 28);
     }
     .list-group-item-warning.list-group-item-action.active {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(82, 62, 2);
         border-color: rgb(217, 164, 6);
     }
@@ -1967,7 +1985,7 @@
         background-color: rgb(70, 37, 39);
     }
     .list-group-item-danger.list-group-item-action.active {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(106, 26, 33);
         border-color: rgb(166, 40, 51);
     }
@@ -1981,7 +1999,7 @@
         background-color: rgb(39, 42, 44);
     }
     .list-group-item-light.list-group-item-action.active {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(75, 81, 84);
         border-color: rgb(107, 100, 88);
     }
@@ -1995,18 +2013,18 @@
         background-color: rgb(60, 65, 68);
     }
     .list-group-item-dark.list-group-item-action.active {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(17, 18, 19);
         border-color: rgb(133, 123, 109);
     }
     .btn-close {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB3aWR0aD0iMTUwIiBoZWlnaHQ9IjE1MCI+PGRlZnM+PGZpbHRlciBpZD0iZGFya3JlYWRlci1pbWFnZS1maWx0ZXIiPjxmZUNvbG9yTWF0cml4IHR5cGU9Im1hdHJpeCIgdmFsdWVzPSIwLjI0OSAtMC42MTQgLTAuNjcyIDAuMDAwIDEuMDM1IC0wLjY0NiAwLjI4OCAtMC42NjQgMC4wMDAgMS4wMjAgLTAuNjM2IC0wLjYwOSAwLjI1MCAwLjAwMCAwLjk5NCAwLjAwMCAwLjAwMCAwLjAwMCAxLjAwMCAwLjAwMCIgLz48L2ZpbHRlcj48L2RlZnM+PGltYWdlIHdpZHRoPSIxNTAiIGhlaWdodD0iMTUwIiBmaWx0ZXI9InVybCgjZGFya3JlYWRlci1pbWFnZS1maWx0ZXIpIiB4bGluazpocmVmPSJkYXRhOmltYWdlL3N2Zyt4bWwsJTNjc3ZnIHhtbG5zPSdodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2Zycgdmlld0JveD0nMCAwIDE2IDE2JyBmaWxsPSclMjMwMDAnJTNlJTNjcGF0aCBkPSdNLjI5My4yOTNhMSAxIDAgMDExLjQxNCAwTDggNi41ODYgMTQuMjkzLjI5M2ExIDEgMCAxMTEuNDE0IDEuNDE0TDkuNDE0IDhsNi4yOTMgNi4yOTNhMSAxIDAgMDEtMS40MTQgMS40MTRMOCA5LjQxNGwtNi4yOTMgNi4yOTNhMSAxIDAgMDEtMS40MTQtMS40MTRMNi41ODYgOCAuMjkzIDEuNzA3YTEgMSAwIDAxMC0xLjQxNHonLyUzZSUzYy9zdmclM2UiIC8+PC9zdmc+");
         background-color: transparent;
         border-color: initial;
     }
     .btn-close:hover {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         text-decoration-color: initial;
     }
     .btn-close:focus {
@@ -2019,7 +2037,7 @@
         box-shadow: rgba(0, 0, 0, 0.15) 0px 0.5rem 1rem;
     }
     .toast-header {
-        color: rgb(158, 150, 137);
+        color: var(--gop-dark-text-secondary);
         background-color: rgba(24, 26, 27, 0.85);
         border-bottom-color: rgba(140, 130, 115, 0.05);
     }
@@ -2027,7 +2045,7 @@
         outline-color: initial;
     }
     .modal-content {
-        background-color: rgb(24, 26, 27);
+        background-color: var(--gop-dark-bg);
         border-color: rgba(140, 130, 115, 0.2);
         outline-color: initial;
     }
@@ -2035,10 +2053,10 @@
         background-color: rgb(0, 0, 0);
     }
     .modal-header {
-        border-bottom-color: rgb(56, 61, 63);
+        border-bottom-color: var(--gop-dark-rule-subtle);
     }
     .modal-footer {
-        border-top-color: rgb(56, 61, 63);
+        border-top-color: var(--gop-dark-rule-subtle);
     }
     .modal-fullscreen .modal-content {
         border-color: initial;
@@ -2091,13 +2109,13 @@
         border-left-color: rgb(140, 130, 115);
     }
     .tooltip-inner {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         background-color: rgb(0, 0, 0);
     }
     .popover {
         text-decoration-color: initial;
         text-shadow: none;
-        background-color: rgb(24, 26, 27);
+        background-color: var(--gop-dark-bg);
         border-color: rgba(140, 130, 115, 0.2); 
     }
     .popover .popover-arrow::after, .popover .popover-arrow::before {
@@ -2144,17 +2162,17 @@
         border-bottom-color: rgb(59, 64, 66);
     }
     .popover-body {
-        color: rgb(209, 205, 199);
+        color: var(--gop-dark-text);
     }
     .carousel-control-next,
     .carousel-control-prev {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
     }
     .carousel-control-next:focus,
     .carousel-control-next:hover,
     .carousel-control-prev:focus,
     .carousel-control-prev:hover {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
         text-decoration-color: initial;
         outline-color: initial;
     }
@@ -2168,18 +2186,18 @@
         list-style-image: initial;
     }
     .carousel-indicators li {
-        background-color: rgb(24, 26, 27);
+        background-color: var(--gop-dark-bg);
         border-top-color: transparent;
         border-bottom-color: transparent;
     }
     .carousel-caption {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
     }
     .carousel-dark .carousel-indicators li {
         background-color: rgb(0, 0, 0);
     }
     .carousel-dark .carousel-caption {
-        color: rgb(232, 230, 227);
+        color: var(--gop-dark-ink);
     }
     .spinner-border {
         border-color: currentcolor transparent currentcolor currentcolor;
@@ -2188,14 +2206,14 @@
         background-color: currentcolor;
     }
     .link-primary {
-        color: rgb(35, 148, 253);
+        color: var(--gop-dark-primary);
     }
     .link-primary:focus,
     .link-primary:hover {
         color: rgb(85, 169, 247);
     }
     .link-secondary {
-        color: rgb(158, 150, 137);
+        color: var(--gop-dark-text-secondary);
     }
     .link-secondary:focus,
     .link-secondary:hover {
@@ -2237,7 +2255,7 @@
         color: rgb(229, 227, 223);
     }
     .link-dark {
-        color: rgb(209, 205, 199);
+        color: var(--gop-dark-text);
     }
     .link-dark:focus,
     .link-dark:hover {
@@ -2272,31 +2290,31 @@
         box-shadow: none !important;
     }
     .border {
-        border-color: rgb(56, 61, 63) !important;
+        border-color: var(--gop-dark-rule-subtle) !important;
     }
     .border-0 {
         border-color: initial !important;
     }
     .border-top {
-        border-top-color: rgb(56, 61, 63) !important;
+        border-top-color: var(--gop-dark-rule-subtle) !important;
     }
     .border-top-0 {
         border-top-color: initial !important;
     }
     .border-end {
-        border-right-color: rgb(56, 61, 63) !important;
+        border-right-color: var(--gop-dark-rule-subtle) !important;
     }
     .border-end-0 {
         border-right-color: initial !important;
     }
     .border-bottom {
-        border-bottom-color: rgb(56, 61, 63) !important;
+        border-bottom-color: var(--gop-dark-rule-subtle) !important;
     }
     .border-bottom-0 {
         border-bottom-color: initial !important;
     }
     .border-start {
-        border-left-color: rgb(56, 61, 63) !important;
+        border-left-color: var(--gop-dark-rule-subtle) !important;
     }
     .border-start-0 {
         border-left-color: initial !important;
@@ -2329,10 +2347,10 @@
         border-color: rgb(48, 52, 54) !important;
     }
     .text-primary {
-        color: rgb(35, 148, 253) !important;
+        color: var(--gop-dark-primary) !important;
     }
     .text-secondary {
-        color: rgb(158, 150, 137) !important;
+        color: var(--gop-dark-text-secondary) !important;
     }
     .text-success {
         color: rgb(117, 230, 178) !important;
@@ -2350,16 +2368,16 @@
         color: rgb(228, 226, 222) !important;
     }
     .text-dark {
-        color: rgb(209, 205, 199) !important;
+        color: var(--gop-dark-text) !important;
     }
     .text-white {
-        color: rgb(232, 230, 227) !important;
+        color: var(--gop-dark-ink) !important;
     }
     .text-body {
-        color: rgb(209, 205, 199) !important;
+        color: var(--gop-dark-text) !important;
     }
     .text-muted {
-        color: rgb(158, 150, 137) !important;
+        color: var(--gop-dark-text-secondary) !important;
     }
     .text-black-50 {
         color: rgba(232, 230, 227, 0.5) !important;
@@ -2371,7 +2389,7 @@
         color: inherit !important;
     }
     .bg-primary {
-        background-color: rgb(2, 80, 196) !important;
+        background-color: var(--gop-dark-primary-fill) !important;
     }
     .bg-secondary {
         background-color: rgb(88, 95, 99) !important;
@@ -2395,10 +2413,10 @@
         background-color: rgb(28, 30, 31) !important;
     }
     .bg-body {
-        background-color: rgb(24, 26, 27) !important;
+        background-color: var(--gop-dark-bg) !important;
     }
     .bg-white {
-        background-color: rgb(24, 26, 27) !important;
+        background-color: var(--gop-dark-bg) !important;
     }
     .bg-transparent {
         background-color: transparent !important;
@@ -2439,7 +2457,7 @@
     }
 
     .spice-level-none {
-        border-color: rgb(56, 61, 63) !important;
+        border-color: var(--gop-dark-rule-subtle) !important;
     }
 
     .spice-level-testing {
@@ -2470,28 +2488,28 @@
 
     .btn-championship {
         color: white !important; 
-        background-color: #b3a369 !important;/* #eeb211*/
+        background-color: var(--gop-dark-gold) !important;/* #eeb211*/
     }
 
     .btn-outline-championship {
-        border-color: #b3a369 !important; /* #eeb211*/
-        color: #b3a369 !important; /* #eeb211*/
+        border-color: var(--gop-dark-gold) !important; /* #eeb211*/
+        color: var(--gop-dark-gold) !important; /* #eeb211*/
     }
 
     .btn-outline-championship::selection {
-        background-color: #b3a369 !important;
-        border-color:  #b3a369 !important;
-        color: #e8e6e3 !important;
+        background-color: var(--gop-dark-gold) !important;
+        border-color:  var(--gop-dark-gold) !important;
+        color: var(--gop-dark-ink) !important;
     }
 
     .btn-outline-championship:hover {
-        background-color: #b3a369 !important;
-        border-color: #b3a369 !important;
-        color: #e8e6e3 !important;
+        background-color: var(--gop-dark-gold) !important;
+        border-color: var(--gop-dark-gold) !important;
+        color: var(--gop-dark-ink) !important;
     }
 
     .outline-championship {
-        border-color: #b3a369 !important; /* #eeb211*/
+        border-color: var(--gop-dark-gold) !important; /* #eeb211*/
     }
 
     /* N7: repeated after this sheet's spice levels so a live spice border cannot win; the NFC
@@ -2505,36 +2523,36 @@
     }
 
     .text-championship {
-        color: #b3a369 !important; /* #eeb211*/
+        color: var(--gop-dark-gold) !important; /* #eeb211*/
     }
 
     .btn-favorite {
         color: white !important; 
-        background-color: rgb(35, 148, 253) !important;/* #eeb211*/
+        background-color: var(--gop-dark-primary) !important;/* #eeb211*/
     }
 
     .btn-outline-favorite {
-        border-color: rgb(35, 148, 253) !important; /* #eeb211*/
-        color: rgb(35, 148, 253) !important; /* #eeb211*/
+        border-color: var(--gop-dark-primary) !important; /* #eeb211*/
+        color: var(--gop-dark-primary) !important; /* #eeb211*/
     }
 
     .btn-outline-favorite::selection {
-        background-color: rgb(35, 148, 253) !important;
-        border-color: rgb(35, 148, 253) !important;
-        color: #e8e6e3 !important;
+        background-color: var(--gop-dark-primary) !important;
+        border-color: var(--gop-dark-primary) !important;
+        color: var(--gop-dark-ink) !important;
     }
 
     .btn-outline-favorite:hover {
-        background-color: rgb(35, 148, 253) !important;
-        border-color: rgb(35, 148, 253) !important;
-        color: #e8e6e3 !important;
+        background-color: var(--gop-dark-primary) !important;
+        border-color: var(--gop-dark-primary) !important;
+        color: var(--gop-dark-ink) !important;
     }
 
     .outline-favorite {
-        border-color: rgb(35, 148, 253) !important; /* #eeb211*/
+        border-color: var(--gop-dark-primary) !important; /* #eeb211*/
     }
 
     .text-favorite {
-        color: rgb(35, 148, 253) !important; /* #eeb211*/
+        color: var(--gop-dark-primary) !important; /* #eeb211*/
     }
 }

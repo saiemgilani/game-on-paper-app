@@ -1,5 +1,11 @@
+/* gop-tokens */
 :root {
-    --bs-primary: #2394fd; /* #eeb211*/
+  --gop-favorite: #2394fd;
+  --gop-dark-ink: #e8e6e3;
+}
+/* end gop-tokens */
+:root {
+    --bs-primary: var(--gop-favorite); /* #eeb211*/
     --bs-primary-hover: #2394fdAA; /* #eeb211*/
 }
 
@@ -48,12 +54,12 @@ a:hover {
     .btn-outline-primary::selection {
         background-color: var(--bs-primary) !important;
         border-color:  var(--bs-primary) !important;
-        color: #e8e6e3 !important;
+        color: var(--gop-dark-ink) !important;
     }
 
     .btn-outline-primary:hover {
         background-color: var(--bs-primary) !important;
         border-color:  var(--bs-primary) !important;
-        color: #e8e6e3 !important;
+        color: var(--gop-dark-ink) !important;
     }
 }

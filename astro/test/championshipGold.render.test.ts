@@ -8,6 +8,7 @@ import { beforeAll, describe, expect, test } from 'vitest';
 import type { PlayoffProjection } from '../src/resources/playoff';
 import { buildBracket } from '../src/utils/playoff';
 import { calculatePredictedPointMargin, calculatePredictedWinProb } from '../src/resources/sdv';
+import { withTokens } from './helpers/gopTokens';
 
 // 'championship-gold-contrast' (on): the championship gold's text and outline button are #b3a369, 2.5:1 on white,
 // under WCAG AA's 4.5:1. With the flag on, each gold element (the scoreboard's title-game cards and phone rows, the
@@ -142,7 +143,7 @@ const contrast = (a: string, b: string) => {
 };
 
 describe.each(['index.css', 'nav-header.css'])('%s', (sheet) => {
-    const css = readFileSync(new URL(`../public/assets/css/${sheet}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+    const css = withTokens(readFileSync(new URL(`../public/assets/css/${sheet}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n'));
     const at = css.indexOf('@media not all and (prefers-color-scheme: dark) {\n    .gold-aa')
         + css.indexOf('@media not all and (prefers-color-scheme: dark) {\n  .gold-aa') + 1;
     const block = css.slice(at, css.indexOf('\n}\n', at));
@@ -173,7 +174,7 @@ describe.each(['index.css', 'nav-header.css'])('%s', (sheet) => {
 });
 
 test('index.css darkens the outline button too: its text, its border, and its hover fill', () => {
-    const css = readFileSync(new URL('../public/assets/css/index.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+    const css = withTokens(readFileSync(new URL('../public/assets/css/index.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n'));
     const rule = (sel: string) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].split(',').map((x) => x.trim()).includes(sel)).map((m) => m[2]).join('');
     expect(rule('.gold-aa.btn-outline-championship')).toMatch(/(?<![a-z-])color: #7d6e31 !important/);
     expect(rule('.gold-aa.btn-outline-championship')).toMatch(/border-color: #7d6e31 !important/);

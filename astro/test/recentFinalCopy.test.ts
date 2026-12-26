@@ -113,6 +113,12 @@ describe("'recent-final-copy' off", () => {
         expect(net.calls[0].init.cf.cacheTtlByStatus['200-299']).toBe(YEAR);
         expect(net.calls[0].init.signal).toBeUndefined();
         expect(JSON.stringify([...r2.objs.keys()])).toBe(before);
+        // the read at settlement too, by the page and by the pack builder
+        const { buildSettledPack } = await import('../src/resources/python');
+        net.body = JSON.stringify(payload('fresh', 72));
+        await route(72);
+        expect((await buildSettledPack('cfb', ID, true)).state).toBe('built');
+        expect(net.calls.slice(1).map((c) => c.init.cf.cacheKey)).toEqual([net.calls[0].init.cf.cacheKey, net.calls[0].init.cf.cacheKey]);
     });
 });
 
@@ -204,6 +210,13 @@ describe("'recent-final-copy' on", () => {
         net.body = JSON.stringify(payload('fresh', 72));
         expect((await route(72)).text).toBe('fresh');
         expect(r2.objs.has(settledKey('cfb', ID))).toBe(true);
+        // kept for good, so never from an edge entry stored before the game settled (or before the flag went on)
+        expect(net.calls[0].init.cf.cacheKey).toMatch(/&settled=1$/);
+        const { buildSettledPack } = await import('../src/resources/python');
+        expect((await buildSettledPack('cfb', ID, true)).state).toBe('built');
+        expect(net.calls[1].init.cf.cacheKey).toBe(net.calls[0].init.cf.cacheKey);
+        // the builder learns whether the game has settled from the answer, so it leaves none at the edge for that read to find
+        expect([0, 1].map((i) => net.calls[i].init.cf.cacheTtlByStatus['200-299'])).toEqual([YEAR, 0]);
         const pinned = await retrieveProcessedGame(ID, 60, 'cfb', 'shield', true, 1, false, false, 600);
         expect(pinned.plays[0].text).toBe('fresh');
         const live = await retrieveProcessedGame(ID, 60, 'cfb', undefined, true, 1, false, true, 0);
@@ -215,7 +228,7 @@ describe("'recent-final-copy' on", () => {
         const { text, maxAge } = await route();
         expect(text).toBe('fresh');
         expect(maxAge).toBeLessThanOrEqual(24 * 3600);
-        // under a key of its own: the read at settlement asks the ordinary one, and keeps what it gets for good
+        // under a key of its own: the read at settlement, whose payload is kept for good, asks another
         expect(net.calls[0].init.cf.cacheKey).toMatch(/&recent=edge$/);
         expect(net.calls[0].init.cf.cacheTtlByStatus['200-299']).toBe(6 * 3600);
     });
@@ -227,6 +240,15 @@ describe("'recent-final-copy' on", () => {
         expect(page?.plays).toHaveLength(20);
         expect(page?.oldCopy).toBeUndefined();
         expect(net.calls).toHaveLength(0);
+    });
+
+    test('the card of a settled final with no kept copy reads the settled entry too', async () => {
+        const { shareCardRoute } = await import('../src/routes/shareCard');
+        net.body = JSON.stringify(payload('fresh', 72));
+        espn.page = { gameId: Number(ID), gamepackageJSON: { header: payload('espn', 72).header } };
+        const url = new URL(`https://gameonpaper.com/game/${ID}/card.png`);
+        await shareCardRoute('cfb')({ params: { id: ID }, url, locals: {}, cache: { set: () => {} } } as any);
+        expect(net.calls.filter((c) => /\/process/.test(c.url)).map((c) => c.init.cf.cacheKey)).toEqual([expect.stringMatching(/&settled=1$/)]);
     });
 
     test("a share card drawn from an old copy is held ten minutes and not kept; one from a good copy is kept", async () => {

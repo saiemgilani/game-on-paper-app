@@ -4,6 +4,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { withTokens } from './helpers/gopTokens';
 
 // 'championship-gold-contrast' (on) on a title game's own page. The page loads championship.css, whose gold
 // (#b3a369, 2.5:1 on white) colours its links, outline buttons and note. With the flag on, the body carries gold-aa
@@ -103,7 +104,7 @@ const contrast = (a: string, b: string) => {
 };
 
 describe('championship.css', () => {
-    const css = readFileSync(new URL('../public/assets/css/championship.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+    const css = withTokens(readFileSync(new URL('../public/assets/css/championship.css', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
         .replace(/\/\*[\s\S]*?\*\//g, ''); // the comments name the class and the colour; count only the rules
     const at = css.indexOf('@media not all and (prefers-color-scheme: dark) {\n    :where(.gold-aa)');
     const block = css.slice(at, css.indexOf('\n}', at));

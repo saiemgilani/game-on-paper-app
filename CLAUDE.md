@@ -33,10 +33,14 @@ closest existing page's pattern. Most of PRs #218–#256 were reworked by the
 design owner (@akeaswaran) for breaking a convention already in the tree.
 
 Before writing UI code: read **`docs/design-conventions.md`** and the
-source-of-truth files it names (`public/assets/css/{base,index,nav-header,dark-*}.css`,
+source-of-truth files it names (`public/assets/css/{gop-tokens,base,index,nav-header,dark-*}.css`,
 `src/layouts/**`, `components/DarkModeLogos.astro`, `utils/{misc,constants,playShade}.ts`);
 open the reference page it lists for your surface and build beside it; and check
 `git log --author=akeaswaran -- astro/` for corrections newer than the doc.
+
+Shared colors are `--gop-*` tokens (`gop-tokens.css`; its header says how to change one). `test/designLint.test.ts`
+fails on most new color literals, fonts, inline margins or paddings and `xs` classes (chart code and team colors are
+exempt from the color rule); before opening a UI PR, run the `gop-design-reviewer` agent on the diff for the rest.
 
 **Everything that is not a fix to already-public behaviour ships behind a
 preview flag.** New pages, features, sections, restyles, data surfaces: add a
@@ -606,7 +610,7 @@ per colo, and 35% of those calls answered 503 busy. The flag is infrastructure, 
   again, and the lifecycle rule clears them.
 
 ## Shared copy of a recent final (`'recent-final-copy'`)
-Infrastructure built on the live copy's code (`resources/liveCopy.ts`) with its own flag, `'off'` or `'on'` only. A football
+Infrastructure built on the live copy's code (`resources/liveCopy.ts`) with its own flag, on since 2026-12-26, `'off'` or `'on'` only. A football
 final has no kept copy until it settles (48 h after kickoff, `utils/settledGame.ts`), so without this each colo asks the
 processor for it, and holds the payload and the page it got for a year.
 - **On:** a final in that window is read through `processed/live/<league>/final-<id>.json.gz` in `PRO_BUCKET` (cleared
@@ -615,10 +619,11 @@ processor for it, and holds the payload and the page it got for a year.
   that carries ESPN's corrections. A copy that can't be refreshed keeps being served; a page drawn from one, or while
   its refresh runs, is held 10 minutes and logged "recent final served from its last shared copy". It never sends
   `X-GOP-Live`, so the live cap does not count it. With R2 down each colo holds its own payload for that time, under a
-  key of its own (`&recent=edge`), so the read at settlement never finds it. A share card drawn from such an old copy is
+  key of its own (`&recent=edge`). The read at settlement, whose payload is kept for good, has one too (`&settled=1`), so
+  it finds neither that nor what a colo stored before the flag went on. A share card drawn from such an old copy is
   held 10 minutes and not kept. A `?source=` or pinned source, live games and settled finals are
   unchanged.
-- **Turning it on:** a final cached before that deploy keeps the page it has for the rest of its year, as today. To move the
+- **When it goes on:** a final cached before that deploy keeps the page it has for the rest of its year, as today. To move the
   last two days' finals over at once, run `purge-game-cache` with `tags=game-completed` once the deploy is out (it
   empties every final page, so ask first).
 - **Off:** none of it runs (`test/recentFinalCopy.test.ts` holds the request to today's).
