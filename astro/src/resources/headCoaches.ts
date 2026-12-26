@@ -9,16 +9,18 @@ import { readSeason } from './playerScores';
 import { retrieveCoachCareers, type SDVCoachCareer } from './sdv/tendencies';
 
 /** One read of every season's schedule would come near the API's row limit: about 7,000 rows each. */
-const SPANS: readonly (readonly [from: number, to: number])[] = [[COACH_FIRST_SEASON, 2011], [2012, 2019], [2020, 9999]];
+export const COACH_SPANS: readonly (readonly [from: number, to: number])[] = [[COACH_FIRST_SEASON, 2011], [2012, 2019], [2020, 9999]];
+export const retrieveScheduleSpan = ([from, to]: (typeof COACH_SPANS)[number]): Promise<CoachScheduleRow[]> =>
+    readSeason<CoachScheduleRow>('schedule', null, COACH_SCHEDULE_COLUMNS, { season__gte: String(from), season__lte: String(to), fbs_participant: 'true', completed: 'true' });
 
 export async function retrieveCoachGames(): Promise<CoachGame[]> {
     const [stints, talent, net, ...spans] = await Promise.all([
         readSeason<StintRow>('head_coach_stints', null, STINT_COLUMNS),
         readSeason<CoachTeamTalentRow>('team_talent', null, 'season,team_id,talent_composite'),
         readSeason<CoachTeamNetRow>('team_summaries', null, 'season,team_id,net_adj_epa'),
-        ...SPANS.map(([from, to]) => readSeason<CoachScheduleRow>('schedule', null, COACH_SCHEDULE_COLUMNS, { season__gte: String(from), season__lte: String(to), fbs_participant: 'true', completed: 'true' })),
+        ...COACH_SPANS.map(retrieveScheduleSpan),
     ]);
-    for (const [what, rows] of Object.entries({ stints, talent, net, ...Object.fromEntries(spans.map((s, i) => [`schedule from ${SPANS[i][0]}`, s])) })) if (!rows.length) throw new Error(`the ${what} read answered without rows`);
+    for (const [what, rows] of Object.entries({ stints, talent, net, ...Object.fromEntries(spans.map((s, i) => [`schedule from ${COACH_SPANS[i][0]}`, s])) })) if (!rows.length) throw new Error(`the ${what} read answered without rows`);
     const games = coachGames({ stints, talent, net, games: spans.flat() });
     if (!games.length) throw new Error('no game has a head coach');
     return games;

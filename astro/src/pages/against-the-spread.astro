@@ -1,0 +1,10 @@
+---
+/** Records against the closing spread and on totals, by team, head coach and situation (ACC-2026-0578, 'cfb-betting-record'). College only; a 404 while its flag is off. */
+import BettingRecord from '../components/teamtools/BettingRecord.astro';
+import { prepareBets } from '../routes/lineBoard';
+import { isFeatureEnabled } from '../utils/features';
+
+if (!isFeatureEnabled('cfb-betting-record', Astro.locals)) return Astro.rewrite('/404');
+const props = await prepareBets(Astro);
+---
+<BettingRecord {...props} />

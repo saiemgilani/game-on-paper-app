@@ -44,7 +44,7 @@ export interface Battle {
     right: boolean | null;
 }
 export interface BattleTeam { id: number; name: string; points: number | null; battles: Record<BattleUnit, Battle> }
-export interface BattleGame { id: number; elo: number; neutral: boolean; state: 'next' | 'final' | 'none'; away: BattleTeam; home: BattleTeam }
+export interface BattleGame { id: number; elo: number; neutral: boolean; state: GameState; away: BattleTeam; home: BattleTeam }
 export interface BattleWeek { key: string; label: string; games: BattleGame[] }
 export interface BattleRecord { graded: number; right: number; decided: number; brier: number }
 export interface UnitBattles { weeks: BattleWeek[]; current: string; record: Record<BattleUnit, BattleRecord | null> }
@@ -86,9 +86,13 @@ export function battleChance(g: BattleGameRow, us: Side, unit: BattleUnit, sofar
 }
 
 const POSTSEASON = 'bowls';
-const weekKey = (g: BattleGameRow) => (g.season_type === 'regular' ? String(g.week) : POSTSEASON);
+export const weekKey = (g: { season_type: string; week: number | null }): string => (g.season_type === 'regular' ? String(g.week) : POSTSEASON);
+export const weekLabel = (key: string): string => (key === POSTSEASON ? 'Bowls and playoff' : `Week ${key}`);
 /** A game this many days past its date (UTC: the table has no kickoff time) with no score was canceled or never entered. */
 const PENDING_DAYS = 3;
+export type GameState = 'next' | 'final' | 'none';
+export const gameState = (g: { start_date: string; home_points: number | null; away_points: number | null }, now: number): GameState =>
+    (g.home_points !== null && g.away_points !== null ? 'final' : now - Date.parse(g.start_date.slice(0, 10)) < PENDING_DAYS * 864e5 ? 'next' : 'none');
 
 /**
  * Every week's games with their four chances, graded where the game is over. Null when the season has no games yet.
@@ -121,9 +125,9 @@ export function unitBattles(rows: readonly BattleGameRow[], log: readonly Battle
             return { id: ids[us], name: g[`${us}_team`], points: g[`${us}_points`], battles: { run: battle('run'), pass: battle('pass') } };
         };
         const key = weekKey(g);
-        if (!weeks.has(key)) weeks.set(key, { key, label: key === POSTSEASON ? 'Bowls and playoff' : `Week ${key}`, games: [] });
+        if (!weeks.has(key)) weeks.set(key, { key, label: weekLabel(key), games: [] });
         weeks.get(key)!.games.push({
-            id, elo: elo(g), neutral: g.neutral_site === true, state: final ? 'final' : now - Date.parse(day(g)) < PENDING_DAYS * 864e5 ? 'next' : 'none',
+            id, elo: elo(g), neutral: g.neutral_site === true, state: gameState(g, now),
             away: side('away'), home: side('home'),
         });
     }

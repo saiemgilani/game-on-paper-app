@@ -1,0 +1,163 @@
+---
+/**
+ * Our lines beside the market's (/lines, 'cfb-line-board'): one week's games, the spread and total that opened, closed and that our model made,
+ * the side ours takes and whether it was right, then the season's record. utils/lineBoard.ts computes; routes/lineBoard.ts reads.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import FreshnessStamp from '../FreshnessStamp.astro';
+import TeamLink from './TeamLink.astro';
+import type { LinesProps } from '../../routes/lineBoard';
+import { sdvIngestStamp } from '../../resources/sdv';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { tallyPct, tallyText, type Tally } from '../../utils/bballTeamGames';
+import { isFeatureEnabled } from '../../utils/features';
+import { freshnessStamp } from '../../utils/freshness';
+import { BREAK_EVEN, LINES_HELD_OUT, spreadText, totalText, type Grade, type LineRecord } from '../../utils/lineBoard';
+import { cleanTextForTeam, formatNumber } from '../../utils/misc';
+import { keepPreviewSurface } from '../../utils/preview';
+import { teamAbbr } from '../../utils/teams';
+
+type Props = LinesProps;
+const { season, seasons, board, week } = Astro.props;
+const stamp = board ? freshnessStamp(await sdvIngestStamp('cfb', 'matchup_line')) : null;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+const url = (over: { season?: number; week?: string | null }) => {
+    const to = { season, week: null as string | null, ...over };
+    const q = [to.season !== seasons[0] && `season=${to.season}`, to.week && `week=${to.week}`].filter(Boolean).join('&');
+    return `/lines${q ? `?${q}` : ''}`;
+};
+const pct = (v: number | null, digits = 1) => (v === null ? '-' : `${formatNumber(v * 100, digits, digits)}%`);
+const abbr = (id: number, name: string) => cleanTextForTeam(teamAbbr('cfb', id, name), id);
+const games = week?.games ?? [];
+const graded = games.some((g) => g.spread.grade || g.total.grade);
+const MARK: Record<Grade, readonly [mark: string, word: string, tone: string]> = { right: ['✓', 'right', 'text-success'], wrong: ['✗', 'wrong', 'text-danger'], push: ['push', '', 'text-muted text-small'] };
+/** The season, then its weeks, newest first. */
+const records: { label: string; record: LineRecord }[] = board ? [{ label: `${season} season`, record: board.record }, ...board.weeks.filter((w) => w.record.winners.games).toReversed()] : [];
+const picks = (t: Tally) => [t.w + t.l + t.p ? tallyText(t) : '-', pct(tallyPct(t))];
+const MARKETS = [['spread', 'Spread'], ['total', 'Total']] as const;
+const title = `${season} College Football Lines`;
+const description = 'Our spread, total and win chance for college football games beside the betting market, with every pick graded.';
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Lines', url: '/lines', active: true }];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/lines" breadcrumbs={breadcrumbs} canonicalPath={url({ season: seasons[0] })}>
+    <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+    <div class="container" data-flag="cfb-line-board">
+        <div class="row mb-3">
+            <div class="col-12">
+                <h1 class="fs-3 m-0">{title}</h1>
+                <p data-intro class="m-0 mb-2 text-muted text-small" id="lines-lead">
+                    The spread and total our model makes for each game between two FBS teams, beside the market's, and which side came through.
+                </p>
+                <FreshnessStamp stamp={stamp} />
+                <div class="d-flex flex-wrap gap-2">
+                    <select id="lines-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>
+                        {seasons.map((s) => <option value={url({ season: s })} selected={s === season}>{s}</option>)}
+                    </select>
+                    {board && week && (
+                        <select id="lines-week" class="form-select form-select-sm w-auto" aria-label="Week" onchange={SELECT_NAV}>
+                            {board.weeks.map((w) => <option value={url({ week: w.key })} selected={w.key === week.key}>{w.label}</option>)}
+                        </select>
+                    )}
+                </div>
+            </div>
+        </div>
+        {board === null && <p class="text-muted" id="lines-unavailable">The lines are temporarily unavailable. Please try again shortly.</p>}
+        {board === undefined && <p class="text-muted" id="lines-empty">No {season} lines yet.</p>}
+        {board && week && (
+            <Fragment>
+                <div class="table-responsive position-relative" tabindex="0" role="region" aria-label={`Lines, ${week.label}`}>
+                    <table class="table table-sm table-fix-first-col mb-2" id="lines-table">
+                        <thead>
+                            <tr><th></th><th></th><th class="text-center" colspan="3">Spread</th><th></th><th class="text-center" colspan="3">Total</th></tr>
+                            <tr>
+                                <th class="text-left">Team</th>
+                                <th class="text-center">Score</th>
+                                <th class="text-center"><abbr title="The first spread, averaged across sportsbooks">Open</abbr></th>
+                                <th class="text-center"><abbr title="The last spread before kickoff, or the newest one for a game to come, averaged across sportsbooks">Close</abbr></th>
+                                <th class="text-center"><abbr title="The spread our model makes. Bold: the side it takes against the close.">Ours</abbr></th>
+                                <th class="text-center"><abbr title="Our model's chance that this team wins">Win</abbr></th>
+                                <th class="text-center"><abbr title="The first total, averaged across sportsbooks">Open</abbr></th>
+                                <th class="text-center"><abbr title="The last total before kickoff, or the newest one for a game to come, averaged across sportsbooks">Close</abbr></th>
+                                <th class="text-center"><abbr title="The total our model makes, and the side it takes against the close">Ours</abbr></th>
+                            </tr>
+                        </thead>
+                        {games.map((g, i) => {
+                            const mark = (grade: Grade | null) => grade && <Fragment>{' '}<span class={MARK[grade][2]} aria-hidden={MARK[grade][1] ? 'true' : undefined}>{MARK[grade][0]}</span>{MARK[grade][1] && <span class="visually-hidden">{MARK[grade][1]}</span>}</Fragment>;
+                            return (
+                                <tbody data-game={g.id}>
+                                    {([['away', g.away, g.home, -1], ['home', g.home, g.away, 1]] as const).map(([side, t, o, sign]) => {
+                                        const spread = (v: number | null, digits?: number) => (v === null ? '-' : spreadText(sign * v, digits)), ours = spread(g.spread.ours, 1), picked = g.spread.pick === side;
+                                        return (
+                                            <tr>
+                                                <td class="text-left text-nowrap"><TeamLink league="cfb" id={t.id} name={t.name} abbr={abbr(t.id, t.name)} href={keep(`/year/${season}/team/${t.id}`)} lazy={i > 7} />{' '}<small class="text-muted">{g.neutral || side === 'home' ? 'vs.' : 'at'} {abbr(o.id, o.name)}</small></td>
+                                                <td class="text-center numeral text-nowrap"><a href={keep(`/game/${g.id}`)}>{g.state === 'final' ? `${t.points}-${o.points}` : g.state === 'next' ? 'Preview' : 'No result'}</a></td>
+                                                <td class="text-center numeral">{spread(g.spread.open)}</td>
+                                                <td class="text-center numeral">{spread(g.spread.close)}</td>
+                                                <td class="text-center numeral text-nowrap">{picked ? <strong>{ours}</strong> : ours}{picked && mark(g.spread.grade)}</td>
+                                                <td class="text-center numeral">{pct(side === 'home' ? g.chance : 1 - g.chance, 0)}</td>
+                                                {side === 'away' && (
+                                                    <Fragment>
+                                                        {[g.total.open, g.total.close].map((v) => <td class="text-center align-middle numeral" rowspan="2">{v === null ? '-' : totalText(v)}</td>)}
+                                                        <td class="text-center align-middle numeral text-nowrap" rowspan="2">{totalText(g.total.ours, 1)}{g.total.pick && <Fragment>{' '}<strong>{g.total.pick === 'over' ? 'Over' : 'Under'}</strong></Fragment>}{mark(g.total.grade)}</td>
+                                                    </Fragment>
+                                                )}
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            );
+                        })}
+                    </table>
+                </div>
+                <p class="text-muted text-small" id="lines-key">Bold: the side our number takes against the close.{graded && ' ✓ It was right, ✗ it was wrong.'}</p>
+                <h2 class="fs-5 mt-3" id="lines-record-title">{season} record</h2>
+                {board.record.winners.games ? (
+                    <Fragment>
+                        <div class="table-responsive" tabindex="0" role="region" aria-label={`${season} record`}>
+                            <table class="table table-sm w-auto mb-3" id="lines-record" aria-labelledby="lines-record-title">
+                                <thead>
+                                    <tr><th></th><th class="text-center" colspan="2">Spread</th><th class="text-center" colspan="2">Total</th><th class="text-center" colspan="2">Winners</th></tr>
+                                    <tr><th class="text-left">Games</th>{MARKETS.map(() => <Fragment><th class="text-center"><abbr title="Our side of the close: right, wrong and pushed">Record</abbr></th><th class="text-center"><abbr title="Share right, pushes left out">Right</abbr></th></Fragment>)}<th class="text-center"><abbr title="Games won by the team our model favored">Ours</abbr></th><th class="text-center"><abbr title="The same games won by the team the close favored">Market</abbr></th></tr>
+                                </thead>
+                                <tbody>
+                                    {records.map(({ label, record: r }, i) => (
+                                        <tr class:list={[i === 0 && 'fw-bold']}>
+                                            <td class="text-left text-nowrap">{label}</td>
+                                            {MARKETS.map(([k]) => picks(r[k]).map((v) => <td class="text-center numeral text-nowrap">{v}</td>))}
+                                            {[r.winners.ours, r.winners.close].map((n) => <td class="text-center numeral text-nowrap">{pct(n / r.winners.games)}</td>)}
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="row">
+                            <div class="col-12 col-md-6">
+                                <h3 class="fs-6" id="lines-miss-title">Average miss, in points</h3>
+                                <div class="table-responsive" tabindex="0" role="region" aria-label="Average miss">
+                                    <table class="table table-sm w-auto mb-3" id="lines-miss" aria-labelledby="lines-miss-title">
+                                        <thead><tr><th class="text-left">Line</th><th class="text-center">Games</th><th class="text-center">Open</th><th class="text-center">Close</th><th class="text-center">Ours</th></tr></thead>
+                                        <tbody>{MARKETS.map(([k, name]) => { const m = board.misses[k]; return m && <tr><td class="text-left">{name}</td><td class="text-center numeral">{m.games}</td>{[m.open, m.close, m.ours].map((v) => <td class="text-center numeral">{formatNumber(v, 1, 1)}</td>)}</tr>; })}</tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <h3 class="fs-6" id="lines-gap-title">By how far ours is from the close</h3>
+                                <div class="table-responsive" tabindex="0" role="region" aria-label="Record by distance from the close">
+                                    <table class="table table-sm w-auto mb-3" id="lines-gaps" aria-labelledby="lines-gap-title">
+                                        <thead><tr><th class="text-left">Apart</th>{MARKETS.map(([, name]) => <Fragment><th class="text-center">{name}</th><th class="text-center">Right</th></Fragment>)}</tr></thead>
+                                        <tbody>{board.gaps.map((g) => <tr><td class="text-left text-nowrap">{g.label}</td>{MARKETS.map(([k]) => picks(g[k]).map((v) => <td class="text-center numeral text-nowrap">{v}</td>))}</tr>)}</tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </Fragment>
+                ) : <p class="text-muted" id="lines-ungraded">No {season} game has been graded yet.</p>}
+                <p class="text-muted text-small" id="lines-note">
+                    These are measurements, not betting advice. Our picks land close to half, a bettor laying 11 to win 10 needs {pct(BREAK_EVEN)} to break even, and the close misses by less than we do. The market's numbers are averages across sportsbooks, so they can fall between half points; a bowl with no line on record is left out. Ours come from each team's opponent-adjusted EPA a play and pace, its games' scoring and home field, leaning on last season early, fitted on seasons through {LINES_HELD_OUT.train[1]}. They know nothing about injuries, weather or who is playing. Each number uses only earlier games, but past weeks are worked out from today's play-by-play, not saved before kickoff.{isFeatureEnabled('cfb-betting-record', Astro.locals) && <Fragment> How each team does against the close is on <a href={keep('/against-the-spread')}>records against the spread</a>.</Fragment>}
+                </p>
+            </Fragment>
+        )}
+    </div>
+</GenericPage>
