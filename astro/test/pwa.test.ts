@@ -96,7 +96,7 @@ async function worker(replacement?: { path: string; response: Response }) {
         clients: { claim: async () => undefined },
     };
     vm.runInNewContext(readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8'),
-        { self, caches: api, fetch: (r: Req | string) => net(r), URL, Response, Promise, Math, Error, setTimeout, console });
+        { self, crypto: globalThis.crypto, caches: api, fetch: (r: Req | string) => net(r), URL, Response, Promise, Math, Error, setTimeout, console });
     const waits: Promise<unknown>[] = [];
     handlers.install({ waitUntil: (p: Promise<unknown>) => waits.push(p) });
     await Promise.all(waits);
@@ -123,6 +123,10 @@ async function worker(replacement?: { path: string; response: Response }) {
         return res;
     };
     return { net, stores, get, respond, settle: () => Promise.all(waits) };
+}
+
+function shell(stores: Map<string, Map<string, Response>>) {
+    return [...stores].find(([key]) => key.startsWith('gop-shell-'))![1];
 }
 
 const nav = { mode: 'navigate' };
@@ -192,13 +196,36 @@ describe('public/sw.js', () => {
         resized[19] = 32;
         for (const bytes of [resized, new Uint8Array(icon.subarray(0, -12))]) {
             const response = new Response(bytes, { headers: { 'content-type': 'image/png' } });
-            await expect(worker({ path: '/web-app-manifest-192x192.png', response })).rejects.toThrow('Invalid offline icon');
+            await expect(worker({ path: '/web-app-manifest-192x192.png', response })).rejects.toThrow('digest mismatch');
         }
+    });
+
+    test('matching markers cannot mask modified contents', async () => {
+        const changed = new Uint8Array(icon);
+        changed[100] ^= 1;
+        for (const [path, body, type] of [
+            ['/offline', offline + '<p>Unexpected content</p>', 'text/html'],
+            ['/web-app-manifest-192x192.png', changed, 'image/png'],
+        ] as const) {
+            const response = new Response(body, { headers: { 'content-type': type } });
+            await expect(worker({ path, response })).rejects.toThrow('digest mismatch');
+        }
+    });
+
+    test('a cache-busted request repairs a missing icon under the canonical key', async () => {
+        const w = await worker();
+        const path = '/assets/img/web-app-manifest-192x192.png';
+        shell(w.stores).delete(ORIGIN + path);
+        await w.get(path + '?build=2');
+        expect(shell(w.stores).has(ORIGIN + path)).toBe(true);
+        w.net.mockImplementationOnce(down);
+        const offlineIcon = await w.get(path + '?build=3');
+        expect(Buffer.from(await offlineIcon!.arrayBuffer())).toEqual(icon);
     });
 
     test('the offline page is kept as a plain 200 copy of /offline, not /offline.html (a 307 there)', async () => {
         const w = await worker();
-        const kept = w.stores.get('gop-shell-v1')!.get(`${ORIGIN}/offline`)!;
+        const kept = shell(w.stores).get(`${ORIGIN}/offline`)!;
         expect(kept.status).toBe(200);
         expect(kept.redirected).toBe(false);
         expect(kept.headers.get('content-type')).toBe('text/html');

@@ -12,7 +12,11 @@
 
 const VERSION = 'v1';
 // the offline page and its icon, never trimmed
-const SHELL_CACHE = `gop-shell-${VERSION}`;
+// Pin both checked-in files. Update their SHA-256 digests when either file
+// changes (LF for offline.html). An interrupted update cannot mix versions.
+const PAGE_SHA = '2432148dd8549d250d8c3b956c07ff721bea2f7ede0a8895081fe65dcff9b066';
+const ICON_SHA = '8928f3a514863d40db04d520d68583c9ea98c8c93147ffa8d5f4c35e006bb07f';
+const SHELL_CACHE = `gop-shell-${PAGE_SHA}-${ICON_SHA}`;
 const STATIC_CACHE = `gop-static-${VERSION}`;
 const PAGE_CACHE = `gop-pages-${VERSION}`;
 // public/offline.html: Workers Static Assets answers /offline.html with a 307 to /offline
@@ -44,19 +48,12 @@ async function shellAsset(path) {
         throw new Error(`precache ${path}: unexpected response (HTTP ${res.status})`);
     }
     const body = await res.blob();
-    if (path === OFFLINE_URL) {
-        if (!(await body.text()).includes('<title>Offline | Game on Paper</title>')) throw new Error('Unexpected offline page');
-    } else {
-        // Require the expected PNG header, dimensions and end chunk. A
-        // truncated transfer may still have the right MIME type and signature.
-        const png = new DataView(await body.arrayBuffer());
-        if (png.byteLength < 45 || png.getUint32(0) !== 0x89504e47 || png.getUint32(4) !== 0x0d0a1a0a
-            || png.getUint32(8) !== 13 || png.getUint32(12) !== 0x49484452 // IHDR
-            || png.getUint32(16) !== 192 || png.getUint32(20) !== 192
-            || png.getUint32(png.byteLength - 8) !== 0x49454e44) { // IEND
-            throw new Error('Invalid offline icon');
-        }
-    }
+    const bytes = path === OFFLINE_URL
+        ? await new Response((await body.text()).replaceAll('\r\n', '\n')).arrayBuffer()
+        : await body.arrayBuffer();
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+    const hex = Array.from(digest, b => b.toString(16).padStart(2, '0')).join('');
+    if (hex !== (path === OFFLINE_URL ? PAGE_SHA : ICON_SHA)) throw new Error(`precache ${path}: digest mismatch`);
     return new Response(body, { headers: { 'content-type': res.headers.get('content-type') } });
 }
 
@@ -83,7 +80,7 @@ self.addEventListener('fetch', (event) => {
     const url = new URL(req.url);
     if (url.origin !== self.location.origin || NEVER.test(url.pathname)) return;
     if (req.mode === 'navigate') event.respondWith(page(req, event));
-    else if (url.pathname === OFFLINE_ICON && !url.search) event.respondWith(refreshIcon(event));
+    else if (url.pathname === OFFLINE_ICON) event.respondWith(refreshIcon(event));
     else if (IMMUTABLE.test(url.pathname)) event.respondWith(cacheFirst(req, event));
     else if (REFRESHED.test(url.pathname)) event.respondWith(refreshBehind(req, event));
 });
@@ -156,7 +153,12 @@ async function cacheFirst(req, event) {
 async function refreshIcon(event) {
     const kept = await lookup(SHELL_CACHE, OFFLINE_ICON);
     const fresh = shellAsset(OFFLINE_ICON);
-    if (!kept) return fresh;
+    if (!kept) {
+        const res = await fresh;
+        const copy = res.clone();
+        event.waitUntil(caches.open(SHELL_CACHE).then(cache => cache.put(OFFLINE_ICON, copy)).catch(() => undefined));
+        return res;
+    }
     event.waitUntil(fresh.then(async res => {
         const cache = await caches.open(SHELL_CACHE);
         await cache.put(OFFLINE_ICON, res);

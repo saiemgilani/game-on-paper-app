@@ -310,3 +310,25 @@ score conflicts and absent finals in `inventory`. Allow for the page cache
 and ingestion delay. If `collegePage` is absent, check for changed reads,
 missing evidence or clock anomalies. Verify disputed games with the source
 owner before any correction. Never transpose a neutral-site forecast.
+
+### Offline shell integrity
+
+The worker verifies the SHA-256 digest of both installed assets. Serving a
+challenge as HTTP 200 must never replace a valid offline copy. The two digests
+also partition the shell cache from a previous deployment. Updating either file
+requires reviewing its new contents and changing the matching constant in
+`astro/public/sw.js`. From `astro/`, use the following to calculate the values.
+
+```sh
+node --input-type=module -e "
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+for (const file of ['public/offline.html','public/assets/img/web-app-manifest-192x192.png']) {
+  const bytes = readFileSync(file);
+  const input = file.endsWith('.html') ? bytes.toString().replaceAll(/\r\n/g, '\n') : bytes;
+  console.log(file, createHash('sha256').update(input).digest('hex'));
+}"
+```
+
+Run `npx vitest run test/pwa.test.ts` against the checked-in assets. Verify
+installation, activation and offline navigation separately in a browser.
