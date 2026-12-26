@@ -628,6 +628,18 @@ processor for it, and holds the payload and the page it got for a year.
   empties every final page, so ask first).
 - **Off:** none of it runs (`test/recentFinalCopy.test.ts` holds the request to today's).
 
+## Air yards of an NFL final
+`python/nfl_air_yards.py`: a finished NFL game from 2006 on takes the NFL's air yards for every charted throw from the published
+`espn_nfl_pbp` season file (rows whose `air_yards_source` is `nfl`), and its passing and receiving boxes are cut again. A live
+game keeps ESPN's completions, and so do other leagues. `airYardsSource` on the payload says how it went:
+- `nfl`: filled. `espn`: the file will never have this game (the preseason, the Pro Bowl, a week gone by), so it keeps ESPN's.
+- `waiting`: not in the file yet, or the file could not be read. The processor answers 203, the edge and the page hold it an
+  hour at most, and neither `retrieveProcessedGame` nor `packs-backfill` keeps it in R2 for good. `test/nflAirYardsWait.test.ts`
+  pins this. Its shared copy of the first two days (`'recent-final-copy'`) is still refreshed on that copy's own clock, 6 hours at most.
+- `CompAirYds` counts ESPN's completions, the published boxes the NFL's: 12 to 48 throws a season differ.
+- A final saved before this keeps its old numbers until `packs-backfill` rebuilds it (`stale`), then `purge-game-cache` with
+  `tags=game-completed`. **The season files must carry the NFL rows first** (nfl-data's rebuild), or every recent final waits.
+
 ## Kept copies of settled basketball finals (`'bball-packs'`)
 The basketball half of football's settled copy (`utils/settledGame.ts`), in preview: `resources/basketballPack.ts`. A final two
 days old opens from one R2 object, `processed/bball/<league>/<id>.json.gz`, holding what the page was read from (the Data
