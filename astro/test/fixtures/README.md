@@ -3250,7 +3250,10 @@ For `test/cfbPollRatings.test.ts`, beside `rankings-analytics.json.gz` (whose po
 snapshot of 2005 to 2026, the weeks through which at least 97% of its teams' own win and loss totals agree with the `espn_cfb_schedules` release,
 the independent check on which week a snapshot belongs to. `oracle`: for every AP, Coaches and CFP poll week of 2004, 2014, 2020 and 2025, the FPI
 place, preseason place and move of each team shown and the teams both ratings have above or below the poll, computed in Python from the same rows
-without the site's code. Built 2026-12-24.
+without the site's code. Built 2026-12-24. Added 2026-12-26: `matchup_line`, the closing spread of every 2019, 2020, 2024 and 2025 game between two FBS
+teams from the `cfb_matchup_line` release, and `market`, each team's rating through every regular-season week of 2020 and 2025 from those spreads:
+the settings of `python/tools/fit_market_rating.py` solved as one stacked least-squares problem (`numpy.linalg.lstsq`), sharing no code with that
+script or the site.
 
 ### `cfb-season-review.json.gz`
 
