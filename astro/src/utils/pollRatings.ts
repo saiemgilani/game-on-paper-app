@@ -1,7 +1,8 @@
 /**
  * 'cfb-poll-ratings' (ACC-2026-0580): what the GoP vs Polls view of /rankings adds beside a week's poll. Each team's move since the
- * poll before, ESPN's FPI rank from the same week, its preseason place, and the teams both ratings put on the same side of the
- * poll. Every rank is the producer's (`cfb.poll_analytics`, `cfb.ratings_weekly`, `cfb.fpi_weekly`); this lines them up.
+ * poll before, ESPN's FPI rank and the betting market's from the same week, its preseason place, and the teams GoP and FPI both put on
+ * the same side of the poll. Every rank but the market's (utils/marketRating.ts) is the producer's (`cfb.poll_analytics`,
+ * `cfb.ratings_weekly`, `cfb.fpi_weekly`); this lines them up.
  */
 import { POLL_DEPTH, type CompareRow, type CompareWeek, type Comparison, type Poll, type PollRow } from './rankings';
 
@@ -34,6 +35,8 @@ export function fpiThrough(season: number, r: Pick<FpiRank, 'week' | 'last_updat
 
 export interface PollRatingRow {
     fpi: number | null;
+    /** place by the season's closing point spreads (utils/marketRating.ts) */
+    market: number | null;
     /** place in the season's first poll; null: not in it */
     preseason: number | null;
     /** places up since the poll before; null: new, dropped out or no poll before */
@@ -47,6 +50,8 @@ export interface PollRatings {
     rows: Record<string, PollRatingRow>;
     /** false: no FPI snapshot goes with this week, or its read failed */
     fpi: boolean;
+    /** false: no lines go with this week, or their read failed */
+    market: boolean;
     /** the poll whose preseason places are shown: the AP's for the committee, which has none; null when the season has no preseason poll */
     preseason: Poll | null;
     higher: Disagreement[];
@@ -54,7 +59,7 @@ export interface PollRatings {
 }
 export const DISAGREEMENT_ROWS = 5;
 
-export function pollRatings(polls: readonly PollRow[], fpi: readonly FpiRank[], season: number, at: CompareWeek, comparison: Comparison): PollRatings {
+export function pollRatings(polls: readonly PollRow[], fpi: readonly FpiRank[], season: number, at: CompareWeek, comparison: Comparison, market: ReadonlyMap<string, number> = new Map()): PollRatings {
     const own = new Map(polls.filter((r) => r.poll === at.poll && r.season_type === at.season_type && r.week === at.week).map((r) => [r.team_id, r]));
     const first = (p: Poll) => polls.filter((r) => r.poll === p && r.season_type === 2 && r.week === 1 && r.rank !== null);
     const preseason: Poll | null = [at.poll, 'ap' as const].find((p) => p !== 'cfp' && first(p).length > 0) ?? null;
@@ -63,13 +68,13 @@ export function pollRatings(polls: readonly PollRow[], fpi: readonly FpiRank[], 
     const rows = Object.fromEntries([...comparison.ranked, ...comparison.unranked].map(({ team_id }): [string, PollRatingRow] => {
         const r = own.get(team_id), was = r?.prev_rank ?? null, is = r?.rank ?? null;
         return [team_id, {
-            fpi: espn.get(team_id) ?? null, preseason: opened.get(team_id) ?? null,
+            fpi: espn.get(team_id) ?? null, market: market.get(team_id) ?? null, preseason: opened.get(team_id) ?? null,
             move: was !== null && is !== null ? was - is : null, turn: r?.entered ? 'in' : r?.exited ? 'out' : null,
         }];
     }));
     const sides = [...comparison.ranked, ...comparison.unranked].flatMap((r) => disagreement(r, espn.get(r.team_id) ?? null));
     const by = (sign: 1 | -1) => sides.filter((d) => d.gap * sign > 0).sort((a, b) => (b.gap - a.gap) * sign || (a.rank ?? POLL_DEPTH + 1) - (b.rank ?? POLL_DEPTH + 1) || a.gop - b.gop).slice(0, DISAGREEMENT_ROWS);
-    return { rows, fpi: espn.size > 0, preseason, higher: by(1), lower: by(-1) };
+    return { rows, fpi: espn.size > 0, market: market.size > 0, preseason, higher: by(1), lower: by(-1) };
 }
 
 /** An unranked team counts as the first place outside the poll, as the producer's volatility counts it. */

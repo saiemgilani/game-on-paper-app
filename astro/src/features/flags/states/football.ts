@@ -911,9 +911,10 @@ export const football = {
     // Offense styles (/styles): each offense on its opening drives of a half against the rest of them, its pace in close games with the
     // defenses it faced taken out, and its style in five numbers with the closest teams (utils/teamStyles.ts). Off: a 404.
     'cfb-team-styles': 'preview',
-    // ACC-2026-0580: the GoP vs Polls view of /rankings also shows each team's move since the poll before, ESPN's FPI rank from the same
-    // week, its preseason place, and the teams both ratings have above or below the poll (utils/pollRatings.ts). Part of a Plus view, and
-    // it needs 'rankings-analytics'. Off: that view as it was, without the FPI read.
+    // ACC-2026-0580: the GoP vs Polls view of /rankings also shows each team's move since the poll before, ESPN's FPI rank and the
+    // betting market's (from closing point spreads, utils/marketRating.ts) from the same week, its preseason place, and the teams GoP and FPI
+    // both have above or below the poll (utils/pollRatings.ts). Part of a Plus view, and it needs 'rankings-analytics'. Off: that view as
+    // it was, without the FPI and line reads.
     'cfb-poll-ratings': 'preview',
     // Run and pass battles (/battles): a week's games with the chance before kickoff that each offense runs and passes better than the
     // average game against that defense, graded after it, and the season's record (utils/unitBattles.ts). Off: a 404.
