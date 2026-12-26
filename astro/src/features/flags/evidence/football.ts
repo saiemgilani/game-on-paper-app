@@ -141,7 +141,7 @@ export const football = {
     'nfl-playoff-picture': {
         leagues: ['nfl'], routes: ['/nfl/playoff-picture', '/nfl/playoff-picture?view=seeds', '/nfl/playoff-picture?view=bracket'],
         reads: ['nfl/season_sims', 'nfl/season_standings'], gates: ['owner-decision'], prs: [761],
-        todo: 'needs sdv-db #382 merged and deployed, then its first production run and the 2020-2025 final snapshots the season select offers (an owner ask with a timeline); until then a preview viewer gets the 503 page',
+        todo: 'before promotion: open a past season (2020-2025) from the season select and compare its seeds with the league\'s',
     },
     'football-best-games': {
         leagues: ['cfb', 'nfl'], routes: ['/best-games', '/nfl/best-games', '/game/401760426', '/nfl/game/401772834'],
@@ -353,7 +353,6 @@ export const football = {
         // Request only the season for freshness. The page checks the remaining public projection.
         reads: ['cfb/portal_entries?source=247&in_latest=true&select=season&order=-season'],
         gates: ['owner-decision'], prs: [1027],
-        todo: 'Confirm the count excludes open entries, withdrawals and non-FBS departures. Hide the sentence at zero.',
     },
     'cfb-roster-board': {
         leagues: ['cfb'], routes: ['/rosters', '/rosters?season=2025&sort=transfersIn', '/rosters?season=2010'],
