@@ -93,12 +93,15 @@ function storyOf(name: string, season: number, done: boolean, games: readonly Te
     out.push(done ? `${name} finished the ${season} season ${recordOf(games)}.` : `${name} is ${recordOf(games)} in the ${season} season.`);
     if (last) out.push(`${done ? 'It ended with' : 'Their latest postseason game was'} ${aScored(last, nameOf)}${last.note ? ` (${last.note})` : ''}.`);
     else if (done) out.push('They did not play in the postseason.');
+    // the name in the sentence after a bowl, where "They" could be the opponent just named
+    let who = last ? name : 'They';
     if (done && before.length > 0) {
         const more = t.wins - tally(before).wins;
-        out.push(more === 0 ? `They won as many games as in ${season - 1} (${recordOf(before)}).` : `They won ${count(Math.abs(more), `${more > 0 ? 'more' : 'fewer'} game`)} than in ${season - 1} (${recordOf(before)}).`);
+        out.push(more === 0 ? `${who} won as many games as in ${season - 1} (${recordOf(before)}).` : `${who} won ${count(Math.abs(more), `${more > 0 ? 'more' : 'fewer'} game`)} than in ${season - 1} (${recordOf(before)}).`);
+        who = 'They';
     }
     const per = (v: number) => formatNumber(v / games.length, 1, 1), gap = t.pf - t.pa;
-    out.push(gap === 0 ? `They scored ${per(t.pf)} points a game and allowed as many.` : `${gap > 0 ? 'They outscored opponents' : 'Opponents outscored them'} by ${per(Math.abs(gap))} points a game, ${per(Math.max(t.pf, t.pa))} to ${per(Math.min(t.pf, t.pa))}.`);
+    out.push(gap === 0 ? `${who} scored ${per(t.pf)} points a game and allowed as many.` : `${gap > 0 ? `${who} outscored opponents` : `Opponents outscored ${who === 'They' ? 'them' : who}`} by ${per(Math.abs(gap))} points a game, ${per(Math.max(t.pf, t.pa))} to ${per(Math.min(t.pf, t.pa))}.`);
     // the name, not "They", which after "Opponents outscored them" could be the opponents
     const close = games.filter((g) => Math.abs(g.pf - g.pa) <= ONE_SCORE), ranked = games.filter((g) => g.opponent.rank !== null);
     out.push(`${close.length === 0 ? `None of ${name}'s games was decided by ${ONE_SCORE} points or fewer` : `${name} went ${recordOf(close)} in games decided by ${ONE_SCORE} points or fewer`}${ranked.length === 0 ? ' and they played no ranked team' : `${close.length === 0 ? ', and they went' : ' and'} ${recordOf(ranked)} against ranked teams`}.`);

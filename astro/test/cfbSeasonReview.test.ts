@@ -64,7 +64,7 @@ describe('every 2025 FBS team', () => {
             expect(r.record, at).toBe(wl(o.record));
             expect(r.games, at).toHaveLength(games);
             const more = o.record[0] - o.before[0];
-            if (o.before[0] + o.before[1] > 0) expect(text, at).toContain(more === 0 ? `as many games as in 2024 (${wl(o.before)})` : `They won ${Math.abs(more)} ${more > 0 ? 'more' : 'fewer'} game${Math.abs(more) === 1 ? '' : 's'} than in 2024 (${wl(o.before)})`);
+            if (o.before[0] + o.before[1] > 0) expect(text, at).toContain(more === 0 ? `as many games as in 2024 (${wl(o.before)})` : `${r.story[1].startsWith('It ended with') ? 'Team' : 'They'} won ${Math.abs(more)} ${more > 0 ? 'more' : 'fewer'} game${Math.abs(more) === 1 ? '' : 's'} than in 2024 (${wl(o.before)})`);
             if (o.close[0] + o.close[1]) expect(text, at).toContain(`${wl(o.close)} in games decided by 8 points or fewer`);
             if (o.ranked[0] + o.ranked[1]) expect(text, at).toContain(`${wl(o.ranked)} against ranked teams`);
             else expect(text, at).toContain('played no ranked team');
@@ -101,6 +101,12 @@ describe('every 2025 FBS team', () => {
         expect(lines.filter((l) => /(?<!-)\b(it|its|itself)\b/i.test(l.replace(/^It ended with /, '')))).toEqual([]);
         // "They" straight after "Opponents outscored them" could be the opponents
         expect(lines.filter((l) => /games decided by|games was decided by/.test(l) && !/^(Team went|None of Team's games) /.test(l))).toEqual([]);
+        // nor may "They" follow a bowl's opponent, in either season state
+        for (const [current, bowl] of [[2026, /^It ended with /], [2025, /^Their latest postseason game was /]] as const) {
+            const next = Object.keys(oracle).map((id) => review(id, current).story).filter((s) => bowl.test(s[1])).map((s) => s[2]);
+            expect(next.length).toBe(82);
+            expect(next.filter((l) => !/^(Team (won|outscored|scored) |Opponents outscored Team )/.test(l))).toEqual([]);
+        }
     });
 });
 
