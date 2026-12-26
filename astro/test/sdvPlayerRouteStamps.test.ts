@@ -17,6 +17,7 @@ const seen: string[] = [];
 let metaBody: { leagues: object; datasets: Record<string, string> } = { leagues: {}, datasets: { ...STAMPS } };
 let tableStatus = 404;
 let notFoundBody = '';
+let found = '';
 let notFoundHeaders: Record<string, string> = {};
 const store = new Map<string, string>();
 const puts: { key: string; ttl?: number }[] = [];
@@ -25,7 +26,7 @@ vi.mock('../src/utils/telemetry', async (orig) => ({
     wrappedFetch: async (url: string) => {
         seen.push(String(url));
         if (String(url) === META) return new Response(JSON.stringify(metaBody));
-        if (tableStatus === 200) return new Response(JSON.stringify({ data: [{ season: 2025 }] }));
+        if (tableStatus === 200) return new Response(found || JSON.stringify({ data: [{ season: 2025 }] }));
         return new Response(notFoundBody, { status: tableStatus, headers: notFoundHeaders });
     },
 }));
@@ -53,7 +54,7 @@ const ingest = async (datasets: Record<string, string>) => {
 beforeEach(() => {
     seen.length = 0; puts.length = 0; store.clear();
     metaBody = { leagues: {}, datasets: { ...STAMPS } };
-    tableStatus = 404;
+    tableStatus = 404; found = '';
     notFoundHeaders = {};
     vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.spyOn(console, 'info').mockImplementation(() => {});
@@ -190,6 +191,22 @@ describe('the one-call page read is keyed by every table its identity and rows c
         const sdv = await ingest(extra);
         expect(await sdv.retrievePlayerPage('6')).toBeUndefined();
         expect(tablePuts()).toEqual([]);
+    });
+});
+describe('how long a found player page is kept', () => {
+    const answer = '{"player":{"espn_id":"4","name":"A","seasons":[2025]},"seasons":[],"games":[],"splits":[]}';
+    test('a day under the ingest stamps; six hours when meta lacks one of its tables, since no ingest would move that key', async () => {
+        tableStatus = 200; found = answer;
+        let sdv = await ingest({ 'cfb.player_box': '2026-12-11T15:39:00+00:00' });
+        for (let i = 0; i < 2; i++) expect(await sdv.retrievePlayerPage('4', 'cfb', 2025)).toMatchObject({ player: { name: 'A' } });
+        expect(tableCalls()).toBe(1);
+        sdv = await ingest({ 'cfb.pbp': '2026-12-12T19:16:00+00:00' });
+        await sdv.retrievePlayerPage('4', 'cfb', 2025);
+        expect(tableCalls()).toBe(2);
+        delete metaBody.datasets['cfb.player_box'];
+        sdv = await ingest({});
+        await sdv.retrievePlayerPage('4', 'cfb', 2025);
+        expect(tablePuts()).toEqual([86_400, 86_400, 21_600]);
     });
 });
 describe('a percentile ladder\'s empty cohort is cached half an hour', () => {

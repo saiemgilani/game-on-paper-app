@@ -713,7 +713,8 @@ describe('the page tells Workers Caching what to do', () => {
         const { preparePlayer } = await import('../src/routes/player');
         const f = fake('/players/4433971?season=2023', { id: '4433971' });
         await preparePlayer(f.astro, 'cfb');
-        expect(f.cache).toEqual([{ maxAge: 60 * 60, swr: 60 * 60 * 6, tags: ['player'] }]);
+        // a finished season: three days, like the team pages (playerPageOneRead.test.ts has the other two views)
+        expect(f.cache).toEqual([{ maxAge: 60 * 60 * 24 * 3, swr: 60 * 60 * 6, tags: ['player'] }]);
         expect(f.headers.get('Cache-Control')).toBeNull();
         // the key is the URL: league and id in the path, season in the query
         expect(f.astro.url.pathname).toBe('/players/4433971');
