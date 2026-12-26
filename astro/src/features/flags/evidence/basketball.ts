@@ -234,7 +234,7 @@ export const basketball = {
         reads: stats(['season_sims']), prs: [1031, 1063],
     },
     'bball-methods': {
-        leagues: BB, routes: ['/nba/methods', '/mbb/methods'], reads: [], sources: ['our recorded model tests, written into utils/methods.ts'], prs: [1031],
+        leagues: BB, routes: ['/nba/methods', '/wnba/methods', '/mbb/methods', '/wbb/methods'], reads: [], sources: ['our recorded model tests, written into utils/methods.ts'], prs: [1031, 1116],
     },
     'bball-lineup-bubbles': {
         leagues: BB, routes: ['/nba/team/1610612738?season=2026', '/mbb/team/150?season=2026'],
