@@ -1,3 +1,8 @@
+/* gop-tokens */
+:root {
+  --gop-dark-bg: #181a1b;
+}
+/* end gop-tokens */
 /* Adapted from https://codepen.io/danielcktan/pen/abxmmXN */
 .table.table-fix-first-col th:first-child,
 .table.table-fix-first-col td:first-child {
@@ -9,7 +14,7 @@
 @media (prefers-color-scheme: dark) {
     .table.table-fix-first-col th:first-child,
     .table.table-fix-first-col td:first-child {
-        background-color: rgb(24, 26, 27);
+        background-color: var(--gop-dark-bg);
         position: sticky;
         left: 0;
     }

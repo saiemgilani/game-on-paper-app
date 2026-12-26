@@ -1,3 +1,26 @@
+/* gop-tokens */
+:root {
+  --gop-font-sans: "Chivo", "Chivo Fallback", "Chivo Fallback Roboto", "Fira Mono", serif;
+  --gop-rule: #dee2e6;
+  --gop-gold: #b3a369;
+  --gop-gold-text: #7d6e31;
+  --gop-ramp-0: #AF52DE;
+  --gop-ramp-1: #C37DE6;
+  --gop-ramp-2: #D7A8EE;
+  --gop-ramp-3: #EBD3F6;
+  --gop-ramp-5: #ffffff;
+  --gop-ramp-6: #CCF1D5;
+  --gop-ramp-7: #99E3AC;
+  --gop-ramp-8: #66D582;
+  --gop-ramp-9: #34C759;
+  --gop-ramp-text-1: #833DA6;
+  --gop-ramp-text-2: #57296F;
+  --gop-ramp-text-3: #2B1437;
+  --gop-ramp-text-6: #0D3116;
+  --gop-ramp-text-7: #1A632C;
+  --gop-ramp-text-8: #279542;
+}
+/* end gop-tokens */
 /* stylelint-disable selector-list-comma-newline-after */
 @font-face {
   font-family: 'Chivo';
@@ -439,7 +462,7 @@
 }
 
 .blog-header-logo {
-  font-family: "Chivo", "Chivo Fallback", "Chivo Fallback Roboto", "Fira Mono", serif/*rtl:Amiri, Georgia, "Times New Roman", serif*/;
+  font-family: var(--gop-font-sans)/*rtl:Amiri, Georgia, "Times New Roman", serif*/;
   font-size: 2.25rem;
 }
 
@@ -448,10 +471,10 @@
 }
 
 h1, h2, h3, h4, h5, h6 {
-  font-family: "Chivo", "Chivo Fallback", "Chivo Fallback Roboto", "Fira Mono", serif/*rtl:Amiri, Georgia, "Times New Roman", serif*/;
+  font-family: var(--gop-font-sans)/*rtl:Amiri, Georgia, "Times New Roman", serif*/;
 }
 table {
-  font-family: "Chivo", "Chivo Fallback", "Chivo Fallback Roboto", "Fira Mono", serif/*rtl:Amiri, Georgia, "Times New Roman", serif*/;
+  font-family: var(--gop-font-sans)/*rtl:Amiri, Georgia, "Times New Roman", serif*/;
 }
 .display-4 {
   font-size: 2.5rem;
@@ -480,7 +503,7 @@ table {
   box-sizing: border-box;
   border-bottom-style: solid;
   border-bottom-width: 1px;
-  border-bottom-color: #dee2e6;
+  border-bottom-color: var(--gop-rule);
 }
 
 .numeral {
@@ -496,23 +519,23 @@ table {
 }
 
 .hulk-text-level-9, .hulk-text-green {
-  color: rgb(52, 199, 89);
+  color: var(--gop-ramp-9);
 }
 
 .hulk-text-level-0, .hulk-text-purple {
-  color: rgb(175, 82, 222);
+  color: var(--gop-ramp-0);
 }
 
 .hulk-text-level-1 {
-  color: #833DA6;
+  color: var(--gop-ramp-text-1);
 }
 
 .hulk-text-level-2 {
-  color: #57296F;
+  color: var(--gop-ramp-text-2);
 }
 
 .hulk-text-level-3 {
-  color: #2B1437;
+  color: var(--gop-ramp-text-3);
 }
 
 .hulk-text-level-4, .hulk-text-level-5 {
@@ -520,77 +543,77 @@ table {
 }
 
 .hulk-text-level-6 {
-  color: #0D3116;
+  color: var(--gop-ramp-text-6);
 }
 
 .hulk-text-level-7 {
-  color: #1A632C;
+  color: var(--gop-ramp-text-7);
 }
 
 .hulk-text-level-8 {
-  color: #279542;
+  color: var(--gop-ramp-text-8);
 }
 
 .hulk-bg-level-9, .hulk-bg-green {
-  background: #34C759 !important;
+  background: var(--gop-ramp-9) !important;
   color: black;
 }
 
 .hulk-bg-level-0, .hulk-bg-purple {
-  background: #AF52DE !important;
+  background: var(--gop-ramp-0) !important;
   color: black;
 }
 
 .hulk-bg-level-1 {
-  background: #C37DE6 !important;
+  background: var(--gop-ramp-1) !important;
   color: black;
 }
 
 .hulk-bg-level-2 {
-  background: #D7A8EE !important;
+  background: var(--gop-ramp-2) !important;
   color: black;
 }
 
 .hulk-bg-level-3 {
-  background: #EBD3F6 !important;
+  background: var(--gop-ramp-3) !important;
   color: black;
 }
 
 .hulk-bg-level-4, .hulk-bg-level-5 {
-  background: white !important;
+  background: var(--gop-ramp-5) !important;
   color: black;
 }
 
 .hulk-bg-level-6 {
-  background: #CCF1D5 !important;
+  background: var(--gop-ramp-6) !important;
   color: black;
 }
 
 .hulk-bg-level-7 {
-  background: #99E3AC !important;
+  background: var(--gop-ramp-7) !important;
   color: black;
 }
 
 .hulk-bg-level-8 {
-  background: #66D582 !important;
+  background: var(--gop-ramp-8) !important;
   color: black;
 }
 /* the scoreboard's championship gold (index.css), for GenericPage pages too: the
    playoff bracket's champion. ponytail: duplicated, not moved, since SchedulePage
    loads index.css and not this file */
 .outline-championship {
-  border-color: #b3a369 !important;
+  border-color: var(--gop-gold) !important;
 }
 
 .text-championship {
-  color: #b3a369 !important;
+  color: var(--gop-gold) !important;
 }
 
 /* 'championship-gold-contrast' (on): the bracket champion's gold text, darkened in light mode as index.css does for
    the scoreboard (#7d6e31 is 5.1:1 on white; #b3a369 is 2.5:1) */
 @media not all and (prefers-color-scheme: dark) {
   .gold-aa.text-championship {
-    color: #7d6e31 !important;
+    color: var(--gop-gold-text) !important;
   }
 }
 

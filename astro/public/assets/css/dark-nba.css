@@ -1,18 +1,27 @@
+/* gop-tokens */
+:root {
+  --gop-dark-bg: #181a1b;
+  --gop-dark-ink: #e8e6e3;
+  --gop-dark-muted: #b2aba1;
+  --gop-dark-rule: #545b5e;
+  --gop-dark-link: #3391ff;
+}
+/* end gop-tokens */
 /* The dark half, under the same media query as dark-index.css; every value is already in the dark sheets.
-   --bg     #181a1b  dark-index.css:24
-   --surface #181a1b dark-game.css:1698 (.card background, rgb(24, 26, 27))
-   --fg     #e8e6e3  dark-index.css:28
-   --muted  #b2aba1  dark-index.css:40
-   --line   #545b5e  dark-index.css:37
-   --accent #3391ff  dark-index.css:34 */
+   --bg     #181a1b  dark-index.css
+   --surface #181a1b dark-game.css (.card background, rgb(24, 26, 27))
+   --fg     #e8e6e3  dark-index.css
+   --muted  #b2aba1  dark-index.css
+   --line   #545b5e  dark-index.css
+   --accent #3391ff  dark-index.css */
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #181a1b;
-    --surface: #181a1b;
-    --fg: #e8e6e3;
-    --muted: #b2aba1;
-    --line: #545b5e;
-    --accent: #3391ff;
+    --bg: var(--gop-dark-bg);
+    --surface: var(--gop-dark-bg);
+    --fg: var(--gop-dark-ink);
+    --muted: var(--gop-dark-muted);
+    --line: var(--gop-dark-rule);
+    --accent: var(--gop-dark-link);
     --theme: dark;
   }
   .nba-headshot { background: rgba(255, 255, 255, 0.1); }

@@ -21,6 +21,7 @@ import {
 } from '../src/utils/nbaCap';
 import { FLAGS } from '../src/utils/features';
 import { mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
+import { withTokens } from './helpers/gopTokens';
 
 const FIXTURE = readFileSync(new URL('./fixtures/nba-team-cap.json', import.meta.url), 'utf8');
 const file = (): CapFile => JSON.parse(FIXTURE);
@@ -163,7 +164,7 @@ describe('the cells', () => {
         expect(Object.values(STATUS_BADGE).join(' ')).not.toMatch(/bg-(danger|warning|info|primary)/);
         // each hulk class has a light rule (nav-header.css) and a dark one (dark-game.css), both with black text: AA on every step
         for (const file of ['nav-header.css', 'dark-game.css']) {
-            const css = readFileSync(new URL(`../public/assets/css/${file}`, import.meta.url), 'utf8');
+            const css = withTokens(readFileSync(new URL(`../public/assets/css/${file}`, import.meta.url), 'utf8'));
             for (const cls of Object.values(STATUS_BADGE).filter((c) => c.startsWith('hulk-'))) {
                 // the bare class as a whole selector (not .x:hover or .x .y), so a pseudo-class rule cannot stand in for it
                 const body = css.match(new RegExp(`\\.${cls}(?=\\s*[,{])[^{]*\\{([^}]*)\\}`))?.[1];
