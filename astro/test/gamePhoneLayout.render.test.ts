@@ -218,6 +218,12 @@ describe('game-phone-layout', () => {
             const doc = new JSDOM(html).window.document;
             // Only the response prefix through the chart can have arrived when it first paints.
             const prefix = html.slice(0, html.indexOf('id="ep-section"'));
+            // The first column can paint before the EP sibling arrives. An auto
+            // margin here shifts WP by half the viewport when the row fills.
+            const firstChart = doc.querySelector('#wp-section')!;
+            expect(prefix).toContain('id="wp-section"');
+            expect(firstChart.classList.contains('col-lg-6')).toBe(true);
+            expect(firstChart.className).not.toMatch(/\bm[lsx]?-(?:\w+-)?auto\b/);
             expect(prefix).toContain('<div class="container-fluid" data-gp-layout="true">');
             expect(prefix).not.toContain('data-gp-phone');
             const css = phoneRules(doc.head.querySelector<HTMLStyleElement>('style[data-gp-styles]')!);

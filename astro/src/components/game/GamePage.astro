@@ -476,7 +476,8 @@ if (wpGeiExtras?.boardHref) wpGeiExtras.boardHref = carryAdminParams(wpGeiExtras
                 <!-- The nav anchor must NOT be wpChart/epChart: those ids belong to the canvases
      inside the Svelte charts, and a duplicate id makes getElementById hand
      Chart.js the wrapper div -- both charts then silently never draw. -->
-                <div id="wp-section" class="col-lg-6 ms-sm-auto px-md-4">
+                {/* An auto start margin would push WP right until the browser parses the EP column. */}
+                <div id="wp-section" class="col-lg-6 px-md-4">
                     {staticWpHead && <WinProbabilityHead id={id} homeComp={homeComp} awayComp={awayComp} homeTeamSpread={game.homeTeamSpread} overUnder={game.overUnder} percentiles={wpPercentiles} gei={game.gei} plays={wpPlays} geiExtras={wpGeiExtras} />}
                     <WinProbabilityChart client:only id={id} homeComp={homeComp} awayComp={awayComp} gameStatus={game.header.competitions[0].status} homeTeamSpread={game.homeTeamSpread} overUnder={game.overUnder} plays={wpPlays} percentiles={wpPercentiles} gei={game.gei} {...(wpGeiExtras ? { geiExtras: wpGeiExtras } : {})} exportMeta={wpExport} {...(wpLenses ? { lenses: wpLenses } : {})} {...(wpShade ? { spanShade: wpShade } : {})} {...colorProps} {...(staticWpHead ? { staticHead: true } : {})}>
                         {/* the chart's own .row markup (see wpLine above): heading, text line, lens row, then the canvas's
