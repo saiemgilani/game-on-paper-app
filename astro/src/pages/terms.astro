@@ -7,8 +7,7 @@ import { EFFECTIVE_DATE, legalReady, MAILING_ADDRESS, TO_BE_SET } from '../utils
 if (!isFeatureEnabled('legal-pages', Astro.locals)) {
     return Astro.rewrite("/404");
 }
-// an hour, so a change to the text (or to what is on) shows the same day
-Astro.cache?.set({ maxAge: 3600, swr: 3600, tags: ["legal"] });
+// Never cached: a cached copy would miss a change to the text until it expired.
 
 const title = 'Terms of Use';
 const description = 'The terms for using Game on Paper and buying Plus.';

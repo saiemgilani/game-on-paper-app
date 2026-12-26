@@ -691,6 +691,7 @@ ACC-2026-0610 and ACC-2026-0613, free and in preview. Both leagues.
   fails if the flag is on before that.
 - The privacy page describes an optional feature only while that feature is on for the public (`privacyParts`). **A new
   feature that stores or sends something about a reader needs its line on the page before it goes public.**
+  One that is turned off again keeps its line until what it stored is gone. Neither page is cached.
 - `ACCOUNT_KEEP_MONTHS` is printed there too.
 
 ## Guardrails

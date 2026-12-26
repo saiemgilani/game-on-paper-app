@@ -1,6 +1,7 @@
 ---
 // The Privacy Policy ('legal-pages'). The wording is agreed text: change it only with the owner's yes. A part about an
-// optional feature shows only while that feature is on for the public (utils/legalPages.ts privacyParts).
+// optional feature shows only while that feature is on for the public (utils/legalPages.ts privacyParts). Sentry is always
+// named: the API host reports to it with its own DSN (SENTRY_DSN_API), which the Worker can't see.
 import GenericPage from '../layouts/GenericPage.astro';
 import { isFeatureEnabled } from '../utils/features';
 import { ACCOUNT_KEEP_MONTHS } from '../utils/accountCleanup';
@@ -10,8 +11,7 @@ import { getSecret } from 'astro:env/server';
 if (!isFeatureEnabled('legal-pages', Astro.locals)) {
     return Astro.rewrite("/404");
 }
-// an hour, so a change to the text (or to what is on) shows the same day
-Astro.cache?.set({ maxAge: 3600, swr: 3600, tags: ["legal"] });
+// Never cached: a cached copy would miss a change to the text, or to what is on, until it expired.
 
 const on = privacyParts(Astro.locals, getSecret);
 const title = 'Privacy Policy';
@@ -72,7 +72,7 @@ const description = 'What Game on Paper collects, why, who handles it and how lo
                 <h2 class="fs-5 mt-4">Players and coaches we write about</h2>
                 <p>Game on Paper publishes analysis of college and professional athletes and coaches from public game data and licensed data. That's information about public performances, not account data. To ask about something we publish about you, email <a href="mailto:support@gameonpaper.com">support@gameonpaper.com</a>.</p>
                 <h2 class="fs-5 mt-4">Who processes it for us</h2>
-                <p>Cloudflare (hosting, storage, security, and analytics{on.turnstile && ", plus the bot check"}), Resend (sign-in and notice email, and pricing requests), Stripe (payments), Plausible (analytics), Discord (private channels where our team reads your feedback, with your email, {on.dataReports && "data error reports, "}and billing alerts, with only part of your email), {on.sentry && "Sentry (error reports; we remove the IP addresses, cookies and email addresses we can detect first, and browser details stay in), "}and SportsDataverse LLC, which hosts the data platform Game on Paper reads from (under a written agreement). Its servers, rented from DigitalOcean, also hold our server logs, page-speed and error records, sign-in log, record of changes to access, {on.feedbackCopy && "a copy of the feedback you send (its text and page, marked \"Customer\" rather than with your email), "}and the backups of all of these; it may use them only to host them for us.</p>
+                <p>Cloudflare (hosting, storage, security, and analytics{on.turnstile && ", plus the bot check"}), Resend (sign-in and notice email, and pricing requests), Stripe (payments), Plausible (analytics), Discord (private channels where our team reads your feedback, with your email, {on.dataReports && "data error reports, "}and billing alerts, with only part of your email), Sentry (error reports; we remove the IP addresses, cookies and email addresses we can detect first, and browser details stay in), and SportsDataverse LLC, which hosts the data platform Game on Paper reads from (under a written agreement). Its servers, rented from DigitalOcean, also hold our server logs, page-speed and error records, sign-in log, record of changes to access, {on.feedbackCopy && "a copy of the feedback you send (its text and page, marked \"Customer\" rather than with your email), "}and the backups of all of these; it may use them only to host them for us.</p>
                 {(on.google || on.push || on.alerts) && (<Fragment>
                     <p>Some features you can choose also involve companies that act for you rather than us:</p>
                     <ul>
@@ -81,7 +81,7 @@ const description = 'What Game on Paper collects, why, who handles it and how lo
                     </ul>
                 </Fragment>)}
                 <h2 class="fs-5 mt-4">How long we keep it</h2>
-                {on.cleanup && (<p>While your plan is active and for {ACCOUNT_KEEP_MONTHS} months after it ends, so you can come back; then deleted, except billing records kept for tax law (generally 7 years). An account with no plan on record goes {ACCOUNT_KEEP_MONTHS} months after you last signed in.</p>)}
+                {on.cleanup && (<p>While your plan is active and for {ACCOUNT_KEEP_MONTHS} months after it ends, so you can come back; then deleted, except billing records kept for tax law (generally 7 years). An account with no plan on record goes {ACCOUNT_KEEP_MONTHS} months after you last signed in or after we first found it had no plan, whichever is later.</p>)}
                 {!on.cleanup && (<p>Until you delete your account, except billing records kept for tax law (generally 7 years).</p>)}
                 <p>Some records have their own limits:</p>
                 <ul>

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -13,13 +14,18 @@ vi.mock('astro:env/server', async (orig) => ({
 }));
 
 import { FLAGS } from '../src/utils/features';
-import { EFFECTIVE_DATE, legalReady, MAILING_ADDRESS, privacyParts } from '../src/utils/legalPages';
+import { legalReady, privacyParts } from '../src/utils/legalPages';
 
-const PART_FLAGS = ['starred-players-sync', 'gop-plus', 'follow-alerts', 'web-push', 'pwa', 'data-error-report'];
+const PART_FLAGS = ['starred-players-sync', 'bball-starred-players', 'nba', 'gop-plus', 'follow-alerts', 'web-push', 'pwa', 'data-error-report'];
+const STARS = { 'starred-players-sync': true, 'bball-starred-players': true, nba: true, 'gop-plus': true };
+const PUSH = { 'web-push': true, pwa: true };
+const ALERTS = { ...PUSH, 'follow-alerts': true, 'gop-plus': true };
+// the shape of a pair (65 and 32 bytes), which is what turns the bell on; not a real one
+const VAPID = { VAPID_PUBLIC_KEY: Buffer.alloc(65, 4).toString('base64url'), VAPID_PRIVATE_KEY: Buffer.alloc(32, 1).toString('base64url') };
 const flags = (on: boolean) => Object.fromEntries(PART_FLAGS.map((f) => [f, on]));
 const ALL_SECRETS = {
     GOOGLE_CLIENT_ID: 'a', GOOGLE_CLIENT_SECRET: 'b', TURNSTILE_SITE_KEY: 'c', TURNSTILE_SECRET_KEY: 'd',
-    SENTRY_DSN: 'e', SDV_ADMIN_TOKEN: 'f', ACCOUNT_CLEANUP: '1',
+    SDV_ADMIN_TOKEN: 'f', ACCOUNT_CLEANUP: '1', ...VAPID,
 };
 const parts = (over: Record<string, boolean>, s: Record<string, string> = {}, locals = {}) =>
     privacyParts({ flagOverrides: { ...flags(false), ...over }, ...locals } as any, (n) => s[n]);
@@ -44,7 +50,11 @@ describe('the flag', () => {
     // the page must not go public saying "to be set"
     test("is not 'on' while the date or the address is missing", () => {
         if (FLAGS['legal-pages'] === 'on') expect(legalReady()).toBe(true);
-        expect(legalReady()).toBe(EFFECTIVE_DATE !== null && MAILING_ADDRESS !== null);
+    });
+    test('ready means a real date and an address', () => {
+        expect(legalReady('January 1, 2030', '1 Main St, Tallahassee, FL 32301')).toBe(true);
+        for (const date of [null, '', 'soon', '2030-01-01', 'February 30, 2030']) expect(legalReady(date, '1 Main St'), String(date)).toBe(false);
+        for (const address of [null, '', '  ']) expect(legalReady('January 1, 2030', address), String(address)).toBe(false);
     });
     test.each(['terms', 'privacy'] as const)('off: /%s goes to the 404 page', async (name) => {
         // Astro.rewrite, which a container has no route for
@@ -78,12 +88,11 @@ describe('the pages', () => {
     const PARTS: [string, Record<string, boolean>, Record<string, string>, string][] = [
         ['Google sign-in', {}, { GOOGLE_CLIENT_ID: 'a', GOOGLE_CLIENT_SECRET: 'b' }, "you sign in on Google's own site"],
         ['the bot check', {}, { TURNSTILE_SITE_KEY: 'c', TURNSTILE_SECRET_KEY: 'd' }, 'Cloudflare Turnstile'],
-        ['starred players', { 'starred-players-sync': true, 'gop-plus': true }, {}, 'Starred basketball players'],
-        ['followed teams', { 'follow-alerts': true }, {}, 'Alerts for teams and players you follow'],
-        ['final scores', { 'web-push': true }, {}, 'Final-score notifications'],
+        ['starred players', STARS, {}, 'Starred basketball players'],
+        ['followed teams', ALERTS, {}, 'Alerts for teams and players you follow'],
+        ['final scores', PUSH, VAPID, 'Final-score notifications'],
         ['offline pages', { pwa: true }, {}, 'so they load without a connection'],
         ['data error reports', { 'data-error-report': true }, {}, 'Data error reports'],
-        ['Sentry', {}, { SENTRY_DSN: 'e' }, 'Sentry'],
         ['the feedback copy', {}, { SDV_ADMIN_TOKEN: 'f' }, 'a copy of the feedback you send'],
         ['the clean-up', {}, { ACCOUNT_CLEANUP: '1' }, 'for 12 months after it ends'],
     ];
@@ -104,8 +113,29 @@ describe('the pages', () => {
 
     test('privacy: the companies that act for the reader go with the features that use them', async () => {
         const line = 'companies that act for you rather than us';
-        expect(await text('privacy', shown({}))).not.toContain(line);
-        expect(await text('privacy', shown({ 'web-push': true }))).toContain(line);
+        const google = "you sign in on Google's own site";
+        const makers = "your browser's maker (such as Google, Apple, Mozilla or Microsoft) delivers them";
+        const named = async (over: Record<string, boolean>) => {
+            const body = await text('privacy', shown(over));
+            return [line, google, makers].map((s) => body.includes(s));
+        };
+        expect(await named({})).toEqual([false, false, false]);
+        expect(await named(ALERTS)).toEqual([true, false, true]);
+        Object.assign(secrets, VAPID);
+        expect(await named(PUSH)).toEqual([true, false, true]);
+        for (const k of Object.keys(secrets)) delete secrets[k];
+        Object.assign(secrets, { GOOGLE_CLIENT_ID: 'a', GOOGLE_CLIENT_SECRET: 'b' });
+        expect(await named({})).toEqual([true, true, false]);
+    });
+
+    // the API host reports to it whatever the Worker's own secrets say
+    test('privacy: Sentry is always named', async () => {
+        expect(await text('privacy', shown({}))).toContain('Sentry (error reports;');
+    });
+
+    // a cached copy would miss a feature turned on since
+    test.each(['terms', 'privacy'] as const)('/%s sets no cache time', (name) => {
+        expect(readFileSync(new URL(`../src/pages/${name}.astro`, import.meta.url), 'utf8')).not.toContain('cache?.set');
     });
 });
 
@@ -113,8 +143,15 @@ describe('privacyParts', () => {
     test('half a pair is off', () => {
         for (const k of ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET']) expect(parts({}, { [k]: 'x' }).google).toBe(false);
         for (const k of ['TURNSTILE_SITE_KEY', 'TURNSTILE_SECRET_KEY']) expect(parts({}, { [k]: 'x' }).turnstile).toBe(false);
-        expect(parts({ 'starred-players-sync': true }).stars).toBe(false);
-        expect(parts({ 'gop-plus': true }).stars).toBe(false);
+    });
+    // each needs everything its own code needs (utils/plus.ts, utils/followAlerts.ts, components/game/PushFollow.astro)
+    test.each([['stars', STARS, {}], ['alerts', ALERTS, {}], ['push', PUSH, VAPID]] as const)('%s: any one prerequisite missing is off', (key, need, secret) => {
+        expect(parts(need, secret)[key]).toBe(true);
+        for (const f of Object.keys(need)) expect(parts({ ...need, [f]: false }, secret)[key], f).toBe(false);
+        for (const k of Object.keys(secret)) {
+            expect(parts(need, { ...secret, [k]: '' })[key], k).toBe(false);
+            expect(parts(need, { ...secret, [k]: 'not a key' })[key], k).toBe(false);
+        }
     });
     test('all on, all off', () => {
         expect(new Set(Object.values(parts(flags(true), ALL_SECRETS)))).toEqual(new Set([true]));
