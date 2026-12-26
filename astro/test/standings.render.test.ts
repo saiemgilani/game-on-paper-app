@@ -26,7 +26,7 @@ vi.mock('../src/resources/espn', () => ({
     },
 }));
 
-function eagerLogos(root: ParentNode) {
+function eagerLogos(root: Document | Element) {
     const images = [...root.querySelectorAll('table picture > img')];
     return images.filter(img => {
         const loading = img.getAttribute('loading');
