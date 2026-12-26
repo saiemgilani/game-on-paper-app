@@ -11,6 +11,13 @@ export default async (page, base) => {
   // the recording shows the settled page
   await page.locator('astro-island:not([ssr]) #span-stats').waitFor({ state: 'attached', timeout: 30_000 });
   const fail = (msg) => { throw new Error(msg); };
+  // A classic scrollbar must not narrow the page when the next chunk arrives.
+  const gutter = await page.evaluate(() => {
+    return CSS.supports('scrollbar-gutter: stable')
+      ? getComputedStyle(document.documentElement).scrollbarGutter === 'stable'
+      : getComputedStyle(document.body).overflowY === 'scroll';
+  });
+  if (!gutter) fail('The game page does not reserve space for the vertical scrollbar');
   // Recreate the flex row before the parser reaches Expected Points. Measure
   // both layouts in one task so the walkthrough never paints the hidden chart.
   const stable = await page.locator('#wp-section').evaluate((wp) => {
@@ -122,6 +129,11 @@ export default async (page, base) => {
   const explain = page.locator('[data-gp-explain]');
   if (await page.locator('#decision-summary-panel').count()) {
     if ((await explain.count()) !== 1) fail('the fourth-down panel has no explainer toggle');
+    // The preview embeds fourth downs under Drives. We left the strip on Box Score.
+    if (await page.locator('[data-ptab="drives"] #decision-summary-panel').count()) {
+      await tabs.getByRole('tab', { name: 'Drives' }).click();
+      await shows('drives', 'fourth-down explainer');
+    }
     await explain.scrollIntoViewIfNeeded();
     if (await explainerOpen()) fail('the fourth-down explainer starts open');
     await explain.click();
