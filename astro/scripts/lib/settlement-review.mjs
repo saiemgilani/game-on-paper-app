@@ -79,20 +79,25 @@ const easternDay = new Intl.DateTimeFormat('en-CA', {
 export function reviewHeld(window, held, records, schedule, stamp, priors) {
     const { dates, events, failedDays } = window;
     const actions = {};
-    let outside = 0, unverified = 0;
+    let preseason = 0, outside = 0, unverified = 0;
     for (const record of records) {
         if (!held.has(record.gameId)) continue;
+        // The qualification sample and reviewFinal both exclude exhibitions.
+        if (record.seasonType === 1) { preseason++; continue; }
         const day = easternDay.format(Date.parse(record.kickoff));
         if (!dates.includes(day)) { outside++; continue; }
         const event = events.get(record.gameId);
         const result = reviewFinal({
             gameId: record.gameId, input: 0, header: event?.date === day ? event.header : null, terminal: null,
         }, record, schedule, stamp, priors?.get(Number(record.gameId)));
-        if (result.state !== 'mismatch') unverified++;
+        if (result.state !== 'mismatch' || result.action === 'verify-sources') unverified++;
         else actions[result.action] = (actions[result.action] ?? 0) + 1;
     }
-    const state = failedDays || unverified ? 'unavailable' : held.size ? 'mismatch' : 'checked';
-    return { state, from: dates[0], to: dates.at(-1), failedDays, held: held.size, outside, unverified, actions };
+    // A window that misses every eligible dispute cannot establish a pass.
+    const corroborated = Object.keys(actions).length > 0;
+    const state = failedDays || unverified || (held.size && !corroborated) ? 'unavailable'
+        : corroborated ? 'mismatch' : 'checked';
+    return { state, from: dates[0], to: dates.at(-1), failedDays, held: held.size, preseason, outside, unverified, actions };
 }
 
 export function sameTeams(record, row) {

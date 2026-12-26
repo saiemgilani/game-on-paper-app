@@ -366,6 +366,24 @@ describe('independent final inventory', () => {
         expect((await verify(revised, header, revised, wrong)).finalReview?.[0].action).toBe('verify-sources');
     });
 
+    test('three conflicting scores are unverified, and preseason holds are counted separately', async () => {
+        const day = '2026-11-11';
+        const board = { league: 'mbb', dates: [day], failedDays: 0, events: new Map([[row.gameId, { date: day, header }]]) };
+        const disputed = { ...settled, metadata: { ...settled.metadata, final: { ...settled.metadata.final, home: 83 } } };
+        const preseason = { name: predictionKey('mbb', 2027, '401917571'),
+            metadata: { ...disputed.metadata, seasonType: 1, gameId: '401917571' } };
+        const batch = (page = stamped, keys = [disputed, preseason]) =>
+            compareSettlements(keys, 'mbb', 2027, page, async () => page, [], async () => keys, board);
+        const conflict = { ...stamped, ...schedule([{ ...game, home_score: 82 }]) };
+        const review = (await batch(conflict)).heldReview;
+        expect(review).toMatchObject({ state: 'unavailable', held: 2, unverified: 1, preseason: 1, outside: 0 });
+        expect(review).toHaveProperty('actions', {});
+        expect((await batch()).heldReview).toMatchObject({ state: 'mismatch', held: 2, unverified: 0, preseason: 1,
+            actions: { 'review-settlement': 1 } });
+        expect((await batch(stamped, [preseason])).heldReview).toMatchObject({ state: 'unavailable', held: 1, preseason: 1 });
+        expect((await batch(stamped, [settled])).heldReview).toMatchObject({ state: 'checked', held: 0, preseason: 0 });
+    });
+
     // SDV 2027 schedule and rated_priors, plus public ESPN summary headers, captured Dec 25.
     // The forecast and final timestamps are test controls. Neither game ID came from KV.
     test.each(capturedFinals)('$league neutral reversals need independent team and score agreement', async (capture) => {
@@ -403,7 +421,10 @@ describe('independent final inventory', () => {
             actions: { 'review-reversed-score': 1 } });
         expect(JSON.stringify(reviewSet)).not.toContain(gameId);
         expect(reviewSet.collegePage).toEqual(result.collegePage);
-        expect((await batch({ ...board, dates: ['2026-12-14'] })).heldReview).toMatchObject({ outside: 1, actions: {} });
+        expect((await batch({ ...board, league: league === 'mbb' ? 'wbb' : 'mbb' })).heldReview).toBeUndefined();
+        expect((await batch({ ...board, dates: ['2026-12-14'] })).heldReview).toMatchObject({
+            state: 'unavailable', held: 1, outside: 1, unverified: 0, actions: {},
+        });
         expect((await batch({ ...board, events: new Map() })).heldReview).toMatchObject({
             state: 'unavailable', unverified: 1, actions: {},
         });

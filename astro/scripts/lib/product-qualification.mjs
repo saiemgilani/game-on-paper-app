@@ -278,7 +278,7 @@ export async function compareSettlements(keys, league, season, schedule, recheck
         ...predictionReport(keys, league, season, schedule),
         collegePage: /** @type {{held: number, scored: number, correct: number, decided: number} | undefined} */ (undefined),
         heldReview: /** @type {ReturnType<typeof reviewHeld> | {state: 'unavailable'} | undefined} */ (
-            window ? { state: 'unavailable' } : undefined),
+            window?.league === league ? { state: 'unavailable' } : undefined),
         finalReview: requested.length
             ? requested.map(({ input }) => ({ input, state: 'unavailable', action: 'verify-sources' })) : undefined,
     };

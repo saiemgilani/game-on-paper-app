@@ -156,12 +156,16 @@ private records are sent to ESPN. The daily scoreboard can corroborate team
 designations and scores. Use an explicit public event for end-of-game timing.
 
 Read `heldReview` for the selected league. It counts the same held results as
-`collegePage`. `outside` counts held games with tipoff outside the window.
+`collegePage`. `preseason` counts held exhibitions separately, regardless of
+date. They remain held and excluded from the regular and postseason checks.
+`outside` counts other held games with tipoff outside the window.
 `unverified` counts games inside it without enough evidence, including duplicate
-or missing scoreboard events. `failedDays` counts unavailable, malformed or
+or missing scoreboard events and three-way score conflicts (`verify-sources`).
+`failedDays` counts unavailable, malformed or
 potentially truncated pages. `actions` counts only corroborated disputes.
 An unstable schedule or tracker prevents the aggregate from being issued.
-Require zero outside, unverified and failed days before treating a single
+When holds exist but the window corroborates none, the review is unavailable.
+Require zero preseason, outside, unverified and failed days before treating a single
 window as covering every hold. Do not sum held counts across windows. Recheck
 each gamebook and preserve the original forecast. A fully corroborated dispute
 remains a mismatch and does not qualify for calibration or launch.
