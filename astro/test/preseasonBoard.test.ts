@@ -97,6 +97,17 @@ describe('/<mbb|wbb>/teams/preseason', () => {
         for (const c of sdv.from.mock.calls) expect(c[5]).toBeGreaterThan(0); // a stalled read ends as the 503
         for (const c of sdv.rows.mock.calls) expect(c[6]).toBeGreaterThan(0);
     });
+    test('before the first game: the roster columns are dashes and the page says why; once it starts, nothing is said', async () => {
+        const waiting = OUTLOOK.map((r: any) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, /^(back_min_pct|n_|top_)/.test(k) ? null : v])));
+        sdv.from.mockResolvedValue(waiting); sdv.rows.mockResolvedValue([]);
+        const html = await (await page('?season=2026')).text();
+        expect(ids(html)).toHaveLength(365);
+        expect(withoutRoot(html)).not.toMatch(/NaN|undefined|Infinity/);
+        expect(html).toContain('Those players fill in once the season starts');
+        expect(html).not.toContain('Cooper Flagg');
+        sdv.from.mockResolvedValue(OUTLOOK);
+        expect(await (await page('?season=2026')).text()).not.toContain('id="preseason-early"');
+    });
     test('before the season has ratings: dashes for today; no rows: says so; a failed read is the 503; off is the 404', async () => {
         sdv.rows.mockResolvedValue([]);
         const early = await (await page('?season=2026')).text();
