@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { previewSources, projectionSources } from '../scripts/lib/preview-sources.mjs';
+import { nflPropsSource, previewSources, projectionSources } from '../scripts/lib/preview-sources.mjs';
+import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
 
 // SDV NBA 2025 postseason on Dec 25 2026. One earlier game plus all five 30+ point Finals lines.
 const playoffs = [
@@ -43,6 +44,41 @@ test('checks both travel filters and requires season evidence from the response'
     expect(requested.sort()).toEqual(['2025', '2026']);
     expect(rows.slice(1).map(r => [r.season, r.state])).toEqual([[2025, 'present'], [2026, 'missing']]);
     expect((await probe(page(playoffs), page([{ ...location, season: null }])))[1].state).toBe('unavailable');
+});
+
+test('incomplete playoff pages and malformed travel values cannot qualify a recovered source', async () => {
+    const finals = page(playoffs.slice(1));
+    const partial = { ...finals, body: { ...finals.body, next: 'pending' } };
+    for (const invalid of [{ dist_from_home_km: -1 }, { tz_shift_from_home: 25 }, { rest_days: '' }, { team_id: [12] }]) {
+        const rows = await probe(partial, page([{ ...location, ...invalid }]));
+        expect(rows.slice(0, 2).map(r => r.state)).toEqual(['unavailable', 'unavailable']);
+    }
+});
+
+test('the NFL panel control distinguishes an unserved table from denied access and incomplete results', async () => {
+    const sample = FLAG_EVIDENCE['nfl-props'].samples![0];
+    if (!('game_id' in sample.filter)) throw new Error('expected an NFL game control');
+    const paths: string[] = [];
+    const missing = await nflPropsSource(async (path: string) => {
+        paths.push(path);
+        return { status: 404, body: { detail: 'unknown table nfl.player_props' } };
+    });
+    expect(missing).toEqual({ source: sample.read, season: sample.season, state: 'missing', http: 404 });
+    const [table, query] = paths[0].split('?');
+    expect(table).toBe(sample.read);
+    expect(Object.fromEntries(new URLSearchParams(query))).toEqual({ season: String(sample.season),
+        game_id: String(sample.filter.game_id), select: sample.columns!.join(','), limit: '300' });
+    for (const status of [403, 404, 503]) {
+        const result = await nflPropsSource(async () => ({ status, body: { detail: 'private' } }));
+        expect(result.state).toBe('unavailable');
+        expect(JSON.stringify(result)).not.toContain('private');
+    }
+    expect((await nflPropsSource(async () => page([]))).state).toBe('mismatch');
+    for (const body of [{ ...page([]).body, next: 'cursor' }, { ...page([]).body, count: 1 },
+        { data: [] }, page(Array(300).fill(null)).body]) {
+        expect((await nflPropsSource(async () => ({ status: 200, body }))).state).toBe('unavailable');
+    }
+    expect((await nflPropsSource(async () => { throw new Error('private'); })).state).toBe('unavailable');
 });
 
 test('separates explicit missing capabilities from network or authentication failures', async () => {

@@ -3,10 +3,15 @@ import { assetState } from './product-qualification.mjs';
 
 // Only public entry points. No admin cookies, preview keys or account pages.
 export const origin = 'https://gameonpaper.com';
+// The service worker precaches the 192px icon. A valid manifest alone
+// doesn't tell us whether installation can finish or the icons can load.
+const icons = ['manifest', 'maskable'].flatMap(kind => [192, 512].map(size =>
+    `assets/img/web-app-${kind}-${size}x${size}.png`));
 export const paths = {
     '/app.webmanifest': { file: 'app.webmanifest', types: ['application/manifest+json', 'application/json'] },
     '/sw.js': { file: 'sw.js', types: ['text/javascript', 'application/javascript'] },
     '/offline': { file: 'offline.html', types: ['text/html'] },
+    ...Object.fromEntries(icons.map(file => ['/' + file, { file, types: ['image/png'] }])),
     '/charts/league': { root: 'id="multiples-controls"', types: ['text/html'] },
     '/nfl/charts/league': { root: 'id="multiples-controls"', types: ['text/html'] },
     '/charts/trends': { root: '<h1>National Trends</h1>', types: ['text/html'] },
@@ -101,13 +106,19 @@ function policySummary(headers) {
         reportsToApp: endpoint.test(report) || endpoint.test(policy) };
 }
 
+// Compare binary assets losslessly. Decode HTML even on an icon URL so
+// a challenge page is identified before checking for an image mismatch.
+export function assetText(bytes, contentType) {
+    return Buffer.from(bytes).toString(/^image\/png(?:;|$)/i.test(contentType ?? '') ? 'base64' : 'utf8');
+}
+
 // Playwright's navigation timeout does not cover the subsequent body read.
 // On timeout the caller closes the isolated context before probing the next URL.
 export async function readBrowserBody(response, timeout) {
     let timer;
     try {
         return await Promise.race([
-            response.text(),
+            response.body().then(bytes => assetText(bytes, response.headers()['content-type'])),
             new Promise((_, reject) => {
                 timer = setTimeout(() => reject(new DOMException('Body read timed out', 'TimeoutError')), timeout);
             }),

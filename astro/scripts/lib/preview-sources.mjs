@@ -1,6 +1,8 @@
 // Read-only preview checks. Use the same public query and columns as the pages.
 // A server that ignores round can return a convincing 200 with all 87 rows.
-import { LOCATION_COLUMNS } from '../../src/utils/travel.ts';
+import { LOCATION_COLUMNS, validLocation } from '../../src/utils/travel.ts';
+import { NFL_PROP_COLUMNS } from '../../src/resources/sdv/footballChecks.ts';
+import { checkSample } from './evidence-samples.mjs';
 
 const games = 'nba/game_finder?unit=player&season_from=2025&season_to=2025&pts__gte=30&season_type=3&order=-pts&limit=100';
 const finals = new Set(['401766126/4593803/40', '401766122/4278073/38', '401766125/4278073/35',
@@ -8,7 +10,7 @@ const finals = new Set(['401766126/4593803/40', '401766122/4278073/38', '4017661
 
 function finderKeys(response) {
     const { data, count } = response?.body ?? {};
-    if (response?.status !== 200 || !Array.isArray(data) || data.length !== count) return null;
+    if (response?.status !== 200 || !Array.isArray(data) || data.length !== count || response.body.next != null) return null;
     const keys = new Set();
     for (const row of data) {
         if (row?.season !== 2025 || row.season_type !== 3 || !Number.isInteger(row.pts) || row.pts < 30
@@ -37,9 +39,25 @@ function travelState(page, season) {
     if (rows.length !== 1 || !LOCATION_COLUMNS.split(',').every(k => Object.hasOwn(rows[0] ?? {}, k))) return 'unavailable';
     if (!Number.isInteger(rows[0].season)) return 'unavailable';
     if (rows[0].season !== season) return 'mismatch';
-    const { game_id, team_id, opponent_id } = rows[0];
-    return [game_id, team_id, opponent_id].every(id => /^[1-9]\d*$/.test(String(id))) && String(team_id) !== String(opponent_id)
-        ? 'present' : 'unavailable';
+    return validLocation(rows[0]) ? 'present' : 'unavailable';
+}
+
+// Use the same bounded panel check as flag evidence. This source is private,
+// so only report its state and status, never player names or prices.
+export async function nflPropsSource(get) {
+    const source = 'nfl/player_props', season = 2026;
+    const sample = { read: source, season, filter: { game_id: 401873094 }, columns: NFL_PROP_COLUMNS, metrics: ['line', 'athlete_id'] };
+    let page;
+    const result = await checkSample('', sample, async path => {
+        try { page = await get(path); } catch { page = null; }
+        return page ?? { status: null };
+    });
+    const http = result.http ?? null;
+    const missing = http === 404 && page?.body?.detail === 'unknown table nfl.player_props';
+    const { data, count, next } = page?.body ?? {};
+    const complete = http === 200 && Array.isArray(data) && data.length === count && next === null && count < 300;
+    const state = missing ? 'missing' : !complete ? 'unavailable' : result.status === 'pass' ? 'present' : 'mismatch';
+    return { source, season, state, http };
 }
 
 export async function previewSources(get) {

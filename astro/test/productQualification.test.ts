@@ -3,7 +3,7 @@ import { collegeRegularReport, seasonContext } from '../scripts/lib/basketball-s
 import { assetState, coachAction, coachReport, compareSettlements, deploymentTimestamp, finalSchedulePath, predictionReport, predictionReview, readCollegeMetadata, readSchedule, trackedSeason } from '../scripts/lib/product-qualification.mjs';
 import capturedFinals from './fixtures/college-neutral-finals.json';
 import endMarkers from './fixtures/settlement-end-markers.json';
-import { finalRequests, readFinal, reviewFinal } from '../scripts/lib/settlement-review.mjs';
+import { collegeWindow, finalRequests, readCollegeWindow, readFinal, reviewFinal } from '../scripts/lib/settlement-review.mjs';
 import { predictionKey } from '../src/utils/predictionScores';
 
 // Inputs from fixtures/pregame-projection.json.gz, mbb.2027.401909524.
@@ -325,6 +325,33 @@ describe('independent final inventory', () => {
             Array.from({ length: 21 }, (_, i) => 'mbb/' + (401909524 + i))]) expect(finalRequests(args)).toBeNull();
     });
 
+    test('college windows use explicit public calendar days with an inclusive cap', () => {
+        expect(collegeWindow('wbb/2026-12-05/2026-12-24')?.dates).toHaveLength(20);
+        expect(collegeWindow('mbb/2026-12-31/2027-01-01')?.dates).toEqual(['2026-12-31', '2027-01-01']);
+        for (const bad of ['mbb/2026-12-04/2026-12-24', 'mbb/2026-12-06/2026-12-05', 'wbb/2026-02-29/2026-03-01',
+            'nba/2026-12-05/2026-12-05', 'wbb/2026-12-05/2026-12-05?callback=x']) expect(collegeWindow(bad)).toBeNull();
+    });
+
+    test('failed or truncated public pages and ambiguous events do not verify a held score', async () => {
+        const event = capturedFinals[0].header;
+        const page = (events: unknown[]) => Response.json({ events });
+        const fetcher = vi.fn().mockResolvedValueOnce(page([event])).mockResolvedValueOnce(page([event]))
+            .mockRejectedValueOnce(new Error('private')).mockResolvedValueOnce(page(Array(500).fill(event)))
+            .mockResolvedValueOnce(page([null]));
+        vi.stubGlobal('fetch', fetcher);
+        try {
+            const board = await readCollegeWindow(collegeWindow('mbb/2026-12-13/2026-12-17')!);
+            expect(board.failedDays).toBe(3);
+            expect(board.events.get(event.id)).toBeNull();
+            expect(fetcher.mock.calls.map(([url]) => url)).toEqual([13, 14, 15, 16, 17].map(day =>
+                'https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/scoreboard?groups=50&limit=500&dates=202612' + day));
+            for (const [, options] of fetcher.mock.calls) {
+                expect(options.redirect).toBe('error');
+                expect(options.headers).toBeUndefined();
+            }
+        } finally { vi.unstubAllGlobals(); }
+    });
+
     test('recommends a settlement review only when both external scores agree, preserving the original', async () => {
         expect((await verify()).finalReview).toEqual([{ input: 1, state: 'checked', action: 'none' }]);
         const wrong = { ...settled, metadata: { ...settled.metadata, final: { ...settled.metadata.final, home: 83 } } };
@@ -337,6 +364,24 @@ describe('independent final inventory', () => {
         const revised = { ...stamped, ...schedule([{ ...game, home_score: 82 }]) };
         expect((await verify(revised)).finalReview?.[0].action).toBe('review-schedule');
         expect((await verify(revised, header, revised, wrong)).finalReview?.[0].action).toBe('verify-sources');
+    });
+
+    test('three conflicting scores are unverified, and preseason holds are counted separately', async () => {
+        const day = '2026-11-11';
+        const board = { league: 'mbb', dates: [day], failedDays: 0, events: new Map([[row.gameId, { date: day, header }]]) };
+        const disputed = { ...settled, metadata: { ...settled.metadata, final: { ...settled.metadata.final, home: 83 } } };
+        const preseason = { name: predictionKey('mbb', 2027, '401917571'),
+            metadata: { ...disputed.metadata, seasonType: 1, gameId: '401917571' } };
+        const batch = (page = stamped, keys = [disputed, preseason]) =>
+            compareSettlements(keys, 'mbb', 2027, page, async () => page, [], async () => keys, board);
+        const conflict = { ...stamped, ...schedule([{ ...game, home_score: 82 }]) };
+        const review = (await batch(conflict)).heldReview;
+        expect(review).toMatchObject({ state: 'unavailable', held: 2, unverified: 1, preseason: 1, outside: 0 });
+        expect(review).toHaveProperty('actions', {});
+        expect((await batch()).heldReview).toMatchObject({ state: 'mismatch', held: 2, unverified: 0, preseason: 1,
+            actions: { 'review-settlement': 1 } });
+        expect((await batch(stamped, [preseason])).heldReview).toMatchObject({ state: 'unavailable', held: 1, preseason: 1 });
+        expect((await batch(stamped, [settled])).heldReview).toMatchObject({ state: 'checked', held: 0, preseason: 0 });
     });
 
     // SDV 2027 schedule and rated_priors, plus public ESPN summary headers, captured Dec 25.
@@ -364,6 +409,28 @@ describe('independent final inventory', () => {
         expect(result.collegePage).toMatchObject({ scored: 0, held: 1 });
         expect(result.calibrationReview.regular.state).toBe('investigate');
         expect(JSON.stringify(result)).not.toContain(gameId);
+        // The public scoreboard fields for these events matched the captured
+        // headers on Dec 26. The men's game tipped at midnight UTC on Dec 14.
+        const day = league === 'mbb' ? '2026-12-13' : '2026-12-05';
+        const board = { league, dates: [day], failedDays: 0, events: new Map([[gameId, { date: day, header }]]) };
+        const keys = [{ name: predictionKey(league, prior.season, gameId), metadata }];
+        const batch = (window = board, next = page, list = keys) =>
+            compareSettlements(keys, league, prior.season, page, async () => next, [], async () => list, window);
+        const reviewSet = await batch();
+        expect(reviewSet.heldReview).toMatchObject({ state: 'mismatch', held: 1, outside: 0, unverified: 0,
+            actions: { 'review-reversed-score': 1 } });
+        expect(JSON.stringify(reviewSet)).not.toContain(gameId);
+        expect(reviewSet.collegePage).toEqual(result.collegePage);
+        expect((await batch({ ...board, league: league === 'mbb' ? 'wbb' : 'mbb' })).heldReview).toBeUndefined();
+        expect((await batch({ ...board, dates: ['2026-12-14'] })).heldReview).toMatchObject({
+            state: 'unavailable', held: 1, outside: 1, unverified: 0, actions: {},
+        });
+        expect((await batch({ ...board, events: new Map() })).heldReview).toMatchObject({
+            state: 'unavailable', unverified: 1, actions: {},
+        });
+        expect((await batch(board, page, [])).heldReview).toEqual({ state: 'unavailable' });
+        expect((await batch(board, { ...page, ingestedAt: '2026-12-26T00:00:00Z' })).heldReview).toEqual({ state: 'unavailable' });
+        expect((await batch(board, { ...page, priors: new Map() })).heldReview).toMatchObject({ unverified: 1 });
         const byTeam = { ...metadata, final: { ...metadata.final, home: actual.away_score, away: actual.home_score } };
         expect((await review(byTeam)).finalReview?.[0].action).toBe('review-designation');
         const conflict = structuredClone(header);

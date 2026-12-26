@@ -2,7 +2,7 @@
 // revision, without a cookie. No service worker registration or push delivery.
 import { readFile } from 'node:fs/promises';
 import { launchOptions, loadChromium } from './lib/browser.mjs';
-import { inspect, origin, paths, publicPolicy, readBrowserBody, shellSummary } from './lib/install-shell.mjs';
+import { assetText, inspect, origin, paths, publicPolicy, readBrowserBody, shellSummary } from './lib/install-shell.mjs';
 
 const timeout = 20_000;
 const policy = publicPolicy(await readFile(new URL('../public/_headers', import.meta.url), 'utf8'));
@@ -11,7 +11,8 @@ const browser = await chromium.launch(launchOptions());
 
 async function nodeRead(url) {
     const res = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(timeout) });
-    return { status: res.status, headers: Object.fromEntries(res.headers), text: await res.text() };
+    return { status: res.status, headers: Object.fromEntries(res.headers),
+        text: assetText(await res.arrayBuffer(), res.headers.get('content-type')) };
 }
 
 async function chromeRead(url) {
@@ -33,8 +34,8 @@ async function chromeRead(url) {
 
 const rows = [];
 try {
-    for (const [path, { file }] of Object.entries(paths)) {
-        const expected = file ? await readFile(new URL('../public/' + file, import.meta.url), 'utf8') : undefined;
+    for (const [path, { file, types }] of Object.entries(paths)) {
+        const expected = file ? assetText(await readFile(new URL('../public/' + file, import.meta.url)), types[0]) : undefined;
         for (const [client, read] of Object.entries({ node: nodeRead, chromium: chromeRead })) {
             let result;
             try {

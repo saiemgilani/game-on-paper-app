@@ -6,10 +6,10 @@ import { parseArgs, promisify } from 'node:util';
 import { PREDICTION_LEAGUES, predictionPrefix } from '../src/utils/predictionScores.ts';
 import { collegeRegularReport } from './lib/basketball-season-report.mjs';
 import { expectedSeason } from './lib/flag-evidence-checks.mjs';
-import { finalRequests, readFinal } from './lib/settlement-review.mjs';
-import { inspect } from './lib/install-shell.mjs';
+import { collegeWindow, finalRequests, readCollegeWindow, readFinal } from './lib/settlement-review.mjs';
+import { assetText, inspect, paths } from './lib/install-shell.mjs';
 import { coachAction, coachReport, compareSettlements, deploymentTimestamp, readCollegeMetadata, readSchedule, trackedSeason } from './lib/product-qualification.mjs';
-import { previewSources, projectionSources } from './lib/preview-sources.mjs';
+import { nflPropsSource, previewSources, projectionSources } from './lib/preview-sources.mjs';
 
 const run = promisify(execFile);
 const cwd = fileURLToPath(new URL('../', import.meta.url));
@@ -17,8 +17,14 @@ const now = new Date();
 // The deployed Worker's football season changes at build time, not request time.
 const { values } = parseArgs({ options: {
     'built-at': { type: 'string' }, 'verify-final': { type: 'string', multiple: true },
+    'verify-college': { type: 'string' },
 } });
 const requests = finalRequests(values['verify-final'] ?? []);
+const window = collegeWindow(values['verify-college']);
+if (values['verify-college'] !== undefined && (!window || requests?.length)) {
+    console.error('Use --verify-college mbb/YYYY-MM-DD/YYYY-MM-DD or wbb/YYYY-MM-DD/YYYY-MM-DD for up to 20 days without --verify-final.');
+    process.exit(2);
+}
 if (!requests) {
     console.error('Use --verify-final league/ESPN_ID for up to 20 distinct public games.');
     process.exit(2);
@@ -58,8 +64,10 @@ async function predictions() {
             }
             const keys = await listKeys();
             const requested = await Promise.all(requests.filter(item => item.league === league).map(readFinal));
+            const scoreboard = window?.league === league ? await readCollegeWindow(window) : undefined;
             const scores = await compareSettlements(keys, league, season, schedule,
-                () => readSchedule(get, league, season), requested, listKeys);
+                () => readSchedule(get, league, season), requested, listKeys, scoreboard);
+            if (scores.heldReview) record(scores.heldReview.state);
             for (const result of scores.finalReview ?? []) record(result.state);
             record(scores.inventory.state);
             out.predictions.push(scores);
@@ -130,14 +138,15 @@ async function timeline() {
 // Compare the deployed install shell with this checkout, including the offline
 // route to which Workers redirects /offline.html. Do not register a worker.
 async function assets() {
-    for (const file of ['app.webmanifest', 'sw.js', 'offline.html']) {
-        const path = file === 'offline.html' ? '/offline' : '/' + file;
+    for (const [path, { file, types }] of Object.entries(paths)) {
+        if (!file) continue;
         let state = 'unavailable', http = null, observation = null;
         try {
             const res = await fetch('https://gameonpaper.com' + path, { redirect: 'error', signal: AbortSignal.timeout(15_000) });
             http = res.status;
-            const source = await readFile(new URL('../public/' + file, import.meta.url), 'utf8');
-            const result = inspect(path, { status: http, headers: Object.fromEntries(res.headers), text: await res.text() }, source);
+            const source = assetText(await readFile(new URL('../public/' + file, import.meta.url)), types[0]);
+            const text = assetText(await res.arrayBuffer(), res.headers.get('content-type'));
+            const result = inspect(path, { status: http, headers: Object.fromEntries(res.headers), text }, source);
             observation = { result: result.state, csp: result.csp, ray: /^[a-f0-9]{16,32}-[A-Z]{3}$/i.test(result.ray) ? result.ray : null };
             if (['match', 'missing', 'mismatch'].includes(result.state)) state = result.state;
             if (result.state === 'wrong-type') state = 'mismatch';
@@ -147,8 +156,9 @@ async function assets() {
     }
 }
 
-const [sources, projections] = await Promise.all([previewSources(get), projectionSources(get), predictions(), college(), timeline(), assets()]);
-out.previewSources = [...sources, ...projections];
+const [sources, projections, props] = await Promise.all([previewSources(get), projectionSources(get), nflPropsSource(get),
+    predictions(), college(), timeline(), assets()]);
+out.previewSources = [...sources, ...projections, props];
 for (const source of out.previewSources) record(source.state);
 out.manual = {
     install: out.assets.every(asset => asset.state === 'match') ? 'verify-on-devices'

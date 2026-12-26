@@ -11,5 +11,18 @@ export async function retrieveTravel(season: number): Promise<TravelGame[]> {
     ]);
     if (schedule.length && !locations.length) throw new Error(`no game locations for ${season}`);
     if (!zones.length) throw new Error('the team list answered without rows');
-    return travelGames(locations, schedule, zones);
+    // The board includes scheduled trips. A missing team-game understates
+    // the season even if kickoff hasn't happened or the scores are unknown.
+    const ids = new Set(schedule.map(game => String(game.game_id)));
+    if (ids.size !== schedule.length) throw new Error(`duplicate travel game in ${season}`);
+    const games = travelGames(locations, schedule, zones);
+    const covered = new Set(games.map(g => `${g.id}:${g.team}`));
+    for (const game of schedule) {
+        for (const side of ['home', 'away'] as const) {
+            if (game[`${side}_division`] === 'fbs' && !covered.has(`${game.game_id}:${game[`${side}_id`]}`)) {
+                throw new Error(`missing travel row for a scheduled game in ${season}`);
+            }
+        }
+    }
+    return games;
 }
