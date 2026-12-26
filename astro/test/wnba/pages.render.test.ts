@@ -74,7 +74,7 @@ let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
 async function page(file: string, url: string, params: Record<string, string> = {}) {
     const { default: Page } = await import(/* @vite-ignore */ `../../src/pages/wnba/${file}`);
-    return container.renderToString(Page, { params, request: new Request(`https://gameonpaper.com${url}`), locals: renderLocals({ preview: true, flagOverrides: { 'bball-hub': false, 'image-fallback': false, 'pwa': false, 'data-error-report': false, 'plus-gold-logo': false } }) });
+    return container.renderToString(Page, { params, request: new Request(`https://gameonpaper.com${url}`), locals: renderLocals({ preview: true, flagOverrides: { 'bball-hub': false, 'image-fallback': false, 'pwa': false, 'data-error-report': false, 'legal-pages': false, 'plus-gold-logo': false } }) });
 }
 const noScripts = (h: string) => h.replace(/<script[\s\S]*?<\/script>/g, '');
 /** What every WNBA dashboard page must be: one h1, WNBA copy, a year label, no NBA leftovers. */

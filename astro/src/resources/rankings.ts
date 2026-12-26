@@ -6,6 +6,7 @@
  */
 import { leagueSource } from '../utils/league';
 import { withoutRepeatedSelection, withoutRepeatedSummary, type CfbRating, type NflRating, type PollRow, type PollSummary } from '../utils/rankings';
+import type { MarketLine } from '../utils/marketRating';
 import type { FpiRank } from '../utils/pollRatings';
 import { nflTeamIdByAbbr } from '../utils/teams';
 import { withDeadline } from './footballBestGames';
@@ -20,6 +21,7 @@ const POLL_COLUMNS = 'season_type,week,poll,team_id,rank,prev_rank,entered,exite
 const SUMMARY_COLUMNS = 'season_type,week,poll,volatility,chaos,entries,exits';
 const CFB_RATING_COLUMNS = 'team_id,through_week,net_rank,games';
 const FPI_COLUMNS = 'team_id,season_type,week,rank,last_updated,snapshot_out_of_sequence';
+const LINE_COLUMNS = 'season_type,week,neutral_site,home_team_id,away_team_id,spread';
 const NFL_RATING_COLUMNS = 'team_id,as_of_week,net_rank,off_rank,def_rank,adj_net';
 /** Past the largest season of any of them (2,312 rows, FPI 2025). */
 export const RANKINGS_LIMIT = 5000;
@@ -42,6 +44,10 @@ export const retrieveCfbRatingsByWeek = async (year: number): Promise<CfbRating[
 /** Every weekly FPI snapshot of a season ('cfb-poll-ratings'). */
 export const retrieveFpiByWeek = async (year: number): Promise<FpiRank[]> =>
     (await season<Raw<FpiRank>>('cfb', 'fpi_weekly', year, FPI_COLUMNS)).map((r) => ({ ...r, team_id: String(r.team_id) }));
+/** Every closing spread of a season's games between two FBS teams ('cfb-poll-ratings'). */
+export const retrieveClosingLines = async (year: number): Promise<MarketLine[]> =>
+    (await season<Omit<MarketLine, 'home_team_id' | 'away_team_id'> & Record<'home_team_id' | 'away_team_id', string | number>>('cfb', 'matchup_line', year, LINE_COLUMNS))
+        .map((r) => ({ ...r, home_team_id: String(r.home_team_id), away_team_id: String(r.away_team_id) }));
 /** The NFL table names a team by nflverse abbreviation ("LA", "WAS"); the site's links and logos are keyed by ESPN id. */
 export const retrieveNflRatingsByWeek = async (year: number): Promise<NflRating[]> =>
     (await season<NflRating>('nfl', 'ratings_weekly', year, NFL_RATING_COLUMNS)).map((r) => {

@@ -1,0 +1,120 @@
+---
+// The Privacy Policy ('legal-pages'). The wording is agreed text: change it only with the owner's yes. A part about an
+// optional feature shows only while that feature is on for the public (utils/legalPages.ts privacyParts). Sentry is always
+// named: the API host reports to it with its own DSN (SENTRY_DSN_API), which the Worker can't see.
+import GenericPage from '../layouts/GenericPage.astro';
+import { isFeatureEnabled } from '../utils/features';
+import { ACCOUNT_KEEP_MONTHS } from '../utils/accountCleanup';
+import { EFFECTIVE_DATE, legalReady, MAILING_ADDRESS, privacyParts, TO_BE_SET } from '../utils/legalPages';
+import { getSecret } from 'astro:env/server';
+
+if (!isFeatureEnabled('legal-pages', Astro.locals)) {
+    return Astro.rewrite("/404");
+}
+// Never cached: a cached copy would miss a change to the text, or to what is on, until it expired.
+
+const on = privacyParts(Astro.locals, getSecret);
+const title = 'Privacy Policy';
+const description = 'What Game on Paper collects, why, who handles it and how long we keep it.';
+---
+<GenericPage
+    title={`${title} | Game on Paper`}
+    subtitle={description}
+    description={description}
+    slug="/privacy"
+    canonicalPath="/privacy"
+    breadcrumbs={[{ title: 'Home', url: '/', active: false }, { title, active: true }]}
+>
+    <div class="container my-4" data-flag="legal-pages">
+        <div class="row">
+            <div class="col-lg-8 col-12">
+                <h1 class="fs-3">Game on Paper Privacy Policy</h1>
+                {!legalReady() && <p class="text-muted" id="legal-draft">Draft: not in effect yet.</p>}
+                <p><strong>Effective {EFFECTIVE_DATE ?? TO_BE_SET}.</strong> Possession Labs LLC, doing business as Game on Paper ("we"), runs gameonpaper.com.</p>
+                <h2 class="fs-5 mt-4">What we collect and why</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr><th scope="col">Data</th><th scope="col">When</th><th scope="col">Why</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Email address</td><td>Signing in to Pro or Plus, buying</td><td>Send sign-in links, match your purchase to your access, receipts and notices</td></tr>
+                            <tr><td>Your plan, its expiry, and your team (Program licenses)</td><td>After you buy</td><td>Know what you can see</td></tr>
+                            <tr><td>Sign-in log: your email, the way you signed in (email link or Google), whether it worked and if not why, the time, and a shortened network address that covers a block of addresses, never your full one. Also the date your plan was set up or you first signed in, and when you last used each way of signing in</td><td>Each time you ask for a sign-in link or sign in, even if you don't have a plan</td><td>Spot misuse of accounts and help you when sign-in fails</td></tr>
+                            {on.google && (<tr><td>Google sign-in: your email address, that Google has verified it, and, for a work or school account, its domain. We ask Google for nothing else and never see your password</td><td>If you choose "Continue with Google"</td><td>Sign you in to the plan you already have</td></tr>)}
+                            <tr><td>Display name</td><td>If you add one to your account</td><td>Show it on your account page</td></tr>
+                            <tr><td>Saved teams ("My teams")</td><td>If you choose teams</td><td>Stored in your browser; also stored with your email if you're signed in to Plus, so they follow you</td></tr>
+                            {on.stars && (<tr><td>Starred basketball players</td><td>If you star players</td><td>Stored in your browser; also stored with your email if you're signed in to Plus, so they follow you</td></tr>)}
+                            {on.alerts && (<tr><td>Alerts for teams and players you follow: who you follow, which alerts you ticked, and, for up to five browsers, the address each gives us for sending them and its two encryption keys. Kept with your email</td><td>If you turn on alerts with Plus</td><td>Send you the alerts you asked for</td></tr>)}
+                            <tr><td>Saved boards and filters</td><td>If you save them in Pro</td><td>Bring them back on your next visit and pick what goes in your morning digest</td></tr>
+                            <tr><td>Export and download counts</td><td>Plus CSV exports, Pro downloads</td><td>Enforce the limits</td></tr>
+                            <tr><td>Feedback you send: your message, an image if you add one, the page you were on, your browser details and your email</td><td>If you use the Feedback button (subscribers)</td><td>Fix what you report and reply to you</td></tr>
+                            {on.dataReports && (<tr><td>Data error reports: the page you name, the number you say is wrong, and the correction and source if you add them. We don't ask for your name or email</td><td>If you use the "Report a data error" form</td><td>Check the number and fix it</td></tr>)}
+                            <tr><td>Requests from the pricing page: your name, email, organization, the product and your message</td><td>If you send the form</td><td>Answer you and prepare an invoice</td></tr>
+                            <tr><td>Sign-in cookies <code>gop_pro</code> and <code>__Host-gop_pro_auth</code>, and for ten minutes during a Google sign-in one whose name starts <code>__Host-gop_pro_g_</code></td><td>Signing in</td><td>Keep you signed in and protect the sign-in. Strictly necessary, so no consent banner</td></tr>
+                            <tr><td>Page to return to: cookie <code>gop_plus_next</code>, for 30 minutes</td><td>Opening Plus sign-in from a page</td><td>Bring you back to that page after you sign in</td></tr>
+                            <tr><td>Preview access: cookie <code>gop_preview</code></td><td>If you open a preview link we gave you</td><td>Show you features we haven't released</td></tr>
+                            {on.turnstile && (<tr><td>Bot check (Cloudflare Turnstile): your IP address and signals from your browser, which go to Cloudflare</td><td>On the sign-in and request forms{on.dataReports && " and the data error form"}</td><td>Keep automated sign-ups and spam out</td></tr>)}
+                            {on.push && (<tr><td>Final-score notifications: the address your browser gives us for sending them, its two encryption keys, the game you follow and its kickoff time. No name or email</td><td>If you tap the bell on a game and allow notifications</td><td>Send you the final score</td></tr>)}
+                            <tr><td>Page views without cookies (Plausible: page, referrer, country, device type)</td><td>Visiting</td><td>Count traffic, without tracking you across sites</td></tr>
+                            <tr><td>Page views and page speed without cookies (Cloudflare Web Analytics: page, referrer, country, browser, operating system, device type, load times)</td><td>Visiting</td><td>See which pages are used and how fast they load, without tracking you across sites</td></tr>
+                            <tr><td>Server logs: the page or data requested, your IP address, browser details, the page that linked you here, the time, and whether it worked</td><td>Visiting</td><td>Run the site, find faults and stop abuse</td></tr>
+                            <tr><td>Page speed and errors, measured by our own script: the page, how fast it loaded or what went wrong, and, for page speed only, your IP address and browser details. If you're signed in, an error also carries a code made from your email so we can find it when you ask for help</td><td>Visiting</td><td>Fix slow and broken pages</td></tr>
+                            <tr><td>Feature counts: which feature was used, on which page, and whether on a free or paid plan. We store no IP address, email or browser details with them. Plausible counts them too</td><td>Using certain features</td><td>See which features are worth keeping</td></tr>
+                            <tr><td>Changes we make to your access by hand: your email, what changed and when</td><td>If we grant, change or remove a plan for you</td><td>Keep a record of who changed what</td></tr>
+                            <tr><td>Billing: Stripe's receipt details, customer number, subscription status and invoices; for invoiced plans, your organization's billing contact</td><td>Paying</td><td>Billing, and showing them on your account page. <strong>We never see your full card number;</strong> Stripe does, and shows us the brand, last four digits and expiry date</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>Both analytics services load in your browser, so their servers receive your IP address with each request, as any website's do.</p>
+                <p>Some things stay in your browser's own storage: choices you make on our pages, such as saved teams, starred players, pinned games, hidden columns, your draft board and your progress in our games; {on.offline && "copies of pages you've opened, so they load without a connection; "}{on.push && "the games you follow for final scores; "}and a note that you have Plus so pages can show it.</p>
+                <p>Pro customers' uploaded or shared materials (rosters, client lists, feedback) are covered by their contract's confidentiality terms as well as this policy. We don't sell personal data or use it for advertising.</p>
+                <h2 class="fs-5 mt-4">Players and coaches we write about</h2>
+                <p>Game on Paper publishes analysis of college and professional athletes and coaches from public game data and licensed data. That's information about public performances, not account data. To ask about something we publish about you, email <a href="mailto:support@gameonpaper.com">support@gameonpaper.com</a>.</p>
+                <h2 class="fs-5 mt-4">Who processes it for us</h2>
+                <p>Cloudflare (hosting, storage, security, and analytics{on.turnstile && ", plus the bot check"}), Resend (sign-in and notice email, and pricing requests), Stripe (payments), Plausible (analytics), Discord (private channels where our team reads your feedback, with your email, {on.dataReports && "data error reports, "}and billing alerts, with only part of your email), Sentry (error reports; we remove the IP addresses, cookies and email addresses we can detect first, and browser details stay in), and SportsDataverse LLC, which hosts the data platform Game on Paper reads from (under a written agreement). Its servers, rented from DigitalOcean, also hold our server logs, page-speed and error records, sign-in log, record of changes to access, {on.feedbackCopy && "a copy of the feedback you send (its text and page, marked \"Customer\" rather than with your email), "}and the backups of all of these; it may use them only to host them for us.</p>
+                {(on.google || on.push || on.alerts) && (<Fragment>
+                    <p>Some features you can choose also involve companies that act for you rather than us:</p>
+                    <ul>
+                        {on.google && (<li><strong>Google sign-in</strong>: you sign in on Google's own site, so Google knows you signed in to Game on Paper. Its privacy policy covers that.</li>)}
+                        {(on.push || on.alerts) && (<li><strong>Notifications</strong>: your browser's maker (such as Google, Apple, Mozilla or Microsoft) delivers them. We encrypt the message, so it can't read it, but it knows we sent you something.</li>)}
+                    </ul>
+                </Fragment>)}
+                <h2 class="fs-5 mt-4">How long we keep it</h2>
+                {on.cleanup && (<p>While your plan is active and for {ACCOUNT_KEEP_MONTHS} months after it ends, so you can come back; then deleted, except billing records kept for tax law (generally 7 years). An account with no plan on record goes {ACCOUNT_KEEP_MONTHS} months after you last signed in or after we first found it had no plan, whichever is later.</p>)}
+                {!on.cleanup && (<p>Until you delete your account, except billing records kept for tax law (generally 7 years).</p>)}
+                <p>Some records have their own limits:</p>
+                <ul>
+                    <li><strong>Sign-in log and first-seen date:</strong> 13 months.</li>
+                    <li><strong>Server logs, page speed, errors and feature counts:</strong> 90 days in our database. Cloudflare keeps its own copy of our server logs for 7 days.</li>
+                    {on.push && (<li><strong>Notification follows:</strong> until you unfollow the game or we send the score, and otherwise two days after kickoff. For two days after a score goes out we also keep a code for each browser it went to, so no one gets it twice.</li>)}
+                    {on.alerts && (<li><strong>Team and player alerts:</strong> until you untick them or delete your account.</li>)}
+                    <li><strong>Payment events from Stripe:</strong> 30 days for our own copy.</li>
+                    <li><strong>Feedback{on.dataReports && ", data error reports"} and pricing requests:</strong> until we delete them, which we do by hand. Ask us and we'll delete yours. What you send sits in our Discord channel and our own tracker{on.feedbackCopy && ", with a copy on SportsDataverse's servers"}; pricing requests are in our email.</li>
+                    <li><strong>Record of changes to your access:</strong> kept as our record of who changed what. Ask us to see yours.</li>
+                    <li><strong>Database backups:</strong> up to three weeks. Something you delete can stay in a backup until that backup expires.</li>
+                </ul>
+                <p>Cloudflare keeps full Web Analytics data for 7 days, then about a tenth of it for longer. We can see the past six months.</p>
+                <h2 class="fs-5 mt-4">Your choices and rights</h2>
+                <p>If you have an account, your account page lets you change your email or display name, download your data, and delete your account. Deleting it cancels any subscription at once, without a refund, and removes your plan, display name and the items saved to your account. Your sign-in log follows, usually within half an hour. If that step can't run, the request, with your email in it, waits for up to 30 days; after that, the log entries stay until they expire as described above. Deleting doesn't clear what's stored in your browser, on this device or any other; clear the site's data in each browser to remove it. It also doesn't remove Stripe's receipts and invoices, feedback or email you sent us, our record of changes to your access, or server logs, page-speed and error records, which expire as described above. The download lists your invoices, but not feedback, emails, logs or our record of changes to your access, so ask us for those.{on.alerts && " It counts the browsers your alerts go to without listing their addresses."}</p>
+                <p>Email <a href="mailto:privacy@gameonpaper.com">privacy@gameonpaper.com</a> to see, correct, export or delete anything else we hold about you, including a sign-in attempt made without an account. We answer within 30 days, and honor the rights in laws such as the EU's, UK's and California's for everyone. Not for children under 13.</p>
+                <h2 class="fs-5 mt-4">Images and video from other sites</h2>
+                <p>Team logos and some player photos on our pages load from ESPN's image servers, and NFL player photos from NFL.com's, so your browser sends those servers your IP address and browser details when you view them, as with any image. A few posts include a YouTube video, in YouTube's privacy-enhanced player. Opening the post sends Google your IP address and browser details.</p>
+                <h2 class="fs-5 mt-4">Do Not Track</h2>
+                <p>Browsers' "Do Not Track" signals don't change anything here, because we don't track you across other sites and don't let third parties do so on ours. We use no advertising or tracking cookies, so there's no cookie banner; the cookies above only sign you in, return you to your page or show you a preview you asked for, and Cloudflare may set its own security cookies.</p>
+                <h2 class="fs-5 mt-4">When else we disclose data</h2>
+                <ul>
+                    <li><strong>Legal requirements:</strong> when the law, a subpoena or a court order requires it, and we'll tell you first unless we're not allowed to.</li>
+                    <li><strong>Protecting rights and safety:</strong> to enforce our terms, stop fraud or abuse, or protect people's safety.</li>
+                    <li><strong>Business transfers:</strong> if Possession Labs LLC is sold, merged or reorganized, personal data may transfer to the new owner, which must honor this policy for data collected under it. We'll email you before that happens.</li>
+                </ul>
+                <h2 class="fs-5 mt-4">Your privacy rights in U.S. states</h2>
+                <p>Several states (including California, Virginia, Colorado, Connecticut and Texas) give residents rights to access, correct, delete and export their data and to opt out of its sale or use for targeted advertising. We give those rights to everyone, wherever you live. We don't sell personal data or share it for targeted advertising. You may use an authorized agent; we'll verify the request with you by email. We delete or anonymize data within 30 days of a verified deletion request, except records the law makes us keep and logs and backups that expire on the schedule above. We won't treat you differently for using these rights.</p>
+                <h2 class="fs-5 mt-4">Visitors in the EU and UK</h2>
+                <p>Possession Labs LLC is the controller of your personal data. We rely on: performing our contract with you (sign-in, plans, purchases), our legitimate interests (security, including the sign-in log, server logs{on.turnstile && " and the bot check"}; fixing errors and slow pages; cookieless traffic and feature counts; answering feedback; publishing sports analysis), {(on.push || on.alerts) && "your consent (notifications, which you can turn off at any time), "}and legal obligations (tax records). Our processors are mostly in the United States; transfers rely on their Data Privacy Framework certifications or standard contractual clauses. You can access, correct, delete, export or restrict your data, object to processing, and complain to your data-protection authority.</p>
+                <h2 class="fs-5 mt-4">Changes and contact</h2>
+                <p>Changes are posted here with a new date; material ones are emailed to customers. Possession Labs LLC d/b/a Game on Paper, {MAILING_ADDRESS ?? TO_BE_SET}, <a href="mailto:privacy@gameonpaper.com">privacy@gameonpaper.com</a>.</p>
+            </div>
+        </div>
+    </div>
+</GenericPage>
