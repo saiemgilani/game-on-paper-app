@@ -100,7 +100,7 @@ describe('every 2025 FBS team', () => {
         // "It ended with" is the season, and the Cheez-It Citrus Bowl is a name
         expect(lines.filter((l) => /(?<!-)\b(it|its|itself)\b/i.test(l.replace(/^It ended with /, '')))).toEqual([]);
         // "They" straight after "Opponents outscored them" could be the opponents
-        expect(lines.filter((l) => /games decided by|games was decided by/.test(l) && !l.includes('Team'))).toEqual([]);
+        expect(lines.filter((l) => /games decided by|games was decided by/.test(l) && !/^(Team went|None of Team's games) /.test(l))).toEqual([]);
     });
 });
 
