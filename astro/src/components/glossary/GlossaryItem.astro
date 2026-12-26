@@ -29,5 +29,5 @@ const notes = Object.entries(entry.leagueNotes ?? {}) as [League, string][];
     <h3 class="col-sm-3 glossary-term">{entry.source ? <a href={entry.source}>{entry.term}</a> : entry.term}{showSport && badges.map((b) => (<span class="badge rounded-pill bg-light text-dark border fw-normal ms-2 align-middle glossary-sport-badge">{b}</span>))}</h3>
     <div class="col-sm-9 mb-2"><Fragment set:html={entry.definition}/>{notes.length > 0 && (
         <ul class="list-unstyled small text-muted mt-1 mb-0">{notes.map(([lg, note]) => (<li><strong>{LEAGUES[lg].shortName}:</strong> <Fragment set:html={note}/></li>))}</ul>
-    )}{page && <a class="d-block text-small" href={page} data-flag="glossary-term-pages">More on {entry.term}</a>}</div>
+    )}{page && <a class="d-block text-small py-1" href={page} data-flag="glossary-term-pages">More on {entry.term}</a>}</div>
 </div>
