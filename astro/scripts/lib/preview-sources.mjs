@@ -67,21 +67,31 @@ const projectionControls = [
         metrics: ['n', 'before_tip', 'error'] },
 ];
 
+// The Dec 23 points capture predates pre-tip collection. Pin the actual
+// cohorts and counts rather than inferring completeness from unique rows.
+const pointsCohorts = new Map([[false, 340]]);
+
+function matchesId(value, id) {
+    return value === id || value === String(id);
+}
+
 function projectionState(page, table, where) {
     if (page?.status === 404 && page.body?.detail === 'unknown table nba_stats.' + table) return 'missing';
     const { data, next, count } = page?.body ?? {};
     if (page?.status !== 200 || !Array.isArray(data) || next !== null || count !== data.length) return 'unavailable';
     if (!data.length) return 'missing';
-    if (!data.every(r => r && Object.entries(where).every(([key, value]) => r[key] === value))) return 'mismatch';
+    if (!data.every(r => r && Object.entries(where).every(([key, value]) =>
+        key === 'player_id' ? matchesId(r[key], value) : r[key] === value))) return 'mismatch';
     if (!data.every(r => typeof r.before_tip === 'boolean')) return 'unavailable';
     if (table === 'projected_box') {
-        if (data.length !== 1 || data[0].team_id !== 1610612752) return 'mismatch';
+        if (data.length !== 1 || !matchesId(data[0].team_id, 1610612752)) return 'mismatch';
         return Number.isFinite(data[0].proj_pts) && data[0].proj_pts >= 0 ? 'present' : 'unavailable';
     }
-    // One row per before_tip cohort on a mixed day.
-    if (new Set(data.map(r => r.before_tip)).size !== data.length) return 'mismatch';
-    return data.every(r => Number.isSafeInteger(r.n) && r.n > 0 && Number.isFinite(r.error) && r.error >= 0)
-        ? 'present' : 'unavailable';
+    if (!data.every(r => Number.isSafeInteger(r.n) && r.n > 0 && Number.isFinite(r.error) && r.error >= 0))
+        return 'unavailable';
+    const counts = new Map(data.map(r => [r.before_tip, r.n]));
+    return data.length === pointsCohorts.size && [...pointsCohorts].every(([cohort, n]) => counts.get(cohort) === n)
+        ? 'present' : 'mismatch';
 }
 
 export async function projectionSources(get) {

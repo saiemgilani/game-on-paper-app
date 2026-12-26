@@ -239,8 +239,9 @@ response that ignores the round filter or returns a different travel season
 is a mismatch. A travel sample checks availability, season and columns only. Verify coverage and miles separately.
 
 Check the two 2027 NBA projection sources separately. Qualification requests
-a Dec 25 player projection and the Dec 23 points grades, including any split
-before-tip cohorts. A missing grade sample still permits the partial player
+a Dec 25 player projection and the Dec 23 points grades. The captured grade
+sample has a single after-tip cohort of 340. Reconcile any changed cohort
+or count against the producer before updating the control. A missing grade sample still permits the partial player
 view. Both controls must return usable rows before claiming source recovery.
 They do not establish full-season completeness.
 

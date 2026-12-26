@@ -76,6 +76,12 @@ test('the two projected box reads qualify independently with the captured player
         return grades;
     })).map(r => r.state);
     expect(await states(page([player]), page([grade]))).toEqual(['present', 'present']);
+    const strings = { ...player, player_id: String(player.player_id), team_id: String(player.team_id) };
+    expect(await states(page([strings]), page([grade]))).toEqual(['present', 'present']);
+    expect(await states(page([{ ...strings, player_id: '0' + strings.player_id }]), page([{ ...grade, before_tip: true }])))
+        .toEqual(['mismatch', 'mismatch']);
+    expect(await states(page([{ ...strings, team_id: [strings.team_id] }]), page([{ ...grade, n: grade.n - 1 }])))
+        .toEqual(['mismatch', 'mismatch']);
     const incomplete = { status: 200, body: { data: [player], count: 1 } };
     expect(await states(incomplete, { status: 200, body: { ...page([grade]).body, next: 'more' } }))
         .toEqual(['unavailable', 'unavailable']);

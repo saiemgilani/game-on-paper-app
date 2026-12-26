@@ -154,7 +154,7 @@ out.manual = {
     install: out.assets.every(asset => asset.state === 'match') ? 'verify-on-devices'
         : out.assets.some(asset => asset.observation?.result === 'challenge') ? 'compare-edge-logs' : 'verify-assets',
     predictions: 'Review verified shortfalls by phase. Investigate team conflicts, reversals and excluded games before any claim. Minimums are advisory. No backfill or automatic launch.',
-    settlements: 'Recheck beforeStart omissions after the next schedule load. Investigate other missing finals and score conflicts separately. Preserve the original forecasts.',
+    settlements: 'Recheck beforeStart omissions and during-game await-schedule results after the next successful schedule load. Investigate other missing finals and score conflicts separately. Preserve the original forecasts.',
     college: 'After the season, prove at least 95% coach coverage at the producer and verify the explicitly built season.',
     timeline: 'Keep #147 in preview. Verify the series and totals on mobile and desktop before an owner decision.',
     devices: ['Android Chrome', 'iOS 16.4+ Home Screen'].map(platform => ({
