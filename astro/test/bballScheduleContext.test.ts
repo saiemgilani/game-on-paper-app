@@ -44,8 +44,13 @@ vi.mock('../src/resources/sdv', async (orig) => {
         if (!(key in rows)) return (real.retrieveRowsFrom as any)(src, table, q, ...rest); // the page's own reads: fetch throws
         sdv.calls.push(key);
         if (q.season !== '2026') throw new Error(`unfiltered ${key}`);
-        // the pros read the rated prior's margin, college the row's own and the producer's result against it
-        if (table === 'rated_priors' && q.select !== `game_id,home_team_id,${src.schema === 'nba' ? 'wp_prior_exp_home_margin' : 'exp_home_margin,result_vs_proj'}`) throw new Error(`select ${key} ${q.select}`);
+        // the pros read the rated prior's margin and the result against it, college the row's own and its result
+        if (table === 'rated_priors') {
+            const margin = `game_id,home_team_id,${src.schema === 'nba' ? 'wp_prior_exp_home_margin' : 'exp_home_margin'}`, result = src.schema === 'nba' ? 'wp_prior_result_vs_proj' : 'result_vs_proj';
+            if (sdv.fail.has('no result column') && q.select === `${margin},${result}`) throw new real.SDVRequestError(400, table, `unknown select column(s) ['${result}'] for ${table}`);
+            if (q.select !== `${margin}${sdv.fail.has('no result column') ? '' : `,${result}`}`) throw new Error(`select ${key} ${q.select}`);
+            if (sdv.fail.has('no result column')) return rows[key].map(({ [result]: _, ...r }: any) => r);
+        }
         if (sdv.fail.has(key)) throw new Error(`503 ${key}`);
         if (!rows[key]) throw new Error(`unexpected ${key} ${JSON.stringify(q)}`);
         return rows[key];
@@ -142,8 +147,8 @@ for (const [lg, c, proj, espnId, unrated, col] of [['nba', NETS_BLOCK, NETS_PROJ
                 want[d > 0 ? 'w' : d < 0 ? 'l' : 'p']++;
             }
             expect(atsRecord(ctx.values(), 'vsProj')).toEqual(want);
-            // college carries the producer's result on every rated final; the pros' margin has none (it grades another one)
-            expect([...r.proj!.values()].filter((x) => x.result !== null)).toHaveLength(lg === 'mbb' ? r.proj!.size : 0);
+            // both carry the producer's result on every rated final, each against the margin its page shows
+            expect([...r.proj!.values()].filter((x) => x.result !== null)).toHaveLength(r.proj!.size);
             expect(want.w + want.l + want.p).toBe(rows.length - unrated);
         });
         test('the columns and the W-L against our projection render', async () => {
@@ -167,6 +172,23 @@ test("a row whose home side is not ESPN's gets no projection; the rest keep thei
         expect([ctx.get(rows[0].gameId)!.proj, ctx.get(rows[0].gameId)!.vsProj]).toEqual([null, null]);
         expect(rows.slice(1).every((g) => ctx.get(g.gameId)!.proj !== null)).toBe(true);
     } finally { r0.home_team_id = keep; }
+});
+
+test("until the pros' table has its result column, the rows are read without it and the result is counted from the score", async () => {
+    const rows = sched(NETS_BLOCK, NETS_ESPN), home = listed(NETS_BLOCK, NETS_ESPN);
+    const want = atsRecord(scheduleContext(rows, home, await retrieveScheduleContext('nba', 2026, NETS_ESPN), ET).values(), 'vsProj');
+    sdv.calls.length = 0;
+    sdv.fail.add('no result column');
+    const r = await retrieveScheduleContext('nba', 2026, NETS_ESPN);
+    expect(sdv.calls.filter((c) => c === 'nba.rated_priors')).toHaveLength(2);
+    expect(r.proj!.size).toBe(82);
+    expect([...r.proj!.values()].every((p) => p.result === null)).toBe(true);
+    expect(atsRecord(scheduleContext(rows, home, r, ET).values(), 'vsProj')).toEqual(want);
+    // any other failure is a failed read, never a second try
+    sdv.fail.clear(); sdv.calls.length = 0;
+    sdv.fail.add('nba.rated_priors');
+    expect((await retrieveScheduleContext('nba', 2026, NETS_ESPN)).proj).toBeNull();
+    expect(sdv.calls.filter((c) => c === 'nba.rated_priors')).toHaveLength(1);
 });
 
 test('a failed rated_priors read: no projection columns, and the page is not cached', async () => {

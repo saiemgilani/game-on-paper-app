@@ -6,8 +6,8 @@
  * days earlier. Days are the tip's day where the league keeps its scoreboard. A road trip is a run of games away from home
  * (a neutral site counts as away). The ATS result and the line are the producer's (game_lines); this only turns home/away
  * into the team's side. The projection is the producer's (rated_priors: the pros' rated prior, college's exp_home_margin), turned to the team's side; the
- * result against it (W: won by more than projected, or lost by less) is college's `result_vs_proj` turned the same way, and is
- * counted here for the pros and for a final the producer has not graded yet; its W-L is counted here (Q21 on GOP#457).
+ * result against it (W: won by more than projected, or lost by less) is the producer's turned the same way, and is
+ * counted here for a final the producer has not graded yet; its W-L is counted here (Q21 on GOP#457).
  */
 import { DateTime } from 'luxon';
 import type { AtsResult, LineRow, OppStrength, ProjRow, RotationBoxRow, ScheduleContextReads } from '../resources/bballScheduleContext';

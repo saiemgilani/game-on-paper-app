@@ -8,14 +8,15 @@
  * - `player_box`: the team's minutes and starts per game, the rotation strip (the pros' regular season, as the block).
  * - `rated_priors` (sdv-py#1193, sdv-db#229; the game page's pregame projection): each game's projected home margin by
  *   ESPN game id in all four leagues, one season-wide read like the lines (MBB 6,318 rows in 2025-26). The pros read the
- *   rated prior's (`wp_prior_exp_home_margin`, BB-D25, sdv-db#236), the number the pregame card shows; college the row's, with
- *   its `result_vs_proj` (sdv-db#418). That column grades `exp_home_margin` in every league, which is not the number the pros'
- *   page shows, so the pros don't read it: their result is counted from the margin they do show.
+ *   rated prior's (`wp_prior_exp_home_margin`, BB-D25, sdv-db#236), the number the pregame card shows; college the row's. Each
+ *   league's result column grades the margin its page shows: the pros' `wp_prior_result_vs_proj` (ACC-2026-0292), college's
+ *   `result_vs_proj` (sdv-db#418). Until the pros' table has its column the API answers 400 to it: the read is made again
+ *   without it, and the result is counted from the score (utils/bballScheduleContext.ts teamProj).
  * A failed read is null (its columns are left out) and the page is not cached.
  */
 import { retrieveRowsFrom } from './sdv';
 import { BASKETBALL } from '../basketball/config';
-import { PRO_LEAGUES, leagueSource, type BasketballLeague } from '../utils/league';
+import { PRO_LEAGUES, leagueSource, type BasketballLeague, type SdvSource } from '../utils/league';
 
 /** The season products move once a day, the games with the nightly ingest: the season pages' window. */
 const TTL = 6 * 60 * 60;
@@ -29,7 +30,7 @@ const BOX_LIMIT = '3000';
 export type AtsResult = 'home' | 'away' | 'push';
 export interface LineRow { game_id: number | string; spread_home_close: number | null; ats_result: AtsResult | null }
 /** `margin`: the projected home margin (the pros' wp_prior_exp_home_margin, college exp_home_margin); `teamHome`: the producer has
- *  this team at home; `result`: college's result_vs_proj, null until the producer has the final and always for the pros. */
+ *  this team at home; `result`: the producer's result against that margin, null until it has the final (or the column). */
 export interface ProjRow { margin: number; teamHome: boolean; result: AtsResult | null }
 export interface OppStrength { rating: number | null; rank: number | null }
 export interface RotationBoxRow {
@@ -58,18 +59,32 @@ const settled = <T>(r: PromiseSettledResult<T>, what: string): T | null => {
     return null;
 };
 
+/** The API's answer for a pro table loaded before the result column: it is named in the list of unknown columns. */
+const NO_RESULT = /unknown select column\(s\) \[[^\]]*'wp_prior_result_vs_proj'/;
+
+async function retrieveProjections(source: SdvSource, season: string, columns: string, result: string): Promise<Record<string, number | string | null>[]> {
+    const read = (select: string) => retrieveRowsFrom<Record<string, number | string | null>>(source, 'rated_priors', { season, select, limit: LINES_LIMIT }, TTL, true);
+    try {
+        return await read(`${columns},${result}`);
+    } catch (e: any) {
+        if (e?.status === 400 && NO_RESULT.test(String(e.message))) return read(columns);
+        throw e;
+    }
+}
+
 export async function retrieveScheduleContext(league: BasketballLeague, season: number, espnId: number): Promise<ScheduleContextReads> {
     const s = String(season);
     const games = BASKETBALL[league].gamesSource;
     const pro = PRO_LEAGUES.includes(league);
     const margin = pro ? 'wp_prior_exp_home_margin' : 'exp_home_margin';
+    const result = pro ? 'wp_prior_result_vs_proj' : 'result_vs_proj';
     const [lines, strength, box, proj] = await Promise.allSettled([
         retrieveRowsFrom<LineRow>(games, 'game_lines', { season: s, select: 'game_id,spread_home_close,ats_result', limit: LINES_LIMIT }, TTL, true),
         retrieveRowsFrom<{ team_id: number | string; adj_net_rtg: number | null; adj_net_rtg_rank: number | null }>(leagueSource(league), 'team_strength',
             { season: s, select: 'team_id,adj_net_rtg,adj_net_rtg_rank', limit: STRENGTH_LIMIT }, TTL, true),
         retrieveRowsFrom<RotationBoxRow>(games, 'player_box',
             { season: s, team_id: String(espnId), ...(pro ? { season_type: '2' } : {}), select: 'game_id,athlete_id,athlete_short_name,minutes,starter,did_not_play', limit: BOX_LIMIT }, TTL, true),
-        retrieveRowsFrom<Record<string, number | string | null>>(games, 'rated_priors', { season: s, select: `game_id,home_team_id,${margin}${pro ? '' : ',result_vs_proj'}`, limit: LINES_LIMIT }, TTL, true),
+        retrieveProjections(games, s, `game_id,home_team_id,${margin}`, result),
     ]);
     const projRows = settled(proj, 'projections');
     const lineRows = settled(lines, 'game lines');
@@ -83,6 +98,6 @@ export async function retrieveScheduleContext(league: BasketballLeague, season: 
             return e ? [[String(e), { rating: r.adj_net_rtg, rank: r.adj_net_rtg_rank }] as const] : [];
         })),
         box: settled(box, 'player box'),
-        proj: projRows && new Map(projRows.flatMap((r) => (r[margin] == null ? [] : [[String(r.game_id), { margin: Number(r[margin]), teamHome: String(r.home_team_id) === String(espnId), result: (r.result_vs_proj ?? null) as AtsResult | null }] as const]))),
+        proj: projRows && new Map(projRows.flatMap((r) => (r[margin] == null ? [] : [[String(r.game_id), { margin: Number(r[margin]), teamHome: String(r.home_team_id) === String(espnId), result: (r[result] ?? null) as AtsResult | null }] as const]))),
     };
 }

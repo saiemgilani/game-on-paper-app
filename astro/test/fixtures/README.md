@@ -1661,8 +1661,8 @@ The rated pregame projections for the schedule's projection column (Q21 on GOP#4
 `wp_prior_exp_home_margin`, sdv-db#236) re-captured live on 2026-11-18 the same way (1,330 rows), kept to team 17 (the
 Nets, 82 games, all rated: the rated prior rates a team from opening night). No other edits. Both re-captured live on 2026-11-18 to keep `home_team_id`; every margin was unchanged.
 The MBB rows gained `result_vs_proj` on 2026-12-22 (ACC-2026-0292): sdv-db's own `season_products.with_result_vs_proj` (main
-ad6b1ab) over these rows and `game-set-mbb-2026.json.gz`'s finals (17 home, 21 away). The NBA rows have none on purpose: the
-producer grades `exp_home_margin` in every league, and the pros' column shows `wp_prior_exp_home_margin`.
+ad6b1ab) over these rows and `game-set-mbb-2026.json.gz`'s finals (17 home, 21 away). The NBA rows gained `wp_prior_result_vs_proj` on 2026-12-26 (ACC-2026-0292), the pros' own result column,
+by the same rule against `wp_prior_exp_home_margin` over these rows and `game-set-nba-2026.json.gz`'s finals (42 home, 40 away).
 
 **Used by:** `test/bballScheduleContext.test.ts`.
 
