@@ -4,6 +4,7 @@
 -- counts again. stalled: no answer for the whole 10 seconds (9.9 here); a connection dropped sooner is left out.
 -- not_retried: stalled, but the caller had its own deadline or it was already a status retry. retry_refused: answered with
 -- an error status; a later status retry or the relay may still have served the read.
+-- A request's events are stamped together when they arrive (telemetry.py), so a stall and its retry share a day.
 -- The first rows are the whole window; then each day (UTC) that had one.
 WITH logged AS (
     SELECT (ts AT TIME ZONE 'UTC')::date AS day, target, ok, status IS NULL AS no_answer,

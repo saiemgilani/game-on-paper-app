@@ -125,7 +125,8 @@ describe.each(['cfb', 'nfl', 'nba'] as const)('%s term page', (lg) => {
         const entry = glossaryTerm('expected-turnovers')!;
         expect(doc.querySelectorAll('h1')).toHaveLength(1);
         expect(doc.querySelector('h1')!.textContent).toBe(entry.term);
-        expect(doc.querySelector('#term-definition')!.textContent!.trim().startsWith(definitionText(entry.definition).slice(0, 40))).toBe(true);
+        const text = (s: string) => s.replace(/\s+/g, ' ').trim();
+        expect(text(doc.querySelector('#term-definition')!.textContent!)).toBe(text(definitionText(entry.definition)));
         expect(doc.querySelector('link[rel=canonical]')!.getAttribute('href')).toBe('https://gameonpaper.com/glossary/expected-turnovers');
         expect(doc.querySelector('.blog-header-logo')!.getAttribute('href')).toBe(prefix || '/');
         const related = [...doc.querySelectorAll('#term-related a')].map((a) => a.getAttribute('href'));
@@ -135,6 +136,13 @@ describe.each(['cfb', 'nfl', 'nba'] as const)('%s term page', (lg) => {
         expect(withoutRoot(doc.querySelector('[data-flag=glossary-term-pages]')!.outerHTML)).not.toMatch(/NaN|undefined|null|\[object/);
         const ld = [...doc.querySelectorAll('script[type="application/ld+json"]')].map((s) => JSON.parse(s.textContent!)).flat().find((n) => n['@type'] === 'DefinedTerm');
         expect(ld).toMatchObject({ '@id': 'https://gameonpaper.com/glossary/#expected-turnovers', url: 'https://gameonpaper.com/glossary/expected-turnovers', name: entry.term });
+    });
+
+    test('its links keep an admin override', async () => {
+        const { doc } = await page(lg, 'expected-turnovers', undefined, '?flags=glossary-term-pages:on');
+        const links = [...doc.querySelectorAll('.breadcrumb a, [data-flag=glossary-term-pages] a[href*="/glossary/"]')].map((a) => a.getAttribute('href')!);
+        expect(links.length).toBeGreaterThan(3);
+        for (const href of links) expect(new URL(href, 'https://gameonpaper.com').searchParams.get('flags'), href).toBe('glossary-term-pages:on');
     });
 
     test('is the 404 with the flag off for the viewer, and for a term the glossary does not list', async () => {
@@ -150,6 +158,11 @@ test('every listed term renders, and only a short definition is kept out of sear
         expect(robots === 'noindex', t.slug).toBe(!termIndexed(t));
     }
 }, 60_000);
+
+test('a definition of 200 characters is indexed, one of 199 is not', () => {
+    const of = (n: number) => termIndexed({ ...glossaryTerm('expected-turnovers')!, definition: 'x'.repeat(n) });
+    expect([of(199), of(200)]).toEqual([false, true]);
+});
 
 test('metric pages are linked only for a viewer who has them', async () => {
     Object.assign(FLAGS, { [FLAG]: 'on' });
