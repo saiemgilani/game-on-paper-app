@@ -287,7 +287,9 @@ first-period player line from each of the 2025 NBA and 2026 men's college
 split-box fixtures. Each asks for up to two rows to detect duplicate keys.
 The five `sample` controls check a single 2026 row for the women's college
 outlook, WNBA and women's college ranks, and WNBA and women's college
-box splits. They verify selected columns, filters and basic metrics only.
+box splits. They verify selected columns, filters and basic metrics.
+For the first-period box, all 13 scoring, shooting and other counting
+fields must be nonnegative safe integers. Seconds may be fractional.
 Both ranked feeds assign ties their mean place, so a half-rank can be
 valid. SDV returns an explicit null continuation for these limit queries.
 A passing sample cannot establish full coverage or player parity. See

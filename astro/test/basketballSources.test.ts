@@ -121,6 +121,27 @@ test('rejects ignored filters, wrong results and truncated or malformed response
     expect(await probe({ status: 200, body: { data: [final], count: 1, next: 'more' } })).toBe('unavailable');
 });
 
+test('all selected first-period counts must be nonnegative safe integers', async () => {
+    const rows = ['nba_stats', 'mbb'].flatMap(schema => captures[schema + '/game_player_box_splits']
+        .filter(r => r.family === 'period' && r.period === 1));
+    expect(rows).toHaveLength(36);
+    const counts = Object.keys(rows[0]).filter(key =>
+        !['season', 'game_id', 'team_id', 'player_id', 'family', 'split', 'period', 'seconds'].includes(key));
+    expect(counts).toHaveLength(13);
+    for (const row of rows) {
+        for (const key of counts) {
+            expect(Number.isSafeInteger(row[key])).toBe(true);
+            expect(row[key]).toBeGreaterThanOrEqual(0);
+        }
+    }
+    const sample = rows.find(r => r.season === 2026)!;
+    for (const [i, key] of counts.entries()) {
+        const bad = [null, -1, 0.5, 2 ** 53][i % 4];
+        const result = await basketballSources(async () => page([{ ...sample, [key]: bad }]));
+        expect(result.find(r => r.source === 'wbb/game_player_box_splits')?.state).toBe('unavailable');
+    }
+});
+
 test('pins the side of the player split and preserves the NBA game ID prefix', async () => {
     const row = captures['nba_stats/game_player_box_splits'].find(r => r.player_id === 1627747 && r.period === 1)!;
     const state = async (patch: Row) => (await basketballSources(async () => page([{ ...row, ...patch }])))

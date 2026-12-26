@@ -5,7 +5,8 @@ import { RANK_VIEWS } from '../../src/utils/playerRanks.ts';
 
 const rankColumns = ['athlete_id', 'team_id', 'games', 'minutes', 'min_minutes',
     ...RANK_VIEWS.game.stats.flatMap(({ key }) => [key, key + '_rank'])].join(',');
-const splitColumns = 'team_id,player_id,family,split,period,seconds,points,fgm,fga,fg3m,fg3a,ftm,fta,reb,ast,stl,blk,tov,pf';
+const boxCounts = ['points', 'fgm', 'fga', 'fg3m', 'fg3a', 'ftm', 'fta', 'reb', 'ast', 'stl', 'blk', 'tov', 'pf'];
+const splitColumns = ['team_id', 'player_id', 'family', 'split', 'period', 'seconds', ...boxCounts].join(',');
 
 function* controls() {
     for (const league of ['mbb', 'wbb']) {
@@ -41,7 +42,8 @@ function* controls() {
             filter: { ...game, family: 'period', period: 1 }, columns: 'game_id,' + splitColumns,
             expected: game ? { team_id: league === 'nba' ? 1610612737 : 87, points: 2, seconds: league === 'nba' ? 414 : 866 } : null,
             valid: r => id(r.game_id) && id(r.team_id) && id(r.player_id) && r.split === 'p1'
-                && Number.isFinite(r.seconds) && r.seconds >= 0 && Number.isSafeInteger(r.points) && r.points >= 0,
+                && Number.isFinite(r.seconds) && r.seconds >= 0
+                && boxCounts.every(key => Number.isSafeInteger(r[key]) && r[key] >= 0),
         };
     }
 }
