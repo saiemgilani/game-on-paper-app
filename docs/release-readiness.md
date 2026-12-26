@@ -139,23 +139,23 @@ No verification writes to KV. Without the option the command makes no new ESPN c
 
 ### Check all held college results for a date range
 
-Choose a public ESPN scoreboard window for one college league. These examples
-cover the Dec 26 review of 2026 games. Each command checks up to 20 consecutive
+Choose a public ESPN scoreboard window for either or both college leagues. These dates
+cover the Dec 26 review of 2026 games. Each league can cover up to 20 consecutive
 Eastern calendar days, inclusive. Use separate commands for adjacent windows.
 
 ```sh
 node scripts/check-product-qualification.mjs --built-at "$DEPLOYED_BUILD_UTC" \
-  --verify-college mbb/2026-12-05/2026-12-24 > mbb-review.json
-node scripts/check-product-qualification.mjs --built-at "$DEPLOYED_BUILD_UTC" \
-  --verify-college wbb/2026-12-05/2026-12-24 > wbb-review.json
+  --verify-college mbb/2026-12-05/2026-12-24 \
+  --verify-college wbb/2026-12-05/2026-12-24 > college-review.json
 ```
 
+Supply one window per league in either order.
 This option cannot be combined with `--verify-final`. Each request uses the
 operator's dates, including days without a held game. No IDs or dates from
 private records are sent to ESPN. The daily scoreboard can corroborate team
 designations and scores. Use an explicit public event for end-of-game timing.
 
-Read `heldReview` for the selected league. It counts the same held results as
+Read `heldReview` for each selected league. It counts the same held results as
 `collegePage`. `preseason` counts held exhibitions separately, regardless of
 date. They remain held and excluded from the regular and postseason checks.
 `outside` counts other held games with tipoff outside the window.
@@ -310,3 +310,25 @@ score conflicts and absent finals in `inventory`. Allow for the page cache
 and ingestion delay. If `collegePage` is absent, check for changed reads,
 missing evidence or clock anomalies. Verify disputed games with the source
 owner before any correction. Never transpose a neutral-site forecast.
+
+### Offline shell integrity
+
+The worker verifies the SHA-256 digest of both installed assets. Serving a
+challenge as HTTP 200 must never replace a valid offline copy. The two digests
+also partition the shell cache from a previous deployment. Updating either file
+requires reviewing its new contents and changing the matching constant in
+`astro/public/sw.js`. From `astro/`, use the following to calculate the values.
+
+```sh
+node --input-type=module -e "
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+for (const file of ['public/offline.html','public/assets/img/web-app-manifest-192x192.png']) {
+  const bytes = readFileSync(file);
+  const input = file.endsWith('.html') ? bytes.toString().replaceAll(/\r\n/g, '\n') : bytes;
+  console.log(file, createHash('sha256').update(input).digest('hex'));
+}"
+```
+
+Run `npx vitest run test/pwa.test.ts` against the checked-in assets. Verify
+installation, activation and offline navigation separately in a browser.

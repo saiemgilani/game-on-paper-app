@@ -48,6 +48,18 @@ export function collegeWindow(value) {
     return { league, dates };
 }
 
+// A single qualification run can check both leagues without repeating the
+// tracker, feed and asset reads. Keep the existing per-league and privacy limits.
+export function collegeWindows(values) {
+    const windows = new Map();
+    for (const value of values) {
+        const window = collegeWindow(value);
+        if (!window || windows.has(window.league)) return null;
+        windows.set(window.league, window);
+    }
+    return windows;
+}
+
 export async function readCollegeWindow({ league, dates }) {
     const events = new Map();
     let failedDays = 0;

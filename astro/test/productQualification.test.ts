@@ -3,7 +3,7 @@ import { collegeRegularReport, seasonContext } from '../scripts/lib/basketball-s
 import { assetState, coachAction, coachReport, compareSettlements, deploymentTimestamp, finalSchedulePath, predictionReport, predictionReview, readCollegeMetadata, readSchedule, trackedSeason } from '../scripts/lib/product-qualification.mjs';
 import capturedFinals from './fixtures/college-neutral-finals.json';
 import endMarkers from './fixtures/settlement-end-markers.json';
-import { collegeWindow, finalRequests, readCollegeWindow, readFinal, reviewFinal } from '../scripts/lib/settlement-review.mjs';
+import { collegeWindow, collegeWindows, finalRequests, readCollegeWindow, readFinal, reviewFinal } from '../scripts/lib/settlement-review.mjs';
 import { predictionKey } from '../src/utils/predictionScores';
 
 // Inputs from fixtures/pregame-projection.json.gz, mbb.2027.401909524.
@@ -323,6 +323,18 @@ describe('independent final inventory', () => {
         for (const id of ['0', '01', '-1', '1.5', '1e5', '9007199254740992']) expect(finalRequests(['mbb/' + id])).toBeNull();
         for (const args of [['unknown/401909524'], ['mbb/401909524#'], ['mbb/401909524', 'mbb/401909524'],
             Array.from({ length: 21 }, (_, i) => 'mbb/' + (401909524 + i))]) expect(finalRequests(args)).toBeNull();
+    });
+
+    test('one bounded scoreboard window per college league, independently dated', () => {
+        const men = 'mbb/2026-12-05/2026-12-24';
+        const women = 'wbb/2026-12-10/2026-12-11';
+        expect(collegeWindows([])?.size).toBe(0);
+        const both = collegeWindows([women, men])!;
+        expect(both.get('mbb')).toEqual(collegeWindow(men));
+        expect(both.get('wbb')).toEqual(collegeWindow(women));
+        expect(both.has('nba')).toBe(false);
+        expect(collegeWindows([men, 'mbb/2026-12-10/2026-12-11'])).toBeNull();
+        expect(collegeWindows([women, 'mbb/2026-12-01/2026-12-24'])).toBeNull();
     });
 
     test('college windows use explicit public calendar days with an inclusive cap', () => {

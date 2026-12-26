@@ -12,13 +12,17 @@
 
 const VERSION = 'v1';
 // the offline page and its icon, never trimmed
-const SHELL_CACHE = `gop-shell-${VERSION}`;
+// Pin both checked-in files. Update their SHA-256 digests when either file
+// changes (LF for offline.html). An interrupted update cannot mix versions.
+const PAGE_SHA = '2432148dd8549d250d8c3b956c07ff721bea2f7ede0a8895081fe65dcff9b066';
+const ICON_SHA = '8928f3a514863d40db04d520d68583c9ea98c8c93147ffa8d5f4c35e006bb07f';
+const SHELL_CACHE = `gop-shell-${PAGE_SHA}-${ICON_SHA}`;
 const STATIC_CACHE = `gop-static-${VERSION}`;
 const PAGE_CACHE = `gop-pages-${VERSION}`;
 // public/offline.html: Workers Static Assets answers /offline.html with a 307 to /offline
 const OFFLINE_URL = '/offline';
 const OFFLINE_HEADER = 'X-GOP-Offline';
-const PRECACHE = [OFFLINE_URL, '/assets/img/web-app-manifest-192x192.png'];
+const OFFLINE_ICON = '/assets/img/web-app-manifest-192x192.png';
 // how many final game pages and static files are kept; the oldest go first
 const MAX_PAGES = 40;
 const MAX_STATIC = 300;
@@ -34,14 +38,31 @@ const IMMUTABLE = /^\/(_astro|assets\/(css-v|js-v))\//;
 // fixed names that change in place: serve the copy, refresh it behind
 const REFRESHED = /^\/assets\/(img|fonts)\//;
 
+// A successful status alone can be an edge interstitial. Check both responses
+// before changing the shell that the previous worker can still be using.
+async function shellAsset(path) {
+    const res = await fetch(path, { redirect: 'error' });
+    const type = res.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
+    if (res.status !== 200 || res.headers.has('cf-mitigated') ||
+        type !== (path === OFFLINE_URL ? 'text/html' : 'image/png')) {
+        throw new Error(`precache ${path}: unexpected response (HTTP ${res.status})`);
+    }
+    const body = await res.blob();
+    const bytes = path === OFFLINE_URL
+        ? await new Response((await body.text()).replaceAll('\r\n', '\n')).arrayBuffer()
+        : await body.arrayBuffer();
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+    const hex = Array.from(digest, b => b.toString(16).padStart(2, '0')).join('');
+    if (hex !== (path === OFFLINE_URL ? PAGE_SHA : ICON_SHA)) throw new Error(`precache ${path}: digest mismatch`);
+    return new Response(body, { headers: { 'content-type': res.headers.get('content-type') } });
+}
+
 self.addEventListener('install', (event) => {
-    // copies made from the body: a redirected response cannot answer a navigation
-    event.waitUntil(caches.open(SHELL_CACHE)
-        .then((c) => Promise.all(PRECACHE.map(async (u) => {
-            const res = await fetch(u);
-            if (!res.ok) throw new Error(`precache ${u}: HTTP ${res.status}`);
-            await c.put(u, new Response(await res.blob(), { status: 200, headers: { 'content-type': res.headers.get('content-type') ?? '' } }));
-        })))
+    event.waitUntil(Promise.all([shellAsset(OFFLINE_URL), shellAsset(OFFLINE_ICON)])
+        .then(async ([page, icon]) => {
+            const cache = await caches.open(SHELL_CACHE);
+            await Promise.all([cache.put(OFFLINE_URL, page), cache.put(OFFLINE_ICON, icon)]);
+        })
         .then(() => self.skipWaiting()));
 });
 
@@ -59,6 +80,7 @@ self.addEventListener('fetch', (event) => {
     const url = new URL(req.url);
     if (url.origin !== self.location.origin || NEVER.test(url.pathname)) return;
     if (req.mode === 'navigate') event.respondWith(page(req, event));
+    else if (url.pathname === OFFLINE_ICON) event.respondWith(refreshIcon(event));
     else if (IMMUTABLE.test(url.pathname)) event.respondWith(cacheFirst(req, event));
     else if (REFRESHED.test(url.pathname)) event.respondWith(refreshBehind(req, event));
 });
@@ -127,9 +149,25 @@ async function cacheFirst(req, event) {
     return res;
 }
 
+// A later challenge must not shadow the validated shell icon in STATIC_CACHE.
+async function refreshIcon(event) {
+    const kept = await lookup(SHELL_CACHE, OFFLINE_ICON);
+    const fresh = shellAsset(OFFLINE_ICON);
+    if (!kept) {
+        const res = await fresh;
+        const copy = res.clone();
+        event.waitUntil(caches.open(SHELL_CACHE).then(cache => cache.put(OFFLINE_ICON, copy)).catch(() => undefined));
+        return res;
+    }
+    event.waitUntil(fresh.then(async res => {
+        const cache = await caches.open(SHELL_CACHE);
+        await cache.put(OFFLINE_ICON, res);
+    }).catch(() => undefined));
+    return kept;
+}
+
 async function refreshBehind(req, event) {
-    // the offline page's icon is precached in the shell, so it shows offline before any refresh kept it
-    const kept = (await lookup(STATIC_CACHE, req)) ?? (await lookup(SHELL_CACHE, req));
+    const kept = await lookup(STATIC_CACHE, req);
     const fresh = fetch(req).then((res) => {
         if (res.ok) keepBehind(event, STATIC_CACHE, req, res.clone(), MAX_STATIC);
         return res;
