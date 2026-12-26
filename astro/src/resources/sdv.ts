@@ -395,7 +395,7 @@ export async function retrieveUsageLeaders(season: number, sort: string, league:
 export {
     TEAM_LEDGER_TIMEOUT_MS, retrieveTeamAdjustmentLedger, TEAM_BREAKDOWNS_TIMEOUT_MS,
     retrieveTeamAdjustedBreakdowns, TEAM_SPECIAL_TEAMS_TIMEOUT_MS, retrieveTeamSpecialTeamsPhase,
-    TEAM_RATINGS_WEEKLY_TIMEOUT_MS, retrieveTeamRatingsWeekly, TEAM_PASS_PLAYS_TIMEOUT_MS,
+    TEAM_RATINGS_WEEKLY_TIMEOUT_MS, retrieveTeamRatingsWeekly, TEAM_RATINGS_LIMIT, retrieveTeamRatingRow, TEAM_PASS_PLAYS_TIMEOUT_MS,
     TEAM_PASS_PLAYS_LIMIT, retrieveTeamPassPlays, retrievePlayerPassPlays,
     TEAM_PLAY_TENDENCIES_TIMEOUT_MS, TEAM_CHARTED_PLAYS_LIMIT, retrieveTeamPlayTendencies,
     TEAM_FOURTH_DOWNS_TIMEOUT_MS, TEAM_FOURTH_DOWNS_LIMIT, retrieveTeamFourthDowns,
@@ -525,7 +525,7 @@ export async function retrievePlayerPage(espnId: string, league: League = 'cfb',
     try {
         return await requestPlayerPage(`players/${espnId}/page`, {
             source: leagueSource(league), query: new URLSearchParams(season === null ? {} : { season: String(season) }),
-            cacheTTL: 60 * 60 * 6, timeoutMs: PLAYER_PAGE_TIMEOUT_MS,
+            cacheTTL: 60 * 60 * 6, stampedTTL: 60 * 60 * 24, timeoutMs: PLAYER_PAGE_TIMEOUT_MS,
         }) as unknown as SDVPlayerPage;
     } catch (e) {
         if (e instanceof SDVRequestError && e.status === 404 && /\bno \w+ player with ESPN id \d+/.test(e.message)) return null;

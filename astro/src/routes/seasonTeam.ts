@@ -6,7 +6,7 @@
 import type { AstroGlobal } from 'astro';
 import { retrieveTeamInformation, type ESPNTeam } from '../resources/espn';
 import {
-    SummaryType, resolveEspnAthleteId, retrievePlayerSummaries,retrieveSeasonOpponentSplits, retrieveTeamAdjustedBreakdowns, retrieveTeamAdjustmentLedger, retrieveTeamOpponentSplits, retrieveTeamPassPlays, retrieveTeamPlayTendencies, retrieveTeamSummaries, retrieveTeamSeasonInformation, retrieveTeamSpecialTeamsPhase, retrieveTeamRatingsWeekly, retrieveTeamSeasonUsage, retrieveTeamTendencies, teamSummaryColumns,
+    SummaryType, resolveEspnAthleteId, retrievePlayerSummaries,retrieveSeasonOpponentSplits, retrieveTeamAdjustedBreakdowns, retrieveTeamAdjustmentLedger, retrieveTeamOpponentSplits, retrieveTeamPassPlays, retrieveTeamPlayTendencies, retrieveTeamSummaries, retrieveTeamSeasonInformation, retrieveTeamSpecialTeamsPhase, retrieveTeamRatingRow, retrieveTeamRatingsWeekly, retrieveTeamSeasonUsage, retrieveTeamTendencies, teamSummaryColumns,
     type SDVPassingSummary, type SDVReceivingSummary, type SDVRushingSummary, type SDVTeamSeasonInformation, type SDVTeamSummary, type SDVTeamTendency,
 } from '../resources/sdv';
 import { isFeatureEnabled } from '../utils/features';
@@ -26,6 +26,7 @@ import { PLAY_TENDENCIES_FIRST_SEASON, playTendencyTable, type PlayTendencyTable
 import { breakdownsFirstSeason, type BreakdownRow } from '../utils/adjustedBreakdowns';
 import { specialTeamsFirstSeason, type SpecialTeamsRow } from '../utils/specialTeamsPhase';
 import type { RatingWeek } from '../utils/ratingTrajectory';
+import type { TeamRatingRow } from '../utils/ratingsShelf';
 import { seasonTargetTree, type SeasonTargetTree } from '../utils/seasonTargetTree';
 import { SEASON_TARGET_EPA, targetEpaEnabled } from '../utils/targetEpaShade';
 import { PROJ_RETRY_TTL_S, projectedSchedule, projectionTtl, ratingsByTeam, scoringAverages, type ProjectedSchedule } from '../utils/projectedSchedule';
@@ -69,6 +70,8 @@ export interface SeasonTeamData {
     specialTeams?: SpecialTeamsRow[] | null;
     /** 'cfb-rating-trajectory' (NFL: 'nfl-rating-trajectory') only: the team-season's ratings_weekly rows ([] when the season has none for the team); null with the flag off (no read) or when the read failed */
     ratingWeeks?: RatingWeek[] | null;
+    /** 'cfb-ratings-shelf' only: the team's row of the season's ratings; undefined with the flag off (no read) or when the season has none for it; null when the read failed */
+    ratings?: TeamRatingRow | null;
     /** 'cfb-projected-schedule' (NFL: 'nfl-projected-schedule') only: the Schedule panel's rows; null with the flag off (no read) or for a team with no rating this season */
     projSchedule?: ProjectedSchedule | null;
     /** 'season-target-tree' only: the tree's box for `?games=`; null with the flag off (no read), when the usage read failed or the team has no usage rows */
@@ -163,6 +166,8 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     const ratingWeeksOn = (league === 'cfb' && isFeatureEnabled('cfb-rating-trajectory', Astro.locals))
         || (league === 'nfl' && isFeatureEnabled('nfl-rating-trajectory', Astro.locals));
     const ratingWeeksRead = ratingWeeksOn ? retrieveTeamRatingsWeekly(Number(year), id, league) : undefined;
+    // the same for the Ratings panel's row
+    const ratingsRead = league === 'cfb' && isFeatureEnabled('cfb-ratings-shelf', Astro.locals) ? retrieveTeamRatingRow(Number(year), id) : undefined;
     // the same for the past seasons like this one: one read a league, shared by every team page. Its failure is held here, so the
     // page keeps its other panels and an early rejection has a handler
     const similarOn = (league === 'cfb' || league === 'nfl') && Number(year) >= SIMILAR_TEAMS_FIRST_SEASON[league] && isFeatureEnabled('similar-team-seasons', Astro.locals);
@@ -218,6 +223,11 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     const ratingWeeks = ratingWeeksRead ? await ratingWeeksRead : null;
     // a failed read drops the chart: keep that render out of the cache, as the ledger read does
     if (ratingWeeksOn && ratingWeeks == null) {
+        dontCache();
+    }
+    const ratings = await ratingsRead;
+    // a failed read leaves the panel the summary row's one number: keep that render out of the cache, as the ledger read does
+    if (ratings === null) {
         dontCache();
     }
     const similar = similarRead ? await similarRead : null;
@@ -292,5 +302,5 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
             try { Astro.cache?.set({ maxAge: projectionTtl(projSchedule.remaining, Date.now()), tags: ['season'] }); } catch { /* as above */ }
         }
     }
-    return { league, year, id, team, teamSeason, teamSummaries, passers, rushers, receivers, leaderEspnIds: leaders.ids, opponentSplits, teamTendency, seasonTendencies, neighborLists, summaryTies, gameSet, ledger, passPlays, playTendencies, breakdowns, specialTeams, ratingWeeks, projSchedule, targetTree, similar };
+    return { league, year, id, team, teamSeason, teamSummaries, passers, rushers, receivers, leaderEspnIds: leaders.ids, opponentSplits, teamTendency, seasonTendencies, neighborLists, summaryTies, gameSet, ledger, passPlays, playTendencies, breakdowns, specialTeams, ratingWeeks, ratings, projSchedule, targetTree, similar };
 }
