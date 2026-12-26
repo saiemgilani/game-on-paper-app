@@ -165,7 +165,7 @@ export const basketball = {
         reads: [...games(['schedule', 'rated_priors'], COLLEGE), ...stats(['team_strength'], COLLEGE)], prs: [1040],
     },
     'bball-blended-rating': {
-        leagues: ['mbb'], routes: ['/mbb/players/rating', '/mbb/players/rating?season=2026&class=fr', '/mbb/leaderboards?board=teams'], reads: [], sources: ['a saved copy, static/mbb-blended-rating.json (python/tools/build_blended_rating.py)'], requires: ['bball-leaderboards-v2'], prs: [1108],
+        leagues: COLLEGE, routes: ['/mbb/players/rating', '/mbb/players/rating?season=2026&class=fr', '/wbb/players/rating', '/wbb/leaderboards?board=teams'], reads: [], sources: ['a saved copy, static/<league>-blended-rating.json (python/tools/build_blended_rating.py)'], requires: ['bball-leaderboards-v2'], prs: [1108],
     },
     'bball-playoff-scorers': {
         leagues: ['nba'], routes: ['/nba/series/scorers?season=2026', '/nba/series/scorers?view=windows&season=2026'],

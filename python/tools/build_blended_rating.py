@@ -1,10 +1,11 @@
-"""Build the saved copy behind /mbb/players/rating (astro/src/static/mbb-blended-rating.json, ACC-2026-0497).
+"""Build the saved copies behind /mbb/players/rating and /wbb/players/rating (astro/src/static/<league>-blended-rating.json, ACC-2026-0497).
 
 The ratings are sportsdataverse-py's `tools/models/cbb_blended_rating` season tables (`run.py rate`), one parquet a season. They key players and teams by
-stats.ncaa.org season ids, so ESPN's ids (the site's player and team pages) come from the player aliases: `load_mbb_player_aliases()` saved as parquet.
+stats.ncaa.org season ids, so ESPN's ids (the site's player and team pages) come from the player aliases: `load_mbb_player_aliases()` or
+`load_wbb_player_aliases()` saved as parquet.
 Only players with a rating (at least 1,000 possessions) are kept. The ratings are not published anywhere else.
 
-    uv run python tools/build_blended_rating.py <ratings dir> <player aliases parquet> <NCAA schedule parquet dir> --seasons 2026 2027 \
+    uv run python tools/build_blended_rating.py <ratings dir> <player aliases parquet> <NCAA schedule parquet dir> --league mens --seasons 2026 2027 \
         --out ../astro/src/static/mbb-blended-rating.json
 """
 
@@ -65,13 +66,14 @@ def main() -> None:
     ap.add_argument("ratings", type=Path)
     ap.add_argument("aliases", type=Path)
     ap.add_argument("schedules", type=Path)
+    ap.add_argument("--league", choices=("mens", "womens"), required=True)
     ap.add_argument("--seasons", type=int, nargs="+", required=True)
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args()
     aliases = pl.read_parquet(args.aliases)
     out: dict[str, object] = {"columns": COLUMNS, "seasons": {}}
     for season in args.seasons:
-        rows = season_rows(pl.read_parquet(args.ratings / f"blended_rating_mens_{season}.parquet"), aliases, season)
+        rows = season_rows(pl.read_parquet(args.ratings / f"blended_rating_{args.league}_{season}.parquet"), aliases, season)
         played = pl.read_parquet(next(args.schedules.glob(f"schedule_{season}*.parquet"))).filter(pl.col("home_score").is_not_null())
         through = played["game_date"].str.to_date("%m/%d/%Y").max()
         out["seasons"][str(season)] = {"through": str(through), "rows": [list(r) for r in rows.iter_rows()]}
