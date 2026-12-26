@@ -1,16 +1,20 @@
 """Read-only release checks for CFB play rankings and historical story coverage.
 
 From python/ with SDV_AUTH_TOKEN, run python -m tools.cfb_coverage.
+Use --inspect-fbs to check the source of every missing FBS story (up to
+300 gaps, two reads each). The default samples five per season plus controls.
 Live reads are diagnostic until matched against a frozen CFB_COVERAGE_SHA256.
 The live slice is independent of a replay. Never infer a complete season
 from three matching plays or zero missing values from an unavailable query.
 """
 
+import argparse
 import hashlib
 import json
 import math
 import os
 from collections.abc import Callable
+from time import monotonic
 from typing import Any
 
 import polars as pl
@@ -21,6 +25,8 @@ from tools.cfb_shootouts import COLUMNS
 from tools.nfl_usage import ContractError, Row, ServingHTTPError, api, timestamp
 
 LIMIT = 10_000
+MAX_FBS_GAPS = 300
+FULL_AUDIT_SECONDS = 15 * 60
 SEASONS = (*range(2007, 2014), 2024, 2025)
 # Do not let a missing final fall out of the denominator while checking restored feeds.
 FEED_CONTROLS = {2025: (401754622, 401778314)}
@@ -102,16 +108,25 @@ def finite(value: Any) -> bool:
     return type(value) in (float, int) and math.isfinite(value)
 
 
-RANK_COLUMNS = ["season", "game_id", "id", "wpa", "EPA", "wp_before", "wp_after"]
+RANK_COLUMNS = ["season", "game_id", "id", "wpa", "EPA", "wp_before", "wp_after",
+                "homeTeamId", "awayTeamId", "start.pos_team.id", "home_wp_before", "home_wp_after"]
 
 
 def valid_wpa(row: Row) -> bool:
-    before, after, delta = row["wp_before"], row["wp_after"], row["wpa"]
-    return (
-        all(finite(value) for value in (before, after, delta))
-        and 0 <= before <= 1 and 0 <= after <= 1
-        and abs(after - before - delta) <= 1e-6
-    )
+    # The right magnitude from the wrong team's perspective can reverse
+    # the ranking while both probabilities and their delta still agree.
+    home, away, offense = row["homeTeamId"], row["awayTeamId"], row["start.pos_team.id"]
+    if not all(type(team) is int and team > 0 for team in (home, away, offense)):
+        return False
+    if home == away or offense not in (home, away):
+        return False
+    for phase in ("before", "after"):
+        wp, home_wp = row[f"wp_{phase}"], row[f"home_wp_{phase}"]
+        if not all(finite(value) and 0 <= value <= 1 for value in (wp, home_wp)):
+            return False
+        if abs((wp if offense == home else 1 - wp) - home_wp) > 1e-6:
+            return False
+    return finite(row["wpa"]) and abs(row["wp_after"] - row["wp_before"] - row["wpa"]) <= 1e-6
 
 
 def ranking(season: int, game: int, play: int, read: Callable = rows) -> Row:
@@ -217,7 +232,7 @@ def story_repairs(gaps: list[int], samples: list[Row]) -> dict[str, list[int]]:
     return groups
 
 
-def stories(season: int, read: Callable = rows) -> Row:
+def stories(season: int, read: Callable = rows, *, remaining_gaps: int | None = None) -> Row:
     schedule = index(read(f"schedule?season={season}&select=game_id,completed,home_id,away_id,home_points,away_points,fbs_participant"), "game_id")
     finals = {k: v for k, v in schedule.items() if v["completed"] is True}
     data = index(read(f"game_story_summary?season={season}"), "game_id")
@@ -265,9 +280,12 @@ def stories(season: int, read: Callable = rows) -> Row:
     # repair from a missing feed. Check every such final, even if it sorts
     # beyond the ordinary FBS sample or the schedule omits its FBS flag.
     pinned_gaps = expected_ids.intersection(absent)
-    sampled_gaps = set(fbs_gaps).difference(feeds, pinned_gaps)
     conflicted = sorted(finals.keys() & set(team_conflicts))[:5]
-    for game in sorted(feeds.union(pinned_gaps, conflicted, sorted(sampled_gaps)[:5])):
+    candidates = sorted(set(fbs_gaps).difference(feeds, pinned_gaps))
+    if remaining_gaps is not None and len(fbs_gaps) > remaining_gaps:
+        raise ContractError("full FBS inspection exceeds the gap limit")
+    selected = feeds.union(pinned_gaps, conflicted, candidates if remaining_gaps is not None else candidates[:5])
+    for game in sorted(selected):
         try:
             plays = read(f"pbp?season={season}&game_id={game}&select=game_id,id,homeTeamId,awayTeamId,EPA,wpa")
         except (ServingHTTPError, requests.ConnectionError, requests.Timeout, requests.exceptions.ChunkedEncodingError) as error:
@@ -348,14 +366,22 @@ def control_inventory(read: Callable) -> Row:
     return {"schedule_controls": len(expected), "season_conflicts": conflicts, "passed": not conflicts}
 
 
-def probe(expected: str | None = None) -> list[Row]:
+def probe(expected: str | None = None, *, inspect_fbs: bool = False) -> list[Row]:
     # /meta may be cached. Hash the exact rows we consume, before normalizing
     # IDs, and bind every query to an independently verified frozen cut.
+    deadline = monotonic() + FULL_AUDIT_SECONDS if inspect_fbs else None
+
+    def check_budget() -> None:
+        if deadline is not None and monotonic() >= deadline:
+            raise ContractError("incomplete FBS inspection: time budget exhausted")
+
     before = revisions()
     pages: dict[str, str] = {}
 
     def read(path: str) -> list[Row]:
+        check_budget()
         result = rows(path)
+        check_budget()
         digest = read_digest(result)
         if pages.setdefault(path, digest) != digest:
             raise ContractError("serving data changed during coverage check")
@@ -363,15 +389,24 @@ def probe(expected: str | None = None) -> list[Row]:
 
     ranking_report = ranking(2026, 401874295, 401874295199, read)
     controls = [live_control(game, read) for game in GAMES]
-    result = [ranking_report, *(stories(year, read) for year in SEASONS), *controls]
+    result = [ranking_report]
+    remaining = MAX_FBS_GAPS if inspect_fbs else None
+    for year in SEASONS:
+        report = stories(year, read, remaining_gaps=remaining)
+        result.append(report)
+        if remaining is not None:
+            remaining -= report["fbs_participant"]["without_story"]
+    result.extend(controls)
     result.append(control_inventory(read))
     # Recheck each distinct successful query once, including story, source,
     # schedule and inventory reads discovered during the scan. The frozen
     # path list bounds traffic even when the first pass repeated a query.
     for path in list(pages):
         read(path)
+    check_budget()
     if revisions() != before:
         raise ContractError("feed changed during coverage check")
+    check_budget()
     # A failed supplemental request leaves the conflict intact. Keep its
     # diagnostics, but never certify or offer a digest of an incomplete cut.
     if any("error" in sample for row in result for sample in row.get("source_samples", [])):
@@ -382,9 +417,9 @@ def probe(expected: str | None = None) -> list[Row]:
     return [dict(row, revisions=before, cut_sha256=digest, snapshot_matched=expected is not None) for row in result]
 
 
-def main() -> int:
+def main(*, inspect_fbs: bool = False) -> int:
     try:
-        reports = probe(os.environ.get("CFB_COVERAGE_SHA256"))
+        reports = probe(os.environ.get("CFB_COVERAGE_SHA256"), inspect_fbs=inspect_fbs)
     except (ValueError, KeyError, TypeError, OSError, pl.exceptions.PolarsError) as error:
         print(json.dumps({"error": str(error) if isinstance(error, ContractError) else type(error).__name__,
                           "passed": False}))
@@ -400,4 +435,6 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--inspect-fbs", action="store_true", help="inspect every missing FBS story source")
+    raise SystemExit(main(inspect_fbs=parser.parse_args().inspect_fbs))

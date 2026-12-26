@@ -138,6 +138,23 @@ for failed requests before drawing conclusions. The full schedule remains
 the denominator. New requests change the digest, so verify the expanded cut
 independently before pinning it.
 
+For a complete review of the missing FBS stories, run
+`uv run --locked python -m tools.cfb_coverage --inspect-fbs` from `python/`.
+This checks up to 300 gaps across the audited seasons and stops if a season
+would exceed the remaining budget. Every successful feed read is repeated
+for stability. The full inspection checks a 15-minute budget between requests,
+including the second pass. If the budget expires during a request, the
+inspection stops after that request and returns no digest.
+Keep the default sampled and full inspection digests separate.
+On Dec 26, 202 of 255 missing stories had no plays, 11 had only unpriced
+plays and 42 had plays matching the scheduled teams and both metrics.
+Check the summary builder only for the last group. A priced play does not
+prove full coverage or authorize a rebuild.
+
+The ranking check also compares the target and more negative WPA values
+against the starting offense and home probabilities. A matching delta alone
+can hide reversed teams. Include these columns in independently pinned cuts.
+
 For each missing metric, `missing_fields` shows which of EPA, WPA and the
 two probability inputs are absent or non-finite. Stanford's full sequence
 digest remains authoritative. On a mismatch, `score_differences` compares

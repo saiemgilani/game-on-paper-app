@@ -106,11 +106,21 @@ test('raw status reads plays nested under completed drives', () => {
     const gap = { season: 2026, game, type: 2, home: '12', away: '17' };
     const competition = {
         id: game, status: { type: { completed: true, state: 'post', name: 'STATUS_FINAL' } },
-        competitors: [{ homeAway: 'home', team: { id: '12' } }, { homeAway: 'away', team: { id: '17' } }],
+        competitors: [{ homeAway: 'home', team: { id: '12' }, score: '20' }, { homeAway: 'away', team: { id: '17' }, score: '23' }],
     };
     const header = { id: game, season: { year: 2026, type: 2 }, competitions: [competition] };
-    const drives = { previous: [{ plays: [{ id: '40187313941' }] }] };
+    // First and last drive projections at 7bc3e4fab.
+    const kickoff = { id: '40187313941', period: { number: 1 }, homeScore: 0, awayScore: 0, type: { text: 'Kickoff' } };
+    const end = { id: '4018731394535', period: { number: 4 }, homeScore: 20, awayScore: 23, type: { text: 'End of Game' } };
+    const drives = { previous: [{ plays: [kickoff] }, { plays: [end] }] };
     expect(rawGameState(gap, { header, drives })).toBe('final with plays');
+    for (const drive of drives.previous) {
+        expect(rawGameState(gap, { header, drives: { previous: [drive] } })).toBe('unverified play span');
+    }
+    for (const side of ['homeScore', 'awayScore'] as const) {
+        const stale = { previous: [{ plays: [kickoff, { ...end, [side]: kickoff[side] }] }] };
+        expect(rawGameState(gap, { header, drives: stale })).toBe('unverified play score');
+    }
     expect(rawGameState(gap, { header })).toBe('no plays');
     expect(rawGameState({ ...gap, game: '401772980' }, { header, drives })).toBe('wrong game');
     expect(rawGameState({ ...gap, home: '17', away: '12' }, { header, drives })).toBe('team mismatch');

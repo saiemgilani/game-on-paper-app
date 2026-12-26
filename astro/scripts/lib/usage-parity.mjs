@@ -176,8 +176,22 @@ export function rawGameState({ game, season, type, home, away }, data) {
         || (status.state === 'in' && status.name === 'STATUS_IN_PROGRESS'))) return 'not final';
     if (status?.completed !== true || status.state !== 'post' || status.name !== 'STATUS_FINAL') return 'unverified final';
     const drives = data.drives?.previous;
-    return Array.isArray(drives) && drives.some(d => Array.isArray(d?.plays) && d.plays.some(play => id(play?.id)))
-        ? 'final with plays' : 'no plays';
+    const plays = Array.isArray(drives) ? drives.flatMap(d => Array.isArray(d?.plays) ? d.plays : []) : [];
+    if (!plays.some(play => id(play?.id))) return 'no plays';
+    // A final header can arrive ahead of the last drive. A kickoff alone
+    // must not direct the operator past the raw feed to credit ingestion.
+    const last = plays.at(-1);
+    if (!id(last?.id) || last.type?.text !== 'End of Game' || !count(last.period?.number)
+        || last.period.number < 4 || !plays.some(play => id(play?.id) && String(play.id) !== String(last.id)
+            && play.period?.number === 1)) {
+        return 'unverified play span';
+    }
+    for (const side of ['home', 'away']) {
+        const score = teams.find(t => t.homeAway === side).score;
+        const points = last[side + 'Score'];
+        if (!count(points) || (score !== points && score !== String(points))) return 'unverified play score';
+    }
+    return 'final with plays';
 }
 
 // The season totals use only the served schedule. A public scoreboard can
