@@ -70,12 +70,15 @@ def main() -> None:
     ap.add_argument("coaches", type=Path)
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args()
+    texts = {}
     for kind, path in (("teams", args.teams), ("coaches", args.coaches)):
         # the last columns are empty for the first 20 seasons, so a short look types them as text
         file = saved(pl.read_csv(path, infer_schema_length=None), kind)
-        text = json.dumps(file, ensure_ascii=False, separators=(",", ":")).replace(
-            "],[", "],\n["
-        )
+        texts[kind] = json.dumps(
+            file, ensure_ascii=False, separators=(",", ":")
+        ).replace("],[", "],\n[")
+    # both are built before either is replaced, so a bad table leaves the pair as it was
+    for kind, text in texts.items():
         (args.out / f"nba-timeout-habits-{kind}.json").write_text(
             text + "\n", encoding="utf-8", newline="\n"
         )

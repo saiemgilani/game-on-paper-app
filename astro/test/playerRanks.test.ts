@@ -117,6 +117,9 @@ describe("the page, 'bball-player-rank-table'", () => {
         const top = byRank(ROWS.nba, 'ts_pct').find((r) => r.fg3_pct !== null)!;
         expect(row(html, top.athlete_id)).toMatch(new RegExp(`${(100 * top.fg3_pct!).toFixed(1)}%? (?!\\()`));
         expect(html).toContain('three-point percentage never has enough in one season');
+        // two of the 280 have too few attempts for effective field goal or free throw percentage
+        expect(html).toContain('its place among those with enough attempts, of the 280 players with at least 984 minutes.');
+        expect((await get('nba', '?season=2026')).html).toContain('its place among the 280 players with at least 984 minutes.');
     });
     test("college: a conference keeps each player's national place, and players link by ESPN id", async () => {
         const all = (await get('mbb', '?season=2026')).html;

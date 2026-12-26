@@ -108,6 +108,10 @@ describe('boxSplitView', () => {
         // some of the game unclassified: "out" would leave out more than garbage time
         const cut = nba.filter((r, i) => !(r.split === 'not_garbage_time' && i === nba.findIndex((x) => x.split === 'not_garbage_time')));
         expect(boxSplitView(cut, n, 'out')).toMatchObject({ garbageMinutes: null, pick: null });
+        // the same for one basket with no flag, its minutes all there
+        const at = nba.findIndex((x) => x.split === 'not_garbage_time' && x.points >= 2);
+        const basket = nba.map((r, i) => (i === at ? { ...r, points: r.points - 2, fgm: r.fgm - 1, fga: r.fga - 1 } : r));
+        expect(boxSplitView(basket, n, 'out')).toMatchObject({ garbageMinutes: null, pick: null });
         // a player neither the crosswalk nor the box can name still counts, last on his team
         const anon = nba.map((r) => (r.espn === nba[0].espn ? { ...r, espn: null } : r));
         const lines = boxSplitView(anon, n, 1)!.lines![nba[0].side];

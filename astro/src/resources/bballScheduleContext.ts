@@ -14,6 +14,7 @@
  *   without it, and the result is counted from the score (utils/bballScheduleContext.ts teamProj).
  * A failed read is null (its columns are left out) and the page is not cached.
  */
+import { NBA_READ_TIMEOUT_MS } from './nbaGames';
 import { retrieveRowsFrom } from './sdv';
 import { BASKETBALL } from '../basketball/config';
 import { PRO_LEAGUES, leagueSource, type BasketballLeague, type SdvSource } from '../utils/league';
@@ -63,7 +64,7 @@ const settled = <T>(r: PromiseSettledResult<T>, what: string): T | null => {
 const NO_RESULT = /unknown select column\(s\) \[[^\]]*'wp_prior_result_vs_proj'/;
 
 async function retrieveProjections(source: SdvSource, season: string, columns: string, result: string): Promise<Record<string, number | string | null>[]> {
-    const read = (select: string) => retrieveRowsFrom<Record<string, number | string | null>>(source, 'rated_priors', { season, select, limit: LINES_LIMIT }, TTL, true);
+    const read = (select: string) => retrieveRowsFrom<Record<string, number | string | null>>(source, 'rated_priors', { season, select, limit: LINES_LIMIT }, TTL, true, NBA_READ_TIMEOUT_MS);
     try {
         return await read(`${columns},${result}`);
     } catch (e: any) {

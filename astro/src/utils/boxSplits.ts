@@ -41,17 +41,18 @@ export function pickFrom(params: URLSearchParams, garbageParam: string): BoxSpli
     return params.get(garbageParam) === 'out' ? 'out' : null;
 }
 
-const sum = (rows: readonly BoxSplitRow[]) => rows.reduce((t, r) => t + r.seconds, 0);
+const COUNTS = ['seconds', 'points', 'fgm', 'fga', 'fg3m', 'fg3a', 'ftm', 'fta', 'reb', 'ast', 'stl', 'blk', 'tov', 'pf'] as const;
+const sum = (rows: readonly BoxSplitRow[], key: (typeof COUNTS)[number]) => rows.reduce((t, r) => t + r[key], 0);
 
 /** Undefined when the game has no split rows: no choice to offer. A pick the game does not have is the whole game. */
 export function boxSplitView(rows: readonly BoxSplitRow[], players: Record<'home' | 'away', NbaPlayerRow[]>, asked: BoxSplitPick): BoxSplitView | undefined {
     const byPeriod = rows.filter((r) => r.family === 'period' && r.period != null);
     if (!byPeriod.length) return undefined;
     const periods = [...new Set(byPeriod.map((r) => Number(r.period)))].sort((a, b) => a - b);
-    const kept = rows.filter((r) => r.split === 'not_garbage_time');
-    const left = sum(rows.filter((r) => r.split === 'garbage_time'));
-    // an action with no flag is in neither row: the two then fall short of the periods, and "out" would leave out more than garbage time
-    const whole = Math.abs(sum(kept) + left - sum(byPeriod)) < 1;
+    const kept = rows.filter((r) => r.split === 'not_garbage_time'), garbage = rows.filter((r) => r.split === 'garbage_time');
+    const left = sum(garbage, 'seconds');
+    // an action with no flag is in neither row: some total then falls short of the periods, and "out" would leave out more than garbage time
+    const whole = COUNTS.every((k) => Math.abs(sum(kept, k) + sum(garbage, k) - sum(byPeriod, k)) < 1);
     const garbageMinutes = left > 0 && whole ? left / 600 : null; // ten players on the floor
     const pick = typeof asked === 'number' ? (periods.includes(asked) ? asked : null) : asked === 'out' && garbageMinutes != null ? asked : null;
     if (pick == null) return { periods, garbageMinutes, pick, lines: null };

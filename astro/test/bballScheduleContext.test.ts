@@ -26,10 +26,11 @@ const DUKE_PROJ = capture('schedule-context-proj-mbb-2026');
 const asReads = (c: any) => ({ rates: c.rates, strength: c.strength[0] ?? null, games: [...c.home, ...c.away], gameRates: c.gameRates });
 const NETS = 1610612751, NETS_ESPN = 17, DUKE = 150;
 
-const sdv = vi.hoisted(() => ({ calls: [] as string[], fail: new Set<string>() }));
+const sdv = vi.hoisted(() => ({ calls: [] as string[], limits: [] as unknown[], fail: new Set<string>() }));
 vi.mock('../src/resources/sdv', async (orig) => {
     const real = await orig<typeof import('../src/resources/sdv')>();
     return { ...real, retrieveRowsFrom: async (src: { schema: string }, table: string, q: Record<string, string>, ...rest: unknown[]) => {
+        if (table === 'rated_priors') sdv.limits.push(rest[2]);
         const key = `${src.schema}.${table}`;
         const rows: Record<string, any> = {
             'nba.game_lines': NETS_CTX.lines,
@@ -77,6 +78,7 @@ vi.mock('../src/resources/nbaShots', async (orig) => ({
 import BbTeamRotation from '../src/components/nba/BbTeamRotation.astro';
 import TeamSeasonBlock from '../src/components/nba/TeamSeasonBlock.astro';
 import { retrieveScheduleContext } from '../src/resources/bballScheduleContext';
+import { NBA_READ_TIMEOUT_MS } from '../src/resources/nbaGames';
 import { prepareNbaTeam } from '../src/routes/nba/team';
 import { REST_CAP, atsRecord, b2bRecord, rotation, scheduleContext, teamAts, teamProj } from '../src/utils/bballScheduleContext';
 import { FLAGS } from '../src/utils/features';
@@ -177,10 +179,11 @@ test("a row whose home side is not ESPN's gets no projection; the rest keep thei
 test("until the pros' table has its result column, the rows are read without it and the result is counted from the score", async () => {
     const rows = sched(NETS_BLOCK, NETS_ESPN), home = listed(NETS_BLOCK, NETS_ESPN);
     const want = atsRecord(scheduleContext(rows, home, await retrieveScheduleContext('nba', 2026, NETS_ESPN), ET).values(), 'vsProj');
-    sdv.calls.length = 0;
+    sdv.calls.length = 0; sdv.limits.length = 0;
     sdv.fail.add('no result column');
     const r = await retrieveScheduleContext('nba', 2026, NETS_ESPN);
     expect(sdv.calls.filter((c) => c === 'nba.rated_priors')).toHaveLength(2);
+    expect(sdv.limits).toEqual([NBA_READ_TIMEOUT_MS, NBA_READ_TIMEOUT_MS]); // neither try can hang the page
     expect(r.proj!.size).toBe(82);
     expect([...r.proj!.values()].every((p) => p.result === null)).toBe(true);
     expect(atsRecord(scheduleContext(rows, home, r, ET).values(), 'vsProj')).toEqual(want);
