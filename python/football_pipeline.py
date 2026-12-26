@@ -141,6 +141,7 @@ class FootballGame:
                         lambda plays: situational_stats.create_situational_stats(plays, hid, aid),
                         span_box.window_frame(game, frame, SITUATIONAL),
                         frame,
+                        empty_ok=False,
                     )
                 if sit:
                     processed_game["situationalStats"] = sit

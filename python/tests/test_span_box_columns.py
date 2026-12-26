@@ -142,6 +142,21 @@ def test_the_whole_game_situational_stats_match_from_the_narrow_frame(processed,
     assert wide and _text(payload["situationalStats"]) == _text(wide)
 
 
+@pytest.mark.parametrize("league", LEAGUES)
+def test_a_missed_column_keeps_the_whole_game_situational_stats(processed, league, monkeypatch):
+    """The builder answers a missing required column with None, not an error: that tries the full frame too."""
+    game, read = processed[league], span_box.columns_read
+    frame = game.plays_frame
+    monkeypatch.setattr(
+        span_box, "columns_read", lambda cls, cols, builders: [c for c in read(cls, cols, builders) if c != "EPA"]
+    )
+    build, home, away = football_pipeline.situational_stats.create_situational_stats, frame["homeTeamId"][0], frame["awayTeamId"][0]
+    assert build(span_box.window_frame(game, frame, span_box_columns.SITUATIONAL), home, away) is None
+    payload = {"plays": []}
+    football_pipeline.FootballGame(league, GAMES[league], game, payload, lambda stage: nullcontext()).enrich()
+    assert _text(payload["situationalStats"]) == _text(build(frame, home, away))
+
+
 def test_the_situational_columns_are_a_subset_of_the_shared_ones(processed):
     """The situational columns are a subset of the columns both builders read."""
     game = processed["cfb"]
