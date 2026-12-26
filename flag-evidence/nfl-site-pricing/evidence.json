@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/nfl/pricing": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ]
  },
  "flag": "nfl-site-pricing",
- "generated_at": "2026-12-26T15:19:37.725Z",
+ "generated_at": "2026-12-26T19:45:07.010Z",
  "base": "https://gameonpaper.com",
- "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "commit": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
  "method": "production-preview",
  "summary": "The NFL's copy of /pricing (/nfl/pricing, ACC-2026-0390): on, the NFL's Plus links and the Plus gate send an NFL reader there, under the NFL header. Off: /nfl/pricing is the site's 404 and those links go to /pricing. The owner held the pricing pages back (2026-12-14); the NFL's glossary and about copies are live.",
  "manifest": {
@@ -38,7 +38,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "2 loads clean (1 loads reported Cloudflare Turnstile console probe x4, not counted)",
+   "reason": "2 loads clean (2 loads reported Cloudflare Turnstile console probe x24, not counted)",
    "loads": [
     {
      "route": "/nfl/pricing",
@@ -48,7 +48,7 @@
      "notices": [
       {
        "text": "Cloudflare Turnstile console probe",
-       "count": 4
+       "count": 12
       }
      ],
      "ok": true,
@@ -59,6 +59,12 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "Cloudflare Turnstile console probe",
+       "count": 12
+      }
+     ],
      "ok": true,
      "problems": []
     }
@@ -71,7 +77,7 @@
     {
      "route": "/nfl/pricing",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2020.6448999999998,
+     "lcp_ms": 2481.0487,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -96,8 +102,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+    "sha": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51997760524"
    }
   },
   "E6": {
@@ -108,7 +114,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-26T15:19:37.725Z"
+   "generated_at": "2026-12-26T19:45:07.010Z"
   },
   "E5": {
    "status": "n/a",

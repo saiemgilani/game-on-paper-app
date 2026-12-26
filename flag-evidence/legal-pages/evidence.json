@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/terms": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/privacy": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ]
  },
  "flag": "legal-pages",
- "generated_at": "2026-12-26T15:19:37.725Z",
+ "generated_at": "2026-12-26T19:45:07.010Z",
  "base": "https://gameonpaper.com",
- "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "commit": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
  "method": "production-preview",
  "summary": "The Terms of Use (/terms) and the Privacy Policy (/privacy), with a line in every page's footer linking to both. The privacy page describes an optional feature only while that feature is on for the public.",
  "manifest": {
@@ -79,13 +79,13 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "warn",
+   "reason": "/privacy: CLS 0.000, LCP 2638 ms",
    "routes": [
     {
      "route": "/terms",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2320.808,
+     "lcp_ms": 1861.252,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -96,13 +96,13 @@
     {
      "route": "/privacy",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 1863.575,
+     "lcp_ms": 2637.9343499999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
-     "status": "pass"
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
     }
    ]
   },
@@ -173,8 +173,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+    "sha": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51997760524"
    }
   },
   "E6": {
@@ -185,7 +185,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-26T15:19:37.725Z"
+   "generated_at": "2026-12-26T19:45:07.010Z"
   },
   "E5": {
    "status": "n/a",
@@ -243,5 +243,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "5f08f9ae00e524ba41cfcafd531be5e4a0b9df14be28a2345d033b528714e010"
+ "verdict_digest": "28c0e97608c4c18f4990f0c06720a06b675bd8086d17dc2d0a54b5ad7c7df252"
 }

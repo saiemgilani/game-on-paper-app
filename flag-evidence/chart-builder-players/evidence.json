@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/charts/builder?entity=player&category=passing&season=2026": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/nfl/charts/builder?entity=player&category=passing": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ]
  },
  "flag": "chart-builder-players",
- "generated_at": "2026-12-26T15:19:37.725Z",
+ "generated_at": "2026-12-26T19:45:07.010Z",
  "base": "https://gameonpaper.com",
- "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "commit": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
  "method": "production-preview",
  "summary": "Player mode on the v2 builder (roadmap S4.2; /charts/builder and the /nfl twin): a Teams / Players select in the control bar; ?entity=player&category=passing|rushing|receiving plots the season's qualified players (the producer's ranked rows) on two of the category's columns, as team-colour dots or team logos (no headshots, by decision), with position and minimum-volume filters (?pos=, ?min=, ?mode=logos) kept in the URL. Off: ?entity= is never read and the builder, its props and its one team_summaries read are today's. Back to preview (owner 2026-12-13, after Jack asked whether it should be live): player mode waits for Plus.",
  "manifest": {
@@ -141,7 +141,7 @@
     {
      "route": "/charts/builder?entity=player&category=passing&season=2026",
      "cls": 0.000008198966910101925,
-     "lcp_ms": 2067.082,
+     "lcp_ms": 1865.7405999999999,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -152,12 +152,12 @@
     {
      "route": "/nfl/charts/builder?entity=player&category=passing",
      "cls": 0.000008198966910101925,
-     "lcp_ms": 2197.8485499999997,
+     "lcp_ms": 1861.6697999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.000005852899150444129,
      "status": "pass"
     }
    ]
@@ -179,8 +179,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+    "sha": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51997760524"
    }
   },
   "E6": {
@@ -195,7 +195,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-26T15:19:37.725Z"
+   "generated_at": "2026-12-26T19:45:07.010Z"
   },
   "E5": {
    "status": "n/a",

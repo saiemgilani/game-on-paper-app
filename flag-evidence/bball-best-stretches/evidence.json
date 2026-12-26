@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/players/stretches": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/nba/players/stretches?seasons=2&decade=2000": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ]
  },
  "flag": "bball-best-stretches",
- "generated_at": "2026-12-26T15:19:37.725Z",
+ "generated_at": "2026-12-26T19:45:07.010Z",
  "base": "https://gameonpaper.com",
- "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "commit": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
  "method": "production-preview",
  "summary": "Best stretches (ACC-2026-0471), /nba/players/stretches: each player's best run of two to five straight seasons by regularized plus-minus, with its error, for all seasons or one decade. The rows ship with the site (static/nba-best-stretches.json). Off: the 404 and no menu entry.",
  "manifest": {
@@ -81,7 +81,7 @@
     {
      "route": "/nba/players/stretches",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2178.1504499999996,
+     "lcp_ms": 2474.02225,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -92,12 +92,12 @@
     {
      "route": "/nba/players/stretches?seasons=2&decade=2000",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 1967.1035000000002,
+     "lcp_ms": 2012.7820000000004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.0003227095699652541,
      "status": "pass"
     }
    ]
@@ -123,8 +123,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+    "sha": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51997760524"
    }
   },
   "E6": {
@@ -135,7 +135,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-26T15:19:37.725Z"
+   "generated_at": "2026-12-26T19:45:07.010Z"
   },
   "E5": {
    "status": "n/a",

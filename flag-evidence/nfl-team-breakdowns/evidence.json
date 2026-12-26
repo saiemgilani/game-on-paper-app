@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nfl/year/2025/team/12": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/nfl/year/2026/team/26": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/nfl/year/1999/team/12": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ]
  },
  "flag": "nfl-team-breakdowns",
- "generated_at": "2026-12-26T15:19:37.725Z",
+ "generated_at": "2026-12-26T19:45:07.010Z",
  "base": "https://gameonpaper.com",
- "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "commit": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
  "method": "production-preview",
  "summary": "ACC-2026-0362: the NFL team-season page's Team Breakdowns table: EPA/play and success rate by play type, down and half for offense and defense, each with its league rank. The college Adjusted Breakdowns table on nfl-data's nfl_adjusted_breakdowns (nfl/adjusted_breakdowns, regular season, 1999 on): 17 values shrunk toward the league average by plays, none adjusted for opponent (no NFL split earned it), so the panel does not say adjusted. Off: no read, and the page is today's.",
  "manifest": {
@@ -377,23 +377,23 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/year/2025/team/12: CLS 0.000, LCP 2722 ms; /nfl/year/2026/team/26: CLS 0.000, LCP 2652 ms",
+   "reason": "/nfl/year/2025/team/12: CLS 0.000, LCP 2634 ms; /nfl/year/2026/team/26: CLS 0.000, LCP 2659 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/team/12",
      "cls": 0,
-     "lcp_ms": 2721.6961495983983,
+     "lcp_ms": 2633.6708,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.00033688523501441845,
+     "cls_observed": 0.00003495665165070473,
      "status": "warn"
     },
     {
      "route": "/nfl/year/2026/team/26",
-     "cls": 0,
-     "lcp_ms": 2652.1384186515543,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2659.4333999999994,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -404,12 +404,12 @@
     {
      "route": "/nfl/year/1999/team/12",
      "cls": 0,
-     "lcp_ms": 2443.30725,
+     "lcp_ms": 2418.9756212095544,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.000034488145251534995,
      "status": "pass"
     }
    ]
@@ -426,8 +426,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+    "sha": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51997760524"
    }
   },
   "E6": {
@@ -438,7 +438,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-26T15:19:37.725Z"
+   "generated_at": "2026-12-26T19:45:07.010Z"
   },
   "E5": {
    "status": "n/a",

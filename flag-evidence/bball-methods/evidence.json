@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/nba/methods": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/wnba/methods": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/mbb/methods": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/wbb/methods": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ]
  },
  "flag": "bball-methods",
- "generated_at": "2026-12-26T15:19:37.725Z",
+ "generated_at": "2026-12-26T19:45:07.010Z",
  "base": "https://gameonpaper.com",
- "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "commit": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
  "method": "production-preview",
  "summary": "Method pages (ACC-2026-0468), /<league>/methods: what each rating measures, how it is made, how it tested, where it fails, and the dated changes to published numbers (utils/methods.ts, no read). The Impact panel, Teams Tonight and the lineup builder link it. Off: the site's 404 and no link.",
  "manifest": {
@@ -125,7 +125,7 @@
     {
      "route": "/nba/methods",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2299.6947499999997,
+     "lcp_ms": 2154.16605,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -136,18 +136,18 @@
     {
      "route": "/wnba/methods",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2142.9443,
+     "lcp_ms": 2169.69015,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/mbb/methods",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2053.0485,
+     "lcp_ms": 2163.3108,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -158,12 +158,12 @@
     {
      "route": "/wbb/methods",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2195.3897,
+     "lcp_ms": 2317.4214,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0,
      "status": "pass"
     }
    ]
@@ -183,8 +183,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+    "sha": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51997760524"
    }
   },
   "E6": {
@@ -193,12 +193,13 @@
     1031,
     1034,
     1068,
-    1116
+    1116,
+    1149
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-26T15:19:37.725Z"
+   "generated_at": "2026-12-26T19:45:07.010Z"
   },
   "E5": {
    "status": "n/a",
@@ -304,5 +305,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "14212483eeb4fb7b6bc1b6ac2beefbeb6b0fc163a99469698028bda6d9bcab2c"
+ "verdict_digest": "48526b91e718e51a17d0990b4b2015442623314136b37652002ef72efbc0a9ad"
 }

@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nba/team/1610612738?season=2027#trend": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/mbb/team/150?season=2027#trend": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/mbb/team/150?season=2027&trend=d1#trend": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ]
  },
  "flag": "bball-team-trend",
- "generated_at": "2026-12-26T15:19:37.725Z",
+ "generated_at": "2026-12-26T19:45:07.010Z",
  "base": "https://gameonpaper.com",
- "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "commit": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
  "method": "production-preview",
  "summary": "ACC-2026-0067: the trend board and the starting-five split on /<league>/team/[id], inside 'bball-team-season'. The board plots every team's win% against its margin per game with the producer's Pythagorean expectation (team_luck, BB-D22; college shows the team's conference, ?trend=d1 all of Division I); the split, under the Rotation strip (so with 'bball-schedule-context' on too), is the team's possession-weighted ratings before and after its latest starting-five change, with the season's changes on expand. Off: no team_luck read, and neither panel renders.",
  "manifest": {
@@ -177,12 +177,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612738?season=2027#trend: CLS 0.000, LCP 2873 ms",
+   "reason": "/nba/team/1610612738?season=2027#trend: CLS 0.000, LCP 2878 ms",
    "routes": [
     {
      "route": "/nba/team/1610612738?season=2027#trend",
      "cls": 0,
-     "lcp_ms": 2873.235849999999,
+     "lcp_ms": 2877.5428449289643,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -193,7 +193,7 @@
     {
      "route": "/mbb/team/150?season=2027#trend",
      "cls": 0,
-     "lcp_ms": 2384.4133999999995,
+     "lcp_ms": 2427.7501,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -204,7 +204,7 @@
     {
      "route": "/mbb/team/150?season=2027&trend=d1#trend",
      "cls": 0,
-     "lcp_ms": 2476.1597,
+     "lcp_ms": 2322.751,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -225,8 +225,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+    "sha": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51997760524"
    }
   },
   "E6": {
@@ -239,7 +239,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-26T15:19:37.725Z"
+   "generated_at": "2026-12-26T19:45:07.010Z"
   },
   "E5": {
    "status": "n/a",

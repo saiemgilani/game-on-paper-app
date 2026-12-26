@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/nfl/year/2025/players/passing?week=1": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/nfl/year/2025/players/rushing?week=13": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/nfl/year/2012/players/receiving?week=9": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/nfl/year/2025/type/2/week/13": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ]
  },
  "flag": "nfl-weekly-leaders",
- "generated_at": "2026-12-26T15:19:37.725Z",
+ "generated_at": "2026-12-26T19:45:07.010Z",
  "base": "https://gameonpaper.com",
- "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "commit": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
  "method": "production-preview",
  "summary": "N8 (parity Q3, owner 2026-12-10): 'weekly-leaders' for the NFL. A Week select on /nfl/year/N/players[/category] whose ?week=N board ranks that regular-season week's player games (per-game adv_passing / adv_rushing / adv_receiving, linked to ESPN athlete ids through the week's espn_player_box, or to the season tables' gsis ids where the rows carry nflverse short names, 2002-2013), and a Top performances list under the NFL scoreboard and week pages. A rusher's count is his rushes less kneel-downs, which the NFL box score counts and the EPA leaves out. Off: ?week= is never read on the NFL, the boards and the scoreboard are today's byte for byte (test/nflPlayerBoards.render.test.ts).",
  "manifest": {
@@ -195,8 +195,8 @@
    "routes": [
     {
      "route": "/nfl/year/2025/players/passing?week=1",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 2104.9936749999997,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2102.3971,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -206,8 +206,8 @@
     },
     {
      "route": "/nfl/year/2025/players/rushing?week=13",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 2160.85725,
+     "cls": 0.007115539995786132,
+     "lcp_ms": 2020.6573499999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -217,19 +217,19 @@
     },
     {
      "route": "/nfl/year/2012/players/receiving?week=9",
-     "cls": 0.009146349608148868,
-     "lcp_ms": 2083.016925,
+     "cls": 0.0091723964682262,
+     "lcp_ms": 2430.545849999999,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009501964784228878,
+     "cls_observed": 0.000005140184493747981,
      "status": "pass"
     },
     {
      "route": "/nfl/year/2025/type/2/week/13",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2006.2441999999999,
+     "lcp_ms": 1977.6003999999998,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -252,8 +252,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+    "sha": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51997760524"
    }
   },
   "E6": {
@@ -264,7 +264,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-26T15:19:37.725Z"
+   "generated_at": "2026-12-26T19:45:07.010Z"
   },
   "E5": {
    "status": "n/a",

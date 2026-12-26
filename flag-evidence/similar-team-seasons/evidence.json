@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/year/2025/team/61": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/nfl/year/2025/team/12": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ]
  },
  "flag": "similar-team-seasons",
- "generated_at": "2026-12-26T15:19:37.725Z",
+ "generated_at": "2026-12-26T19:45:07.010Z",
  "base": "https://gameonpaper.com",
- "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "commit": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
  "method": "production-preview",
  "summary": "ACC-2026-0299: a team season page's five most similar past seasons, on 18 measures scaled within each season (utils/teamSimilarSeasons.ts; college since 2008, the NFL since 1999). One read a league, cached a day. Off: no read and no panel.",
  "manifest": {
@@ -97,12 +97,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/year/2025/team/61: CLS 0.000, LCP 2730 ms; /nfl/year/2025/team/12: CLS 0.000, LCP 2722 ms",
+   "reason": "/year/2025/team/61: CLS 0.000, LCP 2733 ms; /nfl/year/2025/team/12: CLS 0.000, LCP 2634 ms",
    "routes": [
     {
      "route": "/year/2025/team/61",
      "cls": 0,
-     "lcp_ms": 2730.2221999999997,
+     "lcp_ms": 2733.125249999999,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -113,12 +113,12 @@
     {
      "route": "/nfl/year/2025/team/12",
      "cls": 0,
-     "lcp_ms": 2721.6961495983983,
+     "lcp_ms": 2633.6708,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.00033688523501441845,
+     "cls_observed": 0.00003495665165070473,
      "status": "warn"
     }
    ]
@@ -144,8 +144,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+    "sha": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51997760524"
    }
   },
   "E6": {
@@ -156,7 +156,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-26T15:19:37.725Z"
+   "generated_at": "2026-12-26T19:45:07.010Z"
   },
   "E5": {
    "status": "n/a",

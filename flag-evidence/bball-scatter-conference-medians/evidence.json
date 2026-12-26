@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/mbb/scatter?season=2026&view=teams&conference=sec&medians=di": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/wbb/scatter?season=2026&view=teams&conference=sec": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ]
  },
  "flag": "bball-scatter-conference-medians",
- "generated_at": "2026-12-26T15:19:37.725Z",
+ "generated_at": "2026-12-26T19:45:07.010Z",
  "base": "https://gameonpaper.com",
- "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "commit": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
  "method": "production-preview",
  "summary": "ACC-2026-0374 (BB-G64), inside 'bball-college-impact-scatter': the college team view of one conference (/mbb/scatter?view=teams&conference=sec) gets a medians select, the conference's own medians (the default) or every D-I team's (`?medians=di`, each metric's median over the season's rated teams, the plot widened to show them). All D-I has no select. Off: the crosshair is the plotted teams' medians and the page is today's, byte for byte.",
  "manifest": {
@@ -103,13 +103,13 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/wbb/scatter?season=2026&view=teams&conference=sec: CLS 0.000, LCP 2769 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/mbb/scatter?season=2026&view=teams&conference=sec&medians=di",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2185.0860000000002,
+     "lcp_ms": 2177.04,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -120,13 +120,13 @@
     {
      "route": "/wbb/scatter?season=2026&view=teams&conference=sec",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2768.9929500000003,
+     "lcp_ms": 2160.3057,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -142,8 +142,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+    "sha": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51997760524"
    }
   },
   "E6": {
@@ -154,7 +154,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-26T15:19:37.725Z"
+   "generated_at": "2026-12-26T19:45:07.010Z"
   },
   "E5": {
    "status": "n/a",
@@ -212,5 +212,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "b28136767a44ff6f1c6cb87e2ce11a750d6452533c81da1a883c712c6b3794ba"
+ "verdict_digest": "263e09bd309c4db75b551b39f337fed59cf400a192cb27d9383a2710d2aacb8a"
 }

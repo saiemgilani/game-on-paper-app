@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/mbb": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/mbb/teams": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ]
  },
  "flag": "mbb",
- "generated_at": "2026-12-26T15:19:37.725Z",
+ "generated_at": "2026-12-26T19:45:07.010Z",
  "base": "https://gameonpaper.com",
- "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "commit": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
  "method": "production-preview",
  "summary": "Men's college basketball (pages/mbb/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit: the sitemap then lists /mbb, the Header's pages and the 365 member team pages.",
  "manifest": {
@@ -224,7 +224,7 @@
     {
      "route": "/mbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2271.9956500000003,
+     "lcp_ms": 2228.6189000000004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -235,7 +235,7 @@
     {
      "route": "/mbb/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2175.4026000000003,
+     "lcp_ms": 2123.4964999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -247,11 +247,12 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "119 tests turn it on",
+   "reason": "121 tests turn it on",
    "covering": [
     "astro/test/adminAccess.test.ts",
     "astro/test/adminNavLink.render.test.ts",
     "astro/test/basketballCompare.test.ts",
+    "astro/test/basketballPack.test.ts",
     "astro/test/bballAllTime.test.ts",
     "astro/test/bballCoaches.test.ts",
     "astro/test/bballGameLogs.test.ts",
@@ -299,6 +300,7 @@
     "astro/test/matchupProjection.test.ts",
     "astro/test/mbbFlag.test.ts",
     "astro/test/methods.test.ts",
+    "astro/test/minutesBox.test.ts",
     "astro/test/myTeams.render.test.ts",
     "astro/test/nbaHeaderOverride.test.ts",
     "astro/test/ncaaHistory.test.ts",
@@ -374,6 +376,7 @@
     "astro/test/adminNavLink.render.test.ts",
     "astro/test/basketballCompare.test.ts",
     "astro/test/basketballFreshness.test.ts",
+    "astro/test/basketballPack.test.ts",
     "astro/test/bballAllTime.test.ts",
     "astro/test/bballCoaches.test.ts",
     "astro/test/bballGameLogs.test.ts",
@@ -427,13 +430,13 @@
     "astro/test/matchupProjection.test.ts",
     "astro/test/mbbFlag.test.ts",
     "astro/test/methods.test.ts",
+    "astro/test/minutesBox.test.ts",
     "astro/test/myTeams.render.test.ts",
     "astro/test/nbaHeaderOverride.test.ts",
     "astro/test/ncaaHistory.test.ts",
     "astro/test/nflSitePages.render.test.ts",
     "astro/test/oddsHistory.test.ts",
     "astro/test/onOff.test.ts",
-    "astro/test/packs.test.ts",
     "astro/test/pbpControls.test.ts",
     "astro/test/pbpTextRow.render.test.ts",
     "astro/test/playStyles.test.ts",
@@ -545,8 +548,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+    "sha": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51997760524"
    }
   },
   "E6": {
@@ -564,7 +567,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-26T15:19:37.725Z"
+   "generated_at": "2026-12-26T19:45:07.010Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/battles": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/battles?week=8": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ]
  },
  "flag": "cfb-unit-battles",
- "generated_at": "2026-12-26T15:19:37.725Z",
+ "generated_at": "2026-12-26T19:45:07.010Z",
  "base": "https://gameonpaper.com",
- "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "commit": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
  "method": "production-preview",
  "summary": "Run and pass battles (/battles): a week's games with the chance before kickoff that each offense runs and passes better than the average game against that defense, graded after it, and the season's record (utils/unitBattles.ts). Off: a 404.",
  "manifest": {
@@ -101,7 +101,7 @@
     {
      "route": "/battles",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2229.44595,
+     "lcp_ms": 2293.3192,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -112,7 +112,7 @@
     {
      "route": "/battles?week=8",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2442.253599999999,
+     "lcp_ms": 2431.4013,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -132,8 +132,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+    "sha": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51997760524"
    }
   },
   "E6": {
@@ -144,7 +144,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-26T15:19:37.725Z"
+   "generated_at": "2026-12-26T19:45:07.010Z"
   },
   "E5": {
    "status": "n/a",

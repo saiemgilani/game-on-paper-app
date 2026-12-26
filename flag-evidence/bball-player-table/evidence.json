@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/players/table?seasons=2026,2025&stats=pts,ts,usg,rim,bpm&show=pct&min=1000": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/wnba/players/table?seasons=2026": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ]
  },
  "flag": "bball-player-table",
- "generated_at": "2026-12-26T15:19:37.725Z",
+ "generated_at": "2026-12-26T19:45:07.010Z",
  "base": "https://gameonpaper.com",
- "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "commit": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
  "method": "production-preview",
  "summary": "The player table (ACC-2026-0512), /<nba|wnba>/players/table: up to ten stats the reader picks for one to three seasons, as values, percentiles, z-scores or the change from the season before (ACC-2026-0519), filtered by minutes, team, role, age and height, with a CSV (player_stats_advanced, player_stats_base, player_shot_zones, player_impact, player_play_styles, player_bio; only the tables the picks need). A Plus page (BBALL_PLUS_FLAGS): once Plus launches a viewer without it gets the Plus card. The Tools menu links it. Off: the site's 404.",
  "manifest": {
@@ -180,7 +180,7 @@
     {
      "route": "/nba/players/table?seasons=2026,2025&stats=pts,ts,usg,rim,bpm&show=pct&min=1000",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2160.7980000000002,
+     "lcp_ms": 2313.0881999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -191,7 +191,7 @@
     {
      "route": "/wnba/players/table?seasons=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2161.70475,
+     "lcp_ms": 2003.6290500000002,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -224,8 +224,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+    "sha": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51997760524"
    }
   },
   "E6": {
@@ -236,7 +236,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-26T15:19:37.725Z"
+   "generated_at": "2026-12-26T19:45:07.010Z"
   },
   "E5": {
    "status": "n/a",

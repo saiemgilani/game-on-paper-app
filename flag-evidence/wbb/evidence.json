@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/wbb": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/wbb/teams": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ]
  },
  "flag": "wbb",
- "generated_at": "2026-12-26T15:19:37.725Z",
+ "generated_at": "2026-12-26T19:45:07.010Z",
  "base": "https://gameonpaper.com",
- "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "commit": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
  "method": "production-preview",
  "summary": "Women's college basketball (pages/wbb/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit: the sitemap then lists /wbb, the Header's pages and the season's 363 team pages (D38).",
  "manifest": {
@@ -224,7 +224,7 @@
     {
      "route": "/wbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2275.5283,
+     "lcp_ms": 2306.5440000000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -235,7 +235,7 @@
     {
      "route": "/wbb/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2302.7443999999996,
+     "lcp_ms": 2194.2,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -247,11 +247,12 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "84 tests turn it on",
+   "reason": "85 tests turn it on",
    "covering": [
     "astro/test/adminAccess.test.ts",
     "astro/test/adminNavLink.render.test.ts",
     "astro/test/basketballCompare.test.ts",
+    "astro/test/basketballPack.test.ts",
     "astro/test/bballAllTime.test.ts",
     "astro/test/bballCoaches.test.ts",
     "astro/test/bballScheduleEffect.test.ts",
@@ -339,6 +340,7 @@
     "astro/test/adminNavLink.render.test.ts",
     "astro/test/basketballCompare.test.ts",
     "astro/test/basketballFreshness.test.ts",
+    "astro/test/basketballPack.test.ts",
     "astro/test/bballAllTime.test.ts",
     "astro/test/bballCoaches.test.ts",
     "astro/test/bballScheduleEffect.test.ts",
@@ -456,8 +458,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+    "sha": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51997760524"
    }
   },
   "E6": {
@@ -470,7 +472,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-26T15:19:37.725Z"
+   "generated_at": "2026-12-26T19:45:07.010Z"
   },
   "E5": {
    "status": "n/a",

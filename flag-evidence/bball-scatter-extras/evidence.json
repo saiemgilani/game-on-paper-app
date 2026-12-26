@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/scatter?x=tsPct&y=usgPct": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/wbb/scatter": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ]
  },
  "flag": "bball-scatter-extras",
- "generated_at": "2026-12-26T15:19:37.725Z",
+ "generated_at": "2026-12-26T19:45:07.010Z",
  "base": "https://gameonpaper.com",
- "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "commit": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
  "method": "production-preview",
  "summary": "ACC-2026-0360 (owner 2026-12-12, NM-0396 \"Port football's extras\"): football's chart-builder extras on the basketball scatter (/{nba,wnba,mbb,wbb}/scatter, inside each league's flag): a generated title, the median crosshair's corner labels (Better/Worse, or High/Low for volume axes), a one-line summary, and ?x=&y= kept in the URL with a Copy link button (components/nba/ScatterBuilder.svelte, nba/scatterExtras.ts). Off: the scatter pages are today's, byte for byte.",
  "manifest": {
@@ -108,7 +108,7 @@
     {
      "route": "/nba/scatter?x=tsPct&y=usgPct",
      "cls": 0.0053047779519086735,
-     "lcp_ms": 2326.82115,
+     "lcp_ms": 2167.62885,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -119,7 +119,7 @@
     {
      "route": "/wbb/scatter",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2179.3160000000003,
+     "lcp_ms": 2165.8348499999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -146,8 +146,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+    "sha": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51997760524"
    }
   },
   "E6": {
@@ -158,7 +158,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-26T15:19:37.725Z"
+   "generated_at": "2026-12-26T19:45:07.010Z"
   },
   "E5": {
    "status": "n/a",

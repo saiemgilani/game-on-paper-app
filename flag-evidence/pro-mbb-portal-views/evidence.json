@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/pro/mbb/classes": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/pro/mbb": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ]
  },
  "flag": "pro-mbb-portal-views",
- "generated_at": "2026-12-26T15:19:37.725Z",
+ "generated_at": "2026-12-26T19:45:07.010Z",
  "base": "https://gameonpaper.com",
- "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "commit": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
  "method": "production-preview",
  "summary": "The men's portal by school (ACC-2026-0466): /pro/mbb/classes, every school's arrivals and departures on a map and in a table, and an \"in the portal\" box on the /pro/mbb search. Both read files the section has already. Inside 'pro-mbb'; the page also needs the Portal add-on. Off: the page is the site's 404, the search has no box and ignores ?portal=, and ProNav and /pro/methodology are as before. Promote after the owner's yes (ACC-2026-0273).",
  "manifest": {
@@ -68,7 +68,7 @@
      "notices": [
       {
        "text": "Cloudflare Turnstile console probe",
-       "count": 8
+       "count": 4
       }
      ],
      "shot_error": "not taken: this page requires private visual review",
@@ -85,7 +85,7 @@
      "notices": [
       {
        "text": "Cloudflare Turnstile console probe",
-       "count": 4
+       "count": 8
       }
      ],
      "shot_error": "not taken: this page requires private visual review",
@@ -99,6 +99,12 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "Cloudflare Turnstile console probe",
+       "count": 8
+      }
+     ],
      "shot_error": "not taken: this page requires private visual review",
      "ok": null,
      "problems": [
@@ -139,8 +145,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+    "sha": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51997760524"
    }
   },
   "E6": {
@@ -151,7 +157,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-26T15:19:37.725Z"
+   "generated_at": "2026-12-26T19:45:07.010Z"
   },
   "E5": {
    "status": "n/a",

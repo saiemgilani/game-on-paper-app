@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/players/5141629?season=2026": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/nfl/players/3139477?season=2025": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ]
  },
  "flag": "player-pass-direction",
- "generated_at": "2026-12-26T15:19:37.725Z",
+ "generated_at": "2026-12-26T19:45:07.010Z",
  "base": "https://gameonpaper.com",
- "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "commit": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
  "method": "production-preview",
  "summary": "S2 (NM-0151): the player page's Passing Direction panel, the team page's table (components/team/PassDirectionTable.astro) over one passer's attempts that season (passer_player_id), no side select. Read only for a season he has a passing row in, from the league's first charted season (utils/passDirection.ts). Off: no read, and the page is today's. A Plus section once 'gop-plus' is on (owner 2026-12-12 ~17:55 ET, \"Plus with teaser\"): a reader without Plus gets the panel's header and the Plus card (utils/plus.ts playerSectionLocked); the middleware reads the entitlement on player pages. Promoting this before 'gop-plus' (or with it): the player pages cached free carry the splits, so purge PAGE_CACHE_TAG once 'gop-plus' is on, as for the college team pages above.",
  "manifest": {
@@ -101,8 +101,8 @@
    "routes": [
     {
      "route": "/players/5141629?season=2026",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2376.7035000000005,
+     "cls": 0,
+     "lcp_ms": 2402.7953500000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -113,7 +113,7 @@
     {
      "route": "/nfl/players/3139477?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2256.3373749999996,
+     "lcp_ms": 2236.3732500000006,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -137,8 +137,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+    "sha": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51997760524"
    }
   },
   "E6": {
@@ -150,7 +150,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-26T15:19:37.725Z"
+   "generated_at": "2026-12-26T19:45:07.010Z"
   },
   "E5": {
    "status": "n/a",

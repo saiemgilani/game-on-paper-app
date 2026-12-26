@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/year/2026/form": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/nfl/year/2026/form": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ]
  },
  "flag": "form",
- "generated_at": "2026-12-26T15:19:37.725Z",
+ "generated_at": "2026-12-26T19:45:07.010Z",
  "base": "https://gameonpaper.com",
- "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "commit": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
  "method": "production-preview",
  "summary": "The Form page (S1, owner 2026-12-15): /year/<y>/form, /form and the /nfl twins rank players by EPA/play or success rate over their last 50 to 300 dropbacks, carries or targets, and offenses over their last 150 or 300 plays, as Hottest, Most Improved (then the biggest drops) or Coldest, against the window before, their form entering the season or their career. Every value is the producer's (rolling_windows, full windows only); a change within one standard error is gray (utils/form.ts). Gated in middleware (isFormPath). The Leaderboards menu lists the page and the sitemap carries it only once the flag is public, so preview renders keep main's bytes. A Plus page once 'gop-plus' is on (owner 2026-12-23): utils/plus.ts isFormPlusPage, and a reader without Plus gets the 'plus-teasers' teaser of the default view. Off: every path is the site's 404.",
  "manifest": {
@@ -120,7 +120,7 @@
     {
      "route": "/year/2026/form",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2189.004,
+     "lcp_ms": 1837.9081000000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -131,12 +131,12 @@
     {
      "route": "/nfl/year/2026/form",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2020.7051,
+     "lcp_ms": 2282.838,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0,
      "status": "pass"
     }
    ]
@@ -158,8 +158,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+    "sha": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51997760524"
    }
   },
   "E6": {
@@ -170,7 +170,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-26T15:19:37.725Z"
+   "generated_at": "2026-12-26T19:45:07.010Z"
   },
   "E5": {
    "status": "n/a",

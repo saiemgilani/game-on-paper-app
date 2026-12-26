@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/field-matchup": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/field-matchup?team=333&opponent=2&season=2025": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ]
  },
  "flag": "cfb-field-matchup",
- "generated_at": "2026-12-26T15:19:37.725Z",
+ "generated_at": "2026-12-26T19:45:07.010Z",
  "base": "https://gameonpaper.com",
- "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "commit": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
  "method": "production-preview",
  "summary": "ACC-2026-0583: two college teams' usual starters across from each other on a field, by position group with its rank (/field-matchup, utils/fieldMatchup.ts). Off: a 404.",
  "manifest": {
@@ -154,8 +154,8 @@
    "routes": [
     {
      "route": "/field-matchup",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2193.6043,
+     "cls": 0,
+     "lcp_ms": 2180.75635,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -166,7 +166,7 @@
     {
      "route": "/field-matchup?team=333&opponent=2&season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2000.8011499999998,
+     "lcp_ms": 2177.4924,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -188,8 +188,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+    "sha": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51997760524"
    }
   },
   "E6": {
@@ -200,7 +200,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-26T15:19:37.725Z"
+   "generated_at": "2026-12-26T19:45:07.010Z"
   },
   "E5": {
    "status": "n/a",

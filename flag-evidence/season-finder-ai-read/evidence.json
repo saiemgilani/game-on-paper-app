@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/search/seasons?ask=lefty+quarterbacks+with+4000+yards": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ]
  },
  "flag": "season-finder-ai-read",
- "generated_at": "2026-12-26T15:19:37.725Z",
+ "generated_at": "2026-12-26T19:45:07.010Z",
  "base": "https://gameonpaper.com",
- "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "commit": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
  "method": "production-preview",
  "summary": "\"Try reading it with AI\" under a question the fixed rules could not read in full (ACC-2026-0457): a Claude model picks the stats, values, seasons, team and position, the finder's own checks drop anything it does not have, and the page shows the filled-in form. Admins only while it is tested, since each press costs about a fifth of a cent. Needs 'season-finder-ask' and the ANTHROPIC_API_KEY secret. Off: no button.",
  "manifest": {
@@ -86,7 +86,7 @@
     {
      "route": "/search/seasons?ask=lefty+quarterbacks+with+4000+yards",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2099.648,
+     "lcp_ms": 2150.2537500000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -109,8 +109,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+    "sha": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51997760524"
    }
   },
   "E6": {
@@ -122,7 +122,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-26T15:19:37.725Z"
+   "generated_at": "2026-12-26T19:45:07.010Z"
   },
   "E5": {
    "status": "n/a",

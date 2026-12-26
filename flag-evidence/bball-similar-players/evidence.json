@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/players/1629008?season=2026": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/nba/players/1629008?season=2026&pool=all": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ]
  },
  "flag": "bball-similar-players",
- "generated_at": "2026-12-26T15:19:37.725Z",
+ "generated_at": "2026-12-26T19:45:07.010Z",
  "base": "https://gameonpaper.com",
- "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "commit": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
  "method": "production-preview",
  "summary": "Similar players on the NBA and WNBA player pages (ACC-2026-0464): the season's nearest regulars by playing style and by shot locations (player_stats_advanced, player_stats_base, player_shot_zones); ten each, among this season's players or every season's (?pool=all), and within two years of age (?age=2). Without Plus, once it launches: three each, this season. Off: likewise.",
  "manifest": {
@@ -154,13 +154,13 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/nba/players/1629008?season=2026&pool=all: CLS 0.000, LCP 2542 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/nba/players/1629008?season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2464.9475,
+     "lcp_ms": 2377.356,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -171,13 +171,13 @@
     {
      "route": "/nba/players/1629008?season=2026&pool=all",
      "cls": 0,
-     "lcp_ms": 2541.815875,
+     "lcp_ms": 2495.6940000000004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -193,8 +193,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+    "sha": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51997760524"
    }
   },
   "E6": {
@@ -206,7 +206,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-26T15:19:37.725Z"
+   "generated_at": "2026-12-26T19:45:07.010Z"
   },
   "E5": {
    "status": "n/a",
@@ -264,5 +264,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "9c035cbdc9e9d0b4d83c85ad7d569466a748289a49bb24a8e1a9827abbc882be"
+ "verdict_digest": "6bf924e9a050320f115a3c780973db96ad5ba32211d6771cf3ca5c701f930dd2"
 }

@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/glossary/expected-points-added-epa": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/nfl/glossary/expected-points-added-epa": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/glossary": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ]
  },
  "flag": "glossary-term-pages",
- "generated_at": "2026-12-26T15:19:37.725Z",
+ "generated_at": "2026-12-26T19:45:07.010Z",
  "base": "https://gameonpaper.com",
- "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "commit": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
  "method": "production-preview",
  "summary": "ACC-2026-0120: a page for each glossary term, /glossary/<slug> (and under each league's header, like /glossary): the definition, the season leaderboards that show it and the terms next to it, with a link to it from the term's entry on /glossary. The glossary keeps every definition; the slugs are fixed in static/glossary*.json. A definition under 200 characters gets a page that search engines are told to skip. On promotion: the sitemap lists the pages by itself. Off: the pages are the 404 and /glossary is byte-for-byte today's.",
  "manifest": {
@@ -105,8 +105,8 @@
    "routes": [
     {
      "route": "/glossary/expected-points-added-epa",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2185.395,
+     "cls": 0,
+     "lcp_ms": 2317.8997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -116,8 +116,8 @@
     },
     {
      "route": "/nfl/glossary/expected-points-added-epa",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2324.819,
+     "cls": 0,
+     "lcp_ms": 2151.9419999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -128,12 +128,12 @@
     {
      "route": "/glossary",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 1868.8946,
+     "lcp_ms": 2001.3729999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
    ]
@@ -149,8 +149,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+    "sha": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51997760524"
    }
   },
   "E6": {
@@ -162,7 +162,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-26T15:19:37.725Z"
+   "generated_at": "2026-12-26T19:45:07.010Z"
   },
   "E5": {
    "status": "n/a",

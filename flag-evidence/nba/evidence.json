@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/nba/teams": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ]
  },
  "flag": "nba",
- "generated_at": "2026-12-26T15:19:37.725Z",
+ "generated_at": "2026-12-26T19:45:07.010Z",
  "base": "https://gameonpaper.com",
- "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "commit": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
  "method": "production-preview",
  "summary": "The whole NBA surface (pages/nba/**, the Header's league menu entry). Gated once in middleware like 'nfl': a viewer without the preview cookie gets the site's 404 for any /nba path. The Blazing the Nets shooting dashboards, read live from the Data API's nba_stats tables. Promote to 'on' when the design owner signs off: that is the flag flip alone (PR 2 and PR 3 shipped the routes; the Header's league menu and the sitemap react to 'on', see nbaHeaderOn.test.ts and sitemapNbaOn.test.ts).",
  "manifest": {
@@ -198,7 +198,7 @@
     {
      "route": "/nba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2017.9081999999999,
+     "lcp_ms": 2283.99675,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -209,24 +209,25 @@
     {
      "route": "/nba/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2161.3605,
+     "lcp_ms": 2202.2969999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "138 tests turn it on",
+   "reason": "141 tests turn it on",
    "covering": [
     "astro/test/adjustedBreakdowns.test.ts",
     "astro/test/adminNavLink.render.test.ts",
     "astro/test/basketballCompare.test.ts",
     "astro/test/basketballGameCls.render.test.ts",
+    "astro/test/basketballPack.test.ts",
     "astro/test/bballAllTime.test.ts",
     "astro/test/bballCoaches.test.ts",
     "astro/test/bballGameLogs.test.ts",
@@ -276,6 +277,7 @@
     "astro/test/matchupProjection.test.ts",
     "astro/test/methods.test.ts",
     "astro/test/miniGames.test.ts",
+    "astro/test/minutesBox.test.ts",
     "astro/test/myTeams.render.test.ts",
     "astro/test/nbaCap.test.ts",
     "astro/test/nbaCapValue.test.ts",
@@ -284,6 +286,7 @@
     "astro/test/nbaHeaderOverride.test.ts",
     "astro/test/nflSitePages.render.test.ts",
     "astro/test/onOff.test.ts",
+    "astro/test/pastRatings.test.ts",
     "astro/test/pbpControls.test.ts",
     "astro/test/pbpTextRow.render.test.ts",
     "astro/test/playStyles.test.ts",
@@ -366,10 +369,12 @@
     "astro/test/adjustedBreakdowns.test.ts",
     "astro/test/adminNavLink.render.test.ts",
     "astro/test/archiveGameNoindex.test.ts",
+    "astro/test/autoPurgeWorkflows.test.ts",
     "astro/test/basketballCompare.test.ts",
     "astro/test/basketballFreshness.test.ts",
     "astro/test/basketballGameCls.render.test.ts",
     "astro/test/basketballGate.test.ts",
+    "astro/test/basketballPack.test.ts",
     "astro/test/bballAllTime.test.ts",
     "astro/test/bballCoaches.test.ts",
     "astro/test/bballGameLogs.test.ts",
@@ -433,6 +438,7 @@
     "astro/test/methodNotes.test.ts",
     "astro/test/methods.test.ts",
     "astro/test/miniGames.test.ts",
+    "astro/test/minutesBox.test.ts",
     "astro/test/myTeams.render.test.ts",
     "astro/test/nbaCap.test.ts",
     "astro/test/nbaCapValue.test.ts",
@@ -444,6 +450,7 @@
     "astro/test/oddsHistory.test.ts",
     "astro/test/onOff.test.ts",
     "astro/test/paperIndexRescore.test.ts",
+    "astro/test/pastRatings.test.ts",
     "astro/test/pbpControls.test.ts",
     "astro/test/pbpTextRow.render.test.ts",
     "astro/test/playStyles.test.ts",
@@ -592,8 +599,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+    "sha": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51997760524"
    }
   },
   "E6": {
@@ -608,7 +615,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-26T15:19:37.725Z"
+   "generated_at": "2026-12-26T19:45:07.010Z"
   },
   "E5": {
    "status": "n/a",

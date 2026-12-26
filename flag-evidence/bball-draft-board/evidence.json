@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/mbb/draft?season=2025": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/mbb/draft?view=board": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/mbb/draft?view=seasons&season=2025": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/wbb/draft?season=2025": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ]
  },
  "flag": "bball-draft-board",
- "generated_at": "2026-12-26T15:19:37.725Z",
+ "generated_at": "2026-12-26T19:45:07.010Z",
  "base": "https://gameonpaper.com",
- "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "commit": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
  "method": "production-preview",
  "summary": "Draft page (ACC-2026-0465) inside each college league's flag: /<mbb|wbb>/draft, a draft class (NBA 2006 on, WNBA 2018 on) with each pick's last college season; ?view=board, the reader's own order of a past class or of the next one, kept in their browser; and ?view=seasons, each pick's college seasons, a Plus page once Plus launches (utils/plus.ts). From nba / wnba draft and mbb / wbb player_value. The college players page links it. Off: both routes are the site's 404 and that page has no link.",
  "manifest": {
@@ -157,7 +157,7 @@
     {
      "route": "/mbb/draft?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2205.5835,
+     "lcp_ms": 2250.528,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -168,18 +168,18 @@
     {
      "route": "/mbb/draft?view=board",
      "cls": 0.03769764580855697,
-     "lcp_ms": 2184.1200000000003,
+     "lcp_ms": 2337.014,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.03751060433019508,
+     "cls_observed": 0.03751317442244196,
      "status": "pass"
     },
     {
      "route": "/mbb/draft?view=seasons&season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2139.7279999999996,
+     "lcp_ms": 2188.2960000000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -190,12 +190,12 @@
     {
      "route": "/wbb/draft?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2214.3959999999997,
+     "lcp_ms": 2427.6825499999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0,
      "status": "pass"
     }
    ]
@@ -219,8 +219,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+    "sha": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51997760524"
    }
   },
   "E6": {
@@ -232,7 +232,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-26T15:19:37.725Z"
+   "generated_at": "2026-12-26T19:45:07.010Z"
   },
   "E5": {
    "status": "n/a",

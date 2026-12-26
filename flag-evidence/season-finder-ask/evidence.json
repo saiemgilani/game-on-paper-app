@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/search/seasons?ask=quarterbacks+with+4000+yards+since+2015": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/nfl/search/team-seasons?ask=best+defenses+since+2015": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ]
  },
  "flag": "season-finder-ask",
- "generated_at": "2026-12-26T15:19:37.725Z",
+ "generated_at": "2026-12-26T19:45:07.010Z",
  "base": "https://gameonpaper.com",
- "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "commit": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
  "method": "production-preview",
  "summary": "Question box on both season finders (ACC-2026-0457): type \"NFL quarterbacks with 4,000 yards and under 10 interceptions since 2015\" and the finder that answers it opens with its form filled in. Fixed rules read the question, no AI model, and the words they did not use are shown. It sits on the finders' pages, so it needs 'season-finder-v2' or 'team-season-finder'. Off: the finders without the box.",
  "manifest": {
@@ -109,8 +109,8 @@
    "routes": [
     {
      "route": "/search/seasons?ask=quarterbacks+with+4000+yards+since+2015",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2187.80515,
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 2149.371775,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -121,12 +121,12 @@
     {
      "route": "/nfl/search/team-seasons?ask=best+defenses+since+2015",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2132.3548,
+     "lcp_ms": 2165.4177,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0004327427691498509,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
    ]
@@ -144,8 +144,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+    "sha": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51997760524"
    }
   },
   "E6": {
@@ -156,7 +156,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-26T15:19:37.725Z"
+   "generated_at": "2026-12-26T19:45:07.010Z"
   },
   "E5": {
    "status": "n/a",

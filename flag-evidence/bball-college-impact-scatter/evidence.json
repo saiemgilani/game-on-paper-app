@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/mbb/scatter?season=2026": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/mbb/scatter?season=2026&view=teams": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/wbb/scatter?season=2026": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ]
  },
  "flag": "bball-college-impact-scatter",
- "generated_at": "2026-12-26T15:19:37.725Z",
+ "generated_at": "2026-12-26T19:45:07.010Z",
  "base": "https://gameonpaper.com",
- "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "commit": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
  "method": "production-preview",
  "summary": "BB-G10's views on /mbb/scatter and /wbb/scatter (ACC-2026-0366), inside each league's flag: the player view adds ncaa_rapm's league-wide O-, D- and net RAPM (joined to the page's ESPN ids through ncaa_player_crosswalk, season by season) to the shooting axes and opens on O-RAPM against D-RAPM; `?view=teams` plots team_strength's ratings and four factors. Both keep the conference filter. College has no SPM or BPM, so its impact axes are RAPM's three; a season with none yet opens on the shooting axes with a note, as the pros' do. Off: no read and the scatter page is today's, byte for byte.",
  "manifest": {
@@ -191,7 +191,7 @@
     {
      "route": "/mbb/scatter?season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2160.08595,
+     "lcp_ms": 2017.86995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -202,7 +202,7 @@
     {
      "route": "/mbb/scatter?season=2026&view=teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2313.2346500000003,
+     "lcp_ms": 2193.9809999999998,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -213,7 +213,7 @@
     {
      "route": "/wbb/scatter?season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2023.7526,
+     "lcp_ms": 2316.9539999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -237,8 +237,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+    "sha": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51997760524"
    }
   },
   "E6": {
@@ -249,7 +249,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-26T15:19:37.725Z"
+   "generated_at": "2026-12-26T19:45:07.010Z"
   },
   "E5": {
    "status": "n/a",

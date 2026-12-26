@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/team/228": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/nfl/team/21": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/nba/team/1610612738": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/nba/players/1629008": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ]
  },
  "flag": "follow-alerts",
- "generated_at": "2026-12-26T15:19:37.725Z",
+ "generated_at": "2026-12-26T19:45:07.010Z",
  "base": "https://gameonpaper.com",
- "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "commit": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
  "method": "production-preview",
  "summary": "Alerts for a followed team or player, a Plus feature (utils/followAlerts.ts, ACC-2026-0612): injury status changes, big moves in our ratings and new season highs, each ticked by the reader on a team or player page and listed on /plus. Off, the pages and the hourly check do nothing. On or in preview, nothing is sent until FOLLOW_ALERTS_SEND is \"1\".",
  "manifest": {
@@ -157,12 +157,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/team/21: CLS 0.000, LCP 2884 ms; /nba/team/1610612738: CLS 0.000, LCP 3019 ms; /nba/players/1629008: CLS 0.000, LCP 2581 ms",
+   "reason": "/nfl/team/21: CLS 0.000, LCP 3018 ms; /nba/team/1610612738: CLS 0.000, LCP 2876 ms",
    "routes": [
     {
      "route": "/team/228",
-     "cls": 0,
-     "lcp_ms": 2461.609999999999,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2436.4144000000006,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -173,18 +173,18 @@
     {
      "route": "/nfl/team/21",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2883.8239,
+     "lcp_ms": 3018.3997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.00033688523501441845,
      "status": "warn"
     },
     {
      "route": "/nba/team/1610612738",
      "cls": 0,
-     "lcp_ms": 3018.9547000000002,
+     "lcp_ms": 2876.1550999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -195,13 +195,13 @@
     {
      "route": "/nba/players/1629008",
      "cls": 0,
-     "lcp_ms": 2581.0480000000002,
+     "lcp_ms": 2476.068,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -222,8 +222,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+    "sha": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51997760524"
    }
   },
   "E6": {
@@ -234,7 +234,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-26T15:19:37.725Z"
+   "generated_at": "2026-12-26T19:45:07.010Z"
   },
   "E5": {
    "status": "n/a",

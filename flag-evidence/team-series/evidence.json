@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/series?team=61&vs=57": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/nfl/series?team=9&vs=3": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ]
  },
  "flag": "team-series",
- "generated_at": "2026-12-26T15:19:37.725Z",
+ "generated_at": "2026-12-26T19:45:07.010Z",
  "base": "https://gameonpaper.com",
- "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "commit": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
  "method": "production-preview",
  "summary": "ACC-2026-0547: /series and the /nfl twin, the record between any two teams with every final we hold (college from 2001, the NFL from its schedule table's first season), read from the league's schedule table (utils/teamGames.ts). Listed in the menu and the sitemap only once public. Off: the site's 404.",
  "manifest": {
@@ -102,7 +102,7 @@
     {
      "route": "/series?team=61&vs=57",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2158.0977,
+     "lcp_ms": 2065.08035,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -113,7 +113,7 @@
     {
      "route": "/nfl/series?team=9&vs=3",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 1937.6421249999996,
+     "lcp_ms": 2131.8279999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -130,8 +130,8 @@
    "naming": [],
    "main": {
     "conclusion": "success",
-    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+    "sha": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51997760524"
    }
   },
   "E6": {
@@ -143,7 +143,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-26T15:19:37.725Z"
+   "generated_at": "2026-12-26T19:45:07.010Z"
   },
   "E5": {
    "status": "n/a",

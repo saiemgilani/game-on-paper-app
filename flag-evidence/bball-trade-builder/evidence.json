@@ -1,0 +1,217 @@
+{
+ "servedVersions": {
+  "/nba/teams/trade": [
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
+  ],
+  "/nba/teams/trade?team=BOS&with=LAL": [
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
+  ]
+ },
+ "flag": "bball-trade-builder",
+ "generated_at": "2026-12-26T19:45:07.010Z",
+ "base": "https://gameonpaper.com",
+ "commit": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
+ "method": "production-preview",
+ "summary": "The trade builder (ACC-2026-0426), /nba/teams/trade?team=&with=&send=&get=: players moved between two NBA teams, and each team's rating and 82-game win pace before and after (current_impact, player_stats_advanced; a point's worth in wins is static/team-wins-model.json). The ratings are 'bball-current-impact' numbers: once Plus launches a viewer without it gets the Plus card. The Tools menu links it. Off: the route is the site's 404 and the menu has no link.",
+ "manifest": {
+  "leagues": [
+   "nba"
+  ],
+  "routes": [
+   "/nba/teams/trade",
+   "/nba/teams/trade?team=BOS&with=LAL"
+  ],
+  "reads": [
+   "nba/current_impact",
+   "nba_stats/player_stats_advanced"
+  ],
+  "requires": [
+   "bball-current-impact"
+  ],
+  "prs": [
+   1149
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "2 reads current",
+   "reads": [
+    {
+     "read": "nba/current_impact",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-26T06:10:46.220315+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/player_stats_advanced",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-25T15:12:22.755672+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/nba/teams/trade",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/teams/trade",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/teams/trade?team=BOS&with=LAL",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/teams/trade?team=BOS&with=LAL",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/nba/teams/trade",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2192.5905,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/nba/teams/trade?team=BOS&with=LAL",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2189.244,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "6 tests turn it on",
+   "covering": [
+    "astro/test/tradeBuilder.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "naming": [
+    "astro/test/tradeBuilder.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51997760524"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1149
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-26T19:45:07.010Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/teams/trade",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-teams-trade/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/teams/trade",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-teams-trade/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/teams/trade",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-teams-trade/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/teams/trade",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-teams-trade/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/teams/trade?team=BOS&with=LAL",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-teams-trade_team_BOS_with_LAL/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/teams/trade?team=BOS&with=LAL",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-teams-trade_team_BOS_with_LAL/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/teams/trade?team=BOS&with=LAL",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-teams-trade_team_BOS_with_LAL/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/teams/trade?team=BOS&with=LAL",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-teams-trade_team_BOS_with_LAL/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "2c40d1d1049565ae3f28bef6f26dc33fd4e921f65d48df04781220a99b3e25c4"
+}

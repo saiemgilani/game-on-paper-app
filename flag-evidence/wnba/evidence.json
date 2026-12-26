@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/wnba": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/wnba/teams": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/wnba/players/1628932?season=2026": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/wnba/leaderboards?season=2026&board=impact&impact=current": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ]
  },
  "flag": "wnba",
- "generated_at": "2026-12-26T15:19:37.725Z",
+ "generated_at": "2026-12-26T19:45:07.010Z",
  "base": "https://gameonpaper.com",
- "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "commit": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
  "method": "production-preview",
  "summary": "The whole WNBA surface (pages/wnba/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit as for 'nba': the sitemap then lists /wnba, the Header's pages and the team pages.",
  "manifest": {
@@ -247,13 +247,13 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 4 routes",
+   "status": "warn",
+   "reason": "/wnba/players/1628932?season=2026: CLS 0.000, LCP 2729 ms",
    "routes": [
     {
      "route": "/wnba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2212.957999999999,
+     "lcp_ms": 2190.612,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -264,7 +264,7 @@
     {
      "route": "/wnba/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2155.1806499999993,
+     "lcp_ms": 1998.329,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -275,33 +275,34 @@
     {
      "route": "/wnba/players/1628932?season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2472.0090000000005,
+     "lcp_ms": 2729.0788000000002,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/wnba/leaderboards?season=2026&board=impact&impact=current",
-     "cls": 0.000008198966910101925,
-     "lcp_ms": 2144.3699999999994,
+     "cls": 0,
+     "lcp_ms": 2161.2479999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009463976620583544,
+     "cls_observed": 0.000005852899150444129,
      "status": "pass"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "83 tests turn it on",
+   "reason": "86 tests turn it on",
    "covering": [
     "astro/test/adminNavLink.render.test.ts",
     "astro/test/basketballCompare.test.ts",
+    "astro/test/basketballPack.test.ts",
     "astro/test/bballAllTime.test.ts",
     "astro/test/bballCoaches.test.ts",
     "astro/test/bballGameLogs.test.ts",
@@ -329,9 +330,11 @@
     "astro/test/lineups.test.ts",
     "astro/test/methods.test.ts",
     "astro/test/miniGames.test.ts",
+    "astro/test/minutesBox.test.ts",
     "astro/test/nbaCup.test.ts",
     "astro/test/nbaHeaderOverride.test.ts",
     "astro/test/onOff.test.ts",
+    "astro/test/pastRatings.test.ts",
     "astro/test/pbpControls.test.ts",
     "astro/test/pbpTextRow.render.test.ts",
     "astro/test/playStyles.test.ts",
@@ -388,6 +391,7 @@
     "astro/test/adminNavLink.render.test.ts",
     "astro/test/basketballCompare.test.ts",
     "astro/test/basketballFreshness.test.ts",
+    "astro/test/basketballPack.test.ts",
     "astro/test/bballAllTime.test.ts",
     "astro/test/bballCoaches.test.ts",
     "astro/test/bballGameLogs.test.ts",
@@ -421,9 +425,11 @@
     "astro/test/logoFallbacks.test.ts",
     "astro/test/methods.test.ts",
     "astro/test/miniGames.test.ts",
+    "astro/test/minutesBox.test.ts",
     "astro/test/nbaCup.test.ts",
     "astro/test/nbaHeaderOverride.test.ts",
     "astro/test/onOff.test.ts",
+    "astro/test/pastRatings.test.ts",
     "astro/test/pbpControls.test.ts",
     "astro/test/pbpTextRow.render.test.ts",
     "astro/test/playStyles.test.ts",
@@ -515,8 +521,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+    "sha": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51997760524"
    }
   },
   "E6": {
@@ -529,7 +535,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-26T15:19:37.725Z"
+   "generated_at": "2026-12-26T19:45:07.010Z"
   },
   "E5": {
    "status": "n/a",
@@ -635,5 +641,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "6e08f8731409ef4c6295510b2a9df57b455c2d1a04e35b34eae7d8e3e7943b51"
+ "verdict_digest": "b30552466fd9c7ae242854249c5dc18546f269ded246693f38ec8b63d0e650f5"
 }

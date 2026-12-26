@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nba/cup": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/nba/cup?view=odds": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/nba/standings": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ]
  },
  "flag": "bball-nba-cup",
- "generated_at": "2026-12-26T15:19:37.725Z",
+ "generated_at": "2026-12-26T19:45:07.010Z",
  "base": "https://gameonpaper.com",
- "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "commit": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
  "method": "production-preview",
  "summary": "The NBA Cup (BB-G30): /nba/cup inside 'nba', linked from /nba/standings and, in the Cup window (November and December, utils/nbaCup.ts isCupWindow), from the NBA Header. sdv-db's daily Cup snapshots (cup_standings, cup_sims): the six groups in the Cup's tiebreak order, the wild-card race, the knockout on the CFP page's bracket component and the odds to advance and win. Off: the page is the site's 404, and the standings page and the Header have no link.",
  "manifest": {
@@ -117,23 +117,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/cup?view=odds: CLS 0.000, LCP 2570 ms",
+   "reason": "/nba/cup: CLS 0.000, LCP 2580 ms",
    "routes": [
     {
      "route": "/nba/cup",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2357.4080000000004,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
-    },
-    {
-     "route": "/nba/cup?view=odds",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2569.53105,
+     "lcp_ms": 2579.7236,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -142,9 +131,20 @@
      "status": "warn"
     },
     {
+     "route": "/nba/cup?view=odds",
+     "cls": 0,
+     "lcp_ms": 2073.029,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0003227095699652541,
+     "status": "pass"
+    },
+    {
      "route": "/nba/standings",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2428.3746499999993,
+     "lcp_ms": 2221.13115,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -181,8 +181,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+    "sha": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51997760524"
    }
   },
   "E6": {
@@ -196,7 +196,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-26T15:19:37.725Z"
+   "generated_at": "2026-12-26T19:45:07.010Z"
   },
   "E5": {
    "status": "n/a",

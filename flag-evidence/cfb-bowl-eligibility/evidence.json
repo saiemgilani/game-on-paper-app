@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/bowl-eligibility": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/bowl-eligibility?week=9": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ]
  },
  "flag": "cfb-bowl-eligibility",
- "generated_at": "2026-12-26T15:19:37.725Z",
+ "generated_at": "2026-12-26T19:45:07.010Z",
  "base": "https://gameonpaper.com",
- "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "commit": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
  "method": "production-preview",
  "summary": "ACC-2026-0588: after each week, the college teams with six countable wins, the ones that can still get there with their chance, and the ones that can't (/bowl-eligibility, utils/bowlEligibility.ts). Off: a 404.",
  "manifest": {
@@ -110,7 +110,7 @@
     {
      "route": "/bowl-eligibility",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 1872.7344999999996,
+     "lcp_ms": 1941.7710499999998,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -121,7 +121,7 @@
     {
      "route": "/bowl-eligibility?week=9",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 1879.7545999999998,
+     "lcp_ms": 1972.2400000000002,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -141,8 +141,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+    "sha": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51997760524"
    }
   },
   "E6": {
@@ -153,7 +153,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-26T15:19:37.725Z"
+   "generated_at": "2026-12-26T19:45:07.010Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/head-coaches": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/head-coaches?season=2025": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ]
  },
  "flag": "cfb-coach-wins",
- "generated_at": "2026-12-26T15:19:37.725Z",
+ "generated_at": "2026-12-26T19:45:07.010Z",
  "base": "https://gameonpaper.com",
- "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "commit": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
  "method": "production-preview",
  "summary": "ACC-2026-0573: college head coaches by wins above those an average coach would have with the same roster talent and schedule, over careers or one season (/head-coaches, utils/headCoaches.ts, static/coach-expected-wins.json). Also shows those wins on the career and compare pages. Off: a 404, and those pages without them.",
  "manifest": {
@@ -119,7 +119,7 @@
     {
      "route": "/head-coaches",
      "cls": 0,
-     "lcp_ms": 2023.9507999999998,
+     "lcp_ms": 2027.2459000000001,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -130,7 +130,7 @@
     {
      "route": "/head-coaches?season=2025",
      "cls": 0,
-     "lcp_ms": 2079.5018499999996,
+     "lcp_ms": 2158.348,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -149,8 +149,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+    "sha": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51997760524"
    }
   },
   "E6": {
@@ -161,7 +161,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-26T15:19:37.725Z"
+   "generated_at": "2026-12-26T19:45:07.010Z"
   },
   "E5": {
    "status": "n/a",

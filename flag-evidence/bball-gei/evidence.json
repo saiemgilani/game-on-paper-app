@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/game/401909088": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/mbb/game/401920536": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ]
  },
  "flag": "bball-gei",
- "generated_at": "2026-12-26T15:19:37.725Z",
+ "generated_at": "2026-12-26T19:45:07.010Z",
  "base": "https://gameonpaper.com",
- "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "commit": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
  "method": "production-preview",
  "summary": "The game excitement index on the basketball game pages (nba/wnba/mbb/wbb, so inside each league's flag): the GEI (sdv-py game_excitement: the processor's, python/nba_game.py, or on a Data API-served final sdv-db's `{lg}.game_excitement` row) on the WP chart's line, as football prints it for a final, with its lead changes and biggest WP swing beside it. ACC-2026-0628: the number is shaded as football's is, against the 1st to 99th percentiles of its own season's games (resources/geiLadder.ts; under 100 games, last season's; its title says which), one more read of that table's index column. Off: the chart island's props are today's, and no game_excitement read. A Data API final without a row it draws from is not held the final's year. On promotion, if the leagues went public before it, purge the basketball pages and cards cached while it was off (purge-game-cache, tags=nba,wnba,mbb,wbb,share-card).",
  "manifest": {
@@ -118,12 +118,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/game/401909088: CLS 0.000, LCP 3057 ms; /mbb/game/401920536: CLS 0.000, LCP 2942 ms",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 2929 ms; /mbb/game/401920536: CLS 0.000, LCP 2934 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
      "cls": 0,
-     "lcp_ms": 3057.2450000000003,
+     "lcp_ms": 2929.4209000000005,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -134,21 +134,22 @@
     {
      "route": "/mbb/game/401920536",
      "cls": 0,
-     "lcp_ms": 2941.7195999999994,
+     "lcp_ms": 2934.17385,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.000005140184493747981,
+     "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "6 tests turn it on",
+   "reason": "7 tests turn it on",
    "covering": [
     "astro/test/basketballGameCls.render.test.ts",
+    "astro/test/basketballPack.test.ts",
     "astro/test/bestGames.test.ts",
     "astro/test/basketball/sourceAdmin.route.test.ts",
     "astro/test/nba/byteIdentity.render.test.ts",
@@ -157,6 +158,7 @@
    ],
    "naming": [
     "astro/test/basketballGameCls.render.test.ts",
+    "astro/test/basketballPack.test.ts",
     "astro/test/bestGames.test.ts",
     "astro/test/geiLadder.test.ts",
     "astro/test/basketball/shareCard.test.ts",
@@ -168,8 +170,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+    "sha": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51997760524"
    }
   },
   "E6": {
@@ -180,12 +182,13 @@
     613,
     684,
     925,
-    1057
+    1057,
+    1147
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-26T15:19:37.725Z"
+   "generated_at": "2026-12-26T19:45:07.010Z"
   },
   "E5": {
    "status": "n/a",
@@ -243,5 +246,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "21b47853be4d28aeaf77db103f6deef210d7db7d8903ae890a88963f2b501bdd"
+ "verdict_digest": "ad1f15ece9b2163dad4841a872ba61d22e14d0aabd079a9dbbf8e50d7cbbc892"
 }

@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nba/lineups/find?team=1610612738&season=2026&players=1628369,1627759": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/mbb/lineups/find?team=150&season=2026": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/nba/lineups/find?team=1610612738&season=2026&left=5&score=close": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ]
  },
  "flag": "bball-lineup-finder",
- "generated_at": "2026-12-26T15:19:37.725Z",
+ "generated_at": "2026-12-26T19:45:07.010Z",
  "base": "https://gameonpaper.com",
- "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "commit": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
  "method": "production-preview",
  "summary": "The lineup finder (ACC-2026-0463), /<league>/lineups/find?team=&players=: a team's ratings in every on and off combination of up to five of its players, by opponent third, result, site and last games, and the fives inside one (game_lineups_used, team_strength; the pros' shot_player_games and shot_season_players, college's ncaa_player_box). By period, minutes left, score, garbage time and, for the pros, average opponent shooting, it counts possessions instead (possessions, college's ncaa_possessions). Two NBA or WNBA players also show how each one's shots change with the other on the floor (shot_lineups), and a grid rates every pair of the team's eight most used players. A Plus page like the Lineups tab (BBALL_PLUS_FLAGS): once Plus launches a viewer without it gets the Plus card. The Tools menu links it. Off: the route is the site's 404 and the menu has no link.",
  "manifest": {
@@ -303,7 +303,7 @@
     {
      "route": "/nba/lineups/find?team=1610612738&season=2026&players=1628369,1627759",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2164.55055,
+     "lcp_ms": 2170.299,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -314,7 +314,7 @@
     {
      "route": "/mbb/lineups/find?team=150&season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2146.9083,
+     "lcp_ms": 2229.064,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -325,7 +325,7 @@
     {
      "route": "/nba/lineups/find?team=1610612738&season=2026&left=5&score=close",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2330.732,
+     "lcp_ms": 2168.6091,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -366,8 +366,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+    "sha": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51997760524"
    }
   },
   "E6": {
@@ -380,7 +380,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-26T15:19:37.725Z"
+   "generated_at": "2026-12-26T19:45:07.010Z"
   },
   "E5": {
    "status": "n/a",

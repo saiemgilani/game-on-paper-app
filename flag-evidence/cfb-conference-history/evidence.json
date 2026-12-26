@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/conferences/history": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/conferences/history?conference=ACC": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ]
  },
  "flag": "cfb-conference-history",
- "generated_at": "2026-12-26T15:19:37.725Z",
+ "generated_at": "2026-12-26T19:45:07.010Z",
  "base": "https://gameonpaper.com",
- "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "commit": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
  "method": "production-preview",
  "summary": "ACC-2026-0596: each conference's members by season since 2004, every change of conference, and the teams' ranks before and after one (/conferences/history, utils/conferenceHistory.ts). Off: a 404.",
  "manifest": {
@@ -91,8 +91,8 @@
    "routes": [
     {
      "route": "/conferences/history",
-     "cls": 0.0003398609299689685,
-     "lcp_ms": 2438.22425,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2430.134,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -103,7 +103,7 @@
     {
      "route": "/conferences/history?conference=ACC",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2126.2911000000004,
+     "lcp_ms": 1968.2177249999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -122,8 +122,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+    "sha": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51997760524"
    }
   },
   "E6": {
@@ -134,7 +134,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-26T15:19:37.725Z"
+   "generated_at": "2026-12-26T19:45:07.010Z"
   },
   "E5": {
    "status": "n/a",

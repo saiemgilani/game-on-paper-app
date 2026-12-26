@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/team/61/roster": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/team/62/roster?season=2025": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/team/2390/roster?season=2012": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ]
  },
  "flag": "cfb-depth-chart",
- "generated_at": "2026-12-26T15:19:37.725Z",
+ "generated_at": "2026-12-26T19:45:07.010Z",
  "base": "https://gameonpaper.com",
- "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "commit": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
  "method": "production-preview",
  "summary": "ACC-2026-0558 and 0559: /team/<id>/roster, a college team's roster by position with players in the order they were used: starts, then workload (utils/depthChart.ts). It is not a school's depth chart, and says so. Tiles give the roster's make-up (classes, home states, players who were on another college roster the season before), and filters narrow the rows. Linked from the team page. Off: the site's 404 and no link.",
  "manifest": {
@@ -161,24 +161,24 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/team/61/roster: CLS 0.000, LCP 2620 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 3 routes",
    "routes": [
     {
      "route": "/team/61/roster",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2620.0052499999997,
+     "cls": 0,
+     "lcp_ms": 2224.6899999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0013478683883477057,
-     "status": "warn"
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
     },
     {
      "route": "/team/62/roster?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2255.026425,
+     "lcp_ms": 2019.3392,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -189,7 +189,7 @@
     {
      "route": "/team/2390/roster?season=2012",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2037.998,
+     "lcp_ms": 1961.48425,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -208,8 +208,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+    "sha": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51997760524"
    }
   },
   "E6": {
@@ -221,7 +221,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-26T15:19:37.725Z"
+   "generated_at": "2026-12-26T19:45:07.010Z"
   },
   "E5": {
    "status": "n/a",
@@ -303,5 +303,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "e2849d65ce8e58f909137d76fa203b08193b1b1c829c9efdfe5d74b1d9f57369"
+ "verdict_digest": "250d056ed412cb0a4aa8af02038adf6222ccf8f09539415b478b84b9ae151b62"
 }

@@ -1,18 +1,18 @@
 {
  "servedVersions": {
   "/year/2025/team/333": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ],
   "/year/2025/team/2390": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ]
  },
  "flag": "cfb-ratings-shelf",
- "generated_at": "2026-12-26T15:19:37.725Z",
+ "generated_at": "2026-12-26T19:45:07.010Z",
  "base": "https://gameonpaper.com",
- "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "commit": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
  "method": "production-preview",
- "summary": "ACC-2026-0301 (TFD-12): a Ratings panel on the CFB season team page (/year/<y>/team/<id>), one row per rating the stack publishes for the team-season, each with its value, rank and a one-line basis (utils/ratingsShelf.ts). Today one row, Net Adj EPA/Play, from the summary row the TeamCard already reads: no request changes. No SRS (no table serves one) and no Elo (the schedule rows' Elo is not the stack's own). Off: the page byte for byte.",
+ "summary": "ACC-2026-0301 (TFD-12): a Ratings panel on the CFB season team page (/year/<y>/team/<id>), one row per rating the stack publishes for the team-season, each with its value, rank and a one-line basis (utils/ratingsShelf.ts). Six rows from one season-wide cfb/ratings read: opponent-adjusted EPA per play and per drive, net, offense and defense. No SRS (no table serves one) and no Elo (the schedule rows' Elo is not the stack's own). Off: no read, the page byte for byte.",
  "manifest": {
   "leagues": [
    "cfb"
@@ -21,20 +21,38 @@
    "/year/2025/team/333",
    "/year/2025/team/2390"
   ],
-  "reads": [],
-  "sources": [
-   "the TeamCard's team_summaries row (net_adj_epa, net_adj_epa_rank)"
+  "reads": [
+   "cfb/ratings",
+   "cfb/team_summaries"
   ],
   "prs": [
-   855
+   855,
+   1148
   ],
   "todo": "SRS and Elo rows wait on a source the stack publishes itself (no table serves an SRS; the schedule Elo is not ours)"
  },
  "checks": {
   "E1": {
-   "status": "n/a",
-   "reason": "no Data API reads (the TeamCard's team_summaries row (net_adj_epa, net_adj_epa_rank))",
-   "reads": [],
+   "status": "pass",
+   "reason": "2 reads current",
+   "reads": [
+    {
+     "read": "cfb/ratings",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-25T15:02:49.169132+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-25T20:53:54.981865+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
    "releases": []
   },
   "E2": {
@@ -77,12 +95,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/year/2025/team/333: CLS 0.000, LCP 2624 ms; /year/2025/team/2390: CLS 0.000, LCP 2663 ms",
+   "reason": "/year/2025/team/333: CLS 0.000, LCP 2660 ms; /year/2025/team/2390: CLS 0.000, LCP 2598 ms",
    "routes": [
     {
      "route": "/year/2025/team/333",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2624.1490000000003,
+     "cls": 0,
+     "lcp_ms": 2659.7932499999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -93,7 +111,7 @@
     {
      "route": "/year/2025/team/2390",
      "cls": 0,
-     "lcp_ms": 2662.9455500000004,
+     "lcp_ms": 2598.0296999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -105,30 +123,35 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "2 tests turn it on",
+   "reason": "4 tests turn it on",
    "covering": [
+    "astro/test/gameSetFilter.render.test.ts",
     "astro/test/projectedScheduleFlagOff.render.test.ts",
-    "astro/test/ratingsShelf.render.test.ts"
+    "astro/test/ratingsShelf.render.test.ts",
+    "astro/test/seasonTargetTree.render.test.ts"
    ],
    "naming": [
+    "astro/test/gameSetFilter.render.test.ts",
     "astro/test/projectedScheduleFlagOff.render.test.ts",
-    "astro/test/ratingsShelf.render.test.ts"
+    "astro/test/ratingsShelf.render.test.ts",
+    "astro/test/seasonTargetTree.render.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+    "sha": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51997760524"
    }
   },
   "E6": {
    "status": "n/a",
    "prs": [
-    855
+    855,
+    1148
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-26T15:19:37.725Z"
+   "generated_at": "2026-12-26T19:45:07.010Z"
   },
   "E5": {
    "status": "n/a",
@@ -186,5 +209,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "829252208064cac8050cafa5f1a295e87078f9ccf146cd38176b7e307328e0b1"
+ "verdict_digest": "db15dd58a883c49d99c712a3bab352afdf46e41f5b610de22e7345eb1c69fc99"
 }

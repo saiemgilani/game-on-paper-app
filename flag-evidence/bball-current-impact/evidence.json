@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/nba/players/1629029?season=2027": [
-   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+   "5affed0c23d11c711d4876213a30e2f0a8d6af3e-51997760591"
   ]
  },
  "flag": "bball-current-impact",
- "generated_at": "2026-12-26T15:19:37.725Z",
+ "generated_at": "2026-12-26T19:45:07.010Z",
  "base": "https://gameonpaper.com",
- "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "commit": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
  "method": "production-preview",
  "summary": "Season impact and Current impact (BB-G56) as two rows of the NBA player page's Impact table, inside 'nba': the season's prior-informed RAPM (player_impact's reml_rapm, BB-D38) beside his expected impact as of the season's latest weekly date (current_impact, BB-D39), each with its prior in the hover and Current impact's date in the table caption. NBA from 2006-07 only. Off: no read and the player page is today's, byte for byte.",
  "manifest": {
@@ -86,31 +86,33 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 1 routes",
+   "status": "warn",
+   "reason": "/nba/players/1629029?season=2027: CLS 0.000, LCP 2512 ms",
    "routes": [
     {
      "route": "/nba/players/1629029?season=2027",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2482.7138999999997,
+     "cls": 0,
+     "lcp_ms": 2512.4480000000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
-     "status": "pass"
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "8 tests turn it on",
+   "reason": "10 tests turn it on",
    "covering": [
     "astro/test/currentImpact.test.ts",
     "astro/test/lineupBuilder.test.ts",
     "astro/test/lineupSum.test.ts",
+    "astro/test/pastRatings.test.ts",
     "astro/test/plus.test.ts",
     "astro/test/teamTonight.test.ts",
+    "astro/test/tradeBuilder.test.ts",
     "astro/test/basketball/daily.test.ts",
     "astro/test/nba/byteIdentity.render.test.ts",
     "astro/test/nba/player.render.test.ts"
@@ -119,16 +121,18 @@
     "astro/test/currentImpact.test.ts",
     "astro/test/lineupBuilder.test.ts",
     "astro/test/lineupSum.test.ts",
+    "astro/test/pastRatings.test.ts",
     "astro/test/plus.test.ts",
     "astro/test/teamTonight.test.ts",
+    "astro/test/tradeBuilder.test.ts",
     "astro/test/basketball/daily.test.ts",
     "astro/test/nba/byteIdentity.render.test.ts",
     "astro/test/nba/player.render.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+    "sha": "5affed0c23d11c711d4876213a30e2f0a8d6af3e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51997760524"
    }
   },
   "E6": {
@@ -138,12 +142,13 @@
     828,
     1029,
     1034,
-    1092
+    1092,
+    1149
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-26T15:19:37.725Z"
+   "generated_at": "2026-12-26T19:45:07.010Z"
   },
   "E5": {
    "status": "n/a",
@@ -177,5 +182,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "ee00d32990ca16831e15a55364bbfae141b55b7205e44bfbeff5b53f996d5944"
+ "verdict_digest": "9d1a0e814ade5d60dcf3b220854886ca522bd4d4ff79a3aa4b4ace5cc4bf19cc"
 }
