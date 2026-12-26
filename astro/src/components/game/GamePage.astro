@@ -443,7 +443,13 @@ if (wpGeiExtras?.boardHref) wpGeiExtras.boardHref = carryAdminParams(wpGeiExtras
         <DarkModeLogos teamIds={[game.teamInfo.home.id, game.teamInfo.away.id]} />
         {/* Reserve classic scrollbar space before the streamed page grows tall enough
             to scroll. Otherwise the period controls and chart captions can rewrap. */}
-        <style is:inline>@media screen { html { scrollbar-gutter: stable; } }</style>
+        <style is:inline media="screen">
+            html { scrollbar-gutter: stable; }
+            @supports not (scrollbar-gutter: stable) {
+                /* Let overlays lock scrolling by overriding body overflow. */
+                body { overflow-y: scroll; }
+            }
+        </style>
         {/* The streamed response may paint the charts before Team Stats arrives. Send the
             phone spacing here and mark the container up front to keep the EPA chart in place. */}
         {phoneLayout && <GamePhoneStyles />}
