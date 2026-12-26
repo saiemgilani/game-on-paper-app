@@ -4,6 +4,7 @@
  * snapshot and scored once the game is final. Nothing is ever recorded for a game that has started: no backfill from
  * after-the-fact data. In-memory KV with metadata; the scoreboard and team summaries are stubbed; no network.
  */
+import capturedFinals from './fixtures/college-neutral-finals.json';
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
@@ -222,9 +223,12 @@ describe('the snapshot job: what bots and outages can do to it', () => {
         const list = SESSION.list.bind(SESSION);
         (SESSION as any).list = async (o: any) => ({ ...(await list(o)), keys: (await list(o)).keys.map((k: any) => ({ ...k, metadata: { ...k.metadata, line: undefined, margin: 99 } })) });
         await SESSION.put(key, '{}', { metadata: later } as any);
+        // The new rating should land only once the later line is safe to retain.
+        board.summaries.set(2026, [{ team_id: 10, net_adj_epa: 0.4 }, { team_id: 20, net_adj_epa: 0.05 }]);
         try {
             expect(await runPredictionSnapshot('cfb', () => NOW + HOUR)).toEqual({ recorded: 0, settled: 0 });
             expect(await runPredictionSnapshot('cfb', () => NOW + 3 * HOUR)).toEqual({ recorded: 1, settled: 0 });
+            expect((await SESSION.getWithMetadata(key)).metadata).toMatchObject({ line: later.line });
         } finally { (SESSION as any).list = list; }
     });
 
@@ -327,6 +331,89 @@ describe('the market line saved with each projection', () => {
         expect(original.line?.at).toBe(T0);
     });
 
+    test('rejects ambiguous events before creating a forecast or recording a line', async () => {
+        prior(-4.2);
+        for (const change of ['missing', 'duplicate', 'nested', 'id', 'same', 'competition']) {
+            const e = structuredClone(nba);
+            const [a, b] = e.competitions[0].competitors;
+            if (change === 'missing') delete a.homeAway;
+            if (change === 'duplicate') a.homeAway = b.homeAway;
+            if (change === 'nested') a.team.id = b.id;
+            if (change === 'id') e.competitions[0].id = 'other';
+            if (change === 'same') a.id = a.team.id = b.id;
+            if (change === 'competition') e.competitions.push(e.competitions[0]);
+            expect((await run(T0, e)).recorded, change).toBe(0);
+        }
+        expect(await stored()).toBeUndefined();
+    });
+
+    test('a key read behind the listed quote cannot drop or downgrade it during a refresh or settlement', async () => {
+        prior(-4.2);
+        await run(T0, nba);
+        const original = await stored();
+        await run(T0 + HOUR, reprice(-3));
+        const listed = await stored();
+        expect(listed.at).toBe(original.at);
+        expect(listed.line?.at).toBe(T0 + HOUR);
+        const key = predictionKey('nba', 2027, id);
+        const list = SESSION.list.bind(SESSION);
+        const final = reprice(null);
+        final.competitions[0].status.type = { name: 'STATUS_FINAL', state: 'post', completed: true };
+        for (const c of final.competitions[0].competitors) c.score = c.homeAway === 'home' ? '101' : '110';
+        const at = Date.parse(nba.date) + 3 * HOUR;
+        prior(-1.5);
+        try {
+            (SESSION as any).list = async () => ({ keys: [{ name: key, metadata: listed }], list_complete: true });
+            for (const stale of [
+                original, { ...original, line: undefined },
+                { ...original, margin: -2, at: T0 + 2 * HOUR },
+                { ...listed, line: { ...listed.line, spread: -1 } },
+                { ...listed, line: { ...listed.line, book: 'Other' } },
+            ]) {
+                await SESSION.put(key, '{}', { metadata: stale } as any);
+                expect((await run(T0 + 3 * HOUR, reprice(null))).recorded).toBe(0);
+                expect((await run(at, final)).settled).toBe(0);
+                expect((await SESSION.getWithMetadata(key)).metadata).toEqual(stale);
+            }
+            await SESSION.put(key, '{}', { metadata: listed } as any);
+            expect((await run(at, final)).settled).toBe(1);
+            expect((await SESSION.getWithMetadata(key)).metadata).toMatchObject({ line: listed.line });
+        } finally { (SESSION as any).list = list; }
+    });
+
+    test('a staggered poll cannot overwrite a new forecast or a final missing from its list', async () => {
+        prior(-4.2);
+        await run(T0, nba);
+        const forecast = await stored();
+        const key = predictionKey('nba', 2027, id);
+        const list = SESSION.list.bind(SESSION);
+        try {
+            (SESSION as any).list = async () => ({ keys: [], list_complete: true });
+            prior(-1.5);
+            expect((await run(T0 + HOUR, nba)).recorded).toBe(0);
+            expect((await SESSION.getWithMetadata(key)).metadata).toEqual(forecast);
+            const final = reprice(null);
+            final.competitions[0].status.type = { name: 'STATUS_FINAL', state: 'post', completed: true };
+            for (const c of final.competitions[0].competitors) c.score = c.homeAway === 'home' ? '101' : '110';
+            const at = Date.parse(nba.date) + 3 * HOUR;
+            const settled = { ...forecast, final: { home: 102, away: 110, at } };
+            (SESSION as any).list = async () => ({ keys: [{ name: key, metadata: forecast }], list_complete: true });
+            await SESSION.put(key, '{}', { metadata: settled } as any);
+            expect((await run(at, final)).settled).toBe(0);
+            expect((await SESSION.getWithMetadata(key)).metadata).toEqual(settled);
+        } finally { (SESSION as any).list = list; }
+    });
+
+    test('two simultaneous polls on a cold game write once per isolate', async () => {
+        prior(-4.2);
+        const put = vi.spyOn(SESSION, 'put');
+        try {
+            const polls = await Promise.all([run(T0, nba), run(T0, nba)]);
+            expect(polls[0].recorded + polls[1].recorded).toBe(1);
+            expect(put).toHaveBeenCalledTimes(1);
+        } finally { put.mockRestore(); }
+    });
+
     test('holds a reversed or ambiguous final pending without touching the recorded projection or line', async () => {
         prior(-4.2);
         await run(T0, nba);
@@ -336,7 +423,7 @@ describe('the market line saved with each projection', () => {
         final.competitions[0].status.type = { name: 'STATUS_FINAL', state: 'post', completed: true };
         for (const c of final.competitions[0].competitors) c.score = c.homeAway === 'home' ? '101' : '110';
         const at = Date.parse(nba.date) + 3 * HOUR;
-        for (const change of ['reverse', 'missing', 'team', 'replacement', 'phase', 'season']) {
+        for (const change of ['reverse', 'missing', 'team', 'replacement', 'phase', 'season', 'id', 'duplicate', 'boolean', 'negative', 'fraction']) {
             const event = structuredClone(final);
             const [a, b] = event.competitions[0].competitors;
             if (change === 'reverse') [a.homeAway, b.homeAway] = [b.homeAway, a.homeAway];
@@ -345,9 +432,18 @@ describe('the market line saved with each projection', () => {
             if (change === 'replacement') a.id = b.id;
             if (change === 'phase') event.season.type = 3;
             if (change === 'season') event.season.year++;
+            if (change === 'id') event.competitions[0].id = 'other';
+            if (change === 'duplicate') event.competitions.push(event.competitions[0]);
+            if (change === 'boolean') a.score = true;
+            if (change === 'negative') a.score = '-2';
+            if (change === 'fraction') a.score = '101.5';
             expect((await run(at, event)).settled, change).toBe(0);
             expect(await stored()).toEqual(forecast);
         }
+        board.today.events = [final, structuredClone(final)];
+        board.today.events[1].competitions[0].competitors[0].score = '100';
+        expect((await runPredictionSnapshot('nba', () => at)).settled).toBe(0);
+        expect(await stored()).toEqual(forecast);
         final.competitions[0].competitors.reverse();
         expect((await run(at, final)).settled).toBe(1);
         expect((await stored()).final).toMatchObject({ home: 101, away: 110 });
@@ -545,11 +641,25 @@ describe('every league (NFL, NBA, WNBA, MBB, WBB): the number its own pregame pa
         expect(r.margin).toBeCloseTo(calculatePredictedPointMargin(0.0, 0.15, false, 'nfl', 12)!, 9);
     });
 
+    test('a switched opponent or duplicate rated prior cannot create a new forecast', async () => {
+        const { prior, header } = capturedFinals[0];
+        const pre = event(header.id, { home: String(prior.home_team_id), away: String(prior.away_team_id),
+            date: header.competitions[0].date, state: 'pre', season: 2027, neutral: true });
+        board.today.events = [pre];
+        for (const priors of [[{ ...prior, away_team_id: prior.home_team_id }], [{ ...prior, away_team_id: undefined }],
+            [{ ...prior, rated_home_prob: '  ' }], [{ ...prior, rated_home_prob: false }], [{ ...prior, exp_home_margin: '0x40' }],
+            [prior, prior], [prior]]) {
+            board.priors = priors;
+            const recorded = priors.length === 1 && priors[0] === prior ? 1 : 0;
+            expect((await runPredictionSnapshot('mbb', () => NOW)).recorded).toBe(recorded);
+        }
+    });
+
     test('college basketball: the pregame card\'s numbers for every D-I game, settled from the day before once ESPN\'s day turns over', async () => {
         board.priors = [
-            { game_id: 501, home_team_id: 10, exp_home_margin: 4.5, rated_home_prob: 0.66 },
-            { game_id: 502, home_team_id: 99, exp_home_margin: 2, rated_home_prob: 0.6 },  // its home side is not ESPN's: no card, no record
-            { game_id: 503, home_team_id: 30, exp_home_margin: null, rated_home_prob: null },  // a side yet to play: no card
+            { game_id: 501, away_team_id: 20, home_team_id: 10, exp_home_margin: 4.5, rated_home_prob: 0.66 },
+            { game_id: 502, away_team_id: 20, home_team_id: 99, exp_home_margin: 2, rated_home_prob: 0.6 },  // its home side is not ESPN's: no card, no record
+            { game_id: 503, away_team_id: 40, home_team_id: 30, exp_home_margin: null, rated_home_prob: null },  // a side yet to play: no card
         ];
         board.today.events = [
             event('501', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'pre', season: 2027 }),
@@ -557,13 +667,13 @@ describe('every league (NFL, NBA, WNBA, MBB, WBB): the number its own pregame pa
             event('503', { home: '30', away: '40', date: '2026-11-28T20:00:00Z', state: 'pre', season: 2027 }),
             event('504', { home: '30', away: '40', date: '2026-11-28T20:00:00Z', state: 'pre', season: 2026 }),  // before the first tracked season
         ];
-        board.priors.push({ game_id: 504, home_team_id: 30, exp_home_margin: 2, rated_home_prob: 0.6 });
+        board.priors.push({ game_id: 504, away_team_id: 40, home_team_id: 30, exp_home_margin: 2, rated_home_prob: 0.6 });
         expect(await runPredictionSnapshot('mbb', () => NOW)).toEqual({ recorded: 1, settled: 0 });
         expect(board.dayArgs[0]).toEqual(['mbb', null, { group: '50' }]);
         // nothing recorded was waiting for a final off today's board: no day-before read
         expect(board.dayArgs).toHaveLength(1);
         expect(board.priorQueries).toHaveLength(1);
-        expect(board.priorQueries[0]).toMatchObject({ source: 'mbb', table: 'rated_priors', q: { season: '2027', select: 'game_id,home_team_id,exp_home_margin,rated_home_prob' } });
+        expect(board.priorQueries[0]).toMatchObject({ source: 'mbb', table: 'rated_priors', q: { season: '2027', select: 'game_id,home_team_id,away_team_id,exp_home_margin,rated_home_prob' } });
         const list = await listPredictions('mbb', 2027);
         expect(list).toHaveLength(1);
         const [r] = list;
@@ -571,7 +681,7 @@ describe('every league (NFL, NBA, WNBA, MBB, WBB): the number its own pregame pa
         // the next day: today's board has moved on and the game is final on the day before
         // 506 is on both boards, 'pre' today: recorded from today's; 505 is still 'pre' on the day before (postponed):
         // never recorded from that board
-        board.priors.push({ game_id: 505, home_team_id: 10, exp_home_margin: 1, rated_home_prob: 0.55 }, { game_id: 506, home_team_id: 30, exp_home_margin: 3, rated_home_prob: 0.62 });
+        board.priors.push({ game_id: 505, away_team_id: 20, home_team_id: 10, exp_home_margin: 1, rated_home_prob: 0.55 }, { game_id: 506, away_team_id: 40, home_team_id: 30, exp_home_margin: 3, rated_home_prob: 0.62 });
         const g506 = (state: 'pre' | 'in' | 'post') => event('506', { home: '30', away: '40', date: '2026-11-29T23:00:00Z', state, season: 2027 });
         board.today = { day: '2026-11-29', events: [g506('pre')], degraded: false };
         board.before = { day: '2026-11-28', events: [event('501', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'post', hs: 70, as: 61, season: 2027 }),

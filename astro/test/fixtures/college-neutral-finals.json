@@ -1,0 +1,120 @@
+[
+  {
+    "league": "mbb",
+    "prior": {
+      "season": 2027,
+      "game_id": 401917571,
+      "home_team_id": 2377,
+      "away_team_id": 2351,
+      "neutral_site": true,
+      "exp_home_margin": 0.8162793482275112,
+      "rated_home_prob": 0.5289993656277574
+    },
+    "schedule": {
+      "season": 2027,
+      "id": 401917571,
+      "season_type": 2,
+      "status_type_completed": true,
+      "status_type_name": "STATUS_FINAL",
+      "home_score": 56,
+      "away_score": 75,
+      "home_id": 2351,
+      "away_id": 2377
+    },
+    "header": {
+      "id": "401917571",
+      "season": {
+        "year": 2027,
+        "type": 2
+      },
+      "competitions": [
+        {
+          "id": "401917571",
+          "date": "2026-12-14T00:00Z",
+          "neutralSite": true,
+          "status": {
+            "type": {
+              "completed": true,
+              "name": "STATUS_FINAL"
+            }
+          },
+          "competitors": [
+            {
+              "homeAway": "home",
+              "team": {
+                "id": "2351"
+              },
+              "score": "56"
+            },
+            {
+              "homeAway": "away",
+              "team": {
+                "id": "2377"
+              },
+              "score": "75"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "league": "wbb",
+    "prior": {
+      "season": 2027,
+      "game_id": 401911743,
+      "home_team_id": 120,
+      "away_team_id": 41,
+      "neutral_site": true,
+      "exp_home_margin": -8.142642628405929,
+      "rated_home_prob": 0.21880787893125625
+    },
+    "schedule": {
+      "season": 2027,
+      "id": 401911743,
+      "season_type": 2,
+      "status_type_completed": true,
+      "status_type_name": "STATUS_FINAL",
+      "home_score": 81,
+      "away_score": 72,
+      "home_id": 41,
+      "away_id": 120
+    },
+    "header": {
+      "id": "401911743",
+      "season": {
+        "year": 2027,
+        "type": 2
+      },
+      "competitions": [
+        {
+          "id": "401911743",
+          "date": "2026-12-05T21:30Z",
+          "neutralSite": true,
+          "status": {
+            "type": {
+              "completed": true,
+              "name": "STATUS_FINAL"
+            }
+          },
+          "competitors": [
+            {
+              "homeAway": "home",
+              "team": {
+                "id": "41"
+              },
+              "score": "81"
+            },
+            {
+              "homeAway": "away",
+              "team": {
+                "id": "120"
+              },
+              "score": "72"
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

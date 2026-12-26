@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { collegeRegularReport, seasonContext } from '../scripts/lib/basketball-season-report.mjs';
 import { assetState, coachAction, coachReport, compareSettlements, deploymentTimestamp, finalSchedulePath, predictionReport, predictionReview, readCollegeMetadata, readSchedule, trackedSeason } from '../scripts/lib/product-qualification.mjs';
+import capturedFinals from './fixtures/college-neutral-finals.json';
 import { finalRequests } from '../scripts/lib/settlement-review.mjs';
 import { predictionKey } from '../src/utils/predictionScores';
 
@@ -335,6 +336,43 @@ describe('independent final inventory', () => {
         const revised = { ...stamped, ...schedule([{ ...game, home_score: 82 }]) };
         expect((await verify(revised)).finalReview?.[0].action).toBe('review-schedule');
         expect((await verify(revised, header, revised, wrong)).finalReview?.[0].action).toBe('verify-sources');
+    });
+
+    // SDV 2027 schedule and rated_priors, plus public ESPN summary headers, captured Dec 25.
+    // The forecast and final timestamps are test controls. Neither game ID came from KV.
+    test.each(capturedFinals)('$league neutral reversals need independent team and score agreement', async (capture) => {
+        const { league, prior, header, schedule: actual } = capture;
+        const gameId = header.id;
+        const kickoff = header.competitions[0].date;
+        const metadata = {
+            v: 1, league, gameId, season: prior.season, seasonType: actual.season_type, week: null,
+            kickoff, at: Date.parse(kickoff) - 60_000, neutral: prior.neutral_site,
+            home: { id: String(prior.home_team_id) }, away: { id: String(prior.away_team_id) },
+            margin: prior.exp_home_margin, pHome: prior.rated_home_prob,
+            final: { home: actual.home_score, away: actual.away_score, at: Date.parse(kickoff) + 7_200_000 },
+        };
+        const priors = new Map([[prior.game_id, { home_id: prior.home_team_id, away_id: prior.away_team_id, neutral: prior.neutral_site }]]);
+        const page = { ...schedule([actual]), priors,
+            ingestedAt: league === 'mbb' ? '2026-12-25T15:10:28Z' : '2026-12-25T15:32:04Z' };
+        const review = (record = metadata, event = header, repeat = page) => {
+            const keys = [{ name: predictionKey(league, prior.season, gameId), metadata: record }];
+            return compareSettlements(keys, league, prior.season, page, async () => repeat, [{ input: 1, gameId, header: event }], async () => keys);
+        };
+        const result = await review();
+        expect(result.finalReview).toEqual([{ input: 1, state: 'mismatch', action: 'review-reversed-score' }]);
+        expect(result.collegePage).toMatchObject({ scored: 0, held: 1 });
+        expect(result.calibrationReview.regular.state).toBe('investigate');
+        expect(JSON.stringify(result)).not.toContain(gameId);
+        const byTeam = { ...metadata, final: { ...metadata.final, home: actual.away_score, away: actual.home_score } };
+        expect((await review(byTeam)).finalReview?.[0].action).toBe('review-designation');
+        const conflict = structuredClone(header);
+        conflict.competitions[0].competitors[0].score = '0';
+        const nonNeutral = structuredClone(header);
+        nonNeutral.competitions[0].neutralSite = false;
+        for (const pending of [review(metadata, conflict), review(metadata, nonNeutral),
+            review({ ...metadata, neutral: false }), review(metadata, header, { ...page, priors: new Map() })]) {
+            expect((await pending).finalReview?.[0].state).toBe('unavailable');
+        }
     });
 
     test('missing or transposed SDV teams cannot qualify a score revision', async () => {

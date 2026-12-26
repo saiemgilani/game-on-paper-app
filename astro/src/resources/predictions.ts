@@ -17,7 +17,7 @@ import { NBA_READ_TIMEOUT_MS } from './nbaGames';
 import { isFeatureEnabled } from '../utils/features';
 import {
     buildPrediction, canSettlePrediction, collegeFinalQuery, reviewCollegeFinals, type CollegeReview, epaProjector, finalScore, FIRST_TRACKED_SEASON, isFootballTracker, predictionKey, predictionPrefix, mergePrediction, priorProjector,
-    summaryYearFor, trackedSeasons, type FootballTracker, type PredictionLeague, type PredictionRecord, type PriorRow, type Projector,
+    hasCurrentPredictionLine, summaryYearFor, trackedSeasons, type FootballTracker, type PredictionLeague, type PredictionRecord, type PriorRow, type Projector,
 } from '../utils/predictions';
 
 const kv = (): KVNamespace => (env as any).SESSION;
@@ -38,8 +38,31 @@ export async function listPredictions(league: PredictionLeague, season: number):
     return out;
 }
 
-async function put(r: PredictionRecord): Promise<void> {
-    await kv().put(predictionKey(r.league, r.season, r.gameId), JSON.stringify(r), { metadata: r });
+// At most one writer per game in this isolate. A contending poll can retry on
+// its next run. KV has no conditional write across Worker isolates.
+const writing = new Set<string>();
+async function updatePrediction(candidate: PredictionRecord, expected: PredictionRecord | undefined,
+    decide: (latest: PredictionRecord | null) => PredictionRecord | null): Promise<boolean> {
+    const { league, season, gameId } = candidate;
+    const key = predictionKey(league, season, gameId);
+    if (writing.has(key)) return false;
+    writing.add(key);
+    try {
+        const { value, metadata } = await kv().getWithMetadata(key);
+        const latest = metadata as PredictionRecord | null;
+        // An entry appeared or disappeared since listing, or its value lacks
+        // metadata. Do not recreate or overwrite it from a stale snapshot.
+        if (!!latest !== !!expected || (latest === null) !== (value === null)) return false;
+        if (latest && (latest.v !== 1 || latest.final || latest.league !== league
+            || latest.season !== season || latest.gameId !== gameId
+            || !expected || latest.at < expected.at || !hasCurrentPredictionLine(expected, latest))) return false;
+        const next = decide(latest);
+        if (!next) return false;
+        await kv().put(key, JSON.stringify(next), { metadata: next });
+        return true;
+    } finally {
+        writing.delete(key);
+    }
 }
 
 /** team id -> net_adj_epa for one summary season, the column the pregame page's projection reads (routes/scoreboard.ts's
@@ -73,17 +96,40 @@ async function summaryRows(league: FootballTracker, season: number): Promise<{ i
     });
 }
 
+// Preserve source ordering, but never use response order to resolve two
+// priors or scoreboard events claiming the same game. Retry on the next poll.
+function uniqueGames<T>(rows: T[], key: (row: T) => string): Map<string, T> {
+    const games = new Map<string, T>();
+    const duplicates = new Set<string>();
+    for (const row of rows) {
+        const id = key(row);
+        if (games.has(id)) duplicates.add(id);
+        games.set(id, row);
+    }
+    for (const id of duplicates) games.delete(id);
+    return games;
+}
+
 /** game id -> its rated_priors row as the pregame card reads it: the pros' rated prior, college's own columns
  * (resources/pregameProjection.ts servedPrior). One season-wide read, held as long as the card's; the card reads the
  * game's row under its own key, so the two can sit a nightly rebuild apart for up to that hold. */
 async function priorsBySeason(league: BasketballLeague, season: number): Promise<Map<string, PriorRow>> {
     const pro = PRO_LEAGUES.includes(league);
     const [margin, prob] = pro ? ['wp_prior_exp_home_margin', 'wp_prior_home_prob'] : ['exp_home_margin', 'rated_home_prob'];
+    // College opponents can switch on a neutral court. Verify both participants,
+    // even when the home side still matches the pregame card.
+    const teams = pro ? 'home_team_id' : 'home_team_id,away_team_id';
     const rows = await retrieveRowsFrom<Record<string, number | string | null>>(BASKETBALL[league].gamesSource, 'rated_priors',
-        { season: String(season), select: `game_id,home_team_id,${margin},${prob}`, limit: PRIORS_LIMIT }, RATED_PRIOR_TTL, true);
+        { season: String(season), select: `game_id,${teams},${margin},${prob}`, limit: PRIORS_LIMIT }, RATED_PRIOR_TTL, true);
     if (rows.length >= Number(PRIORS_LIMIT)) console.warn(`prediction snapshot ${league} ${season}: rated_priors returned ${rows.length} rows, the limit; games past it get no projection`);
-    const num = (raw: unknown) => (raw === null || raw === undefined || raw === '' ? null : Number(raw));
-    return new Map(rows.map((r) => [String(r.game_id), { home: String(r.home_team_id), margin: num(r[margin]), pHome: num(r[prob]) }]));
+    const num = (raw: unknown) => typeof raw === 'number' ? raw
+        : typeof raw === 'string' && /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(raw.trim()) ? Number(raw) : null;
+    const priors = new Map<string, PriorRow>();
+    for (const [id, r] of uniqueGames(rows, r => String(r.game_id))) {
+        priors.set(id, { home: String(r.home_team_id), away: pro ? null : String(r.away_team_id),
+            margin: num(r[margin]), pHome: num(r[prob]) });
+    }
+    return priors;
 }
 
 /** ISO day -> the ESPN date of the day before it (YYYYMMDD) */
@@ -142,11 +188,11 @@ export async function runPredictionSnapshot(league: PredictionLeague, clock: () 
         const rows = await priorsBySeason(league, season);
         // no rows for a season with games ahead is an outage or an unbuilt season, not "no number": say so in the cron's log
         if (rows.size === 0) console.warn(`prediction snapshot: no ${league} rated_priors for ${season}`);
-        return priorProjector(rows);
+        return priorProjector(rows, league);
     };
     const settleOnlyIds = new Set(settleOnly.map((e) => String(e.id)));
-    for (const e of all) {
-        const prior = existing.get(String(e.id));
+    for (const [id, e] of uniqueGames(all, e => String(e.id))) {
+        const prior = existing.get(id);
         const final = finalScore(e);
         if (final) {
             // A game with no record stays unrecorded. A recorded one is settled against the FINAL event's start, not
@@ -156,9 +202,13 @@ export async function runPredictionSnapshot(league: PredictionLeague, clock: () 
             // pending until the final identifies its original sides, including on neutral courts.
             if (prior && !prior.final && prior.league === league && canSettlePrediction(prior, e)) {
                 const k = Date.parse(e.date ?? e.competitions?.[0]?.date ?? '');
-                const kickoff = Number.isFinite(k) ? new Date(k).toISOString() : prior.kickoff;
-                await put({ ...prior, kickoff, ...(kickoff !== prior.kickoff ? { recordedKickoff: prior.kickoff } : {}), final: { ...final, at: clock() } });
-                settled++;
+                const saved = await updatePrediction(prior, prior, latest => {
+                    if (!latest || !canSettlePrediction(latest, e)) return null;
+                    const kickoff = Number.isFinite(k) ? new Date(k).toISOString() : latest.kickoff;
+                    return { ...latest, kickoff, ...(kickoff !== latest.kickoff ? { recordedKickoff: latest.kickoff } : {}),
+                        final: { ...final, at: clock() } };
+                });
+                if (saved) settled++;
             }
             continue;
         }
@@ -171,19 +221,16 @@ export async function runPredictionSnapshot(league: PredictionLeague, clock: () 
         if (!projectors.has(season)) projectors.set(season, await projectorFor(season));
         const built = buildPrediction(e, league, projectors.get(season)!, clock());
         if (!built || prior?.final) continue;
-        const next = prior ? mergePrediction(prior, built) : built;
-        if (!next) continue;
-        if (clock() >= Date.parse(next.kickoff)) continue;
-        // a run that overlapped this one may have settled the game since the list was read: never replace a final. Only a
-        // game already recorded can have been (a final needs a record made before the start): every KV call counts toward
-        // the invocation's 1,000, which the six leagues' snapshots share (worker.ts)
-        if (prior) {
-            const latest = (await kv().getWithMetadata(predictionKey(league, next.season, next.gameId))).metadata as PredictionRecord | null;
-            // nor a record that run read after this one read its own: its line and projection are the newer ones
-            if (latest?.final || Math.max(latest?.at ?? 0, latest?.line?.at ?? 0) > built.at) continue;
-        }
-        await put(next);
-        recorded++;
+        // An unchanged listing needs no extra KV read. Recompute the update
+        // from current metadata so a newer quote cannot be lost.
+        if (prior && !mergePrediction(prior, built)) continue;
+        const saved = await updatePrediction(built, prior, latest => {
+            if (clock() >= Date.parse(built.kickoff)) return null;
+            if (!latest) return built;
+            if (Math.max(latest.at, latest.line?.at ?? 0) > built.at) return null;
+            return mergePrediction(latest, built);
+        });
+        if (saved) recorded++;
     }
     return { recorded, settled };
 }
