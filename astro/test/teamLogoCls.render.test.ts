@@ -120,7 +120,7 @@ describe('team logos reserve their box before the image loads', () => {
         const dir = new URL('../src/', import.meta.url);
         const files = (readdirSync(dir, { recursive: true }) as string[]).filter((f) => /\.(astro|svelte)$/.test(f));
         const cells = files.flatMap((f) => [...readFileSync(new URL(f.replaceAll('\\', '/'), dir), 'utf8').matchAll(/<td\b[^>]*\btext-nowrap\b(?:(?!<\/td>)[\s\S])*/g)]
-            .filter((m) => m[0].includes('team-logo-')).map((m) => ({ f, cell: m[0] })));
+            .filter((m) => m[0].includes('team-logo-') || /<TeamLogoPicture\b/.test(m[0])).map((m) => ({ f, cell: m[0] })));
         expect(cells.map((c) => c.f)).toEqual(expect.arrayContaining(['UsageLeaderboardPage', 'WeeklyLeaderboardTable', 'CoachLeaderboardTable', 'NeighborRanks']
             .map((name) => expect.stringContaining(name))));
         expect(cells.filter((c) => c.cell.includes('img-fluid')).map((c) => c.f), NOT_FLUID).toEqual([]);
