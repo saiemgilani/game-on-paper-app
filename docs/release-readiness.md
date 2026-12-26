@@ -278,6 +278,21 @@ or count against the producer before updating the control. A missing grade sampl
 view. Both controls must return usable rows before claiming source recovery.
 They do not establish full-season completeness.
 
+Basketball qualification also checks 12 source tables in sequence, with
+one read per league and table. Each entry in `previewSources` records its
+source, season, control type, HTTP status and state. The seven `capture`
+controls use the 2026 men's and women's NCAA title games, Houston's 2026
+preseason outlook, the 2026 NBA and men's college points leaders, and a
+first-period player line from each of the 2025 NBA and 2026 men's college
+split-box fixtures. Each asks for up to two rows to detect duplicate keys.
+The five `sample` controls check a single 2026 row for the women's college
+outlook, WNBA and women's college ranks, and WNBA and women's college
+box splits. They verify selected columns, filters and basic metrics only.
+A passing sample cannot establish full coverage or player parity. See
+`astro/test/fixtures/README.md` for capture provenance. Reconcile a
+`mismatch` with the producer before changing a control. Keep the page
+checks and release holds in place until the served data is verified.
+
 For neutral games, `reversalSources.neutralScores` breaks down the subset
 where two stable prior reads support the saved team order. `bySlot` means
 the numeric scores agree in home/away order despite reversed team IDs.
