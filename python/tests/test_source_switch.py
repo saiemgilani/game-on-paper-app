@@ -85,10 +85,10 @@ def test_no_source_param_never_reaches_the_dispatcher(client, app_mod, monkeypat
     # and the payload is stable: nothing was appended non-deterministically
     # EXCEPT `qa`, whose live half counts this game's polls on purpose
     # (python/qa.py, docs/qa-payload.md) -- so it is compared separately --
-    # and `updatedAt`, the second each response was built.
+    # and `updatedAt`, the wall-clock second each response was built (not ordered: a clock can step back).
     assert first.pop("qa")["live"]["polls"] == 1
     assert second.pop("qa")["live"]["polls"] == 2
-    assert first.pop("updatedAt") <= second.pop("updatedAt")
+    assert first.pop("updatedAt") and second.pop("updatedAt")
     assert first == second
 
 
