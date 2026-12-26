@@ -60,7 +60,7 @@ export const platform = {
     'legal-pages': {
         leagues: ['site'], routes: ['/terms', '/privacy'], reads: [],
         sources: ["the pages' own text; which optional parts show comes from the flags and secrets in utils/legalPages.ts"],
-        gates: ['owner-decision'], prs: [1132],
+        gates: ['owner-decision'], prs: [1133],
         todo: 'before promotion: the effective date and mailing address set, and each optional part of the privacy page checked against what is on that day',
     },
     'coach-sort-dir': {
