@@ -39,11 +39,15 @@ export default async (page, base) => {
       if (!res.ok || !plays(fresh).length) throw new Error(`the fresh copy answered ${res.status} with ${plays(fresh).length} rows`);
       same = plays(document).join('\n') === plays(fresh).join('\n');
     }
-    return { turns, newPlays: arrived(), rows: `${start} -> ${plays(document).length}`, same, open: document.getElementById('all-plays').classList.contains('show') };
+    // each refresh with a play redraws both charts: they keep their 2:1 shape (ACC-2026-0645)
+    const charts = ['wpChart', 'epChart'].map((id) => { const r = document.getElementById(id).getBoundingClientRect(); return `${Math.round(r.width)}x${Math.round(r.height)}`; });
+    return { turns, charts, newPlays: arrived(), rows: `${start} -> ${plays(document).length}`, same, open: document.getElementById('all-plays').classList.contains('show') };
   });
   console.log(`football-live-refresh: ${await page.title()}: ${JSON.stringify(seen)}`);
   await page.waitForTimeout(1500);
   if (!seen.open || !(await page.evaluate(() => window.stayed))) throw new Error('the refresh lost the open panel');
+  const misshapen = seen.charts.filter((c) => { const [w, h] = c.split('x').map(Number); return !h || Math.abs(w / h - 2) > 0.05; });
+  if (misshapen.length) throw new Error(`a chart lost its 2:1 shape in the refresh: ${misshapen.join(', ')}`);
   if (!seen.same) throw new Error('the refreshed plays differ from a fresh copy of the page');
   const picker = page.locator('#broadcast-delay');
   await picker.scrollIntoViewIfNeeded();
