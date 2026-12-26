@@ -606,7 +606,7 @@ per colo, and 35% of those calls answered 503 busy. The flag is infrastructure, 
   again, and the lifecycle rule clears them.
 
 ## Shared copy of a recent final (`'recent-final-copy'`)
-Infrastructure built on the live copy's code (`resources/liveCopy.ts`) with its own flag, `'off'` or `'on'` only. A football
+Infrastructure built on the live copy's code (`resources/liveCopy.ts`) with its own flag, on since 2026-12-26, `'off'` or `'on'` only. A football
 final has no kept copy until it settles (48 h after kickoff, `utils/settledGame.ts`), so without this each colo asks the
 processor for it, and holds the payload and the page it got for a year.
 - **On:** a final in that window is read through `processed/live/<league>/final-<id>.json.gz` in `PRO_BUCKET` (cleared
@@ -618,7 +618,7 @@ processor for it, and holds the payload and the page it got for a year.
   key of its own (`&recent=edge`), so the read at settlement never finds it. A share card drawn from such an old copy is
   held 10 minutes and not kept. A `?source=` or pinned source, live games and settled finals are
   unchanged.
-- **Turning it on:** a final cached before that deploy keeps the page it has for the rest of its year, as today. To move the
+- **When it goes on:** a final cached before that deploy keeps the page it has for the rest of its year, as today. To move the
   last two days' finals over at once, run `purge-game-cache` with `tags=game-completed` once the deploy is out (it
   empties every final page, so ask first).
 - **Off:** none of it runs (`test/recentFinalCopy.test.ts` holds the request to today's).
