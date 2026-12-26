@@ -38,7 +38,7 @@ const title = `Shot Defense, ${label}`;
 const description = `What NBA shooters made against each defender in ${label}, compared with what they usually make.`;
 const breadcrumbs: PageBreadcrumb[] = [{ title: 'NBA', url: carry(leaguePath('nba', '/')), active: false }, { title: 'Players', url: carry(leaguePath('nba', '/players')), active: false }, { title: 'Shot defense', active: true }];
 ---
-<GenericPage title={`${title} | NBA | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={path}>
+<GenericPage title={`${title} | NBA | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={withParams(path, { season: String(season) }, { season: String(latest) })}>
   <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
   <div class="container my-4" id="shot-defense" data-flag="bball-shot-defense">
     <h1 class="fs-3">{title}</h1>

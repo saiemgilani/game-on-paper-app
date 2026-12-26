@@ -21,6 +21,7 @@ beforeAll(async () => { container = await AstroContainer.create({ renderers: awa
 const render = async (Page: unknown, path: string, league: 'nba' | 'mbb', flag: Flag, on = true) =>
     withoutRoot(await container.renderToString(Page as any, { request: new Request(`https://gameonpaper.com${path}`), locals: { league, preview: true, flagOverrides: bballOnly(on ? flag : 'bball-daily') } as any }));
 const table = (html: string, id: string) => html.slice(html.indexOf(`id="${id}"`), html.indexOf('</table>', html.indexOf(`id="${id}"`)));
+const canonical = (html: string) => html.match(/<link rel="canonical" href="([^"]*)"/)![1].replace(/&(amp|#38);/g, '&');
 const WRONG = /NaN|undefined|null|Infinity/;
 
 describe('best stretches', () => {
@@ -52,6 +53,8 @@ describe('best stretches', () => {
         const { default: Page } = await import('../src/pages/nba/players/stretches.astro');
         const html = await render(Page, '/nba/players/stretches?seasons=2&decade=2000', 'nba', 'bball-best-stretches'), t = table(html, 'best-stretches-table');
         expect(html).toContain('Best Two-Season Stretches, 2000s');
+        expect(canonical(html)).toBe('https://gameonpaper.com/nba/players/stretches?seasons=2&decade=2000');
+        expect(canonical(await render(Page, '/nba/players/stretches?seasons=5', 'nba', 'bball-best-stretches'))).toBe('https://gameonpaper.com/nba/players/stretches');
         expect(t.match(/<tr data-player=/g)).toHaveLength(50);
         expect(t).toContain('2002-04');
         expect(t).not.toMatch(WRONG);
@@ -76,6 +79,11 @@ describe("college programs' NBA players", () => {
             expect(r.first <= r.last && r.last <= through && r.games > 0, r.name).toBe(true);
             expect((r.pick === null) === (r.round === null), r.name).toBe(true);
         }
+    });
+    test('a player with no college season in the release still goes to the school the league lists', async () => {
+        const { rows } = await savedPros(), at = (name: string) => rows.find((r) => r.name === name)?.school;
+        // the only "Miami" player with a season finished at Baylor, so that name is set by hand; the other names go by where most of their players finished
+        expect(['Robert Hite', 'DeQuan Jones', 'Trey McKinney-Jones', 'Norchad Omier', 'Jameer Nelson', 'Jordan Miller'].map(at)).toEqual([2390, 2390, 2390, 239, 2603, 2390]);
     });
     test("a school's row adds up its players", async () => {
         const { rows } = await savedPros(), all = schoolRows(rows, 'players');
@@ -142,6 +150,8 @@ describe('shot defense', () => {
     test('the page: shaded differences, a league row, and no percentage on threes', async () => {
         const { default: Page } = await import('../src/pages/nba/players/shot-defense.astro');
         const html = await render(Page, '/nba/players/shot-defense?season=2024', 'nba', 'bball-shot-defense'), t = table(html, 'shot-defense-table');
+        expect(canonical(html)).toBe('https://gameonpaper.com/nba/players/shot-defense?season=2024');
+        expect(canonical(await render(Page, '/nba/players/shot-defense?season=2026&pos=C', 'nba', 'bball-shot-defense'))).toBe('https://gameonpaper.com/nba/players/shot-defense');
         expect(t).toContain('>-13.4<');
         expect(t).toContain('hulk-bg-level-');
         expect(t).toMatch(/<tfoot>[\s\S]*League/);

@@ -40,7 +40,8 @@ WRONG_SEASONS = {
     "1630639": "A.J. Lawson",  # South Carolina, not McNeese
     "201274": "Ivan Johnson",  # Cal State San Bernardino, not Alabama State
 }
-#: ESPN ids of the Division I schools none of whose players has a college season in the release
+#: ESPN ids of the Division I schools whose name can't be read off a player with a college season in the release: none has one,
+#: or, for "Miami", the only one finished somewhere else (Baylor)
 SCHOOL_IDS = {
     "American University": 44,
     "Ball State": 2050,
@@ -51,6 +52,7 @@ SCHOOL_IDS = {
     "Holy Cross": 107,
     "Kent State": 2309,
     "Manhattan": 2363,
+    "Miami": 2390,
     "North Carolina Central": 2428,
     "North Dakota": 155,
     "Portland": 2501,
@@ -99,17 +101,18 @@ def pros(files: Path, last: int) -> dict:
     named = dict(players.select("nba_id", "player_name").iter_rows())
     if any(named.get(k) != v for k, v in WRONG_SEASONS.items()):
         raise SystemExit("WRONG_SEASONS names an id that is someone else's")
-    # the last college season says which school a transfer finished at; the draft's school name fills in the rest
+    # the last Division I season says which school a transfer finished at; the draft's school name fills in the rest
     seasons = (
         pl.read_parquet(files / "mens_college_seasons_to_nba.parquet")
         .filter(
-            pl.col("nba_id").is_not_null(), ~pl.col("nba_id").is_in(list(WRONG_SEASONS))
+            pl.col("nba_id").is_not_null(),
+            ~pl.col("nba_id").is_in(list(WRONG_SEASONS)),
+            ~pl.col("team_id").cast(pl.Int64).is_in(BELOW_DIVISION_1),
         )
         .sort("season")
         .group_by("nba_id")
         .agg(pl.col("team_id").last().cast(pl.Int64).alias("finished"))
     )
-    seasons = seasons.filter(~pl.col("finished").is_in(BELOW_DIVISION_1))
     players = players.join(seasons, on="nba_id", how="left")
     known = (
         players.drop_nulls(["school", "finished"])
@@ -125,7 +128,7 @@ def pros(files: Path, last: int) -> dict:
     players = (
         players.join(known, on="school", how="left")
         .join(by_hand, on="school", how="left")
-        .with_columns(espn=pl.coalesce("finished", "usual", "hand"))
+        .with_columns(espn=pl.coalesce("finished", "hand", "usual"))
     )
     left = players.filter(pl.col("espn").is_null(), pl.col("school").is_not_null())
     print(f"{left.height} left out, no Division I school:", *left["school"], sep="\n  ")

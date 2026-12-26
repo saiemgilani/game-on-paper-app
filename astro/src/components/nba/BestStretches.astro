@@ -28,7 +28,7 @@ const title = `Best ${words[years]}-Season Stretches${decade ? `, ${decade}s` : 
 const description = `The best ${words[years].toLowerCase()} straight NBA seasons of each player's career${decade ? ` that ended in the ${decade}s` : ' since 1996-97'}, by regularized plus-minus.`;
 const breadcrumbs: PageBreadcrumb[] = [{ title: 'NBA', url: carry(leaguePath('nba', '/')), active: false }, { title: 'Players', url: carry(leaguePath('nba', '/players')), active: false }, { title: 'Best stretches', active: true }];
 ---
-<GenericPage title={`${title} | NBA | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={path}>
+<GenericPage title={`${title} | NBA | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={withParams(path, { seasons: String(years), decade: String(decade ?? '') }, { seasons: '5', decade: '' })}>
   <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
   <div class="container my-4" id="best-stretches" data-flag="bball-best-stretches">
     <h1 class="fs-3">{title}</h1>
