@@ -158,14 +158,17 @@ function independentFields(results: (ESPNConferenceStandings | null)[], ids: str
         if (expected && entries.length !== expected.length) complete = false;
         const rows = entries.filter(entry => {
             const id = entry?.team?.id;
-            if (typeof id !== 'string' || !/^[1-9]\d*$/.test(id) || teams.has(id) ||
+            // A realignment can move a team between two independently served
+            // seasons. Deduplicate only within the same season.
+            const key = typeof id === 'string' && /^[1-9]\d*$/.test(id) ? year + '/' + id : null;
+            if (!key || teams.has(key) ||
                 (expected && !expected.includes(Number(id))) || !validEntry(entry) ||
                 (league === 'nfl' && (!hasText(entry.team?.shortDisplayName ?? entry.team?.displayName ?? entry.team?.abbreviation)
                     || !hasText(entry.stats?.find(s => s.name === 'vs. Div.')?.displayValue)))) {
                 complete = false;
                 return false;
             }
-            teams.add(id);
+            teams.add(key);
             return true;
         });
         return rows.length ? { ...group, standings: { ...group.standings, entries: rows } } : null;
