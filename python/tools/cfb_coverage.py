@@ -152,13 +152,35 @@ def story_source(game: int, final: Row | None, story: Row | None, plays: list[Ro
             "priced_both": sum(finite(p["EPA"]) and finite(p["wpa"]) for p in plays)}
 
 
+def period_fields(data: dict[int, Row]) -> Row:
+    """Separate an unprojected field from an invalid value or a missing story."""
+    fields = ("pbp_partial", "periods_agree", "n_periods", "overtime")
+    absent = {field: 0 for field in fields}
+    invalid = {field: 0 for field in fields}
+    for story in data.values():
+        for field in fields:
+            if field not in story:
+                absent[field] += 1
+                continue
+            value = story[field]
+            if field == "n_periods":
+                # The reader permits an explicitly unknown count outside the pinned controls.
+                if value is not None and (type(value) is not int or value < 1):
+                    invalid[field] += 1
+            elif type(value) is not bool:
+                invalid[field] += 1
+    return {"rows": len(data), "absent": absent, "invalid": invalid,
+            "passed": bool(data) and not any(absent.values()) and not any(invalid.values())}
+
+
 def stories(season: int, read: Callable = rows) -> Row:
     schedule = index(read(f"schedule?season={season}&select=game_id,completed,home_id,away_id,home_points,away_points,fbs_participant"), "game_id")
     finals = {k: v for k, v in schedule.items() if v["completed"] is True}
     data = index(read(f"game_story_summary?season={season}"), "game_id")
     if not finals:
         raise ContractError("empty season")
-    projected = bool(data) and all(type(r.get("pbp_partial")) is bool for r in data.values())
+    fields = period_fields(data)
+    unknown_partial = fields["absent"]["pbp_partial"] + fields["invalid"]["pbp_partial"]
     partial = [k for k, v in data.items() if v.get("pbp_partial") is True]
     # A venue reversal can preserve both teams' scores but fail the game's
     # header check. Distinguish it from a scoring error for the data owner.
@@ -184,7 +206,7 @@ def stories(season: int, read: Callable = rows) -> Row:
     unknown = {game for game, final in finals.items() if type(final.get("fbs_participant")) is not bool}
     fbs_gaps = sorted(fbs - data.keys())
     missing_finals = [game for game in FEED_CONTROLS.get(season, ()) if game not in finals]
-    controls_ok = projected and not team_conflicts and not conflicts and not failures and not missing_finals
+    controls_ok = fields["passed"] and not team_conflicts and not conflicts and not failures and not missing_finals
     # Bound the extra requests even if a whole season has been re-keyed.
     samples = []
     # Always inspect the known missing feeds, even when the story has returned.
@@ -212,8 +234,9 @@ def stories(season: int, read: Callable = rows) -> Row:
                                 "missing_story_sample": fbs_gaps[:10], "unknown_finals": len(unknown),
                                 "unsampled_gaps": len(set(fbs_gaps) - {s["game"] for s in samples}),
                                 "unknown_without_story": len(unknown - data.keys())},
-            "partial_status_unknown": sum(type(row.get("pbp_partial")) is not bool for row in data.values()),
-            "partial": len(partial) if projected else None, "team_conflicts": team_conflicts, "source_samples": samples,
+            "period_fields": fields, "missing_control_stories": [game for game in failures if game not in data],
+            "partial_status_unknown": unknown_partial, "partial": len(partial) if data and not unknown_partial else None,
+            "team_conflicts": team_conflicts, "source_samples": samples,
             "score_conflicts": conflicts, "failed_controls": failures,
             "controls": sorted(CONTROLS.keys() & schedule.keys()), "controls_passed": controls_ok,
             "passed": controls_ok and gaps == 0}

@@ -86,13 +86,26 @@ test('matching rows cannot hide missing games, missing sides or an unreadable sc
 // nfl-raw (final at f450cba7d2d4ec619ecf65875124eceb8b53400f).
 test('raw status reads plays nested under completed drives', () => {
     const game = '401873139';
-    const header = { id: game, competitions: [{ status: { type: { completed: true } } }] };
+    const gap = { season: 2026, game, type: 2, home: '12', away: '17' };
+    const competition = {
+        id: game, status: { type: { completed: true, state: 'post', name: 'STATUS_FINAL' } },
+        competitors: [{ homeAway: 'home', team: { id: '12' } }, { homeAway: 'away', team: { id: '17' } }],
+    };
+    const header = { id: game, season: { year: 2026, type: 2 }, competitions: [competition] };
     const drives = { previous: [{ plays: [{ id: '40187313941' }] }] };
-    expect(rawGameState(game, { header, drives })).toBe('final with plays');
-    expect(rawGameState(game, { header })).toBe('no plays');
-    expect(rawGameState(game, { header: { id: game, competitions: [{ status: { type: { completed: false } } }] } }))
-        .toBe('not final');
-    expect(rawGameState('401772980', { header, drives })).toBe('wrong game');
+    expect(rawGameState(gap, { header, drives })).toBe('final with plays');
+    expect(rawGameState(gap, { header })).toBe('no plays');
+    expect(rawGameState({ ...gap, game: '401772980' }, { header, drives })).toBe('wrong game');
+    expect(rawGameState({ ...gap, home: '17', away: '12' }, { header, drives })).toBe('team mismatch');
+    expect(rawGameState({ ...gap, type: 1 }, { header, drives })).toBe('season mismatch');
+    expect(rawGameState(gap, { header: { ...header, id: [game] }, drives })).toBe('wrong game');
+    competition.status.type.name = 'STATUS_CANCELED';
+    expect(rawGameState(gap, { header, drives })).toBe('unverified final');
+    competition.status.type.name = 'STATUS_SCHEDULED';
+    competition.status.type.state = 'pre';
+    expect(rawGameState(gap, { header, drives })).toBe('unverified final');
+    competition.status.type.completed = false;
+    expect(rawGameState(gap, { header })).toBe('not final');
 });
 
 test('an unavailable season board still diagnoses missing finals', async () => {
@@ -119,6 +132,26 @@ test('operator monitor retries a changing snapshot and fails closed on persisten
     expect(await check([earlier, later, later, later])).toMatchObject({ result: { status: 'pass' } });
     expect(await check([earlier, later, earlier, later])).toMatchObject({ result: { status: 'fail', reason: 'ingest changed during comparison' } });
     expect(await check([])).toMatchObject({ result: { status: 'fail', metadata: 'unavailable' } });
+});
+
+test('a stable operator sample distinguishes missing sides without exposing game IDs on the card', async () => {
+    const stamp = '2026-12-22T15:33:16Z';
+    const check = (metadata: boolean) => monitorUsage('https://example.org/', 2026, async (url: string) => {
+        if (url.endsWith('meta')) return { status: metadata ? 200 : 503, body: { datasets: {
+            'nfl.usage_players': stamp, 'nfl.adv_player_usage': stamp, 'nfl.espn_schedule': stamp,
+        } } };
+        if (url.includes('/espn_schedule?')) return { status: 200, body: table([final, missing]) };
+        const rows = url.includes('/adv_player_usage?') ? stale.adv_player_usage : stale.corrected;
+        return { status: 200, body: table(rows.slice(1)) };
+    });
+    const { result, gaps } = await check(true);
+    expect(result).toMatchObject({ status: 'fail', partialGames: 1, missingGames: 1 });
+    expect(JSON.stringify(result)).not.toContain(String(missing.game_id));
+    expect(gaps).toEqual([
+        { season: 2026, game: String(final.game_id), type: 2, home: '14', away: '25', missingSides: ['home'] },
+        { season: 2026, game: String(missing.game_id), type: 2, home: '12', away: '17', missingSides: ['home', 'away'] },
+    ]);
+    expect(await check(false)).toMatchObject({ result: { status: 'fail', metadata: 'unavailable' }, gaps: [] });
 });
 
 test('complete empty credits expose all finals, incomplete pages expose none', async () => {

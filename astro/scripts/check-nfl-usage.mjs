@@ -35,7 +35,8 @@ async function rawRevision() {
     } catch { return null; }
 }
 
-async function raw(game, revision) {
+async function raw(gap, revision) {
+    const { game } = gap;
     const root = `https://raw.githubusercontent.com/sportsdataverse/nfl-raw/${revision}/nfl/espn/raw`;
     try {
         const response = await fetch(`${root}/${season}/${game}.json.gz`, {
@@ -44,7 +45,7 @@ async function raw(game, revision) {
         if (!response.ok) return 'HTTP ' + response.status;
         const bytes = await response.arrayBuffer();
         const data = JSON.parse(gunzipSync(Buffer.from(bytes), { maxOutputLength: 16 * 1024 * 1024 }).toString());
-        return rawGameState(game, data);
+        return rawGameState(gap, data);
     } catch { return 'unavailable'; }
 }
 
@@ -53,7 +54,10 @@ console.log(JSON.stringify(result));
 if (result.status !== 'pass') process.exitCode = 1;
 // Bound diagnostic traffic if a whole week or season is absent.
 const revision = gaps.length ? await rawRevision() : null;
-for (const game of gaps.slice(0, 16)) {
-    console.log(JSON.stringify({ season, game, revision, raw: revision ? await raw(game, revision) : 'revision unavailable' }));
+for (const gap of gaps.slice(0, 16)) {
+    const state = revision ? await raw(gap, revision) : 'revision unavailable';
+    const check = state === 'final with plays' ? 'credits and ingestion'
+        : ['not final', 'no plays', 'HTTP 404'].includes(state) ? 'raw scrape' : 'verify sources';
+    console.log(JSON.stringify({ season, game: gap.game, missingSides: gap.missingSides, revision, raw: state, check }));
 }
 if (gaps.length > 16) console.log(JSON.stringify({ remaining: gaps.length - 16 }));

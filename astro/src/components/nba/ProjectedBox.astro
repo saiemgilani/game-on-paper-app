@@ -47,6 +47,7 @@ const when = (at: string) => `${fmtDate(at.slice(0, 10))}, ${easternClock(at)}`;
     {data === 'locked' && (<PlusTeaser inPanel rest="every player's projected minutes and box score before the game" />)}
     {data === 'none' && (<p class="text-muted" id="projected-none">No projections yet. They start with each team's fourth game of the season.</p>)}
     {page && (<Fragment>
+      {page.gradesUnavailable && <p class="text-muted">Season grades are temporarily unavailable. Earlier dates may be missing.</p>}
       <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
         {page.previous && (<a class="btn btn-sm btn-outline-secondary" href={url(page.previous)} rel="prev">{fmtDate(page.previous)}</a>)}
         <h2 class="fs-5 m-0" id="projected-day">{snapshotDay(page.day)}</h2>

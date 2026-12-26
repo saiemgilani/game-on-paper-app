@@ -24,12 +24,18 @@ async function read<T>(table: string, season: number, query: Record<string, stri
 }
 const day = <T extends { game_date: string }>(rows: T[]) => rows.map((r) => ({ ...r, game_date: r.game_date.slice(0, 10) }));
 
-export interface ProjectionReads { grades: GradeRow[]; /** yesterday's games, which the grades may not have yet, and every later one */ near: BoxRow[] }
+export interface ProjectionReads { grades: GradeRow[] | null; /** yesterday's games, which the grades may not have yet, and every later one */ near: BoxRow[] }
 export async function retrieveProjections(season: number, today: string): Promise<ProjectionReads> {
+    // Grades supply historical navigation but are independent of the player
+    // projections. Keep a failed read distinct from a season with no grades.
     const [grades, near] = await Promise.all([
-        read<GradeRow>('projected_box_grades', season, { select: 'game_date,stat,n,error,avg_error,before_tip' }, GRADE_LIMIT),
+        read<GradeRow>('projected_box_grades', season, { select: 'game_date,stat,n,error,avg_error,before_tip' }, GRADE_LIMIT)
+            .then(day).catch(() => {
+                console.warn('NBA projected box grades unavailable');
+                return null;
+            }),
         read<BoxRow>('projected_box', season, { game_date__gte: shiftDate(today, -1), select: SELECT }, BOX_LIMIT),
     ]);
-    return { grades: day(grades), near: day(near) };
+    return { grades, near: day(near) };
 }
 export const retrieveProjectedDay = async (season: number, date: string): Promise<BoxRow[]> => day(await read<BoxRow>('projected_box', season, { game_date: date, select: SELECT }, BOX_LIMIT));

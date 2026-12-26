@@ -46,6 +46,15 @@ For the historical rows use the summary and periods from `cfb_game_story(pbp, sc
 
 Record the resolved sportsdataverse-py commit from the raw producer, season publisher and story builder, plus the raw processing stamp and input hashes. Verify the SDK revision against the existing raw pin before resolving a stale lock PR. A newer raw pin can already contain the correction. Rebuild using the same tested revision across all three. Keep release, database and deployment approvals separate. Compare the complete season with an independently processed copy using `tools.football_extremes`. Never publish a scenario as a season.
 
+Separate missing story rows from a missing API column when reading the coverage report.
+`missing_control_stories` lists scheduled replay controls without a summary.
+`period_fields` counts absent keys and invalid values independently for every
+served row. A zero row count cannot certify the schema. A null period count is
+allowed outside the pinned controls, but every record needs the key. On the
+Dec 25 API, game 401628333 had five periods and no `pbp_partial` column, while
+302450005 and 272580024 returned no summary at all. Verify the producer output
+and the API projection separately. A column refresh alone cannot fill missing rows.
+
 After ingestion, run `uv run --locked python -m tools.cfb_coverage` with `SDV_AUTH_TOKEN`. It checks all three games using the deployed API, including string play IDs. Reconcile the play rankings, story marker projection and source timestamps. A correct marker on all controls does not imply full historical play coverage. Compare the visible games, including partial labels on 302450005 and 272580024 and no label on 401628333.
 
 ### Bind the comparison to an independent snapshot
