@@ -27,26 +27,57 @@ export function watchInsights(page, base) {
     };
 }
 
+// Recognize only the paired Chromium messages captured in run 51866340327.
+// A script mentioned by an app exception is not enough to attribute the failure.
+// Classify after grading. Never infer the contents of a redacted console.
+function classify(load) {
+    const { insights, errors, problems } = load;
+    if (!insights?.cors || !insights.failed || insights.response !== null ||
+        load.http !== 200 || load.ok !== false || !Array.isArray(errors) || errors.length !== 2 ||
+        errors.some(error => typeof error !== 'string') || !Array.isArray(problems) ||
+        problems.length !== 1 || problems[0] !== '2 console errors: ' + errors[0]) return 'other';
+    if (errors.every(error => error === 'paid page console error')) return 'redacted';
+    const cors = errors.find(error => error.startsWith("Access to script at '") && error.includes('blocked by CORS policy'));
+    const failed = errors.find(error => error.startsWith('Failed to load resource: net::ERR_FAILED '));
+    const url = cors?.split("'")[1];
+    return url && script.test(url) && failed === 'Failed to load resource: net::ERR_FAILED ' + url
+        ? 'paired' : 'other';
+}
+
 export function insightsSummary(cards) {
     const flags = [];
-    const loads = new Set();
+    const loads = new Map();
     const cors = new Set();
+    // A route can serve multiple flags with different required roots. If any
+    // copy fails a second check, keep the whole route/device pair under review.
+    const other = new Set();
     for (const card of cards) {
-        const affected = card.checks.E2.loads.filter(load => load.insights);
-        if (!affected.length) continue;
-        flags.push(card.flag);
-        for (const load of affected) {
+        let affected = false;
+        for (const load of card.checks.E2.loads) {
             const key = JSON.stringify([load.route, load.device]);
-            loads.add(key);
+            if (!load.insights) {
+                if (load.ok !== true) other.add(key);
+                continue;
+            }
+            affected = true;
+            const kind = classify(load);
+            if (loads.has(key) && loads.get(key) !== kind) other.add(key);
+            loads.set(key, kind);
             if (load.insights.cors) cors.add(key);
         }
+        if (affected) flags.push(card.flag);
     }
     if (!flags.length) return '';
+    const counts = { paired: 0, redacted: 0, other: 0 };
+    for (const [key, kind] of loads) counts[other.has(key) ? 'other' : kind]++;
     return [
         '### Cloudflare Insights console errors',
         '',
         'Affected preview loads: ' + loads.size + ' (' + cors.size + ' with CORS errors).',
-        'Check E2 load details for other failures. No errors waived.',
+        'HTTP 200 with only the captured beacon error pair: ' + counts.paired + '.',
+        'Redacted console, attribution unverified: ' + counts.redacted + '.',
+        'Mixed failures or other signatures: ' + counts.other + '.',
+        'Compare the blocked script in a clean profile. Inspect mixed and redacted loads separately. No errors waived.',
         '',
         'Affected flags (' + flags.length + '): ' + flags.join(', '),
         '', '',

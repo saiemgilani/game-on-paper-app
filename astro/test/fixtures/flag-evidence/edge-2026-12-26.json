@@ -1,0 +1,120 @@
+{
+  "bball-daily": {
+    "route": "/nba/daily",
+    "device": "mobile",
+    "http": 200,
+    "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+    ],
+    "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+    },
+    "ok": false,
+    "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+    ]
+  },
+  "bball-season-search": {
+    "route": "/nba/search/seasons?pts=2000&ast=500",
+    "device": "mobile",
+    "http": 200,
+    "errors": [
+      "paid page console error",
+      "paid page console error"
+    ],
+    "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+    },
+    "ok": false,
+    "problems": [
+      "2 console errors: paid page console error"
+    ]
+  },
+  "game-story-partial": {
+    "route": "/game/302450005",
+    "device": "mobile",
+    "http": 200,
+    "errors": [],
+    "ok": false,
+    "problems": [
+      "no [data-story-partial]"
+    ]
+  },
+  "shell": [
+    {
+      "path": "/app.webmanifest",
+      "client": "node",
+      "state": "challenge"
+    },
+    {
+      "path": "/app.webmanifest",
+      "client": "chromium",
+      "state": "challenge"
+    },
+    {
+      "path": "/sw.js",
+      "client": "node",
+      "state": "match"
+    },
+    {
+      "path": "/sw.js",
+      "client": "chromium",
+      "state": "match"
+    },
+    {
+      "path": "/offline",
+      "client": "node",
+      "state": "challenge"
+    },
+    {
+      "path": "/offline",
+      "client": "chromium",
+      "state": "challenge"
+    },
+    {
+      "path": "/charts/league",
+      "client": "node",
+      "state": "challenge"
+    },
+    {
+      "path": "/charts/league",
+      "client": "chromium",
+      "state": "challenge"
+    },
+    {
+      "path": "/nfl/charts/league",
+      "client": "node",
+      "state": "challenge"
+    },
+    {
+      "path": "/nfl/charts/league",
+      "client": "chromium",
+      "state": "challenge"
+    },
+    {
+      "path": "/charts/trends",
+      "client": "node",
+      "state": "challenge"
+    },
+    {
+      "path": "/charts/trends",
+      "client": "chromium",
+      "state": "challenge"
+    },
+    {
+      "path": "/nfl/charts/trends",
+      "client": "node",
+      "state": "challenge"
+    },
+    {
+      "path": "/nfl/charts/trends",
+      "client": "chromium",
+      "state": "challenge"
+    }
+  ]
+}

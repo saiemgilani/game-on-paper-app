@@ -42,6 +42,29 @@ export function inspect(path, { status, headers, text }, expected) {
     return { status, mime, state, ray, csp };
 }
 
+// Keep paths in every applicable group. A challenge in one client must
+// not hide a content or network failure in the other. Never echo headers.
+export function shellSummary(rows) {
+    const report = { matched: [], challengedBoth: [], challengedOne: [], content: [], incomplete: [] };
+    for (const path of Object.keys(paths)) {
+        const pair = rows.filter(row => row.path === path);
+        if (pair.length !== 2 || !['node', 'chromium'].every(client => pair.some(row => row.client === client))) {
+            report.incomplete.push(path);
+            continue;
+        }
+        if (pair.every(row => row.state === 'match')) {
+            report.matched.push(path);
+            continue;
+        }
+        const challenges = pair.filter(row => row.state === 'challenge').length;
+        if (challenges === 2) report.challengedBoth.push(path);
+        if (challenges === 1) report.challengedOne.push(path);
+        if (pair.some(row => row.state === 'unavailable')) report.incomplete.push(path);
+        if (pair.some(row => !['match', 'challenge', 'unavailable'].includes(row.state))) report.content.push(path);
+    }
+    return report;
+}
+
 function policySummary(headers) {
     const policy = headers['content-security-policy'] ?? '';
     const report = headers['content-security-policy-report-only'] ?? '';

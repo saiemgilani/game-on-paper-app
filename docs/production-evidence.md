@@ -106,6 +106,33 @@ selection. Check all prerequisites against the current registry, including
 ones outside the selection. The route prefixes are hints for grouping work.
 Verify each paid panel and denied plan in the owner access matrix.
 
+### Interpreting Insights failures
+
+In the Actions summary, compare **unique route and device pairs** with the
+affected flag list. A shared load can appear under several flags. The
+captured pair means an HTTP 200 page with just the two Chrome errors for
+the same Insights script, a failed request and no visible script response.
+This does not establish whether the edge, the CDN or the browser caused it.
+Compare a clean profile at the same revision. The redacted group withholds
+the original console entries. Review it privately. A failed root check on
+any copy of the load puts the pair in the mixed group, even if another
+flag saw only the script errors. Keep every E2 failure blocking.
+
+## Owner review
+
+For each applicable item, record the owner, UTC time, tested build, evidence
+location and decision in the private review. A missing result keeps the
+corresponding feature on hold. No check below enables delivery or changes a
+plan, credential, policy or rollout setting.
+
+| Area | Evidence needed before approval |
+| --- | --- |
+| Private data | Confirm display and export rights for the specific feed and tier. Verify season, release, coverage and sample values against the licensed source with the owner. Check the allowed plan, denied plans, direct links and exports. A guest page or public teaser cannot verify a paid panel. |
+| Season reader | Keep access admin-only. Confirm the provider ceiling and review [counter mode and concurrency](release-readiness.md#season-reader-spend-checks) against an isolated store before any proposed expansion. Record approval for the evaluation dataset and spend separately. |
+| Install and alerts | Complete [both physical device columns](install-qualification.md#device-acceptance) with a consenting recipient. Require one delivery across repeated polls, the correct destination and silence after removal. Verify permission revocation and account changes for both single-game and follow controls. |
+| Retention | Reconcile the 12-month policy with the owner and review the latest authorized count-only results. Verify complete coverage, no unreadable rows and correct treatment of active plans, open checkouts and pending address changes. In count mode `deleted` estimates a capped batch. It proves no deletion. Test export and removal in isolation. Any production change requires a separate decision. |
+| CSP | Require a working reporting sink, seven days of report-only evidence and review of actionable violations across checkout returns, previews and charts. Check [verified app responses](install-qualification.md#recovery-and-browser-evidence). Interstitials prove nothing about the app policy. Enforcement needs its own approval. |
+
 ## Saving release recommendations
 
 To review the entire deployed registry, read the serving version again and

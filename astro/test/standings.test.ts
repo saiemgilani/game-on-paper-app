@@ -8,10 +8,13 @@ const capture = (league: string, g: string) =>
     JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/standings-${league}-${g}-2026.json.gz`, import.meta.url))).toString());
 const CAPTURED: Record<string, string[]> = { cfb: ["8", "37"], nfl: ["8"] };
 // `everyGroup`: every conference answers (with a captured body), as when no fetch fails
-const espn = vi.hoisted(() => ({ everyGroup: false }));
+const espn = vi.hoisted(() => ({ everyGroup: false, read: vi.fn(), individual: vi.fn() }));
 vi.mock("../src/resources/espn", () => ({
-    retrieveConferenceStandings: async (g: string, league = "cfb") =>
-        CAPTURED[league]?.includes(String(g)) ? capture(league, String(g)) : espn.everyGroup ? capture(league, CAPTURED[league][0]) : null,
+    retrieveConferenceStandings: async (g: string, league = "cfb") => {
+        if (g === '80') return espn.read() ?? null;
+        espn.individual(g);
+        return CAPTURED[league]?.includes(String(g)) ? capture(league, String(g)) : espn.everyGroup ? capture(league, CAPTURED[league][0]) : null;
+    },
 }));
 
 // the real shape: repeated stat blocks, overall first, records named exactly
@@ -95,6 +98,61 @@ describe("sortStandings", () => {
         ] as any[];
         expect(sortStandings(rows, "nfl").map((r: any) => r.name)).toEqual(["divStrong", "confStrong"]);
         expect(sortStandings(rows, "cfb").map((r: any) => r.name)).toEqual(["confStrong", "divStrong"]);
+    });
+});
+
+// FBS group 80 captured Dec 25, 2026. Matched all 138 entries against the eleven
+// individual groups before retaining IDs, names and the stats the page uses.
+describe('the complete FBS response', () => {
+    it('uses one request and keeps conference order and Sun Belt divisions', async () => {
+        espn.individual.mockClear();
+        espn.read.mockClear().mockReturnValueOnce(capture('cfb', '80'));
+        const { groups, complete } = await readStandings('cfb');
+        expect(espn.read).toHaveBeenCalledOnce();
+        expect(espn.individual).not.toHaveBeenCalled();
+        expect(complete).toBe(true);
+        expect(groups.map(g => g.groupId)).toEqual(['8', '5', '4', '1', '151', '17', '37', '15', '12', '9', '18']);
+        expect(groups.flatMap(g => g.rows)).toHaveLength(138);
+        expect(groups[6].divisions?.map(d => d.rows.length)).toEqual([7, 7]);
+    });
+    it.each([
+        'missing group', 'split season', 'duplicate', 'partial', 'division', 'null stat', 'missing record', 'bad team',
+        'substitute', 'conference swap', 'division swap', 'blank location', 'non-string location',
+        'bad pointsFor', 'bad pointsAgainst', 'blank points', 'unsafe points', 'missing overall points',
+    ])('falls back on %s', async reason => {
+        const data = capture('cfb', '80');
+        const first = data.children[0].standings;
+        if (reason === 'missing group') data.children.shift();
+        if (reason === 'split season') first.season--;
+        if (reason === 'duplicate') first.entries[0] = first.entries[1];
+        if (reason === 'bad team') first.entries[0].team.id = '0';
+        if (reason === 'substitute') first.entries[0].team.id = '999999';
+        if (reason === 'conference swap') {
+            const other = data.children[1].standings.entries;
+            [first.entries[0], other[0]] = [other[0], first.entries[0]];
+        }
+        if (reason === 'division swap') {
+            const [east, west] = data.children.at(-1).children.map((d: { standings: { entries: unknown[] } }) => d.standings.entries);
+            [east[0], west[0]] = [west[0], east[0]];
+        }
+        const row = first.entries[0];
+        if (reason === 'blank location') row.team.location = '   ';
+        if (reason === 'non-string location') row.team.location = 42;
+        // Home and Away repeat these stats. A later valid value cannot stand in for the first block.
+        const stat = (name: string) => row.stats.find((s: { name: string }) => s.name === name);
+        if (reason === 'bad pointsFor') stat('pointsFor').displayValue = 'NaN';
+        if (reason === 'bad pointsAgainst') stat('pointsAgainst').displayValue = '12x';
+        if (reason === 'blank points') stat('pointsFor').displayValue = ' ';
+        if (reason === 'unsafe points') stat('pointsAgainst').displayValue = '99999999999999999999';
+        if (reason === 'missing overall points') row.stats.splice(row.stats.indexOf(stat('pointsFor')), 1);
+        if (reason === 'null stat') first.entries[0].stats.push(null);
+        if (reason === 'missing record') first.entries[0].stats = first.entries[0].stats.filter((s: {name: string}) => s.name !== 'overall');
+        if (reason === 'partial') first.entries.pop();
+        if (reason === 'division') data.children.at(-1).children.pop();
+        espn.read.mockReturnValueOnce(data);
+        const { groups, complete } = await readStandings('cfb');
+        expect(complete).toBe(false);
+        expect(groups.map(g => g.groupId)).toEqual(['8', '37']);
     });
 });
 

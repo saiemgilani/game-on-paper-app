@@ -742,6 +742,7 @@ export interface ESPNConferenceStandings {
     name?: string
     shortName?: string
     abbreviation?: string
+    season?: { year?: number }
     /** A conference with divisions (every NFL one; the CFB Sun Belt) nests them here and carries no entries itself. */
     children?: ESPNConferenceStandings[]
     standings?: { entries?: ESPNStandingsEntry[], season?: number }
@@ -751,10 +752,10 @@ export interface ESPNConferenceStandings {
 // conference outage never costs the standings page. A conference without
 // divisions returns entries on the group itself; one with divisions (the NFL,
 // the CFB Sun Belt) returns them as `children`.
-export async function retrieveConferenceStandings(groupId: string | number, league: League = 'cfb'): Promise<ESPNConferenceStandings | null> {
+export async function retrieveConferenceStandings(groupId: string | number, league: League = 'cfb', signal?: AbortSignal): Promise<ESPNConferenceStandings | null> {
     const url = `https://site.api.espn.com/apis/v2/sports/football/${LEAGUES[league].espnPath}/standings?group=${groupId}`;
     try {
-        const resp = await requestESPN(url);
+        const resp = await requestESPN(url, signal ? { signal } : undefined);
         if (!resp.ok) {
             console.warn(`ESPN standings ${resp.status} for group ${groupId}`);
             return null;

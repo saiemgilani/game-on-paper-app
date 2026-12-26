@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import edge from './fixtures/flag-evidence/edge-2026-12-26.json';
 import { EventEmitter } from 'node:events';
 import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
 import { insightsSummary, watchInsights } from '../scripts/lib/insights-diagnostics.mjs';
@@ -30,6 +31,36 @@ describe('shared Cloudflare Insights failures', () => {
         expect(insightsSummary(flags)).toContain('Affected preview loads: 1 (1 with CORS errors)');
         expect(insightsSummary(flags)).toContain('Affected flags (2): about-page, test');
         expect(insightsSummary([])).toBe('');
+    });
+
+    // E2 loads from production run 51866340327, including the paid console boundary.
+    test('separates the captured pair, withheld details and mixed failures without changing any grade', () => {
+        const daily = edge['bball-daily'];
+        const search = edge['bball-season-search'];
+        const story = edge['game-story-partial'];
+        const summarize = (...loads: unknown[]) => insightsSummary(loads.map((load, index) => ({
+            flag: 'flag-' + index, checks: { E2: { loads: [load] } },
+        })));
+        const before = JSON.stringify(edge);
+        const summary = summarize(daily, daily, search, story);
+        const lines = summary.split('\n');
+        expect(lines).toContain('Affected preview loads: 2 (2 with CORS errors).');
+        expect(lines).toContain('HTTP 200 with only the captured beacon error pair: 1.');
+        expect(lines).toContain('Redacted console, attribution unverified: 1.');
+        expect(lines).toContain('Mixed failures or other signatures: 0.');
+        expect(summary).not.toContain(search.route);
+        expect(summary).not.toContain('beacon.min.js');
+        expect(JSON.stringify(edge)).toBe(before);
+        // Another flag on the same page may be missing its own root. Do not
+        // attribute that load to the script alone, regardless of card order.
+        const missing = { ...story, route: daily.route };
+        for (const mixed of [summarize(daily, missing), summarize(missing, daily),
+            summarize({ ...daily, problems: [...daily.problems, ...story.problems] }),
+            summarize({ ...daily, errors: [daily.errors[0], null] }), summarize({ ...daily, problems: undefined }),
+            summarize({ ...daily, http: 503 }), summarize({ ...daily, errors: [daily.errors[0], 'TypeError'] })]) {
+            expect(mixed.split('\n')).toContain('Mixed failures or other signatures: 1.');
+            expect(mixed.split('\n')).toContain('HTTP 200 with only the captured beacon error pair: 0.');
+        }
     });
 
     test('only shares response classifications for the exact script host', () => {
