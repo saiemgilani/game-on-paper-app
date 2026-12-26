@@ -197,7 +197,7 @@ export const basketball = {
     },
     'bball-past-ratings': {
         leagues: PRO, routes: ['/nba/players/ratings', '/nba/players/ratings?season=2024&date=2024-01-02', '/wnba/players/ratings'],
-        reads: games(['current_impact', 'player_impact'], PRO), requires: ['bball-current-impact'], prs: [1149],
+        reads: games(['current_impact', 'player_impact'], PRO), requires: ['bball-current-impact', 'wnba-current-impact'], prs: [1149],
     },
     'bball-trade-builder': {
         leagues: ['nba'], routes: ['/nba/teams/trade', '/nba/teams/trade?team=BOS&with=LAL'],

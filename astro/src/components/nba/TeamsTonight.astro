@@ -43,8 +43,8 @@ const absences = teams.flatMap((t) => t.out.map((p) => ({ ...p, team: teamOf(t.t
           <thead><tr>
             <th scope="col">Team</th>
             <th scope="col" class="text-center"><abbr title="Rank with the injured players out">Rank</abbr></th>
-            <th scope="col" class="text-center"><abbr title="Net rating of the players available">Tonight</abbr></th>
-            <th scope="col" class="text-center"><abbr title="Net rating with everyone healthy">Full strength</abbr></th>
+            <th scope="col" class="text-center"><abbr title="Rating of the players available, against an average team">Tonight</abbr></th>
+            <th scope="col" class="text-center"><abbr title="Rating with everyone healthy, against an average team">Full strength</abbr></th>
             <th scope="col" class="text-center">Change</th>
             <th scope="col" style="min-width: 12rem">Out</th>
           </tr></thead>

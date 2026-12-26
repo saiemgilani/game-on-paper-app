@@ -83,9 +83,12 @@ class Season:
 
     def net(self, day: dt.date) -> dict[int, float]:
         now = self.ratings.filter(pl.col("as_of") == day)
-        value, weight = now["current_impact"].to_numpy(), now["off_poss"].to_numpy().astype(float)
-        average = float((value * weight).sum() / weight.sum()) if weight.sum() else 0.0
-        return dict(zip(now["player_id"].to_list(), (value - average).tolist()))
+        # centeredRatings in astro/src/utils/lineupBuilder.ts: each side against its own possession-weighted average
+        net = np.zeros(now.height)
+        for value, weight in (("o_current_impact", "off_poss"), ("d_current_impact", "def_poss")):
+            v, w = now[value].to_numpy(), now[weight].to_numpy().astype(float)
+            net += v - (float((v * w).sum() / w.sum()) if w.sum() else 0.0)
+        return dict(zip(now["player_id"].to_list(), net.tolist()))
 
     def minutes(self, day: dt.date) -> list[tuple[int, int, float]]:
         """(player, the team of the latest game before `day`, minutes a game this season) for MIN_GAMES games or more."""
@@ -181,7 +184,7 @@ def main() -> int:
                       "miss_record_so_far": round(82 * float(np.abs(y_ - held["so_far"].to_numpy()).mean()), 2), "gain": [round(v, 2) for v in gain], "slope": round(slope, 3)},
            "moves": {"seasons": [TRAIN[0], HOLDOUT[-1]], "teams": m.height, "per_point": [round(point, 2), round(se, 2)], "win_per_point": [round(v, 4) for v in wins], "miss_old_roster": round(miss_old, 2), "miss_new_roster": round(miss_new, 2)},
            "inputs": inputs}
-    print({k: v for k, v in out.items() if k != "inputs"}, "30 teams' average", round(float(d["average"].mean()), 2))
+    print({k: v for k, v in out.items() if k != "inputs"}, "30 teams' average", round(float(d["average"].to_numpy().mean()), 2))
     if not (gain[0] + 2 * gain[1] < 0 and abs(slope - 1) < 0.2 and abs(point - 1) < 2 * se and point > 2 * se and miss_new < miss_old):
         print("MISSED A GATE; nothing written")
         return 1

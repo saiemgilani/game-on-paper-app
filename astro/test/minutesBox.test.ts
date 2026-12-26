@@ -72,7 +72,7 @@ describe('the count', () => {
     test('the cells', () => {
         const line = { player: 0, seconds: 330, pts: 9, reb: 1, ast: 2, stl: 0, blk: 0, tov: 1, pf: 3, fgm: 3, fga: 6, fg3m: 1, fg3a: 2, ftm: 2, fta: 2 };
         expect(minutesCells(line)).toEqual(['5.5', '9', '1', '2', '0', '0', '1', '3', '3-6', '1-2', '2-2', '65.4%']);
-        expect(minutesCells({ ...line, seconds: null, pts: 0, fga: 0, fta: 0 })).toEqual(expect.arrayContaining(['–']));
+        expect(minutesCells({ ...line, seconds: null, pts: 0, fga: 0, fta: 0 })).toEqual(['–', '0', '1', '2', '0', '0', '1', '3', '3-0', '1-2', '2-0', '–']);
         expect([minuteClock(720), minuteClock(60), minuteClock(0)]).toEqual(['12:00', '1:00', '0:00']);
     });
 });

@@ -41,7 +41,8 @@ export async function preparePastRatings(Astro: AstroGlobal, league: ProLeague):
         const season = seasons.includes(asked) ? asked : current;
         const last = season === current ? newest : await retrieveLatestImpact(league, season);
         if (!last?.rows.length) throw new Error(`no ratings for ${season}`);
-        const dates = await retrieveImpactDates(league, season, last.rows);
+        // a day published between the two reads waits for the next render, so no date is newer than "now"
+        const dates = (await retrieveImpactDates(league, season, last.rows)).filter((d) => d <= last.asOf);
         const day = Astro.url.searchParams.get('date') ?? '', opens = defaultDate(dates);
         const date = /^\d{4}-\d\d-\d\d$/.test(day) ? dateInForce(dates, day) : opens;
         const sorted = Astro.url.searchParams.get('sort') ?? '', sort: PastSort = Object.hasOwn(PAST_SORTS, sorted) ? sorted as PastSort : 'net';

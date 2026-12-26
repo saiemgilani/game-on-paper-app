@@ -118,6 +118,13 @@ describe('/<league>/players/ratings', () => {
         expect(html).toMatch(/<option value="[^"]*" selected[^>]*>January 6, 2026</);
         expect(html).toContain('Now is April 7, 2026');
     });
+    test('a date published while the page is read is not offered yet: nothing is newer than now', async () => {
+        const real = sdv.from.getMockImplementation()!;
+        sdv.from.mockImplementation(async (s: unknown, t: string, q: Record<string, string>) => [...await real(s, t, q), ...(q.player_id ? [{ as_of: '2026-12-27' }] : [])]);
+        const html = await (await page('?date=2026-12-30')).text();
+        expect(html).toMatch(/<option value="[^"]*" selected[^>]*>December 26, 2026</);
+        expect(html).not.toContain('December 27, 2026');
+    });
     test('the WNBA, on its own floor', async () => {
         league = 'wnba';
         const html = await (await page('?date=2026-07-03')).text();
