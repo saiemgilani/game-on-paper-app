@@ -288,6 +288,8 @@ split-box fixtures. Each asks for up to two rows to detect duplicate keys.
 The five `sample` controls check a single 2026 row for the women's college
 outlook, WNBA and women's college ranks, and WNBA and women's college
 box splits. They verify selected columns, filters and basic metrics only.
+Both ranked feeds assign ties their mean place, so a half-rank can be
+valid. SDV returns an explicit null continuation for these limit queries.
 A passing sample cannot establish full coverage or player parity. See
 `astro/test/fixtures/README.md` for capture provenance. Reconcile a
 `mismatch` with the producer before changing a control. Keep the page

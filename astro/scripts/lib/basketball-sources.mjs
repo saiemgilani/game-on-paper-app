@@ -20,7 +20,7 @@ function* controls() {
             source: league + '/preseason_outlook', season: 2026, filter: league === 'mbb' ? { team_id: 248 } : {},
             columns: OUTLOOK_COLUMNS,
             expected: league === 'mbb' ? { rating_rank: 1, games: 31 } : null,
-            valid: r => id(r.team_id) && Number.isFinite(r.rating) && Number.isFinite(r.rating_rank) && r.rating_rank > 0
+            valid: r => id(r.team_id) && Number.isFinite(r.rating) && validRank(r.rating_rank)
                 && Number.isSafeInteger(r.games) && r.games > 0 && Number.isFinite(r.proj_wins) && r.proj_wins >= 0
                 && Number.isFinite(r.proj_losses) && r.proj_losses >= 0,
         };
@@ -32,7 +32,7 @@ function* controls() {
             filter: { qualified: true, ...(athlete && { athlete_id: athlete }) }, columns: rankColumns,
             expected: athlete ? { pts_pg_rank: 1, games: league === 'nba' ? 64 : 35 } : null,
             valid: r => id(r.athlete_id) && Number.isSafeInteger(r.games) && r.games > 0
-                && Number.isFinite(r.pts_pg) && r.pts_pg >= 0 && Number.isFinite(r.pts_pg_rank) && r.pts_pg_rank > 0,
+                && Number.isFinite(r.pts_pg) && r.pts_pg >= 0 && validRank(r.pts_pg_rank),
         };
         const game = { nba: { game_id: '0052400101', player_id: 1627747 }, mbb: { game_id: '6456375', player_id: '10241401' } }[league];
         yield {
@@ -44,6 +44,12 @@ function* controls() {
                 && Number.isFinite(r.seconds) && r.seconds >= 0 && Number.isSafeInteger(r.points) && r.points >= 0,
         };
     }
+}
+
+// Both feeds use attach_ranks with average ties. The mean of consecutive
+// ordinal positions is an integer or a half, never e.g. 2.25.
+function validRank(value) {
+    return Number.isFinite(value) && value >= 1 && Number.isSafeInteger(2 * value);
 }
 
 function id(value) {
@@ -59,8 +65,9 @@ function matches(row, fields) {
 function state(page, control, selected) {
     const { source, season, filter, expected, valid } = control;
     if (page?.status === 404 && page.body?.detail === 'unknown table ' + source.replace('/', '.')) return 'missing';
-    // These are plain limit queries. SDV only returns a continuation when
-    // the caller explicitly requests cursor pagination.
+    // Both the generic SDV QueryResponse and the generated routes serialize
+    // next explicitly. A plain limit query has next: null. A missing field
+    // cannot establish the expected response contract.
     const { data, count, next } = page?.body ?? {};
     if (page?.status !== 200 || !Array.isArray(data) || count !== data.length || next !== null) return 'unavailable';
     if (!count) return 'missing';

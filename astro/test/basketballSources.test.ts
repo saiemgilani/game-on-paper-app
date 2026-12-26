@@ -50,9 +50,12 @@ test('checks every league in the preview manifests and reproduces seven producer
     expect([...calls].sort()).toEqual([...tables].sort());
     expect(calls).toHaveLength(12);
     expect(limits).toEqual(calls.map(table => captures[table] ? 2 : 1));
-    expect(results.filter(r => r.state === 'present').map(r => r.source).sort()).toEqual(Object.keys(captures).sort());
-    expect(results.filter(r => r.control === 'sample').map(r => r.state)).toEqual(Array(5).fill('missing'));
-    expect(JSON.stringify(results)).not.toContain('Michigan');
+    // The report is public. No extra fields, query text or provider rows.
+    expect(results).toStrictEqual(calls.map(source => ({
+        source, season: source === 'nba_stats/game_player_box_splits' ? 2025 : 2026,
+        ...(captures[source] ? { control: 'capture', state: 'present', http: 200 }
+            : { control: 'sample', state: 'missing', http: 404 }),
+    })));
 });
 
 test('the five shape-only probes require season, filters, selected columns and usable metrics', async () => {
@@ -65,11 +68,32 @@ test('the five shape-only probes require season, filters, selected columns and u
         'wbb/player_season_ranks': rank, 'wnba/player_season_ranks': rank,
         'wbb/game_player_box_splits': split, 'wnba_stats/game_player_box_splits': split,
     };
+    const requests = new Map<string, URLSearchParams>();
     const states = async (patch: Row) => (await basketballSources(async (path: string) => {
-        const [table] = path.split('?');
-        return samples[table] ? page([{ ...samples[table], ...patch }]) : page([]);
+        const [table, query] = path.split('?');
+        if (!samples[table]) return page([]);
+        const params = new URLSearchParams(query);
+        requests.set(table, params);
+        const row = { ...samples[table], ...patch };
+        const fields = params.get('select')!.split(',');
+        return page([Object.fromEntries(fields.map(key => [key, row[key]]))]);
     })).filter(r => r.control === 'sample').map(r => r.state);
+    // The captured MBB row is a real tie for positions 2553 and 2554.
+    expect(rank.pts_pg_rank).toBe(2553.5);
     expect(await states({})).toEqual(Array(5).fill('present'));
+    for (const [table, row] of Object.entries(samples)) {
+        const params = requests.get(table)!;
+        const filter = table.endsWith('/player_season_ranks') ? { qualified: 'true' }
+            : table.endsWith('/game_player_box_splits') ? { family: 'period', period: '1' } : {};
+        expect([...params].filter(([key]) => key !== 'select').sort())
+            .toEqual(Object.entries({ season: '2026', ...filter, limit: '1' }).sort());
+        expect(params.getAll('select')).toHaveLength(1);
+        expect(params.get('select')!.split(',').sort()).toEqual(Object.keys(row).sort());
+    }
+    for (const invalid of [0.5, 2.25, Number.MAX_SAFE_INTEGER, '2']) {
+        const invalidRanks = await states({ rating_rank: invalid, pts_pg_rank: invalid });
+        expect(invalidRanks.filter(state => state === 'unavailable')).toHaveLength(3);
+    }
     expect(await states({ season: 2025 })).toEqual(Array(5).fill('mismatch'));
     expect(await states({ rating: null, pts_pg_rank: 0, seconds: -1 })).toEqual(Array(5).fill('unavailable'));
     const wrong = await states({ qualified: false, period: 2 });
