@@ -6,6 +6,7 @@
  * NFL board and scoreboard are the pre-flag pages byte for byte (snapshots written by main's code, before this change)
  * and no weekly read is made.
  */
+import './helpers/capturedSiteCss';
 import { FOOTBALL_DEC22_OFF } from './helpers/footballOff';
 import { readFileSync } from 'node:fs';
 import { normalizeAstroSnapshot } from './helpers/normalizeAstroSnapshot';

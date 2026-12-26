@@ -8,6 +8,7 @@
  * conferences.html (the ladder page, its flag on) by #576, the minimum-size rule's caption sentences; the headers and
  * the sitemap, what a public viewer sees, are still the originals.
  */
+import './helpers/capturedSiteCss';
 import { FOOTBALL_DEC22_OFF, withFootballDec22Preview } from './helpers/footballOff';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';

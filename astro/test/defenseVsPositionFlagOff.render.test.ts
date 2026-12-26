@@ -7,6 +7,7 @@
  * the checkout's own path are normalised. A later, intentional change to one of these pages refreshes them with
  * `vitest -u`.
  */
+import './helpers/capturedSiteCss';
 import { FOOTBALL_DEC22_OFF } from './helpers/footballOff';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';

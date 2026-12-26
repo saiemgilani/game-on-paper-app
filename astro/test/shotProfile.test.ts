@@ -5,6 +5,7 @@
 // read; a failed read keeps the page and is never cached), the panel and the player page: flag off is byte for byte the
 // NBA byte-identity capture. On real Data API rows (fixtures/README.md: shot-zones.json.gz, shot-zones-xwalk-mbb-2026.json.gz,
 // shot-profile-ft.json.gz). Every read is mocked.
+import './helpers/capturedSiteCss';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';

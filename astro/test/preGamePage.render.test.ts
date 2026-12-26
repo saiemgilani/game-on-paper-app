@@ -285,6 +285,15 @@ describe('PreGamePage still renders a college game as a college page', () => {
     });
 });
 
+// the captures under test/ still link the four sheets, so the one-sheet page is held to them here
+test.each(['nfl', 'cfb'] as const)("'lean-site-css', %s: site-lean.css where the four stylesheets were, and nothing else moves", async (league) => {
+    const plain = (h: string) => h.replace(/uid="[^"]*"/g, '');
+    const [on, off] = [plain(await render(league)), plain(await render(league, { 'lean-site-css': false }))];
+    const four = /<link href="\/assets\/css\/bootstrap\.min\.css"[^>]*>\s*<link href="\/assets\/css\/base\.css"[^>]*>\s*<link href="\/assets\/css\/nav-header\.css"[^>]*>\s*<link href="\/assets\/css\/dark-game\.css"[^>]*>/;
+    expect(off).toMatch(four);
+    expect(on).toBe(off.replace(four, '<link href="/assets/css/site-lean.css" rel="stylesheet">'));
+}, 60_000);
+
 describe('radar percentiles scale to the league', () => {
     test('a 24th-place rank is mid-pack in the NFL and near-elite in cfb', async () => {
         const { generateRadarPercentiles } = await import('../src/utils/radar');

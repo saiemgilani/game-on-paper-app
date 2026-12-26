@@ -4,6 +4,7 @@
 // capture. On sdv-db's committed player_on_off / player_wowy producer output for Minnesota 2024-25, #407's fixture
 // (fixtures/README.md: on-off-nba-2025.json.gz), and for college on live Duke 2025-26 reads through ncaa_player_crosswalk
 // (on-off-mbb-2026.json.gz). Every Data API read is mocked.
+import './helpers/capturedSiteCss';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';

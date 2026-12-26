@@ -5,6 +5,7 @@
 // every read; a failed read is its own "unavailable" line and is never cached), the panels and the page: flag off is
 // byte for byte the NBA byte-identity capture. On live Data API reads (fixtures/README.md: player-play-types.json.gz).
 // Every read is mocked.
+import './helpers/capturedSiteCss';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';

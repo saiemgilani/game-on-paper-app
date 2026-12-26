@@ -1,5 +1,6 @@
 // TFD-3 'slate-sorts': the sort orders, the game-quality index and the red-zone row, on the real 2026 championship-week
 // CFB slate with the real 2026 net adjusted EPA of every rated team (fixtures/README.md).
+import './helpers/capturedSiteCss';
 import { FOOTBALL_DEC22_OFF } from './helpers/footballOff';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

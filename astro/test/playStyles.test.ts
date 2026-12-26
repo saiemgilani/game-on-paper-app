@@ -4,6 +4,7 @@
 // outside the NBA), the page-side steps (the flag gates the read, the WNBA's also 'wnba-play-styles'; a failed read keeps
 // the page and is never cached), the chips and both pages: flag off is byte for byte the NBA byte-identity captures. On
 // sdv-db's committed producer output (fixtures/README.md: play-styles.json.gz, wnba-play-styles.json). Every read is mocked.
+import './helpers/capturedSiteCss';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';

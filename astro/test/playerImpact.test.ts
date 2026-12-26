@@ -4,6 +4,7 @@
 // the page and is never cached), the panel and the page: flag off is byte for byte the NBA byte-identity capture. College
 // reads ncaa_rapm by his season's stats.ncaa.org id from ncaa_player_crosswalk. On real Data API reads (fixtures/README.md:
 // player-impact.json.gz, player-impact-xwalk.json.gz). Every read is mocked.
+import './helpers/capturedSiteCss';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';

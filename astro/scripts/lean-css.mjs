@@ -20,7 +20,8 @@
 // hash is answered with the current sheet (utils/assetUrl.ts staleAssetResponse), which must still style it. A rule
 // leaves only through `--prune` (a sheet from today's sources alone), and a pruned sheet ships only with a purge of
 // the cached final game pages once its deploy is out (purge-game-cache, tags=game-completed; CLAUDE.md, Feature flags).
-// With 'lean-site-css' on, --prune also drops rules other cached pages may use: purge every page then (tags=league-flip).
+// --prune also drops rules other cached pages may use: while any page rendered with 'lean-site-css' on may still be cached
+// (the flag on, or turned off since the last such purge), purge every page after it (tags=league-flip).
 // Inputs and output are LF, so a Windows checkout (CRLF) writes the same bytes as CI.
 //
 // Every run also writes the two sheets of the 'lean-site-css' flag (SITE), under the same rules but for two things:
