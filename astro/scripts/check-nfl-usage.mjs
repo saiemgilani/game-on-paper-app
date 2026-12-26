@@ -5,6 +5,14 @@ import { monitorUsage, rawGameState } from './lib/usage-parity.mjs';
 
 const token = process.env.SDV_AUTH_TOKEN;
 const season = Number(process.argv[2]);
+const day = process.argv[4] ?? '';
+const date = new Date(day.slice(0, 4) + '-' + day.slice(4, 6) + '-' + day.slice(6));
+if (process.argv.length > 3 && (process.argv.length !== 5 || process.argv[3] !== '--day'
+    || !/^\d{8}$/.test(day) || !Number.isFinite(date.getTime())
+    || date.toISOString().slice(0, 10).replaceAll('-', '') !== day)) {
+    console.error('Optional NFL scoreboard comparison requires --day YYYYMMDD.');
+    process.exit(2);
+}
 if (!token?.trim() || !Number.isInteger(season) || season < 1999 || season > 9999) {
     console.error('Set SDV_AUTH_TOKEN and supply an NFL season.');
     process.exit(2);
@@ -49,9 +57,23 @@ async function raw(gap, revision) {
     } catch { return 'unavailable'; }
 }
 
-const { result, gaps } = await monitorUsage(api, season, get);
+// Explicit dates only. This public request never uses the Data API token.
+async function scoreboard() {
+    try {
+        const response = await fetch('https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=' + day, {
+            redirect: 'error', signal: AbortSignal.timeout(15_000),
+        });
+        return response.ok ? (await response.json()).events : null;
+    } catch { return null; }
+}
+
+const { result, gaps, review } = await monitorUsage(api, season, get, day ? { day, events: await scoreboard() } : undefined);
 console.log(JSON.stringify(result));
 if (result.status !== 'pass') process.exitCode = 1;
+if (day) {
+    console.log(JSON.stringify({ season, scoreboard: review ?? { day, status: 'unverified' } }));
+    if (review?.status !== 'pass') process.exitCode = 1;
+}
 // Bound diagnostic traffic if a whole week or season is absent.
 const revision = gaps.length ? await rawRevision() : null;
 for (const gap of gaps.slice(0, 16)) {

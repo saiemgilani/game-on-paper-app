@@ -111,6 +111,8 @@ export const METHODS: readonly Method[] = [
 
 /** Newest first. Only changes to published numbers, each from its record. */
 export const METHOD_CHANGES: readonly MethodChange[] = [
+    // project record hoop-impact-bench/offset/FINDING.md, hoopR-nba-stats-data PR #108, wehoop-wnba-stats-data PR #61
+    { day: '2026-12-26', ids: ['daily-rating'], leagues: PRO, past: true, text: 'Zero now means the league average on every date, weighted by possessions played. It used to sit too low, so most ratings came down: by about 0.6 to 1 point per 100 possessions in the NBA and 0.9 to 2.4 in the WNBA. That part moved everyone on a date by the same amount. Every season was also built again from the newest play-by-play, which moved a typical player up to three places in a season\'s ranking.' },
     // project record darko-impact/, hoopR-nba-stats-data PRs #83, #90, #92
     { day: '2026-12-23', ids: ['season-impact'], leagues: ['nba'], past: true, text: 'RAPM and the ratings built on it were fit again for 29 of the 31 seasons, after the play-by-play behind them was corrected. 1996-97 and 2003-04 kept their numbers, because their corrected files did not pass our checks.' },
 ];

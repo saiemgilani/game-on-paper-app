@@ -15,7 +15,14 @@ export const paths = {
 
 // A challenge script may be injected into an otherwise valid page. Only the
 // challenge response header or the interstitial title identifies a challenge.
-export function inspect(path, { status, headers, text }, expected) {
+/**
+ * @param {string} path
+ * @param {{status: number, headers: Record<string, string>, text: string}} response
+ * @param {string} [expected] The deployed file for static asset checks.
+ * @param {(headers: Record<string, string>) => boolean} [policy] Optional check for a pinned deployment.
+ */
+export function inspect(path, response, expected, policy) {
+    const { status, headers, text } = response;
     const { file, types, root } = paths[path];
     const mime = (headers['content-type'] ?? '').split(';')[0].trim().toLowerCase();
     const ray = headers['cf-ray'] ?? null;
@@ -39,13 +46,33 @@ export function inspect(path, { status, headers, text }, expected) {
     // Only attribute policy to a verified app response, never to the edge
     // interstitial. Do not write raw policy, reporting URLs or nonces to logs.
     const csp = state === 'match' ? policySummary(headers) : null;
+    if (csp && policy && !policy(headers)) state = 'policy-drift';
     return { status, mime, state, ray, csp };
+}
+
+// The same wildcard policy covers both Worker pages and static files. Check
+// the anonymous mode and exact value together, without returning either to logs.
+export function publicPolicy(source) {
+    let wildcard = false;
+    let rule;
+    for (const line of source.split(/\r?\n/)) {
+        if (!line.trim() || line.trimStart().startsWith('#')) continue;
+        if (!/^\s/.test(line)) wildcard = line.trim() === '/*';
+        const match = line.match(/^\s+(content-security-policy(?:-report-only)?):\s*(.*)$/i);
+        if (!match) continue;
+        if (!wildcard || rule || !match[2].trim()) throw new Error('Ambiguous public CSP in _headers');
+        const key = match[1].toLowerCase();
+        const other = key.endsWith('-report-only') ? 'content-security-policy' : 'content-security-policy-report-only';
+        rule = headers => headers[key]?.trim() === match[2].trim() && !(other in headers);
+    }
+    if (!rule) throw new Error('Missing public CSP in _headers');
+    return rule;
 }
 
 // Keep paths in every applicable group. A challenge in one client must
 // not hide a content or network failure in the other. Never echo headers.
 export function shellSummary(rows) {
-    const report = { matched: [], challengedBoth: [], challengedOne: [], content: [], incomplete: [] };
+    const report = { matched: [], challengedBoth: [], challengedOne: [], content: [], policyDrift: [], incomplete: [] };
     for (const path of Object.keys(paths)) {
         const pair = rows.filter(row => row.path === path);
         if (pair.length !== 2 || !['node', 'chromium'].every(client => pair.some(row => row.client === client))) {
@@ -60,7 +87,8 @@ export function shellSummary(rows) {
         if (challenges === 2) report.challengedBoth.push(path);
         if (challenges === 1) report.challengedOne.push(path);
         if (pair.some(row => row.state === 'unavailable')) report.incomplete.push(path);
-        if (pair.some(row => !['match', 'challenge', 'unavailable'].includes(row.state))) report.content.push(path);
+        if (pair.some(row => row.state === 'policy-drift')) report.policyDrift.push(path);
+        if (pair.some(row => !['match', 'challenge', 'unavailable', 'policy-drift'].includes(row.state))) report.content.push(path);
     }
     return report;
 }

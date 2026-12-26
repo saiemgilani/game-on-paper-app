@@ -1,0 +1,116 @@
+[
+  {
+    "league": "nfl",
+    "header": {
+      "id": "401873143",
+      "season": {
+        "year": 2026,
+        "current": true,
+        "type": 2
+      },
+      "competitions": [
+        {
+          "id": "401873143",
+          "date": "2026-12-26T01:15Z",
+          "status": {
+            "type": {
+              "id": "3",
+              "name": "STATUS_FINAL",
+              "state": "post",
+              "completed": true,
+              "description": "Final",
+              "detail": "Final",
+              "shortDetail": "Final"
+            },
+            "isTBDFlex": false
+          },
+          "competitors": [
+            {
+              "id": "26",
+              "homeAway": "home",
+              "team": {
+                "id": "26"
+              },
+              "score": "20"
+            },
+            {
+              "id": "14",
+              "homeAway": "away",
+              "team": {
+                "id": "14"
+              },
+              "score": "13"
+            }
+          ]
+        }
+      ]
+    },
+    "terminal": {
+      "id": "4018731434037",
+      "wallclock": "2026-12-26T04:16:31Z",
+      "type": {
+        "id": "66",
+        "text": "End of Game",
+        "abbreviation": "EG"
+      },
+      "homeScore": 20,
+      "awayScore": 13
+    }
+  },
+  {
+    "league": "nba",
+    "header": {
+      "id": "401909097",
+      "season": {
+        "year": 2027,
+        "current": true,
+        "type": 2
+      },
+      "competitions": [
+        {
+          "id": "401909097",
+          "date": "2026-12-25T17:00Z",
+          "status": {
+            "type": {
+              "id": "3",
+              "name": "STATUS_FINAL",
+              "state": "post",
+              "completed": true,
+              "description": "Final",
+              "detail": "Final",
+              "shortDetail": "Final"
+            }
+          },
+          "competitors": [
+            {
+              "id": "18",
+              "homeAway": "home",
+              "team": {
+                "id": "18"
+              },
+              "score": "91"
+            },
+            {
+              "id": "24",
+              "homeAway": "away",
+              "team": {
+                "id": "24"
+              },
+              "score": "93"
+            }
+          ]
+        }
+      ]
+    },
+    "terminal": {
+      "id": "401909097736",
+      "wallclock": "2026-12-25T19:49:36Z",
+      "type": {
+        "id": "402",
+        "text": "End Game"
+      },
+      "homeScore": 91,
+      "awayScore": 93
+    }
+  }
+]

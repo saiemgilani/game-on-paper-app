@@ -24,9 +24,13 @@ export async function readFinal(request) {
     const { gameId, url, input } = request;
     try {
         const res = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(12_000) });
-        if (res.ok) return { gameId, input, header: (await res.json()).header };
+        if (res.ok) {
+            const { header, plays, drives } = await res.json();
+            const list = isFootballTracker(request.league) ? drives?.previous?.at(-1)?.plays : plays;
+            return { gameId, input, header, terminal: Array.isArray(list) ? list.at(-1) : null };
+        }
     } catch { /* Do not echo URLs or failed bodies. */ }
-    return { gameId, input, header: null };
+    return { gameId, input, header: null, terminal: null };
 }
 
 export function sameTeams(record, row) {
@@ -36,7 +40,7 @@ export function sameTeams(record, row) {
 
 // Called only after metadata validation and two matching, complete schedule reads.
 // A review action is never a patch. Do not expose probabilities or source records.
-export function reviewFinal({ input, gameId, header }, record, schedule, stamp, prior = null) {
+export function reviewFinal({ input, gameId, header, terminal }, record, schedule, stamp, prior = null) {
     const unknown = { input, state: 'unavailable', action: 'verify-sources' };
     const game = header?.competitions?.[0];
     if (!record?.final || record.gameId !== gameId || !isLeakFree(record) || ![2, 3].includes(record.seasonType)
@@ -61,7 +65,7 @@ export function reviewFinal({ input, gameId, header }, record, schedule, stamp, 
     for (const side of ['home', 'away']) {
         const club = game.competitors.find(c => c?.homeAway === side);
         const original = reversed ? (side === 'home' ? 'away' : 'home') : side;
-        if (!club || !/^[1-9]\d*$/.test(club.team?.id) || club.team.id !== record[original]?.id
+        if (!club || (club.id != null && club.id !== club.team?.id) || !/^[1-9]\d*$/.test(club.team?.id) || club.team.id !== record[original]?.id
             || typeof club.score !== 'string' || !/^(0|[1-9]\d*)$/.test(club.score) || !Number.isSafeInteger(Number(club.score))) return unknown;
         if (Number(club.score) !== record.final[original]) storedAgrees = false;
         if (row) {
@@ -81,10 +85,25 @@ export function reviewFinal({ input, gameId, header }, record, schedule, stamp, 
         return unknown;
     }
     if (!row && storedAgrees && beforeStart) return { input, state: 'mismatch', action: 'await-schedule' };
+    // A schedule ingested between kickoff and the provider's end marker
+    // cannot yet include that final. A KV write time alone cannot prove this.
+    if (!row && storedAgrees && terminal && beforeEnd(terminal, record, stamp))
+        return { input, state: 'mismatch', action: 'await-schedule', timing: 'during-game' };
     if (storedAgrees && row && scheduleAgrees) return { input, state: 'checked', action: 'none' };
     if (storedAgrees) return { input, state: 'mismatch', action: 'review-schedule' };
     if (row && scheduleAgrees) return { input, state: 'mismatch', action: 'review-settlement' };
     return { input, state: 'mismatch', action: 'verify-sources' };
+}
+
+function beforeEnd(play, record, stamp) {
+    const football = isFootballTracker(record.league);
+    if (play.type?.id !== (football ? '66' : '402') || play.type.text !== (football ? 'End of Game' : 'End Game')
+        || typeof play.id !== 'string' || !play.id.startsWith(record.gameId) || !/^\d+$/.test(play.id.slice(record.gameId.length))
+        || play.homeScore !== record.final.home || play.awayScore !== record.final.away
+        || typeof play.wallclock !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(play.wallclock)) return false;
+    const end = Date.parse(play.wallclock);
+    return Number.isFinite(end) && new Date(end).toISOString() === play.wallclock.replace('Z', '.000Z')
+        && Date.parse(stamp) < end && end <= record.final.at && end <= Date.now();
 }
 
 // Historical side provenance only. No private ID is ever sent to the provider.

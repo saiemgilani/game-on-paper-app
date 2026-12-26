@@ -161,3 +161,18 @@ remains the December 23 substitution experiment. The unrepaired December
 Reconcile any removed plays with the owner before revising the baseline.
 This check cannot detect a game absent from both cuts. Keep the independent
 schedule, story, serving and refit checks in place.
+
+## Cross-check schedule coverage
+
+The served coverage check pins all 50 historical control IDs to their
+captured seasons. Inspect `missing_control_finals` for games absent from
+the schedule or no longer final. Check `misplaced_controls` for IDs that
+appeared in another season. Either blocks the gate even if both the schedule
+and story table dropped the same game and `without_story` is zero.
+Verify the schedule cut before deciding which summaries need rebuilding.
+
+The final schedule inventory uses four bounded ID ranges across all seasons
+and includes the two 2025 feed controls. A missing, duplicate or re-keyed
+game appears in `season_conflicts` with the expected and observed seasons.
+The additional reads change the coverage digest. Capture and independently
+verify a fresh cut before supplying `CFB_COVERAGE_SHA256`.

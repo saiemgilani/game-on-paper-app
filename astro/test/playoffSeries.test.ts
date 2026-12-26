@@ -183,6 +183,14 @@ describe('the pages', () => {
         };
         for (const s of seasons('wnba')) expect([s, shape('wnba', s)]).toEqual([s, wnba(s)]);
         expect([seasons('nba').length, seasons('wnba').length]).toEqual([25, 24]);
+        // the right series, not only the right count: no team twice under a heading that names a round, and one ESPN round number (ESPN leaves most WNBA rounds unnumbered)
+        for (const league of ['nba', 'wnba'] as const) for (const s of seasons(league)) {
+            for (const r of seriesIndex(league, ROUNDS[league].filter((x: any) => x.season === s)).filter((x) => x.name !== 'Playoffs')) {
+                const teams = r.series.flatMap((e) => [e.a.id, e.b.id]);
+                expect([league, s, r.name, new Set(teams).size, new Set(r.series.map((e) => e.last.round)).size]).toEqual([league, s, r.name, teams.length, 1]);
+                if (league === 'nba') expect(r.series.every((e) => e.last.round !== null), `${s} ${r.name} is numbered`).toBe(true);
+            }
+        }
     });
     test('a headline with no round in it says Playoffs, and only the NBA reads the number', () => {
         expect(roundHeading('nba', 2, 'PLAYOFFS')).toBe('Conference Semifinals');

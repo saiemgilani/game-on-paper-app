@@ -33,7 +33,9 @@ test('the page: a section a rating, no record\'s file name on it, and the 404 wi
         // each league's own test text, so a college page can't show the other's
         expect(main).toContain(testOf(METHODS.find((m) => m.id === 'team-strength')!, l).replaceAll("'", '&#39;'));
         expect(main).not.toMatch(/\.json|\.py|project-files/);
-        expect(html).toContain(l === 'nba' ? 'December 23, 2026: RAPM, BPM and WAR' : 'changes are listed here yet');
+        // the empty note stands only where no change is listed for the league
+        expect(html.includes('changes are listed here yet'), l).toBe(!METHOD_CHANGES.some((c) => c.leagues.includes(l)));
+        if (l === 'nba') expect(html).toContain('December 23, 2026: RAPM, BPM and WAR');
         // the container can't serve the rewrite target; that the page asks for /404 is the check
         await expect(container.renderToString(Page, { request: new Request(`https://gameonpaper.com/${l}/methods`), locals: { preview: true, flagOverrides: bballOnly() } as any })).rejects.toThrow('/404');
     }
