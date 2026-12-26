@@ -64,6 +64,11 @@ example, the Dec 25 capture at `7bc3e4fab` still had 401873141 and 401873142
 scheduled, even though the served schedule had both finals. A `raw scrape`
 finding directs the source owner to check game status and play collection.
 A matching credit-gap final with plays directs the owner to `credits and ingestion`.
+The raw check requires first-quarter evidence and an End of Game marker
+in the fourth quarter or later with both final scores matching the header.
+An unverified span or score needs a source review, including for finals
+with an unusual ending. Passing these endpoint checks does not establish
+that every drive or credit is present.
 A mismatched or unverifiable response requires independent source review.
 These hints never authorize a refresh or change the failing coverage grade.
 

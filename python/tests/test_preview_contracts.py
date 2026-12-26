@@ -94,6 +94,12 @@ def test_live_rank_is_independent_of_page_order_and_rejects_missing_values():
         with pytest.raises(ContractError, match="invalid WPA comparison delta"):
             ranking(2026, 401874295, 401874295199, read)
     lower["wp_before"] = before
+    # The delta is unchanged, but switching the starting offense reverses its meaning.
+    offense = lower["start.pos_team.id"]
+    lower["start.pos_team.id"] = lower["awayTeamId"] if offense == lower["homeTeamId"] else lower["homeTeamId"]
+    with pytest.raises(ContractError, match="invalid WPA comparison delta"):
+        ranking(2026, 401874295, 401874295199, read)
+    lower["start.pos_team.id"] = offense
     next(r for r in plays if r is not target)["wpa"] = None
     incomplete = ranking(2026, 401874295, 401874295199, read)
     assert not incomplete["passed"]
@@ -157,7 +163,7 @@ def test_moving_cut_discards_the_entire_report(monkeypatch, capsys):
     versions = iter([first, {**first, "cfb.pbp": "2026-12-22T15:03:29.175923+00:00"}])
     monkeypatch.setattr(cfb_coverage, "revisions", lambda: next(versions))
     monkeypatch.setattr(cfb_coverage, "ranking", lambda *_: {"passed": True, "play": 401874295199})
-    monkeypatch.setattr(cfb_coverage, "stories", lambda *_: {"passed": True})
+    monkeypatch.setattr(cfb_coverage, "stories", lambda *_, **__: {"passed": True})
     monkeypatch.setattr(cfb_coverage, "live_control", lambda *_: {"passed": True})
     assert cfb_coverage.main() == 1
     assert json.loads(capsys.readouterr().out) == {
@@ -170,7 +176,7 @@ def test_same_timestamp_different_cut_cannot_be_certified(monkeypatch, capsys):
     monkeypatch.setattr(cfb_coverage, "revisions", lambda: {"cfb.pbp": "2026-12-22T15:02:21.130598+00:00"})
     monkeypatch.setattr(cfb_coverage, "rows", lambda path: plays if path.startswith("pbp?") else captured_inventory(path))
     monkeypatch.setattr(cfb_coverage, "ranking", lambda *args: {"passed": bool(args[-1]("pbp?season=2026"))})
-    monkeypatch.setattr(cfb_coverage, "stories", lambda *_: {"passed": True, "controls": list(cfb_coverage.CONTROLS)})
+    monkeypatch.setattr(cfb_coverage, "stories", lambda *_, **__: {"passed": True, "controls": list(cfb_coverage.CONTROLS)})
     monkeypatch.setattr(cfb_coverage, "live_control", lambda *_: {"passed": True})
     monkeypatch.delenv("CFB_COVERAGE_SHA256", raising=False)
     assert cfb_coverage.main() == 1

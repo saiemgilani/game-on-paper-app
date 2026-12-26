@@ -230,6 +230,24 @@ def test_2025_missing_feeds_cannot_disappear_from_the_schedule_check():
     assert not result["passed"] and not result["without_story"]
 
 
+def test_full_inspection_checks_the_sixth_feed_and_honors_the_remaining_budget():
+    # Empty SDV feeds and corresponding 2007 schedule rows, captured Dec 26.
+    finals = [{"game_id": game, "home_id": home, "away_id": away, "completed": True, "fbs_participant": True}
+              for game, home, away in [(272440195, 195, 2241), (272440238, 238, 257), (272440242, 242, 2447),
+                                       (272440245, 245, 147), (272442226, 2226, 2393), (272442348, 2348, 2110)]]
+
+    def read(path):
+        return finals if path.startswith("schedule?") else []
+
+    assert stories(2007, read)["fbs_story_repairs"]["inspect_feed"] == [272442348]
+    report = stories(2007, read, remaining_gaps=6)
+    assert report["fbs_participant"]["unsampled_gaps"] == 0
+    assert report["fbs_story_repairs"]["verify_source"] == [row["game_id"] for row in finals]
+    assert not report["passed"]
+    with pytest.raises(ContractError, match="gap limit"):
+        stories(2007, read, remaining_gaps=5)
+
+
 def test_fbs_cohort_includes_mixed_divisions_without_narrowing_the_schedule():
     # SDV Dec 25. Mixed FBS/FCS game 401754622 and FBS/FBS game 401778314
     # both lacked stories. A missing marker must never be read as false.
