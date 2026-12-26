@@ -6,9 +6,11 @@
 //   OUT=/tmp/after.json npm run style-dump -- /glossary /nfl/glossary && cmp /tmp/before.json /tmp/after.json
 //
 // Desktop and mobile, light and dark. Besides the page as rendered, each route is dumped with every class the
-// hand-written sheets style on its own element (`#style-dump`), so a rule no local page happens to use (the hulk-*
-// ramp needs live data) is covered too. Computed values say nothing about hover, focus and print: read those rules.
-// The browser is visual-check.mjs's (same environment variables). Exits 1 if a route fails to load.
+// hand-written sheets style on its own element (`#style-dump`), and every combination a selector asks for (.a.b), so a
+// rule no local page happens to use (the hulk-* ramp needs live data) is covered too. Computed values say nothing about
+// hover, focus and print, nor does a probe match a rule through its parent (.a .b): read those rules.
+// The browser is visual-check.mjs's (same environment variables). Exits 1, leaving OUT as it was, if a route fails to
+// load or an island does not hydrate. One that waits to be scrolled to (client:visible) is dumped as the server sent it.
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { appliedScheme, DEVICES, launchOptions, loadChromium, newThemedContext, SCHEMES } from './lib/browser.mjs';
 
@@ -18,8 +20,11 @@ const routes = process.argv.slice(2);
 if (!routes.length) routes.push('/', '/nfl', '/glossary');
 
 const CSS = new URL('../public/assets/css/', import.meta.url);
-const classes = [...new Set(readdirSync(CSS).filter((f) => f.endsWith('.css') && !/^(bootstrap|game-lean)/.test(f))
-    .flatMap((f) => [...readFileSync(new URL(f, CSS), 'utf8').replace(/\/\*[^]*?\*\/|\{[^{}]*\}/g, ' ').matchAll(/\.(-?[a-z_][\w-]*)/gi)].map((m) => m[1])))].sort();
+const selectors = readdirSync(CSS).filter((f) => f.endsWith('.css') && !/^(bootstrap|game-lean)/.test(f))
+    .map((f) => readFileSync(new URL(f, CSS), 'utf8').replace(/\/\*[^]*?\*\/|\{[^{}]*\}/g, ' ')).join(' ');
+/** Each class alone, then each group of classes one element must carry together, as className strings. */
+const classes = [...new Set([/\.-?[a-z_][\w-]*/gi, /(?:\.-?[a-z_][\w-]*){2,}/gi]
+    .flatMap((re) => selectors.match(re) ?? []).map((s) => s.slice(1).replaceAll('.', ' ')))].sort();
 
 /** Runs in the page: `path: values` for every element, in document order. */
 function dump(classes) {
@@ -52,8 +57,8 @@ for (const device of DEVICES) for (const scheme of SCHEMES) {
             const res = await page.goto(BASE + route, { waitUntil: 'load', timeout: 30_000 });
             if (!res?.ok()) throw new Error(`HTTP ${res?.status()}`);
             if ((await appliedScheme(page)) !== scheme) throw new Error('wrong color scheme');
-            await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'), null, { timeout: 5_000 })
-                .catch(() => console.warn(`${name}: an island had not hydrated after 5 s; compare a second run`));
+            await page.waitForFunction(() => !document.querySelector('astro-island[ssr]:not([client="visible"])'), null, { timeout: 5_000 })
+                .catch(() => { throw new Error('an island had not hydrated after 5 s'); });
             out[name] = await page.evaluate(dump, classes);
         } catch (e) {
             failures.push(`${name}: ${e.message}`);
@@ -63,9 +68,9 @@ for (const device of DEVICES) for (const scheme of SCHEMES) {
     await context.close();
 }
 await browser.close();
-writeFileSync(OUT, JSON.stringify(out, null, 1) + '\n');
-console.log(`${Object.values(out).reduce((n, v) => n + v.length, 0)} elements over ${Object.keys(out).length} page views -> ${OUT}`);
 if (failures.length) {
-    console.error(failures.join('\n'));
+    console.error(`${failures.join('\n')}\n${OUT} not written`);
     process.exit(1);
 }
+writeFileSync(OUT, JSON.stringify(out, null, 1) + '\n');
+console.log(`${Object.values(out).reduce((n, v) => n + v.length, 0)} elements over ${Object.keys(out).length} page views -> ${OUT}`);

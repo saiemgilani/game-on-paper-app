@@ -193,7 +193,7 @@ Akshay rewrote copy more often than markup. The voice is **short, plain, and non
 - **Use the site's canonical metric names.** #224, four comments in a row: *"This needs to be
   `Explosive Play Rate` to match existing convention"*, *"This needs to be Success Rate to match
   existing convention"*, *"Opportunity Conversion Rate"*, *"Havoc Rate"*. `generateTeamMetricTitle`
-  and `SDV_BASE_METRIC_TITLES` in `utils/misc.ts` are the register.
+  and `SDV_BASE_METRIC_TITLES` in `utils/constants.ts` are the register.
 - **Delete anything the UI already says.** #228: *"This is already implied by the link and thus
   needs to be removed"*, *"Noting the week is unnecessary when it's at the top of the page"*,
   *"This part of the caption is not needed"*, *"Conference name is not necessary if only one is

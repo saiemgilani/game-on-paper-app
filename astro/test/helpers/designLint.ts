@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-type Rule = 'hex' | 'rgb' | 'fontFamily' | 'inlineSpacing' | 'xsInfix';
+type Rule = 'hex' | 'rgb' | 'fontFamily' | 'inlineSpacing' | 'sheetSpacing' | 'xsInfix';
 export type Counts = Partial<Record<Rule, number>>;
 
 /** What docs/design-conventions.md §11 forbids and a pattern can see. Named colors (red) and font shorthands are not seen. */
@@ -11,6 +11,7 @@ const RULES: Record<Rule, RegExp> = {
     rgb: /\b(?:rgba?|hsla?|oklch|oklab|color-mix)\(/gi,
     fontFamily: /\bfont-?family["']?\s*[:=](?!\s*(?:var\(--gop-|inherit))/gi,
     inlineSpacing: /(?<![\w-])(?:margin|padding)/gi, // counted inside style attributes only
+    sheetSpacing: /(?<![\w-])(?:margin|padding)[a-z-]*\s*:/gi, // counted inside sheets and <style> blocks only
     xsInfix: /\b(?:col|d|w|h|fs|m[tbsexy]?|p[tbsexy]?|text|float|order|offset|flex|justify-content|align-items|g[xy]?|table-responsive)-xs(?:-[\w-]+)?\b/g, // Bootstrap 5 has no xs infix
 };
 /** Each inline style: style="…", style={"…"}, style={`…${n}px…`}, style={{ … }} and Svelte's style:margin-top. */
@@ -32,9 +33,13 @@ export function countViolations(path: string, text: string): Counts {
         .replace(css ? /$^/g : /(^|[\s;{},)])\/\/.*$/gm, '$1')
         .replace(/@font-face\s*\{[^}]*\}/g, '');
     const exempt = EXEMPT.filter(([file]) => file.test(path)).flatMap(([, rules]) => rules);
+    const scope: Partial<Record<Rule, string>> = {
+        inlineSpacing: css ? '' : (code.match(INLINE_STYLES) ?? []).join('\n'),
+        sheetSpacing: css ? code : (code.match(/<style\b[^>]*>[^]*?<\/style>/g) ?? []).join('\n'),
+    };
     return Object.fromEntries((Object.entries(RULES) as [Rule, RegExp][])
         .filter(([rule]) => !exempt.includes(rule))
-        .map(([rule, re]) => [rule, (rule === 'inlineSpacing' ? (css ? '' : (code.match(INLINE_STYLES) ?? []).join('\n')) : code).match(re)?.length ?? 0] as const)
+        .map(([rule, re]) => [rule, (scope[rule] ?? code).match(re)?.length ?? 0] as const)
         .filter(([, n]) => n > 0));
 }
 

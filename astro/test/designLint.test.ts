@@ -3,8 +3,9 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { above, countViolations, lintedFiles, type Counts } from './helpers/designLint';
 
-// The mechanical half of docs/design-conventions.md §11: no new color literal, font, inline margin or padding, or xs
-// class. What was here when the lint arrived is in design-lint-baseline.json, file by file, and a file may not go above it.
+// The mechanical half of docs/design-conventions.md §11: no new color literal, font, margin or padding outside
+// Bootstrap's classes, or xs class. What was here when the lint arrived is in design-lint-baseline.json, file by file,
+// and a file may not go above it.
 //   UPDATE_DESIGN_BASELINE=1 npx vitest run test/designLint.test.ts   after removing some, so they can't come back
 // A higher number in that file's diff is a new exception: say why in the pull request.
 
@@ -40,7 +41,8 @@ describe('countViolations', () => {
         ['a.astro', '<p style={`color: red; padding: ${n}px`}>', { inlineSpacing: 1 }],
         ['a.astro', '<p style={`width: ${w}px; margin-top: 4px`}><p style={"padding: 0; margin: 0"}>', { inlineSpacing: 3 }],
         ['a.svelte', '<p style:margin-top="4px" class="x">', { inlineSpacing: 1 }],
-        ['a.astro', '<style>.x { margin: 0 }</style>', {}],
+        ['a.astro', '<p style="margin: 0"><style>.x { margin: 0; padding-top : 4px; scroll-margin: 1px }</style>', { inlineSpacing: 1, sheetSpacing: 2 }],
+        ['a.css', '.x{margin:0;--my-padding:1px}', { sheetSpacing: 1 }],
         ['a.astro', '<p class="mt-2" style="width: 4px">', {}],
         ['a.astro', '<p class="col-xs-6 d-xs-none">', { xsInfix: 2 }],
         ['a.astro', '<p class="btn-xs">', {}],
