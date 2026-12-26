@@ -815,7 +815,7 @@ describe('CSV', () => {
         } finally { espn.comp = FINAL_COMP; }
         const read = processorRead(old);
         expect(read).toMatchObject({ notFoundTtl: 600, settled: true });
-        expect(procCalls[0]).toEqual([GAME_ID, read.ttl, 'cfb', undefined, true, 600, true, false]);
+        expect(procCalls[0]).toEqual([GAME_ID, read.ttl, 'cfb', undefined, true, 600, true, false, 0]);
     });
 
     test('the export route: CSV for a subscriber, 404 for anything outside the list, never cacheable', async () => {
@@ -1188,7 +1188,7 @@ describe('pages', () => {
         expect(team).toMatch(/<a\b[^>]*\bhref="\/plus\/fourth-downs\?league=nfl"[^>]*>NFL<\/a>/);
         expect(team).toContain('2 decisions: 1 agreed with the bot (50%)');
         expect(team).toContain('href="/nfl/game/401"');
-        expect(team).toContain('https://a.espncdn.com/i/teamlogos/nfl/');
+        expect(team).toContain('https://a.espncdn.com/combiner/i?img=/i/teamlogos/nfl/');
         expect(team).not.toContain('id="fourth-down-board"');
         // college is unchanged with the flag on: no board, the college team list, /game links
         const college = await page('/plus/fourth-downs?season=2025', { flagOverrides: { 'cfb-plus-fourth-downs': false } });

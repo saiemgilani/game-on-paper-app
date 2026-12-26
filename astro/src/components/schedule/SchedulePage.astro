@@ -102,6 +102,8 @@ const allTeamIds = games.map(g => {
 // Preview: banner rows on phones grouped under kickoff-time headers (the
 // cards are ~40% of a phone viewport each); the card grid stays the >=768px
 // rendering either way.
+// 'lean-site-css': one stylesheet, the three below less the rules no page can match (scripts/lean-css.mjs)
+const leanCss = isFeatureEnabled('lean-site-css', Astro.locals);
 const compactRows = isFeatureEnabled('scoreboard-compact', Astro.locals);
 // 'gop-plus': "My teams" over the football scoreboard and week pages, when at least one real team plays on the page.
 // Only the bar is rendered here: the browser reads each game's teams from the logos the cards and phone rows already
@@ -239,9 +241,9 @@ if (compactRows && slateSort !== 'live') {
         <meta name="twitter:title" content={pageTitle}>
         <meta name="twitter:description" content={pageDescription}>
         {isScoreboard && <script type="application/ld+json" set:html={jsonLdScript([websiteJsonLd(league)])} />}
-        <link href={assetUrl('/assets/css/bootstrap.min.css')} rel="stylesheet" crossorigin="anonymous">
+        { leanCss ? (<link href={assetUrl('/assets/css/schedule-lean.css')} rel="stylesheet">) : (<Fragment><link href={assetUrl('/assets/css/bootstrap.min.css')} rel="stylesheet" crossorigin="anonymous">
         <link href={assetUrl('/assets/css/index.css')} rel="stylesheet">
-        <link href={assetUrl('/assets/css/dark-index.css')} rel="stylesheet">
+        <link href={assetUrl('/assets/css/dark-index.css')} rel="stylesheet"></Fragment>) }
         <!-- Privacy-friendly analytics by Plausible -->
         <script is:inline async src="https://plausible.io/js/pa-Gf0VImJGO-MTdGnypPP3i.js"></script>
         <script is:inline>

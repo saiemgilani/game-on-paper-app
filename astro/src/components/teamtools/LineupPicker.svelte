@@ -2,7 +2,7 @@
     // The island behind the award ballot ('cfb-award-ballot') and the all-time roster ('cfb-all-time-roster'). The server renders it empty, so
     // one cached page serves everyone; the picks live in the address (?picks=), read once the page is up. utils/lineup.ts holds the rules.
     import { onMount } from 'svelte';
-    import { teamLogoUrl } from '../../utils/league';
+    import { smallTeamLogo } from '../../utils/league';
     import { decodeLineup, encodeLineup, fill, place, spots, type Candidate, type Lineup, type SlotGroup } from '../../utils/lineup';
 
     interface Props { groups: SlotGroup[]; options: Record<string, Candidate[]>; /** each spot shows the player's team, or the season he had */ show: 'team' | 'season'; noun: string }
@@ -56,7 +56,7 @@
                         </select>
                         {#if chosen}<span class="d-md-none text-muted text-small">{note(chosen)}, {chosen.line}</span>{/if}
                     </td>
-                    <td class="text-left text-nowrap d-none d-md-table-cell">{#if chosen}{#if show === 'team'}<img class={`team-logo-${chosen.team.id} me-2`} width="20" height="20" src={teamLogoUrl('cfb', chosen.team.id, false)} alt="" />{/if}{note(chosen)}{/if}</td>
+                    <td class="text-left text-nowrap d-none d-md-table-cell">{#if chosen}{#if show === 'team'}<img class={`team-logo-${chosen.team.id} me-2`} width="20" height="20" src={smallTeamLogo('cfb', chosen.team.id)} alt="" />{/if}{note(chosen)}{/if}</td>
                     <td class="text-left d-none d-md-table-cell">{chosen?.line ?? ''}</td>
                 </tr>
             {/each}

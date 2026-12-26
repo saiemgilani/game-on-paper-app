@@ -58,7 +58,7 @@ const headed: { id: string; heading: string; first: string; lines: CfpLine[]; sc
                     ? <Fragment>No. {winner.seed} seed {clean(winner)} won the title.{twelve ? ' The top four seeds skipped the first round.' : ' The field was four teams.'}</Fragment>
                     : <Fragment>The bracket is still being played. A slot with seeds in it is waiting on earlier games.</Fragment>}
             </p>
-            <PlayoffBracket rounds={bracket.rounds} names={names} abbrs={abbrs} href={(id) => teamHref(id, season)} pctTitle="Points" label={`${season} College Football Playoff bracket`} />
+            <PlayoffBracket smallLogos rounds={bracket.rounds} names={names} abbrs={abbrs} href={(id) => teamHref(id, season)} pctTitle="Points" label={`${season} College Football Playoff bracket`} />
         </section>
         <div class="row">
             {headed.map((t) => (

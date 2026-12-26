@@ -23,6 +23,7 @@ import { getGameCacheConfig } from '../../utils/config';
 import { cleanAbbreviation, generateMarginalString, roundNumber } from '../../utils/misc';
 import { teamLogoUrl, type League } from '../../utils/league';
 import { readSourceOverride } from '../../utils/sourceOverride';
+import { recentFinalTtl } from '../../utils/settledGame';
 
 interface Props {
     game?: ProcessedGame
@@ -74,9 +75,10 @@ const COMPARE_TIMEOUT_MS = 30_000;
 let comparison: SourceComparison | null = null;
 if (sourceSwitch && game && id && selectedSource !== 'espn' && !pinNotServed) {
     try {
-        const config = getGameCacheConfig(game.header.competitions[0].date, game.header.competitions[0].status);
+        const comp = game.header.competitions[0];
+        const config = getGameCacheConfig(comp.date, comp.status);
         comparison = compareSources(game, await Promise.race([
-            retrieveProcessedGame(id, config.maxAge || 30, league),
+            retrieveProcessedGame(id, config.maxAge || 30, league, undefined, false, 1, false, false, recentFinalTtl(comp)),
             new Promise<never>((_, reject) =>
                 setTimeout(() => reject(new Error('source compare: ESPN side timed out')), COMPARE_TIMEOUT_MS)),
         ]), provenance?.source ?? selectedSource);

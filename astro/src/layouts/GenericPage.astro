@@ -56,6 +56,8 @@ const structuredData = [breadcrumbListJsonLd(breadcrumbs), ...(jsonLd ?? [])]
 const canonicalUrl = new URL(canonicalPath ?? Astro.url.pathname, "https://gameonpaper.com").href
 
 // 'compact-view': the football pages' switch that hides the notes at their top (CompactView.astro)
+// 'lean-site-css': one stylesheet, the four below less the rules no page can match (scripts/lean-css.mjs)
+const leanCss = isFeatureEnabled('lean-site-css', Astro.locals);
 const compactView = !isBasketball(Astro.locals.league) && isFeatureEnabled('compact-view', Astro.locals);
 // 'bball-save-image': the basketball pages with a breadcrumb line to sit on. On a game page it saves the tables and the drawn (svg) charts; 'print-export' has the canvas ones
 const savesImages = breadcrumbs.length > 0 && isBasketball(Astro.locals.league) && isFeatureEnabled('bball-save-image', Astro.locals);
@@ -95,10 +97,10 @@ function generateBreadcrumbsListHtml(): string {
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <SiteIcons />
-        <link href={assetUrl('/assets/css/bootstrap.min.css')} rel="stylesheet" crossorigin="anonymous">
+        { leanCss ? (<link href={assetUrl('/assets/css/site-lean.css')} rel="stylesheet">) : (<Fragment><link href={assetUrl('/assets/css/bootstrap.min.css')} rel="stylesheet" crossorigin="anonymous">
         <link href={assetUrl('/assets/css/base.css')} rel="stylesheet">
         <link href={assetUrl('/assets/css/nav-header.css')} rel="stylesheet">
-        <link href={assetUrl('/assets/css/dark-game.css')} rel="stylesheet">
+        <link href={assetUrl('/assets/css/dark-game.css')} rel="stylesheet"></Fragment>) }
         {isBasketball(Astro.locals.league) && (<Fragment><link href={assetUrl('/assets/css/nba.css')} rel="stylesheet"><link href={assetUrl('/assets/css/dark-nba.css')} rel="stylesheet"></Fragment>)}
         <meta http-equiv="content-type" content="text/html; charset=UTF-8">
         <meta http-equiv="x-ua-compatible" content="IE=edge,chrome=1">

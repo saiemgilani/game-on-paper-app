@@ -9,7 +9,7 @@ import GenericPage from '../../layouts/GenericPage.astro';
 import { adminParams } from '../../utils/adminView';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import PredictionLog from '../nba/PredictionLog.astro';
-import { leaguePath, LEAGUES, teamLogoUrl } from '../../utils/league';
+import { leaguePath, LEAGUES, smallTeamLogo } from '../../utils/league';
 import { roundNumber } from '../../utils/misc';
 import { isFootballTracker, isLeakFree, periodOf, projectedWinner, scorePredictions, trackedSeasons, type CollegeReview, type PredictionLeague, type PredictionRecord } from '../../utils/predictions';
 
@@ -214,9 +214,9 @@ const leagueName = LEAGUES[league].name;
                                 <tr>
                                     <td class="text-left text-nowrap">
                                         <a href={leaguePath(league, `/game/${r.gameId}`)}>
-                                            <img class={`team-logo-${r.away.id}`} width="20" height="20" loading="lazy" src={teamLogoUrl(league, r.away.id, false)} alt="" /> {r.away.abbr}
+                                            <img class={`team-logo-${r.away.id}`} width="20" height="20" loading="lazy" src={smallTeamLogo(league, r.away.id)} alt="" /> {r.away.abbr}
                                             {r.neutral ? ' vs ' : ' at '}
-                                            <img class={`team-logo-${r.home.id}`} width="20" height="20" loading="lazy" src={teamLogoUrl(league, r.home.id, false)} alt="" /> {r.home.abbr}
+                                            <img class={`team-logo-${r.home.id}`} width="20" height="20" loading="lazy" src={smallTeamLogo(league, r.home.id)} alt="" /> {r.home.abbr}
                                         </a>
                                     </td>
                                     <td class="text-center">{when(r)}</td>

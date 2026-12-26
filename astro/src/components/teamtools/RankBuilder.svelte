@@ -3,7 +3,7 @@
     // the reader's weights live in the address (?weights=), read once the page is up. utils/rankBuilder.ts holds the arithmetic.
     import { onMount } from 'svelte';
     import { cleanTextForTeam } from '../../utils/misc';
-    import { teamLogoUrl } from '../../utils/league';
+    import { smallTeamLogo } from '../../utils/league';
     import { EVEN, PARTS, PART_NAMES, bowlsRight, buildRanking, decodeWeights, encodeWeights, shared, type Part, type RankBoard, type Weights } from '../../utils/rankBuilder';
 
     interface Props { board: RankBoard; hrefs: Record<string, string>; abbrs: Record<string, string>; help: Record<Part, string> }
@@ -79,7 +79,7 @@
                     {#each all ? ranking : ranking.slice(0, 25) as line (line.team.id)}
                         <tr>
                             <td class="text-center numeral">{line.rank}</td>
-                            <td class="text-left text-nowrap"><a href={hrefs[line.team.id]}><img class={`team-logo-${line.team.id} me-2`} width="20" height="20" src={teamLogoUrl('cfb', line.team.id, false)} loading="lazy" alt="" /><span class="d-md-none">{abbrs[line.team.id]}</span><span class="d-none d-md-inline">{cleanTextForTeam(line.team.name, line.team.id)}</span></a></td>
+                            <td class="text-left text-nowrap"><a href={hrefs[line.team.id]}><img class={`team-logo-${line.team.id} me-2`} width="20" height="20" src={smallTeamLogo('cfb', line.team.id)} loading="lazy" alt="" /><span class="d-md-none">{abbrs[line.team.id]}</span><span class="d-none d-md-inline">{cleanTextForTeam(line.team.name, line.team.id)}</span></a></td>
                             <td class="text-center numeral">{line.team.wins}-{line.team.losses}</td>
                             {#if board.poll}<td class="text-center numeral">{line.team.poll ?? '-'}</td>{/if}
                             <td class="text-center numeral">{signed(line.score)}</td>

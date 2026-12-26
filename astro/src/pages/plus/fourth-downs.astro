@@ -14,7 +14,7 @@ import { adminParams, carryAdminParams } from '../../utils/adminView';
 import { keepPreviewSurface } from '../../utils/preview';
 import { CURRENT_YEAR } from '../../utils/constants';
 import { isFeatureEnabled } from '../../utils/features';
-import { LEAGUES, teamLogoUrl } from '../../utils/league';
+import { LEAGUES, smallTeamLogo } from '../../utils/league';
 import { cleanField, roundNumber } from '../../utils/misc';
 import {
     applyFilters, CHOICE_LABEL, DISTANCES, parseFilters, QUARTERS, SCORES, SORTS, toDecision, totals, VERDICTS, ZONES,
@@ -198,7 +198,7 @@ const selects: [string, string, Record<string, string>, string | undefined][] = 
                             <tr>
                                 <td class="text-left text-nowrap">
                                     <a href={link(`${LEAGUES[league].urlPrefix}/game/${r.gameId}`)}>{weekLabel(r)}</a>
-                                    {r.opponentId && <img class={`team-logo-${r.opponentId} ms-1`} width="20" height="20" loading="lazy" src={teamLogoUrl(league, r.opponentId, false)} alt={r.opponentName ?? `ESPN team id ${r.opponentId}`} />}
+                                    {r.opponentId && <img class={`team-logo-${r.opponentId} ms-1`} width="20" height="20" loading="lazy" src={smallTeamLogo(league, r.opponentId)} alt={r.opponentName ?? `ESPN team id ${r.opponentId}`} />}
                                 </td>
                                 <td class="text-center text-nowrap">{r.period >= 5 ? 'OT' : `Q${r.period} ${r.clock}`}</td>
                                 <td class="text-center text-nowrap">4th & {r.distance ?? '?'} at {yardline(r.yardsToEndzone)}</td>

@@ -160,7 +160,7 @@ describe('rendered', () => {
         expect(section.match(/data-nb-self="true"/g)).toHaveLength(12);
         for (const t of ['Pace', 'TOV%', 'ORB%', 'FT rate', 'SOS', 'SOV']) expect(section).toContain(`>${t}</option>`);
         expect(section).toContain('aria-current="page"');
-        expect(section).toContain('https://a.espncdn.com/i/teamlogos/nba/500/bkn.png');
+        expect(section).toContain('https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500/bkn.png&amp;w=100&amp;h=100');
         expect(withoutRoot(section)).not.toContain('undefined');
     });
     test('player page, flag on: no Nearby ranks section or link (held until a producer-ranked player table with a minimum)', async () => {
