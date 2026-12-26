@@ -112,6 +112,7 @@ function routeBuild(index, flags, route) {
 /** @param {{ method: string, commit: string, flags: Record<string, { servedVersions?: Record<string, string[]> }> } | null} [index] */
 export function reviewQueue(cards, groups, index = null) {
     const rows = [], affected = new Map(), sources = new Map();
+    const observations = new Map();
     for (const card of cards) {
         const { flag, manifest, checks } = card;
         rows.push({ ...reviewEntry(flag, manifest, groups), verification: verificationNeeds(card), state: card.automated_state, data: checks.E1.status, tests: checks.E4.status });
@@ -127,14 +128,28 @@ export function reviewQueue(cards, groups, index = null) {
             if (!source.flags.includes(flag)) source.flags.push(flag);
             sources.set(read.read, source);
         }
-        const routes = checks.E3.routes.length ? checks.E3.routes : manifest.routes.map(route => ({ route }));
-        for (const item of routes) {
-            const row = affected.get(item.route) ?? { route: item.route, flags: [], failures: [], unmeasured: [],
-                lcp_ms: item.lcp_ms, cls: item.cls, failed_runs: item.failed_runs ?? null };
-            if (index) {
-                row.runs = item.runs ?? null;
-                row.failed_cls = item.failed_cls ?? null;
-                row.failed_lcp = item.failed_lcp ?? null;
+        // A partial measurement may omit only some of the manifest. Keep
+        // those paths visible, including failures found by the browser probe.
+        const measured = new Map(checks.E3.routes.map(item => [item.route, item]));
+        const routes = new Set([...manifest.routes, ...measured.keys()]);
+        for (const route of routes) {
+            const item = measured.get(route) ?? { route };
+            const row = affected.get(route) ?? { route, flags: [], failures: [], unmeasured: [] };
+            // Keep the trial counts and timings from one observation. A
+            // missing or passing sibling card must not mask a failed sample.
+            const priority = ['pass', 'warn', 'fail'].indexOf(item.status);
+            const previous = observations.get(route);
+            if (previous === undefined || priority > previous
+                || (priority === previous && (item.failed_runs ?? -1) > (row.failed_runs ?? -1))) {
+                observations.set(route, priority);
+                row.lcp_ms = item.lcp_ms;
+                row.cls = item.cls;
+                row.failed_runs = item.failed_runs ?? null;
+                if (index) {
+                    row.runs = item.runs ?? null;
+                    row.failed_cls = item.failed_cls ?? null;
+                    row.failed_lcp = item.failed_lcp ?? null;
+                }
             }
             row.flags.push(flag);
             const loads = checks.E2.loads.filter(l => l.route === item.route);

@@ -22,10 +22,30 @@ test('only a live schedule ID can add a same-site NBA game path', () => {
     expect(liveGame(null)).toBeNull();
 });
 
+test('a partial shared-route sample cannot erase another card’s measured failures', () => {
+    const route = '/nba/game/401909088';
+    const other = '/nba/game/401909089';
+    const cards = ['bball-lines', 'bball-props'].map((flag, i) => ({
+        flag, manifest: { ...FLAG_EVIDENCE[flag], routes: [route, other] }, automated_state: 'incomplete',
+        checks: { E1: { status: 'pass' }, E4: { status: 'pass' },
+            E2: { loads: [{ route, ok: true }, { route: other, ok: false }] },
+            E3: { routes: i ? [{ route, status: 'fail', lcp_ms: 4968, cls: 0, failed_runs: 2 }] : [] } },
+    }));
+    for (const order of [cards, [...cards].reverse()]) {
+        const queue = reviewQueue(order, {});
+        expect(queue.routes.find(r => r.route === route)).toMatchObject({
+            failures: ['bball-props'], unmeasured: ['bball-lines'], failed_runs: 2, lcp_ms: 4968,
+        });
+        const partial = queue.routes.find(r => r.route === other);
+        expect(partial?.failures).toHaveLength(2);
+        expect(partial?.unmeasured).toHaveLength(2);
+    }
+});
+
 test('shared routes appear once with every affected flag and missing measurements', () => {
     const route = '/nba/game/401909088';
     const flags = ['bball-lines', 'bball-props'];
-    const cards = flags.map(flag => ({ flag, manifest: FLAG_EVIDENCE[flag], automated_state: 'incomplete',
+    const cards = flags.map(flag => ({ flag, manifest: { ...FLAG_EVIDENCE[flag], routes: [route] }, automated_state: 'incomplete',
         checks: { E1: { status: 'pass' }, E4: { status: 'pass' }, E2: { loads: [{ route, ok: null }] },
             E3: { routes: [{ route, status: 'fail', lcp_ms: 4968, cls: 0, failed_runs: 2 }] } } }));
     const commit = 'be2051c81eb30909aa73a478210cc46d4532f7fc';

@@ -95,7 +95,15 @@ export function shellSummary(rows) {
         if (pair.some(row => row.state === 'policy-drift')) report.policyDrift.push(path);
         if (pair.some(row => !['match', 'challenge', 'unavailable', 'policy-drift'].includes(row.state))) report.content.push(path);
     }
-    return report;
+    // Registration and install-time cache fills are separate from the
+    // manifest, optional icon sizes and chart navigations.
+    const unchecked = candidates => candidates.filter(path => !report.matched.includes(path));
+    return { ...report, unverified: {
+        worker: unchecked(['/sw.js']),
+        precache: unchecked(['/offline', '/assets/img/web-app-manifest-192x192.png']),
+        manifest: unchecked(['/app.webmanifest', ...icons.map(file => '/' + file)]),
+        charts: unchecked(Object.keys(paths).filter(path => paths[path].root)),
+    } };
 }
 
 function policySummary(headers) {

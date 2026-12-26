@@ -545,15 +545,20 @@ describe('independent final inventory', () => {
         const compare = (next: unknown) => compareSettlements([settled], 'mbb', 2027, page, async () => next);
         const report = await compare(page);
         expect(report.inventory.regular).toMatchObject({ state: 'mismatch', absentFinal: 1,
-            scheduleFreshness: { ingestedAt: stamp, beforeStart: 1, otherAbsent: 0 } });
+            scheduleFreshness: { ingestedAt: stamp, beforeStart: 1, otherAbsent: 0, listedNonFinal: 0, missingAfterStart: 0 } });
         expect(report.calibrationReview.regular.state).toBe('investigate');
         expect(JSON.stringify(report)).not.toContain(row.gameId);
         expect((await compare({ ...page, ingestedAt: row.kickoff })).inventory.regular)
             .toMatchObject({ scheduleFreshness: { ingestedAt: null, beforeStart: null, otherAbsent: null } });
         expect((await compare(schedule([game]))).inventory.state).toBe('unavailable');
+        const afterStart = { ...page, ingestedAt: row.kickoff };
+        const waiting = await compareSettlements([settled], 'mbb', 2027, afterStart, async () => afterStart);
+        expect(waiting.inventory.regular).toMatchObject({
+            state: 'mismatch', scheduleFreshness: { beforeStart: 0, listedNonFinal: 0, missingAfterStart: 1 },
+        });
         const canceled = { ...schedule([{ ...game, status_type_name: 'STATUS_CANCELED' }]), ingestedAt: stamp };
         const result = await compareSettlements([settled], 'mbb', 2027, canceled, async () => canceled);
-        expect(result.inventory.regular).toMatchObject({ scheduleFreshness: { beforeStart: 0, otherAbsent: 1 } });
+        expect(result.inventory.regular).toMatchObject({ scheduleFreshness: { beforeStart: 0, otherAbsent: 1, listedNonFinal: 1, missingAfterStart: 0 } });
     });
     test('uses only the Last-Modified header of the exact schedule query', async () => {
         const stamp = 'Thu, 24 Dec 2026 15:03:19 GMT';

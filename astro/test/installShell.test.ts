@@ -14,6 +14,11 @@ test('distinguishes a common challenge from a browser-only failure and a broken 
     expect(report.matched).toEqual(['/sw.js', ...icons]);
     expect(shellSummary(edge.shell).incomplete).toEqual(icons);
     expect(report.challengedBoth).toHaveLength(6);
+    expect(report.unverified.worker).toEqual([]);
+    expect(report.unverified.precache).toEqual(['/offline']);
+    expect(report.unverified.manifest).toEqual(['/app.webmanifest']);
+    expect(report.unverified.charts).toHaveLength(4);
+    expect(shellSummary(edge.shell).unverified.precache).toContain('/assets/img/web-app-manifest-192x192.png');
     expect(report.challengedOne).toEqual([]);
     expect(report.incomplete).toEqual([]);
     const [first, second, ...rest] = rows;
