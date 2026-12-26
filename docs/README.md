@@ -11,6 +11,7 @@ record decisions at a point in time. Their paths and helper names may have chang
 | Change a fitted metric | [Model registry](../CLAUDE.md#model-registry) | [Paper Index oracles](../python/tests/fixtures/README.md) and [game story fixtures](../python/tests/fixtures/game_story/README.md) |
 | Check a release | [Production evidence](production-evidence.md) | [Football contract probes](football-contracts.md) |
 | Check installation and final alerts | [Shell diagnostics and device plan](install-qualification.md) | [Service worker tests](../astro/test/pwa.test.ts) and [notification tests](../astro/test/webPush.sw.test.ts) |
+| Put Plus on sale, or gate a page | [Search engines and the Plus pages](plus-search-plan.md) | [Plus sitemap test](../astro/test/sitemapPlus.test.ts) and [teaser tests](../astro/test/plusTeasers.render.test.ts) |
 | Review a preview | [Flag resolution](../astro/src/utils/features.ts) and [evidence definitions](../astro/src/utils/flagEvidence.ts) | [Walkthroughs](../astro/scripts/walkthroughs/README.md) and the [PR evidence workflow](../.github/workflows/pr-evidence.yml) |
 
 ## Follow a game request

@@ -645,7 +645,7 @@ describe('the pages', { timeout: 60_000 }, () => {
 
     test('a reader without Plus gets the first five of each view, nobody past them, and the Plus card', async () => {
         const teaser = { preview: true, plusTeaser: true, flagOverrides: { 'gop-plus': true, 'plus-teasers': true, 'cfb-poll-ratings': false } };
-        const dataset = (html: string) => jsonLd(html).find((x) => x['@type'] === 'Dataset');
+        const dataset = (html: string) => jsonLd(html).find((x) => [x['@type']].flat().includes('Dataset'));
         for (const [path, id] of [['/rankings?view=movement&season=2025&show=21-25', 'movement-table'], ['/rankings?view=volatility&season=2025', 'rankings-volatility'], ['/rankings?view=gop&season=2025', 'rankings-gop'], ['/nfl/rankings?season=2025', 'power-rankings']] as const) {
             const html = await render(path, teaser);
             const full = await render(path.replace('&show=21-25', ''), { ...teaser, plusTeaser: undefined });

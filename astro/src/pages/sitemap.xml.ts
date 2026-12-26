@@ -16,13 +16,19 @@ import { seasonLastmod, urlsetXml, type SitemapEntry } from '../utils/sitemap';
 import { CONFERENCE_LINES } from '../utils/conferenceLadder';
 import { hubPath } from '../utils/conferenceHub';
 import { PLAYER_LISTS } from '../utils/playerLists';
-import { PLUS_TEAM_BOARDS } from '../utils/plus';
+import { PLUS_NFL_TEAM_BOARDS, PLUS_ON_SALE_SINCE, PLUS_TEAM_BOARDS } from '../utils/plus';
 import { BBALL_ALL_TIME_CATEGORIES, BBALL_ALL_TIME_FLAG } from '../utils/bballAllTime';
 
 // Once 'gop-plus' is on, a crawler on a Plus board (the Usage boards and the Form page too) gets the redirect to the Plus card, so the board leaves the sitemap;
 // with 'plus-teasers' on too it gets the teaser, a 200 that can rank (utils/plus.ts plusTeaserPage), so the board stays
 const plusRedirects = (): boolean => FLAGS['gop-plus'] === 'on' && FLAGS['plus-teasers'] !== 'on';
 const plusGatesTeamBoard = (c: string): boolean => plusRedirects() && (PLUS_TEAM_BOARDS as readonly string[]).includes(c);
+// A finished season's page is pinned to a date long past (seasonLastmod), which tells a crawler to keep its copy. A Plus board's
+// became a teaser the day Plus went on sale, so it carries that day: the copy to replace is the whole board
+const boardLastmod = (year: number, gated: boolean): string => {
+    const frozen = seasonLastmod(year);
+    return gated && FLAGS['gop-plus'] === 'on' && PLUS_ON_SALE_SINCE && PLUS_ON_SALE_SINCE > frozen ? PLUS_ON_SALE_SINCE : frozen;
+};
 // a Usage board while free; once 'gop-plus' is on, a crawler gets only this season's (the teaser is the default view, owner
 // 2026-12-12: another season redirects there, utils/plus.ts plusTeaserDefault)
 const usageInSitemap = (year: number): boolean => FLAGS['usage-leaderboard'] === 'on' && !plusRedirects() && year >= USAGE_FIRST_SEASON
@@ -69,6 +75,8 @@ function buildEntries(): SitemapEntry[] {
         { loc: '/data-sources/', lastmod: today, changefreq: 'monthly', priority: '0.4' },
         // server-rendered, so no trailing slash; listed once the page is public
         ...(FLAGS['about-page'] === 'on' ? [{ loc: '/about', lastmod: today, changefreq: 'monthly', priority: '0.4' }] : []),
+        // the plans, once Plus or Pro is on sale; each league's copy names this one as its canonical (utils/sitePages.ts)
+        ...(FLAGS['gop-plus'] === 'on' || FLAGS['pro'] === 'on' ? [{ loc: '/pricing', lastmod: today, changefreq: 'monthly', priority: '0.5' }] : []),
         ...(FLAGS['cfb-conference-ladder'] === 'on' ? [{ loc: '/conferences', lastmod: today, changefreq: 'weekly', priority: '0.5' }] : []),
         // server-rendered hubs, one per conference the ladder draws (defunct ones included), once the flag is public
         ...(FLAGS['cfb-conference-hub'] === 'on' ? CONFERENCE_LINES.map((c) => ({ loc: hubPath(c), lastmod: today, changefreq: 'weekly', priority: '0.5' })) : []),
@@ -91,7 +99,7 @@ function buildEntries(): SitemapEntry[] {
             // the NFL Plus boards once public, and only while free: once 'gop-plus' is on a crawler would get a redirect
             for (const [c, flag] of NFL_FLAGGED_TEAM_CATEGORIES) {
                 const first = teamCategoryFirstSeason(c, 'nfl');
-                if (FLAGS[flag] === 'on' && !plusRedirects() && (first === undefined || year >= first)) out.push({ loc: `/nfl/year/${year}/teams/${c}`, lastmod, changefreq: freq, priority: '0.6' });
+                if (FLAGS[flag] === 'on' && !plusRedirects() && (first === undefined || year >= first)) out.push({ loc: `/nfl/year/${year}/teams/${c}`, lastmod: boardLastmod(year, (PLUS_NFL_TEAM_BOARDS as readonly string[]).includes(c)), changefreq: freq, priority: '0.6' });
             }
             for (const c of PLAYER_LEADERBOARD_CATEGORIES) out.push({ loc: `/nfl/year/${year}/players/${c}`, lastmod, changefreq: freq, priority: '0.6' });
             if (usageInSitemap(year)) out.push({ loc: `/nfl/year/${year}/players/${USAGE}`, lastmod, changefreq: freq, priority: '0.6' });
@@ -142,7 +150,7 @@ function buildEntries(): SitemapEntry[] {
             for (const [c, flag] of CFB_FLAGGED_TEAM_CATEGORIES) {
                 const first = teamCategoryFirstSeason(c);
                 if (plusGatesTeamBoard(c)) continue;
-                if (FLAGS[flag] === 'on' && (first === undefined || year >= first)) out.push({ loc: `/year/${year}/teams/${c}`, lastmod, changefreq: freq, priority: '0.6' });
+                if (FLAGS[flag] === 'on' && (first === undefined || year >= first)) out.push({ loc: `/year/${year}/teams/${c}`, lastmod: boardLastmod(year, (PLUS_TEAM_BOARDS as readonly string[]).includes(c)), changefreq: freq, priority: '0.6' });
             }
             for (const c of PLAYER_LEADERBOARD_CATEGORIES) out.push({ loc: `/year/${year}/players/${c}`, lastmod, changefreq: freq, priority: '0.6' });
             if (usageInSitemap(year)) out.push({ loc: `/year/${year}/players/${USAGE}`, lastmod, changefreq: freq, priority: '0.6' });

@@ -513,7 +513,7 @@ describe('the page', { timeout: 60_000 }, () => {
         expect(teaser).toContain('id="plus-teaser"');
         expect(teaser).toContain('See the rest of the 2025 form rankings and every view with Game on Paper Plus.');
         expect(teaser.match(/<select[^>]*id="form-[^>]*\sdisabled\b/g)).toHaveLength(6);
-        const dataset = (html: string) => [...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1])).flat().find((x) => x['@type'] === 'Dataset');
+        const dataset = (html: string) => [...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1])).flat().find((x) => [x['@type']].flat().includes('Dataset'));
         expect(dataset(teaser).isAccessibleForFree).toBe(false);
         expect(full).not.toContain('plus-teaser');
         expect(full).not.toMatch(/<select[^>]*\sdisabled/);
