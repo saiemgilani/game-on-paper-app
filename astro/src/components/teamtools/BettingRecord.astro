@@ -1,0 +1,135 @@
+---
+/**
+ * Records against the closing spread and on totals (/against-the-spread, 'cfb-betting-record'), by team, head coach or situation, for one season
+ * or all of them. utils/bettingRecord.ts counts; routes/lineBoard.ts reads.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import FreshnessStamp from '../FreshnessStamp.astro';
+import TeamLink from './TeamLink.astro';
+import type { BetsProps } from '../../routes/lineBoard';
+import { sdvIngestStamp } from '../../resources/sdv';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { tallyPct, tallyText, type Tally } from '../../utils/bballTeamGames';
+import { COACH_MIN_GAMES, OPEN_WEEK_DAYS, SHORT_WEEK_DAYS, type BetRecord, type BetSort, type BetSplit, type BetView } from '../../utils/bettingRecord';
+import { BOWL_LINES_FIRST_SEASON } from '../../utils/bowlLines';
+import { isFeatureEnabled } from '../../utils/features';
+import { freshnessStamp } from '../../utils/freshness';
+import { BREAK_EVEN } from '../../utils/lineBoard';
+import { formatNumber, generateMarginalString } from '../../utils/misc';
+import { keepPreviewSurface } from '../../utils/preview';
+import { teamAbbr } from '../../utils/teams';
+
+type Props = BetsProps;
+const { season, seasons, view, sort, ascending, conference, conferences, board } = Astro.props;
+const stamp = board ? freshnessStamp(await sdvIngestStamp('cfb', 'matchup_line')) : null;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+/** This view with some of its picks changed; a default pick stays out of the address. */
+const url = (change: { season?: number | null; view?: BetView; sort?: BetSort; ascending?: boolean; conference?: string | null }) => {
+    const v = { season, view, sort, ascending, conference, ...change };
+    const q = new URLSearchParams();
+    if (v.season !== seasons[0]) q.set('season', v.season === null ? 'all' : String(v.season));
+    if (v.view !== 'team') q.set('by', v.view);
+    if (v.view !== 'situation') {
+        if (v.conference) q.set('conference', v.conference);
+        if (v.sort !== 'covered') q.set('sort', v.sort);
+        if (v.ascending) q.set('dir', 'asc');
+    }
+    return `/against-the-spread${q.size ? `?${q}` : ''}`;
+};
+const VIEWS: readonly (readonly [BetView, string])[] = [['team', 'By team'], ['coach', 'By head coach'], ['situation', 'By situation']];
+const SPLITS: readonly { key: BetSplit; head: string; title: string }[] = [
+    { key: 'favorite', head: 'Favorite', title: 'Against the spread when favored' }, { key: 'underdog', head: 'Underdog', title: 'Against the spread as the underdog' },
+    { key: 'home', head: 'Home', title: 'Against the spread at home' }, { key: 'away', head: 'Away', title: 'Against the spread on the road; neutral sites are in neither' },
+    { key: 'ranked', head: 'vs. Ranked', title: 'Against the spread against a ranked opponent, regular season' }, { key: 'open', head: 'Open Week', title: `Against the spread with ${OPEN_WEEK_DAYS} days or more since the last game, regular season` },
+];
+const Heads: readonly { key: BetSort; head: string; title: string }[] = [
+    { key: 'games', head: 'Record', title: 'Better than the spread, worse, and pushes. Sorts by games.' }, { key: 'covered', head: 'Covered', title: 'Share of games better than the spread, pushes left out' },
+    { key: 'edge', head: 'Margin', title: 'Points a game better or worse than the spread' }, ...SPLITS, { key: 'over', head: 'Over-Under', title: 'Games over the closing total, under it, and pushes. Sorts by the share over.' },
+];
+const pct = (v: number | null) => (v === null ? '-' : `${formatNumber(v * 100, 1, 1)}%`);
+const text = (t: Tally) => (t.w + t.l + t.p ? tallyText(t) : '-');
+const plain = (r: BetRecord) => [String(r.games), text(r.ats), pct(tallyPct(r.ats)), generateMarginalString(r.edge, 1, 1), text(r.totals)];
+const when = season === null ? `${seasons.at(-1)} to ${seasons[0]}` : String(season);
+const title = `${when} College Football Records Against the Spread`;
+const description = 'How every college football team and head coach has done against the closing spread and total: as favorite, underdog, at home, away and off an open week.';
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Against the Spread', url: '/against-the-spread', active: true }];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/against-the-spread" breadcrumbs={breadcrumbs} canonicalPath="/against-the-spread">
+    <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+    <div class="container" data-flag="cfb-betting-record">
+        <h1 class="fs-3 m-0">{title}</h1>
+        <p data-intro class="m-0 mb-2 text-muted text-small">Games between two FBS teams, measured against the last spread and total before kickoff.</p>
+        <FreshnessStamp stamp={stamp} />
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            <select id="bets-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>
+                {seasons.map((s) => <option value={url({ season: s, conference: null })} selected={s === season}>{s}</option>)}
+                <option value={url({ season: null, conference: null })} selected={season === null}>All seasons</option>
+            </select>
+            <select id="bets-view" class="form-select form-select-sm w-auto" aria-label="Teams, coaches or situations" onchange={SELECT_NAV}>
+                {VIEWS.map(([v, label]) => <option value={url({ view: v })} selected={v === view}>{label}</option>)}
+            </select>
+            {board && view !== 'situation' && (
+                <select id="bets-conference" class="form-select form-select-sm w-auto" aria-label="Conference" onchange={SELECT_NAV}>
+                    <option value={url({ conference: null })} selected={conference === null}>All conferences</option>
+                    {conferences.map((c) => <option value={url({ conference: c })} selected={c === conference}>{c}</option>)}
+                </select>
+            )}
+        </div>
+        {board === null && <p class="text-muted" id="bets-unavailable">The records are temporarily unavailable. Please try again shortly.</p>}
+        {board === undefined && <p class="text-muted" id="bets-empty">No {season} game with a line has finished yet.</p>}
+        {board && view !== 'situation' && (
+            <div class="table-responsive" tabindex="0" role="region" aria-label={`${view === 'team' ? 'Teams' : 'Head coaches'} against the spread`}>
+                <table class="table table-sm table-fix-first-col mb-2" id="bets-table">
+                    <thead><tr>
+                        <th class="text-left">{view === 'team' ? 'Team' : 'Coach'}</th>
+                        {view === 'coach' && <th class="text-left">{season === null ? 'Last Team' : 'Team'}</th>}
+                        {Heads.map((c) => (
+                            <th class="text-center text-nowrap" aria-sort={c.key === sort ? (ascending ? 'ascending' : 'descending') : undefined}>
+                                <a href={keep(url({ sort: c.key, ascending: c.key === sort && !ascending }))} title={c.title}>{c.head}{c.key === sort && (ascending ? ' ▲' : ' ▼')}</a>
+                            </th>
+                        ))}
+                    </tr></thead>
+                    <tbody>
+                        {board.rows.map((r, i) => {
+                            const team = <TeamLink league="cfb" id={r.team!.id} name={r.team!.name} abbr={teamAbbr('cfb', r.team!.id, r.team!.name)} href={keep(season === null ? `/team/${r.team!.id}` : `/year/${season}/team/${r.team!.id}`)} lazy={i > 15} />;
+                            const [, record, covered, margin, totals] = plain(r);
+                            return (
+                                <tr data-row={r.key}>
+                                    {view === 'coach' && <td class="text-left text-nowrap">{r.label}</td>}
+                                    <td class="text-left text-nowrap">{team}</td>
+                                    {[record, covered, margin, ...SPLITS.map((s) => text(r.splits[s.key])), totals].map((v) => <td class="text-center numeral text-nowrap">{v}</td>)}
+                                </tr>
+                            );
+                        })}
+                    </tbody>
+                </table>
+            </div>
+        )}
+        {board && view === 'situation' && (
+            <div class="table-responsive" tabindex="0" role="region" aria-label="Situations against the spread">
+                <table class="table table-sm table-fix-first-col mb-2" id="bets-situations">
+                    <thead><tr><th class="text-left">Situation</th><th class="text-center">Games</th><th class="text-center">Record</th><th class="text-center">Covered</th><th class="text-center"><abbr title="Points a game better or worse than the spread">Margin</abbr></th><th class="text-center"><abbr title="Games over the closing total, under it, and pushes">Over-Under</abbr></th></tr></thead>
+                    {[...new Set(board.situations.map((r) => r.group))].map((group) => (
+                        <tbody>
+                            <tr><th class="text-left" scope="rowgroup">{group}</th><td colspan="5"></td></tr>
+                            {board.situations.filter((r) => r.group === group).map((r) => <tr><td class="text-left">{r.label}</td>{plain(r).map((v) => <td class="text-center numeral text-nowrap">{v}</td>)}</tr>)}
+                        </tbody>
+                    ))}
+                </table>
+            </div>
+        )}
+        {board && (
+            <p class="text-muted text-small" id="bets-note">
+                {board.games.toLocaleString('en-US')} finished {board.games === 1 ? 'game' : 'games'}. The lines are averages across sportsbooks.{season !== null && season >= BOWL_LINES_FIRST_SEASON ? ' A bowl with no line on record is left out.' : ` Before ${BOWL_LINES_FIRST_SEASON}, only the title game has a line on record among bowls and playoff games.`} Records are games better than the spread, worse, and pushes.
+                {view === 'coach' && ` A coach has only the games they coached. ${season === null ? `Coaches with fewer than ${COACH_MIN_GAMES} games are left out. ` : ''}A game with no single head coach on record counts for nobody, and a bowl can be missing until its coaches are confirmed.`}
+                {view === 'situation'
+                    ? ` The other side of each row has the reverse record. An open week is ${OPEN_WEEK_DAYS} days or more since the last game, a short one ${SHORT_WEEK_DAYS} or fewer. Rest and rankings cover the regular season.`
+                    : ` A dozen games say little: a coin would cover 8 of 12 or better about one season in five, and the teams that covered 60% of one season (about 360 of them since 2015) covered about half of the next.`}
+                {` A bettor laying 11 to win 10 needs ${pct(BREAK_EVEN)} to break even.`}
+                {isFeatureEnabled('cfb-line-board', Astro.locals) && <Fragment> Our own spreads and totals are on <a href={keep('/lines')}>lines</a>.</Fragment>}
+            </p>
+        )}
+    </div>
+</GenericPage>

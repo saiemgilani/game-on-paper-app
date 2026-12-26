@@ -1,0 +1,10 @@
+---
+/** Our spread and total for college games beside the market's, every pick graded (ACC-2026-0577, 'cfb-line-board'). College only; a 404 while its flag is off. */
+import LineBoard from '../components/teamtools/LineBoard.astro';
+import { prepareLines } from '../routes/lineBoard';
+import { isFeatureEnabled } from '../utils/features';
+
+if (!isFeatureEnabled('cfb-line-board', Astro.locals)) return Astro.rewrite('/404');
+const props = await prepareLines(Astro);
+---
+<LineBoard {...props} />
