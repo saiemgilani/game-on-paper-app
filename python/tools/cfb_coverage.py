@@ -27,18 +27,39 @@ FEED_CONTROLS = {2025: (401754622, 401778314)}
 # Replayed 5,408 real plays from 49 games that stopped before the fourth
 # quarter with cfb_game_story (4baa610a9cb). Seven reached the final.
 # Recheck changed captures before removing a control after a feed repair.
-PARTIAL = {
-    272440038, 272442572, 272580009, 272580012, 272580024, 272580265, 272580276,
-    272650167, 272722393, 272860127, 272862117, 273142655, 273202117, 273210059,
-    273210164, 273210166, 273212229, 273352440, 282432572, 282852229, 283060098,
-    283270195, 292480062, 292482572, 292620070, 292900218, 293040278, 302450005,
-    302540202, 302680062, 302750235, 302890021, 303240005, 303242572, 312530189,
-    312532567, 313160238, 322660326, 323012711, 323292638, 333332117, 401634301,
+STORY_CONTROLS = {
+    2007: (
+        272440038, 272442572, 272580009, 272580012, 272580024, 272580265, 272580276,
+        272650167, 272722393, 272860127, 272862117, 273142655, 273202117, 273210059,
+        273210164, 273210166, 273212229, 273352440,
+    ),
+    2008: (
+        282432305, 282432572, 282852229, 283060098, 283270195, 283272509,
+    ),
+    2009: (
+        292480062, 292482572, 292620070, 292900218, 293040278,
+    ),
+    2010: (
+        302450005, 302540202, 302680062, 302750235, 302890021, 303240005, 303242572,
+    ),
+    2011: (
+        312460130, 312530189, 312532567, 312600239, 313160238,
+    ),
+    2012: (
+        322520052, 322660326, 322870008, 323012711, 323292638,
+    ),
+    2013: (
+        333332117,
+    ),
+    2024: (
+        401628324, 401628333, 401634301,
+    ),
 }
 WHOLE = {
     282432305, 283272509, 312460130, 312600239, 322520052, 322870008, 401628324,
     401628333,  # full-length preview control
 }
+PARTIAL = {game for games in STORY_CONTROLS.values() for game in games} - WHOLE
 CONTROLS = dict.fromkeys(PARTIAL, True) | dict.fromkeys(WHOLE, False)
 
 
@@ -197,7 +218,11 @@ def stories(season: int, read: Callable = rows) -> Row:
         scores = [story["home_score"], story["away_score"]]
         if not all(map(finite, scores)) or scores != expected:
             conflicts.append(k)
-    failures = [k for k in CONTROLS if k in schedule and not matches_control(k, data.get(k, {}))]
+    # Check the captured season even if a restored table and its schedule
+    # both lost a control game. Keep previously checked unexpected IDs too.
+    expected = set(STORY_CONTROLS.get(season, ()))
+    misplaced = sorted((CONTROLS.keys() & schedule.keys()) - expected)
+    failures = sorted(k for k in expected.union(misplaced) if not matches_control(k, data.get(k, {})))
     absent = sorted(finals.keys() - data.keys())
     gaps = len(absent)
     # The schedule includes lower divisions. FBS participation is a triage cohort,
@@ -205,8 +230,8 @@ def stories(season: int, read: Callable = rows) -> Row:
     fbs = {game for game, final in finals.items() if final.get("fbs_participant") is True}
     unknown = {game for game, final in finals.items() if type(final.get("fbs_participant")) is not bool}
     fbs_gaps = sorted(fbs - data.keys())
-    missing_finals = [game for game in FEED_CONTROLS.get(season, ()) if game not in finals]
-    controls_ok = fields["passed"] and not team_conflicts and not conflicts and not failures and not missing_finals
+    missing_finals = sorted(expected.union(FEED_CONTROLS.get(season, ())) - finals.keys())
+    controls_ok = fields["passed"] and not team_conflicts and not conflicts and not failures and not missing_finals and not misplaced
     # Bound the extra requests even if a whole season has been re-keyed.
     samples = []
     # Always inspect the known missing feeds, even when the story has returned.
@@ -238,7 +263,7 @@ def stories(season: int, read: Callable = rows) -> Row:
             "partial_status_unknown": unknown_partial, "partial": len(partial) if data and not unknown_partial else None,
             "team_conflicts": team_conflicts, "source_samples": samples,
             "score_conflicts": conflicts, "failed_controls": failures,
-            "controls": sorted(CONTROLS.keys() & schedule.keys()), "controls_passed": controls_ok,
+            "misplaced_controls": misplaced, "controls": sorted(CONTROLS.keys() & schedule.keys()), "controls_passed": controls_ok,
             "passed": controls_ok and gaps == 0}
 
 

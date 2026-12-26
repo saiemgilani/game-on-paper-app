@@ -80,14 +80,41 @@ def test_matching_markers_cannot_hide_incorrect_stories_or_periods():
         assert not story_controls(schedule, rows["summary"], changed)["passed"]
 
 
+def captured_2024(rows):
+    ids = {401628324, 401628333, 401634301}
+    return [[row for row in rows[key] if row["game_id"] in ids] for key in ("schedule", "summary")]
+
+
+def test_historical_story_controls_cannot_disappear_from_both_tables():
+    rows = capture()
+    ids = [game for games in cfb_coverage.STORY_CONTROLS.values() for game in games]
+    assert sorted(ids) == sorted(row["game_id"] for row in rows["schedule"])
+    finals, summaries = captured_2024(rows)
+
+    def read(path):
+        return finals if path.startswith("schedule?") else summaries
+
+    assert stories(2024, read)["passed"]
+    misplaced = stories(2013, read)
+    assert not misplaced["passed"] and misplaced["misplaced_controls"] == [401628324, 401628333, 401634301]
+    finals[-1]["completed"] = False
+    assert stories(2024, read)["missing_control_finals"] == [finals[-1]["game_id"]]
+    finals[-1]["completed"] = True
+    for table in (finals, summaries):
+        table.remove(next(row for row in table if row["game_id"] == 401634301))
+    result = stories(2024, read)
+    assert not result["without_story"] and not result["passed"] and not result["controls_passed"]
+    assert result["missing_control_finals"] == result["missing_control_stories"] == [401634301]
+
+
 def test_whole_game_also_needs_final_score_and_correct_periods():
     rows = capture()
     game = 401628333
-    final = next(row for row in rows["schedule"] if row["game_id"] == game)
+    finals, summaries = captured_2024(rows)
     story = next(row for row in rows["summary"] if row["game_id"] == game)
 
     def read(path):
-        return [final] if path.startswith("schedule?") else [story]
+        return finals if path.startswith("schedule?") else summaries
 
     assert stories(2024, read)["passed"]
     story["n_periods"] = 4
@@ -104,12 +131,12 @@ def test_served_period_fields_distinguish_absent_rows_columns_and_invalid_values
     # for 302450005 was entirely absent. Both need independent repairs.
     rows = capture()
     game = 401628333
-    final = next(row for row in rows["schedule"] if row["game_id"] == game)
+    finals, summaries = captured_2024(rows)
     story = next(row for row in rows["summary"] if row["game_id"] == game)
     del story["pbp_partial"]
 
     def read(path):
-        return [final] if path.startswith("schedule?") else [story]
+        return finals if path.startswith("schedule?") else summaries
 
     result = stories(2024, read)
     assert not result["passed"] and result["missing_control_stories"] == []
@@ -117,8 +144,8 @@ def test_served_period_fields_distinguish_absent_rows_columns_and_invalid_values
     assert result["period_fields"]["invalid"]["pbp_partial"] == 0
     story["pbp_partial"] = None
     assert stories(2024, read)["period_fields"]["invalid"]["pbp_partial"] == 1
-    empty = stories(2024, lambda path: [final] if path.startswith("schedule?") else [])
-    assert empty["missing_control_stories"] == [game]
+    empty = stories(2024, lambda path: finals if path.startswith("schedule?") else [])
+    assert empty["missing_control_stories"] == [401628324, game, 401634301]
     assert not empty["period_fields"]["passed"] and not any(empty["period_fields"]["absent"].values())
 
 

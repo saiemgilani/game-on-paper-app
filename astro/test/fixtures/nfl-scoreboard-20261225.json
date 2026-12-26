@@ -1,0 +1,112 @@
+{
+  "events": [
+    {
+      "id": "401873141",
+      "season": {
+        "year": 2026,
+        "type": 2
+      },
+      "date": "2026-12-25T18:00Z",
+      "competitions": [
+        {
+          "id": "401873141",
+          "status": {
+            "type": {
+              "name": "STATUS_FINAL",
+              "state": "post",
+              "completed": true
+            }
+          },
+          "competitors": [
+            {
+              "id": "3",
+              "homeAway": "home",
+              "team": {
+                "id": "3"
+              }
+            },
+            {
+              "id": "9",
+              "homeAway": "away",
+              "team": {
+                "id": "9"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "401873142",
+      "season": {
+        "year": 2026,
+        "type": 2
+      },
+      "date": "2026-12-25T21:30Z",
+      "competitions": [
+        {
+          "id": "401873142",
+          "status": {
+            "type": {
+              "name": "STATUS_FINAL",
+              "state": "post",
+              "completed": true
+            }
+          },
+          "competitors": [
+            {
+              "id": "7",
+              "homeAway": "home",
+              "team": {
+                "id": "7"
+              }
+            },
+            {
+              "id": "2",
+              "homeAway": "away",
+              "team": {
+                "id": "2"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "401873143",
+      "season": {
+        "year": 2026,
+        "type": 2
+      },
+      "date": "2026-12-26T01:15Z",
+      "competitions": [
+        {
+          "id": "401873143",
+          "status": {
+            "type": {
+              "name": "STATUS_FINAL",
+              "state": "post",
+              "completed": true
+            }
+          },
+          "competitors": [
+            {
+              "id": "26",
+              "homeAway": "home",
+              "team": {
+                "id": "26"
+              }
+            },
+            {
+              "id": "14",
+              "homeAway": "away",
+              "team": {
+                "id": "14"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

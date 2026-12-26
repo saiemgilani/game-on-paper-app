@@ -72,7 +72,7 @@ export function compareUsage(season, games, published) {
 }
 
 // A matching board can still be missing the same game as the credits. Check both franchises independently.
-function coverage(season, games, schedule, onGap) {
+function coverage(season, games, schedule, onGap, onSchedule) {
     if (!complete(schedule)) return { reason: 'empty or incomplete NFL schedule' };
     // A complete empty response means every final lacks credits. Only a
     // truncated response makes it unsafe to identify individual gaps.
@@ -89,6 +89,7 @@ function coverage(season, games, schedule, onGap) {
         if (!row.completed || row.season_type_id === 1 || !franchise(row.home_id) || !franchise(row.away_id)) continue;
         finals.set(game, { type: row.season_type_id, home: String(row.home_id), away: String(row.away_id) });
     }
+    onSchedule?.(schedule.data);
     if (!finals.size) return { reason: 'no completed NFL franchise games' };
     const exhibitions = new Set(games.data.filter(row => row && !franchise(row.pos_team_id)).map(row => String(row.game_id)));
     const unexpected = new Set();
@@ -117,7 +118,11 @@ function coverage(season, games, schedule, onGap) {
     return { ...counts, reason: `NFL schedule: ${missingGames} missing, ${partialGames} one-sided, ${unexpected.size} unexpected games` };
 }
 
-export async function checkUsage(api, season, getJson, onGap) {
+/**
+ * @param {(game: string, details: object) => void} [onGap] Record missing credits for operator review.
+ * @param {(rows: unknown[]) => void} [onSchedule] Inspect the same schedule snapshot.
+ */
+export async function checkUsage(api, season, getJson, onGap, onSchedule) {
     const columns = 'season,pos_team_id,player_id,player_name,touches,opportunities,team_touches,';
     const query = (table, rest) => getJson(`${api}nfl/${table}?season=${season}&select=${columns}${rest}&limit=${limit}`);
     const games = await query('adv_player_usage', 'game_id,season_type');
@@ -131,7 +136,7 @@ export async function checkUsage(api, season, getJson, onGap) {
     const schedule = await getJson(`${api}nfl/espn_schedule?season=${season}&select=season,game_id,season_type_id,completed,home_id,away_id&limit=${limit}`);
     const parity = board.status === 200 ? compareUsage(season, games.body, board.body)
         : { read: 'nfl/usage_players?season=' + season, status: 'fail', reason: 'NFL usage HTTP ' + board.status };
-    const { reason, ...counts } = schedule.status === 200 ? coverage(season, games.body, schedule.body, onGap)
+    const { reason, ...counts } = schedule.status === 200 ? coverage(season, games.body, schedule.body, onGap, onSchedule)
         : { reason: 'NFL schedule HTTP ' + schedule.status };
     const result = { ...parity, ...counts, parity: parity.status };
     return reason ? { ...result, status: 'fail', reason: reason + '; ' + parity.reason } : result;
@@ -158,9 +163,51 @@ export function rawGameState({ game, season, type, home, away }, data) {
         ? 'final with plays' : 'no plays';
 }
 
+// The season totals use only the served schedule. A public scoreboard can
+// independently show a final that has not reached that schedule yet.
+function reviewDay(season, rows, { day, events }) {
+    const unknown = { day, status: 'unverified' };
+    if (!rows || !Array.isArray(events) || !events.length) return unknown;
+    const schedule = new Map(rows.map(row => [String(row.game_id), row]));
+    const seen = new Set(), conflicts = [];
+    let finals = 0;
+    const eastern = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit',
+    });
+    for (const event of events) {
+        const game = String(event?.id);
+        const match = event?.competitions?.[0];
+        const status = match?.status?.type;
+        if (!id(event?.id) || seen.has(game) || !Array.isArray(event.competitions) || event.competitions.length !== 1
+            || !id(match?.id) || String(match.id) !== game || event.season?.year !== season
+            || ![1, 2, 3].includes(event.season.type) || typeof event.date !== 'string' || !Number.isFinite(Date.parse(event.date))
+            || !/(?:Z|[+-]\d{2}:\d{2})$/.test(event.date)) return unknown;
+        const parts = Object.fromEntries(eastern.formatToParts(new Date(event.date)).map(p => [p.type, p.value]));
+        if (parts.year + parts.month + parts.day !== day) return unknown;
+        seen.add(game);
+        if (event.season.type === 1) continue;
+        if (status?.completed === false && ['pre', 'in'].includes(status.state) && status.name !== 'STATUS_FINAL') continue;
+        if (status?.completed !== true || status.state !== 'post' || status.name !== 'STATUS_FINAL') return unknown;
+        const clubs = match.competitors;
+        if (!Array.isArray(clubs) || clubs.length !== 2 || clubs.some(c => !id(c?.id) || !id(c.team?.id)
+            || String(c.id) !== String(c.team.id))) return unknown;
+        const home = clubs.find(c => c.homeAway === 'home'), away = clubs.find(c => c.homeAway === 'away');
+        if (!home || !away || String(home.id) === String(away.id)) return unknown;
+        if (!franchise(home.id) || !franchise(away.id)) continue;
+        finals++;
+        const row = schedule.get(game);
+        if (!row) conflicts.push({ game, schedule: 'missing' });
+        else if (row.season_type_id !== event.season.type || String(row.home_id) !== String(home.id)
+            || String(row.away_id) !== String(away.id)) conflicts.push({ game, schedule: 'identity mismatch' });
+        else if (!row.completed) conflicts.push({ game, schedule: 'not final' });
+    }
+    return finals ? { day, status: conflicts.length ? 'fail' : 'pass', finals, conflicts } : unknown;
+}
+
 // Only the operator monitor incurs the extra metadata reads. Retry a moving
 // snapshot once and withhold mixed counts if ingestion is still running.
-export async function monitorUsage(api, season, getJson) {
+/** @param {{day: string, events: unknown} | undefined} [scoreboard] Public finals for one Eastern date. */
+export async function monitorUsage(api, season, getJson, scoreboard) {
     async function version() {
         const meta = await getJson(api + 'meta');
         if (meta.status !== 200) return null;
@@ -171,10 +218,15 @@ export async function monitorUsage(api, season, getJson) {
     for (let attempt = 0; attempt < 2; attempt++) {
         const before = await version();
         const gaps = [];
-        const result = await checkUsage(api, season, getJson, (game, details) => gaps.push({ game, ...details }));
+        let schedule;
+        const result = await checkUsage(api, season, getJson, (game, details) => gaps.push({ game, ...details }),
+            rows => { schedule = rows; });
         const after = await version();
         if (!before || !after) return { result: { ...result, status: 'fail', metadata: 'unavailable' }, gaps: [] };
-        if (before === after) return { result, gaps };
+        if (before === after) {
+            const review = scoreboard ? reviewDay(season, schedule, scoreboard) : undefined;
+            return review ? { result, gaps, review } : { result, gaps };
+        }
     }
     return { result: { status: 'fail', reason: 'ingest changed during comparison' }, gaps: [] };
 }
