@@ -678,4 +678,9 @@ export const basketball = {
     // Shot defense (ACC-2026-0257), /nba/players/shot-defense: what shooters made with each player as the closest defender, against what they usually
     // make, a season at a time. The rows ship with the site (static/nba-shot-defense.json). Off: the site's 404 and no menu entry.
     'bball-shot-defense': 'preview',
+    // ACC-2026-0458: a finished basketball game (two days old or more) opens from one stored copy, as finished football games
+    // do, instead of from seven Data API tables or ESPN and the processor; the page draws the same game either way. A page
+    // that had to do the reads stores what it read, after it has answered (resources/basketballPack.ts). Off: every render
+    // reads as before, and nothing is stored but what the bulk builder is told to build.
+    'bball-packs': 'preview',
 } as const satisfies Record<string, FeatureState>;

@@ -6,12 +6,14 @@ import { BASKETBALL } from '../../basketball/config';
 import { gameHref } from '../../nba/links';
 import { retrieveGeiLadder, type GeiLadder } from '../../resources/geiLadder';
 import { retrieveGameExcitement, retrieveNbaGameRows, retrieveNbaProcessedGame, retrieveNbaSchedule } from '../../resources/nbaGames';
-import { drawsGei, fromDataApi, fromProcessor, inPlayOrder, isTrue, requiredPeriods, scheduleRegulation, type DataApiGameRows, type NbaGame } from '../../resources/nbaGame';
+import { drawsGei, fromDataApi, fromProcessor, isTrue, sanityGate, type DataApiGameRows, type NbaGame } from '../../resources/nbaGame';
+import { basketballStamp, buildBasketballPack, keepFinal, retrieveKeptFinal, type FinalCopy } from '../../resources/basketballPack';
 import { ESPN_INVALID_GAME_STATUS_NAMES, retrieveGamePageGuarded, type ESPNPlayByPlayResponse } from '../../resources/espn';
 import { ProcessorError, retrieveGameSources, type GameSources } from '../../resources/python';
 import { isLiveGame } from '../../resources/liveCopy';
 import { retrieveGameShotQuality } from '../../resources/shotQuality';
 import { getBasketballGameCacheConfig } from '../../utils/config';
+import { isSettledFinal } from '../../utils/settledGame';
 import { isFeatureEnabled } from '../../utils/features';
 import { SOURCE_PARAM } from '../../utils/adminView';
 import { gameTeams, type GameShotQuality } from '../../utils/shotQuality';
@@ -155,28 +157,7 @@ async function sourceTools(id: string, league: BasketballLeague, cacheTTL: numbe
 const ID = /^\d{6,12}$/;
 /** Only a Data API-served final is immutable; a processor-served one gets a day (getBasketballGameCacheConfig). */
 const finalCache = (league: BasketballLeague) => ({ maxAge: 60 * 60 * 24 * 7 * 52, tags: ['game-completed', league] });
-/** ESPN logs late free throws after the feed is "done", so the pbp can end a point or two short of the final. */
-const SCORE_TOLERANCE = 3;
-
-/** The clause an ingested game fails, or null. Guards against hoopR's known ESPN pathologies. */
-export function sanityGate(rows: DataApiGameRows, league: BasketballLeague): string | null {
-    const s = rows.schedule[0];
-    if (!s) return 'schedule: no row';
-    const periods = requiredPeriods(s, scheduleRegulation(s, league).periods);
-    const last = inPlayOrder(rows.pbp).at(-1);
-    if (!last) return 'pbp: no plays';
-    const seen = new Set(rows.pbp.map((p) => Number(p.period_number)));
-    for (let q = 1; q <= periods; q++) if (!seen.has(q)) return `pbp: no plays in period ${q}`;
-    if (!(Number(last.period_number) >= periods)) return `pbp: last play is in period ${last.period_number} of ${periods}`;
-    const off = (a: unknown, b: unknown) => !(Math.abs(Number(a) - Number(b)) <= SCORE_TOLERANCE); // NaN fails
-    if (off(last.home_score, s.home_score) || off(last.away_score, s.away_score)) return 'pbp: last play is far from the final score';
-    if (rows.team_box.length !== 2) return `team_box: ${rows.team_box.length} rows`;
-    for (const tid of [s.home_id, s.away_id]) if (rows.player_box.filter((p) => Number(p.team_id) === Number(tid)).length < 5) return `player_box: fewer than five rows for team ${tid}`;
-    if (rows.play_wp.length !== rows.pbp.length) return `play_wp: ${rows.play_wp.length} rows for ${rows.pbp.length} plays`;
-    if (rows.game_team_rates.length !== 2) return `game_team_rates: ${rows.game_team_rates.length} rows`;
-    if (rows.game_player_rates.length !== rows.player_box.length) return `game_player_rates: ${rows.game_player_rates.length} rows for ${rows.player_box.length} player_box rows`;
-    return null;
-}
+export { sanityGate };
 
 function degraded(id: string, message: string, league: BasketballLeague): void {
     const gop = gopStorage.getStore();
@@ -417,6 +398,38 @@ async function readBeside(Astro: AstroGlobal, league: BasketballLeague, game: Nb
     return { ...(sourceTools ? { sourceTools } : {}), ...(poe !== undefined ? { poe } : {}), ...(geiLadder !== undefined ? { geiLadder } : {}), ...situations };
 }
 
+/** Work after the response: the page never waits for a copy. No execution context (a test, dev): the next visit does it. */
+function later(locals: App.Locals, what: string, work: () => Promise<unknown>): void {
+    const ctx = locals.cfContext;
+    if (ctx?.waitUntil) ctx.waitUntil(work().catch((e: unknown) => console.warn(`${what}: ${e instanceof Error ? e.message : String(e)}`)));
+}
+
+/** 'bball-packs': keep a settled final this render had to read for, so the next one opens from the copy (resources/basketballPack.ts). */
+function keepLater(locals: App.Locals, league: BasketballLeague, id: string, stamp: Promise<string | undefined>, copy: () => Promise<FinalCopy | null>): void {
+    const since = Date.now(); // the reads are done: a copy written after this was read as late or later
+    later(locals, `${league} game ${id}: not kept`, async () => {
+        const [at, read] = [await stamp, await copy()];
+        if (at && read) await keepFinal(league, id, read, at, since);
+    });
+}
+
+const rebuilding = new Set<string>();
+/**
+ * Build a due copy again once the answer is out: one at a time per game here. The page it was drawn on is held an hour at the
+ * edge, so a public page asks about once an hour per colo; two that overlap elsewhere cost a second read, and either copy is good.
+ */
+function rebuildLater(locals: App.Locals, league: BasketballLeague, id: string): void {
+    const key = `${league}/${id}`;
+    if (rebuilding.has(key)) return;
+    later(locals, `${league} game ${id}: copy not rebuilt`, async () => {
+        rebuilding.add(key);
+        try {
+            const r = await buildBasketballPack(league, id, true);
+            if (r.state === 'failed') throw new Error(r.error);
+        } finally { rebuilding.delete(key); }
+    });
+}
+
 async function prepareGame(Astro: AstroGlobal, league: BasketballLeague): Promise<Exclude<BasketballGamePrep, { game: NbaGame }> | StartedGame> {
     Astro.locals.league = league;
     const cfg = BASKETBALL[league];
@@ -433,18 +446,35 @@ async function prepareGame(Astro: AstroGlobal, league: BasketballLeague): Promis
     const registry = source ? await retrieveGameSources(id, league) : undefined;
     if (source && registry && !registry.sources.includes(source)) { uncacheable(Astro); return { notFound: true }; }
 
+    // 0. 'bball-packs': a settled final's kept copy, read before anything else is asked. Never for an explicit `?source=`,
+    // whose feed a copy is not. `stamp` first: it also marks what this render keeps, so it must predate the reads.
+    const withGei = isFeatureEnabled('bball-gei', Astro.locals);
+    const stamp = !source && isFeatureEnabled('bball-packs', Astro.locals) ? basketballStamp(league) : null;
+    if (stamp) {
+        const kept = await retrieveKeptFinal(id, league, stamp, withGei);
+        if (kept) {
+            const { game } = kept;
+            setCache(Astro, { ...finalCache(league), maxAge: Math.min(kept.hold, finalCache(league).maxAge) });
+            if (kept.due) rebuildLater(Astro.locals, league, id);
+            return { game, beside: readBeside(Astro, league, game, game.source === 'data_api' && isFeatureEnabled('bball-poe', Astro.locals), sourceSwitch ? sourceTools(id, league, 60, undefined) : undefined) };
+        }
+    }
+
     let fellThrough = false;
+    // the Data API said what it has of the game (nothing, no final, or rows that fail the gate); false after an outage
+    let answered = false;
     // 1. the Data API knows the game and says it is final: render from it, no ESPN. An explicit `?source=` skips it: the
     // warehouse is ESPN's play-by-play, so serving it would hide the feed the admin asked for.
     try {
         const row = source ? null : await retrieveNbaSchedule(id, league);
+        answered = true;
         if (isTrue(row?.status_type_completed)) {
             // a failed read of an ingested final is not "not ingested": record it, or a broken
             // nightly stage would quietly send every final back through ESPN
             let rows: DataApiGameRows | null = null;
             let bad: string | null;
             // 'bball-gei': the game's excitement row, read beside the game tables (it never rejects); flag off, no read
-            const excitement = isFeatureEnabled('bball-gei', Astro.locals) ? retrieveGameExcitement(id, league) : undefined;
+            const excitement = withGei ? retrieveGameExcitement(id, league) : undefined;
             try { rows = await retrieveNbaGameRows(id, league); bad = sanityGate(rows, league); }
             catch (e) { bad = `rows read failed: ${e instanceof Error ? e.message : String(e)}`; }
             if (!bad && rows) {
@@ -456,11 +486,19 @@ async function prepareGame(Astro: AstroGlobal, league: BasketballLeague): Promis
                     // panel's setCache keeps either (cache.ts: uncacheable sticks, the shortest hold wins, swr included).
                     if (ex === null) uncacheable(Astro);
                     else setCache(Astro, ex && !drawsGei(game.excitement) ? { ...finalCache(league), maxAge: 60 * 60 } : finalCache(league));
+                    if (stamp && isSettledFinal({ date: game.date, status: { type: { completed: true } } })) {
+                        const read = rows;
+                        keepLater(Astro.locals, league, id, stamp, async () => {
+                            const own = ex === undefined ? await retrieveGameExcitement(id, league) : ex;
+                            return own && { kind: 'data_api', rows: read, excitement: own };
+                        });
+                    }
                     // BB-G15: shot quality is built at the ingest tail, so only an ingested final reads it; flag off, no read
                     return { game, beside: readBeside(Astro, league, game, isFeatureEnabled('bball-poe', Astro.locals), sourceSwitch ? sourceTools(id, league, 0, undefined) : undefined) };
                 } catch (e) { bad = `adapter: ${e instanceof Error ? e.message : String(e)}`; }
             }
             fellThrough = true;
+            answered = rows !== null;
             degraded(id, `Data API sanity gate failed (${bad}); falling through to the processor`, league);
         }
     } catch (e) {
@@ -511,6 +549,8 @@ async function prepareGame(Astro: AstroGlobal, league: BasketballLeague): Promis
         // a sanity-gate fall-through must not be pinned, nor a live payload the processor cached
         // moments before ESPN called the game final (it would read "LIVE" for the final's day)
         if (fellThrough || (espnCompleted && !game.status.completed)) uncacheable(Astro); else cache();
+        // kept only when the Data API answered: a copy made in its outage would stand in for its rows for a week
+        if (stamp && answered && !regressed && game.status.completed && isSettledFinal(comp)) keepLater(Astro.locals, league, id, stamp, async () => ({ kind: 'processor', payload }));
         return { game, beside: readBeside(Astro, league, game, false, tools) };
     } catch (e) {
         // a 404 is "no plays yet" only before the game ends; on a final it is a broken payload
@@ -527,8 +567,14 @@ async function prepareGame(Astro: AstroGlobal, league: BasketballLeague): Promis
  * ESPN's status (step 2) and the processor under the page's own TTL (step 3), the same cached request, so an export of a
  * game someone just opened costs no second play-by-play run. Null before the tip (the states the page renders as pregame);
  * an outage or a failed processor throws. Never an admin `?source=`: the export is the public page's game.
+ * With 'bball-packs' on for the viewer, a settled final's kept copy first, as the page does.
  */
-export async function retrieveBasketballGameAsPage(id: string, league: BasketballLeague): Promise<NbaGame | null> {
+export async function retrieveBasketballGameAsPage(id: string, league: BasketballLeague, viewer?: App.Locals): Promise<NbaGame | null> {
+    if (viewer && isFeatureEnabled('bball-packs', viewer)) {
+        const kept = await retrieveKeptFinal(id, league, basketballStamp(league), false);
+        if (kept?.due) rebuildLater(viewer, league, id);
+        if (kept) return kept.game;
+    }
     try {
         if (isTrue((await retrieveNbaSchedule(id, league))?.status_type_completed)) {
             const rows = await retrieveNbaGameRows(id, league);
