@@ -102,13 +102,14 @@ import { memEnv, PRO_BUCKET, SESSION } from './helpers/memKV';
 import { isPlusGatedPage, onRequest } from '../src/middleware';
 import { skipsCache } from '../src/utils/cacheKey';
 import { FLAGS, isFeatureEnabled, isFlagLive } from '../src/utils/features';
+import { TERMS_VERSION } from '../src/utils/legalPages';
 import { ADMIN_COOKIE, mintAdminCookie } from '../src/utils/adminSession';
 import { mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
 import { activeEntitlement, activeStoredEntitlement, hasPlus, mintProCookie, PRO_COOKIE } from '../src/utils/pro';
 import { csvCell, toCsv } from '../src/utils/csv';
 import { builderTeamAxis, isPlusBuilderMetric } from '../src/utils/chartBuilder';
 import { METRIC_YEAR, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS } from '../src/utils/constants';
-import { BOX_CSV_COLUMNS, playerSectionLocked, boxCsv, isPlusTeamBoardPath, PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS, parseSavedTeams, PLAYS_CSV_COLUMNS, playsCsv, plusCardItems, plusGatedPageNames, plusNextValue, plusPlans, plusReturnPath, PLUS_NEXT_COOKIE, SAVED_TEAMS_MAX, signInLanding } from '../src/utils/plus';
+import { BOX_CSV_COLUMNS, playerSectionLocked, boxCsv, isPlusTeamBoardPath, PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS, parseSavedTeams, PLAYS_CSV_COLUMNS, playsCsv, plusCardItems, plusGatedPageNames, plusNextValue, plusPrices, plusReturnPath, PLUS_NEXT_COOKIE, SAVED_TEAMS_MAX, signInLanding } from '../src/utils/plus';
 import { flaggedTeamCategories } from '../src/routes/leaderboards';
 import { shouldInvertSortForMetric } from '../src/utils/misc';
 import { clearPlusViewerMemo, createLoginToken, proSignInResponse, redeemLoginSession } from '../src/resources/pro';
@@ -1057,13 +1058,38 @@ describe('pages', () => {
         }
     }, 60_000);
 
-    test('a plan sells only with both a price and an https Payment Link in env', () => {
-        const plans = (env: Record<string, string>) => plusPlans((k) => env[k]);
-        expect(plans({})).toEqual({ monthly: { price: null, href: null }, annual: { price: null, href: null } });
-        // a link without a price never shows: no "Price to come" beside a live Subscribe button
-        expect(plans({ PLUS_LINK_MONTHLY: 'https://buy.example/m' }).monthly).toEqual({ price: null, href: null });
-        expect(plans({ PLUS_PRICE_MONTHLY: '$4/mo', PLUS_LINK_MONTHLY: 'https://buy.example/m' }).monthly).toEqual({ price: '$4/mo', href: 'https://buy.example/m' });
-        expect(plans({ PLUS_PRICE_ANNUAL: '$29/yr', PLUS_LINK_ANNUAL: 'javascript:alert(1)' }).annual).toEqual({ price: '$29/yr', href: null });
+    test('pricing with Checkout open: each checkout form has its renewal terms and a required box with the terms version', async () => {
+        Object.assign(secrets, { STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: 'whsec_x' });
+        try {
+            const html = await render('../src/pages/pricing.astro', '/pricing', { preview: true });
+            const forms = ['plus-checkout', 'pro-checkout'].map((id) => html.split(`id="${id}"`)[1].split('</form>')[0]);
+            for (const form of forms) {
+                const box = form.match(/<input[^>]*name="terms"[^>]*>/g)!;
+                expect(box).toHaveLength(1);
+                expect(box[0]).toContain('type="checkbox"');
+                expect(box[0]).toContain(`value="${TERMS_VERSION}"`);
+                expect(box[0]).toMatch(/\srequired(\s|>|\/)/);
+                expect(box[0]).not.toContain('checked');
+                expect(form).toContain('href="/terms"');
+                expect(form).toContain('href="/privacy"');
+                expect(form).toContain('until you cancel');
+            }
+            expect(forms[0]).toContain('within 14 days of paying for a full refund');
+            expect(forms[1]).not.toContain('refund');  // Pro's rule is in its own terms, which have no page yet
+            const back = await render('../src/pages/pricing.astro', '/pricing?billing=terms', { preview: true });
+            expect(back).toContain('Tick the box to agree to the terms');
+        } finally {
+            delete secrets.STRIPE_SECRET_KEY;
+            delete secrets.STRIPE_WEBHOOK_SECRET;
+        }
+        const closed = await render('../src/pages/pricing.astro', '/pricing', { preview: true });
+        expect(closed).not.toContain('name="terms"');
+    }, 60_000);
+
+    test('while Checkout is closed the Plus card shows the env price text, and sells nothing', () => {
+        expect(plusPrices(() => undefined)).toEqual({ monthly: null, annual: null });
+        const env: Record<string, string> = { PLUS_PRICE_MONTHLY: ' $6/mo ', PLUS_PRICE_ANNUAL: ' ', PLUS_LINK_MONTHLY: 'https://buy.example/m' };
+        expect(plusPrices((k) => env[k])).toEqual({ monthly: '$6/mo', annual: null });
     });
 
     test('sign-in lands where the viewer can go', () => {

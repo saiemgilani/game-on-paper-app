@@ -1,25 +1,24 @@
 ---
 /**
  * Game on Paper Pro pricing. Plans split by side of the deal and by who pays: Analyst
- * (player side) and Pro (program side) for one person, by card through Stripe Payment
- * Links read from env (PRO_LINK_ANALYST_MONTHLY and friends), saying "Contact us" until
- * one is set; Agency and Program for an organisation, invoiced. Portal Board and Coach
+ * (player side) and Pro (program side) for one person, by card through Stripe Checkout,
+ * saying "Contact us" until it is set up; Agency and Program for an organisation, invoiced. Portal Board and Coach
  * Dossier go on any plan. Invoiced plans, extras and consulting go through the request
  * form below, which mails PRO_CONTACT_EMAIL through resources/pro.ts sendEmail. What each
  * plan opens is utils/pro.ts proRequirement; the copy here must match it.
- * Payment-Link sales get their entitlement by hand from /admin; Checkout sales (below) from the Stripe
- * webhook (/billing/webhook).
+ * Invoiced plans get their entitlement by hand from /admin; Checkout sales (below) from the Stripe webhook
+ * (/billing/webhook).
  *
  * Behind the 'pro' flag in middleware like /pro/**, and not prerendered for the same
  * reason as the methodology page.
  *
  * 'gop-plus' adds the Game on Paper Plus card (#plus) at the top and opens this page even while 'pro' is
- * off, in which case only the Plus card renders. Each Plus plan sells only with both a price and a Stripe Payment
- * Link in env (PLUS_PRICE_MONTHLY + PLUS_LINK_MONTHLY, PLUS_PRICE_ANNUAL + PLUS_LINK_ANNUAL; utils/plus.ts plusPlans).
- * No price: "Price to come"; no price or no link: "Coming soon" and no button.
+ * off, in which case only the Plus card renders. Until Checkout is set up it shows the
+ * PLUS_PRICE_MONTHLY and PLUS_PRICE_ANNUAL text ("Price to come" without) and "Coming soon", with no button.
  *
- * Once STRIPE_SECRET_KEY is set, every Subscribe button posts its plan to Stripe Checkout instead
- * (/billing/checkout, lane G5) for the signed-in address or the email typed here, and the Payment Links go unused.
+ * Once STRIPE_SECRET_KEY is set, every Subscribe button posts its plan to Stripe Checkout
+ * (/billing/checkout, lane G5) for the signed-in address or the email typed here, with the box that agrees to the terms
+ * (components/CheckoutTerms.astro). It is the only way to buy: a Stripe Payment Link would record no agreement.
  * Checkout sends the buyer back here with ?billing=<outcome>, shown above the cards.
  *
  * The cards are components/routes/PricingRoute.astro, which each league's copy (utils/sitePages.ts) renders too;
