@@ -216,7 +216,7 @@ describe('the page', () => {
         expect(/<title>([^<]*)<\/title>/.exec(html)![1].replaceAll('&#39;', "'")).toBe(`Career ${name} Points Leaders | Game on Paper`);
         expect(html).toMatch(/<li class="breadcrumb-item[^>]*>Career Leaders<\/li>/);
         const ld = [...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1])).flat();
-        const dataset = ld.find((o) => o['@type'] === 'Dataset');
+        const dataset = ld.find((o) => [o['@type']].flat().includes('Dataset'));
         expect(dataset.name).toBe(`Career ${name} Points Leaders`);
         expect(html).toMatch(new RegExp(`<strong>Seasons covered:</strong>[^<]*${first}`));
         expect(html).not.toMatch(/All-Time|all-time leaders/);

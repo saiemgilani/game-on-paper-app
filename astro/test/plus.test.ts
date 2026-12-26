@@ -169,6 +169,14 @@ describe('per-subscriber billing pages stay out of the cache', () => {
         }
         expect((await run('/accounts')).res.headers.get('cache-control')).toBeNull();
     });
+
+    test('sign-in, account, billing and /plus pages are kept out of search results; what a buyer reads first is not', async () => {
+        FLAGS['gop-plus'] = 'on';
+        FLAGS['pro'] = 'on';
+        const robots = async (path: string) => (await run(path, { email: 'coach@example.edu' })).res.headers.get('x-robots-tag');
+        for (const path of ['/pro/login', '/pro/auth', '/account', '/account/email', '/billing/portal', '/plus', '/plus/fourth-downs']) expect(await robots(path), path).toBe('noindex');
+        for (const path of ['/pricing', '/pro/methodology', '/year/2025/teams/drive-efficiency', '/']) expect(await robots(path), path).toBeNull();
+    });
 });
 
 describe('the entitlement', () => {

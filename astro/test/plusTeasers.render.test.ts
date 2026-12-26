@@ -80,7 +80,7 @@ describe('a Plus team board as a teaser', () => {
     }, 60_000);
 
     test('its Dataset says it is not free and names the held-back part; the full board says free', async () => {
-        const ds = (html: string) => jsonLd(html).find((x) => x['@type'] === 'Dataset');
+        const ds = (html: string) => jsonLd(html).find((x) => [x['@type']].flat().includes('Dataset'));
         expect(ds(await board(true))).toMatchObject({
             isAccessibleForFree: false,
             hasPart: { '@type': 'WebPageElement', isAccessibleForFree: false, cssSelector: '.plus-gated' },
@@ -98,7 +98,7 @@ describe('a failed read is an empty board, not a paywall', () => {
             const html = await board(true);
             expect(teams(html)).toEqual([]);
             expect(html).not.toContain('plus-teaser');
-            expect(jsonLd(html).find((x) => x['@type'] === 'Dataset').isAccessibleForFree).toBe(true);
+            expect(jsonLd(html).find((x) => [x['@type']].flat().includes('Dataset')).isAccessibleForFree).toBe(true);
         } finally { readFails = false; }
     }, 60_000);
 
@@ -108,7 +108,7 @@ describe('a failed read is an empty board, not a paywall', () => {
             const html = await board(true);
             expect(teams(html).length).toBe(PLUS_TEASER_ROWS);
             expect(html).not.toContain('plus-teaser');
-            expect(jsonLd(html).find((x) => x['@type'] === 'Dataset').isAccessibleForFree).toBe(true);
+            expect(jsonLd(html).find((x) => [x['@type']].flat().includes('Dataset')).isAccessibleForFree).toBe(true);
         } finally { shortRead = false; }
     }, 60_000);
 
@@ -121,7 +121,7 @@ describe('a failed read is an empty board, not a paywall', () => {
                 locals: { league: 'cfb', flagOverrides: { 'all-time-leaderboards': true, 'gop-plus': true }, plusTeaser: true } as any,
             });
             expect(html, `${rows.length} rows`).not.toContain('plus-teaser');
-            expect(jsonLd(html).find((x) => x['@type'] === 'Dataset').isAccessibleForFree, `${rows.length} rows`).toBe(true);
+            expect(jsonLd(html).find((x) => [x['@type']].flat().includes('Dataset')).isAccessibleForFree, `${rows.length} rows`).toBe(true);
         }
     });
 
@@ -134,7 +134,7 @@ describe('a failed read is an empty board, not a paywall', () => {
         });
         expect(html).toContain('id="all-time-unavailable"');
         expect(html).not.toContain('plus-teaser');
-        expect(jsonLd(html).find((x) => x['@type'] === 'Dataset').isAccessibleForFree).toBe(true);
+        expect(jsonLd(html).find((x) => [x['@type']].flat().includes('Dataset')).isAccessibleForFree).toBe(true);
     });
 });
 
@@ -165,11 +165,11 @@ describe('an all-time board as a teaser', () => {
         const shown = (html: string) => html.split('<tr>').filter((r) => r.includes('text-right numeral') && !r.includes('data-sizer')).length;
         expect(shown(teaser)).toBe(PLUS_TEASER_ROWS);
         expect(teaser).toContain('See the rest of the top 100 with Game on Paper Plus.');
-        expect(jsonLd(teaser).find((x) => x['@type'] === 'Dataset').isAccessibleForFree).toBe(false);
+        expect(jsonLd(teaser).find((x) => [x['@type']].flat().includes('Dataset')).isAccessibleForFree).toBe(false);
         const full = await page(false);
         expect(full).not.toContain('plus-teaser');
         expect(shown(full)).toBe(passing2024.length);
-        expect(jsonLd(full).find((x) => x['@type'] === 'Dataset').isAccessibleForFree).toBe(true);
+        expect(jsonLd(full).find((x) => [x['@type']].flat().includes('Dataset')).isAccessibleForFree).toBe(true);
     });
 
     test('the table cuts after ranking: the first rows keep their all-time Rk and shading, and the rest are gone', async () => {
