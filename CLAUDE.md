@@ -685,6 +685,15 @@ ACC-2026-0610 and ACC-2026-0613, free and in preview. Both leagues.
 - **Guides** (`/guides/<slug>`): the rules, dates and sites are written by hand for `GUIDE_SEASON` (`utils/guides.ts`). Each
   summer, read the new rule books and the playoff's page, correct the text, then move the season.
 
+## Terms and privacy pages (`'legal-pages'`)
+`/terms` and `/privacy`, in preview. The text is agreed wording: change it only with the owner's yes.
+- `utils/legalPages.ts` holds the effective date and the mailing address. Both are `null` until the owner sets them; a test
+  fails if the flag is on before that.
+- The privacy page describes an optional feature only while that feature is on for the public (`privacyParts`). **A new
+  feature that stores or sends something about a reader needs its line on the page before it goes public.**
+  One that is turned off again keeps its line until what it stored is gone. Neither page is cached.
+- `ACCOUNT_KEEP_MONTHS` is printed there too.
+
 ## Guardrails
 - Branch + PR, never push `main`. Stage explicit paths. One logical change per PR.
 - After merging a GOP PR, the deploy runs on push to `main` and smokes itself (above); check the run's

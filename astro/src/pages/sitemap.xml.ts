@@ -77,6 +77,7 @@ function buildEntries(): SitemapEntry[] {
         ...(FLAGS['about-page'] === 'on' ? [{ loc: '/about', lastmod: today, changefreq: 'monthly', priority: '0.4' }] : []),
         // the plans, once Plus or Pro is on sale; each league's copy names this one as its canonical (utils/sitePages.ts)
         ...(FLAGS['gop-plus'] === 'on' || FLAGS['pro'] === 'on' ? [{ loc: '/pricing', lastmod: today, changefreq: 'monthly', priority: '0.5' }] : []),
+        ...(FLAGS['legal-pages'] === 'on' ? ['/terms', '/privacy'].map((loc) => ({ loc, lastmod: today, changefreq: 'monthly', priority: '0.3' })) : []),
         ...(FLAGS['cfb-conference-ladder'] === 'on' ? [{ loc: '/conferences', lastmod: today, changefreq: 'weekly', priority: '0.5' }] : []),
         // server-rendered hubs, one per conference the ladder draws (defunct ones included), once the flag is public
         ...(FLAGS['cfb-conference-hub'] === 'on' ? CONFERENCE_LINES.map((c) => ({ loc: hubPath(c), lastmod: today, changefreq: 'weekly', priority: '0.5' })) : []),
