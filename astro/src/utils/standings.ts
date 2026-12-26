@@ -232,7 +232,6 @@ export interface StandingsRow {
     teamId: string
     name: string
     abbreviation?: string
-    logo?: string
     overall: string
     conference: string
     /** "vs. Div." -- the NFL's tiebreak record; empty for CFB */
@@ -274,7 +273,6 @@ export function parseStandingsEntry(entry: ESPNStandingsEntry, league: League = 
         teamId: String(entry.team?.id ?? ""),
         name,
         abbreviation: entry.team?.abbreviation,
-        logo: entry.team?.logos?.[0]?.href,
         overall,
         conference,
         division,
