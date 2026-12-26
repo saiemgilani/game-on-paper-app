@@ -258,12 +258,12 @@ describe('the game page', () => {
     });
     test('a visit that read the old copy, and gets to its rebuild after another has finished one, builds nothing', async () => {
         await visit(); await aged(8); stamp = 'tuesday'; rows.mockClear();
-        const m = await pack(), old = await open(); expect(old!.due).toBe(true);
-        await visit(); expect(rows).toHaveBeenCalledTimes(1); const built = await kept();
-        expect(await m.buildBasketballPack('nba', ID, true, false, old!.written)).toMatchObject({ state: 'fresh' });
+        const get = r2.objects.get.bind(r2.objects), old = { ...(await kept()) };
+        await visit(); const built = await kept(); expect(rows).toHaveBeenCalledTimes(1); expect(built.customMetadata.stamp).toContain('tuesday');
+        vi.spyOn(r2.objects, 'get').mockImplementationOnce(() => old).mockImplementation(get); // this page read before that rebuild landed
+        const late = await visit(); vi.mocked(r2.objects.get).mockRestore();
+        expect(late.cache[0].maxAge).toBe(3600); // drawn from the old copy, found due
         expect(rows).toHaveBeenCalledTimes(1); expect(await kept()).toBe(built);
-        // the copy the visit saw is still the one kept: built
-        expect(await m.buildBasketballPack('nba', ID, true, false, (await kept()).uploaded.getTime())).toMatchObject({ state: 'built' });
     });
     test("a final the Data API does not have is kept from the processor's payload", async () => {
         sched.mockResolvedValue(null); espn.mockResolvedValue(espnPage()); proc.mockResolvedValue(processed());

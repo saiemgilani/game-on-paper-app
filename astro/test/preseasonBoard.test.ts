@@ -104,9 +104,11 @@ describe('/<mbb|wbb>/teams/preseason', () => {
         expect(ids(html)).toHaveLength(365);
         expect(withoutRoot(html)).not.toMatch(/NaN|undefined|Infinity/);
         expect(html).toContain('Those players fill in once the season starts');
-        expect(html).not.toContain('Cooper Flagg');
+        expect(html).not.toMatch(/Cooper Flagg|as played|Top players are/);
         sdv.from.mockResolvedValue(OUTLOOK);
-        expect(await (await page('?season=2026')).text()).not.toContain('id="preseason-early"');
+        const started = await (await page('?season=2026')).text();
+        expect(started).not.toContain('id="preseason-early"');
+        expect(started).toContain('The record is the regular season on the schedule as played, without conference tournaments. Top players are');
     });
     test('before the season has ratings: dashes for today; no rows: says so; a failed read is the 503; off is the 404', async () => {
         sdv.rows.mockResolvedValue([]);
