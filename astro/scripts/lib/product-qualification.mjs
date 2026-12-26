@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 import {
     collegeFinalQuery, reviewCollegeFinals, isLeakFree, isFootballTracker, latestPredictionSeason, predictionKey, scorePredictions,
 } from '../../src/utils/predictionScores.ts';
-import { collegePriors, reversalSources, reviewFinal, sameTeams } from './settlement-review.mjs';
+import { collegePriors, reversalSources, reviewFinal, reviewHeld, sameTeams } from './settlement-review.mjs';
 import { footballSeason } from '../../src/utils/season.ts';
 import {
     LAST_KNOWN_SEASON, MBB_LAST_KNOWN_SEASON, WBB_LAST_KNOWN_SEASON, WNBA_LAST_KNOWN_SEASON,
@@ -271,11 +271,14 @@ export function predictionReport(keys, league, season, schedule = null) {
 /**
  * @param {Array<{input: number, gameId: string, header: unknown}>} [requested]
  * @param {() => Promise<unknown>} [listAgain]
+ * @param {Awaited<ReturnType<typeof import('./settlement-review.mjs').readCollegeWindow>>} [window]
  */
-export async function compareSettlements(keys, league, season, schedule, recheck, requested = [], listAgain) {
+export async function compareSettlements(keys, league, season, schedule, recheck, requested = [], listAgain, window) {
     const report = {
         ...predictionReport(keys, league, season, schedule),
         collegePage: /** @type {{held: number, scored: number, correct: number, decided: number} | undefined} */ (undefined),
+        heldReview: /** @type {ReturnType<typeof reviewHeld> | {state: 'unavailable'} | undefined} */ (
+            window ? { state: 'unavailable' } : undefined),
         finalReview: requested.length
             ? requested.map(({ input }) => ({ input, state: 'unavailable', action: 'verify-sources' })) : undefined,
     };
@@ -321,10 +324,14 @@ export async function compareSettlements(keys, league, season, schedule, recheck
             });
         }
         if (listAgain && (league === 'mbb' || league === 'wbb')) {
-            const checked = reviewCollegeFinals(keys.map(k => k.metadata), league, season, again.body);
+            const records = keys.map(k => k.metadata);
+            const checked = reviewCollegeFinals(records, league, season, again.body);
             if (!checked.review.unavailable) {
                 const { scored, correct, decided } = scorePredictions(checked.records);
                 report.collegePage = { held: checked.review.held.size, scored, correct, decided };
+                if (window?.league === league && stamp) {
+                    report.heldReview = reviewHeld(window, checked.review.held, records, again.body.data, stamp, priors);
+                }
             }
         }
         regular.reversalSources = inventory.regular.reversalSources;

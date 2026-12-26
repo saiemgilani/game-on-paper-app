@@ -137,6 +137,35 @@ sides against the original scoreboard and gamebook. Do not swap the stored
 forecast, spread or final automatically. Historical records are untouched.
 No verification writes to KV. Without the option the command makes no new ESPN calls.
 
+### Check all held college results for a date range
+
+Choose a public ESPN scoreboard window for one college league. These examples
+cover the Dec 26 review of 2026 games. Each command checks up to 20 consecutive
+Eastern calendar days, inclusive. Use separate commands for adjacent windows.
+
+```sh
+node scripts/check-product-qualification.mjs --built-at "$DEPLOYED_BUILD_UTC" \
+  --verify-college mbb/2026-12-05/2026-12-24 > mbb-review.json
+node scripts/check-product-qualification.mjs --built-at "$DEPLOYED_BUILD_UTC" \
+  --verify-college wbb/2026-12-05/2026-12-24 > wbb-review.json
+```
+
+This option cannot be combined with `--verify-final`. Each request uses the
+operator's dates, including days without a held game. No IDs or dates from
+private records are sent to ESPN. The daily scoreboard can corroborate team
+designations and scores. Use an explicit public event for end-of-game timing.
+
+Read `heldReview` for the selected league. It counts the same held results as
+`collegePage`. `outside` counts held games with tipoff outside the window.
+`unverified` counts games inside it without enough evidence, including duplicate
+or missing scoreboard events. `failedDays` counts unavailable, malformed or
+potentially truncated pages. `actions` counts only corroborated disputes.
+An unstable schedule or tracker prevents the aggregate from being issued.
+Require zero outside, unverified and failed days before treating a single
+window as covering every hold. Do not sum held counts across windows. Recheck
+each gamebook and preserve the original forecast. A fully corroborated dispute
+remains a mismatch and does not qualify for calibration or launch.
+
 For each phase, `calibrationReview.schedule.verifiedShare` divides settled,
 leak-free score matches by all listed finals. This describes the observed
 schedule, including pre-tracker games and teams outside the model. It cannot

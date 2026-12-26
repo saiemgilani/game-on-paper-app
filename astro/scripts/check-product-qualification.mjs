@@ -6,7 +6,7 @@ import { parseArgs, promisify } from 'node:util';
 import { PREDICTION_LEAGUES, predictionPrefix } from '../src/utils/predictionScores.ts';
 import { collegeRegularReport } from './lib/basketball-season-report.mjs';
 import { expectedSeason } from './lib/flag-evidence-checks.mjs';
-import { finalRequests, readFinal } from './lib/settlement-review.mjs';
+import { collegeWindow, finalRequests, readCollegeWindow, readFinal } from './lib/settlement-review.mjs';
 import { inspect } from './lib/install-shell.mjs';
 import { coachAction, coachReport, compareSettlements, deploymentTimestamp, readCollegeMetadata, readSchedule, trackedSeason } from './lib/product-qualification.mjs';
 import { previewSources, projectionSources } from './lib/preview-sources.mjs';
@@ -17,8 +17,14 @@ const now = new Date();
 // The deployed Worker's football season changes at build time, not request time.
 const { values } = parseArgs({ options: {
     'built-at': { type: 'string' }, 'verify-final': { type: 'string', multiple: true },
+    'verify-college': { type: 'string' },
 } });
 const requests = finalRequests(values['verify-final'] ?? []);
+const window = collegeWindow(values['verify-college']);
+if (values['verify-college'] !== undefined && (!window || requests?.length)) {
+    console.error('Use --verify-college mbb/YYYY-MM-DD/YYYY-MM-DD or wbb/YYYY-MM-DD/YYYY-MM-DD for up to 20 days without --verify-final.');
+    process.exit(2);
+}
 if (!requests) {
     console.error('Use --verify-final league/ESPN_ID for up to 20 distinct public games.');
     process.exit(2);
@@ -58,8 +64,10 @@ async function predictions() {
             }
             const keys = await listKeys();
             const requested = await Promise.all(requests.filter(item => item.league === league).map(readFinal));
+            const scoreboard = window?.league === league ? await readCollegeWindow(window) : undefined;
             const scores = await compareSettlements(keys, league, season, schedule,
-                () => readSchedule(get, league, season), requested, listKeys);
+                () => readSchedule(get, league, season), requested, listKeys, scoreboard);
+            if (scores.heldReview) record(scores.heldReview.state);
             for (const result of scores.finalReview ?? []) record(result.state);
             record(scores.inventory.state);
             out.predictions.push(scores);

@@ -5,8 +5,8 @@ const sports = {
     mbb: 'basketball/mens-college-basketball', wbb: 'basketball/womens-college-basketball',
 };
 
-// Contact ESPN only for public event IDs explicitly supplied by the operator.
-// Never derive a request URL from KV, or include the identifiers in the report.
+// Contact ESPN only for public event IDs or dates supplied by the operator.
+// Never derive a request URL from KV, or include game identifiers in the report.
 export function finalRequests(args) {
     if (args.length > 20 || new Set(args).size !== args.length) return null;
     const requests = [];
@@ -31,6 +31,68 @@ export async function readFinal(request) {
         }
     } catch { /* Do not echo URLs or failed bodies. */ }
     return { gameId, input, header: null, terminal: null };
+}
+
+// A daily public scoreboard can cover several held games. Fix the dates
+// before reading the tracker, even on days with no forecasts or disputes.
+export function collegeWindow(value) {
+    const match = /^(mbb|wbb)\/(\d{4}-\d\d-\d\d)\/(\d{4}-\d\d-\d\d)$/.exec(value);
+    if (!match) return null;
+    const [, league, from, to] = match;
+    for (const date of [from, to]) {
+        if (!Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date) return null;
+    }
+    const days = 1 + (Date.parse(to) - Date.parse(from)) / 86_400_000;
+    if (days < 1 || days > 20) return null;
+    const dates = Array.from({ length: days }, (_, i) => new Date(Date.parse(from) + i * 86_400_000).toISOString().slice(0, 10));
+    return { league, dates };
+}
+
+export async function readCollegeWindow({ league, dates }) {
+    const events = new Map();
+    let failedDays = 0;
+    for (const date of dates) {
+        const url = 'https://site.api.espn.com/apis/site/v2/sports/' + sports[league]
+            + '/scoreboard?groups=50&limit=500&dates=' + date.replaceAll('-', '');
+        try {
+            const res = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(12_000) });
+            const rows = res.ok ? (await res.json())?.events : null;
+            if (!Array.isArray(rows) || rows.length >= 500 || rows.some(r => typeof r?.id !== 'string' || !/^[1-9]\d*$/.test(r.id))) {
+                failedDays++;
+                continue;
+            }
+            for (const event of rows) {
+                // A repeated event is ambiguous, even across adjacent days.
+                events.set(event.id, events.has(event.id) ? null : { date, header: event });
+            }
+        } catch { failedDays++; }
+    }
+    return { league, dates, failedDays, events };
+}
+
+const easternDay = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit',
+});
+
+// Reuse the explicit final's checks after both schedule and tracker cuts
+// agree. Keep partial windows visible and never expose per-event outcomes.
+export function reviewHeld(window, held, records, schedule, stamp, priors) {
+    const { dates, events, failedDays } = window;
+    const actions = {};
+    let outside = 0, unverified = 0;
+    for (const record of records) {
+        if (!held.has(record.gameId)) continue;
+        const day = easternDay.format(Date.parse(record.kickoff));
+        if (!dates.includes(day)) { outside++; continue; }
+        const event = events.get(record.gameId);
+        const result = reviewFinal({
+            gameId: record.gameId, input: 0, header: event?.date === day ? event.header : null, terminal: null,
+        }, record, schedule, stamp, priors?.get(Number(record.gameId)));
+        if (result.state !== 'mismatch') unverified++;
+        else actions[result.action] = (actions[result.action] ?? 0) + 1;
+    }
+    const state = failedDays || unverified ? 'unavailable' : held.size ? 'mismatch' : 'checked';
+    return { state, from: dates[0], to: dates.at(-1), failedDays, held: held.size, outside, unverified, actions };
 }
 
 export function sameTeams(record, row) {
