@@ -54,7 +54,9 @@ export async function nflPropsSource(get) {
     });
     const http = result.http ?? null;
     const missing = http === 404 && page?.body?.detail === 'unknown table nfl.player_props';
-    const state = result.status === 'pass' ? 'present' : missing ? 'missing' : http === 200 ? 'mismatch' : 'unavailable';
+    const { data, count, next } = page?.body ?? {};
+    const complete = http === 200 && Array.isArray(data) && data.length === count && next === null && count < 300;
+    const state = missing ? 'missing' : !complete ? 'unavailable' : result.status === 'pass' ? 'present' : 'mismatch';
     return { source, season, state, http };
 }
 

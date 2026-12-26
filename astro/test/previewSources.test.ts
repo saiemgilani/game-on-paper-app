@@ -74,6 +74,10 @@ test('the NFL panel control distinguishes an unserved table from denied access a
         expect(JSON.stringify(result)).not.toContain('private');
     }
     expect((await nflPropsSource(async () => page([]))).state).toBe('mismatch');
+    for (const body of [{ ...page([]).body, next: 'cursor' }, { ...page([]).body, count: 1 },
+        { data: [] }, page(Array(300).fill(null)).body]) {
+        expect((await nflPropsSource(async () => ({ status: 200, body }))).state).toBe('unavailable');
+    }
     expect((await nflPropsSource(async () => { throw new Error('private'); })).state).toBe('unavailable');
 });
 

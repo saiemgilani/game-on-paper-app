@@ -128,4 +128,22 @@ describe('the page', () => {
             TABLES.game_locations = locations;
         }
     });
+    test('neither duplicate games nor missing upcoming trips can enter season totals', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const { schedule, game_locations: locations } = TABLES;
+        const [first, ...rest] = schedule;
+        try {
+            TABLES.schedule = [...schedule, { ...first, game_id: String(first.game_id) }];
+            const duplicate = await open('/travel');
+            expect([duplicate.astro.response.status, duplicate.held]).toEqual([503, false]);
+            TABLES.schedule = [{ ...first, completed: false, home_points: null, away_points: null }, ...rest];
+            expect((await open('/travel')).held).toBe(true);
+            TABLES.game_locations = locations.filter(row => row.game_id !== first.game_id);
+            const partial = await open('/travel');
+            expect([partial.astro.response.status, partial.held]).toEqual([503, false]);
+        } finally {
+            TABLES.schedule = schedule;
+            TABLES.game_locations = locations;
+        }
+    });
 });
