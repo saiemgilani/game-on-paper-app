@@ -64,13 +64,10 @@ const UPDATE_CAP = 2000;
 
 /** Every player's rating on the season's latest day ('bball-lineup-sum'), or null before the first. Strict. Call only when hasCurrentImpact. */
 export async function retrieveLatestImpact(league: BasketballLeague, season: number): Promise<{ asOf: string; rows: CurrentImpactRow[] } | null> {
-    const read = <T>(q: Record<string, string>, check: Parameters<typeof retrieveRowsFrom>[6]) =>
-        retrieveRowsFrom<T>(BASKETBALL[league].gamesSource, 'current_impact', { season: String(season), ...q }, TTL, true, NBA_READ_TIMEOUT_MS, check);
-    const asOf = (await read<{ as_of: string }>({ select: 'as_of', order: '-as_of', limit: '1' }, boardChecks.latest))[0]?.as_of;
+    const asOf = (await retrieveRowsFrom<{ as_of: string }>(BASKETBALL[league].gamesSource, 'current_impact',
+        { season: String(season), select: 'as_of', order: '-as_of', limit: '1' }, TTL, true, NBA_READ_TIMEOUT_MS, boardChecks.latest))[0]?.as_of;
     if (!asOf) return null;
-    const rows = await read<CurrentImpactRow>({ as_of: asOf, order: '-off_poss', limit: String(UPDATE_CAP) }, boardChecks.current(asOf));
-    if (rows.length >= UPDATE_CAP) throw new Error(`${league} current_impact on ${asOf} filled its ${UPDATE_CAP}-row limit`);
-    return { asOf, rows };
+    return { asOf, rows: await retrieveImpactOn(league, season, asOf) };
 }
 
 /**
@@ -78,21 +75,38 @@ export async function retrieveLatestImpact(league: BasketballLeague, season: num
  * half an update would read as nobody having moved. Call only when hasCurrentImpact.
  */
 export async function retrieveImpactUpdate(league: BasketballLeague, season: number): Promise<ImpactUpdate> {
-    const s = String(season);
-    const read = <T>(table: string, q: Record<string, string>, check: Parameters<typeof retrieveRowsFrom>[6]) =>
-        retrieveRowsFrom<T>(BASKETBALL[league].gamesSource, table, { season: s, ...q }, TTL, true, NBA_READ_TIMEOUT_MS, check);
-    const day = async (q: Record<string, string>) => (await read<{ as_of: string }>('current_impact', { ...q, select: 'as_of', order: '-as_of', limit: '1' }, boardChecks.latest))[0]?.as_of ?? null;
-    const on = async (asOf: string) => {
-        const rows = await read<CurrentImpactRow>('current_impact', { as_of: asOf, order: '-off_poss', limit: String(UPDATE_CAP) }, boardChecks.current(asOf));
-        if (rows.length >= UPDATE_CAP) throw new Error(`${league} current_impact on ${asOf} filled its ${UPDATE_CAP}-row limit`);
-        return rows;
-    };
+    const day = async (q: Record<string, string>) => (await retrieveRowsFrom<{ as_of: string }>(BASKETBALL[league].gamesSource, 'current_impact',
+        { season: String(season), ...q, select: 'as_of', order: '-as_of', limit: '1' }, TTL, true, NBA_READ_TIMEOUT_MS, boardChecks.latest))[0]?.as_of ?? null;
     const asOf = await day({});
     const previous = asOf ? await day({ as_of__lt: asOf }) : null;
     if (!asOf || !previous) return { asOf, previous, now: [], before: [], players: [] };
     const [now, before, players] = await Promise.all([
-        on(asOf), on(previous),
-        read<RatedPlayer>('player_impact', { season_type: 'Regular Season', select: 'player_id,player_name,team_abbreviation,teams', limit: String(UPDATE_CAP) }, boardChecks.players),
+        retrieveImpactOn(league, season, asOf), retrieveImpactOn(league, season, previous), retrieveRatedPlayers(league, season),
     ]);
     return { asOf, previous, now, before, players };
 }
+
+/** Every player's rating on one rating date, busiest first. Strict. */
+export async function retrieveImpactOn(league: BasketballLeague, season: number, asOf: string): Promise<CurrentImpactRow[]> {
+    const rows = await retrieveRowsFrom<CurrentImpactRow>(BASKETBALL[league].gamesSource, 'current_impact',
+        { season: String(season), as_of: asOf, order: '-off_poss', limit: String(UPDATE_CAP) }, TTL, true, NBA_READ_TIMEOUT_MS, boardChecks.current(asOf));
+    if (rows.length >= UPDATE_CAP) throw new Error(`${league} current_impact on ${asOf} filled its ${UPDATE_CAP}-row limit`);
+    return rows;
+}
+
+/** The players whose own rows are read for a season's dates; the API lists no distinct values. */
+const DATE_PLAYERS = 5;
+/**
+ * A season's rating dates, oldest first ('bball-past-ratings'): the dates of its five busiest players together, which are every date of every
+ * season from 2007 through December 2026, NBA and WNBA. `latest` is the season's latest day (retrieveLatestImpact), busiest first. Strict.
+ */
+export async function retrieveImpactDates(league: BasketballLeague, season: number, latest: readonly CurrentImpactRow[]): Promise<string[]> {
+    const lists = await Promise.all(latest.slice(0, DATE_PLAYERS).map((p) => retrieveRowsFrom<{ as_of: string }>(BASKETBALL[league].gamesSource, 'current_impact',
+        { season: String(season), player_id: String(p.player_id), select: 'as_of', order: 'as_of', limit: '400' }, TTL, true, NBA_READ_TIMEOUT_MS, boardChecks.latest)));
+    return [...new Set(lists.flat().map((r) => r.as_of))].sort();
+}
+
+/** A season's named players: everyone rated who has played in it. */
+export const retrieveRatedPlayers = (league: BasketballLeague, season: number): Promise<RatedPlayer[]> =>
+    retrieveRowsFrom<RatedPlayer>(BASKETBALL[league].gamesSource, 'player_impact',
+        { season: String(season), season_type: 'Regular Season', select: 'player_id,player_name,team_abbreviation,teams', limit: String(UPDATE_CAP) }, TTL, true, NBA_READ_TIMEOUT_MS, boardChecks.players);

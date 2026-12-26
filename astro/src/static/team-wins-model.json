@@ -1,0 +1,139 @@
+{
+  "script": "python/tools/fit_team_wins.py",
+  "train": [
+    2015,
+    2021
+  ],
+  "holdout": [
+    2022,
+    2026
+  ],
+  "win_per_point": 0.0222,
+  "record": {
+    "team_seasons": 150,
+    "forecasts": 2266,
+    "miss": 8.07,
+    "miss_average_team": 11.62,
+    "miss_record_so_far": 8.51,
+    "gain": [
+      -3.54,
+      0.56
+    ],
+    "slope": 0.995
+  },
+  "moves": {
+    "seasons": [
+      2015,
+      2026
+    ],
+    "teams": 303,
+    "per_point": [
+      1.06,
+      0.2
+    ],
+    "win_per_point": [
+      0.0286,
+      0.0057
+    ],
+    "miss_old_roster": 3.8,
+    "miss_new_roster": 3.59
+  },
+  "inputs": {
+    "player_game_logs_2015.parquet": {
+      "size": 568184,
+      "sha256": "f47f1fcff318a96280f876ffb9a330b51db9634011dbb37b09db15dfaa42a4e4"
+    },
+    "nba_current_impact_2015.parquet": {
+      "size": 885348,
+      "sha256": "ef8088db22b7b7621e118f10e91df34b84375308db3d4bb2a093cf2fe348ab81"
+    },
+    "player_game_logs_2016.parquet": {
+      "size": 570464,
+      "sha256": "fbc5652fe691a6157184087fd23380b3d01d4212707c395e40dade15e936b15c"
+    },
+    "nba_current_impact_2016.parquet": {
+      "size": 875989,
+      "sha256": "0599a0cc63eece7dea2a566426a2da3cd2ac78c449ff82937b8035c499265fec"
+    },
+    "player_game_logs_2017.parquet": {
+      "size": 572404,
+      "sha256": "b6edfc2b5e6f78bca74b5a033b7e3646c7ee8993cdf09be121aac6ca8bc66936"
+    },
+    "nba_current_impact_2017.parquet": {
+      "size": 890548,
+      "sha256": "62f78deb3c7023ea702f1e34e0ec1cae119a548147b3210cb8954c22bc1abcb4"
+    },
+    "player_game_logs_2018.parquet": {
+      "size": 578693,
+      "sha256": "c9c712de68d5f38820675cd64d659e6adb0007aaf182c561e7cc71eec133551d"
+    },
+    "nba_current_impact_2018.parquet": {
+      "size": 984440,
+      "sha256": "d92379fa6fb7cd0c03cff7814fd2cf7bd5adf50b684366f6d3c1ca6b85e4c723"
+    },
+    "player_game_logs_2019.parquet": {
+      "size": 585602,
+      "sha256": "ad701f9d147988a2091d1555f7d8b762fb9a1d170ad3de81532201aebef95113"
+    },
+    "nba_current_impact_2019.parquet": {
+      "size": 1026051,
+      "sha256": "8d90dbdc8b5b4a743e42763d5086070c39048fa8beb4ff5e19d865aac5d7b21e"
+    },
+    "player_game_logs_2020.parquet": {
+      "size": 516414,
+      "sha256": "cb847b66f6644236c3cff425024359161b715f2afbc64b14050aa45854acbe8b"
+    },
+    "nba_current_impact_2020.parquet": {
+      "size": 1167290,
+      "sha256": "b94959b521aaadbd5fb022e8a737e15751d5d7597e9b7afc1c9e5dc54eac86d8"
+    },
+    "player_game_logs_2021.parquet": {
+      "size": 529183,
+      "sha256": "820fe7b2e5ee8b6496e25805ff5ab7788c3e248a04d05d94735701e12b127542"
+    },
+    "nba_current_impact_2021.parquet": {
+      "size": 792486,
+      "sha256": "139e9e76c6422908f57513cf404971922b36bc97c1be5925c6c85e5b7ba173b4"
+    },
+    "player_game_logs_2022.parquet": {
+      "size": 589716,
+      "sha256": "2ae7a54707aa8d4dc7f96f872bd0e0202be87cdeef480d7bfccc67122414f6db"
+    },
+    "nba_current_impact_2022.parquet": {
+      "size": 1056948,
+      "sha256": "9c432d4033cbe1799beb9a9ba23b8d0be3e3648f50b12e80ba479c4b4167fa55"
+    },
+    "player_game_logs_2023.parquet": {
+      "size": 586068,
+      "sha256": "bb3dcb90e87f197b1e12a17e69307771ba8582726ab136ad88ab5fb00a457038"
+    },
+    "nba_current_impact_2023.parquet": {
+      "size": 1040955,
+      "sha256": "de1f38827b9303e3c6749bf6e0f112d647ac84405143505563da2d755cdb8a43"
+    },
+    "player_game_logs_2024.parquet": {
+      "size": 592654,
+      "sha256": "dc2d5f339c7d95c7f5bd69de70aaf122d670df6459e28f02e4fb71967c24dea7"
+    },
+    "nba_current_impact_2024.parquet": {
+      "size": 999353,
+      "sha256": "0fd18534a8f5e919462439747a8cf4fb7a58fd09b82425e27eb373da6df89a86"
+    },
+    "player_game_logs_2025.parquet": {
+      "size": 594773,
+      "sha256": "09358c6f028bfdeea25dca4932aae7322e47f431644e334e61e8f3210f60a6a2"
+    },
+    "nba_current_impact_2025.parquet": {
+      "size": 1047743,
+      "sha256": "aa6d0fc5b476fc8201533621378e19b33733c6ffbaac96c615179b367696c3cc"
+    },
+    "player_game_logs_2026.parquet": {
+      "size": 604993,
+      "sha256": "54b69b0e1cd4b4d69f65b7273f4cc9370a42e9b36361baf04b2df272d5490289"
+    },
+    "nba_current_impact_2026.parquet": {
+      "size": 1033555,
+      "sha256": "304a5fc7c2859fbd1faa8c9615119f8250a09caf954e1132a37792c29d0f0cb4"
+    }
+  }
+}

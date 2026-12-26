@@ -166,6 +166,7 @@ export const BASKETBALL_NAV: { leaderboards: NavMenu; season: NavMenu; tools: Na
                 { label: 'Shot Making', path: '/leaderboards?board=poe', flags: [LB, 'bball-war-boards'] },
                 { label: 'Skill Scores', path: '/players/skills', leagues: ['nba'], flags: ['bball-skills'] },
                 { label: 'Player Ranks', path: '/players/ranks', leagues: PRO, flags: ['bball-player-rank-table'] },
+                { label: 'Ratings by Date', path: '/players/ratings', leagues: PRO, flags: ['bball-past-ratings'] },
                 { label: 'Shot Defense', path: '/players/shot-defense', leagues: ['nba'], flags: ['bball-shot-defense'] },
                 { label: 'Best Stretches', path: '/players/stretches', leagues: ['nba'], flags: ['bball-best-stretches'] },
                 { label: 'Recent Form', path: '/leaders' },
@@ -206,6 +207,7 @@ export const BASKETBALL_NAV: { leaderboards: NavMenu; season: NavMenu; tools: Na
             { label: 'Compare Teams', path: '/teams/compare', flags: ['bball-team-compare'] },
             { label: 'Lineup Finder', path: '/lineups/find', flags: ['bball-lineup-finder'] },
             { label: 'Lineup Builder', path: '/lineups/build', leagues: ['nba'], flags: ['bball-lineup-builder'] },
+            { label: 'Trade Builder', path: '/teams/trade', leagues: ['nba'], flags: ['bball-trade-builder'] },
             { label: 'Shot Charts', path: '/shots', flags: ['bball-league-shots'] },
             { label: 'Scatter Plot', path: '/scatter' },
             // a season tool, like football's Playoff Projection: under Tools (Nov 17 decisions, #394)

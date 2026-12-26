@@ -22,19 +22,24 @@ const INJURY_LIMIT = 1500;
 
 export interface TonightReads { minutes: MinutesRow[]; injuries: InjuryRow[]; /** the snapshot's day; null when none is that recent */ listed: string | null; ids: IdPair[] }
 
+async function read<T>(season: number, source: Parameters<typeof retrieveRowsFrom>[0], table: string, query: Record<string, string>, limit: number, check?: Parameters<typeof retrieveRowsFrom>[6]): Promise<T[]> {
+    const rows = await retrieveRowsFrom<T>(source, table, { ...query, limit: String(limit) }, TTL, true, NBA_READ_TIMEOUT_MS, check);
+    if (rows.length >= limit) throw new Error(`nba ${table} ${season} filled its ${limit}-row limit`);
+    return rows;
+}
+
+/** Every player's team, games and minutes a game in the regular season so far (the trade builder reads this alone). */
+export const retrieveMinutes = (season: number): Promise<MinutesRow[]> =>
+    read(season, leagueSource('nba'), 'player_stats_advanced', { season: String(season), season_type: 'Regular Season', select: 'player_id,player_name,team_id,gp,min' }, PLAYER_LIMIT, boardChecks.players);
+
 export async function retrieveTonight(season: number, nowIso: string): Promise<TonightReads> {
     const s = String(season);
     const games = BASKETBALL.nba.gamesSource;
-    const read = async <T>(source: typeof games, table: string, query: Record<string, string>, limit: number, check?: Parameters<typeof retrieveRowsFrom>[6]) => {
-        const rows = await retrieveRowsFrom<T>(source, table, { ...query, limit: String(limit) }, TTL, true, NBA_READ_TIMEOUT_MS, check);
-        if (rows.length >= limit) throw new Error(`nba ${table} ${season} filled its ${limit}-row limit`);
-        return rows;
-    };
     const today = easternDate(nowIso)!;
     const [minutes, window, ids] = await Promise.all([
-        read<MinutesRow>(leagueSource('nba'), 'player_stats_advanced', { season: s, season_type: 'Regular Season', select: 'player_id,player_name,team_id,gp,min' }, PLAYER_LIMIT, boardChecks.players),
-        read<InjuryRow>(games, 'espn_injuries', { as_of_date__gte: shiftDate(today, -SNAPSHOT_DAYS), as_of_date__lte: today, select: 'as_of_date,athlete_id,athlete_display_name,status,detail_type,detail_return_date' }, INJURY_LIMIT),
-        read<IdPair>(games, 'player_crosswalk', { season: s, select: 'espn_athlete_id,nba_player_id' }, PLAYER_LIMIT),
+        retrieveMinutes(season),
+        read<InjuryRow>(season, games, 'espn_injuries', { as_of_date__gte: shiftDate(today, -SNAPSHOT_DAYS), as_of_date__lte: today, select: 'as_of_date,athlete_id,athlete_display_name,status,detail_type,detail_return_date' }, INJURY_LIMIT),
+        read<IdPair>(season, games, 'player_crosswalk', { season: s, select: 'espn_athlete_id,nba_player_id' }, PLAYER_LIMIT),
     ]);
     const listed = latestSnapshot(window);
     return { minutes, injuries: window.filter((r) => r.as_of_date === listed), listed, ids };
