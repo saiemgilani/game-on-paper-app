@@ -13,6 +13,14 @@ export const EFFECTIVE_DATE: string | null = null;
 export const MAILING_ADDRESS: string | null = null;
 export const TO_BE_SET = '(to be set)';
 
+/**
+ * Which text of /terms a buyer agrees to: its effective date as YYYY-MM-DD, or a draft's date until there is one. Checkout
+ * requires it and stores it with the sale (pages/billing/checkout.ts), so a change to the text needs a new version here:
+ * test/legalPages.test.ts pins the two together. The pricing page carries the version and is cached, so purge /pricing once
+ * a new one is deployed.
+ */
+export const TERMS_VERSION = EFFECTIVE_DATE ? new Date(`${EFFECTIVE_DATE} UTC`).toISOString().slice(0, 10) : 'draft-2026-12-26';
+
 /** Both filled in: a real date written as above, and an address that isn't blank. */
 export function legalReady(date: string | null = EFFECTIVE_DATE, address: string | null = MAILING_ADDRESS): boolean {
     const at = date === null ? NaN : Date.parse(`${date} UTC`);

@@ -6,6 +6,7 @@ import { isEmail, normalizeEmail } from '../../utils/pro';
 import { ipRateKey, readCapped } from '../../utils/feedback';
 import { turnstileOn, verifyTurnstile, TURNSTILE_FIELD } from '../../utils/turnstile';
 import { planByKey } from '../../utils/billing';
+import { TERMS_VERSION } from '../../utils/legalPages';
 import { proSessionEmail, readEntitlement } from '../../resources/pro';
 import {
     billingConfigured, expireOpenCheckouts, hasLiveSubscription, priceFor, readCustomer, readOpenCheckouts, siteUrl,
@@ -14,7 +15,7 @@ import {
 
 export const prerender = false;
 
-// POST /billing/checkout  form {plan: <lookup key>, email?}  -> 303 to Stripe Checkout (lane G5).
+// POST /billing/checkout  form {plan: <lookup key>, terms: <TERMS_VERSION>, email?}  -> 303 to Stripe Checkout (lane G5).
 // Who buys: the signed-in address (gop_pro cookie), else the email typed on /pricing. Each plan sells
 // only while its flag is on for this request ('gop-plus' for Plus, 'pro' for Analyst and Pro), so the
 // whole surface stays behind the preview flags. The session names the buyer three ways Stripe keeps:
@@ -27,6 +28,9 @@ export const prerender = false;
 // one; the webhook flags that to Discord for a refund. A typed address must also pass Turnstile (action `checkout`)
 // once both TURNSTILE_* keys are set: each post creates a Stripe session, the card-testing shape. Every post that
 // gets as far as Stripe is limited per IP first (CHECKOUT_RATE, wrangler.jsonc: 10 a minute, an IPv6 visitor by /64).
+// The buyer ticks the terms box on the card, which posts the version of /terms the card was drawn with. No box, or a
+// version that isn't today's (an old copy of the page), sells nothing. The version and the time go to Stripe on the
+// session and its subscription (gop_terms, gop_terms_at): that is the record of the agreement, and it outlives the account.
 const MAX_BODY = 4 * 1024;
 
 const back = (to: string) => new Response(null, { status: 303, headers: { Location: to, 'Cache-Control': 'no-store' } });
@@ -47,6 +51,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const card = plan.product === 'plus' ? '/pricing#plus' : '/pricing#pricing-card';
     const with_ = (q: string) => card.replace('#', `?billing=${q}#`);
     if (!billingConfigured()) return back(with_('unavailable'));
+    if (form.get('terms') !== TERMS_VERSION) return back(with_('terms'));
 
     const signedIn = await proSessionEmail(request.headers.get('cookie'), getSecret('PRO_COOKIE_SECRET'));
     const email = signedIn ?? normalizeEmail(form.get('email'));
@@ -89,6 +94,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
         }
 
         const site = siteUrl();
+        const agreedAt = new Date().toISOString();
         const params: Record<string, string> = {
             mode: 'subscription',
             'line_items[0][price]': price.id,
@@ -96,10 +102,14 @@ export const POST: APIRoute = async ({ request, locals }) => {
             client_reference_id: [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join(''),
             'metadata[gop_email]': email,
             'metadata[gop_plan]': plan.key,
+            'metadata[gop_terms]': TERMS_VERSION,
+            'metadata[gop_terms_at]': agreedAt,
             'subscription_data[metadata][gop_email]': email,
             'subscription_data[metadata][gop_plan]': plan.key,
             // the price sold: utils/billing.ts planOf keeps gop_plan only while the subscription is on this price
             'subscription_data[metadata][gop_price]': price.id,
+            'subscription_data[metadata][gop_terms]': TERMS_VERSION,
+            'subscription_data[metadata][gop_terms_at]': agreedAt,
             // {CHECKOUT_SESSION_ID} is filled in by Stripe; the page reads that session to show what was bought
             success_url: `${site}/billing/success?session_id={CHECKOUT_SESSION_ID}`,
             cancel_url: `${site}${with_('cancel')}`,

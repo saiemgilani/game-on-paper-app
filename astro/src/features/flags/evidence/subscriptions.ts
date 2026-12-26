@@ -50,7 +50,7 @@ export const subscriptions = {
             'R2: pro/<season>/positions/<unit>.json, portal/board.json and .csv, market/market.json',
             'R2: pro/roles/index.json, pro/roles/<kind>/<key>.json and pro/odds/odds.json',
         ], gates: ['owner-decision'], prs: [381],
-        todo: 'Pricing verifies the public offer only. Verify the current reports and downloads with a Pro entitlement before promotion.',
+        todo: 'Needs a page for the Pro terms first, linked from its checkout. Pricing verifies the public offer only. Verify the current reports and downloads with a Pro entitlement before promotion.',
     },
     'pro-odds': {
         leagues: ['site'], routes: ['/pro/odds'], reads: [], sources: ['R2: pro/odds/odds.json (gop-pro odds.py)'],
@@ -113,6 +113,6 @@ export const subscriptions = {
         selectors: { '/year/2025/teams/deserved-wins': 'table.table-responsive', '/all-time/players/passing': 'table.table-responsive' },
         reads: [], sources: ['KV: saved teams', 'the game page\'s payload (CSV export)'],
         gates: ['owner-decision'], prs: [541, 720, 721],
-        todo: "promoting this also opens the NFL fourth-down view ('nfl-fourth-down', on since #742), which no card checks: look at /plus/fourth-downs?league=nfl&season=2025 with a Plus session first (the nightly journey's test customer has one)",
+        todo: "goes on with 'legal-pages' or after it (the checkout links the terms). Promoting this also opens the NFL fourth-down view ('nfl-fourth-down', on since #742), which no card checks: look at /plus/fourth-downs?league=nfl&season=2025 with a Plus session first (the nightly journey's test customer has one)",
     },
 } satisfies Partial<Record<FlagName, FlagEvidence>>;
