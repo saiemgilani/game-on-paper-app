@@ -10,6 +10,7 @@
  * little better than the plain one (a correlation of .376 against .361, and .374 against .361) and forecasts it a little better.
  * Receiving failed, so it is not here. Keep the reads, the plays and the floors as that tool has them.
  */
+import { roundNumber } from './misc';
 import { PLAYER_NAME_FIELD, type PlayerGameRow, type SeasonRow } from './players';
 
 export type AdjustedCategory = 'passing' | 'rushing';
@@ -75,8 +76,8 @@ export function adjustedLine(subject: AdjustedSubject, rows: AdvGameRow[], games
 
 /** The same thing in words, and which way it moves his number. */
 export function facedSentence(line: AdjustedLine): string {
-    const by = Math.abs(line.faced);
     const doing = line.category === 'passing' ? 'pass' : 'run';
-    if (by < 0.005) return `Against the ${doing}, the defenses he faced were about average.`;
-    return `Against the ${doing}, the defenses he faced allowed ${by.toFixed(2)} EPA a play ${line.faced > 0 ? 'more' : 'less'} than the average FBS defense, so his number ${line.faced > 0 ? 'drops' : 'rises'} by that much.`;
+    if (Math.abs(line.faced) < 0.005) return `The ${doing} defenses he faced were about average.`;
+    const [than, moves] = line.faced > 0 ? ['more', 'drops'] : ['less', 'rises'];
+    return `The ${doing} defenses he faced allowed ${roundNumber(Math.abs(line.faced), 2, 2)} ${than} EPA/Play than the FBS average, so his number ${moves}.`;
 }

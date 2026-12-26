@@ -1,17 +1,12 @@
 ---
 /** 'cfb-player-schedule-adjustment': his EPA per play beside the same number with the defenses he faced taken out (utils/cfbPlayerSchedule.ts). */
 import Panel from '../../layouts/panel/GenericPanel.astro';
-import { formatNumber } from '../../utils/misc';
-import { groupCount } from '../../utils/statDisplay';
+import { generateMarginalString, groupCount } from '../../utils/statDisplay';
 import { facedSentence, SCHEDULE_SPECS, type AdjustedLine } from '../../utils/cfbPlayerSchedule';
 
 interface Props { season: number; lines: AdjustedLine[] | null; unavailable: string }
 const { season, lines, unavailable } = Astro.props;
-// rounded first, so a tiny number reads 0.00 and not -0.00 or +0.00
-const signed = (v: number) => {
-    const r = Math.round(v * 100) / 100;
-    return `${r > 0 ? '+' : ''}${formatNumber(r === 0 ? 0 : r, 2)}`;
-};
+const signed = (v: number) => generateMarginalString(v, 2, 2);
 ---
 <div data-flag="cfb-player-schedule-adjustment">
     <Panel id="player-schedule" title="Adjusted for Schedule" show={true} class="mb-md-3">
@@ -33,7 +28,7 @@ const signed = (v: number) => {
                             </tr>
                         ))}</tbody>
                     </table></div>
-                    <p class="m-0 mt-2 text-muted text-small" id="player-schedule-note">Defenses is what they allowed a play, above or below the FBS average: plus means they were easier. Plays are {lines.map((l) => SCHEDULE_SPECS[l.category].plays).join(' and ')} from the box score, so EPA/Play can differ a little from the season table. The adjusted number carries over to the next season slightly better than the plain one, not by much.</p>
+                    <p class="m-0 mt-2 text-muted text-small" id="player-schedule-note">Defenses is the EPA/Play they allowed, compared with the FBS average (plus is easier). Plays are {lines.map((l) => SCHEDULE_SPECS[l.category].plays).join(' and ')} from the box score, so EPA/Play can differ a little from the season table.</p>
                 </Fragment>
             )}
         </Fragment>

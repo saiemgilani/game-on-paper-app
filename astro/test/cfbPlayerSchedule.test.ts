@@ -38,9 +38,9 @@ describe('the adjusted line', () => {
     });
     test('the sentence says which way his number moves', () => {
         const line = (k: 'mccord' | 'nix') => { const p = parts(k); return adjustedLine(p.subject, p.rows, p.games, p.defenses)!; };
-        expect(facedSentence(line('nix'))).toBe('Against the pass, the defenses he faced allowed 0.02 EPA a play more than the average FBS defense, so his number drops by that much.');
-        expect(facedSentence(line('mccord'))).toBe('Against the pass, the defenses he faced allowed 0.01 EPA a play less than the average FBS defense, so his number rises by that much.');
-        expect(facedSentence({ ...line('nix'), faced: 0.004 })).toBe('Against the pass, the defenses he faced were about average.');
+        expect(facedSentence(line('nix'))).toBe('The pass defenses he faced allowed 0.02 more EPA/Play than the FBS average, so his number drops.');
+        expect(facedSentence(line('mccord'))).toBe('The pass defenses he faced allowed 0.01 less EPA/Play than the FBS average, so his number rises.');
+        expect(facedSentence({ ...line('nix'), faced: 0.004 })).toBe('The pass defenses he faced were about average.');
     });
 });
 
@@ -101,7 +101,7 @@ describe('the page', () => {
         const table = html.split('id="player-schedule-table"')[1].split('</table>')[0];
         const cells = [...table.matchAll(/<td[^>]*>([^<]*)<\/td>/g)].map((m) => m[1]);
         expect(cells).toEqual(['12', '557', '+0.30', '-0.01', '+0.31']);
-        expect(html).toContain('allowed 0.01 EPA a play less than the average FBS defense');
+        expect(html).toContain('allowed 0.01 less EPA/Play than the FBS average');
         expect(html.split('id="player-schedule"')[1].split('id="player-schedule-note"')[1].split('</p>')[0]).toContain('dropbacks');
         expect(feed.calls.map((c) => [c.table, c.query.season, c.query.pos_team_id]).toSorted()).toEqual([['adjusted_breakdowns', '2024', undefined], ['adv_passing', '2024', '183']]);
     });

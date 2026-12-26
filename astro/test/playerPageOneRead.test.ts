@@ -135,6 +135,11 @@ describe.each(['cfb', 'nfl'] as const)('%s: how long the page is kept', (league)
         const { SUMMARY_PAGE_TAGS } = await import('../src/utils/pagePurge');
         expect(SUMMARY_PAGE_TAGS).toContain('player');
     });
+    test('the separate reads: an hour, since their stored copies outlive an ingest', async () => {
+        page = () => new Response('error', { status: 500 });
+        expect((await prepare(league)).noStore).toBe(false);
+        expect(kept).toEqual({ maxAge: 3_600, swr: 6 * 3_600, tags: ['player'] });
+    });
     test('a failed team-context read: served, not kept', async () => {
         summariesDown = true;
         const { prep, noStore } = await prepare(league);

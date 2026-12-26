@@ -23,11 +23,11 @@ export interface RatingRow {
 /** the label, the value's and the rank's columns in `cfb/ratings`, and the basis */
 const RATINGS = [
     ['Net Adj EPA/Play', 'adj_net', 'net_rank', 'Offense minus defense per play, accounting for quality of opponent, home-field advantage and garbage time; FBS vs FBS games only.'],
-    ['Off Adj EPA/Play', 'adj_off_epa', 'off_rank', 'The offense alone, on the same basis.'],
-    ['Def Adj EPA/Play', 'adj_def_epa', 'def_rank', 'What the defense allows, on the same basis. Lower is better.'],
+    ['Off Adj EPA/Play', 'adj_off_epa', 'off_rank', 'The offensive half of the net number.'],
+    ['Def Adj EPA/Play', 'adj_def_epa', 'def_rank', 'The defensive half. Lower is better.'],
     ['Net Adj EPA/Drive', 'fei_net', 'fei_net_rank', "Offense minus defense per drive: each drive's total EPA, accounting for opponent and home-field advantage."],
-    ['Off Adj EPA/Drive', 'fei_off', 'fei_off_rank', 'The offense alone, per drive.'],
-    ['Def Adj EPA/Drive', 'fei_def', 'fei_def_rank', 'What the defense allows per drive. Lower is better.'],
+    ['Off Adj EPA/Drive', 'fei_off', 'fei_off_rank', 'The offensive half of the net number.'],
+    ['Def Adj EPA/Drive', 'fei_def', 'fei_def_rank', 'The defensive half. Lower is better.'],
 ] as const;
 export const TEAM_RATING_COLUMNS = ['season', 'team_id', ...RATINGS.flatMap(([, value, rank]) => [value, rank])];
 export type TeamRatingRow = Record<string, number | string | null>;

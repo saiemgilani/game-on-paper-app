@@ -3473,6 +3473,6 @@ public player box release files on 2026-12-26. Rows are arrays in the order of `
 Three college player seasons for the schedule-adjusted EPA panel (ACC-2026-0300): Kyle McCord's passing in 2024 (`mccord`), Bo Nix's in 2023 (`nix`) and
 Ashton Jeanty's rushing in 2024 (`jeanty`). `rows` are his school's games in `adv_passing` or `adv_rushing`, `games` its game ids and opponents, and
 `defenses` every FBS team's `epa_pass_def_shrunk` and `epa_rush_def_shrunk` for the two seasons, from the public release files of 2026-12-25 and 26.
-`expected` is what `python/tools/check_player_opponent_adjustment.py`'s `player_games` gives for the same three. Floats cut to twelve places, no other edits.
+`expected` is what `python/tools/check_player_opponent_adjustment.py`'s `player_games` gives for the same three. The input floats are cut to twelve places and `expected` is not; no other edits.
 
 **Used by:** `test/cfbPlayerSchedule.test.ts`, which holds the page's numbers to the tool's to nine places.

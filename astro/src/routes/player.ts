@@ -228,7 +228,8 @@ export async function preparePlayer(Astro: AstroGlobal, league: League): Promise
     // component, because the page streams -- by the time a component's reads
     // settle, the response headers are already gone.
     if (degraded) uncacheable(Astro);
-    else setCache(Astro, playerCache(season));
+    // the separate reads' stored copies carry no ingest stamp, so rows from before a purge must not stay for days
+    else setCache(Astro, page === undefined ? PLAYER_CACHE : playerCache(season));
     return { player, season, sections };
 }
 
