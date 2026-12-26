@@ -256,6 +256,15 @@ describe('the game page', () => {
         expect(rows).toHaveBeenCalledTimes(1);
         await aged(8); stamp = 'wednesday'; await visit(); expect(rows).toHaveBeenCalledTimes(2); // and again when next due
     });
+    test('a visit that read the old copy, and gets to its rebuild after another has finished one, builds nothing', async () => {
+        await visit(); await aged(8); stamp = 'tuesday'; rows.mockClear();
+        const m = await pack(), old = await open(); expect(old!.due).toBe(true);
+        await visit(); expect(rows).toHaveBeenCalledTimes(1); const built = await kept();
+        expect(await m.buildBasketballPack('nba', ID, true, false, old!.written)).toMatchObject({ state: 'fresh' });
+        expect(rows).toHaveBeenCalledTimes(1); expect(await kept()).toBe(built);
+        // the copy the visit saw is still the one kept: built
+        expect(await m.buildBasketballPack('nba', ID, true, false, (await kept()).uploaded.getTime())).toMatchObject({ state: 'built' });
+    });
     test("a final the Data API does not have is kept from the processor's payload", async () => {
         sched.mockResolvedValue(null); espn.mockResolvedValue(espnPage()); proc.mockResolvedValue(processed());
         const first = await visit(); expect((await kept()).customMetadata.kind).toBe('processor');

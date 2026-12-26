@@ -416,15 +416,16 @@ function keepLater(locals: App.Locals, league: BasketballLeague, id: string, sta
 const rebuilding = new Set<string>();
 /**
  * Build a due copy again once the answer is out: one at a time per game here. The page it was drawn on is held an hour at the
- * edge, so a public page asks about once an hour per colo; two that overlap elsewhere cost a second read, and either copy is good.
+ * edge, so a public page asks about once an hour per colo. A visit that read the old copy (`written`) and gets here after another
+ * has built the new one builds nothing; two that overlap elsewhere cost a second read, and either copy is good.
  */
-function rebuildLater(locals: App.Locals, league: BasketballLeague, id: string): void {
+function rebuildLater(locals: App.Locals, league: BasketballLeague, id: string, written: number): void {
     const key = `${league}/${id}`;
     if (rebuilding.has(key)) return;
     later(locals, `${league} game ${id}: copy not rebuilt`, async () => {
         rebuilding.add(key);
         try {
-            const r = await buildBasketballPack(league, id, true);
+            const r = await buildBasketballPack(league, id, true, false, written);
             if (r.state === 'failed') throw new Error(r.error);
         } finally { rebuilding.delete(key); }
     });
@@ -455,7 +456,7 @@ async function prepareGame(Astro: AstroGlobal, league: BasketballLeague): Promis
         if (kept) {
             const { game } = kept;
             setCache(Astro, { ...finalCache(league), maxAge: Math.min(kept.hold, finalCache(league).maxAge) });
-            if (kept.due) rebuildLater(Astro.locals, league, id);
+            if (kept.due) rebuildLater(Astro.locals, league, id, kept.written);
             return { game, beside: readBeside(Astro, league, game, game.source === 'data_api' && isFeatureEnabled('bball-poe', Astro.locals), sourceSwitch ? sourceTools(id, league, 60, undefined) : undefined) };
         }
     }
@@ -572,7 +573,7 @@ async function prepareGame(Astro: AstroGlobal, league: BasketballLeague): Promis
 export async function retrieveBasketballGameAsPage(id: string, league: BasketballLeague, viewer?: App.Locals): Promise<NbaGame | null> {
     if (viewer && isFeatureEnabled('bball-packs', viewer)) {
         const kept = await retrieveKeptFinal(id, league, basketballStamp(league), false);
-        if (kept?.due) rebuildLater(viewer, league, id);
+        if (kept?.due) rebuildLater(viewer, league, id, kept.written);
         if (kept) return kept.game;
     }
     try {
