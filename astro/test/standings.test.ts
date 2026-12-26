@@ -235,6 +235,26 @@ describe("readStandings: whether every conference came back (a partial read is n
                 expect(new Set(groups.map(g => g.groupId)).size).toBe(groups.length);
             } finally { espn.everyGroup = false; }
         });
+    it.each(['cfb', 'nfl'] as const)('keeps an unverified %s season visible without applying the 2026 field or caching it', async league => {
+        espn.individual.mockImplementation(id => {
+            const group = league === 'cfb' ? conference(id) : capture(league, id);
+            group.season.year = 2027;
+            for (const block of group.standings ? [group] : group.children) block.standings.season = 2027;
+            if (league === 'cfb' && id === '8') group.standings.entries.pop();
+            if (league === 'nfl' && id === '8') {
+                group.children[0].id = '40';
+                const [east, north] = group.children;
+                [east.standings.entries[0], north.standings.entries[0]] = [north.standings.entries[0], east.standings.entries[0]];
+            }
+            return group;
+        });
+        try {
+            const { groups, complete } = await readStandings(league);
+            expect(complete).toBe(false);
+            expect(groups.flatMap(g => g.rows)).toHaveLength(league === 'cfb' ? 137 : 32);
+            if (league === 'nfl') expect(groups[0].groupId).toBe('40');
+        } finally { espn.individual.mockReset(); }
+    });
     it("every fetch answered: complete", async () => {
         espn.everyGroup = true;
         try {

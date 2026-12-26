@@ -134,7 +134,7 @@ async function fbsStandings(): Promise<ESPNConferenceStandings[] | null> {
 }
 
 // Division membership from ESPN's AFC and NFC feeds, December 26, 2026.
-const NFL_DIVISIONS: Record<string, Record<string, number[]>> = {
+const NFL_2026: Record<string, Record<string, number[]>> = {
     '8': { '4': [2, 20, 15, 17], '12': [33, 4, 23, 5], '13': [30, 34, 11, 10], '6': [13, 24, 7, 12] },
     '7': { '1': [6, 21, 19, 28], '10': [3, 8, 16, 9], '11': [29, 27, 1, 18], '3': [25, 22, 26, 14] },
 };
@@ -143,7 +143,9 @@ const NFL_DIVISIONS: Record<string, Record<string, number[]>> = {
 // useful rows for this request but never cache the omission for the entire slate.
 function independentFields(results: (ESPNConferenceStandings | null)[], ids: string[], league: League) {
     const years = new Set(results.map(group => group?.season?.year));
-    let complete = years.size === 1;
+    // Other seasons can still render, but we cannot prove the field complete
+    // or apply this season's division IDs and roster after realignment.
+    let complete = years.size === 1 && years.has(2026);
     const teams = new Set<string>();
 
     function block(group: ESPNConferenceStandings, year?: number, expected?: number[]) {
@@ -177,7 +179,7 @@ function independentFields(results: (ESPNConferenceStandings | null)[], ids: str
         }
         const year = group.season?.year;
         const field = league === 'cfb' && year === 2026 ? FBS_2026.get(id) : undefined;
-        const divisions: Record<string, number[]> | undefined = league === 'nfl' ? NFL_DIVISIONS[id]
+        const divisions: Record<string, number[]> | undefined = league === 'nfl' && year === 2026 ? NFL_2026[id]
             : field && !Array.isArray(field) ? { '167': field.east, '168': field.west } : undefined;
         if (!divisions && (Array.isArray(field) || !group.children?.length)) return block(group, year, field && Array.isArray(field) ? field : undefined);
         const children = Array.isArray(group.children) ? group.children : [];
@@ -192,7 +194,7 @@ function independentFields(results: (ESPNConferenceStandings | null)[], ids: str
                 return [];
             }
             if (league === 'nfl' && child.standings?.entries?.length !== 4) complete = false;
-            const result = block(child, year, year === 2026 ? divisions?.[child.id] : undefined);
+            const result = block(child, year, divisions?.[child.id]);
             return result ? [result] : [];
         });
         if (remaining.size) complete = false;
