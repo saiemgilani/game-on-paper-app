@@ -69,6 +69,52 @@ test('shared routes appear once with every affected flag and missing measurement
     expect(summary).toContain('Failing routes: 1, 1 partially or fully unmeasured');
 });
 
+// Dec 26 production cards at 5affed0c2. Both cap features use the same failing page.
+test('zero-trial failures keep their preview status without claiming a measured regression', () => {
+    const route = '/nba/team/1610612751/cap';
+    const cards = ['nba-team-cap-sheet', 'nba-cap-value'].map(flag => ({
+        flag, manifest: { ...FLAG_EVIDENCE[flag], routes: [route] }, automated_state: 'failing',
+        checks: { E1: { status: 'pass' }, E4: { status: 'pass' },
+            E2: { loads: ['mobile', 'desktop'].map(device => ({ route, device, http: 404, ok: false })) },
+            E3: { routes: [{ route, runs: 0, failed_runs: null, status: 'fail' }] } },
+    }));
+    const queue = reviewQueue(cards, {});
+    const flags = cards.map(c => c.flag);
+    expect(queue.routes).toMatchObject([{ route, failures: flags, unmeasured: flags, noTrialFailures: flags, httpErrors: [404] }]);
+    const summary = reviewSummary({ generated_at: '2026-12-26T19:45:07.010Z', commit: '5affed0c2', method: 'production-preview' }, queue);
+    expect(summary).toContain('preview HTTP 404, nba-team-cap-sheet, nba-cap-value');
+    expect(summary).toContain('0 affected, 1 without trial counts');
+    const measured = { ...cards[1], checks: { ...cards[1].checks, E2: { loads: [{ route, ok: true }] },
+        E3: { routes: [{ route, status: 'warn', runs: 3, failed_runs: 1, lcp_ms: 2195 }] } } };
+    for (const pair of [[cards[0], measured], [measured, cards[0]]]) {
+        expect(reviewQueue(pair, {}).routes[0]).toMatchObject({
+            lcp_ms: 2195, failed_runs: 1, failures: [flags[0]], noTrialFailures: [flags[0]],
+        });
+    }
+});
+
+test('season gaps, rejected story columns and missing tables have distinct safe release steps', () => {
+    const reads = [
+        { read: 'nfl/usage_players?season=2026', missingGames: 3, partialGames: 0, unexpectedGames: 0, parity: 'pass', reason: 'untrusted' },
+        { read: 'cfb/game_story_summary?season=2010&game_id=302450005', http: 400 },
+        { read: 'cfb/game_locations', http: 404 },
+        { read: 'nba/player_season_ranks', http: 404 },
+    ].map(r => ({ ...r, status: 'fail' }));
+    const queue = reviewQueue([{ flag: 'usage-leaderboard', manifest: FLAG_EVIDENCE['usage-leaderboard'],
+        checks: { E1: { reads, status: 'fail' }, E2: { loads: [] }, E3: { routes: [] }, E4: { status: 'pass' } } }], {});
+    const steps = queue.sources.map(s => s.followUp);
+    expect(steps).toEqual([expect.stringContaining('3 missing, 0 one-sided, 0 unexpected. Player totals agree only for credited games.'), expect.stringContaining('pbp_partial'),
+        expect.stringContaining('travel seasons'), expect.stringContaining('basketball table release')]);
+    expect(steps.join(' ')).not.toContain('untrusted');
+    const current = queue.sources[0];
+    const previous = { ...current, read: 'nfl/usage_players?season=2025', missingGames: 0 };
+    const grouped = followUps({ flags: [], sources: [current, previous] });
+    expect(grouped.sources).toMatchObject([
+        { read: 'nfl/usage_players', checkedSeason: 2026, missingGames: 3 },
+        { read: 'nfl/usage_players', checkedSeason: 2025, missingGames: 0 },
+    ]);
+});
+
 test('one lagging producer has one follow-up across dependent preview flags', () => {
     // The Dec 22 Data API sweep reported the same WBB RAPM release on all three routes.
     const rapm = { read: 'wbb/ncaa_rapm', newest_season: 2026, ingested_at: '2026-10-12T03:54:43.996102+00:00', status: 'warn' };

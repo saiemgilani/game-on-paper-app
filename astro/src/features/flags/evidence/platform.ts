@@ -53,6 +53,11 @@ export const platform = {
     },
     'data-error-report': {
         leagues: ['site'], routes: ['/report-error', '/teams'], reads: [],
+        // The footer carries the same flag on both pages. It cannot prove the form loaded.
+        selectors: {
+            '/report-error': '[data-flag="data-error-report"] form#report-form textarea#report-wrong',
+            '/teams': '[data-flag="data-error-report"] a[href*="/report-error"]',
+        },
         sources: ['a form post to the feedback forum (DISCORD_INBOX_WEBHOOK_URL) and the feedback tracker (KV GOP_ADMIN); reads nothing'],
         gates: ['owner-decision'], prs: [1071],
         todo: 'before promotion: both Turnstile keys set, and the privacy page public (legal-pages: it says what the form keeps once this is on)',
