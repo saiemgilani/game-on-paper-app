@@ -152,10 +152,11 @@ only if the entire ordered path matches the reference after accounting for
 that difference. Both cases fail the release check. A null range means the
 discrepancy needs further investigation.
 
-The probe repeats the ranking target, tails, missing-value queries and all
-three game controls after checking stories. If any read changes during
-the comparison, rerun against a stable cut even if the dataset timestamps
-are unchanged.
+After the inventory check the probe repeats each distinct successful
+query once, including season schedules, stories, supplemental play feeds
+and cross-season controls. Page order can change. If any row changes, the
+probe rejects the report even if the dataset timestamps are unchanged.
+Rerun against a stable cut.
 
 ### Check a proposed 2026 repair offline
 

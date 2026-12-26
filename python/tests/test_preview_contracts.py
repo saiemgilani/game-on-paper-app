@@ -113,6 +113,36 @@ def captured_inventory(path):
     return [row for row in rows if lower <= row["game_id"] <= upper]
 
 
+@pytest.mark.parametrize("changed", [None, "game_story_summary?", "schedule?season=", "schedule?game_id__gte="])
+def test_story_scan_rechecks_each_page_once_under_stable_metadata(monkeypatch, changed):
+    replay = json.loads(gzip.decompress((HERE / "fixtures" / "cfb_rebuild.json.gz").read_bytes()))
+    ids = cfb_coverage.STORY_CONTROLS[2010]
+    reads: dict[str, int] = {}
+
+    def read(path):
+        reads[path] = reads.get(path, 0) + 1
+        if path.startswith("schedule?game_id__gte="):
+            page = captured_inventory(path)
+        else:
+            table = "schedule" if path.startswith("schedule?season=") else "summary"
+            page = [row for row in replay[table] if row["game_id"] in ids]
+        if reads[path] == 1:
+            return page
+        return page[1:] if changed and path.startswith(changed) else page[::-1]
+
+    monkeypatch.setattr(cfb_coverage, "SEASONS", [2010])
+    monkeypatch.setattr(cfb_coverage, "GAMES", [])
+    monkeypatch.setattr(cfb_coverage, "ranking", lambda *_: {"passed": True})
+    monkeypatch.setattr(cfb_coverage, "revisions", lambda: {})
+    monkeypatch.setattr(cfb_coverage, "rows", read)
+    if changed:
+        with pytest.raises(ContractError, match="serving data changed"):
+            cfb_coverage.probe()
+    else:
+        assert all(r["passed"] for r in cfb_coverage.probe())
+        assert len(reads) == 6 and set(reads.values()) == {2}
+
+
 def test_moving_cut_discards_the_entire_report(monkeypatch, capsys):
     monkeypatch.setattr(cfb_coverage, "rows", captured_inventory)
     first = {"cfb.pbp": "2026-12-22T15:02:21.130598+00:00"}

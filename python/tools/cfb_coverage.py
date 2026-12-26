@@ -339,13 +339,12 @@ def probe(expected: str | None = None) -> list[Row]:
 
     ranking_report = ranking(2026, 401874295, 401874295199, read)
     controls = [live_control(game, read) for game in GAMES]
-    # The target, ranked tails, missing values and three full games can
-    # change before /meta advances. Bracket the longer story scan with
-    # these same reads so a partial refresh cannot masquerade as one cut.
-    play_queries = list(pages)
     result = [ranking_report, *(stories(year, read) for year in SEASONS), *controls]
     result.append(control_inventory(read))
-    for path in play_queries:
+    # Recheck each distinct successful query once, including story, source,
+    # schedule and inventory reads discovered during the scan. The frozen
+    # path list bounds traffic even when the first pass repeated a query.
+    for path in list(pages):
         read(path)
     if revisions() != before:
         raise ContractError("feed changed during coverage check")
