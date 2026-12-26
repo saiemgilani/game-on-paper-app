@@ -45,8 +45,9 @@ export interface GlossaryEntry {
 	source: string;
 	/** a preview flag the entry belongs to: the public glossary leaves it out until that flag is 'on' */
 	flag?: string;
-	/** a fixed deep-link id (utils/seo.ts Term.slug): set where another entry shares the term's name */
-	slug?: string;
+	/** its fixed id: the anchor on /glossary/ and the address of its page (utils/glossaryTerms.ts). Unique across both
+	 *  files, and never changed once public */
+	slug: string;
 	/** the sports the term is used in; set by the file it comes from (glossary.json football, glossary-basketball.json
 	 *  basketball), or in the entry for a term both use */
 	sports?: GlossarySport[];

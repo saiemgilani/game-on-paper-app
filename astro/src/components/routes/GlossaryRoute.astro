@@ -6,8 +6,14 @@ import { glossaryFilterOn } from '../../utils/glossaryNav';
 import GlossaryFilter from '../../components/glossary/GlossaryFilter.astro';
 import GlossaryHeader from '../../components/glossary/GlossaryHeader.astro';
 import GlossarySection from '../../components/glossary/GlossarySection.astro';
+import { carryAdminParams } from '../../utils/adminView';
+import { isFeatureEnabled } from '../../utils/features';
+import { TERM_PAGES_FLAG, termPath } from '../../utils/glossaryTerms';
+import { keepPreviewSurface } from '../../utils/preview';
+import { sitePagePath } from '../../utils/sitePages';
 import { definedTermSetJsonLd, termSlugs } from '../../utils/seo';
 import GenericPage from '../../layouts/GenericPage.astro';
+import type { GlossaryEntry } from '../../resources/glossary';
 
 const glossary = generateGlossaryItems();
 // Keep the canonical page's search title. The NFL copy sets its league before rendering this shared route.
@@ -30,7 +36,10 @@ const sports = glossarySports();
 const letterSports = new Map([...glossary].map(([k, es]) => [k, [...new Set(es.flatMap((e) => e.sports ?? []))].join(' ')]));
 const both = sports.length > 1;
 const heading = both ? 'Advanced Stats Glossary: Football and Basketball' : footballHeading;
-
+// 'glossary-term-pages': each term links its own page; off, the page is as it was
+const pageOf = isFeatureEnabled(TERM_PAGES_FLAG, Astro.locals)
+    ? (e: GlossaryEntry) => keepPreviewSurface(carryAdminParams(sitePagePath(Astro.locals.league, termPath(e), Astro.locals), Astro.url.search), Astro.originPathname ?? Astro.url.pathname)
+    : undefined;
 ---
 
 <GenericPage title={title} subtitle={subtitle} slug="/glossary" breadcrumbs={[]} heading={heading} description={subtitle} canonicalPath={canonical} jsonLd={[definedTermSetJsonLd(allTerms, canonical, heading)]}>
@@ -40,7 +49,7 @@ const heading = both ? 'Advanced Stats Glossary: Football and Basketball' : foot
         {glossaryFilterOn() && <GlossaryFilter sports={sports} />}
         {
             glossary.keys().map((k) => (
-                <GlossarySection letter={k} entries={glossary.get(k)} slugs={slugs} showSport={both} sports={letterSports.get(k) ?? ''} />
+                <GlossarySection letter={k} entries={glossary.get(k)} slugs={slugs} showSport={both} sports={letterSports.get(k) ?? ''} pageOf={pageOf} />
             ))
         }
     </div>

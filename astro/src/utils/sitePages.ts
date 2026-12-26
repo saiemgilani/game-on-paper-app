@@ -33,7 +33,7 @@ export function sitePageCopy(path: string): { league: League; page: string } | n
         const prefix = LEAGUES[league].urlPrefix;
         if (!path.startsWith(prefix + '/')) continue;
         const rest = path.slice(prefix.length).replace(/\/$/, '');
-        const page = SITE_PAGES.find((p) => rest === p || (p === '/changelog' && rest.startsWith('/changelog/')));
+        const page = SITE_PAGES.find((p) => rest === p || ((p === '/changelog' || p === '/glossary') && rest.startsWith(p + '/')));
         return page ? { league, page } : null;
     }
     return null;

@@ -40,7 +40,7 @@ There is no design-token file and no Tailwind config. The site is **Bootstrap 5
 | `astro/src/utils/constants.ts` | `MEME_LIST`, `MEME_STRING_LIST`, `SPECIAL_IMAGES`, `SPECIAL_IMAGES_DARK`, `NETWORK_MAPPINGS`, season constants |
 | `astro/src/utils/playShade.ts` | play-row shading (`table-danger` / `table-success` / `table-warning`) |
 | `astro/src/features/flags/states/` | the owner modules — every new thing ships through here (§9) |
-| `astro/src/pages/glossary.astro` + `astro/src/components/glossary/*` | where metric explanations go instead of new pages |
+| `astro/src/pages/glossary.astro` + `astro/src/components/glossary/*` | where metric explanations go instead of new pages (a page per term is in preview only, `'glossary-term-pages'`; it repeats the entry) |
 
 Reference pages to match, by surface:
 
