@@ -6,6 +6,7 @@ import { FOURTH_DOWN_COLUMNS, type FourthDownRow } from '../../utils/fourthDownH
 import { breakdownColumns, type BreakdownRow } from '../../utils/adjustedBreakdowns';
 import { SPECIAL_TEAMS_COLUMNS, type SpecialTeamsRow } from '../../utils/specialTeamsPhase';
 import { NFL_RATING_WEEK_COLUMNS, RATING_WEEK_COLUMNS, nflRatingWeeks, type RatingWeek } from '../../utils/ratingTrajectory';
+import { TEAM_RATING_COLUMNS, type TeamRatingRow } from '../../utils/ratingsShelf';
 import { CHARTED_PLAY_COLUMNS, FTN_FIRST_SEASON, TENDENCY_PLAY_COLUMNS, type ChartedPlay, type TeamPlayTendencies, type TendencyPlay } from '../../utils/playTendencies';
 import { nflverseTeamAbbr } from '../../utils/teams';
 import { seasonRow } from './footballChecks';
@@ -106,6 +107,25 @@ export async function retrieveTeamRatingsWeekly(season: number, teamId: string |
         return (await requestTable<RatingWeek>('ratings_weekly', options)).data;
     } catch (e) {
         console.error(`ERROR while loading ratings_weekly (${season} ${teamId}): ${e}`);
+        return null;
+    }
+}
+
+export const TEAM_RATINGS_LIMIT = 500;
+/**
+ * 'cfb-ratings-shelf': one team's row of a season of `cfb/ratings`; undefined when the season has none for it, null on a failure or a
+ * truncated page. The whole season is read (about 135 short rows), so every team page of a season shares one entry.
+ */
+export async function retrieveTeamRatingRow(season: number, teamId: string | number): Promise<TeamRatingRow | null | undefined> {
+    try {
+        const { data, next } = await requestTable<TeamRatingRow>('ratings', {
+            source: leagueSource('cfb'), query: new URLSearchParams({ season: String(season), select: TEAM_RATING_COLUMNS.join(','), limit: String(TEAM_RATINGS_LIMIT) }),
+            cacheTTL: 60 * 60 * 24, strict: true, timeoutMs: TEAM_LEDGER_TIMEOUT_MS,
+        });
+        if (next || data.length >= TEAM_RATINGS_LIMIT) throw new Error('truncated');
+        return data.find((r) => String(r.team_id) === String(teamId));
+    } catch (e) {
+        console.error(`ERROR while loading ratings (${season}): ${e instanceof SDVRequestError ? `status ${e.status}` : e}`);
         return null;
     }
 }

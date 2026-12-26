@@ -27,3 +27,4 @@ astro/.astro
 # Raw timeline snapshots are large and regenerable; keep them local.
 fixtures/game-states/
 logs/
+.player_opponent_cache/

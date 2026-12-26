@@ -17,6 +17,7 @@ const calls: string[] = [];
 /** the /page answer: null = the captures put together */
 let page: ((league: L, season: string | null) => Response | Promise<Response>) | null = null;
 const down = new Set<string>();
+let summariesDown = false;
 let missing = false;
 
 vi.mock('../src/utils/telemetry', async (orig) => ({
@@ -24,6 +25,7 @@ vi.mock('../src/utils/telemetry', async (orig) => ({
     wrappedFetch: async (url: string) => {
         const u = new URL(String(url));
         const m = u.pathname.match(/^\/v1\/(cfb|nfl)\/players\/(\d+)(?:\/(page|seasons|games|splits))?$/);
+        if (summariesDown && u.pathname.endsWith('/team_summaries')) return new Response('upstream error', { status: 500 });
         if (!m) return Response.json({ data: [] }); // the ladders, team summaries, /v1/meta
         const league = m[1] as L, route = m[3] ?? 'identity', season = u.searchParams.get('season');
         calls.push(route);
@@ -40,16 +42,19 @@ vi.mock('../src/utils/telemetry', async (orig) => ({
     },
 }));
 
+/** the page's cache policy: what the route last set */
+let kept: unknown;
 const prepare = async (league: L, search = '?season=2024', id: string = ID[league]) => {
     const { preparePlayer } = await import('../src/routes/player');
     const headers = new Headers();
-    const astro: any = { params: { id }, url: new URL(`https://gameonpaper.com/players/${id}${search}`), locals: {}, cache: { set() {} }, response: { headers } };
+    kept = undefined;
+    const astro: any = { params: { id }, url: new URL(`https://gameonpaper.com/players/${id}${search}`), locals: {}, cache: { set: (v: unknown) => { kept = v; } }, response: { headers } };
     const prep: any = await preparePlayer(astro, league);
     return { prep, noStore: headers.get('Cache-Control') === 'no-store' };
 };
 
 beforeEach(() => {
-    calls.length = 0; page = null; down.clear(); missing = false;
+    calls.length = 0; page = null; down.clear(); missing = false; summariesDown = false;
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
 });
@@ -116,4 +121,31 @@ test('the read is bounded at 4 s, under the separate reads\' 10 s', async () => 
     const { PLAYER_PAGE_TIMEOUT_MS } = await import('../src/resources/sdv');
     expect(PLAYER_PAGE_TIMEOUT_MS).toBe(4_000);
     expect(made.mock.calls.map(([ms]) => ms)).toContain(4_000);
+});
+
+describe.each(['cfb', 'nfl'] as const)('%s: how long the page is kept', (league) => {
+    const DAYS_3 = 3 * 86_400;
+    test.each([['?season=2024', DAYS_3], ['', DAYS_3], ['?season=2026', 3_600]])('%s: %i seconds, cleared by an ingest', async (search, maxAge) => {
+        // the capture's player, given a row this season too
+        page = (l, season) => Response.json({ player: { ...fx[l].identity, seasons: [...fx[l].identity.seasons, 2026] }, seasons: fx[l].seasons.data,
+            games: season === '2024' ? fx[l].games.data : [], splits: season === '2024' ? fx[l].splits.data : [] });
+        const { noStore } = await prepare(league, search);
+        expect(noStore).toBe(false);
+        expect(kept).toEqual({ maxAge, swr: 6 * 3_600, tags: ['player'] });
+        const { SUMMARY_PAGE_TAGS } = await import('../src/utils/pagePurge');
+        expect(SUMMARY_PAGE_TAGS).toContain('player');
+    });
+    test('the separate reads: an hour, since their stored copies outlive an ingest', async () => {
+        page = () => new Response('error', { status: 500 });
+        expect((await prepare(league)).noStore).toBe(false);
+        expect(kept).toEqual({ maxAge: 3_600, swr: 6 * 3_600, tags: ['player'] });
+    });
+    test('a failed team-context read: served, not kept', async () => {
+        summariesDown = true;
+        const { prep, noStore } = await prepare(league);
+        expect(prep.sections.games).toEqual(fx[league].games.data);
+        expect(prep.sections.teamRows).toEqual([]);
+        expect(noStore).toBe(true);
+        expect(kept).toBe(false);
+    });
 });
