@@ -83,11 +83,16 @@ test('zero-trial failures keep their preview status without claiming a measured 
     expect(queue.routes).toMatchObject([{ route, failures: flags, unmeasured: flags, noTrialFailures: flags, httpErrors: [404] }]);
     const summary = reviewSummary({ generated_at: '2026-12-26T19:45:07.010Z', commit: '5affed0c2', method: 'production-preview' }, queue);
     expect(summary).toContain('preview HTTP 404, nba-team-cap-sheet, nba-cap-value');
+    expect(summary).toContain('Check page access and data before measuring vitals.');
     expect(summary).toContain('0 affected, 1 without trial counts');
     const measured = { ...cards[1], checks: { ...cards[1].checks, E2: { loads: [{ route, ok: true }] },
         E3: { routes: [{ route, status: 'warn', runs: 3, failed_runs: 1, lcp_ms: 2195 }] } } };
     for (const pair of [[cards[0], measured], [measured, cards[0]]]) {
-        expect(reviewQueue(pair, {}).routes[0]).toMatchObject({
+        const mixed = reviewQueue(pair, {});
+        const report = reviewSummary({ generated_at: '2026-12-26T19:45:07.010Z', commit: '5affed0c2', method: 'production-preview' }, mixed);
+        expect(report).toContain('preview HTTP 404, nba-team-cap-sheet). Other flags have measurements.');
+        expect(report).not.toContain('Check page access and data before measuring vitals.');
+        expect(mixed.routes[0]).toMatchObject({
             lcp_ms: 2195, failed_runs: 1, failures: [flags[0]], noTrialFailures: [flags[0]],
         });
     }

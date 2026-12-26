@@ -243,10 +243,13 @@ export function reviewSummary(index, queue, now = Date.now()) {
             queue.routes.filter(r => r.failed_runs > 0).length + ' affected, ' +
             queue.routes.filter(r => r.failed_runs == null).length + ' without trial counts.',
         ...(noTrials.length ? [
-            'Failed Lighthouse checks with zero trials on ' + noTrials.length + ' routes. Restore page access or data before measuring vitals.',
+            'Flags with a failed Lighthouse check and zero trials, grouped by route (' + noTrials.length + '):',
             ...noTrials.slice(0, 20).map(r => '- `' + r.route + '` (' +
                 (r.httpErrors.length ? 'preview HTTP ' + r.httpErrors.join('/') : 'check the browser run') +
-                ', ' + r.noTrialFailures.join(', ') + ')'),
+                ', ' + r.noTrialFailures.join(', ') + '). ' +
+                (r.failed_runs != null || r.runs > 0
+                    ? 'Other flags have measurements. Recheck only the listed failures.'
+                    : 'Check page access and data before measuring vitals.')),
         ] : []),
         ...queue.routes.filter(r => r.failed_runs > 0).slice(0, 20)
             .map(r => '- `' + r.route + '` (' + r.failed_runs + ' failed mobile trial' + (r.failed_runs === 1 ? '' : 's')
