@@ -28,13 +28,14 @@ const fpiOf = (y: number | string) => named<FpiRank>(rowsOf(FX.fpi_weekly[y]));
 // as the API sends them, team ids as numbers
 const linesOf = (y: number | string) => rowsOf(FX.matchup_line[y]) as unknown as MarketLine[];
 
-const feed = vi.hoisted(() => ({ reads: [] as string[], fail: new Set<string>() }));
+const feed = vi.hoisted(() => ({ reads: [] as string[], fail: new Set<string>(), empty: new Set<string>() }));
 vi.mock('../src/utils/telemetry', async (orig) => ({ ...(await orig<typeof import('../src/utils/telemetry')>()), wrappedFetch: async () => new Response('{"data":[]}', { status: 200 }) }));
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
     retrieveRowsFrom: async (_: unknown, table: string, q: Record<string, string>) => {
         feed.reads.push(table === 'matchup_line' ? `${table} ${q.season}` : table);
         if (feed.fail.has(table)) throw new Error('down');
+        if (feed.empty.has(`${table} ${q.season}`)) return [];
         return table === 'fpi_weekly' ? fpiOf(q.season) : table === 'matchup_line' ? linesOf(q.season) : POLL_ROWS[table]?.[q.season] ?? [];
     },
 }));
@@ -213,6 +214,13 @@ describe('the page', { timeout: 60_000 }, () => {
         const html = await render(LATE);
         expect(head(html, 'rankings-gop')).toBe('AP Move Team GoP Diff Coaches FPI');
         expect(html).toContain('id="rankings-no-market"');
+        feed.fail.clear();
+        // nor is an empty answer, a table being loaded
+        for (const y of [2024, 2025]) {
+            feed.empty.add(`matchup_line ${y}`);
+            expect((await prepare(LATE)).held, `${y}`).not.toContain(RANKINGS_CACHE);
+            feed.empty.clear();
+        }
         error.mockRestore();
     });
 

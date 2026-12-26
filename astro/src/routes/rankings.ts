@@ -94,8 +94,8 @@ export async function prepareRankings(Astro: AstroGlobal): Promise<null | { notF
             view === 'volatility' ? retrievePollSummaries(season) : [],
             // the page is whole without ESPN's column, so its failed read costs the column, not the page
             beside ? retrieveFpiByWeek(season).catch((e): null => { console.error(`ERROR while reading the ${season} weekly FPI: ${e}`); return null; }) : ([] as FpiRank[]),
-            // the market's column likewise: this season's lines and last season's
-            beside && season >= MARKET_FIRST_SEASON ? Promise.all([season, season - 1].map(retrieveClosingLines)).catch((e): null => { console.error(`ERROR while reading the ${season} closing lines: ${e}`); return null; }) : ([[], []] as MarketLine[][]),
+            // the market's column likewise: this season's lines and last season's (either one empty is a table being loaded, not a season without lines)
+            beside && season >= MARKET_FIRST_SEASON ? Promise.all([season, season - 1].map(retrieveClosingLines)).then((both) => (both.every((l) => l.length) ? both : null)).catch((e): null => { console.error(`ERROR while reading the ${season} closing lines: ${e}`); return null; }) : ([[], []] as MarketLine[][]),
         ]);
         const polls = POLL_KEYS.filter((p) => (view === 'volatility' ? summaries : rows).some((r) => r.poll === p));
         const { poll, known } = pickPoll(polls, asked);
