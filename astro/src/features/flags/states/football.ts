@@ -1060,4 +1060,10 @@ export const football = {
     // higher or lower, guess the player, pick the committee's top four (utils/cfbDailyGames.ts). ?date= opens one of the last 30 days. Moves
     // stay in the browser. Free. Off: a 404.
     'cfb-daily-games': 'preview',
+    // ACC-2026-0577: our spread, total and win chance for each game between two FBS teams with a line since 2024 beside the market's open and
+    // close, every pick graded, with the season's record (/lines, utils/lineBoard.ts; bowls: utils/bowlLines.ts). Results on a page only: the lines are never sold or served as data. Off: a 404.
+    'cfb-line-board': 'preview',
+    // ACC-2026-0578: records against the closing spread and on totals since 2015, by team, head coach and situation (/against-the-spread,
+    // utils/bettingRecord.ts). Results on a page only, as above. Off: a 404.
+    'cfb-betting-record': 'preview',
 } as const satisfies Record<string, FeatureState>;
