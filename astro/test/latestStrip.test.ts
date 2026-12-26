@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
-import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { JSDOM } from 'jsdom';
 import { LATEST_DEADLINE_MS, LATEST_POLL_MS, pollLatest, swapLatest } from '../src/basketball/latestPoll';
 import NbaGamePage from '../src/components/nba/game/NbaGamePage.astro';
@@ -128,6 +128,9 @@ describe('latestStrip', () => {
 });
 
 describe('the game page', () => {
+    // a live game's share card is named by the 5-minute step it was rendered in, so two renders either side of one differ
+    beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'], now: Date.now() }); });
+    afterEach(() => { vi.useRealTimers(); });
     for (const league of ['nba', 'wnba', 'mbb', 'wbb'] as League[]) {
         test(`${league} live, flag on: the Latest panel first, its nav item, five rows and a faded court`, async () => {
             const g = live(league);

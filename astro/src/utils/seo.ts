@@ -166,10 +166,13 @@ export const PLUS_GATED_CLASS = 'plus-gated';
 /**
  * A page's JSON-LD as a Plus teaser serves it ('plus-teasers'): Google's paywalled-content markup, the page not free and
  * the Plus card's block named as the part held back, so the shorter page a crawler gets reads as a paywall, not cloaking.
+ * Google reads that markup on CreativeWork and a short list of its subtypes, which leaves Dataset out, so the page is both
+ * (developers.google.com/search/docs/appearance/structured-data/paywalled-content, read 2026-12-26).
  */
-export function plusTeaserJsonLd<T extends object>(ld: T): T & { isAccessibleForFree: false; hasPart: object } {
+export function plusTeaserJsonLd<T extends { '@type': string }>(ld: T): Omit<T, '@type'> & { '@type': string[]; isAccessibleForFree: false; hasPart: object } {
     return {
         ...ld,
+        '@type': [ld['@type'], 'CreativeWork'],
         isAccessibleForFree: false,
         hasPart: { '@type': 'WebPageElement', isAccessibleForFree: false, cssSelector: `.${PLUS_GATED_CLASS}` },
     };

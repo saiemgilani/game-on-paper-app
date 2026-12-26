@@ -242,6 +242,18 @@ describe("'nfl-leaderboard-consistency' on", () => {
         const jsn = rowsOf(html).find((r) => r[1].includes('Smith-Njigba'))!;
         expect(jsn.slice(-2)).toEqual(['23.5%', '17.6%']);
     }, 60_000);
+    test('Bust % has no published rank: Rk is the position, and players on the same share are marked tied', async () => {
+        seasonRows = cons.receiving;
+        const html = await board('?sort=bust_rate', PREVIEW, { season: 2025, category: 'receiving', metric: 'bust_rate' });
+        expect(summaryFilters[0]).toMatchObject({ TEPA_rank__isnull: 'false' });
+        // the 2025 receivers in the capture: two at 3/16, three at 3/17, six at 2/17, one below
+        const ranks = (page: string) => rowsOf(page).map((r) => r[0]).filter(Boolean); // the header rows have no rank
+        const share = (cons.receiving as { bust_rate: number }[]).map((r) => r.bust_rate).sort((a, b) => b - a);
+        expect(ranks(html)).toEqual(['T-1', 'T-1', 'T-3', 'T-3', 'T-3', 'T-6', 'T-6', 'T-6', 'T-6', 'T-6', 'T-6', '12']);
+        // no two floors are equal, so none is marked
+        const floor = await board('?sort=EPAplay_p10', PREVIEW, { season: 2025, category: 'receiving', metric: 'EPAplay_p10' });
+        expect(ranks(floor)).toEqual(share.map((_, i) => String(i + 1)));
+    }, 60_000);
     test('a week board has no consistency columns (one game per row)', async () => {
         const html = await board('?week=13', PREVIEW);
         expect(html).not.toContain('data-flag="nfl-leaderboard-consistency"');

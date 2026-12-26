@@ -5,7 +5,7 @@ export const subscriptions = {
     // Plus team board, an all-time board or a Usage board gets the page with its first PLUS_TEASER_ROWS rows and the Plus card in place
     // of the rest (utils/plus.ts plusTeaserPage, components/plus/PlusTeaser.astro), marked isAccessibleForFree: false,
     // instead of the 302 to /pricing#plus, and the sitemap keeps those URLs. Off: the 302 as before, and nothing renders
-    // differently. It changes nothing while 'gop-plus' is off.
+    // differently. It changes nothing while 'gop-plus' is off. Turn both on in one change: docs/plus-search-plan.md.
     'plus-teasers': 'preview',
     // Game on Paper Pro: /pro/** (the paid player profiles, portal board and their
     // files), /pricing, the "Pro profile" link on the free player page and the

@@ -44,6 +44,12 @@ export function isPlusPath(path: string): boolean {
     return path === '/plus' || path.startsWith('/plus/');
 }
 
+/**
+ * The day (YYYY-MM-DD) Plus went on sale: set it in the pull request that turns 'gop-plus' 'on'; test/sitemapPlus.test.ts
+ * fails without it. The sitemap dates the finished seasons' Plus boards with it, so crawlers come back for the teaser.
+ */
+export const PLUS_ON_SALE_SINCE: string | null = null;
+
 /** The college team boards Plus opens beyond /plus/** (/year/<y>/teams/<slug>); the middleware gates them only while 'gop-plus' is on. */
 export const PLUS_TEAM_BOARDS = ['drive-efficiency', 'deserved-wins', 'position-defense', 'turnover-luck', 'situational'] as const;
 
