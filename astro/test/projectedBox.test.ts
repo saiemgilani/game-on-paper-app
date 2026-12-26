@@ -124,7 +124,9 @@ describe('/nba/projections', () => {
         expect(response.status).toBe(200);
         expect(response.headers.get('cache-control')).toBe('no-store');
         const html = await response.text();
-        expect(html.match(/data-game="/g)).toHaveLength(5);
+        expect(html).toContain('id="projected-day">December 25, 2026');
+        const ids = Array.from(html.matchAll(/data-game="([^"]+)"/g), match => match[1]);
+        expect(ids.sort()).toEqual([...new Set(CHRISTMAS.map((row: { game_id: string }) => String(row.game_id)))].sort());
         expect(html).toContain('Season grades are temporarily unavailable.');
         expect(html).not.toContain('id="projected-grades"');
         expect((await page('?date=2026-12-23')).status).toBe(503);

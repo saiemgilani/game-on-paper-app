@@ -214,12 +214,24 @@ def test_feed_controls_need_priced_plays_even_after_stories_return():
     assert recovered["controls_passed"] and recovered["passed"]
     assert recovered["source_samples"][0]["priced_epa"] == 2
     assert recovered["source_samples"][0]["priced_both"] == 2
-    # Even an unpinned game needs the period fields consumed by the page.
-    for field in ("periods_agree", "overtime", "n_periods"):
-        value = summaries[0].pop(field)
+    # Dec 25 Data API, FSU vs Alabama. Restore only the omitted partial
+    # marker. This ordinary row is neither a replay nor a feed control.
+    ordinary = {"game_id": 401752665, "home_team_id": 52, "away_team_id": 333,
+                "home_score": 31, "away_score": 17, "n_periods": 4, "periods_agree": True,
+                "overtime": False, "pbp_partial": False}
+    assert ordinary["game_id"] not in cfb_coverage.FEED_CONTROLS[2025]
+    assert ordinary["game_id"] not in cfb_coverage.CONTROLS
+    summaries.append(ordinary)
+    finals.append({"game_id": 401752665, "completed": True, "home_id": 52, "away_id": 333,
+                   "home_points": 31, "away_points": 17, "fbs_participant": True})
+    assert stories(2025, read)["passed"]
+    for field in ("pbp_partial", "periods_agree", "overtime", "n_periods"):
+        value = ordinary.pop(field)
         report = stories(2025, read)
-        assert report["period_fields"]["absent"][field] == 1 and not report["passed"]
-        summaries[0][field] = value
+        assert report["period_fields"]["absent"][field] == 1
+        assert not report["period_fields"]["passed"] and not report["passed"]
+        assert not report["failed_controls"] and report["source_samples"] == recovered["source_samples"]
+        ordinary[field] = value
     plays[401754622][0]["wpa"] = None
     plays[401754622][1]["EPA"] = None
     disjoint = stories(2025, read)

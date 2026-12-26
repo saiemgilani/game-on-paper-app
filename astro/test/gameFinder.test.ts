@@ -22,14 +22,14 @@ const CC = gz('game-finder-college-coach.json.gz');
 // the WNBA file predates the league field; the other two also hold the page's whole query (its sort and caps), checked exactly
 const ALL = [...Object.values(FIX).map((f: any) => ({ league: 'wnba', ...f })), ...[...Object.values(FB), ...Object.values(CC)].map((f: any) => ({ ...f, exact: true }))] as any[];
 const calls: [string, string, Record<string, string>][] = [];
-const read = vi.hoisted(() => ({ fail: false, bare: false, status: 0 }));
+const read = vi.hoisted(() => ({ fail: false, bare: false, status: 0, errorBody: '' }));
 // the filters a query carries, order-free (the page adds the unit, its sort and the caps)
 const strip = ({ order: _o, limit: _l, counts_limit: _c, unit: _u, ...rest }: Record<string, string>) => Object.entries(rest).sort();
 vi.mock('../src/resources/sdv', () => ({
     retrieveBodyFrom: async (source: { apiBase: string }, endpoint: string, q: Record<string, string>) => {
         calls.push([source.apiBase, endpoint, q]);
         if (read.fail) throw new Error('503');
-        if (read.status) throw Object.assign(new Error('unknown parameter'), { status: read.status });
+        if (read.status) throw Object.assign(new Error(read.errorBody), { status: read.status });
         const hit = ALL.find((f) => source.apiBase.endsWith(`/${f.league}`) && JSON.stringify(strip(f.query)) === JSON.stringify(strip(q)) && f.body.unit === q.unit);
         if (!hit) throw new Error(`no fixture for ${source.apiBase} ${JSON.stringify(q)}`);
         if (hit.exact) expect(q).toEqual(hit.query);
@@ -308,6 +308,7 @@ describe('the page', () => {
     });
     test("an API without the round filter (a 400) shows the form and says so, never an unfiltered list; any other failure is still the 503", async () => {
         read.status = 400;
+        read.errorBody = JSON.stringify({ detail: "unknown parameter 'round'" });
         try {
             const html = await render('?pts=20&from=2025&to=2025&type=finals');
             expect(html).toContain('id="game-finder-no-rounds"');
@@ -315,9 +316,14 @@ describe('the page', () => {
             expect(html).not.toContain('id="game-finder-games"');
             expect(html).not.toContain('id="game-finder-start"');
             expect(await prep('?pts=30&from=2025&to=2025')).toEqual({ unavailable: true });
+            for (const errorBody of [JSON.stringify({ detail: "unknown parameter 'pts__gte'" }), 'Bad Request']) {
+                read.errorBody = errorBody;
+                expect(await prep('?pts=30&from=2025&to=2025&type=finals', on(), 'nba')).toEqual({ unavailable: true });
+            }
             read.status = 503;
+            read.errorBody = JSON.stringify({ detail: "unknown parameter 'round'" });
             expect(await prep('?pts=20&from=2025&to=2025&type=finals')).toEqual({ unavailable: true });
-        } finally { read.status = 0; }
+        } finally { read.status = 0; read.errorBody = ''; }
     });
     test("the Team and Opponent selects: the league's whole team list, the URL's picks selected, every league", async () => {
         const select = (html: string, id: string) => html.split(`id="${id}"`)[1]?.split('</select>')[0] ?? '';
