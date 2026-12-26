@@ -14,6 +14,16 @@ test('distinguishes a common challenge from a browser-only failure and a broken 
     expect(report.matched).toEqual(['/sw.js', ...icons]);
     expect(shellSummary(edge.shell).incomplete).toEqual(icons);
     expect(report.challengedBoth).toHaveLength(6);
+    expect(report.unmatchedResponses.workerScript).toEqual([]);
+    expect(report.unmatchedResponses.precacheInputs).toEqual(['/offline']);
+    expect(report.unmatchedResponses.manifest).toEqual(['/app.webmanifest']);
+    expect(report.unmatchedResponses.charts).toEqual(['/charts/league', '/nfl/charts/league', '/charts/trends', '/nfl/charts/trends']);
+    const allMatched = shellSummary(rows.map(row => ({ ...row, state: 'match' })));
+    expect(allMatched.unmatchedResponses).toEqual({ workerScript: [], precacheInputs: [], manifest: [], charts: [] });
+    expect(allMatched.browserLifecycle).toEqual({
+        registration: 'not-tested', activation: 'not-tested', precaching: 'not-tested',
+    });
+    expect(shellSummary(edge.shell).unmatchedResponses.precacheInputs).toContain('/assets/img/web-app-manifest-192x192.png');
     expect(report.challengedOne).toEqual([]);
     expect(report.incomplete).toEqual([]);
     const [first, second, ...rest] = rows;

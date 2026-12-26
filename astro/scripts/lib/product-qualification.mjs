@@ -341,9 +341,14 @@ export async function compareSettlements(keys, league, season, schedule, recheck
         const listed = new Set(schedule.body.data.map(r => String(isFootballTracker(league) ? r.game_id : r.id)));
         for (const [phase, counts] of [[2, regular], [3, postseason]]) {
             if (!counts.absentFinal) continue;
-            const beforeStart = stamp ? keys.filter(({ metadata: r }) => r.seasonType === phase && r.final
-                && !listed.has(String(r.gameId)) && Date.parse(stamp) < Date.parse(r.kickoff)).length : null;
+            const missing = keys.filter(({ metadata: r }) => r.seasonType === phase && r.final
+                && !listed.has(String(r.gameId)));
+            const beforeStart = stamp ? missing.filter(({ metadata: r }) => Date.parse(stamp) < Date.parse(r.kickoff)).length : null;
+            // A listed non-final needs a status review even if the ingest
+            // clock is unavailable. Never infer an end time from kickoff.
             counts.scheduleFreshness = { ingestedAt: stamp, beforeStart,
+                listedNonFinal: counts.absentFinal - missing.length,
+                missingAfterStart: beforeStart === null ? null : missing.length - beforeStart,
                 otherAbsent: beforeStart === null ? null : counts.absentFinal - beforeStart };
         }
     }
