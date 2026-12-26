@@ -264,6 +264,9 @@ describe('the game page', () => {
         const late = await visit(); vi.mocked(r2.objects.get).mockRestore();
         expect(late.cache[0].maxAge).toBe(3600); // drawn from the old copy, found due
         expect(rows).toHaveBeenCalledTimes(1); expect(await kept()).toBe(built);
+        // newer than the copy that page saw, but from before another ingest: built again
+        stamp = 'wednesday'; const m = await pack();
+        expect(await m.buildBasketballPack('nba', ID, true, false, old.uploaded.getTime())).toMatchObject({ state: 'built' });
     });
     test("a final the Data API does not have is kept from the processor's payload", async () => {
         sched.mockResolvedValue(null); espn.mockResolvedValue(espnPage()); proc.mockResolvedValue(processed());

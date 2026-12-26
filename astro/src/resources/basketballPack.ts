@@ -161,8 +161,8 @@ async function readFinal(league: BasketballLeague, id: string): Promise<FinalCop
 /**
  * One settled final's copy, for the bulk builder (football's buildSettledPack; the answer is the same shape). A copy read with
  * today's columns, whose tables have not ingested since, is fresh unless `force`; a dry run reads the state alone. One another
- * write replaced while this read is fresh too: that copy is the newer. `seen`: when the copy a page found due was written. One
- * written after it is what that page wanted built, by a visit it overlapped, so it is fresh even with `force`.
+ * write replaced while this read is fresh too: that copy is the newer. `seen`: when the copy a page found due was written. A
+ * fresh one written after it is what that page wanted built, by a visit it overlapped, so `force` does not build it again.
  */
 export async function buildBasketballPack(league: BasketballLeague, id: string, force = false, dryRun = false, seen?: number): Promise<PackResult> {
     const t0 = Date.now();
@@ -177,8 +177,8 @@ export async function buildBasketballPack(league: BasketballLeague, id: string, 
         kept = head?.customMetadata;
         const fresh = kept?.columns === await columnsId(league) && kept?.stamp === stamp
             && (kept.kind !== 'processor' || kept.processor === processorVersion(league));
-        const rebuilt = head && seen !== undefined && head.uploaded.getTime() > seen;
-        if (head && (rebuilt || (fresh && !force))) return done({ state: 'fresh', processor: kept?.processor, gzipBytes: head.size });
+        const rebuilt = seen !== undefined && head !== null && head.uploaded.getTime() > seen;
+        if (head && fresh && (!force || rebuilt)) return done({ state: 'fresh', processor: kept?.processor, gzipBytes: head.size });
         if (dryRun) return done({ state: head ? 'stale' : 'missing', processor: kept?.processor, gzipBytes: head?.size });
     } catch (e) {
         return done({ state: 'failed', error: `r2 head: ${e}` });
