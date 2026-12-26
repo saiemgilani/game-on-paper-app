@@ -1,4 +1,4 @@
-"""Receivers' EPA per target with the defenses taken out: the second version (ACC-2026-0300, gate M-ADJ-RECEIVER)
+"""Receivers' EPA per target with the defenses taken out: the second version (ACC-2026-0300)
 
 The first version (check_player_opponent_adjustment.py) failed for receivers: forecast error -0.000112 +- 0.000064 on 2014 to 2026.
 Looking into those seasons found two faults, and they are what changed. The rule below was committed before any earlier season was scored.

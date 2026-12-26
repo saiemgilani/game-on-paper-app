@@ -2,7 +2,7 @@
 /** 'cfb-player-schedule-adjustment': his EPA per play beside the same number with the defenses he faced taken out (utils/cfbPlayerSchedule.ts). */
 import Panel from '../../layouts/panel/GenericPanel.astro';
 import { generateMarginalString, groupCount } from '../../utils/statDisplay';
-import { facedSentence, SCHEDULE_SPECS, type AdjustedLine } from '../../utils/cfbPlayerSchedule';
+import { facedSentence, RECEIVING_NOTE, SCHEDULE_SPECS, type AdjustedLine } from '../../utils/cfbPlayerSchedule';
 
 interface Props { season: number; lines: AdjustedLine[] | null; unavailable: string }
 const { season, lines, unavailable } = Astro.props;
@@ -28,7 +28,7 @@ const signed = (v: number) => generateMarginalString(v, 2, 2);
                             </tr>
                         ))}</tbody>
                     </table></div>
-                    <p class="m-0 mt-2 text-muted text-small" id="player-schedule-note">Defenses is the EPA/Play they allowed, compared with the FBS average (plus is easier). Plays are {lines.map((l) => SCHEDULE_SPECS[l.category].plays).join(' and ')} from the box score, so EPA/Play can differ a little from the season table.</p>
+                    <p class="m-0 mt-2 text-muted text-small" id="player-schedule-note">Defenses is the EPA/Play they allowed, compared with the FBS average (plus is easier). Plays are {lines.map((l) => SCHEDULE_SPECS[l.category].plays).join(' and ')} from the box score, so EPA/Play can differ a little from the season table.{lines.some((l) => l.category === 'receiving') && ` ${RECEIVING_NOTE}`}</p>
                 </Fragment>
             )}
         </Fragment>

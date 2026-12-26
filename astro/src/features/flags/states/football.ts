@@ -881,9 +881,9 @@ export const football = {
     // Player Score on a college player's page: his season's EPA above the position's average per game, on a scale whose 50 is the
     // typical power conference starter (utils/playerScores.ts). What it is made of is a Plus section once Plus launched. Off: no panel.
     'cfb-player-scores': 'preview',
-    // ACC-2026-0300: Adjusted for Schedule on a college player's season page: his EPA per play passing or rushing beside the same number
-    // with the strength of the defenses he faced taken out (utils/cfbPlayerSchedule.ts). From 2014. Receiving failed its test and is
-    // not shown. Free. Off: no panel and no read.
+    // ACC-2026-0300: Adjusted for Schedule on a college player's season page: his EPA per play passing, rushing or receiving beside the same number
+    // with the strength of the defenses he faced taken out (utils/cfbPlayerSchedule.ts). From 2014. Receiving failed
+    // its forecast tests; the owner chose to show it labeled as evening out schedules (2026-12-26). Free. Off: no panel and no read.
     'cfb-player-schedule-adjustment': 'preview',
     // Player lists by position (/players/positions/<key>): every FBS player at a position with school, conference and class filters,
     // defenders and specialists included (utils/playerLists.ts). Off: a 404.

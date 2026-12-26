@@ -69,7 +69,7 @@ export const LOW_ATTRIBUTION_SEASONS: Partial<Record<League, readonly number[]>>
  * whose named targets are 68% caught, names 83-93% (10th-90th percentile); 2025 92-97%; a 2026 game 90% or more
  * in 95 of 100. An nfl team-game names 89-96% or more (10th percentile) from 2009; 2008's run from 2% to 100%.
  */
-const MIN_NAMED_SHARE = 0.8;
+export const MIN_NAMED_SHARE = 0.8;
 
 /** Whether the league has target EPA figures at all (the read selects target_epa only then). */
 export const hasTargetEpa = (league: League | undefined): boolean => league != null && TARGET_EPA_BASE[league] != null;
