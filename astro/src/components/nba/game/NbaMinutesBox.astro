@@ -1,0 +1,70 @@
+---
+// ACC-2026-0227, behind 'bball-minutes-box': a final's player box for the minutes the reader picks, from one minute's start to
+// another's end. The server draws the last five minutes of regulation to the end of the game (the period boxes are 'bball-box-splits') and sends the game packed by minute
+// (utils/minutesBox.ts); the script adds up any other choice, with no request.
+import type { NbaGame } from '../../../resources/nbaGame';
+import { periodShort } from '../../../basketball/periods';
+import { cleanAbbreviation } from '../../../utils/misc';
+import { minuteClock, minutesCells, minutesLines, type MinutesPack } from '../../../utils/minutesLines';
+
+interface Props { game: NbaGame; pack: MinutesPack }
+const { game, pack } = Astro.props;
+const from = pack.minutes.findIndex((m) => m.period === Math.min(game.regulation, game.periods) && m.from <= 300);
+const to = pack.minutes.length - 1;
+const label = (i: number, clock: number) => `${periodShort(pack.minutes[i].period, game.regulation, game.periodKind)} ${minuteClock(clock)}`;
+const lines = new Map(minutesLines(pack, from, to).map((l) => [l.player, minutesCells(l)]));
+const cols = ['MIN', 'PTS', 'REB', 'AST', 'STL', 'BLK', 'TOV', 'PF', 'FG', '3PT', 'FT', 'TS%'];
+---
+<div data-minutes-box data-flag="bball-minutes-box">
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+    <label class="small text-muted mb-0" for="minutes-from">From</label>
+    <select id="minutes-from" class="form-select form-select-sm w-auto" autocomplete="off">
+      {pack.minutes.map((m, i) => <option value={i} selected={i === from}>{label(i, m.from)}</option>)}
+    </select>
+    <label class="small text-muted mb-0" for="minutes-to">to</label>
+    <select id="minutes-to" class="form-select form-select-sm w-auto" autocomplete="off">
+      {pack.minutes.map((m, i) => <option value={i} selected={i === to}>{label(i, m.to)}</option>)}
+    </select>
+  </div>
+  <div class="row">
+    {(['away', 'home'] as const).map((s) => {
+      const abbr = cleanAbbreviation(game[s].team);
+      return (
+        <div class="col-12"><div class="table-responsive">
+          <table class="table table-sm numeral table-fix-first-col pbv-table" id={`minutes-${s}`} aria-label={`${abbr} player box score for the minutes picked`}>
+            <thead><tr><th scope="col" class="text-start">{abbr}</th>{cols.map((c) => <th scope="col" class="text-end">{c}</th>)}</tr></thead>
+            <tbody>
+              {pack.players.map((p, i) => p.side === s && (
+                <tr data-player={i} hidden={!lines.has(i)}>
+                  <th scope="row" class="text-start fw-normal"><span class="pbv-full">{p.name}</span><span class="pbv-short">{p.short}</span>{p.position ? <span class="text-muted"> {p.position}</span> : null}</th>
+                  {cols.map((_, k) => <td class="text-end">{lines.get(i)?.[k] ?? ''}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div></div>);
+    })}
+  </div>
+  <p class="small text-muted mb-0">Counted from the play-by-play, so rebounds, assists and fouls can differ slightly from the official box score.</p>
+  <script type="application/json" data-minutes-pack set:html={JSON.stringify(pack).replace(/</g, '\\u003c')}></script>
+</div>
+
+<script>
+    import { minutesCells, minutesLines, type MinutesPack } from '../../../utils/minutesLines';
+    for (const box of document.querySelectorAll<HTMLElement>('[data-minutes-box]')) {
+        const pack = JSON.parse(box.querySelector('[data-minutes-pack]')?.textContent ?? 'null') as MinutesPack | null;
+        const from = box.querySelector('#minutes-from') as HTMLSelectElement | null, to = box.querySelector('#minutes-to') as HTMLSelectElement | null;
+        if (!pack || !from || !to) continue;
+        const draw = () => {
+            const lines = new Map(minutesLines(pack, Number(from.value), Number(to.value)).map((l) => [l.player, minutesCells(l)]));
+            for (const row of box.querySelectorAll<HTMLTableRowElement>('tr[data-player]')) {
+                const cells = lines.get(Number(row.dataset.player));
+                row.hidden = !cells;
+                if (cells) row.querySelectorAll('td').forEach((td, k) => { td.textContent = cells[k]; });
+            }
+        };
+        // an end before the start moves the other select to the same minute
+        from.addEventListener('change', () => { if (Number(to.value) < Number(from.value)) to.value = from.value; draw(); });
+        to.addEventListener('change', () => { if (Number(to.value) < Number(from.value)) from.value = to.value; draw(); });
+    }
+</script>

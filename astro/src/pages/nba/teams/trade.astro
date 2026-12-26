@@ -1,0 +1,16 @@
+---
+// src/pages/nba/teams/trade.astro: move players between two teams and see both ratings and win paces (ACC-2026-0426), behind 'bball-trade-builder'
+import TradeBuilder from '../../../components/nba/TradeBuilder.astro';
+import { prepareTradeBuilder } from '../../../routes/basketball/tradeBuilder';
+import { unavailable } from '../../../routes/basketball/cache';
+
+const r = await prepareTradeBuilder(Astro);
+if ('unavailable' in r) {
+    return unavailable('nba', 'The team ratings are temporarily unavailable. Please try again shortly.');
+}
+if ('notFound' in r) {
+    return Astro.rewrite('/404');
+}
+---
+
+<TradeBuilder data={'locked' in r ? null : r} />

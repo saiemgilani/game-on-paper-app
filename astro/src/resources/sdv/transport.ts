@@ -331,7 +331,8 @@ async function requestSDV<T>(endpoint: string, options: RequestOptions<T>, decod
             console.warn(`SDV pinned read could not confirm its stamp, not cached: ${endpointURL}`);
         } else {
             const ttl = typeof cacheTTL === 'function' ? cacheTTL(result) : cacheTTL;
-            await safeCachePut(env.SDV_API_CACHE, cacheKey, contentRaw, ttl);
+            // 0: the caller keeps the rows elsewhere (nbaGames.ts retrieveNbaGameRows); KV refuses a TTL under a minute
+            if (ttl > 0) await safeCachePut(env.SDV_API_CACHE, cacheKey, contentRaw, ttl);
         }
         return result;
     } catch (error) {

@@ -36,6 +36,8 @@ export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
     'season', 'site', 'team', 'player', 'conference', 'group', 'date', 'view', 'poll',
     // sortable tables and leaderboards (utils/leaderboards.ts parseControls, routes/basketball/*)
     'sort', 'dir', 'mode', 'board', 'basis', 'unit', 'impact', 'qualified', 'min', 'lsort', 'ldir', 'lplayer',
+    // the NBA trade builder's moved players (routes/basketball/tradeBuilder.ts; `team` and `with` are above and below)
+    'send', 'get',
     // the CFB season leaderboards' Power / Group filter (utils/conferenceFilter.ts; `conference` is above)
     'tier',
     // the conference hub's second conference (utils/conferenceHub.ts; `season` is above)

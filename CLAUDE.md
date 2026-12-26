@@ -628,6 +628,15 @@ processor for it, and holds the payload and the page it got for a year.
   empties every final page, so ask first).
 - **Off:** none of it runs (`test/recentFinalCopy.test.ts` holds the request to today's).
 
+## Kept copies of settled basketball finals (`'bball-packs'`)
+The basketball half of football's settled copy (`utils/settledGame.ts`), in preview: `resources/basketballPack.ts`. A final two
+days old opens from one R2 object, `processed/bball/<league>/<id>.json.gz`, holding what the page was read from (the Data
+API's rows and the GEI row, or the processor's payload where the Data API has no game), never what was worked out from it.
+- **Stale:** a copy whose rows were read with other columns is never drawn from. A copy whose tables have ingested since
+  (nightly, for a season in progress) is still drawn; the visit that finds it a week old rebuilds it behind the page.
+- **Bulk build:** `packs-backfill` with `leagues: nba,wnba,mbb,wbb` (its schedule stays football). Ask first, as for football.
+- **When it goes on:** a page cached before then keeps its year; it needs no purge, since both draw the same page.
+
 ## Final-score alerts (`'web-push'`)
 NM-0385 Phase 1, behind `'web-push'` (preview) and `'pwa'` (the push arrives through `public/sw.js`). On a football game
 that has not finished, a bell beside Share and Watch (`components/game/PushFollow.astro`, mounted in `GameHeader.astro`)
@@ -750,6 +759,7 @@ sportsdataverse version + git sha, calibration and holdout contamination.
 | Roster continuity (`/continuity`), cfb | `astro/src/static/roster-continuity-model.json` (weights, left-out record, input sizes and sha256) | `sportsdataverse-data` `espn_cfb_team_summaries`, `cfb_returning_production` and `cfb_team_portal` | 2015-2026 (1,560 team seasons), each season scored on the other 11 | `python/tools/fit_roster_continuity.py` | absolute error vs last season's rating alone mean+2se <= 0, clustered by season (0.1178 vs 0.1224, -0.0046 ± 0.0012; better in 11 of 12), and each weight keeps its sign in every fit. A small edge, and the page says so | 2026-12-25 | after each season's final ratings |
 | Head coaches' expected wins (`/head-coaches`), cfb | `astro/src/static/coach-expected-wins.json` (weights, held-out record, input sizes and sha256) | `sportsdataverse-data` `cfb_schedules`, `cfb_team_talent` and `espn_cfb_team_summaries` | train 2004-2019 (24,347 team games); holdout 2020 to 2026-12-24 (11,141, scored once) | `python/tools/fit_coach_expected_wins.py` | Brier vs home and lower division alone and vs opponent talent in place of its net EPA, mean+2se <= 0, clustered by game (0.1857 vs 0.2300, -0.0443 ± 0.0019; vs 0.2143, -0.0286 ± 0.0015), slope within 0.2 of 1 (0.911). It looks back: the opponent's net EPA is its whole season | 2026-12-25 | after each season's final pbp republish; then rewrite `expected` in `test/fixtures/cfb-head-coaches.json` |
 | College lines, our total (`/lines`), cfb | `astro/src/static/game-totals-model.json` (weights, held-out record, input sizes and sha256); our spread there is the site's pregame margin, not fitted here | `sportsdataverse-data` `cfb_ratings_weekly`, `cfb_schedules` and, for the market's record, `cfb_matchup_line` | train 2005-2023 (13,902 games; inputs chosen on 2022-2023 after 2005-2021), holdout 2024 to 2026-12-23 (2,315, scored once) | `python/tools/fit_game_totals.py` | absolute error vs last season's average and vs the matchup page's total, mean+2se <= 0, clustered by week (12.71 vs 13.23, -0.514 ± 0.098; vs 12.89, -0.175 ± 0.074). The close is better (12.43), and picks against it went 1135-1168-12: the page says so | 2026-12-26 | after each season's final ratings |
+| Team rating to wins (`/nba/teams/trade`), nba | `astro/src/static/team-wins-model.json` (wins per rating point, held-out record, input sizes and sha256) | `sportsdataverse-data` `nba_current_impact` and `nba_stats_player_game_logs` | train 2015-2021; holdout 2022-2026 (150 team seasons, 2,266 forecasts), which an earlier look with a close variant had already seen | `python/tools/fit_team_wins.py` | typical miss on the wins left vs every team average mean+2se <= 0, clustered by team season (8.07 per 82 vs 11.62, -3.54 ± 0.56; the record so far misses by 8.51), slope within 0.2 of 1 (0.995). When players moved (303 teams, 2015-2026), a point of projected change went with 1.06 ± 0.20 real points | 2026-12-26 | after each season's last regular-season ratings |
 
 Retrain runbook: after each season's final pbp republish, from `python/`:
 `uv run python tools/fit_paper_index.py --league <lg>` (NFL: add `--pbp-dir`),

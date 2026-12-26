@@ -404,3 +404,26 @@ export function fromDataApi(rows: DataApiGameRows, league: BasketballLeague): Nb
         ...(excitement ? { excitement } : {}),
     })
 }
+
+/** ESPN logs late free throws after the feed is "done", so the pbp can end a point or two short of the final. */
+const SCORE_TOLERANCE = 3;
+
+/** The clause an ingested game fails, or null. Guards against hoopR's known ESPN pathologies. */
+export function sanityGate(rows: DataApiGameRows, league: BasketballLeague): string | null {
+    const s = rows.schedule[0];
+    if (!s) return 'schedule: no row';
+    const periods = requiredPeriods(s, scheduleRegulation(s, league).periods);
+    const last = inPlayOrder(rows.pbp).at(-1);
+    if (!last) return 'pbp: no plays';
+    const seen = new Set(rows.pbp.map((p) => Number(p.period_number)));
+    for (let q = 1; q <= periods; q++) if (!seen.has(q)) return `pbp: no plays in period ${q}`;
+    if (!(Number(last.period_number) >= periods)) return `pbp: last play is in period ${last.period_number} of ${periods}`;
+    const off = (a: unknown, b: unknown) => !(Math.abs(Number(a) - Number(b)) <= SCORE_TOLERANCE); // NaN fails
+    if (off(last.home_score, s.home_score) || off(last.away_score, s.away_score)) return 'pbp: last play is far from the final score';
+    if (rows.team_box.length !== 2) return `team_box: ${rows.team_box.length} rows`;
+    for (const tid of [s.home_id, s.away_id]) if (rows.player_box.filter((p) => Number(p.team_id) === Number(tid)).length < 5) return `player_box: fewer than five rows for team ${tid}`;
+    if (rows.play_wp.length !== rows.pbp.length) return `play_wp: ${rows.play_wp.length} rows for ${rows.pbp.length} plays`;
+    if (rows.game_team_rates.length !== 2) return `game_team_rates: ${rows.game_team_rates.length} rows`;
+    if (rows.game_player_rates.length !== rows.player_box.length) return `game_player_rates: ${rows.game_player_rates.length} rows for ${rows.player_box.length} player_box rows`;
+    return null;
+}

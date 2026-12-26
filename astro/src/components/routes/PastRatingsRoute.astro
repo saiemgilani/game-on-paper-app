@@ -1,0 +1,73 @@
+---
+// src/components/routes/PastRatingsRoute.astro
+// /<nba|wnba>/players/ratings (ACC-2026-0426, behind 'bball-past-ratings'): the daily ratings as they stood on a past date, best first, and where
+// each player is now. routes/basketball/pastRatings.ts picks the season, the date and the sort. `data` null: the ratings are Plus's.
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
+import { seasonLabelFor } from '../../basketball/config';
+import type { ProLeague } from '../../features/playoffPicture/basketball/standings';
+import { fmtInt } from '../../nba/format';
+import { playerHref, seasonQuery, withParams } from '../../nba/links';
+import type { PastRatingsParams } from '../../routes/basketball/pastRatings';
+import { carryAdminParams, SELECT_NAV } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { snapshotDay } from '../../utils/bracketology';
+import { isFeatureEnabled } from '../../utils/features';
+import { LEAGUES, leaguePath } from '../../utils/league';
+import { generateMarginalString } from '../../utils/misc';
+import { printedChange } from '../../utils/numberDisplay';
+import { PAST_SORTS, type PastSort } from '../../utils/pastRatings';
+
+interface Props { league: ProLeague; data: PastRatingsParams | null }
+const { league, data } = Astro.props;
+const name = LEAGUES[league].shortName, path = leaguePath(league, '/players/ratings');
+const title = 'Ratings by Date';
+const description = `Every ${name} player's daily rating as it stood on a past date, and where it is now.`;
+const carry = (href: string) => carryAdminParams(href, Astro.url.search);
+const breadcrumbs: PageBreadcrumb[] = [{ title: name, url: carry(leaguePath(league, '/')), active: false }, { title: 'Players', url: carry(leaguePath(league, '/players')), active: false }, { title, active: true }];
+const net = (v: number) => generateMarginalString(v, 1, 1);
+const state: Record<string, string> = data ? { season: String(data.season), date: data.date, sort: data.sort } : {};
+const plain: Record<string, string> = data ? { season: String(data.current), date: data.opens, sort: 'net' } : {};
+const url = (over: Partial<Record<'season' | 'date' | 'sort', string>>, defaults = plain) => carry(withParams(path, { ...state, ...over }, defaults));
+// players ranked on an old date have mostly retired: without one still rated, the columns for today go
+const compared = !!data?.latest && data.rows.some((r) => r.now);
+const HEADS: Record<PastSort, string> = { net: 'Points per 100 possessions, offense and defense together', off: 'The offensive part', def: 'The defensive part: positive is better defense' };
+const sorted = data ? PAST_SORTS[data.sort] : '';
+const canonical = data ? withParams(path, { season: String(data.season), date: data.date }, plain) : path;
+---
+<GenericPage title={`${data ? `${name} Player Ratings on ${snapshotDay(data.date)}` : `${name} ${title}`} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={canonical}>
+  <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+  <div class="container my-4" id="past-ratings" data-flag="bball-past-ratings">
+    <h1 class="fs-3">{title}</h1>
+    {data === null ? (<PlusTeaser inPanel rest={`every ${name} rating on any past date`} />) : (<Fragment>
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <label class="visually-hidden" for="past-season">Season</label>
+        <select id="past-season" class="form-select w-auto" onchange={SELECT_NAV}>{data.seasons.map((s) => (<option value={url({ season: String(s), date: '' }, { ...plain, date: '' })} selected={s === data.season}>{seasonLabelFor(league, s)}</option>))}</select>
+        <label class="visually-hidden" for="past-date">Date</label>
+        <select id="past-date" class="form-select w-auto" onchange={SELECT_NAV}>{[...data.dates].reverse().map((d) => (<option value={url({ date: d }, { ...plain, date: '' })} selected={d === data.date}>{snapshotDay(d)}</option>))}</select>
+      </div>
+      <p class="small text-muted" id="past-scope">{data.ranked > data.rows.length ? `The top ${data.rows.length} of ${fmtInt(data.ranked)} players` : `${fmtInt(data.ranked)} players`} {data.floor > 0 ? `with at least ${fmtInt(data.floor)} offensive possessions` : 'rated'} before that date.{compared && ` Now is ${snapshotDay(data.latest!)}.`}</p>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle table-fix-first-col mb-2" id="past-table">
+          <thead>
+            {compared && (<tr><th></th><th class="d-none d-md-table-cell"></th><th scope="colgroup" colspan="4" class="text-center">Then</th><th scope="colgroup" colspan="3" class="text-center">Now</th></tr>)}
+            <tr>
+              <th scope="col">Player</th><th scope="col" class="d-none d-md-table-cell">Team</th><th scope="col" class="text-center">Rank</th>
+              {(Object.keys(PAST_SORTS) as PastSort[]).map((s) => (<th scope="col" class="text-center" aria-sort={s === data.sort ? 'descending' : undefined}><a href={url({ sort: s })} title={HEADS[s]} class={s === data.sort ? 'fw-bold' : 'fw-normal'}>{PAST_SORTS[s]}</a></th>))}
+              {compared && (<Fragment><th scope="col" class="text-center">Rank</th><th scope="col" class="text-center">{sorted}</th><th scope="col" class="text-center">Change</th></Fragment>)}
+            </tr>
+          </thead>
+          <tbody>{data.rows.map((r) => (
+            <tr data-player={r.id}>
+              <th scope="row" class="fw-normal text-nowrap"><a href={carry(playerHref(r.id, seasonQuery(data.season, data.current), league))}>{r.name}</a></th>
+              <td class="text-nowrap d-none d-md-table-cell">{r.team}</td>
+              <td class="text-center numeral">{r.rank}</td>
+              {(['net', 'off', 'def'] as const).map((s) => (<td class:list={['text-center', 'numeral', { 'fw-bold': s === data.sort }]}>{net(r[s])}</td>))}
+              {compared && (<Fragment><td class="text-center numeral">{r.now?.rank ?? '—'}</td><td class="text-center numeral">{r.now ? net(r.now.value) : '—'}</td><td class="text-center numeral">{r.now ? net(printedChange(r[data.sort], r.now.value, 1)) : '—'}</td></Fragment>)}
+            </tr>))}</tbody>
+        </table>
+      </div>
+      <p class="small text-muted mb-0" id="past-note">Points per 100 possessions.{isFeatureEnabled('bball-methods', Astro.locals) && (<Fragment> <a href={`${leaguePath(league, '/methods')}#daily-rating`}>How the ratings work</a>.</Fragment>)}</p>
+    </Fragment>)}
+  </div>
+</GenericPage>
