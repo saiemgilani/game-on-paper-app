@@ -111,15 +111,26 @@ export async function retrieveKeptFinal(id: string, league: BasketballLeague, st
     }
 }
 
-/** Keep a copy; its gzipped size. Throws: the page's background work logs it, the builder reports it. */
-export async function keepFinal(league: BasketballLeague, id: string, copy: FinalCopy, stamp: string): Promise<number> {
+/**
+ * Keep a copy read from `since` on; its gzipped size, or null when another write finished after that, whose copy stays. Never
+ * puts a processor copy over a Data API one a page can draw from: a game whose rows stop passing the gate mid-rebuild keeps
+ * it. Throws: the page's background work logs it, the builder reports it.
+ */
+export async function keepFinal(league: BasketballLeague, id: string, copy: FinalCopy, stamp: string, since: number): Promise<number | null> {
     const bucket = env.PRO_BUCKET;
     if (!bucket) throw new Error('no PRO_BUCKET binding');
+    const key = basketballPackKey(league, id);
+    const columns = await columnsId(league);
+    const there = await within(bucket.head(key), 'r2 head');
+    if (there && there.uploaded.getTime() > since) return null;
+    if (there?.customMetadata?.columns === columns && there.customMetadata.kind === 'data_api' && copy.kind === 'processor') throw new Error("the Data API's rows no longer pass the gate; the kept copy stays");
     const gz = await new Response(new Blob([JSON.stringify(copy)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
-    await within(bucket.put(basketballPackKey(league, id), gz, {
-        customMetadata: { kind: copy.kind, columns: await columnsId(league), stamp, processor: processorVersion(league) },
+    // conditional on what the head saw: a write that landed since is as new as this one, and wins
+    const put = await within(bucket.put(key, gz, {
+        customMetadata: { kind: copy.kind, columns, stamp, processor: processorVersion(league) },
+        onlyIf: there ? { etagMatches: there.etag } : { etagDoesNotMatch: '*' },
     }), 'r2 write');
-    return gz.byteLength;
+    return put ? gz.byteLength : null;
 }
 
 /** The game as the page's steps 1 and 3 read it, for a copy: the Data API's rows, else the processor's payload. */
@@ -146,8 +157,8 @@ async function readFinal(league: BasketballLeague, id: string): Promise<FinalCop
 
 /**
  * One settled final's copy, for the bulk builder (football's buildSettledPack; the answer is the same shape). A copy read with
- * today's columns, whose tables have not ingested since, is fresh unless `force`; a dry run reads the state alone. A good
- * Data API copy is never replaced by a processor one: a game whose rows stop passing the gate mid-rebuild keeps it.
+ * today's columns, whose tables have not ingested since, is fresh unless `force`; a dry run reads the state alone. One another
+ * write replaced while this read is fresh too: that copy is the newer.
  */
 export async function buildBasketballPack(league: BasketballLeague, id: string, force = false, dryRun = false): Promise<PackResult> {
     const t0 = Date.now();
@@ -157,12 +168,10 @@ export async function buildBasketballPack(league: BasketballLeague, id: string, 
     const stamp = await basketballStamp(league);
     if (!stamp) return done({ state: 'failed', error: 'no ingest stamp: /v1/meta did not answer for every table' });
     let kept: Record<string, string> | undefined;
-    let usable = false; // a page reads it: today's columns
     try {
         const head = await within(bucket.head(basketballPackKey(league, id)), 'r2 head');
         kept = head?.customMetadata;
-        usable = kept?.columns === await columnsId(league);
-        const fresh = usable && kept?.stamp === stamp
+        const fresh = kept?.columns === await columnsId(league) && kept?.stamp === stamp
             && (kept.kind !== 'processor' || kept.processor === processorVersion(league));
         if (head && fresh && !force) return done({ state: 'fresh', processor: kept?.processor, gzipBytes: head.size });
         if (dryRun) return done({ state: head ? 'stale' : 'missing', processor: kept?.processor, gzipBytes: head?.size });
@@ -171,9 +180,8 @@ export async function buildBasketballPack(league: BasketballLeague, id: string, 
     }
     try {
         const copy = await readFinal(league, id);
-        if (usable && kept?.kind === 'data_api' && copy.kind === 'processor') return done({ state: 'failed', processor: kept.processor, error: "the Data API's rows no longer pass the gate; the kept copy stays" });
-        const gzipBytes = await keepFinal(league, id, copy, stamp);
-        return done({ state: 'built', processor: processorVersion(league), gzipBytes });
+        const gzipBytes = await keepFinal(league, id, copy, stamp, t0);
+        return done({ state: gzipBytes === null ? 'fresh' : 'built', processor: processorVersion(league), gzipBytes: gzipBytes ?? undefined });
     } catch (e) {
         return done({ state: 'failed', processor: kept?.processor, status: e instanceof ProcessorError ? e.status : undefined, error: (e instanceof Error ? e.message : String(e)).slice(0, 200) });
     }

@@ -406,9 +406,27 @@ function later(locals: App.Locals, what: string, work: () => Promise<unknown>): 
 
 /** 'bball-packs': keep a settled final this render had to read for, so the next one opens from the copy (resources/basketballPack.ts). */
 function keepLater(locals: App.Locals, league: BasketballLeague, id: string, stamp: Promise<string | undefined>, copy: () => Promise<FinalCopy | null>): void {
+    const since = Date.now(); // the reads are done: a copy written after this was read as late or later
     later(locals, `${league} game ${id}: not kept`, async () => {
         const [at, read] = [await stamp, await copy()];
-        if (at && read) await keepFinal(league, id, read, at);
+        if (at && read) await keepFinal(league, id, read, at, since);
+    });
+}
+
+const rebuilding = new Set<string>();
+/**
+ * Build a due copy again once the answer is out: one at a time per game here. The page it was drawn on is held an hour at the
+ * edge, so a public page asks about once an hour per colo; two that overlap elsewhere cost a second read, and either copy is good.
+ */
+function rebuildLater(locals: App.Locals, league: BasketballLeague, id: string): void {
+    const key = `${league}/${id}`;
+    if (rebuilding.has(key)) return;
+    later(locals, `${league} game ${id}: copy not rebuilt`, async () => {
+        rebuilding.add(key);
+        try {
+            const r = await buildBasketballPack(league, id, true);
+            if (r.state === 'failed') throw new Error(r.error);
+        } finally { rebuilding.delete(key); }
     });
 }
 
@@ -437,10 +455,7 @@ async function prepareGame(Astro: AstroGlobal, league: BasketballLeague): Promis
         if (kept) {
             const { game } = kept;
             setCache(Astro, { ...finalCache(league), maxAge: Math.min(kept.hold, finalCache(league).maxAge) });
-            if (kept.due) later(Astro.locals, `${league} game ${id}: copy not rebuilt`, async () => {
-                const r = await buildBasketballPack(league, id, true);
-                if (r.state === 'failed') throw new Error(r.error);
-            });
+            if (kept.due) rebuildLater(Astro.locals, league, id);
             return { game, beside: readBeside(Astro, league, game, game.source === 'data_api' && isFeatureEnabled('bball-poe', Astro.locals), sourceSwitch ? sourceTools(id, league, 60, undefined) : undefined) };
         }
     }
@@ -555,8 +570,9 @@ async function prepareGame(Astro: AstroGlobal, league: BasketballLeague): Promis
  * With 'bball-packs' on for the viewer, a settled final's kept copy first, as the page does.
  */
 export async function retrieveBasketballGameAsPage(id: string, league: BasketballLeague, viewer?: App.Locals): Promise<NbaGame | null> {
-    if (isFeatureEnabled('bball-packs', viewer)) {
+    if (viewer && isFeatureEnabled('bball-packs', viewer)) {
         const kept = await retrieveKeptFinal(id, league, basketballStamp(league), false);
+        if (kept?.due) rebuildLater(viewer, league, id);
         if (kept) return kept.game;
     }
     try {

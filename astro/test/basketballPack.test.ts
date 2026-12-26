@@ -9,13 +9,18 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { BasketballLeague } from '../src/utils/league';
 
 interface Kept { body: ArrayBuffer; customMetadata: Record<string, string>; uploaded: Date }
-const r2 = vi.hoisted(() => ({ objects: new Map<string, any>(), gets: 0, bound: true, down: false }));
+const r2 = vi.hoisted(() => ({ objects: new Map<string, any>(), gets: 0, puts: 0, bound: true, down: false }));
 vi.mock('cloudflare:workers', async (orig) => {
     const real = await orig<typeof import('cloudflare:workers')>();
     const PRO_BUCKET = {
         head: async (k: string) => { if (r2.down) throw new Error('r2 down'); const o = r2.objects.get(k); return o ? { ...o, size: o.body.byteLength } : null; },
         get: async (k: string) => { r2.gets++; if (r2.down) throw new Error('r2 down'); const o = r2.objects.get(k); return o ? { ...o, body: new Blob([o.body]).stream() } : null; },
-        put: async (k: string, body: ArrayBuffer, o: any) => { r2.objects.set(k, { body, customMetadata: o.customMetadata, uploaded: new Date() }); },
+        put: async (k: string, body: ArrayBuffer, o: any) => {
+            const there = r2.objects.get(k);
+            if (o.onlyIf.etagMatches ? there?.etag !== o.onlyIf.etagMatches : there) return null;
+            r2.objects.set(k, { body, customMetadata: o.customMetadata, uploaded: new Date(), etag: `e${++r2.puts}` });
+            return {};
+        },
     };
     return { ...real, env: new Proxy(real.env, { get: (t, k) => (k === 'PRO_BUCKET' ? (r2.bound ? PRO_BUCKET : undefined) : (t as any)[k]) }) };
 });
@@ -127,7 +132,7 @@ describe('how long a page drawn from a copy is held, and when the copy is due ag
         good.body = body; r2.down = true; expect(await open()).toBeNull();
         r2.down = false; r2.bound = false; expect(await open()).toBeNull();
         r2.bound = true;
-        await keepFinal('nba', ID, { kind: 'data_api', rows: { ...api(), pbp: [] }, excitement: [] }, 'monday');
+        await keepFinal('nba', ID, { kind: 'data_api', rows: { ...api(), pbp: [] }, excitement: [] }, 'monday', Date.now());
         expect(await open()).toBeNull();
     });
 });
@@ -175,6 +180,26 @@ describe('buildBasketballPack', () => {
         expect(content(await kept())).toEqual(before);
         r2.objects.clear(); // with nothing kept, the processor's payload is what the page would draw
         expect(await build()).toMatchObject({ state: 'built' }); expect((await kept()).customMetadata.kind).toBe('processor');
+    });
+    test('a copy written while this one was being read stays, whichever lands last', async () => {
+        const { keepFinal } = await pack();
+        const newer = { kind: 'data_api' as const, rows: api(), excitement: [] };
+        rows.mockImplementationOnce(async () => { await new Promise((r) => setTimeout(r, 5)); await keepFinal('nba', ID, newer, 'newer', Date.now()); return api(); });
+        expect(await build()).toMatchObject({ state: 'fresh' });
+        expect((await kept()).customMetadata.stamp).toBe('newer');
+        // and one that lands between the look and the write
+        await aged(1); const real = r2.objects.get.bind(r2.objects); let looks = 0;
+        vi.spyOn(r2.objects, 'get').mockImplementation((k) => { const o = real(k); if (++looks === 2) r2.objects.set(k, { ...o, etag: 'landed' }); return o; });
+        expect(await build(true)).toMatchObject({ state: 'fresh' });
+        vi.mocked(r2.objects.get).mockRestore(); expect((await kept()).customMetadata.stamp).toBe('newer');
+    });
+    test('a request that has run a minute starts no more builds and names what is left', async () => {
+        const { POST } = await import('../src/pages/admin/api/packs');
+        const t = Date.now(); let at = t; vi.spyOn(Date, 'now').mockImplementation(() => at);
+        rows.mockImplementation(async () => { at += 61_000; return api(); });
+        const r = await (await POST({ locals: {}, request: new Request('https://gameonpaper.com/admin/api/packs', { method: 'POST', body: JSON.stringify({ league: 'nba', ids: [ID, '401766459', '401766460'] }), headers: { 'content-type': 'application/json' } }) } as any)).json() as any;
+        expect(r.results.map((x: any) => [x.id, x.state])).toEqual([[ID, 'built'], ['401766459', 'failed'], ['401766460', 'failed']]);
+        expect(r.results[1].error).toContain('not started'); expect(rows).toHaveBeenCalledTimes(1);
     });
     test('POST /admin/api/packs builds the four leagues here, whatever football generation is running', async () => {
         const { POST } = await import('../src/pages/admin/api/packs');
@@ -225,6 +250,12 @@ describe('the game page', () => {
         expect(rows).toHaveBeenCalledTimes(1); expect((await kept()).customMetadata.stamp).toContain('tuesday');
         expect(Date.now() - (await kept()).uploaded.getTime()).toBeLessThan(WEEK * 1000);
     });
+    test('visits that overlap rebuild a due copy once', async () => {
+        await visit(); await aged(8); stamp = 'tuesday'; rows.mockClear();
+        await Promise.all([visit(), visit(), visit()]);
+        expect(rows).toHaveBeenCalledTimes(1);
+        await aged(8); stamp = 'wednesday'; await visit(); expect(rows).toHaveBeenCalledTimes(2); // and again when next due
+    });
     test("a final the Data API does not have is kept from the processor's payload", async () => {
         sched.mockResolvedValue(null); espn.mockResolvedValue(espnPage()); proc.mockResolvedValue(processed());
         const first = await visit(); expect((await kept()).customMetadata.kind).toBe('processor');
@@ -256,5 +287,9 @@ describe('the game page', () => {
         await (await pack()).buildBasketballPack('nba', ID); [sched, rows].forEach((f) => f.mockClear());
         expect(await retrieveBasketballGameAsPage(ID, 'nba', on)).toEqual(plain);
         expect(sched).not.toHaveBeenCalled(); expect(rows).not.toHaveBeenCalled();
+        // an export alone renews a due copy too
+        await aged(8); stamp = 'tuesday'; const work: Promise<unknown>[] = [];
+        await retrieveBasketballGameAsPage(ID, 'nba', { ...on, cfContext: { waitUntil: (p: Promise<unknown>) => work.push(p) } });
+        await Promise.all(work); expect(rows).toHaveBeenCalledTimes(1); expect((await kept()).customMetadata.stamp).toContain('tuesday');
     });
 });

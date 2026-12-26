@@ -77,8 +77,8 @@ for _lg in BASKETBALL:
         lambda r: r["date"],
         # some seasons were loaded with the flag as text. College games ESPN has no plays for are left out: there is nothing
         # to keep. The NBA's and WNBA's own flag says no for games that do have plays, so it is not read for them
-        lambda r: str(r["status_type_completed"]).lower() == "true"
-        and str(r.get("play_by_play_available")).lower() != "false",
+        lambda r, college=_lg in ("mbb", "wbb"): str(r["status_type_completed"]).lower() == "true"
+        and not (college and str(r.get("play_by_play_available")).lower() == "false"),
     )
 GAME_ID = re.compile(r"^\d{6,12}$")  # the endpoint's own id rule: one bad id refuses the whole request
 STATUS_CHUNK = 200  # ids per dry-run request (R2 heads only)

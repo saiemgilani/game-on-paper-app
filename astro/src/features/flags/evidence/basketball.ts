@@ -633,9 +633,9 @@ export const basketball = {
         leagues: ['nba'], routes: ['/nba/players/shot-defense?season=2026', '/nba/players/shot-defense?season=2024&pos=C'], reads: [], sources: ['static/nba-shot-defense.json, built from the public nba_stats_shooting release'], prs: [1141],
     },
     // the page draws the same game from the stored copy as from the reads, so nothing on it marks the flag (no selector), and
-    // a runner with no copies (an empty R2) grades the page as any render without one
+    // a local build's R2 holds no copies, so only a production card measures these pages
     'bball-packs': {
         leagues: BB, routes: [NBA_FINAL, MBB_FINAL], reads: games(['schedule', 'pbp', 'team_box', 'player_box', 'play_wp', 'game_team_rates', 'game_player_rates', 'game_excitement']),
-        selector: null, prs: [1147],
+        sources: ['R2: PRO_BUCKET processed/bball/<league>/<id>.json.gz'], selector: null, prs: [1147],
     },
 } satisfies Partial<Record<FlagName, FlagEvidence>>;

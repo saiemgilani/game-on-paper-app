@@ -66,7 +66,7 @@ def test_basketball_finals():
     assert [g["id"] for g in bp.settled_finals("mbb", 2026, "k", now)] == ["401766458", "401766459"]
     assert "/v1/mbb/schedule?" in urls[0] and "play_by_play_available" in urls[0] and "season=2026" in urls[0]
     # the NBA's flag is wrong for games that do have plays: it is neither asked for nor a reason to skip one
-    bp.settled_finals("nba", 2026, "k", now)
+    assert [g["id"] for g in bp.settled_finals("nba", 2026, "k", now)] == ["401766458", "401766459", "401766461"]
     assert "play_by_play_available" not in urls[1]
 
 
