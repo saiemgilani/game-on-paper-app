@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/teams/history?team=1610612738": [
-   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
+   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
   ],
   "/mbb/teams/history?team=150&show=rank": [
-   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
+   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
   ]
  },
  "flag": "bball-team-history",
- "generated_at": "2026-12-25T20:08:37.022Z",
+ "generated_at": "2026-12-25T23:48:41.151Z",
  "base": "https://gameonpaper.com",
- "commit": "7e545bc09b545b55677a8d81e14d70fff5085155",
+ "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
  "method": "production-preview",
  "summary": "Team history (ACC-2026-0528), /<league>/teams/history?team=: up to three of a team's season numbers over every season we have, a chart each, as values or ranks (team_season_rates split `all`, team_strength). The team page links it. Off: the site's 404 and no link.",
  "manifest": {
@@ -87,7 +87,7 @@
      "read": "mbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T16:04:52.314614+00:00",
+     "ingested_at": "2026-12-25T22:30:17.375591+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -103,7 +103,7 @@
      "read": "wbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T16:11:26.983955+00:00",
+     "ingested_at": "2026-12-25T22:31:18.528298+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -155,7 +155,7 @@
     {
      "route": "/nba/teams/history?team=1610612738",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2296.908,
+     "lcp_ms": 2475.2179,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -166,7 +166,7 @@
     {
      "route": "/mbb/teams/history?team=150&show=rank",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2386.1259999999997,
+     "lcp_ms": 2313.7299000000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -193,8 +193,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "7e545bc09b545b55677a8d81e14d70fff5085155",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51840041162"
+    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
    }
   },
   "E6": {
@@ -206,7 +206,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T20:08:37.022Z"
+   "generated_at": "2026-12-25T23:48:41.151Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nfl/year/2025/players/passing?sort=EPAplay_sd": [
-   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
+   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
   ],
   "/nfl/year/2025/players/receiving?sort=boom_rate": [
-   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
+   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
   ],
   "/nfl/year/2008/players/rushing?sort=EPAplay_p10": [
-   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
+   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
   ]
  },
  "flag": "nfl-leaderboard-consistency",
- "generated_at": "2026-12-25T20:08:37.022Z",
+ "generated_at": "2026-12-25T23:48:41.151Z",
  "base": "https://gameonpaper.com",
- "commit": "7e545bc09b545b55677a8d81e14d70fff5085155",
+ "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
  "method": "production-preview",
  "summary": "N9 (parity Q3): the five consistency columns ('leaderboard-consistency') on the NFL season player boards, read as the nfl-data producer publishes them on nfl.passing / rushing / receiving (same definitions as college: population σ of per-game EPA/play, linear 10th / 90th percentiles, boom / bust past one σ, null under 3 games). Off: today's boards.",
  "manifest": {
@@ -62,7 +62,7 @@
      "read": "nfl/receiving",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-25T01:00:22.833441+00:00",
+     "ingested_at": "2026-12-25T21:52:25.903051+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -125,12 +125,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/year/2025/players/passing?sort=EPAplay_sd: CLS 0.000, LCP 3204 ms; /nfl/year/2025/players/receiving?sort=boom_rate: CLS 0.000, LCP 3553 ms; /nfl/year/2008/players/rushing?sort=EPAplay_p10: CLS 0.000, LCP 3409 ms",
+   "reason": "/nfl/year/2025/players/passing?sort=EPAplay_sd: CLS 0.000, LCP 3190 ms; /nfl/year/2025/players/receiving?sort=boom_rate: CLS 0.000, LCP 3474 ms; /nfl/year/2008/players/rushing?sort=EPAplay_p10: CLS 0.000, LCP 3333 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/players/passing?sort=EPAplay_sd",
      "cls": 0.00001181109918518179,
-     "lcp_ms": 3204.0138000000006,
+     "lcp_ms": 3189.8085000000005,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -140,8 +140,8 @@
     },
     {
      "route": "/nfl/year/2025/players/receiving?sort=boom_rate",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 3552.56445,
+     "cls": 0.00001181109918518179,
+     "lcp_ms": 3474.4911606369674,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -152,7 +152,7 @@
     {
      "route": "/nfl/year/2008/players/rushing?sort=EPAplay_p10",
      "cls": 0.00001181109918518179,
-     "lcp_ms": 3409.0768749999993,
+     "lcp_ms": 3332.5785920781,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -175,8 +175,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "7e545bc09b545b55677a8d81e14d70fff5085155",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51840041162"
+    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
    }
   },
   "E6": {
@@ -188,7 +188,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T20:08:37.022Z"
+   "generated_at": "2026-12-25T23:48:41.151Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/team/61/wins": [
-   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
+   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
   ],
   "/team/84/wins?season=2025": [
-   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
+   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
   ]
  },
  "flag": "cfb-win-path",
- "generated_at": "2026-12-25T20:08:37.022Z",
+ "generated_at": "2026-12-25T23:48:41.151Z",
  "base": "https://gameonpaper.com",
- "commit": "7e545bc09b545b55677a8d81e14d70fff5085155",
+ "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
  "method": "production-preview",
  "summary": "ACC-2026-0553: a college team's wins through a season against its preseason and pregame chances, and its deserved wins (Plus) (/team/<id>/wins, utils/winPath.ts), linked from the team page and the season review. Off: a 404 and no link.",
  "manifest": {
@@ -114,12 +114,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/team/61/wins: CLS 0.000, LCP 2590 ms; /team/84/wins?season=2025: CLS 0.000, LCP 2584 ms",
+   "reason": "/team/61/wins: CLS 0.000, LCP 2579 ms",
    "routes": [
     {
      "route": "/team/61/wins",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2590.4442999999997,
+     "lcp_ms": 2579.036,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -130,13 +130,13 @@
     {
      "route": "/team/84/wins?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2583.5140999999994,
+     "lcp_ms": 2309.78085,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -154,8 +154,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "7e545bc09b545b55677a8d81e14d70fff5085155",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51840041162"
+    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
    }
   },
   "E6": {
@@ -166,7 +166,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T20:08:37.022Z"
+   "generated_at": "2026-12-25T23:48:41.151Z"
   },
   "E5": {
    "status": "n/a",

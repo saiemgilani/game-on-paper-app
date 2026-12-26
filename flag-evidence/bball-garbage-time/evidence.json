@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/game/401909279?garbage=out": [
-   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
+   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
   ],
   "/wbb/game/401919954?garbage=out": [
-   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
+   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
   ]
  },
  "flag": "bball-garbage-time",
- "generated_at": "2026-12-25T20:08:37.022Z",
+ "generated_at": "2026-12-25T23:48:41.151Z",
  "base": "https://gameonpaper.com",
- "commit": "7e545bc09b545b55677a8d81e14d70fff5085155",
+ "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
  "method": "production-preview",
  "summary": "BB-G2's garbage-time toggle on /<league>/game/[id] for a final, beside the Impact box (so only with 'bball-impact-box' on too): `?garbage=out` re-shows the four factors, the pros' team box rows and the Impact box from the game's possession log without the producer's garbage-time possessions (BB-D7's is_garbage_time; bigballR's in college). No toggle when the log has no flag (a release from before BB-D7) or no garbage time. Off: no read, `?garbage=` is ignored, and the game page is today's, byte for byte.",
  "manifest": {
@@ -52,7 +52,7 @@
      "read": "nba_stats/possessions",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T15:12:32.659392+00:00",
+     "ingested_at": "2026-12-25T21:33:40.881852+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -68,7 +68,7 @@
      "read": "wnba_stats/possessions",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-23T15:24:25.533195+00:00",
+     "ingested_at": "2026-12-25T22:27:43.691689+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -116,7 +116,7 @@
      "read": "wbb/ncaa_possessions",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T15:29:52.363953+00:00",
+     "ingested_at": "2026-12-25T22:16:25.333023+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -124,7 +124,7 @@
      "read": "wbb/ncaa_team_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T15:30:09.333733+00:00",
+     "ingested_at": "2026-12-25T22:17:22.963298+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -171,12 +171,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/game/401909279?garbage=out: CLS 0.000, LCP 2799 ms; /wbb/game/401919954?garbage=out: CLS 0.000, LCP 2907 ms",
+   "reason": "/nba/game/401909279?garbage=out: CLS 0.000, LCP 3045 ms; /wbb/game/401919954?garbage=out: CLS 0.000, LCP 2901 ms",
    "routes": [
     {
      "route": "/nba/game/401909279?garbage=out",
-     "cls": 0.0003575124044850814,
-     "lcp_ms": 2799.335,
+     "cls": 0,
+     "lcp_ms": 3044.829749999999,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -186,8 +186,8 @@
     },
     {
      "route": "/wbb/game/401919954?garbage=out",
-     "cls": 0,
-     "lcp_ms": 2906.946000000001,
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 2900.5142,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -212,8 +212,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "7e545bc09b545b55677a8d81e14d70fff5085155",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51840041162"
+    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
    }
   },
   "E6": {
@@ -225,7 +225,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T20:08:37.022Z"
+   "generated_at": "2026-12-25T23:48:41.151Z"
   },
   "E5": {
    "status": "n/a",

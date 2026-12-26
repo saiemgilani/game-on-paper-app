@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/standings": [
-   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
+   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
   ],
   "/wnba/standings": [
-   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
+   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
   ]
  },
  "flag": "bball-playoff-picture",
- "generated_at": "2026-12-25T20:08:37.022Z",
+ "generated_at": "2026-12-25T23:48:41.151Z",
  "base": "https://gameonpaper.com",
- "commit": "7e545bc09b545b55677a8d81e14d70fff5085155",
+ "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
  "method": "production-preview",
  "summary": "Pro standings and playoff picture (BB-G23): /nba/standings and /wnba/standings and their Header entry, inside each league's flag. sdv-db's daily pro season snapshots (season_sims, season_standings, lottery_odds): the official standings with playoff / play-in / lottery odds, the seed distribution (with each team's top-6 / playoff change since the Monday snapshot), the NBA's divisions, the first round on the CFP page's bracket component and the draft lottery. Off: the pages are the site's 404 and the Header is today's.",
  "manifest": {
@@ -94,8 +94,8 @@
    "releases": []
   },
   "E2": {
-   "status": "pass",
-   "reason": "4 loads clean",
+   "status": "fail",
+   "reason": "/wnba/standings @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /wnba/standings @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
    "loads": [
     {
      "route": "/nba/standings",
@@ -117,28 +117,48 @@
      "route": "/wnba/standings",
      "device": "mobile",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
     },
     {
      "route": "/wnba/standings",
      "device": "desktop",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
     }
    ]
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/standings: CLS 0.000, LCP 2572 ms",
+   "reason": "/nba/standings: CLS 0.000, LCP 2722 ms",
    "routes": [
     {
      "route": "/nba/standings",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2571.9359999999997,
+     "lcp_ms": 2722.3854999999994,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -149,7 +169,7 @@
     {
      "route": "/wnba/standings",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2469.4889000000003,
+     "lcp_ms": 2478.5755,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -180,8 +200,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "7e545bc09b545b55677a8d81e14d70fff5085155",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51840041162"
+    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
    }
   },
   "E6": {
@@ -195,7 +215,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T20:08:37.022Z"
+   "generated_at": "2026-12-25T23:48:41.151Z"
   },
   "E5": {
    "status": "n/a",
@@ -252,6 +272,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "edbb9795e7f70a86f5868ffae92cffaa63d81fa61fbb25fe6788eb1a9a4503db"
+ "automated_state": "failing",
+ "verdict_digest": "c751e5da913f8378ed82c42609e89d4156097e1177e12dfc06e0651a2c83b271"
 }

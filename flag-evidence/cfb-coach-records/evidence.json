@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/head-coaches/records": [
-   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
+   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
   ],
   "/head-coaches/nick-saban": [
-   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
+   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
   ]
  },
  "flag": "cfb-coach-records",
- "generated_at": "2026-12-25T20:08:37.022Z",
+ "generated_at": "2026-12-25T23:48:41.151Z",
  "base": "https://gameonpaper.com",
- "commit": "7e545bc09b545b55677a8d81e14d70fff5085155",
+ "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
  "method": "production-preview",
  "summary": "ACC-2026-0574: college head coaches by wins or win rate in a span of seasons, and each coach's career by school and season (/head-coaches/records, /head-coaches/<coach>, utils/headCoaches.ts). Off: a 404, and coaches' names are not links.",
  "manifest": {
@@ -119,7 +119,7 @@
     {
      "route": "/head-coaches/records",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2443.7440000000006,
+     "lcp_ms": 2318.3379999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -129,8 +129,8 @@
     },
     {
      "route": "/head-coaches/nick-saban",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2154.0006,
+     "cls": 0,
+     "lcp_ms": 2160.3120000000004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -147,8 +147,8 @@
    "naming": [],
    "main": {
     "conclusion": "success",
-    "sha": "7e545bc09b545b55677a8d81e14d70fff5085155",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51840041162"
+    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
    }
   },
   "E6": {
@@ -159,7 +159,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T20:08:37.022Z"
+   "generated_at": "2026-12-25T23:48:41.151Z"
   },
   "E5": {
    "status": "n/a",

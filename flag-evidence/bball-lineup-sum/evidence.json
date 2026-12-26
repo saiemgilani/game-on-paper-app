@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/nba/lineups/find?team=1610612738&season=2026": [
-   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
+   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
   ],
   "/nba/team/1610612738?season=2026": [
-   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
+   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
   ],
   "/nba/leaderboards?board=lineups&season=2026": [
-   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
+   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
   ],
   "/wnba/leaderboards?board=lineups&season=2026": [
-   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
+   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
   ]
  },
  "flag": "bball-lineup-sum",
- "generated_at": "2026-12-25T20:08:37.022Z",
+ "generated_at": "2026-12-25T23:48:41.151Z",
  "base": "https://gameonpaper.com",
- "commit": "7e545bc09b545b55677a8d81e14d70fff5085155",
+ "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
  "method": "production-preview",
  "summary": "The sum of a five's daily ratings beside its own net (ACC-2026-0462), a Players column on the NBA and WNBA lineup finder's fives, the team page's Lineups table (fives per 100 possessions) and the league's Lineups board, the WNBA's at 85% (utils/lineupSum.ts): `current_impact` on its latest day, zero at the league average. The ratings are 'bball-current-impact' ('wnba-current-impact') numbers, so a viewer that flag is locked for gets no column. Off: no read and not a byte.",
  "manifest": {
@@ -191,12 +191,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612738?season=2026: CLS 0.000, LCP 3322 ms",
+   "reason": "/nba/team/1610612738?season=2026: CLS 0.000, LCP 3175 ms",
    "routes": [
     {
      "route": "/nba/lineups/find?team=1610612738&season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2465.6988,
+     "lcp_ms": 2310.4618999999993,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -207,7 +207,7 @@
     {
      "route": "/nba/team/1610612738?season=2026",
      "cls": 0,
-     "lcp_ms": 3321.7271,
+     "lcp_ms": 3174.7246,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -217,8 +217,8 @@
     },
     {
      "route": "/nba/leaderboards?board=lineups&season=2026",
-     "cls": 0.000009919029898235197,
-     "lcp_ms": 2317.9454,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2443.9537499999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -229,7 +229,7 @@
     {
      "route": "/wnba/leaderboards?board=lineups&season=2026",
      "cls": 0.000009919029898235197,
-     "lcp_ms": 2452.44825,
+     "lcp_ms": 2194.1171,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -254,8 +254,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "7e545bc09b545b55677a8d81e14d70fff5085155",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51840041162"
+    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
    }
   },
   "E6": {
@@ -268,7 +268,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T20:08:37.022Z"
+   "generated_at": "2026-12-25T23:48:41.151Z"
   },
   "E5": {
    "status": "n/a",

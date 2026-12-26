@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/players/skills?season=2026": [
-   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
+   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
   ],
   "/nba/players/skills?season=2026&view=teams": [
-   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
+   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
   ]
  },
  "flag": "bball-skills",
- "generated_at": "2026-12-25T20:08:37.022Z",
+ "generated_at": "2026-12-25T23:48:41.151Z",
  "base": "https://gameonpaper.com",
- "commit": "7e545bc09b545b55677a8d81e14d70fff5085155",
+ "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
  "method": "production-preview",
  "summary": "Skill scores (ACC-2026-0511, badges 0533, team grades 0535), /nba/players/skills: ten skills a player from the tracking and hustle tables, small samples pulled toward average (utils/skills.ts), as percentiles, badges and team ranks. A Leaderboards menu entry for the NBA. Off: the site's 404 and no entry.",
  "manifest": {
@@ -161,7 +161,7 @@
     {
      "route": "/nba/players/skills?season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2465.0364,
+     "lcp_ms": 2321.8754999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -172,7 +172,7 @@
     {
      "route": "/nba/players/skills?season=2026&view=teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2465.3994000000002,
+     "lcp_ms": 2308.7789999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -205,8 +205,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "7e545bc09b545b55677a8d81e14d70fff5085155",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51840041162"
+    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
    }
   },
   "E6": {
@@ -218,7 +218,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T20:08:37.022Z"
+   "generated_at": "2026-12-25T23:48:41.151Z"
   },
   "E5": {
    "status": "n/a",

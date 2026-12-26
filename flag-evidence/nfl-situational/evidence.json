@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nfl/year/2025/teams/situational": [
-   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
+   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
   ],
   "/nfl/year/2021/teams/situational": [
-   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
+   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
   ]
  },
  "flag": "nfl-situational",
- "generated_at": "2026-12-25T20:08:37.022Z",
+ "generated_at": "2026-12-25T23:48:41.151Z",
  "base": "https://gameonpaper.com",
- "commit": "7e545bc09b545b55677a8d81e14d70fff5085155",
+ "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
  "method": "production-preview",
  "summary": null,
  "manifest": {
@@ -41,7 +41,7 @@
      "read": "nfl/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-25T01:00:21.367992+00:00",
+     "ingested_at": "2026-12-25T21:53:22.046701+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -93,7 +93,7 @@
     {
      "route": "/nfl/year/2025/teams/situational",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2485.1160000000004,
+     "lcp_ms": 2371.9654499999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -104,7 +104,7 @@
     {
      "route": "/nfl/year/2021/teams/situational",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2423.2859000000003,
+     "lcp_ms": 2488.8185999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -131,8 +131,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "7e545bc09b545b55677a8d81e14d70fff5085155",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51840041162"
+    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
    }
   },
   "E6": {
@@ -143,7 +143,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T20:08:37.022Z"
+   "generated_at": "2026-12-25T23:48:41.151Z"
   },
   "E5": {
    "status": "n/a",

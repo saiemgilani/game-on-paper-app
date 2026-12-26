@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/continuity": [
-   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
+   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
   ],
   "/continuity?season=2025&team=61": [
-   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
+   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
   ]
  },
  "flag": "cfb-roster-continuity",
- "generated_at": "2026-12-25T20:08:37.022Z",
+ "generated_at": "2026-12-25T23:48:41.151Z",
  "base": "https://gameonpaper.com",
- "commit": "7e545bc09b545b55677a8d81e14d70fff5085155",
+ "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
  "method": "production-preview",
  "summary": "ACC-2026-0552: how much of each FBS roster came back, as one number since 2015, and what it has been worth (/continuity, utils/rosterContinuity.ts). Off: a 404.",
  "manifest": {
@@ -110,7 +110,7 @@
     {
      "route": "/continuity",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2309.64315,
+     "lcp_ms": 2371.663125,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -121,7 +121,7 @@
     {
      "route": "/continuity?season=2025&team=61",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2129.8547,
+     "lcp_ms": 2387.6130000000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -143,8 +143,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "7e545bc09b545b55677a8d81e14d70fff5085155",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51840041162"
+    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
    }
   },
   "E6": {
@@ -155,7 +155,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T20:08:37.022Z"
+   "generated_at": "2026-12-25T23:48:41.151Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/team/61/history": [
-   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
+   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
   ],
   "/nfl/team/12/history": [
-   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
+   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
   ]
  },
  "flag": "team-history",
- "generated_at": "2026-12-25T20:08:37.022Z",
+ "generated_at": "2026-12-25T23:48:41.151Z",
  "base": "https://gameonpaper.com",
- "commit": "7e545bc09b545b55677a8d81e14d70fff5085155",
+ "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
  "method": "production-preview",
  "summary": "ACC-2026-0550: /team/<id>/history and the /nfl twin, one team's record by season and situation, its postseason games, and its biggest wins, worst losses and shutouts, from the same table. Linked from the team page. Off: the site's 404 and no link.",
  "manifest": {
@@ -50,7 +50,7 @@
      "read": "nfl/espn_schedule",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-25T15:40:31.395957+00:00",
+     "ingested_at": "2026-12-25T22:30:19.281996+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -102,7 +102,7 @@
     {
      "route": "/team/61/history",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2307.6822999999995,
+     "lcp_ms": 2320.1306999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -113,7 +113,7 @@
     {
      "route": "/nfl/team/12/history",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2206.4285000000004,
+     "lcp_ms": 2223.480625,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -130,8 +130,8 @@
    "naming": [],
    "main": {
     "conclusion": "success",
-    "sha": "7e545bc09b545b55677a8d81e14d70fff5085155",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51840041162"
+    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
    }
   },
   "E6": {
@@ -143,7 +143,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T20:08:37.022Z"
+   "generated_at": "2026-12-25T23:48:41.151Z"
   },
   "E5": {
    "status": "n/a",

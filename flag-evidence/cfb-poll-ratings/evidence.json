@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/rankings?view=gop&poll=ap&season=2026": [
-   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
+   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
   ]
  },
  "flag": "cfb-poll-ratings",
- "generated_at": "2026-12-25T20:08:37.022Z",
+ "generated_at": "2026-12-25T23:48:41.151Z",
  "base": "https://gameonpaper.com",
- "commit": "7e545bc09b545b55677a8d81e14d70fff5085155",
+ "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
  "method": "production-preview",
  "summary": "ACC-2026-0580: the GoP vs Polls view of /rankings also shows each team's move since the poll before, ESPN's FPI rank from the same week, its preseason place, and the teams both ratings have above or below the poll (utils/pollRatings.ts). Part of a Plus view, and it needs 'rankings-analytics'. Off: that view as it was, without the FPI read.",
  "manifest": {
@@ -84,19 +84,19 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 1 routes",
+   "status": "warn",
+   "reason": "/rankings?view=gop&poll=ap&season=2026: CLS 0.000, LCP 2554 ms",
    "routes": [
     {
      "route": "/rankings?view=gop&poll=ap&season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2468.734,
+     "lcp_ms": 2553.7353999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     }
    ]
   },
@@ -113,8 +113,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "7e545bc09b545b55677a8d81e14d70fff5085155",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51840041162"
+    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
    }
   },
   "E6": {
@@ -126,7 +126,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T20:08:37.022Z"
+   "generated_at": "2026-12-25T23:48:41.151Z"
   },
   "E5": {
    "status": "n/a",
@@ -160,5 +160,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "7e80e9b5c8bdf43af97465b9d7110d8fe8ea97416649ec94a61ba62b68d2cb85"
+ "verdict_digest": "a68063d57f271f3a44410d5d7fdbcc804d2329b3f62cc3360eb89698f4182d1e"
 }

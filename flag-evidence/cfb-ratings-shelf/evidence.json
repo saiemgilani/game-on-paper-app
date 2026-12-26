@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/year/2025/team/333": [
-   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
+   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
   ],
   "/year/2025/team/2390": [
-   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
+   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
   ]
  },
  "flag": "cfb-ratings-shelf",
- "generated_at": "2026-12-25T20:08:37.022Z",
+ "generated_at": "2026-12-25T23:48:41.151Z",
  "base": "https://gameonpaper.com",
- "commit": "7e545bc09b545b55677a8d81e14d70fff5085155",
+ "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
  "method": "production-preview",
  "summary": "ACC-2026-0301 (TFD-12): a Ratings panel on the CFB season team page (/year/<y>/team/<id>), one row per rating the stack publishes for the team-season, each with its value, rank and a one-line basis (utils/ratingsShelf.ts). Today one row, Net Adj EPA/Play, from the summary row the TeamCard already reads: no request changes. No SRS (no table serves one) and no Elo (the schedule rows' Elo is not the stack's own). Off: the page byte for byte.",
  "manifest": {
@@ -77,12 +77,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/year/2025/team/333: CLS 0.000, LCP 2819 ms; /year/2025/team/2390: CLS 0.000, LCP 2644 ms",
+   "reason": "/year/2025/team/333: CLS 0.000, LCP 2799 ms; /year/2025/team/2390: CLS 0.000, LCP 2803 ms",
    "routes": [
     {
      "route": "/year/2025/team/333",
-     "cls": 0,
-     "lcp_ms": 2819.3467499999992,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2798.7727773200695,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -92,8 +92,8 @@
     },
     {
      "route": "/year/2025/team/2390",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2644.2400500000003,
+     "cls": 0,
+     "lcp_ms": 2802.8896000000004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -116,8 +116,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "7e545bc09b545b55677a8d81e14d70fff5085155",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51840041162"
+    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
    }
   },
   "E6": {
@@ -128,7 +128,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T20:08:37.022Z"
+   "generated_at": "2026-12-25T23:48:41.151Z"
   },
   "E5": {
    "status": "n/a",

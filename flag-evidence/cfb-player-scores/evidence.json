@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/players/4426338?season=2023": [
-   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
+   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
   ]
  },
  "flag": "cfb-player-scores",
- "generated_at": "2026-12-25T20:08:37.022Z",
+ "generated_at": "2026-12-25T23:48:41.151Z",
  "base": "https://gameonpaper.com",
- "commit": "7e545bc09b545b55677a8d81e14d70fff5085155",
+ "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
  "method": "production-preview",
  "summary": "Player Score on a college player's page: his season's EPA above the position's average per game, on a scale whose 50 is the typical power conference starter (utils/playerScores.ts). What it is made of is a Plus section once Plus launched. Off: no panel.",
  "manifest": {
@@ -76,12 +76,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/players/4426338?season=2023: CLS 0.000, LCP 2571 ms",
+   "reason": "/players/4426338?season=2023: CLS 0.000, LCP 2605 ms",
    "routes": [
     {
      "route": "/players/4426338?season=2023",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2570.7592,
+     "lcp_ms": 2605.19745,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -104,8 +104,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "7e545bc09b545b55677a8d81e14d70fff5085155",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51840041162"
+    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
    }
   },
   "E6": {
@@ -116,7 +116,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T20:08:37.022Z"
+   "generated_at": "2026-12-25T23:48:41.151Z"
   },
   "E5": {
    "status": "n/a",

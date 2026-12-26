@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nba/team/1610612751?season=2027": [
-   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
+   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
   ],
   "/nba/players/1629029?season=2027": [
-   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
+   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
   ],
   "/mbb/team/150?season=2027": [
-   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
+   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
   ]
  },
  "flag": "bball-shot-profile",
- "generated_at": "2026-12-25T20:08:37.022Z",
+ "generated_at": "2026-12-25T23:48:41.151Z",
  "base": "https://gameonpaper.com",
- "commit": "7e545bc09b545b55677a8d81e14d70fff5085155",
+ "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
  "method": "production-preview",
  "summary": "The player and team pages' Shot profile (BB-G51) inside each league's flag: rim / mid-range / corner 3 / above-the-break 3 attempts, share, FG% and assisted share with the producer's ranks, from sdv-db's player_shot_zones / team_shot_zones (BB-D35), the team's allowed side, and where the points come from. Off: no read, today's pages byte for byte.",
  "manifest": {
@@ -184,7 +184,7 @@
      "read": "wbb/player_season_stats",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T15:31:39.452736+00:00",
+     "ingested_at": "2026-12-25T22:19:09.375594+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -299,12 +299,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 3036 ms; /nba/players/1629029?season=2027: CLS 0.000, LCP 2659 ms; /mbb/team/150?season=2027: CLS 0.000, LCP 2620 ms",
+   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2884 ms; /nba/players/1629029?season=2027: CLS 0.000, LCP 2794 ms; /mbb/team/150?season=2027: CLS 0.000, LCP 2603 ms",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2027",
      "cls": 0,
-     "lcp_ms": 3035.652899999999,
+     "lcp_ms": 2884.027,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -314,8 +314,8 @@
     },
     {
      "route": "/nba/players/1629029?season=2027",
-     "cls": 0,
-     "lcp_ms": 2659.352999999999,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2793.9289999999987,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -325,8 +325,8 @@
     },
     {
      "route": "/mbb/team/150?season=2027",
-     "cls": 0,
-     "lcp_ms": 2620.3998,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2603.0157,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -367,8 +367,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "7e545bc09b545b55677a8d81e14d70fff5085155",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51840041162"
+    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
    }
   },
   "E6": {
@@ -381,7 +381,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T20:08:37.022Z"
+   "generated_at": "2026-12-25T23:48:41.151Z"
   },
   "E5": {
    "status": "n/a",

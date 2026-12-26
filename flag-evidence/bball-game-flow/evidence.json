@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/game/401909834": [
-   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
+   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
   ],
   "/mbb/game/401920536": [
-   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
+   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
   ]
  },
  "flag": "bball-game-flow",
- "generated_at": "2026-12-25T20:08:37.022Z",
+ "generated_at": "2026-12-25T23:48:41.151Z",
  "base": "https://gameonpaper.com",
- "commit": "7e545bc09b545b55677a8d81e14d70fff5085155",
+ "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
  "method": "production-preview",
  "summary": "BB-G28's Game flow: on /<league>/game/[id] for a final, the panel in football's drive-chart slot (a lead chart from the play-by-play with its lead changes and 10-0 runs, and sdv-db's game_flow totals: time leading, runs, droughts, stops, kills, game control). The season board is the leaderboards' Teams board (BB-G8). Off: no read and the game page is today's.",
  "manifest": {
@@ -103,7 +103,7 @@
      "read": "wbb/ncaa_player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T15:29:15.250794+00:00",
+     "ingested_at": "2026-12-25T22:15:37.586232+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -150,12 +150,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/game/401909834: CLS 0.000, LCP 3139 ms; /mbb/game/401920536: CLS 0.000, LCP 3145 ms",
+   "reason": "/nba/game/401909834: CLS 0.000, LCP 2988 ms; /mbb/game/401920536: CLS 0.000, LCP 3010 ms",
    "routes": [
     {
      "route": "/nba/game/401909834",
-     "cls": 0,
-     "lcp_ms": 3139.1625499999996,
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 2988.1809999999987,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -166,7 +166,7 @@
     {
      "route": "/mbb/game/401920536",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3144.6813000000006,
+     "lcp_ms": 3010.4355,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -195,8 +195,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "7e545bc09b545b55677a8d81e14d70fff5085155",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51840041162"
+    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
    }
   },
   "E6": {
@@ -209,7 +209,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T20:08:37.022Z"
+   "generated_at": "2026-12-25T23:48:41.151Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,0 +1,171 @@
+{
+ "servedVersions": {
+  "/play": [
+   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+  ]
+ },
+ "flag": "cfb-daily-games",
+ "generated_at": "2026-12-25T23:48:41.151Z",
+ "base": "https://gameonpaper.com",
+ "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+ "method": "production-preview",
+ "summary": "ACC-2026-0542: college football's daily games (/play), four a day, the same for everyone, dealt from finished seasons: blind résumé, higher or lower, guess the player, pick the committee's top four (utils/cfbDailyGames.ts). ?date= opens one of the last 30 days. Moves stay in the browser. Free. Off: a 404.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/play"
+  ],
+  "reads": [
+   "cfb/poll_analytics",
+   "cfb/schedule",
+   "cfb/team_summaries",
+   "cfb/player_seasons_wide"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1105
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "4 reads current",
+   "reads": [
+    {
+     "read": "cfb/poll_analytics",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-25T20:51:37.206921+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/schedule",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-25T20:53:12.688280+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-25T20:53:54.981865+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/player_seasons_wide",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-25T17:06:38.752663+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "2 loads clean",
+   "loads": [
+    {
+     "route": "/play",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/play",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 1 routes",
+   "routes": [
+    {
+     "route": "/play",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2465.0535999999997,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/cfbDailyGames.test.ts"
+   ],
+   "naming": [
+    "astro/test/cfbDailyGames.test.ts",
+    "astro/test/explicitRoutes.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1105
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-25T23:48:41.151Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/play",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/play/preview-mobile.jpg"
+    },
+    {
+     "route": "/play",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/play/preview-desktop.jpg"
+    },
+    {
+     "route": "/play",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/play/public-mobile.jpg"
+    },
+    {
+     "route": "/play",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/play/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "33a493fa9f1b9a72be78524729bd93dc418464f3358a1e58716d68f5385d5eaf"
+}

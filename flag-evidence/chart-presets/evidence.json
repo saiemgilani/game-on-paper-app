@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/charts/builder": [
-   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
+   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
   ],
   "/nfl/charts/builder": [
-   "7e545bc09b545b55677a8d81e14d70fff5085155-51840041164"
+   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
   ]
  },
  "flag": "chart-presets",
- "generated_at": "2026-12-25T20:08:37.022Z",
+ "generated_at": "2026-12-25T23:48:41.151Z",
  "base": "https://gameonpaper.com",
- "commit": "7e545bc09b545b55677a8d81e14d70fff5085155",
+ "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
  "method": "production-preview",
  "summary": "ACC-2026-0609: on /charts/builder and the /nfl twin, ten ready-made charts as links above the builder, and a sentence that says which teams are plotted, what each axis is and which way is better. Rendered on the server; the island is unchanged.",
  "manifest": {
@@ -50,7 +50,7 @@
      "read": "nfl/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-25T01:00:21.367992+00:00",
+     "ingested_at": "2026-12-25T21:53:22.046701+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -102,7 +102,7 @@
     {
      "route": "/charts/builder",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2160.0244500000003,
+     "lcp_ms": 2298.6341999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -113,7 +113,7 @@
     {
      "route": "/nfl/charts/builder",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2311.3221000000003,
+     "lcp_ms": 2161.4601,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -132,8 +132,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "7e545bc09b545b55677a8d81e14d70fff5085155",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51840041162"
+    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
    }
   },
   "E6": {
@@ -144,7 +144,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T20:08:37.022Z"
+   "generated_at": "2026-12-25T23:48:41.151Z"
   },
   "E5": {
    "status": "n/a",
