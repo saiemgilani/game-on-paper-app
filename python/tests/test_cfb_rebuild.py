@@ -95,16 +95,46 @@ def test_historical_story_controls_cannot_disappear_from_both_tables():
         return finals if path.startswith("schedule?") else summaries
 
     assert stories(2024, read)["passed"]
-    misplaced = stories(2013, read)
-    assert not misplaced["passed"] and misplaced["misplaced_controls"] == [401628324, 401628333, 401634301]
+    def displaced(path):
+        key = "schedule" if path.startswith("schedule?") else "summary"
+        return [*read(path), next(row for row in rows[key] if row["game_id"] == 333332117)]
+
+    misplaced = stories(2013, displaced)
+    assert not misplaced["missing_control_finals"] and not misplaced["failed_controls"]
+    assert not misplaced["passed"] and not misplaced["controls_passed"]
+    assert misplaced["misplaced_controls"] == [401628324, 401628333, 401634301]
     finals[-1]["completed"] = False
-    assert stories(2024, read)["missing_control_finals"] == [finals[-1]["game_id"]]
+    unfinished = stories(2024, read)
+    assert unfinished["missing_control_finals"] == [finals[-1]["game_id"]]
+    assert not unfinished["team_conflicts"] and not unfinished["failed_controls"]
+    assert not unfinished["controls_passed"] and not unfinished["passed"]
     finals[-1]["completed"] = True
     for table in (finals, summaries):
         table.remove(next(row for row in table if row["game_id"] == 401634301))
     result = stories(2024, read)
     assert not result["without_story"] and not result["passed"] and not result["controls_passed"]
     assert result["missing_control_finals"] == result["missing_control_stories"] == [401634301]
+
+
+def test_schedule_inventory_detects_extra_rows_outside_audited_seasons():
+    # 52 season/game IDs from the Dec 26 served schedule.
+    source = json.loads((FIXTURE.parent / "cfb_control_seasons.json").read_bytes())
+
+    def read(path):
+        lower = int(path.split("__gte=")[1].split("&")[0])
+        upper = int(path.split("__lte=")[1].split("&")[0])
+        assert "season=" not in path
+        return [row for row in source if lower <= row["game_id"] <= upper]
+
+    assert cfb_coverage.control_inventory(read) == {"schedule_controls": 52, "season_conflicts": [], "passed": True}
+    source.append({"season": 2023, "game_id": 401634301})
+    result = cfb_coverage.control_inventory(read)
+    assert not result["passed"]
+    assert result["season_conflicts"] == [{"game": 401634301, "expected": 2024, "observed": [2023, 2024]}]
+    source.remove({"season": 2024, "game_id": 401634301})
+    assert not cfb_coverage.control_inventory(read)["passed"]
+    source.pop()
+    assert not cfb_coverage.control_inventory(read)["passed"]
 
 
 def test_whole_game_also_needs_final_score_and_correct_periods():
@@ -305,6 +335,8 @@ def test_serving_http_error_is_distinct_from_an_incomplete_page(monkeypatch):
 def test_outage_keeps_both_bowl_conflicts_and_next_sample_without_certifying_cut(monkeypatch, outage):
     # Schedule, stories and first play from the 2024 Myrtle Beach and Las Vegas bowls.
     def read(path):
+        if path.startswith("schedule?game_id__gte="):
+            return []
         if path.startswith("schedule?"):
             return [
                 dict(game_id=401677085, completed=True, home_id=2636, away_id=324, home_points=44, away_points=15),
@@ -327,7 +359,7 @@ def test_outage_keeps_both_bowl_conflicts_and_next_sample_without_certifying_cut
     monkeypatch.setattr(cfb_coverage, "revisions", lambda: {})
     monkeypatch.setattr(cfb_coverage, "rows", read)
     reports = cfb_coverage.probe(expected="a" * 64)
-    assert len(reports) == 2 and "private transport details" not in json.dumps(reports)
+    assert len(reports) == 3 and "private transport details" not in json.dumps(reports)
     assert all(row["cut_sha256"] is None and not row["snapshot_matched"] for row in reports)
     report = reports[1]
     assert not report["passed"] and report["team_conflicts"] == [401677085, 401677093]

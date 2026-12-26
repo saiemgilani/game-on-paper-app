@@ -203,10 +203,13 @@ def stories(season: int, read: Callable = rows) -> Row:
     fields = period_fields(data)
     unknown_partial = fields["absent"]["pbp_partial"] + fields["invalid"]["pbp_partial"]
     partial = [k for k, v in data.items() if v.get("pbp_partial") is True]
+    expected_ids = set(STORY_CONTROLS.get(season, ()))
+    # A captured control can still have matching teams when its final
+    # status is lost. Report that failure under missing_control_finals.
     # A venue reversal can preserve both teams' scores but fail the game's
     # header check. Distinguish it from a scoring error for the data owner.
-    team_conflicts = sorted(k for k in data if k not in finals or any(
-        data[k][side + "_team_id"] != finals[k][side + "_id"] for side in ("home", "away")
+    team_conflicts = sorted(k for k in data if k not in schedule or (k not in finals and k not in expected_ids) or any(
+        data[k][side + "_team_id"] != schedule[k][side + "_id"] for side in ("home", "away")
     ))
     conflicts = []
     for k in sorted(data.keys() & finals.keys()):
@@ -220,9 +223,8 @@ def stories(season: int, read: Callable = rows) -> Row:
             conflicts.append(k)
     # Check the captured season even if a restored table and its schedule
     # both lost a control game. Keep previously checked unexpected IDs too.
-    expected = set(STORY_CONTROLS.get(season, ()))
-    misplaced = sorted((CONTROLS.keys() & schedule.keys()) - expected)
-    failures = sorted(k for k in expected.union(misplaced) if not matches_control(k, data.get(k, {})))
+    misplaced = sorted((CONTROLS.keys() & schedule.keys()) - expected_ids)
+    failures = sorted(k for k in expected_ids.union(misplaced) if not matches_control(k, data.get(k, {})))
     absent = sorted(finals.keys() - data.keys())
     gaps = len(absent)
     # The schedule includes lower divisions. FBS participation is a triage cohort,
@@ -230,7 +232,7 @@ def stories(season: int, read: Callable = rows) -> Row:
     fbs = {game for game, final in finals.items() if final.get("fbs_participant") is True}
     unknown = {game for game, final in finals.items() if type(final.get("fbs_participant")) is not bool}
     fbs_gaps = sorted(fbs - data.keys())
-    missing_finals = sorted(expected.union(FEED_CONTROLS.get(season, ())) - finals.keys())
+    missing_finals = sorted(expected_ids.union(FEED_CONTROLS.get(season, ())) - finals.keys())
     controls_ok = fields["passed"] and not team_conflicts and not conflicts and not failures and not missing_finals and not misplaced
     # Bound the extra requests even if a whole season has been re-keyed.
     samples = []
@@ -299,6 +301,26 @@ def read_digest(data: list[Row]) -> str:
     return hashlib.sha256("\n".join(serialized).encode()).hexdigest()
 
 
+def control_inventory(read: Callable) -> Row:
+    # The API only accepts one game_id equality. Four two-column reads
+    # cover the captured IDs across all seasons, including unprobed years.
+    # rows() rejects truncated responses, including any page at LIMIT.
+    expected = {game: year for source in (STORY_CONTROLS, FEED_CONTROLS)
+                for year, games in source.items() for game in games}
+    observed: dict[int, list[int]] = {game: [] for game in expected}
+    for low, high in ((272440038, 293040278), (302450005, 333332117),
+                      (401628324, 401634301), (401754622, 401778314)):
+        for row in read(f"schedule?game_id__gte={low}&game_id__lte={high}&select=season,game_id"):
+            game, year = row["game_id"], row["season"]
+            if type(game) is not int or not low <= game <= high or type(year) is not int:
+                raise ContractError("invalid schedule control range")
+            if game in expected:
+                observed[game].append(year)
+    conflicts = [{"game": game, "expected": expected[game], "observed": sorted(years)}
+                 for game, years in observed.items() if years != [expected[game]]]
+    return {"schedule_controls": len(expected), "season_conflicts": conflicts, "passed": not conflicts}
+
+
 def probe(expected: str | None = None) -> list[Row]:
     # /meta may be cached. Hash the exact rows we consume, before normalizing
     # IDs, and bind every query to an independently verified frozen cut.
@@ -312,6 +334,7 @@ def probe(expected: str | None = None) -> list[Row]:
 
     result = [ranking(2026, 401874295, 401874295199, read), *(stories(year, read) for year in SEASONS)]
     result.extend(live_control(game, read) for game in GAMES)
+    result.append(control_inventory(read))
     if revisions() != before:
         raise ContractError("feed changed during coverage check")
     # A failed supplemental request leaves the conflict intact. Keep its

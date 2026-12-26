@@ -1,5 +1,6 @@
 """Regression checks using Game on Paper's captured play and season rows."""
 
+import gzip
 import json
 from pathlib import Path
 
@@ -39,21 +40,27 @@ def test_preview_season_contract(file, field, key):
 
 def test_historical_controls_need_an_explicit_marker_and_the_schedule_final():
     story = capture("game-story-cfb-partial-302450005")["summary"]
-    game = {"game_id": story["game_id"], "completed": True, "home_id": 5, "away_id": 2226,
-            "home_points": 31, "away_points": 32}
+    # Retain the app's partial-game fixture among the full captured 2010 controls.
+    replay = json.loads(gzip.decompress((HERE / "fixtures" / "cfb_rebuild.json.gz").read_bytes()))
+    ids = {302450005, 302540202, 302680062, 302750235, 302890021, 303240005, 303242572}
+    finals = [row for row in replay["schedule"] if row["game_id"] in ids]
+    summaries = [story if row["game_id"] == story["game_id"] else row
+                 for row in replay["summary"] if row["game_id"] in ids]
 
     def read(path):
-        return [game] if path.startswith("schedule?") else [story]
+        return finals if path.startswith("schedule?") else summaries
 
     assert stories(2010, read)["passed"]
-    def incomplete(path):
-        if path.startswith("schedule?"):
-            return [game, {"game_id": 401874295, "completed": True}]
-        return [story]
 
-    assert not stories(2010, incomplete)["passed"]
+    def incomplete(path):
+        return finals if path.startswith("schedule?") else [row for row in summaries if row is not story]
+
+    missing = stories(2010, incomplete)
+    assert not missing["passed"] and missing["missing_control_stories"] == [302450005]
+    score = story["away_score"]
     story["away_score"] = 31
     assert stories(2010, read)["score_conflicts"] == [302450005]
+    story["away_score"] = score
     del story["pbp_partial"]
     result = stories(2010, read)
     assert not result["passed"] and result["partial"] is None
@@ -96,7 +103,15 @@ def test_live_rank_is_independent_of_page_order_and_rejects_missing_values():
         ranking(2026, 401874295, 401874295199, backfill)
 
 
+def captured_inventory(path):
+    rows = json.loads((HERE / "fixtures" / "cfb_control_seasons.json").read_bytes())
+    lower = int(path.split("__gte=")[1].split("&")[0])
+    upper = int(path.split("__lte=")[1].split("&")[0])
+    return [row for row in rows if lower <= row["game_id"] <= upper]
+
+
 def test_moving_cut_discards_the_entire_report(monkeypatch, capsys):
+    monkeypatch.setattr(cfb_coverage, "rows", captured_inventory)
     first = {"cfb.pbp": "2026-12-22T15:02:21.130598+00:00"}
     versions = iter([first, {**first, "cfb.pbp": "2026-12-22T15:03:29.175923+00:00"}])
     monkeypatch.setattr(cfb_coverage, "revisions", lambda: next(versions))
@@ -112,7 +127,7 @@ def test_moving_cut_discards_the_entire_report(monkeypatch, capsys):
 def test_same_timestamp_different_cut_cannot_be_certified(monkeypatch, capsys):
     plays = json.loads((HERE / "fixtures" / "cfb_extreme_plays.json").read_bytes())
     monkeypatch.setattr(cfb_coverage, "revisions", lambda: {"cfb.pbp": "2026-12-22T15:02:21.130598+00:00"})
-    monkeypatch.setattr(cfb_coverage, "rows", lambda _: plays)
+    monkeypatch.setattr(cfb_coverage, "rows", lambda path: plays if path.startswith("pbp?") else captured_inventory(path))
     monkeypatch.setattr(cfb_coverage, "ranking", lambda *args: {"passed": bool(args[-1]("pbp?season=2026"))})
     monkeypatch.setattr(cfb_coverage, "stories", lambda *_: {"passed": True, "controls": list(cfb_coverage.CONTROLS)})
     monkeypatch.setattr(cfb_coverage, "live_control", lambda *_: {"passed": True})
