@@ -164,6 +164,9 @@ export const basketball = {
         leagues: COLLEGE, routes: ['/mbb/tournaments/early?season=2026', '/mbb/tournaments/early/2026-southwest-maui-invitational'],
         reads: [...games(['schedule', 'rated_priors'], COLLEGE), ...stats(['team_strength'], COLLEGE)], prs: [1040],
     },
+    'bball-blended-rating': {
+        leagues: ['mbb'], routes: ['/mbb/players/rating', '/mbb/players/rating?season=2026&class=fr', '/mbb/leaderboards?board=teams'], reads: [], sources: ['a saved copy, static/mbb-blended-rating.json (python/tools/build_blended_rating.py)'], requires: ['bball-leaderboards-v2'], prs: [1108],
+    },
     'bball-playoff-scorers': {
         leagues: ['nba'], routes: ['/nba/series/scorers?season=2026', '/nba/series/scorers?view=windows&season=2026'],
         reads: [...games(['playoff_series_players', 'player_crosswalk'], ['nba']), ...stats(['team_season_rates'], ['nba'])], prs: [1048],
