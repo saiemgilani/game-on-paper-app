@@ -57,3 +57,41 @@ export async function previewSources(get) {
             state: travelState(page, seasons[i]), http: page?.status ?? null })),
     ];
 }
+
+// Captured 2027 player and grade identities (projected-box.json.gz). A
+// working grade table cannot establish that the player feed has recovered.
+const projectionControls = [
+    { table: 'projected_box', filter: { game_date: '2026-12-25', game_id: '0022600010', player_id: 203083 },
+        metrics: ['team_id', 'before_tip', 'proj_pts'] },
+    { table: 'projected_box_grades', filter: { game_date: '2026-12-23', stat: 'pts' },
+        metrics: ['n', 'before_tip', 'error'] },
+];
+
+function projectionState(page, table, where) {
+    if (page?.status === 404 && page.body?.detail === 'unknown table nba_stats.' + table) return 'missing';
+    const { data, next, count } = page?.body ?? {};
+    if (page?.status !== 200 || !Array.isArray(data) || next !== null || count !== data.length) return 'unavailable';
+    if (!data.length) return 'missing';
+    if (!data.every(r => r && Object.entries(where).every(([key, value]) => r[key] === value))) return 'mismatch';
+    if (!data.every(r => typeof r.before_tip === 'boolean')) return 'unavailable';
+    if (table === 'projected_box') {
+        if (data.length !== 1 || data[0].team_id !== 1610612752) return 'mismatch';
+        return Number.isFinite(data[0].proj_pts) && data[0].proj_pts >= 0 ? 'present' : 'unavailable';
+    }
+    // One row per before_tip cohort on a mixed day.
+    if (new Set(data.map(r => r.before_tip)).size !== data.length) return 'mismatch';
+    return data.every(r => Number.isSafeInteger(r.n) && r.n > 0 && Number.isFinite(r.error) && r.error >= 0)
+        ? 'present' : 'unavailable';
+}
+
+export async function projectionSources(get) {
+    const season = 2027;
+    return Promise.all(projectionControls.map(async ({ table, filter, metrics }) => {
+        const source = 'nba_stats/' + table;
+        const where = { season, ...filter };
+        const query = new URLSearchParams({ ...where, select: [...Object.keys(where), ...metrics].join(','), limit: '3' });
+        let page;
+        try { page = await get(source + '?' + query); } catch { page = null; }
+        return { source, season, state: projectionState(page, table, where), http: page?.status ?? null };
+    }));
+}

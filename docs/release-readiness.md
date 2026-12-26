@@ -63,7 +63,7 @@ It never updates a settlement or changes the calibration decision. A missing com
 can also indicate unverifiable evidence or a clock anomaly.
 
 A college action of `verify-coach-build` requires a working previous season, a
-current final, current RAPM and a matching repeat of the season and ingestion metadata. Check the coach producer for that season before
+current final, current RAPM and matching repeats of both seasons and their ingestion metadata. Check the coach producer for that season before
 any reload. Other sources and the producer coverage threshold remain independent.
 
 Each snapshot rechecks KV metadata before writing a forecast or final.
@@ -97,7 +97,10 @@ ESPN and the schedule can share a source.
 Agreement still requires correction history and owner review.
 
 - `await-schedule` means ESPN agrees with the settlement and the completed schedule
-  predates kickoff. Repeat after the next successful load.
+  predates kickoff or was ingested before ESPN's confirmed end-of-game play
+  (`timing` is `during-game` for the latter). Only an explicit public probe can
+  establish that distinction. The aggregate `otherAbsent` count still includes
+  in-game loads. Repeat after the next successful load. The final remains held.
 - `review-schedule` means ESPN agrees with the settlement but the schedule
   disagrees or still omits it. Check ingestion, cancellations and upstream revisions.
 - `review-settlement` means the final and schedule agree against the settlement.
@@ -228,12 +231,18 @@ prompts or digests. Run model evaluation only with approved data and spend.
 
 The read-only qualification command also probes the 2025 NBA Finals filter
 and the 2025 and 2026 CFB travel tables. In `previewSources`, `missing` means
-a known unsupported parameter, an unknown table or an empty travel sample.
+a known unsupported parameter, an unknown table or an empty control sample.
 `unavailable` means the client could not verify the response. Check the
 unfiltered NBA query first. The five qualifying 30-point player games must
 also appear there, together with games from earlier rounds. A successful
 response that ignores the round filter or returns a different travel season
 is a mismatch. A travel sample checks availability, season and columns only. Verify coverage and miles separately.
+
+Check the two 2027 NBA projection sources separately. Qualification requests
+a Dec 25 player projection and the Dec 23 points grades, including any split
+before-tip cohorts. A missing grade sample still permits the partial player
+view. Both controls must return usable rows before claiming source recovery.
+They do not establish full-season completeness.
 
 For neutral games, `reversalSources.neutralScores` breaks down the subset
 where two stable prior reads support the saved team order. `bySlot` means

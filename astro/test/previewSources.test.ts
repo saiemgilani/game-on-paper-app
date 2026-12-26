@@ -1,12 +1,14 @@
 import { expect, test } from 'vitest';
-import { previewSources } from '../scripts/lib/preview-sources.mjs';
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { previewSources, projectionSources } from '../scripts/lib/preview-sources.mjs';
 
 // SDV NBA 2025 postseason on Dec 25 2026. One earlier game plus all five 30+ point Finals lines.
 const playoffs = [
     [401769740, 3908809, 48], [401766126, 4593803, 40], [401766122, 4278073, 38],
     [401766125, 4278073, 35], [401766123, 4278073, 34], [401766126, 4278073, 31],
 ].map(([game_id, athlete_id, pts]) => ({ game_id, athlete_id, pts, season_type: 3, season: 2025 }));
-const page = (data: unknown[]) => ({ status: 200, body: { data, count: data.length } });
+const page = (data: unknown[]) => ({ status: 200, body: { data, count: data.length, next: null } });
 // First row of the 2025 travel control.
 const location = { season: 2025, game_id: 401756849, team_id: 12, opponent_id: 62, is_home: true, dist_from_home_km: 0, tz_shift_from_home: 0, rest_days: null };
 const probe = (rounded: unknown, travel: unknown, control: unknown = page(playoffs)) => previewSources(async (path: string) => {
@@ -53,4 +55,37 @@ test('separates explicit missing capabilities from network or authentication fai
     const failed = await previewSources(async () => { throw new Error('private'); });
     expect(failed.every(r => r.state === 'unavailable')).toBe(true);
     expect(JSON.stringify(failed)).not.toContain('private');
+});
+
+test('the two projected box reads qualify independently with the captured player and points cohorts', async () => {
+    const fixture = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/projected-box.json.gz', import.meta.url))).toString());
+    const player = { season: 2027, ...fixture.box.find((r: { game_id: string, player_id: number }) => r.game_id === '0022600010' && r.player_id === 203083) };
+    const grade = { season: 2027, ...fixture.grades.find((r: { game_date: string, stat: string }) => r.game_date === '2026-12-23' && r.stat === 'pts') };
+    const states = async (players: unknown, grades: unknown) => (await projectionSources(async (path: string) => {
+        const [table, params] = path.split('?');
+        const query = new URLSearchParams(params);
+        expect(query.get('season')).toBe('2027');
+        expect(query.get('limit')).toBe('3');
+        if (table === 'nba_stats/projected_box') {
+            expect(query.get('game_id')).toBe(player.game_id);
+            expect(query.get('player_id')).toBe(String(player.player_id));
+            return players;
+        }
+        expect(table).toBe('nba_stats/projected_box_grades');
+        expect(query.get('game_date')).toBe(grade.game_date);
+        return grades;
+    })).map(r => r.state);
+    expect(await states(page([player]), page([grade]))).toEqual(['present', 'present']);
+    const incomplete = { status: 200, body: { data: [player], count: 1 } };
+    expect(await states(incomplete, { status: 200, body: { ...page([grade]).body, next: 'more' } }))
+        .toEqual(['unavailable', 'unavailable']);
+    expect(await states(page([player]), { status: 404, body: { detail: 'unknown table nba_stats.projected_box_grades' } }))
+        .toEqual(['present', 'missing']);
+    expect(await states(page([]), page([grade]))).toEqual(['missing', 'present']);
+    expect(await states(page([player, player]), page([grade, grade]))).toEqual(['mismatch', 'mismatch']);
+    expect(await states(page([{ ...player, game_id: '22600010' }]), page([{ ...grade, n: null }]))).toEqual(['mismatch', 'unavailable']);
+    expect(await states({ status: 403 }, { status: 404 })).toEqual(['unavailable', 'unavailable']);
+    const failed = await projectionSources(async () => { throw new Error('secret'); });
+    expect(failed.every(r => r.state === 'unavailable')).toBe(true);
+    expect(JSON.stringify(failed)).not.toContain('secret');
 });
