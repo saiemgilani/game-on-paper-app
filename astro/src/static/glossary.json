@@ -2,16 +2,19 @@
     "A": [
         {
             "term": "Available Yards %",
+            "slug": "available-yards",
             "definition": "(From bcftoys.com) Calculated by dividing drive yards earned by available yards measured from starting field position to end zone.",
             "source": "https://www.bcftoys.com/2022-ayp/"
         },
         {
             "term": "Adjusted EPA/Play",
+            "slug": "adjusted-epa-play",
             "definition": "(AKA: Adj EPA/Play) EPA per play corrected for who a team played. Game on Paper fits every offense and defense together, with a home-field term, on FBS vs FBS games only; a team's adjusted number is its EPA/play in each game minus the fitted strength of that opponent, averaged over its games. Each team's strength is pulled toward the league average, harder the fewer plays it has, so small early-season samples count for less. <a href='#glossary-section-G'>Garbage-time</a> snaps are left out of both the fit and each team's own EPA/play. Because a schedule full of weak defenses inflates raw EPA/play, the adjusted figure is the better single measure of quality, and it is the default sort on every team leaderboard. Rankings: <a href='/year/{season}/teams/differential'>net</a>, <a href='/year/{season}/teams/offensive'>offense</a>, <a href='/year/{season}/teams/defensive'>defense</a>.",
             "source": ""
         },
         {
             "term": "Adjusted EPA/Drive",
+            "slug": "adjusted-epa-drive",
             "definition": "(AKA: Drive Rating) Each drive is valued by the expected points added on every snap of it, special teams included, and a ridge regression then corrects those drive values for the opponent and home field, as <a href='#glossary-section-A'>Adjusted EPA/Play</a> does per snap. Higher is better for an offense; for a defense, lower (fewer points added against it) is better. Net is offense minus defense.",
             "source": "",
             "flag": "cfb-drive-efficiency"
@@ -20,12 +23,14 @@
     "B": [
         {
             "term": "Boom rate",
+            "slug": "boom-rate",
             "definition": "The share of a player's games that were booms: per-game EPA/play (see Game-to-game spread (σ)) more than one σ above the player's own average game. That average is the plain mean of the per-game values, each game counted once, not the season EPA/play, which weights games by their plays; σ is the player's own Game-to-game spread. Strictly more than, so a player whose games are all equal has no booms. Blank for a player with fewer than 3 such games: a spread over one or two games describes those games, not the player. The one consistency metric with a national rank (highest first, among the players who qualify), so it is the one the leaderboards shade.",
             "source": "https://github.com/sportsdataverse/cfbfastR-cfb-data/blob/main/python/cfb_data_build/team_summaries.py",
             "flag": "leaderboard-consistency"
         },
         {
             "term": "Bust rate",
+            "slug": "bust-rate",
             "definition": "The share of a player's games that were busts: per-game EPA/play (see Game-to-game spread (σ)) more than one σ below the player's own average game, with the average and σ as in Boom rate. Strictly less than, so a player whose games are all equal has no busts. Blank for a player with fewer than 3 such games: a spread over one or two games describes those games, not the player. Not ranked: the leaderboards sort it by value over the players who qualify for their ranks, most busts first, and leave it unshaded.",
             "source": "https://github.com/sportsdataverse/cfbfastR-cfb-data/blob/main/python/cfb_data_build/team_summaries.py",
             "flag": "leaderboard-consistency"
@@ -34,6 +39,7 @@
     "C": [
         {
             "term": "Ceiling (EPA/play)",
+            "slug": "ceiling-epa-play",
             "definition": "A player's good-game level: the 90th percentile of the player's per-game EPA/play (see Game-to-game spread (σ)), interpolated linearly between games as the Floor is. Sort the games from worst to best and read position 1 + 0.9 × (games − 1): over 11 games that is exactly the second-best game, over 10 games 10% of the way from the second-best game to the best. Blank for a player with fewer than 3 such games: a spread over one or two games describes those games, not the player. Not ranked: the leaderboards sort it by value over the players who qualify for their ranks, and leave it unshaded.",
             "source": "https://github.com/sportsdataverse/cfbfastR-cfb-data/blob/main/python/cfb_data_build/team_summaries.py",
             "flag": "leaderboard-consistency"
@@ -42,17 +48,20 @@
     "D": [
         {
             "term": "DETMER",
+            "slug": "detmer",
             "definition": "<b>D</b>ownfield <b>E</b>ventful <b>T</b>hrowing <b>M</b>etric <b>E</b>ncouraging <b>R</b>ippin' it. Measuring how 'sicko' a quarterback's performance is, based on their passing yardage, interceptions, and touchdowns.",
             "source": "https://sickos-newsletter.beehiiv.com/p/introducing-detmer-the-first-ever"
         },
         {
             "term": "Defense vs position",
+            "slug": "defense-vs-position",
             "definition": "(AKA: Position Defense) What opposing quarterbacks, running backs, wide receivers and tight ends produced against a defense: <a href='#glossary-section-E'>EPA</a> per play, <a href='#glossary-section-S'>success rate</a>, and yards per carry (RBs) or per target (WRs, TEs) allowed. Each play counts for the position group of the player it went to, read from the season's roster: every dropback (passes and sacks) and QB run is the QB's, a carry is the rusher's group's and a target the receiver's, so a completion to a tight end counts once for QB and once for TE. Running backs include fullbacks. Targets count only when the play names a receiver, and ESPN names none on most incompletions and every interception, so WR and TE numbers run well above QB numbers: compare one column across defenses, not columns with each other. Regular season and postseason, every opponent, from 2014; not adjusted for opponent or garbage time. Ranks and percentiles compare FBS defenses that faced the group in at least 3 games, and less allowed is better. Rankings: <a href='/year/{season}/teams/position-defense'>position defense</a>.",
             "source": "",
             "flag": "cfb-defense-vs-position"
         },
         {
             "term": "Deserved wins",
+            "slug": "deserved-wins",
             "definition": "A model estimate of how many games a team's play earned, not a count of the games it won. For each game, Game on Paper's Deserved Win % compares the two teams on eight margins from the play-by-play (success rate, explosive-play rate, explosiveness, scoring-chance conversion, points per scoring chance, starting field position, havoc and turnovers) and gives each team a share of the game, the two shares adding up to 100%. &quot;Deserved&quot; means only this: in the past games the model was fit on, teams that won those margins by that much won the game that often. A team's deserved wins are its shares added up over the season, so a team with a 70% share in each of ten games deserved 7 wins. The final score is not one of the inputs, but points per scoring chance and scoring-chance conversion reflect what a team actually scored on its scoring chances, so how well a team finishes drives counts as deserved, not as luck. A team that won the margins and lost the game still banks most of a win. Counted over every completed game with a winner in which both teams ran at least 20 scrimmage snaps, FCS opponents and the postseason included. The board marks a season whose games the model was fit on as in-sample.",
             "source": "",
             "flag": "cfb-deserved-wins"
@@ -61,31 +70,37 @@
     "E": [
         {
             "term": "Expected points added (EPA)",
+            "slug": "expected-points-added-epa",
             "definition": "The change in <i>expected points</i> caused by one play. Before every snap, Game on Paper's model estimates how many points the offense can expect to score next, given down, distance, field position, time remaining and score. After the play it estimates again; the difference is EPA. A 40-yard completion on 3rd-and-10 adds several points of expectation; a sack that forces a punt subtracts. Touchdowns and turnovers swing it hardest. EPA is the unit every other Game on Paper stat is built from — summed it is a player's total EPA, averaged it is <b>EPA per play</b>. The model is the college version of the nflfastR approach linked here, trained on FBS play-by-play. See the <a href='/year/{season}/players/passing'>passing</a>, <a href='/year/{season}/players/rushing'>rushing</a> and <a href='/year/{season}/players/receiving'>receiving</a> EPA leaders.",
             "source": "https://www.opensourcefootball.com/posts/2020-09-28-nflfastr-ep-wp-and-cp-models/"
         },
         {
             "term": "Expected turnovers",
+            "slug": "expected-turnovers",
             "definition": "(From FootballStudyHall.com) What a team's turnover margin would have been if it had recovered exactly 50 percent of all the fumbles that occurred in its games, and if the INTs-to-PDs for both teams was equal to the national average, which is generally around 21-22 percent.",
             "source": "https://github.com/sportsdataverse/sportsdataverse-py/blob/43a48ae9b9cd11823fcb90f6d817adcac801096d/sportsdataverse/cfb/cfb_pbp.py#L13323-L13338"
         },
         {
             "term": "Expected QBR (xQBR)",
+            "slug": "expected-qbr-xqbr",
             "definition": "an estimated version of <a href='https://www.espn.com/college-football/qbr'>ESPN's QBR</a> based on historical data.",
             "source": "https://github.com/akeaswaran/cfb_qbr"
         },
         {
             "term": "Explosive play / Explosiveness",
+            "slug": "explosive-play-explosiveness",
             "definition": "On Game on Paper, a pass play that nets more than 2.4 EPA or a rushing play that nets more than 1.8 EPA: roughly the top 9% of passes and the top 6% of runs, so about one play in 13 qualifies. Explosiveness (or explosive rate) is the share of a unit's plays that clear the bar. Where <a href='#glossary-section-S'>success rate</a> asks how <i>often</i> an offense stays on schedule, explosiveness asks how often it breaks a game open; the best offenses do both, and a defense that gives up few explosive plays forces long, error-prone drives. Other sites define an explosive play as any gain of 15+ yards, which ignores down, distance, and field position. Rankings: <a href='/year/{season}/teams/offensive'>offense</a>, <a href='/year/{season}/teams/defensive'>defense</a>.",
             "source": ""
         },
         {
             "term": "Early down",
+            "slug": "early-down",
             "definition": "First and second down.",
             "source": ""
         },
         {
             "term": "EPA per play (EPA/play)",
+            "slug": "epa-per-play-epa-play",
             "source": "",
             "definition": "Total expected points added divided by plays. It is the fairest way to compare units that ran a different number of snaps: a team that adds 30 EPA on 60 plays (+0.50 per play) was far more efficient than one that added 30 on 90. On Game on Paper, offensive EPA/play counts every offensive snap in FBS vs FBS games; defensive EPA/play is what a defense <i>allowed</i>, so lower (more negative) is better. Per-dropback and per-rush versions split it by play type. EPA/play is <b>not</b> adjusted for opponent: for that, use <a href='#glossary-section-A'>Adjusted EPA/Play</a>. Rankings: <a href='/year/{season}/teams/offensive'>offense</a>, <a href='/year/{season}/teams/defensive'>defense</a>."
         }
@@ -93,26 +108,31 @@
     "F": [
         {
             "term": "Fourth-down agreement rate",
+            "slug": "fourth-down-agreement-rate",
             "definition": "The share of a head coach's fourth-down decisions that matched the <a href='#glossary-section-F'>fourth-down model</a>'s exact call: go, field goal or punt (a field goal where the model said punt does not agree). It is a measure of how often the coach made the higher-win-probability call, not how aggressive he was: a coach who makes the model's call every time scores 100%. Shown on the <a href='/year/{season}/coaches/fourth-downs'>head coach fourth-down board</a> next to go rate and win probability left on the field.",
             "source": "https://cfb4th.sportsdataverse.org"
         },
         {
             "term": "Fourth down recommendations",
+            "slug": "fourth-down-recommendations",
             "source": "https://cfb4th.sportsdataverse.org",
             "definition": "Our fourth-down decision bot (based on work from Ben Baldwin (<a href='https://bsky.app/profile/rbsdm.com'>@rbsdm.com</a>) and Jared Lee (<a href='https://github.com/Kazink36'>@Kazink36</a>) compares the expected win probability of each choice (go, field goal, punt) using conversion and make (for FG) probabilities based on the situation. The recommendation is simply the choice with the highest win probability and will be highlighted if the offense chose to do something different. The 'confidence' value is the difference in win probability between going for it and the better of the two kicks: <table class='table table-sm table-responsive'><thead><tr><th>Confidence</th><th>Change in WP</th></tr></thead><tbody><tr><td>LOW</td><td>0% to 1%</td></tr><tr><td>MEDIUM</td><td>1% to 3%</td></tr><tr><td>STRONG</td><td>3% to 10%</td></tr><tr><td>VERY STRONG</td><td>10+%</td></tr></tbody></table>"
         },
         {
             "term": "First Down + Touchdown Rate",
+            "slug": "first-down-touchdown-rate",
             "definition": "The share of a player's opportunities (rushes + targets) that ended in a first down or a touchdown. Both outcomes move the chains or the scoreboard, so the rate reads as how often a touch did its job.",
             "source": "https://github.com/sportsdataverse/sportsdataverse-py/blob/main/sportsdataverse/football/usage_box.py"
         },
         {
             "term": "First Down Share",
+            "slug": "first-down-share",
             "definition": "A player's first downs as a share of every first down the team earned by rush or reception in the game (penalty first downs excluded).",
             "source": "https://github.com/sportsdataverse/sportsdataverse-py/blob/main/sportsdataverse/football/usage_box.py"
         },
         {
             "term": "Floor (EPA/play)",
+            "slug": "floor-epa-play",
             "definition": "A player's bad-game level: the 10th percentile of the player's per-game EPA/play (see Game-to-game spread (σ)), interpolated linearly between games (R's default quantile, the spreadsheet PERCENTILE.INC). Sort the games from worst to best and read position 1 + 0.1 × (games − 1): over 11 games that is exactly the second-worst game, over 10 games 90% of the way from the worst game to the second-worst. Blank for a player with fewer than 3 such games: a spread over one or two games describes those games, not the player. Not ranked: the leaderboards sort it by value over the players who qualify for their ranks, highest floor first, and leave it unshaded.",
             "source": "https://github.com/sportsdataverse/cfbfastR-cfb-data/blob/main/python/cfb_data_build/team_summaries.py",
             "flag": "leaderboard-consistency"
@@ -121,11 +141,13 @@
     "G": [
         {
             "term": "Garbage time",
+            "slug": "garbage-time",
             "source": "https://github.com/sportsdataverse/sportsdataverse-py/blob/43a48ae9b9cd11823fcb90f6d817adcac801096d/sportsdataverse/cfb/cfb_opponent_adjust.py#L74",
             "definition": "Plays run after a game is effectively decided, when starters sit and play-calling stops resembling a real contest. On Game on Paper, a play is garbage time when the score margin at the snap is more than 43 points in the first quarter, 37 in the second, 27 in the third, or 21 in the fourth quarter and overtime, which leaves about 91% of plays in. <a href='#glossary-section-A'>Adjusted EPA/Play</a> drops these plays from both the opponent-strength fit and each team's own EPA/play; raw EPA/play still counts every play. A college game page's Team Stats can switch to a Non-garbage view, the full-game box re-counted without these plays."
         },
         {
             "term": "Game-to-game spread (σ)",
+            "slug": "game-to-game-spread",
             "definition": "How far a player's EPA per play moves from one game to the next: the population standard deviation (each game weighted equally, divided by the number of games) of the player's per-game EPA/play. A game's EPA/play is the player's total EPA in that game divided by the player's plays in it: dropbacks (pass attempts, sacks and interceptions) on the <a href='/year/{season}/players/passing'>passing</a> board, carries on the <a href='/year/{season}/players/rushing'>rushing</a> board, targets on the <a href='/year/{season}/players/receiving'>receiving</a> board. Every game with at least one such play counts once, however few plays it had. A higher σ is a less predictable player, not a worse one. Blank for a player with fewer than 3 such games: a spread over one or two games describes those games, not the player. Not ranked: the leaderboards sort it by value over the players who qualify for their ranks, and leave it unshaded.",
             "source": "https://github.com/sportsdataverse/cfbfastR-cfb-data/blob/main/python/cfb_data_build/team_summaries.py",
             "flag": "leaderboard-consistency"
@@ -134,11 +156,13 @@
     "H": [
         {
             "term": "Havoc Rate",
+            "slug": "havoc-rate",
             "definition": "(From FootballStudyHall.com) The share of a defense's plays on which it either recorded a tackle for loss, forced a fumble, or defensed a pass (an interception or a break-up). Havoc is the disruption stat: it captures a defense that wins at the line and around the ball even on plays where the offense recovers to gain yards. Because havoc plays carry large negative EPA for the offense, havoc rate tracks closely with defensive <a href='#glossary-section-E'>EPA per play</a>, and a high rate usually means an aggressive front seven and secondary. On Game on Paper's leaderboards it counts sacks, interceptions, pass breakups, any fumble, and any play for a loss; it is shown for defenses and, as havoc <i>allowed</i>, for offenses, and it is not opponent-adjusted. Rankings: <a href='/year/{season}/teams/defensive'>defense</a>, <a href='/year/{season}/teams/offensive'>offense (havoc allowed)</a>.",
             "source": "https://cfbfastr.sportsdataverse.org/reference/cfbd_stats_game_havoc.html"
         },
         {
             "term": "Highlight yards",
+            "slug": "highlight-yards",
             "definition": "(From FootballStudyHall.com) portion of a given run that is credited only to the running back; after a certain number of yards, the line has done its job, and most of the rest of the run will be determined by the running back himself.",
             "source": "https://github.com/sportsdataverse/sportsdataverse-py/blob/43a48ae9b9cd11823fcb90f6d817adcac801096d/sportsdataverse/cfb/cfb_pbp.py#L10901-L10927"
         }
@@ -146,6 +170,7 @@
     "I": [
         {
             "term": "Impact (Deserved Win %)",
+            "slug": "impact-deserved-win",
             "definition": "How hard one margin pushed the home team's Deserved Win % on the game page: the margin times its weight in the model, in log-odds, the units the model adds up before turning them into a percentage. Arrows up helped the home team and arrows down hurt it: one arrow for a push of 0.25 to 0.75, two for 0.75 to 1.5, three for 1.5 or more, and an em-dash under 0.25. The table is sorted by each margin's importance in the model (its weight times how much it varies across games), the same order every game.",
             "source": ""
         }
@@ -153,11 +178,13 @@
     "L": [
         {
             "term": "Late down",
+            "slug": "late-down",
             "definition": "Third and fourth down.",
             "source": ""
         },
         {
             "term": "Luck (wins over deserved)",
+            "slug": "luck-wins-over-deserved",
             "definition": "Actual wins minus deserved wins over the same games. Positive means a team won more often than the model says its play earned, which can reflect close wins, late bounces or a missed kick; negative means less often. The luck z-score divides that gap by how far a team's wins could swing by chance alone if every game were decided at its Deserved Win % (the square root of the sum of p &times; (1 &minus; p) over its games), so +2 wins over 13 games and +2 over 6 read differently; if the model's percentages are right, beyond &plusmn;2 should be uncommon over a full season; they are not right everywhere, and in several seasons before 2016 more teams than that land beyond &plusmn;2. The model has no home-field term, so home teams beat their Deserved Win % slightly more often than it says, and a home-heavy schedule reads a little lucky. Below about 8 games the z-score is not on a normal scale. Both rest on the Deserved Win % model, so a real edge its eight margins miss (a reliable kicker, say) shows up here as luck. Ranked luckiest first.",
             "source": "",
             "flag": "cfb-deserved-wins"
@@ -166,6 +193,7 @@
     "M": [
         {
             "term": "\"Middle 8\"",
+            "slug": "middle-8",
             "definition": "The last four minutes of the first half and the first four minutes of the second half. Conventional thinking posits that if a team controls the game heading into halftime and coming out of halftime (by scoring or holding the ball and preventing the other team from scoring), they create a massive momentum swing that increases their chances of winning. It is unclear whether this holds true based on historical data.",
             "source": ""
         }
@@ -173,11 +201,13 @@
     "N": [
         {
             "term": "Net EPA per play",
+            "slug": "net-epa-per-play",
             "source": "",
             "definition": "A team's offensive EPA per play minus the EPA per play its defense allows. It is the single best play-by-play summary of how much better a team is than its opponents, because it credits a dominant defense as much as a prolific offense and cannot be inflated by pace. The opponent-adjusted version, <b>net adjusted EPA/play</b>, is the default sort on the <a href='/year/{season}/teams/differential'>net team rankings</a> and the closest thing Game on Paper has to a power rating; the same page shows the success-rate margin and explosiveness margin computed the same way. A positive number means the offense adds more expected points per snap than the defense gives back."
         },
         {
             "term": "Net Punt Average",
+            "slug": "net-punt-average",
             "definition": "Gross punt yards minus return yards allowed minus 20 yards for every touchback, divided by punts -- the field position a punter actually delivered.",
             "source": "https://github.com/sportsdataverse/sportsdataverse-py/blob/main/sportsdataverse/football/usage_box.py"
         }
@@ -185,6 +215,7 @@
     "O": [
         {
             "term": "OL Line Yards",
+            "slug": "ol-line-yards",
             "definition": "Portion of rushes that are credited to the work of the offensive line, rather than the rusher (see: highlight yards for the latter). Typically, line yards are calculated as follows: <table class='table table-sm table-responsive'><thead><tr><th>Yards Gained</th><th>Line Yards</th></tr></thead><tbody><tr><td>&lt;0 yds</td><td>1.2 * yards gained</td></tr><tr><td>0 to 4 yds</td><td>1.0 * yards gained</td></tr><tr><td>5+ yds</td><td>4 + (0.5 * (yards gained - 4))</td></tr></tbody></table>",
             "source": ""
         }
@@ -192,16 +223,19 @@
     "P": [
         {
             "term": "Power run",
+            "slug": "power-run",
             "definition": "(From FootballStudyHall.com) runs on third or fourth down, two yards or less to go, that achieved a first down or touchdown",
             "source": "https://github.com/sportsdataverse/sportsdataverse-py/blob/43a48ae9b9cd11823fcb90f6d817adcac801096d/sportsdataverse/cfb/cfb_pbp.py#L10974"
         },
         {
             "term": "Passing down",
+            "slug": "passing-down",
             "definition": "(From FootballStudyHall.com) Second-and-8 or more, third-and-5 or more, or fourth-and-5 or more. These are downs in which passing is easily the most likely option for gaining the necessary yardage, and defenses hold the upper hand. Offenses typically throw about two-thirds of the time on passing downs.",
             "source": "https://github.com/sportsdataverse/sportsdataverse-py/blob/43a48ae9b9cd11823fcb90f6d817adcac801096d/sportsdataverse/cfb/cfb_pbp.py#L11022"
         },
         {
             "term": "Points per drive",
+            "slug": "points-per-drive",
             "definition": "Points scored per offensive drive, or allowed per opponent drive on defense, in FBS vs FBS games. Net is offense minus defense. Unlike EPA it counts only what the scoreboard shows, so a long drive that ends in a missed field goal is worth the same zero as a three-and-out.",
             "source": "",
             "flag": "cfb-drive-efficiency"
@@ -210,6 +244,7 @@
     "R": [
         {
             "term": "Rush opportunity",
+            "slug": "rush-opportunity",
             "definition": "(From FootballStudyHall.com) carries in which the offensive line 'does its job' and produces at least four yards of rushing for the runner",
             "source": "https://github.com/sportsdataverse/sportsdataverse-py/blob/43a48ae9b9cd11823fcb90f6d817adcac801096d/sportsdataverse/cfb/cfb_pbp.py#L10884"
         }
@@ -217,56 +252,67 @@
     "S": [
         {
             "term": "Situation-neutral pass rate",
+            "slug": "situation-neutral-pass-rate",
             "definition": "Pass rate counted only on snaps where the game is still in the balance: win probability between 20% and 80%, in regulation, and outside the last two minutes of a half. The scoreboard dictates play calling once a game is lopsided or the clock is short, so the raw pass rate says as much about the score as the coach; the neutral rate is the closer measure of a head coach's run/pass philosophy. This definition is the same in both leagues. The Neutral Pass Rate column on the NFL team leaderboard is narrower, following <a href='https://rbsdm.com/stats/stats/'>rbsdm.com</a>: first and second down only, first three quarters, win probability between 20% and 80%, and more than two minutes left in the half. Shown on the <a href='/year/{season}/coaches/tendencies'>head coach tendencies board</a>.",
             "source": "https://github.com/sportsdataverse/sportsdataverse-py/blob/main/sportsdataverse/football/tendencies.py"
         },
         {
             "term": "Seconds per play",
+            "slug": "seconds-per-play",
             "definition": "Seconds of game clock elapsed per offensive play, computed over drives with a usable clock. Lower is faster. It is game clock, not time between snaps: an incompletion stops the clock, so a pass-heavy offense reads faster. The situation-neutral version drops the two-minute drill and blowouts, where the score dictates the pace. When no drive carries a clock the value is blank. Shown on the <a href='/year/{season}/coaches/pace'>head coach pace board</a>.",
             "source": "https://gameonpaper.com/coaches/pace"
         },
         {
             "term": "Scripted drives",
+            "slug": "scripted-drives",
             "definition": "A team's first two drives of each half -- the possessions a head coach plans in the week and calls off a script before adapting to what the defense shows; every drive after is non-scripted. Efficiency on each (EPA per play, success rate, points per drive) appears in the Situational and Special Teams panel of a game page and, summed over a season, in the scripted and unscripted columns of the <a href='/year/{season}/coaches/scoring'>head coach scoring board</a>; the gap between them is a rough read on planning versus in-game adjustment.",
             "source": "https://github.com/sportsdataverse/sportsdataverse-py/blob/main/sportsdataverse/football/usage_box.py"
         },
         {
             "term": "Scoring opportunity",
+            "slug": "scoring-opportunity",
             "definition": "A drive with at least one run or pass inside the opponent's 40-yard line, a wider net than the red zone that also catches field-goal range. Scoring-opportunity trip rate is the share of drives that got there; touchdown rate, score rate and points per trip describe how the offense finished once it did. Shown on the <a href='/year/{season}/coaches/scoring'>head coach scoring board</a> next to the red-zone figures.",
             "source": "https://github.com/sportsdataverse/sportsdataverse-py/blob/43a48ae9b9cd11823fcb90f6d817adcac801096d/sportsdataverse/cfb/cfb_pbp.py#L10852"
         },
         {
             "term": "Successful play / Success Rate",
+            "slug": "successful-play-success-rate",
             "definition": "On Game on Paper, a successful play is any play with positive EPA — the offense left the field in a better scoring position than it started. Success rate is the share of plays that were successful, and it measures <i>consistency</i>: an offense that gains four yards every snap has a high success rate but few explosive plays, and the two together describe how a unit moves the ball. Success rate is shown for offense and defense (where lower is better) and split by passing and rushing on the <a href='/year/{season}/teams/offensive'>offensive</a> and <a href='/year/{season}/teams/defensive'>defensive</a> leaderboards. Other sites define success by yardage instead of EPA, as follows: <table class='table table-sm table-responsive'><thead><tr><th>Down</th><th>Success Criteria</th></tr></thead><tbody><tr><td>1</td><td>50%+ of distance </td></tr><tr><td>2</td><td>70+% of distance</td></tr><tr><td>3+</td><td>100% of distance</td></tr></tbody></table>",
             "source": "https://github.com/sportsdataverse/sportsdataverse-py/blob/43a48ae9b9cd11823fcb90f6d817adcac801096d/sportsdataverse/cfb/cfb_pbp.py#L11911"
         },
         {
             "term": "Stuffed run",
+            "slug": "stuffed-run",
             "definition": "(From FootballStudyHall.com) Rushing play where the runner is tackled at or behind the line of scrimmage",
             "source": "https://github.com/sportsdataverse/sportsdataverse-py/blob/43a48ae9b9cd11823fcb90f6d817adcac801096d/sportsdataverse/cfb/cfb_pbp.py#L10857"
         },
         {
             "term": "Stopped run",
+            "slug": "stopped-run",
             "definition": "Rushing play where the runner gains zero to two yards.",
             "source": ""
         },
         {
             "term": "Standard down",
+            "slug": "standard-down",
             "definition": "(From FootballStudyHall.com) First downs, second-and-7 or fewer, third-and-4 or fewer, and fourth-and-4 or fewer. These are the downs in which the offense could conceivably either run or pass and therefore has an overall advantage over the defense. Offenses typically run about 60 percent of the time on standard downs.",
             "source": "https://github.com/sportsdataverse/sportsdataverse-py/blob/43a48ae9b9cd11823fcb90f6d817adcac801096d/sportsdataverse/cfb/cfb_pbp.py#L10995"
         },
         {
             "term": "Stop Rate",
+            "slug": "stop-rate",
             "definition": "(From <i>The Athletic</i>) the percentage of a defense's drives that end in punts, turnovers or a turnover on downs.",
             "source": "https://theathletic.com/3926800/2022/11/23/college-football-stop-rate-michigan-ohio-state/"
         },
         {
             "term": "Scoring Opportunity Touches",
+            "slug": "scoring-opportunity-touches",
             "definition": "A player's touches (rushes plus receptions) on snaps taken inside the opponent's 40-yard line (a scoring opportunity), and inside the 20 (the red zone), with the touchdowns among them in parentheses; targets are counted separately. Efficiencies per trip (touchdown rate, points per trip) are on the team splits.",
             "source": "https://github.com/sportsdataverse/sportsdataverse-py/blob/main/sportsdataverse/football/usage_box.py"
         },
         {
             "term": "Strength faced",
+            "slug": "strength-faced",
             "definition": "How good a team's opponents were, by side of the ball, from the same opponent-adjusted ratings as Adjusted EPA/Play: the average opponent-adjusted EPA/play of the offenses its defense played (higher is tougher) and the average opponent-adjusted EPA/play allowed by the defenses its offense played (lower is tougher). Ranked toughest first.",
             "source": "",
             "flag": "cfb-drive-efficiency"
@@ -275,31 +321,37 @@
     "T": [
         {
             "term": "Turnover Luck",
+            "slug": "turnover-luck",
             "definition": "(From FootballStudyHall.com) the difference between a team's turnover and expected turnover margins and, using the average point value of a turnover (~5.0 points), projects how many points a team gained or lost per game.",
             "source": "https://github.com/sportsdataverse/sportsdataverse-py/blob/43a48ae9b9cd11823fcb90f6d817adcac801096d/sportsdataverse/cfb/cfb_pbp.py#L13332-L13338"
         },
         {
             "term": "Two-point try recommendations",
+            "slug": "two-point-try-recommendations",
             "source": "",
             "definition": "Our two-point decision bot (based on work from  Ben Baldwin (<a href='https://bsky.app/profile/rbsdm.com'>@rbsdm.com</a>) and Jared Lee (<a href='https://github.com/Kazink36'>@Kazink36</a>) compares the expected win probability of a two-point attempt using conversion and make (for XPs) probabilities based on the situation. The recommendation is simply the choice with the highest win probability and will be highlighted if the offense chose to do something different. Typically, our recommendations are provided with a 'confidence' value based on the difference in win probability between the highest and second-highest options: <table class='table table-sm table-responsive'><thead><tr><th>Confidence</th><th>Change in WP</th></tr></thead><tbody><tr><td>LOW</td><td>0% to 1%</td></tr><tr><td>MEDIUM</td><td>1% to 3%</td></tr><tr><td>STRONG</td><td>3% to 10%</td></tr><tr><td>VERY STRONG</td><td>10+%</td></tr></tbody></table>"
         },
         {
             "term": "Tackle Share",
+            "slug": "tackle-share",
             "definition": "A defender's tackles plus half of their assists, as a share of the team's total, so a player with 8 of a team's 64 tackle points holds 12.5%. Also summed by position group (DL, LB, DB).",
             "source": "https://github.com/sportsdataverse/sportsdataverse-py/blob/main/sportsdataverse/football/usage_box.py"
         },
         {
             "term": "Target Share",
+            "slug": "target-share",
             "definition": "A receiver's targets as a share of every target the team threw in the game, including throws the play-by-play could not attribute to a receiver.",
             "source": "https://github.com/sportsdataverse/sportsdataverse-py/blob/main/sportsdataverse/football/usage_box.py"
         },
         {
             "term": "Third Downs Over Expected",
+            "slug": "third-downs-over-expected",
             "definition": "Third downs converted minus the number a league-average offense converts from the same yards to go (a bundled per-league curve: about 63% at 3rd-and-1 and 29% at 3rd-and-10 in the NFL; 73% and 27.5% in college). Positive means the team or player beat the distance.",
             "source": "https://github.com/sportsdataverse/sportsdataverse-py/blob/main/sportsdataverse/football/usage_box.py"
         },
         {
             "term": "Target Concentration (HHI)",
+            "slug": "target-concentration-hhi",
             "definition": "How evenly a team spreads its targets: the sum of each receiver's squared share of the targets thrown to a named receiver (a Herfindahl-Hirschman index). It runs from 1.00, one receiver getting every target, down toward 0; 1 divided by it is the number of receivers who, splitting the targets evenly, would be as concentrated (0.20 is like 5). Shown with the target share tree on the game page and the season team page.",
             "source": "",
             "flag": "target-tree"
@@ -308,11 +360,13 @@
     "W": [
         {
             "term": "Win probability left on the field",
+            "slug": "win-probability-left-on-the-field",
             "definition": "On each fourth down where the head coach went against the <a href='#glossary-section-F'>fourth-down model</a>'s call, the win probability left on the field is the gap between the model's pick and the option the coach chose, in percentage points, so a punt where the model preferred a field goal costs the difference between the two kicks. Summed over a season it is total WP left; divided by the number of decisions it is WP left per decision, the single number that says how costly a coach's fourth-down calls were. Lower is better; a coach who always matched the model would leave zero. Shown on the <a href='/year/{season}/coaches/fourth-downs'>head coach fourth-down board</a>.",
             "source": "https://cfb4th.sportsdataverse.org"
         },
         {
             "term": "Win probability (WP%)",
+            "slug": "win-probability-wp",
             "definition": "An instantaneous estimate of a team's chance of winning, updated after every play from the score, time remaining, down, distance, field position, possession, who receives the second-half kickoff, timeouts, home field, and — before and during the game — the pregame point spread, so a favorite starts above 50%. The <b>win probability chart</b> on every game page is this number plotted across the game. <b>Win probability added (WPA)</b> is the change in WP caused by a single play; the \"Most Important Plays\" list on a game page is the plays sorted by absolute WPA, which is why, in a close game, a fourth-quarter fourth-down stop can outrank a first-quarter touchdown. Where <a href='#glossary-section-E'>EPA</a> measures how well a team played a snap, WPA measures how much that snap mattered to the outcome. The model is the college version of the nflfastR approach linked here.",
             "source": "https://www.opensourcefootball.com/posts/2020-09-28-nflfastr-ep-wp-and-cp-models/"
         }

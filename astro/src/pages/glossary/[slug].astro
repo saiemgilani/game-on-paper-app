@@ -1,0 +1,14 @@
+---
+import GlossaryTermPage from '../../components/glossary/GlossaryTermPage.astro';
+import { isFeatureEnabled } from '../../utils/features';
+import { glossaryTerm, termIndexed } from '../../utils/glossaryTerms';
+import { setNoindex } from '../../utils/seo';
+
+const entry = glossaryTerm(Astro.params.slug);
+if (!entry || !isFeatureEnabled('glossary-term-pages', Astro.locals)) {
+    return Astro.rewrite('/404');
+}
+if (!termIndexed(entry)) setNoindex(Astro);
+Astro.cache?.set({ maxAge: 86400, swr: 86400, tags: ['glossary'] });
+---
+<GlossaryTermPage entry={entry} />

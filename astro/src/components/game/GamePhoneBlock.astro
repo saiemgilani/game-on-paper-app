@@ -70,7 +70,7 @@ const bar = spans.length > 0;
 
         const phone = matchMedia('(max-width: 767.98px)');
         holdCollapseScroll(root, phone); // opening a team's section must not carry the reader to its end
-        // the last scroll position the nav logic saw; backToTop sets it to its own target, so that jump is not read as
+        // the last scroll position the nav logic saw; backToTop sets it to its landing point, so that jump is not read as
         // the reader scrolling up (which would bring the nav back and push the strips down over the new content)
         let lastY = scrollY;
 
@@ -166,8 +166,11 @@ const bar = spans.length > 0;
             const stuckAt = px('--gp-nav-h') + px('--gp-bar-h');
             const top = anchor.getBoundingClientRect().top;
             if (top < stuckAt) {
-                lastY = Math.max(0, scrollY + top - stuckAt);
-                scrollTo({ top: lastY, behavior: 'instant' }); // one step: a smooth one would read as the reader scrolling up
+                const target = Math.max(0, scrollY + top - stuckAt);
+                scrollTo({ top: target, behavior: 'instant' });
+                // A fractional target can round down. Compare the next scroll event with the actual landing
+                // so that a subpixel difference cannot bring the nav back over the first row.
+                lastY = scrollY;
             }
         };
         // the chosen team's section opens: picking a team is asking to read it (one tap, not toggle + [show/hide])
