@@ -138,4 +138,10 @@ export const platform = {
     // ACC-2026-0109: one button that opens or closes every panel, in the section nav of the football and basketball game pages and over the
     // football team season page's first panel (components/PanelToggleAll.astro). Off: no button, the pages as they were.
     'panel-toggle-all': 'preview',
+    // ACC-2026-0120: a page for each glossary term, /glossary/<slug> (and under each league's header, like /glossary): the
+    // definition, the season leaderboards that show it and the terms next to it, with a link to it from the term's entry on
+    // /glossary. The glossary keeps every definition; the slugs are fixed in static/glossary*.json. A definition under 200
+    // characters gets a page that search engines are told to skip. On promotion: the sitemap lists the pages by itself.
+    // Off: the pages are the 404 and /glossary is byte-for-byte today's.
+    'glossary-term-pages': 'preview',
 } as const satisfies Record<string, FeatureState>;

@@ -14,16 +14,18 @@ interface Props {
 	showSport?: boolean;
 	/** the sports of the letter's terms, space-separated (a sport filter hides the section with CSS) */
 	sports?: string;
+	/** a term's own page ('glossary-term-pages'), when the viewer has them */
+	pageOf?: (entry: GlossaryEntry) => string;
 }
 
-const { letter, entries, slugs, showSport = false, sports } = Astro.props;
+const { letter, entries, slugs, showSport = false, sports, pageOf } = Astro.props;
 ---
 
 <div class="glossary-section" data-letter={letter} data-sports={sports}>
 <h2 id={`glossary-section-${letter}`}>{letter.toLocaleUpperCase()}</h2>
 {
     entries?.map((e) => (
-        <GlossaryItem entry={e} slug={slugs.get(e)!} showSport={showSport} />
+        <GlossaryItem entry={e} slug={slugs.get(e)!} showSport={showSport} page={pageOf?.(e)} />
     ))
 }
 </div>

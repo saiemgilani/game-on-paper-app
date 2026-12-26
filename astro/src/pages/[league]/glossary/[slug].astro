@@ -1,0 +1,18 @@
+---
+// A glossary term under a basketball league's header ('bball-site-pages', utils/sitePages.ts): /glossary/<slug> stays canonical.
+import GlossaryTermPage from '../../../components/glossary/GlossaryTermPage.astro';
+import { isFeatureEnabled } from '../../../utils/features';
+import { glossaryTerm, termIndexed } from '../../../utils/glossaryTerms';
+import { setNoindex } from '../../../utils/seo';
+import { basketballSitePageLeague } from '../../../utils/sitePages';
+
+const league = basketballSitePageLeague(Astro.params.league, Astro.locals);
+const entry = glossaryTerm(Astro.params.slug);
+if (!league || !entry || !isFeatureEnabled('glossary-term-pages', Astro.locals)) {
+    return Astro.rewrite('/404');
+}
+Astro.locals.league = league;
+if (!termIndexed(entry)) setNoindex(Astro);
+Astro.cache?.set({ maxAge: 86400, swr: 86400, tags: ['glossary'] });
+---
+<GlossaryTermPage entry={entry} />
