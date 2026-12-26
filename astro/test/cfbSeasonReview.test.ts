@@ -50,9 +50,9 @@ const wl = ([w, l]: number[]) => `${w}-${l}`;
 
 describe('every 2025 FBS team', () => {
     const season = (t: number) => (table: string, s = 2025) => DATA[table].filter((r) => r.season === s) as any[];
-    const review = (id: string) => {
+    const review = (id: string, current = 2026) => {
         const of = season(2025), ids = of('team_summaries', 2026);
-        return seasonReview({ id, name: 'Team' }, 2025, 2026, teamGames(DATA.schedule as any, id), {
+        return seasonReview({ id, name: 'Team' }, 2025, current, teamGames(DATA.schedule as any, id), {
             log: of('adv_team_gamelog'), excitement: of('game_excitement'), summaries: of('team_summaries'), returning: of('returning_production', 2026), nextTeams: ids,
         }, (o) => o.name)!;
     };
@@ -64,7 +64,7 @@ describe('every 2025 FBS team', () => {
             expect(r.record, at).toBe(wl(o.record));
             expect(r.games, at).toHaveLength(games);
             const more = o.record[0] - o.before[0];
-            if (o.before[0] + o.before[1] > 0) expect(text, at).toContain(more === 0 ? `as many games as in 2024 (${wl(o.before)})` : `It won ${Math.abs(more)} ${more > 0 ? 'more' : 'fewer'} game${Math.abs(more) === 1 ? '' : 's'} than in 2024 (${wl(o.before)})`);
+            if (o.before[0] + o.before[1] > 0) expect(text, at).toContain(more === 0 ? `as many games as in 2024 (${wl(o.before)})` : `They won ${Math.abs(more)} ${more > 0 ? 'more' : 'fewer'} game${Math.abs(more) === 1 ? '' : 's'} than in 2024 (${wl(o.before)})`);
             if (o.close[0] + o.close[1]) expect(text, at).toContain(`${wl(o.close)} in games decided by 8 points or fewer`);
             if (o.ranked[0] + o.ranked[1]) expect(text, at).toContain(`${wl(o.ranked)} against ranked teams`);
             else expect(text, at).toContain('played no ranked team');
@@ -75,18 +75,32 @@ describe('every 2025 FBS team', () => {
             expect(r.best!.net, at).toBeCloseTo(o.best_net, 5);
             expect(r.worst!.net, at).toBeCloseTo(o.worst_net, 5);
             expect(r.wildest!.gameId, at).toBe(String(o.wild));
-            const upset = o.stolen + o.given === 0 ? 'won every one of its games' : `It won ${o.stolen === 0 ? 'no game' : o.stolen === 1 ? '1 game' : `${o.stolen} games`} in which the other team was better per play, and lost ${o.given === 0 ? 'none' : o.given}`;
+            const upset = o.stolen + o.given === 0 ? 'Every one of their games was won by the team that was better per play.' : `They won ${o.stolen === 0 ? 'no game' : o.stolen === 1 ? '1 game' : `${o.stolen} games`} in which the other team was better per play, and lost ${o.given === 0 ? 'none' : o.given}`;
             expect(r.played.join(' '), at).toContain(upset);
             expect(r.unitText!.match(/\d+(?=st|nd|rd|th)/g)!.map(Number), at).toEqual([o.top, o.low]);
             if (o.ret_rank === null) expect(r.returning, at).toBeNull();
             else expect(r.returning, at).toMatch(new RegExp(`That was ${o.ret_rank}(st|nd|rd|th) of ${o.ret_of} FBS teams\\.$`));
             // the luck wins are the wins over everyone, FCS opponents included; two teams have one win without play-by-play
-            const luckWins = Number(/ it won (\d+)/.exec(r.luck!)![1]);
-            const counted = /^In the (\d+) of its (\d+) games we have play-by-play for, its/.exec(r.luck!);
+            const luckWins = Number(/ they won (\d+)/.exec(r.luck!)![1]);
+            const counted = /^In the (\d+) of their (\d+) games we have play-by-play for, their/.exec(r.luck!);
             if (counted) expect([Number(counted[2]), Number(counted[1]) < games], at).toEqual([games, true]);
             if (luckWins !== o.record[0]) { expect(counted, at).not.toBeNull(); short.push([id, o.record[0] - luckWins]); }
         }
         expect(short.map(([, by]) => by)).toEqual([1, 1]);
+    });
+    test('the text calls the team "they", in a finished season and in one being played', () => {
+        const said = (r: NonNullable<ReturnType<typeof seasonReview>>) => [...r.story, ...r.played, r.unitText, r.luck, r.returning].filter((s) => s !== null);
+        const own = (id: string) => teamGames(DATA.schedule as any, id).filter((g) => g.season === 2025);
+        // no 2025 team was level on points or without a close game, so those two are made from Georgia's games
+        const made = (pf: number, pa: number) => seasonReview({ id: '61', name: 'Team' }, 2025, 2026, own('61').map((g) => ({ ...g, pf, pa })), { log: [], excitement: [], summaries: [], returning: [], nextTeams: [] }, (o) => o.name)!;
+        const lines = [2026, 2025].flatMap((current) => Object.keys(oracle).flatMap((id) => said(review(id, current)))).concat(said(made(20, 20)), said(made(30, 10)));
+        for (const rule of ['did not play in the postseason', 'latest postseason game', 'as many games as', 'more game', 'fewer game', 'outscored opponents', 'Opponents outscored', 'allowed as many', 'None of', 'played no ranked team',
+            'won every game', 'lost every game', 'winning streak', 'losing streak', 'best performance', 'Every one of|won every one of', 'better per play, and lost', 'most exciting', 'strongest part', 'games we have play-by-play for',
+            'have won|has won', 'about what', 'more than (it|they) deserved', 'fewer than (it|they) deserved', 'production came back']) expect(lines.some((l) => new RegExp(rule).test(l)), rule).toBe(true);
+        // "It ended with" is the season, and the Cheez-It Citrus Bowl is a name
+        expect(lines.filter((l) => /(?<!-)\b(it|its|itself)\b/i.test(l.replace(/^It ended with /, '')))).toEqual([]);
+        // "They" straight after "Opponents outscored them" could be the opponents
+        expect(lines.filter((l) => /games decided by|games was decided by/.test(l) && !/^(Team went|None of Team's games) /.test(l))).toEqual([]);
     });
 });
 
@@ -101,19 +115,19 @@ describe('the text', () => {
         expect(review!.done).toBe(false);
         expect(review!.story[0]).toMatch(/^georgia is \d+-\d+ in the 2026 season\.$/);
         expect(review!.returning).toBeNull();
-        expect(review!.luck).toContain('has won');
+        expect(review!.luck).toContain('they have won');
     });
     const row = (luck: number, rank: number) => ({ team_id: 1, deserved_wins: 7, luck_wins: luck, luck_wins_rank: rank, paper_index_wins: 7, paper_index_games_n: 12 });
     const own = { wins: 7, losses: 5 };
     test('calls a small gap about right, and counts from the unlucky end for an unlucky team', () => {
-        expect(luckText(row(0.2, 60), 136, true, own)).toContain('about what it deserved');
-        expect(luckText(row(-2, 136), 136, true, own)).toContain('2.0 fewer than it deserved, the 1st fewest of 136');
+        expect(luckText(row(0.2, 60), 136, true, own)).toContain('about what they deserved');
+        expect(luckText(row(-2, 136), 136, true, own)).toContain('2.0 fewer than they deserved, the 1st fewest of 136');
         expect(luckText({ ...row(1, 1), deserved_wins: null }, 136, true, own)).toBeNull();
         expect(luckText(undefined, 136, true, own)).toBeNull();
     });
     test('says how many games it counts when some have no play-by-play (Georgia 2004)', () => {
         const row = { team_id: 61, deserved_wins: 8.630692, luck_wins: 0.369308, luck_wins_rank: 35, paper_index_wins: 9, paper_index_games_n: 11 };
-        expect(luckText(row, 118, true, { wins: 10, losses: 2 })).toMatch(/^In the 11 of its 12 games we have play-by-play for, its play was worth 8\.6 wins and it won 9: /);
+        expect(luckText(row, 118, true, { wins: 10, losses: 2 })).toMatch(/^In the 11 of their 12 games we have play-by-play for, their play was worth 8\.6 wins and they won 9: /);
     });
     test('says nothing when the count cannot fit the record (LSU 2008 went 8-5)', () => {
         const row = { team_id: 99, deserved_wins: 9.385835, luck_wins: -0.385835, luck_wins_rank: 78, paper_index_wins: 9, paper_index_games_n: 13 };
@@ -124,7 +138,7 @@ describe('the text', () => {
     test('leaves returning production out for a team that left FBS', () => {
         const rows = [{ team_id: 1, off_returning: 0.5, def_returning: 0.4, overall_returning: 0.45 }];
         expect(returningText(2025, '1', rows, new Set())).toBeNull();
-        expect(returningText(2025, '1', rows, new Set(['1']))).toContain('45% of its 2025 production came back in 2026: 50% on offense and 40% on defense. That was 1st of 1');
+        expect(returningText(2025, '1', rows, new Set(['1']))).toContain('45% of their 2025 production came back in 2026: 50% on offense and 40% on defense. That was 1st of 1');
     });
     test('uses "an" before a score that is said with a vowel', () => {
         const g = { gameId: '1', season: 2025, date: '2025-12-20T20:00Z', postseason: true, site: 'neutral', opponent: { id: '2', name: 'Ohio', abbr: 'OHIO', rank: null }, rank: null, pf: 18, pa: 3, result: 'W', note: null } as const;
@@ -144,6 +158,9 @@ describe('the page', () => {
         for (const g of props.review!.games) expect(h).toContain(`href="/game/${g.gameId}"`);
         for (const line of [...props.review!.story, ...props.review!.played, props.review!.unitText!, props.review!.luck!, props.review!.returning!]) expect(text).toContain(line);
         expect(h).toMatch(/<link[^>]*rel="canonical"[^>]*\/team\/61\/review\?season=2025"/);
+        expect(text).toContain('Where They Ranked');
+        expect(text).toContain('The ranks under Where They Ranked count');
+        expect(h).toMatch(/minus their opponent(&#39;|')s"/);
         expect(text).not.toMatch(/NaN|undefined|null/);
     });
     test('a reader without Plus gets a card in place of the luck numbers', async () => {
@@ -151,7 +168,7 @@ describe('the page', () => {
         expect(h).toContain('id="review-luck-plus"');
         expect(h).not.toContain('id="review-luck-text"');
         expect(shown(h)).not.toContain(props.review!.luck!);
-        expect(h).not.toContain('its play was worth');
+        expect(h).not.toContain('play was worth');
     });
     test('says so when a season has no game, and when a read fails', async () => {
         const none = await load('61', '?season=2010');
