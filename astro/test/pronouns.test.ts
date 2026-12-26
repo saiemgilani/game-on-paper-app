@@ -23,7 +23,7 @@ const fixedText = (path: string) => readFileSync(new URL(path, SRC), 'utf8')
     .split('\n').map((l) => l.replace(/(^|\s)\/\/.*$/, '')
         .replace(/const \{[^}]*\} = pronounWords\(.*$/, '')
         .replace(/\$?\{(he|him|his|His)\}/g, '')
-        .replace(/'his'( \| 'her')?/g, '')).join('\n');
+        .replace(/pronoun\??(: | = )'his'( \| 'her')?/g, '')).join('\n');
 
 describe('a player\'s words follow the league', () => {
     test('the words', () => {
@@ -31,7 +31,7 @@ describe('a player\'s words follow the league', () => {
         for (const l of WOMEN) expect(pronounWords(BASKETBALL[l].pronoun)).toEqual({ he: 'she', him: 'her', his: 'her', His: 'Her' });
     });
     test('no shared basketball component has a fixed "he", "him" or "his"', () => {
-        const all = [...files('components/nba/'), ...files('components/routes/').filter((f) => /\/(Nba|Basketball|Bball)[^/]*$/.test(f))];
+        const all = [...files('components/nba/'), ...['components/leaderboards/', 'components/search/'].flatMap(files).filter((f) => /\/Bball[^/]*$/.test(f)), ...files('components/routes/').filter((f) => /\/(Nba|Basketball|Bball)[^/]*$/.test(f))];
         expect(all.length).toBeGreaterThan(60);
         for (const f of NBA_ONLY) expect(all).toContain(f);
         expect(all.filter((f) => !NBA_ONLY.has(f) && MALE.test(fixedText(f)))).toEqual([]);

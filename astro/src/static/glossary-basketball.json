@@ -222,7 +222,7 @@
         {
             "term": "Plus-minus (+/-)",
             "slug": "plus-minus",
-            "definition": "Points scored minus points allowed while a player was on the floor; for a lineup, while that unit was. Positive is better, but it is the team's result while the player was on the floor, so it moves with teammates and opponents (<a href='#glossary-section-I'>RAPM</a> adjusts for them). In the game leaders' scoring table, +/&minus; is something else: points against the player's season average.",
+            "definition": "Points scored minus points allowed while a player was on the floor; for a lineup, while that unit was. Positive is better, but it is the team's result while the player was on the floor, so it moves with teammates and opponents (<a href='#glossary-section-I'>RAPM</a> adjusts for them). In the game leaders' scoring table, +/&minus; is something else: points compared with the player's season average.",
             "source": ""
         },
         {
@@ -267,7 +267,7 @@
         {
             "term": "Season impact and current impact",
             "slug": "season-impact-and-current-impact",
-            "definition": "Two rows of the NBA player page's Impact table, per 100 possessions. Season impact is the regular season's plus-minus impact shrunk toward the player's box-score prior: credit for what happened this season. Current impact is the player's expected impact going forward as of the latest weekly date: the same prior, updated by how the player has done against it with older games counting less, from games before that date only, so early in a season it is mostly the prior. From 2006-07.",
+            "definition": "Two rows of the NBA player page's Impact table, per 100 possessions. Season impact is the regular season's plus-minus impact shrunk toward the player's box-score prior: credit for what happened this season. Current impact is the player's expected impact going forward as of the latest weekly date: the same prior, updated by how the player has played against it with older games counting less, from games before that date only, so early in a season it is mostly the prior. From 2006-07.",
             "source": "",
             "flag": "bball-current-impact",
             "leagues": [
@@ -372,7 +372,7 @@
         {
             "term": "Wins above replacement (WAR)",
             "slug": "wins-above-replacement-war",
-            "definition": "The wins a player added over a replacement-level player: (rating &minus; replacement level) &times; the player's possessions / 100 / points per win. The rating is points per 100 possessions above a league-average player (NBA and WNBA: the mean of BPM, RAPM and BOBAN; college: box plus-minus), anchored so the team's possession-weighted rating matches its net rating, then centered on the league. Replacement level, the box-score rating of the players who together played the league's least-used possessions, and points per win are set per league from earlier seasons. The range is a 90% interval from resampling each team's games. VORP is the same surplus in points: a full season of one team's possessions at one point per 100 above replacement is 1. Shown in the player page's Value block, the WAR leaderboards and the <a href='#glossary-section-D'>depth ladder</a>.",
+            "definition": "The wins a player added over a replacement-level player: (rating &minus; replacement level) &times; the player's possessions / 100 / points per win. The rating is points per 100 possessions above a league-average player (NBA and WNBA: the mean of BPM, RAPM and BOBAN; college: box plus-minus), anchored so each team's possession-weighted rating matches its net rating, then centered on the league. Replacement level, the box-score rating of the players who together played the league's least-used possessions, and points per win are set per league from earlier seasons. The range is a 90% interval from resampling each team's games. VORP is the same surplus in points: a full season of one team's possessions at one point per 100 above replacement is 1. Shown in the player page's Value block, the WAR leaderboards and the <a href='#glossary-section-D'>depth ladder</a>.",
             "source": "",
             "flag": "bball-war"
         },

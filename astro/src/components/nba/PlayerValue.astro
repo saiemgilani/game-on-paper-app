@@ -31,8 +31,8 @@ const dec1 = (v: number | null) => (v == null ? dash : fmtDec(v, 1));
 const shade = (c: WarCell) => generateColorRampValue(c.pct, 100);
 const tip = (c: WarCell) => (c.pct != null ? `${ordinal(Math.round(c.pct))} percentile` : undefined);
 const RATING_NOTE = college
-    ? `Box plus-minus anchored to ${his} team and centred: points per 100 possessions above a league-average player`
-    : `The mean of ${his} BPM, RAPM and BOBAN, each anchored to ${his} team and centred: points per 100 possessions above a league-average player`;
+    ? `Box plus-minus anchored to ${his} team and centered: points per 100 possessions above a league-average player`
+    : `The mean of ${his} BPM, RAPM and BOBAN, each anchored to ${his} team and centered: points per 100 possessions above a league-average player`;
 const WAR_NOTE = `Wins above replacement: ${his} possessions at ${his} rating over a replacement-level player’s, in wins. The range is a 90% interval from resampling each team’s games.`;
 const VORP_NOTE = 'Value over replacement player on Basketball-Reference’s scale: a full season one point per 100 possessions above replacement is 1.';
 ---

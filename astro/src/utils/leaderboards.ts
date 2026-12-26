@@ -115,7 +115,7 @@ const IMPACT_CURRENT: readonly Col[] = [
     C('season', 'Net', 'Season impact: credit for what happened this season, per 100 possessions', 'reml_rapm', 'signed1', { group: 'Season impact' }),
     C('current_o', 'O', 'Current impact, offense: the player’s expected impact going forward, from games before the date in the caption, per 100 possessions', 'o_current_impact', 'signed1', { group: 'Current impact' }),
     C('current_d', 'D', 'Current impact, defense, per 100 possessions (positive is better)', 'd_current_impact', 'signed1', { group: 'Current impact' }),
-    C('current', 'Net', 'Current impact: the same prior, updated by how the player has done against it, older games counting less, per 100 possessions', 'current_impact', 'signed1', { group: 'Current impact' }),
+    C('current', 'Net', 'Current impact: the same prior, updated by how the player has played against it, older games counting less, per 100 possessions', 'current_impact', 'signed1', { group: 'Current impact' }),
 ];
 const IMPACT_COLLEGE: readonly Col[] = [
     C('off_poss', 'O-Poss', 'Offensive possessions on the floor', 'off_poss', 'int', { group: 'Sample' }),
