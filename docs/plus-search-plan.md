@@ -11,10 +11,12 @@ reads is what a visitor reads.
 
 | Page | With `plus-teasers` on | In the sitemap |
 | --- | --- | --- |
-| Plus team boards, all-time boards, all-time leaders views, Usage (this season), Form, the rankings views | 200: the first five rows and the Plus card | Yes, each with its own flag |
-| Usage for an earlier season or another view | 302 to the default view | No |
+| Plus team boards, all-time player boards, the team and special teams leaders, Usage and Form (this season, default view) | 200: the first five rows and the Plus card | Yes, each with its own flag |
+| The rankings views and the coaches' seasons view (`?view=`) | 200: the first five rows and the Plus card | No: the free page each belongs to is listed instead |
+| Usage and Form for an earlier season or another view | 302 to the default view | No |
 | Season Search, the game and team season finders, the live games page, builder charts of Plus stats, Next Gen Stats weeks, basketball Plus pages without a teaser | 302 to `/pricing#plus` | No |
-| `/plus/**`, `/account`, `/billing/**`, the sign-in pages | A redirect or a sign-in form, with `X-Robots-Tag: noindex` | No |
+| `/plus/**` | 302 to `/pricing#plus`; `/plus/api/**` answers 401 | No |
+| `/account`, `/billing/**`, the sign-in pages | A sign-in form or a redirect, with `X-Robots-Tag: noindex` | No |
 | `/pricing` | 200 with its own description; each league's copy names it as the canonical | Yes, once Plus or Pro is on sale |
 | Free pages with a locked Plus section (player, compare, game) | 200, the section replaced by its card | Yes, as before |
 
@@ -33,8 +35,9 @@ crawler would be redirected from. `astro/test/plusTeasers.render.test.ts` covers
 ## Before the launch
 
 1. In Search Console, export clicks, impressions and position for the last 28 days for the gated boards that are public
-   today: `/year/*/teams/{drive-efficiency,deserved-wins,position-defense}`, `/all-time/*` and `/search`. This is the
-   baseline: after the launch these pages show five rows, and some will lose their place.
+   today: `/year/*/teams/{drive-efficiency,deserved-wins,position-defense}`, `/all-time/players/*` and
+   `/search/seasons`, and the same paths under `/nfl` where they exist. The export can't be made later, so do it first.
+   After the launch the boards show five rows and `/search/seasons` redirects to `/pricing#plus`, so some places will be lost.
 2. Read the list of gated pages in `plusGatedPageNames` once more. Anything that brings in many readers and few
    subscribers is a candidate to stay free. That is the owner's choice.
 
