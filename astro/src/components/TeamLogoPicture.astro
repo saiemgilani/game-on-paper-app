@@ -7,12 +7,16 @@ interface Props {
     size: number;
     class: string;
     alt?: string;
+    title?: string;
     lazy?: boolean;
-    /** the 120 px light logo in place of the full-size one: a board of many logos stays light on a phone */
-    small?: boolean;
+    /** True uses the existing 120px table assets. A pixel width sizes both sources explicitly. */
+    small?: boolean | number;
 }
-const { league, id, size, class: classes, alt = '', lazy = false, small = false } = Astro.props;
+const { league, id, size, class: classes, alt = '', title, lazy = false, small = false } = Astro.props;
+const pixels = typeof small === 'number' ? small : undefined;
+const dark = pixels ? teamLogoSrc(league, id, true, pixels) : darkTableLogo(teamLogoSrc(league, id, true));
+const light = teamLogoSrc(league, id, false, pixels ?? (small ? 120 : undefined));
 // Keep the identifier on the picture. Legacy img.team-logo-* CSS replacements
 // fetch eagerly and would override the browser's choice of dark or light image.
 ---
-<picture class={`team-logo-${id}`}><source media="(prefers-color-scheme: dark)" srcset={darkTableLogo(teamLogoSrc(league, id, true))} /><img class={classes} width={size} height={size} loading={lazy ? 'lazy' : undefined} src={small ? teamLogoSrc(league, id, false, 120) : teamLogoSrc(league, id, false)} alt={alt} /></picture>
+<picture class={`team-logo-${id}`}><source media="(prefers-color-scheme: dark)" srcset={dark} /><img class={classes} width={size} height={size} loading={lazy ? 'lazy' : undefined} src={light} alt={alt} title={title} /></picture>

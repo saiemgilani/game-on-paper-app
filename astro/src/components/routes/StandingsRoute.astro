@@ -1,6 +1,5 @@
 ---
 import GenericPage from '../../layouts/GenericPage.astro';
-import DarkModeLogos from '../DarkModeLogos.astro';
 import StandingsTable from '../StandingsTable.astro';
 import FollowGroups from '../schedule/FollowGroups.astro';
 import type { StandingsGroup } from '../../utils/standings';
@@ -39,7 +38,6 @@ const season = seasons.size === 1 ? [...seasons][0] : undefined;
 const subtitle = league === 'nfl'
     ? "Division standings across both conferences — records, points, and streaks."
     : "Conference standings for every FBS league — records, points, and streaks.";
-const teamIds = conferences.flatMap((c) => c.rows.map((r) => r.teamId));
 ---
 <GenericPage
     title={`${season ? `${season} ` : ''}${title} by ${league === 'nfl' ? 'Division' : 'Conference'} | Game on Paper`}
@@ -67,7 +65,7 @@ const teamIds = conferences.flatMap((c) => c.rows.map((r) => r.teamId));
             <p class="text-muted">Standings are unavailable right now. Try again in a few minutes.</p>
         )}
         {follow && <FollowGroups conferences={conferences.map((c) => ({ id: String(c.groupId), name: c.shortName }))} />}<div class="row">
-            {conferences.map((conf) => requested && conf.divisions ? (
+            {conferences.map((conf, index) => requested && conf.divisions ? (
                 // a conference with divisions on its own: one table per division
                 // on desktop, one table with division headings on mobile (#336)
                 <Fragment>
@@ -84,7 +82,7 @@ const teamIds = conferences.flatMap((c) => c.rows.map((r) => r.teamId));
             ) : (
                 <div class={conferences.length > 1 ? "col-lg-6 col-12 mb-4" : "col-lg-8 col-12 mb-4"} data-follow-conference={follow ? conf.groupId : undefined}>
                     {conferences.length > 1 && (<h2 class="fs-5 mb-2">{conf.name}</h2>)}
-                    <StandingsTable league={league} sections={conf.divisions ?? [{ rows: conf.rows }]} />
+                    <StandingsTable league={league} sections={conf.divisions ?? [{ rows: conf.rows }]} firstTable={index === 0} />
                 </div>
             ))}
         </div>
@@ -98,7 +96,6 @@ const teamIds = conferences.flatMap((c) => c.rows.map((r) => r.teamId));
             </div>
         </div>
     </div>
-    <DarkModeLogos teamIds={teamIds} />
     <script>
         import { selectElement } from '../../utils/selectElement';
         import { carryAdminParams } from "../../utils/adminView";

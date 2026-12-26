@@ -49,7 +49,6 @@ describe("parseStandingsEntry", () => {
             teamId: "333",
             name: "Alabama",
             abbreviation: "ALA",
-            logo: "x.png",
             overall: "1-0",
             conference: "0-0",
             division: "",
