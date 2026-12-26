@@ -36,6 +36,8 @@ vi.mock('../../src/resources/gameExpected', async (orig) => ({ ...(await orig<ty
 // BB-G34's player season lines likewise ('bball-player-box-views', preview, live or final): no rows, never a read
 vi.mock('../../src/resources/playerSeasonRates', async (orig) => ({ ...(await orig<typeof import('../../src/resources/playerSeasonRates')>()), retrievePlayerSeasonRates: async () => [] }));
 vi.mock('../../src/resources/garbageTime', async (orig) => ({ ...(await orig<typeof import('../../src/resources/garbageTime')>()), retrieveGarbageTime: async () => ({ teams: null, rows: [] }) }));
+// ACC-2026-0227's player box by period likewise ('bball-box-splits', preview): no rows, never a read
+vi.mock('../../src/resources/boxSplits', () => ({ retrieveBoxSplits: async () => [] }));
 // BB-G35's season averages likewise ('bball-game-leaders', preview): none, never a read
 vi.mock('../../src/resources/seasonAverages', async (orig) => ({ ...(await orig<typeof import('../../src/resources/seasonAverages')>()), retrieveSeasonAverages: async () => [] }));
 // BB-G39's league shot context likewise ('bball-game-shooting', preview): no rows, never a read
