@@ -25,7 +25,7 @@ const url = (over: Partial<typeof state>) => {
     const next = { ...state, ...over };
     return carry(withParams(path, next, { season: String(current), view: 'game', sort: RANK_VIEWS[next.view as RankView].first, conference: 'all' }));
 };
-const title = `Player ranks, ${label}`;
+const title = `Player Ranks, ${label}`;
 const description = `${name} players ranked ${noun} in ${label}, among everyone who has played a quarter of a team's minutes.`;
 const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES[league].shortName, url: carry(leaguePath(league, '/')), active: false }, { title: 'Players', url: carry(leaguePath(league, '/players')), active: false }, { title: 'Ranks', active: true }];
 const teamOf = (id: number | null) => { const t = id === null ? undefined : (cfg.teams.inSeason(id, season) ?? cfg.teams.byEspnId(id)); return t && { name: cleanName(t), tricode: t.tricode }; };

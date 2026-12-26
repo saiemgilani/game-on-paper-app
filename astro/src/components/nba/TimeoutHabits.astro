@@ -34,7 +34,7 @@ const coaches = view === 'coaches', pages = new Set(listedSeasons('nba')), newes
 const teamUrl = (id: number) => (pages.has(season) ? carry(teamHref(id, seasonQuery(season, newest), 'nba')) : undefined);
 const title = `${coaches ? 'Coaches' : 'Teams'} and Their Timeouts, ${label}`;
 const description = `How each NBA ${coaches ? 'coach' : 'team'} used timeouts in ${label}: how many, how early the first one came and how large a run it took.`;
-const breadcrumbs: PageBreadcrumb[] = [{ title: 'NBA', url: carry(leaguePath('nba', '/')), active: false }, { title: 'Timeout habits', active: true }];
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'NBA', url: carry(leaguePath('nba', '/')), active: false }, { title: 'Teams', url: carry(leaguePath('nba', '/teams')), active: false }, { title: 'Timeout habits', active: true }];
 const few = rows.some((r) => r.games < FEW_GAMES), interim = rows.some((r) => r.interim);
 ---
 <GenericPage title={`${title} | NBA | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={path}>
