@@ -245,11 +245,15 @@ describe('the panel', () => {
         const [, , aja, , wbb] = PW.epvProof;
         const w = await render(PW.wnba, 'wnba', aja.season_row, 2025);
         expect(w).toContain('id="value-epv-rank">1</span>, 99th percentile) on 1,705 plays in 40 games');
-        expect(w).toContain('over his regular-season games');
+        expect(w).toContain('over her regular-season games');
+        expect(w).toContain('The mean of her BPM, RAPM and BOBAN, each anchored to her team');
+        expect(w).toContain('while she was on the floor');
         const c = await render(PW.wbbTeam, 'wbb', wbb.season_row);
         expect(c).toContain(`>${signed1(wbb.season_row[0].epv_own)}</span>`);
         expect(c).toContain('plays in 38 games');
-        expect(c).toContain('over his games');
+        expect(c).toContain('over her games');
+        expect(c).toContain('Box plus-minus anchored to her team');
+        for (const html of [w, c]) expect(html).not.toMatch(/\b(his|he|him)\b/i); // NM-0899
         expect(c).not.toMatch(/regular-season games|undefined|NaN/);
     });
     test('no producer rank: the value without a rank', async () => {

@@ -26,6 +26,13 @@ export type Court = { readonly [K in keyof typeof COURT]: number };
 export interface CourtEra { from: number; court: Court }
 type SeasonLabelStyle = 'span' | 'year';
 export type Pronoun = 'his' | 'her';
+/** A league's words for one of its players, in the copy written about that player. Text every league shares says "the player". */
+export interface PronounWords { he: string; him: string; his: Pronoun; His: string }
+const PRONOUN_WORDS: Readonly<Record<Pronoun, PronounWords>> = {
+    his: { he: 'he', him: 'him', his: 'his', His: 'His' },
+    her: { he: 'she', him: 'her', his: 'her', His: 'Her' },
+};
+export const pronounWords = (pronoun: Pronoun): PronounWords => PRONOUN_WORDS[pronoun];
 export type DarkLogoStrategy =
     | { kind: 'abbr'; logoLeague: string; abbrs: ReadonlySet<string> }
     | { kind: 'id'; logoLeague: string; league?: 'mbb' | 'wbb' }

@@ -240,6 +240,13 @@ describe('the panel', () => {
         expect(failed).toContain('id="career-impact-unavailable"');
         expect(failed).toContain('id="career-table"');
     });
+    test("the foot row's words follow the league (NM-0899)", async () => {
+        for (const html of [await render(PC.wnba, 'wnba', PC.wnbaImpact), await render(PC.wbb, 'wbb', undefined, 2026, [2026])]) {
+            expect(html).toContain('the foot row is her percentile by season');
+            expect(html).not.toMatch(/\b(his|he)\b/i);
+        }
+        for (const html of [await render(PC.nba, 'nba', PC.nbaImpact), await render(PC.mbb, 'mbb', undefined, 2026, [2026])]) expect(html).toContain('the foot row is his percentile by season');
+    });
     test('a failed read says so; no rows says so', async () => {
         expect(await render(null, 'nba')).toContain('id="career-unavailable"');
         expect(await render([], 'wbb', undefined)).toContain('id="career-empty"');

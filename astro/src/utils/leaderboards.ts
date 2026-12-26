@@ -110,12 +110,12 @@ const IMPACT_CURRENT: readonly Col[] = [
     C('gp', 'GP', 'Games played', 'gp', 'int', { group: 'Sample' }),
     C('off_poss', 'O-Poss', 'Offensive possessions on the floor', 'off_poss', 'int', { group: 'Sample' }),
     C('def_poss', 'D-Poss', 'Defensive possessions on the floor', 'def_poss', 'int', { group: 'Sample' }),
-    C('season_o', 'O', 'Season impact, offense: the regular season’s plus-minus impact shrunk toward his box-score prior, per 100 possessions', 'o_reml_rapm', 'signed1', { group: 'Season impact' }),
+    C('season_o', 'O', 'Season impact, offense: the regular season’s plus-minus impact shrunk toward the player’s box-score prior, per 100 possessions', 'o_reml_rapm', 'signed1', { group: 'Season impact' }),
     C('season_d', 'D', 'Season impact, defense, per 100 possessions (positive is better)', 'd_reml_rapm', 'signed1', { group: 'Season impact' }),
     C('season', 'Net', 'Season impact: credit for what happened this season, per 100 possessions', 'reml_rapm', 'signed1', { group: 'Season impact' }),
-    C('current_o', 'O', 'Current impact, offense: his expected impact going forward, from games before the date in the caption, per 100 possessions', 'o_current_impact', 'signed1', { group: 'Current impact' }),
+    C('current_o', 'O', 'Current impact, offense: the player’s expected impact going forward, from games before the date in the caption, per 100 possessions', 'o_current_impact', 'signed1', { group: 'Current impact' }),
     C('current_d', 'D', 'Current impact, defense, per 100 possessions (positive is better)', 'd_current_impact', 'signed1', { group: 'Current impact' }),
-    C('current', 'Net', 'Current impact: the same prior, updated by how he has played against it, older games counting less, per 100 possessions', 'current_impact', 'signed1', { group: 'Current impact' }),
+    C('current', 'Net', 'Current impact: the same prior, updated by how the player has played against it, older games counting less, per 100 possessions', 'current_impact', 'signed1', { group: 'Current impact' }),
 ];
 const IMPACT_COLLEGE: readonly Col[] = [
     C('off_poss', 'O-Poss', 'Offensive possessions on the floor', 'off_poss', 'int', { group: 'Sample' }),
@@ -132,7 +132,7 @@ const IMPACT_COLLEGE: readonly Col[] = [
 const VALUE: readonly Col[] = [
     C('min', 'MIN', 'Minutes', 'min', 'int', { group: 'Sample' }),
     C('poss', 'Poss', 'On-court possessions (offensive plus defensive, over 2)', 'poss', 'int', { group: 'Sample' }),
-    C('rating', 'Rating', 'Points per 100 possessions above a league-average player, anchored to his team', 'rating', 'signed1', { group: 'Value' }),
+    C('rating', 'Rating', 'Points per 100 possessions above a league-average player, anchored to the player’s team', 'rating', 'signed1', { group: 'Value' }),
     C('vorp', 'VORP', 'Value over replacement player (Basketball-Reference’s scale): a season one point per 100 above replacement is 1', 'vorp', 'dec1', { group: 'Value' }),
     C('war', 'WAR', 'Wins above replacement, season total', 'war', 'dec1', { group: 'Value' }),
     C('war_lo', 'Low', 'The low end of WAR’s 90% interval (a bootstrap over each team’s games)', 'war_lo', 'dec1', { group: 'WAR 90% interval', noShade: true }),
