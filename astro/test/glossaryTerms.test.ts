@@ -66,6 +66,16 @@ test('the boards and metric pages are the ones with a column the term explains',
     for (const b of termBoards(epa, 'nfl')) expect(b.path).toMatch(/^\/nfl\/year\/\d{4}\/(team|player)s\/[a-z-]+$/);
     for (const m of termMetricLinks(epa, 'nfl')) expect(m.path).toMatch(/^\/nfl\/metrics\//);
     expect(termBoards(glossaryTerm('middle-8')!, 'cfb')).toEqual([]);
+    // boards and columns with their own flag: the college ones are public, the NFL twins only for a viewer who has them
+    const boards = (slug: string, league: 'cfb' | 'nfl', locals?: { preview: boolean }) => termBoards(glossaryTerm(slug)!, league, locals).map((b) => b.path.replace(/\d{4}/, 'Y'));
+    expect(boards('deserved-wins', 'cfb')).toEqual(['/year/Y/teams/deserved-wins']);
+    expect(boards('points-per-drive', 'cfb')).toEqual(['/year/Y/teams/drive-efficiency']);
+    expect(boards('defense-vs-position', 'cfb')).toEqual(['/year/Y/teams/position-defense']);
+    expect(boards('boom-rate', 'cfb')).toEqual(['/year/Y/players/passing', '/year/Y/players/rushing', '/year/Y/players/receiving']);
+    for (const slug of ['deserved-wins', 'boom-rate']) {
+        expect(boards(slug, 'nfl')).toEqual([]);
+        expect(boards(slug, 'nfl', { preview: true }).length).toBeGreaterThan(0);
+    }
 });
 
 test('a description fits a search result and does not open with where it came from', () => {
@@ -121,6 +131,7 @@ describe.each(['cfb', 'nfl', 'nba'] as const)('%s term page', (lg) => {
         const related = [...doc.querySelectorAll('#term-related a')].map((a) => a.getAttribute('href'));
         expect(related).toEqual([`${prefix}/glossary/turnover-luck`, `${prefix}/glossary/havoc-rate`]);
         expect(html).toContain(`href="${prefix}/glossary/#expected-turnovers"`);
+        expect(doc.querySelector('.breadcrumb a[href$="/glossary/"]')!.getAttribute('href')).toBe(`${prefix}/glossary/`);
         expect(withoutRoot(doc.querySelector('[data-flag=glossary-term-pages]')!.outerHTML)).not.toMatch(/NaN|undefined|null|\[object/);
         const ld = [...doc.querySelectorAll('script[type="application/ld+json"]')].map((s) => JSON.parse(s.textContent!)).flat().find((n) => n['@type'] === 'DefinedTerm');
         expect(ld).toMatchObject({ '@id': 'https://gameonpaper.com/glossary/#expected-turnovers', url: 'https://gameonpaper.com/glossary/expected-turnovers', name: entry.term });

@@ -4,9 +4,11 @@
  * /glossary/: a lasting address, so never change one. A term has a page while the public glossary lists it. The glossary
  * stays the home of every definition; a page adds the terms next to it and the leaderboards that show it.
  */
-import { METRIC_GLOSSARY_TERMS, METRIC_YEAR } from './constants';
+import { CFB_FLAGGED_TEAM_CATEGORIES, METRIC_GLOSSARY_TERMS, METRIC_YEAR, NFL_FLAGGED_TEAM_CATEGORIES, SDV_TEAM_METRIC_CATEGORIES } from './constants';
+import { isFeatureEnabled } from './features';
 import { leaguePath } from './league';
 import { METRIC_GROUPS, METRIC_PAGES, metricPagePath } from './metricPages';
+import { PLUS_NFL_TEAM_BOARD_NAMES } from './plus';
 import { definitionText } from './seo';
 import type { FootballLeague } from './teamLeaders';
 import { generateGlossaryItems, type GlossaryEntry } from '../resources/glossary';
@@ -59,16 +61,27 @@ export function relatedTerms(entry: GlossaryEntry, terms: readonly GlossaryEntry
 export interface TermLink { title: string; path: string }
 
 // the season leaderboards' columns the term explains, by the match that puts the "?" beside a column (METRIC_GLOSSARY_TERMS)
-const metricsOf = (entry: GlossaryEntry) => entry.sports?.includes('football')
-    ? METRIC_PAGES.filter((p) => METRIC_GLOSSARY_TERMS.find(([re]) => re.test(p.metric))?.[1] === entry.term) : [];
+const explains = (entry: GlossaryEntry, column: string) => !!entry.sports?.includes('football')
+    && METRIC_GLOSSARY_TERMS.find(([re]) => re.test(column))?.[1] === entry.term;
+const metricsOf = (entry: GlossaryEntry) => METRIC_PAGES.filter((p) => explains(entry, p.metric));
+// the player boards' consistency columns ('leaderboard-consistency' and its NFL twin), which have no metric page
+const CONSISTENCY_COLUMNS = ['EPAplay_sd', 'EPAplay_p10', 'EPAplay_p90', 'boom_rate', 'bust_rate'];
 
-/** The latest season's leaderboards with a column the term explains. */
-export function termBoards(entry: GlossaryEntry, league: FootballLeague): TermLink[] {
+/** The latest season's leaderboards with a column the term explains; a flagged board or column only for a viewer who has it. */
+export function termBoards(entry: GlossaryEntry, league: FootballLeague, locals?: Parameters<typeof isFeatureEnabled>[1]): TermLink[] {
     const metrics = metricsOf(entry);
-    return METRIC_GROUPS.flatMap((g) => {
-        const p = metrics.find((m) => m.group === g.id);
-        return p ? [{ title: `${METRIC_YEAR} ${g.title}`, path: leaguePath(league, `/year/${METRIC_YEAR}/${p.kind}s/${p.category}`) }] : [];
+    const link = (title: string, path: string): TermLink => ({ title: `${METRIC_YEAR} ${title}`, path: leaguePath(league, `/year/${METRIC_YEAR}/${path}`) });
+    const consistency = CONSISTENCY_COLUMNS.some((c) => explains(entry, c)) && isFeatureEnabled(league === 'nfl' ? 'nfl-leaderboard-consistency' : 'leaderboard-consistency', locals);
+    const seasonBoards = METRIC_GROUPS.flatMap((g) => {
+        const p = metrics.find((m) => m.group === g.id) ?? (consistency ? METRIC_PAGES.find((m) => m.group === g.id && m.kind === 'player') : undefined);
+        return p ? [link(g.title, `${p.kind}s/${p.category}`)] : [];
     });
+    const flagged = (league === 'nfl' ? NFL_FLAGGED_TEAM_CATEGORIES : CFB_FLAGGED_TEAM_CATEGORIES).flatMap(([category, flag]) => {
+        const name = (PLUS_NFL_TEAM_BOARD_NAMES as Record<string, string>)[category];
+        return name && isFeatureEnabled(flag, locals) && Object.keys(SDV_TEAM_METRIC_CATEGORIES[category] ?? {}).some((c) => explains(entry, c))
+            ? [link(`Teams: ${name}`, `teams/${category}`)] : [];
+    });
+    return [...seasonBoards, ...flagged];
 }
 /** The metric pages ('metric-pages') of those columns. */
 export const termMetricLinks = (entry: GlossaryEntry, league: FootballLeague): TermLink[] =>

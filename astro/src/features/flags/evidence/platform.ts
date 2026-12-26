@@ -79,7 +79,7 @@ export const platform = {
     },
     'glossary-term-pages': {
         leagues: ['cfb', 'nfl'], routes: ['/glossary/expected-points-added-epa', '/nfl/glossary/successful-play-success-rate', '/glossary'], reads: [],
-        sources: ['the glossary entries in the repository (static/glossary.json); nothing is read'], gates: ['owner-decision'], prs: [1130],
+        sources: ['the glossary entries in the repository (static/glossary.json); nothing is read'], gates: ['owner-decision'], prs: [1134],
         todo: 'before promotion: both owners agree to pages beside the glossary (#226 kept every definition on one page; parked 2026-12-03 until search data came in)',
     },
 } satisfies Partial<Record<FlagName, FlagEvidence>>;

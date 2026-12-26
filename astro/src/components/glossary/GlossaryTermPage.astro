@@ -20,12 +20,12 @@ const glossary = site('/glossary/');
 const path = termPath(entry);
 const sport = entry.sports?.length === 2 ? '' : entry.sports?.[0] === 'basketball' ? 'Basketball ' : 'Football ';
 const description = termDescription(entry);
-const crumbs: PageBreadcrumb[] = [{ title: 'Glossary', url: '/glossary/', active: false }, { title: entry.term, url: path, active: true }];
+const crumbs: PageBreadcrumb[] = [{ title: 'Glossary', url: sitePagePath(league, '/glossary/', Astro.locals), active: false }, { title: entry.term, url: path, active: true }];
 
 const related = relatedTerms(entry);
 const football = league === 'nfl' ? 'nfl' : 'cfb';
 const metrics = isFeatureEnabled('metric-pages', Astro.locals) ? termMetricLinks(entry, football) : [];
-const seen = [{ title: 'Leaderboards', links: termBoards(entry, football) }, { title: 'All Seasons', links: metrics }].filter((s) => s.links.length > 0);
+const seen = [{ title: 'Leaderboards', links: termBoards(entry, football, Astro.locals) }, { title: 'All Seasons', links: metrics }].filter((s) => s.links.length > 0);
 const notes = Object.entries(entry.leagueNotes ?? {}) as [League, string][];
 ---
 
