@@ -1,0 +1,12 @@
+---
+// src/pages/mbb/players/rating.astro: the blended player rating (ACC-2026-0497), behind 'bball-blended-rating'
+import BlendedRatingRoute from '../../../components/routes/BlendedRatingRoute.astro';
+import { prepareBlendedRating } from '../../../routes/basketball/blendedRating';
+
+const r = await prepareBlendedRating(Astro);
+if ('notFound' in r) {
+    return Astro.rewrite('/404');
+}
+---
+
+<BlendedRatingRoute data={r} />

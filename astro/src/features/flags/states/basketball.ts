@@ -377,6 +377,10 @@ export const basketball = {
     // against its projection, and the standings. From the schedule's notes, rated_priors and team_strength. The Tournaments page
     // links it ('bball-series'). Off: both routes are the site's 404 and that page has no link.
     'bball-early-events': 'preview',
+    // Blended player rating (ACC-2026-0497), /mbb/players/rating: one rating a player from the box score, last season's rating and
+    // on-court results, with its offense and defense, from a saved copy (static/mbb-blended-rating.json) and not a table. The
+    // leaderboards' board list links it. Off: the route is the site's 404 and the list has no entry.
+    'bball-blended-rating': 'preview',
     // Bracket simulator (ACC-2026-0527), inside 'bball-bracketology': /<mbb|wbb>/bracketology/pick, the projected field to fill in or
     // simulate, with each game's margin and chance from the rated_priors ratings; the picks live in the link. The bracketology page
     // links it. Off: both routes are the site's 404 and that page has no link.
