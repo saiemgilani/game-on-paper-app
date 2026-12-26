@@ -3316,6 +3316,12 @@ lists them), from sportsdataverse-py's `mbb_pregame_projections` (the function t
 2026-12-24. `expected`, by day: each team of `bracketology-mbb-2026.json.gz`'s field with its rating and its chance to reach every round, worked out apart
 from the site in Python (scipy's normal distribution, round by round over the whole bracket).
 
+## `ncaa-tournament-games.json.gz`
+
+`ncaa_tournament_games` rows for test/ncaaHistory.test.ts (ACC-2026-0536): the whole men's 1985, 2021 and 2026 and women's 1984, 1987 and
+2026 tournaments, and every season's title game (men 1985 to 2026, women 1982 to 2026, no 2020). Real results: the NCAA's records books
+to 2022 (men) and 2005 (women), and ESPN's schedule after that. From 2003 every score equals ESPN's.
+
 ## `mini-games.json.gz`
 Behind ACC-2026-0542, `nba` and `wnba`: `rows`, every regular season of 20 games (WNBA 15) from 1996-97 (1997) to 2025-26 (2026), the columns the page
 selects from `player_stats_base` (totals, minutes to one decimal), and `bios`, the last two seasons' heights and draft years from `player_bio`, both from the

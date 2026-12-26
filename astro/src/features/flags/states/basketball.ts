@@ -385,6 +385,10 @@ export const basketball = {
     // on-court results, with its offense and defense, from a saved copy (static/<league>-blended-rating.json) and not a table. The
     // leaderboards' board list links it. Off: both routes are the site's 404 and the list has no entry.
     'bball-blended-rating': 'preview',
+    // NCAA tournament history (ACC-2026-0536) inside each college league's flag: /<mbb|wbb>/tournaments/ncaa, one season's bracket with
+    // every seed and score (men from 1985, women from 1982) and each season's title game, from ncaa_tournament_games. The Tournaments
+    // page links it ('bball-series'). Off: the route is the site's 404 and that page has no link.
+    'bball-ncaa-history': 'preview',
     // Bracket simulator (ACC-2026-0527), inside 'bball-bracketology': /<mbb|wbb>/bracketology/pick, the projected field to fill in or
     // simulate, with each game's margin and chance from the rated_priors ratings; the picks live in the link. The bracketology page
     // links it. Off: both routes are the site's 404 and that page has no link.

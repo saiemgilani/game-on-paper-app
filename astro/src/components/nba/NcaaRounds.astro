@@ -1,0 +1,55 @@
+---
+// A region's rounds, or the Final Four, side by side ('bball-ncaa-history'): each game sits between the two it came from, and on a phone
+// the rounds stack. A game links its page where the site has one.
+import TeamLogoPicture from '../TeamLogoPicture.astro';
+import { basketball } from '../../basketball/config';
+import { gameHref } from '../../nba/links';
+import type { CollegeLeague } from '../../routes/basketball/runs';
+import { overtimeLabel, type NcaaRound } from '../../utils/ncaaTournament';
+
+interface Props { league: CollegeLeague; rounds: NcaaRound[]; places: number }
+const { league, rounds, places } = Astro.props;
+const cfg = basketball(league);
+const known = (id: number) => cfg.teams.byEspnId(id) !== undefined;
+---
+<div class="ncaa-rounds" style={`--ncaa-rounds: ${rounds.length}; --ncaa-places: ${places}`}>
+  {rounds.map((r, i) => (
+    <div class="ncaa-round" data-round={r.teams}>
+      <h3 class="fs-6 text-muted">{r.label}</h3>
+      <ol class="list-unstyled mb-0">
+        {r.games.map((g) => {
+          const Tag = g.gameId === null ? 'div' : 'a';
+          const note = g.noContest ? 'No contest' : overtimeLabel(g.overtimes);
+          return (
+            <li style={`--ncaa-row: ${(g.slot - 1) * 2 ** i + 1} / span ${2 ** i}`}>
+              <Tag class="card border rounded text-reset text-decoration-none px-2 py-1 text-small" {...(Tag === 'a' ? { href: gameHref(league, g.gameId!) } : {})} data-ncaa-game={`${r.teams}-${g.slot}`}>
+                {g.sides.map((s) => (
+                  <span class:list={['d-flex', 'align-items-center', 'gap-1', s.won ? 'fw-bold' : 'text-muted']}>
+                    <span class="numeral text-muted fw-normal ncaa-seed">{s.seed}</span>
+                    {known(s.id) && <TeamLogoPicture league={league} id={s.id} class="me-1" size={18} lazy small />}
+                    <span class="text-truncate flex-grow-1">{s.name}{s.won && <span class="visually-hidden"> won</span>}</span>
+                    {s.won && note && <span class="text-muted fw-normal text-nowrap">{note}</span>}
+                    {s.score !== null && <span class="numeral">{s.score}</span>}
+                  </span>
+                ))}
+              </Tag>
+            </li>);
+        })}
+      </ol>
+    </div>
+  ))}
+</div>
+
+<style>
+  .ncaa-round + .ncaa-round { margin-top: 1rem; }
+  .ncaa-round ol { display: grid; gap: 0.5rem; }
+  .ncaa-round li { min-width: 0; }
+  .ncaa-seed { width: 1.25rem; text-align: center; flex: none; }
+  @media (min-width: 768px) {
+    .ncaa-rounds { display: grid; grid-template-columns: repeat(var(--ncaa-rounds), minmax(11rem, 1fr)); gap: 0.75rem; overflow-x: auto; padding-bottom: 0.5rem; }
+    .ncaa-round { display: flex; flex-direction: column; }
+    .ncaa-round + .ncaa-round { margin-top: 0; }
+    .ncaa-round ol { flex: 1 1 auto; grid-template-rows: repeat(var(--ncaa-places), 1fr); }
+    .ncaa-round li { grid-row: var(--ncaa-row); align-self: center; }
+  }
+</style>
