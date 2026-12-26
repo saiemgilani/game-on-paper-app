@@ -50,7 +50,11 @@ function percentile(values: readonly number[], share: number): number {
     return sorted[low] + (at - low) * ((sorted[low + 1] ?? sorted[low]) - sorted[low]);
 }
 
-/** Each FBS team's rating in points from the lines through `week`; empty without a line this season or a season of them before it. */
+/**
+ * Each FBS team's rating in points from the lines through `week`; empty without a line this season or a season of them before it. The
+ * teams are every one with a line in the season, so one whose first comes after `week` is rated on last season alone. That moves no
+ * other team's rating, only the places behind it.
+ */
 export function marketRatings(season: readonly MarketLine[], before: readonly MarketLine[], week: number): Map<string, number> {
     const now = usable(season), then = usable(before);
     if (!then.length || !now.some((g) => g.week <= week)) return new Map();

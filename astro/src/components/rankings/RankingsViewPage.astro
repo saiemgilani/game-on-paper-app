@@ -14,6 +14,7 @@ import { here, type RankingsParams } from "../../routes/rankings";
 import { SELECT_NAV, carryAdminParams } from "../../utils/adminView";
 import { assetUrl } from "../../utils/assetUrl";
 import { smallTeamLogo } from "../../utils/league";
+import { MARKET_FIRST_SEASON } from "../../utils/marketRating";
 import { roundNumber } from "../../utils/misc";
 import { FLIPPED_NOTE } from "../../utils/multiples";
 import { PLUS_TEASER_ROWS, plusMark } from "../../utils/plus";
@@ -267,7 +268,9 @@ const sides = ratings && !teaser ? [
                 </div>
                 {ratings?.market && <p class="text-muted text-small" id="rankings-market">Market ranks teams by the closing point spreads of this season's FBS vs FBS games, the latest weeks counting most, with last season's lines as a start. It uses no scores.</p>}
                 {ratings && !ratings.fpi && <p class="text-muted text-small" id="rankings-no-fpi">ESPN's FPI is not available as it stood after the Week {gop.week.through} games.</p>}
-                {ratings && !ratings.market && <p class="text-muted text-small" id="rankings-no-market">Closing point spreads are not available for the Week {gop.week.through} ratings, so there is no Market column.</p>}
+                {ratings && !ratings.market && <p class="text-muted text-small" id="rankings-no-market">{season < MARKET_FIRST_SEASON
+                    ? `The Market column starts in ${MARKET_FIRST_SEASON}, the first season with a full season of closing point spreads before it.`
+                    : `Closing point spreads are not available for the Week ${gop.week.through} ratings, so there is no Market column.`}</p>}
                 {ratings && !ratings.preseason && <p class="text-muted text-small" id="rankings-no-preseason">The {season} preseason polls are not available, so neither are preseason places.</p>}
                 {ratings?.preseason && ratings.preseason !== poll && <p class="text-muted text-small" id="rankings-preseason">Pre is the preseason {POLLS[ratings.preseason].name}, since the {name} had none.</p>}
             </Fragment>

@@ -101,6 +101,17 @@ describe("the market's rating", () => {
         }
     });
 
+    test('a team whose first line comes after the week is rated on last season alone, and moves no other rating', () => {
+        const now = lines(2025), before = lines(2024), plays = (g: { home_team_id: string; away_team_id: string }, id: string) => g.home_team_id === id || g.away_team_id === id;
+        const early = new Set(now.filter((g) => g.week <= 1 && g.spread !== null).flatMap((g) => [g.home_team_id, g.away_team_id]));
+        const all = marketRatings(now, before, 1), late = [...all.keys()].filter((id) => !early.has(id));
+        expect(late.length).toBeGreaterThan(0);
+        const id = late[0], without = marketRatings(now.filter((g) => !plays(g, id)), before, 1);
+        expect(without.has(id)).toBe(false);
+        expect(without.size).toBeLessThan(all.size);
+        for (const [team, v] of without) expect(v, team).toBeCloseTo(all.get(team)!, 9);
+    });
+
     test('a later week, a bowl or a game without a line changes nothing; no last season or no line yet gives nothing', () => {
         const now = lines(2025), before = lines(2024), want = marketRatings(now, before, 9);
         expect(now.some((g) => g.season_type === 'postseason') && before.some((g) => g.spread === null)).toBe(true);
@@ -179,7 +190,8 @@ describe('the page', { timeout: 60_000 }, () => {
         const old = await render(NINE);
         expect(MARKET_FIRST_SEASON).toBe(2016);
         expect(feed.reads.some((r) => r.startsWith('matchup_line'))).toBe(false);
-        expect(old).toContain('id="rankings-no-market"');
+        // seasons before the column say why; a season it covers says its spreads are missing (below)
+        expect(old).toMatch(/id="rankings-no-market">The Market column starts in 2016, /);
         expect(old).not.toContain('id="rankings-market"');
     });
 
@@ -213,7 +225,7 @@ describe('the page', { timeout: 60_000 }, () => {
         expect(lineless.held).not.toContain(RANKINGS_CACHE);
         const html = await render(LATE);
         expect(head(html, 'rankings-gop')).toBe('AP Move Team GoP Diff Coaches FPI');
-        expect(html).toContain('id="rankings-no-market"');
+        expect(html).toMatch(/id="rankings-no-market">Closing point spreads are not available for the Week \d+ ratings/);
         feed.fail.clear();
         // nor is an empty answer, a table being loaded
         for (const y of [2024, 2025]) {
