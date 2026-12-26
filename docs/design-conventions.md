@@ -17,13 +17,14 @@ open the closest existing page and copy its pattern.
 
 ## 1. Sources of truth — read these before styling anything
 
-There is no design-token file and no Tailwind config. The site is **Bootstrap 5
+There is no Tailwind config. The site is **Bootstrap 5
 (vendored as static CSS) + a small set of hand-written app classes**. The truth lives in:
 
 | File | What it owns |
 |---|---|
+| `astro/public/assets/css/gop-tokens.css` | the **design tokens** (`--gop-*`): the shared colors, the font stack and the base sizes, light and dark. Write `var(--gop-…)`, never the value. No page links it: each sheet starts with a copy of the tokens it reads, and `test/designTokens.test.ts` holds the copies equal |
 | `astro/public/assets/css/base.css` | `@font-face` for Chivo + Fira Mono, `body { font-size: .875rem }`, `header { font-size: 1rem }`, sidebar/feather |
-| `astro/public/assets/css/index.css` | the `font-family: "Chivo", "Fira Mono", serif` stack, scoreboard/index styling |
+| `astro/public/assets/css/index.css` | the Chivo fallback faces, scoreboard/index styling |
 | `astro/public/assets/css/nav-header.css` | `.numeral` (table number font), the **`hulk-*` colour ramp** (`hulk-bg-level-0..9`, `hulk-bg-green`, `hulk-bg-purple`, `hulk-text-level-*`), nav header |
 | `astro/public/assets/css/dark-index.css`, `dark-game.css` | the dark-mode halves, under `prefers-color-scheme` |
 | `astro/public/assets/css/sticky-table.css`, `championship.css`, `favorite.css` | sticky table columns, championship/favourite accents |
@@ -69,7 +70,7 @@ proposal, not design guidance — it is a precedent for *proposing before buildi
 - **Two fonts. That is the whole set.** `Chivo` (400 regular, 700 bold) for everything;
   `Fira Mono` (500) only as the fallback in the stack. Both are self-hosted from
   `astro/public/assets/fonts/`. Adding a font — or a Google Fonts `<link>` — is a
-  regression. *Why: the stack is declared once in `index.css` and the files are vendored.*
+  regression. *Why: the stack is one token (`--gop-font-sans`) and the files are vendored.*
 - **Do not set font sizes by hand.** `body` is `.875rem`, `header` is `1rem`. Headings use
   Bootstrap's `fs-*` / `h1`–`h6`; small print uses `text-small` and `text-muted`.
   *`895b0d74` "header: return to consistent font size" added `header { font-size: 1rem !important }`
@@ -149,7 +150,8 @@ break in it and both were caught in review, not by the author:
    `SPECIAL_IMAGES_DARK` overrides. (`eb7c1135` "fix some dark mode images",
    `29d3da16` "darkmodelogos: don't look them up for NFL", `249` for the NFL abbreviation path.)
 2. **Any colour you wrote by hand.** If it is not a Bootstrap semantic class or a `hulk-*`
-   ramp class, it has no dark half.
+   ramp class, it has no dark half. A `--gop-*` token does not change in dark mode either:
+   `var(--gop-ramp-9)` needs a dark rule with `var(--gop-dark-ramp-9)`.
 
 Dark mode must be **emulated**, never faked by toggling a class — see §10.
 
@@ -325,6 +327,9 @@ as well as the preview. The PR evidence workflow enables preview flags for both 
 6. **Let `.github/workflows/pr-evidence.yml` post the evidence** — the four screenshots plus a
    base-vs-head Lighthouse comparison, in one PR comment. Never paste numbers it didn't measure.
    Run it locally with `astro/scripts/lighthouse-compare.mjs`.
+7. **A CSS change that must not show** (a token, a cleanup) is proved with `npm run style-dump`: the computed colors
+   and fonts of every element before and after, byte for byte the same (`astro/scripts/style-dump.mjs`). Name routes that
+   link the sheets you changed: a title game for `championship.css`, say.
 
 ## 11. The review checklist Akshay applies
 
@@ -342,7 +347,7 @@ Read your own diff against this list before he has to.
 - [ ] Responsive infixes are real Bootstrap (`sm`/`md`/`lg`/`xl`, **never `xs`**).
 - [ ] Small screens show abbreviations, not full names.
 - [ ] Dimension switching is a dropdown, like the leaderboards.
-- [ ] No new font, no hex literal, no inline margin/padding, no new spacing class.
+- [ ] No new font, no hex literal, no inline margin/padding, no new spacing class. (Shared colors are `--gop-*` tokens. `test/designLint.test.ts` fails on most new ones; named colors and font shorthands are for the reader, and chart code and team colors are exempt.)
 - [ ] Copy: canonical metric names; nothing the UI already says; colons not dashes; no dot separators; no em-dash essay.
 - [ ] Metric explanations went to the glossary, not a new page. Static pages set `prerender = true`.
 - [ ] New page is linked from the nav header; a new footer sentence is its own `<p>`.
