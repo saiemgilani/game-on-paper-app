@@ -67,8 +67,10 @@ async function scoreboard() {
     } catch { return null; }
 }
 
-const { result, gaps, review, scheduleGaps = [] } = await monitorUsage(api, season, get, day ? { day, events: await scoreboard() } : undefined);
+const { result, gaps, review, scheduleGaps = [], differences = [] } = await monitorUsage(api, season, get, day ? { day, events: await scoreboard() } : undefined);
 console.log(JSON.stringify(result));
+for (const side of differences.slice(0, 16)) console.log(JSON.stringify({ season, touchReview: side }));
+if (differences.length > 16) console.log(JSON.stringify({ remainingTouchReviews: differences.length - 16 }));
 if (result.status !== 'pass') process.exitCode = 1;
 if (day) {
     console.log(JSON.stringify({ season, scoreboard: review ?? { day, status: 'unverified' } }));

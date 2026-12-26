@@ -17,7 +17,8 @@ function complete(body, allowEmpty = false) {
         && body.count === body.data.length && body.next === null;
 }
 
-export function compareUsage(season, games, published) {
+/** @param {(side: object) => void} [onDifference] Operator diagnostics only. */
+export function compareUsage(season, games, published, onDifference) {
     const read = 'nfl/usage_players?season=' + season;
     const fail = reason => ({ read, status: 'fail', reason });
     if (!complete(games) || !complete(published)) return fail('empty or incomplete NFL usage data');
@@ -28,8 +29,12 @@ export function compareUsage(season, games, published) {
     for (const row of games.data) {
         if (!valid(row) || !id(row.game_id) || ![1, 2, 3].includes(row.season_type)) return fail('invalid game usage row');
         const side = row.game_id + '/' + row.pos_team_id;
-        if (denominators.has(side) && denominators.get(side) !== row.team_touches) return fail('inconsistent game team touches');
-        denominators.set(side, row.team_touches);
+        const credit = denominators.get(side) ?? {
+            game: String(row.game_id), team: String(row.pos_team_id), total: row.team_touches, assigned: 0,
+        };
+        if (credit.total !== row.team_touches) return fail('inconsistent game team touches');
+        credit.assigned += row.touches;
+        denominators.set(side, credit);
         const game = String(row.game_id), key = identity(row);
         const token = game + '/' + key;
         if (seen.has(token) || (types.has(game) && types.get(game) !== row.season_type)) return fail('inconsistent game usage identity');
@@ -65,7 +70,18 @@ export function compareUsage(season, games, published) {
             || row.touches !== total.touches || row.team_touches !== total.team || !shareMatches) changed++;
     }
     const missing = expected.size - (keys.size - extra);
-    const summary = { excludedGames: excluded.size, expected: expected.size, extra, missing, changed };
+    // Team totals include plays without an identified player. A shortfall
+    // warrants review, but only over-credit is impossible by construction.
+    let unattributedTouches = 0, overcreditedSides = 0;
+    for (const { game, team, total, assigned } of denominators.values()) {
+        if (excluded.has(game)) continue;
+        if (assigned !== total) onDifference?.({ game, team, teamTouches: total, creditedTouches: assigned });
+        if (assigned > total) overcreditedSides++;
+        else unattributedTouches += total - assigned;
+    }
+    const summary = { excludedGames: excluded.size, expected: expected.size, extra, missing, changed,
+        unattributedTouches, overcreditedSides };
+    if (overcreditedSides) return { ...summary, ...fail(`NFL usage: player touches exceed team totals on ${overcreditedSides} game sides`) };
     return missing || extra || changed
         ? { ...summary, ...fail(`NFL usage parity: ${extra} extra, ${missing} missing, ${changed} different player-team rows`) }
         : { ...summary, read, status: 'pass', reason: `${expected.size} player-team rows matched counted games` };
@@ -121,8 +137,9 @@ function coverage(season, games, schedule, onGap, onSchedule) {
 /**
  * @param {(game: string, details: object) => void} [onGap] Record missing credits for operator review.
  * @param {(rows: unknown[]) => void} [onSchedule] Inspect the same schedule snapshot.
+ * @param {(side: object) => void} [onDifference] Report game sides to the operator only.
  */
-export async function checkUsage(api, season, getJson, onGap, onSchedule) {
+export async function checkUsage(api, season, getJson, onGap, onSchedule, onDifference) {
     const columns = 'season,pos_team_id,player_id,player_name,touches,opportunities,team_touches,';
     const query = (table, rest) => getJson(`${api}nfl/${table}?season=${season}&select=${columns}${rest}&limit=${limit}`);
     const games = await query('adv_player_usage', 'game_id,season_type');
@@ -134,7 +151,7 @@ export async function checkUsage(api, season, getJson, onGap, onSchedule) {
         return { read: 'nfl/usage_players?season=' + season, status: 'fail', reason: 'NFL usage HTTP ' + failed.status };
     }
     const schedule = await getJson(`${api}nfl/espn_schedule?season=${season}&select=season,game_id,season_type_id,completed,home_id,away_id&limit=${limit}`);
-    const parity = board.status === 200 ? compareUsage(season, games.body, board.body)
+    const parity = board.status === 200 ? compareUsage(season, games.body, board.body, onDifference)
         : { read: 'nfl/usage_players?season=' + season, status: 'fail', reason: 'NFL usage HTTP ' + board.status };
     const { reason, ...counts } = schedule.status === 200 ? coverage(season, games.body, schedule.body, onGap, onSchedule)
         : { reason: 'NFL schedule HTTP ' + schedule.status };
@@ -225,14 +242,16 @@ export async function monitorUsage(api, season, getJson, scoreboard) {
     for (let attempt = 0; attempt < 2; attempt++) {
         const before = await version();
         const gaps = [];
+        const differences = [];
         let schedule;
         const result = await checkUsage(api, season, getJson, (game, details) => gaps.push({ game, ...details }),
-            rows => { schedule = rows; });
+            rows => { schedule = rows; }, side => differences.push(side));
         const after = await version();
         if (!before || !after) return { result: { ...result, status: 'fail', metadata: 'unavailable' }, gaps: [] };
         if (before === after) {
             const audit = scoreboard ? reviewDay(season, schedule, scoreboard) : undefined;
-            return audit ? { result, gaps, review: audit.review, scheduleGaps: audit.scheduleGaps } : { result, gaps };
+            return audit ? { result, gaps, differences, review: audit.review, scheduleGaps: audit.scheduleGaps }
+                : { result, gaps, differences };
         }
     }
     return { result: { status: 'fail', reason: 'ingest changed during comparison' }, gaps: [] };
