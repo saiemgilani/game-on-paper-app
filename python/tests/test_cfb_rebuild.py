@@ -99,6 +99,29 @@ def test_whole_game_also_needs_final_score_and_correct_periods():
     assert not result["passed"] and result["score_conflicts"] == [game]
 
 
+def test_served_period_fields_distinguish_absent_rows_columns_and_invalid_values():
+    # The Dec 25 API omitted pbp_partial from 401628333. The 2010 summary
+    # for 302450005 was entirely absent. Both need independent repairs.
+    rows = capture()
+    game = 401628333
+    final = next(row for row in rows["schedule"] if row["game_id"] == game)
+    story = next(row for row in rows["summary"] if row["game_id"] == game)
+    del story["pbp_partial"]
+
+    def read(path):
+        return [final] if path.startswith("schedule?") else [story]
+
+    result = stories(2024, read)
+    assert not result["passed"] and result["missing_control_stories"] == []
+    assert result["period_fields"]["absent"]["pbp_partial"] == 1
+    assert result["period_fields"]["invalid"]["pbp_partial"] == 0
+    story["pbp_partial"] = None
+    assert stories(2024, read)["period_fields"]["invalid"]["pbp_partial"] == 1
+    empty = stories(2024, lambda path: [final] if path.startswith("schedule?") else [])
+    assert empty["missing_control_stories"] == [game]
+    assert not empty["period_fields"]["passed"] and not any(empty["period_fields"]["absent"].values())
+
+
 def test_2025_missing_feeds_cannot_disappear_from_the_schedule_check():
     # SDV schedule, stories and empty play feeds, Dec 25. Set the missing
     # partial marker on the FSU control to isolate the schedule check.
@@ -168,7 +191,8 @@ def test_feed_controls_need_priced_plays_even_after_stories_return():
                "home_points": a, "away_points": b}
               for game, home, away, a, b in [(401754622, 59, 2241, 59, 12), (401778314, 135, 167, 20, 17)]]
     summaries = [{"game_id": r["game_id"], "home_team_id": r["home_id"], "away_team_id": r["away_id"],
-                  "home_score": r["home_points"], "away_score": r["away_points"], "pbp_partial": False} for r in finals]
+                  "home_score": r["home_points"], "away_score": r["away_points"], "pbp_partial": False,
+                  "n_periods": 4, "periods_agree": True, "overtime": False} for r in finals]
     plays: dict[int, list[Row]] = {}
 
     def read(path):
@@ -190,6 +214,24 @@ def test_feed_controls_need_priced_plays_even_after_stories_return():
     assert recovered["controls_passed"] and recovered["passed"]
     assert recovered["source_samples"][0]["priced_epa"] == 2
     assert recovered["source_samples"][0]["priced_both"] == 2
+    # Dec 25 Data API, FSU vs Alabama. Restore only the omitted partial
+    # marker. This ordinary row is neither a replay nor a feed control.
+    ordinary = {"game_id": 401752665, "home_team_id": 52, "away_team_id": 333,
+                "home_score": 31, "away_score": 17, "n_periods": 4, "periods_agree": True,
+                "overtime": False, "pbp_partial": False}
+    assert ordinary["game_id"] not in cfb_coverage.FEED_CONTROLS[2025]
+    assert ordinary["game_id"] not in cfb_coverage.CONTROLS
+    summaries.append(ordinary)
+    finals.append({"game_id": 401752665, "completed": True, "home_id": 52, "away_id": 333,
+                   "home_points": 31, "away_points": 17, "fbs_participant": True})
+    assert stories(2025, read)["passed"]
+    for field in ("pbp_partial", "periods_agree", "overtime", "n_periods"):
+        value = ordinary.pop(field)
+        report = stories(2025, read)
+        assert report["period_fields"]["absent"][field] == 1
+        assert not report["period_fields"]["passed"] and not report["passed"]
+        assert not report["failed_controls"] and report["source_samples"] == recovered["source_samples"]
+        ordinary[field] = value
     plays[401754622][0]["wpa"] = None
     plays[401754622][1]["EPA"] = None
     disjoint = stories(2025, read)

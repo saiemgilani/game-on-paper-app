@@ -31,6 +31,16 @@ node astro/scripts/check-nfl-usage.mjs 2026
    cannot be resolved, the diagnostic says so and the credit gap still fails.
    The monitor depends on the served schedule having recorded the final.
 
+Only a stable snapshot produces individual gap records. `missingSides` identifies
+which side lacks credits. The monitor compares the raw event ID, competition,
+season, phase and both team assignments before suggesting a next check. For
+example, the Dec 25 capture at `7bc3e4fab` still had 401873141 and 401873142
+scheduled, even though the served schedule had both finals. A `raw scrape`
+finding directs the source owner to check game status and play collection.
+A matching final with plays directs the owner to `credits and ingestion`.
+A mismatched or unverifiable response requires independent source review.
+These hints never authorize a refresh or change the failing coverage grade.
+
 If the raw file still says scheduled or lacks plays, check the upstream
 `nfl-raw` scrape. When raw plays are available, check the `nfl-data` build
 for game credits and season publication, then the `sdv-db` ingest for all

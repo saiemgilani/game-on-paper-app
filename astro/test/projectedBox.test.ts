@@ -115,6 +115,24 @@ describe('/nba/projections', () => {
         sdv.from.mockRejectedValue(new Error('503'));
         expect((await page()).status).toBe(503);
     });
+    test('a grades outage preserves real projections without caching or replacing a historical date', async () => {
+        sdv.from.mockImplementation(async (_s, table) => {
+            if (table === 'projected_box_grades') throw new Error('grades unavailable');
+            return CHRISTMAS;
+        });
+        const response = await page();
+        expect(response.status).toBe(200);
+        expect(response.headers.get('cache-control')).toBe('no-store');
+        const html = await response.text();
+        expect(html).toContain('id="projected-day">December 25, 2026');
+        const ids = Array.from(html.matchAll(/data-game="([^"]+)"/g), match => match[1]);
+        expect(ids.sort()).toEqual([...new Set(CHRISTMAS.map((row: { game_id: string }) => String(row.game_id)))].sort());
+        expect(html).toContain('Season grades are temporarily unavailable.');
+        expect(html).not.toContain('id="projected-grades"');
+        expect((await page('?date=2026-12-23')).status).toBe(503);
+        sdv.from.mockRejectedValueOnce(new Error('no grades')).mockResolvedValueOnce([]);
+        expect((await page()).status).toBe(503);
+    });
     test('without Plus once it launches, the card and no read', async () => {
         const locked = await (await page('', { ...bballOnly('bball-projected-box'), 'gop-plus': true })).text();
         expect(locked).not.toContain('data-game="');

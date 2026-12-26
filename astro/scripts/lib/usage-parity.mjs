@@ -87,7 +87,7 @@ function coverage(season, games, schedule, onGap) {
         const game = String(row.game_id);
         seen.add(game);
         if (!row.completed || row.season_type_id === 1 || !franchise(row.home_id) || !franchise(row.away_id)) continue;
-        finals.set(game, { type: row.season_type_id, teams: new Set([String(row.home_id), String(row.away_id)]) });
+        finals.set(game, { type: row.season_type_id, home: String(row.home_id), away: String(row.away_id) });
     }
     if (!finals.size) return { reason: 'no completed NFL franchise games' };
     const exhibitions = new Set(games.data.filter(row => row && !franchise(row.pos_team_id)).map(row => String(row.game_id)));
@@ -96,15 +96,19 @@ function coverage(season, games, schedule, onGap) {
         if (!row || row.season_type === 1 || exhibitions.has(String(row.game_id))) continue;
         const game = String(row.game_id);
         const final = finals.get(game);
-        if (!final || final.type !== row.season_type || !final.teams.has(String(row.pos_team_id))) unexpected.add(game);
+        const team = String(row.pos_team_id);
+        if (!final || final.type !== row.season_type || (team !== final.home && team !== final.away)) unexpected.add(game);
         else {
             final.credited ??= new Set();
-            final.credited.add(String(row.pos_team_id));
+            final.credited.add(team);
         }
     }
     let missingGames = 0, partialGames = 0;
-    for (const [game, { credited }] of finals) {
-        if (!credited || credited.size < 2) onGap?.(game);
+    for (const [game, { type, home, away, credited }] of finals) {
+        if (onGap && (!credited || credited.size < 2)) {
+            const missingSides = ['home', 'away'].filter(side => !credited?.has(side === 'home' ? home : away));
+            onGap(game, { season, type, home, away, missingSides });
+        }
         if (!credited) missingGames++;
         else if (credited.size < 2) partialGames++;
     }
@@ -134,10 +138,21 @@ export async function checkUsage(api, season, getJson, onGap) {
 }
 
 // nfl-raw stores ESPN summaries. Plays belong to the drive list, not the root.
-export function rawGameState(game, data) {
-    if (String(data?.header?.id) !== game) return 'wrong game';
-    const complete = data.header.competitions?.[0]?.status?.type?.completed;
-    if (complete !== true) return 'not final';
+export function rawGameState({ game, season, type, home, away }, data) {
+    const header = data?.header;
+    const competition = header?.competitions?.[0];
+    const matches = (actual, expected) => id(actual) && String(actual) === expected;
+    if (!matches(header?.id, game) || !Array.isArray(header.competitions) || header.competitions.length !== 1
+        || !matches(competition?.id, game)) return 'wrong game';
+    if (header.season?.year !== season || header.season.type !== type) return 'season mismatch';
+    const teams = competition.competitors;
+    if (!Array.isArray(teams) || teams.length !== 2
+        || !teams.some(t => t?.homeAway === 'home' && matches(t.team?.id, home))
+        || !teams.some(t => t?.homeAway === 'away' && matches(t.team?.id, away))) return 'team mismatch';
+    const status = competition.status?.type;
+    if (status?.completed === false && ((status.state === 'pre' && status.name === 'STATUS_SCHEDULED')
+        || (status.state === 'in' && status.name === 'STATUS_IN_PROGRESS'))) return 'not final';
+    if (status?.completed !== true || status.state !== 'post' || status.name !== 'STATUS_FINAL') return 'unverified final';
     const drives = data.drives?.previous;
     return Array.isArray(drives) && drives.some(d => Array.isArray(d?.plays) && d.plays.some(play => id(play?.id)))
         ? 'final with plays' : 'no plays';
@@ -156,9 +171,9 @@ export async function monitorUsage(api, season, getJson) {
     for (let attempt = 0; attempt < 2; attempt++) {
         const before = await version();
         const gaps = [];
-        const result = await checkUsage(api, season, getJson, game => gaps.push(game));
+        const result = await checkUsage(api, season, getJson, (game, details) => gaps.push({ game, ...details }));
         const after = await version();
-        if (!before || !after) return { result: { ...result, status: 'fail', metadata: 'unavailable' }, gaps };
+        if (!before || !after) return { result: { ...result, status: 'fail', metadata: 'unavailable' }, gaps: [] };
         if (before === after) return { result, gaps };
     }
     return { result: { status: 'fail', reason: 'ingest changed during comparison' }, gaps: [] };
