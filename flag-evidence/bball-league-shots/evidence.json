@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/shots": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/mbb/shots": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ]
  },
  "flag": "bball-league-shots",
- "generated_at": "2026-12-25T23:48:41.151Z",
+ "generated_at": "2026-12-26T15:19:37.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
  "method": "production-preview",
  "summary": "League shot charts (BB-G16): /<league>/shots for the NBA, WNBA, MBB and WBB, every team's square chart as small multiples, coloured against sdv-db's exact league squares (shot_league_context kind='square', #191). College shows one conference at a time. Linked from /<league>/teams (no Header entry). Off: the page is the site's 404 and the teams index has no link.",
  "manifest": {
@@ -50,7 +50,7 @@
      "read": "nba_stats/shot_league_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T22:32:19.652816+00:00",
+     "ingested_at": "2026-12-26T07:24:55.894831+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -58,7 +58,7 @@
      "read": "nba_stats/shot_team_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T22:37:39.164588+00:00",
+     "ingested_at": "2026-12-26T07:29:59.902936+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -66,7 +66,7 @@
      "read": "wnba_stats/shot_league_context",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-25T22:52:52.406117+00:00",
+     "ingested_at": "2026-12-26T07:30:08.740379+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -74,7 +74,7 @@
      "read": "wnba_stats/shot_team_context",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-25T22:53:02.069497+00:00",
+     "ingested_at": "2026-12-26T07:30:19.257462+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -82,7 +82,7 @@
      "read": "mbb/shot_league_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T16:18:09.130727+00:00",
+     "ingested_at": "2026-12-26T07:32:25.891024+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -90,7 +90,7 @@
      "read": "mbb/shot_team_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T16:19:28.542436+00:00",
+     "ingested_at": "2026-12-26T07:33:47.239247+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -98,7 +98,7 @@
      "read": "wbb/shot_league_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T16:21:44.441108+00:00",
+     "ingested_at": "2026-12-26T07:35:56.532927+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -106,7 +106,7 @@
      "read": "wbb/shot_team_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T16:22:55.321027+00:00",
+     "ingested_at": "2026-12-26T07:37:09.780728+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -176,30 +176,30 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/nba/shots: CLS 0.035, LCP 2637 ms; /mbb/shots: CLS 0.020, LCP 2620 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/nba/shots",
      "cls": 0.03472922717376436,
-     "lcp_ms": 2637.138,
+     "lcp_ms": 2454.821700000001,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.037580997051089124,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/mbb/shots",
-     "cls": 0.01979973105955149,
-     "lcp_ms": 2619.5204000000003,
+     "cls": 0.01979611892727641,
+     "lcp_ms": 2317.8663000000006,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.021983713282236732,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -230,8 +230,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
    }
   },
   "E6": {
@@ -245,7 +245,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T23:48:41.151Z"
+   "generated_at": "2026-12-26T15:19:37.725Z"
   },
   "E5": {
    "status": "n/a",
@@ -303,5 +303,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "7b395d06b5e95eeeca286fa876b81185faec7549cd8f2cf8d2913dc67e67cbe5"
+ "verdict_digest": "ed84efb87bbfa886a242732b005eea453b430c0b697813c69203f7defe27cd12"
 }

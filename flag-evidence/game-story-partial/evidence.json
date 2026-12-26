@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/game/302450005": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/game/272580024": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/game/401628333": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ]
  },
  "flag": "game-story-partial",
- "generated_at": "2026-12-25T23:48:41.151Z",
+ "generated_at": "2026-12-26T15:19:37.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
  "method": "production-preview",
  "summary": "ACC-2026-0304: the game story of a college final whose play-by-play stops before the fourth quarter, which sportsdataverse-py tells on the schedule's final (summary.pbp_partial; utils/gameStory StoryView.partial) with a note in the panel that the play-by-play is incomplete. Off (and outside preview): such a game has no panel, as before. Inside 'game-story'.",
  "manifest": {
@@ -108,7 +108,7 @@
      "read": "cfb/game_story_summary",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-25T17:05:41.434610+00:00",
+     "ingested_at": "2026-12-26T08:20:36.631770+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -197,12 +197,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/game/302450005: CLS 0.000, LCP 2779 ms; /game/272580024: CLS 0.000, LCP 2800 ms; /game/401628333: CLS 0.000, LCP 2798 ms",
+   "reason": "/game/302450005: CLS 0.000, LCP 2689 ms; /game/401628333: CLS 0.000, LCP 3026 ms",
    "routes": [
     {
      "route": "/game/302450005",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2779.2444000000005,
+     "lcp_ms": 2688.9530000000004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -213,18 +213,18 @@
     {
      "route": "/game/272580024",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2800.327,
+     "lcp_ms": 2485.93725,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/game/401628333",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2798.4176499999994,
+     "lcp_ms": 3026.0376750000005,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -246,8 +246,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
    }
   },
   "E6": {
@@ -259,7 +259,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T23:48:41.151Z"
+   "generated_at": "2026-12-26T15:19:37.725Z"
   },
   "E5": {
    "status": "n/a",

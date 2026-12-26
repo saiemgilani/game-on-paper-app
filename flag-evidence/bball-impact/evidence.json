@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/players/1629029?season=2027": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/nba/players/1629008?season=2026": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ]
  },
  "flag": "bball-impact",
- "generated_at": "2026-12-25T23:48:41.151Z",
+ "generated_at": "2026-12-26T15:19:37.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
  "method": "production-preview",
  "summary": "The player page's Impact panel (BB-G6) inside each league's flag: RAPM, adjusted RAPM, SPM, BPM, BOBAN and WAR with their possessions from sdv-db's player_impact (NBA/WNBA). Off: no read and the player page is today's, byte for byte. player_impact's <m>_rank / <m>_pct have shipped (#408, landed in #470): nba 2026 and 2027 and wnba 2026 each carry 16 _rank columns with _pct twins, so the Rank columns and shading render with no GOP change. The flag is still held at 'preview' pending promotion. College's panel: RAPM (ncaa_rapm, through ncaa_player_crosswalk) and box BPM.",
  "manifest": {
@@ -77,7 +77,7 @@
      "read": "nba/player_impact",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T21:12:13.276619+00:00",
+     "ingested_at": "2026-12-26T07:03:36.495311+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -85,7 +85,7 @@
      "read": "wnba/player_impact",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-13T10:30:19.705615+00:00",
+     "ingested_at": "2026-12-26T07:16:42.241788+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -93,7 +93,7 @@
      "read": "mbb/ncaa_rapm",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T15:05:10.044768+00:00",
+     "ingested_at": "2026-12-26T07:20:24.837258+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -101,7 +101,7 @@
      "read": "mbb/player_value",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T21:04:10.777365+00:00",
+     "ingested_at": "2026-12-26T07:02:33.116230+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -117,7 +117,7 @@
      "read": "wbb/ncaa_rapm",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-23T03:47:40.335992+00:00",
+     "ingested_at": "2026-12-26T07:22:48.640615+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -125,7 +125,7 @@
      "read": "wbb/player_value",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T15:31:40.134064+00:00",
+     "ingested_at": "2026-12-26T07:16:02.744803+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -215,30 +215,30 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/nba/players/1629029?season=2027: CLS 0.000, LCP 2794 ms; /nba/players/1629008?season=2026: CLS 0.000, LCP 2761 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2793.9289999999987,
+     "lcp_ms": 2482.7138999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "cls_observed": 0,
+     "status": "pass"
     },
     {
      "route": "/nba/players/1629008?season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2760.8860000000004,
+     "lcp_ms": 2464.9475,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -277,8 +277,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
    }
   },
   "E6": {
@@ -294,7 +294,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T23:48:41.151Z"
+   "generated_at": "2026-12-26T15:19:37.725Z"
   },
   "E5": {
    "status": "n/a",
@@ -352,5 +352,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "f9ac47c7b278d289fed4bd8a2049725a9e55978dad370f96298a5629e5f18098"
+ "verdict_digest": "d58105c0cbb57e1887b658f547d98975c2c2de15ea73f43275d16485f73b9729"
 }

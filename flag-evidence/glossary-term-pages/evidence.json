@@ -1,0 +1,248 @@
+{
+ "servedVersions": {
+  "/glossary/expected-points-added-epa": [
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+  ],
+  "/nfl/glossary/expected-points-added-epa": [
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+  ],
+  "/glossary": [
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+  ]
+ },
+ "flag": "glossary-term-pages",
+ "generated_at": "2026-12-26T15:19:37.725Z",
+ "base": "https://gameonpaper.com",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "method": "production-preview",
+ "summary": "ACC-2026-0120: a page for each glossary term, /glossary/<slug> (and under each league's header, like /glossary): the definition, the season leaderboards that show it and the terms next to it, with a link to it from the term's entry on /glossary. The glossary keeps every definition; the slugs are fixed in static/glossary*.json. A definition under 200 characters gets a page that search engines are told to skip. On promotion: the sitemap lists the pages by itself. Off: the pages are the 404 and /glossary is byte-for-byte today's.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/glossary/expected-points-added-epa",
+   "/nfl/glossary/expected-points-added-epa",
+   "/glossary"
+  ],
+  "reads": [],
+  "sources": [
+   "the glossary entries in the repository (static/glossary.json); nothing is read"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1134
+  ],
+  "todo": "before promotion: both owners agree to pages beside the glossary (#226 kept every definition on one page; parked 2026-12-03 until search data came in). A demotion after that needs purge-game-cache tags=glossary: the pages cache for a day"
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (the glossary entries in the repository (static/glossary.json); nothing is read)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean",
+   "loads": [
+    {
+     "route": "/glossary/expected-points-added-epa",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/glossary/expected-points-added-epa",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/glossary/expected-points-added-epa",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/glossary/expected-points-added-epa",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/glossary",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/glossary",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 3 routes",
+   "routes": [
+    {
+     "route": "/glossary/expected-points-added-epa",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2185.395,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0,
+     "status": "pass"
+    },
+    {
+     "route": "/nfl/glossary/expected-points-added-epa",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2324.819,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/glossary",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 1868.8946,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/glossaryTerms.test.ts"
+   ],
+   "naming": [
+    "astro/test/glossaryTerms.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1134,
+    1136
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-26T15:19:37.725Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/glossary/expected-points-added-epa",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/glossary-expected-points-added-epa/preview-mobile.jpg"
+    },
+    {
+     "route": "/glossary/expected-points-added-epa",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/glossary-expected-points-added-epa/preview-desktop.jpg"
+    },
+    {
+     "route": "/glossary/expected-points-added-epa",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/glossary-expected-points-added-epa/public-mobile.jpg"
+    },
+    {
+     "route": "/glossary/expected-points-added-epa",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/glossary-expected-points-added-epa/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/glossary/expected-points-added-epa",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-glossary-expected-points-added-epa/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/glossary/expected-points-added-epa",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-glossary-expected-points-added-epa/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/glossary/expected-points-added-epa",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-glossary-expected-points-added-epa/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/glossary/expected-points-added-epa",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-glossary-expected-points-added-epa/public-desktop.jpg"
+    },
+    {
+     "route": "/glossary",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/glossary/preview-mobile.jpg"
+    },
+    {
+     "route": "/glossary",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/glossary/preview-desktop.jpg"
+    },
+    {
+     "route": "/glossary",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/glossary/public-mobile.jpg"
+    },
+    {
+     "route": "/glossary",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/glossary/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "6ee786ec1146c5fb5ef2ccb6a2ccfe052cea59bb7bcf054a59b96607be0c25a8"
+}

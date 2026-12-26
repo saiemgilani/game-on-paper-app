@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/game/401909088": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/mbb/game/401920536": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ]
  },
  "flag": "bball-shot-filters",
- "generated_at": "2026-12-25T23:48:41.151Z",
+ "generated_at": "2026-12-26T15:19:37.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
  "method": "production-preview",
  "summary": "BB-G38's shot filters on /<league>/game/[id], live or final: one bar over both teams' shot charts (team, player, period, made/missed, zone, shot type, the pros' shot move, assisted/unassisted makes, and for a final with sdv-db's game_stints, BB-D32, shots while a chosen player was on or off the floor), kept in the URL (`?shot_*=`), with the filtered set's FG line; with 'bball-game-shooting' the signature and distance bars follow the team and shooter menus only (a chosen player's whole game). Off: no read and the game page is today's, byte for byte.",
  "manifest": {
@@ -51,7 +51,7 @@
      "read": "nba_stats/game_stints",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T16:01:59.669285+00:00",
+     "ingested_at": "2026-12-26T16:01:52.701822+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -59,7 +59,7 @@
      "read": "wnba_stats/game_stints",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-25T16:03:40.192596+00:00",
+     "ingested_at": "2026-12-26T16:03:26.920481+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -67,7 +67,7 @@
      "read": "mbb/game_stints",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T16:09:31.878236+00:00",
+     "ingested_at": "2026-12-26T16:08:04.734487+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -75,7 +75,7 @@
      "read": "wbb/game_stints",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T16:15:17.570488+00:00",
+     "ingested_at": "2026-12-26T16:12:53.677860+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -91,7 +91,7 @@
      "read": "nba/player_crosswalk",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T15:11:36.044271+00:00",
+     "ingested_at": "2026-12-26T07:03:35.684181+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -123,7 +123,7 @@
      "read": "wbb/ncaa_player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T22:15:37.586232+00:00",
+     "ingested_at": "2026-12-26T07:22:32.344909+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -186,23 +186,23 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/game/401909088: CLS 0.000, LCP 3305 ms; /mbb/game/401920536: CLS 0.000, LCP 3010 ms",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 3057 ms; /mbb/game/401920536: CLS 0.000, LCP 2942 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
      "cls": 0,
-     "lcp_ms": 3304.7684999999997,
+     "lcp_ms": 3057.2450000000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.000005140184493747981,
      "status": "warn"
     },
     {
      "route": "/mbb/game/401920536",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 3010.4355,
+     "cls": 0,
+     "lcp_ms": 2941.7195999999994,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -233,8 +233,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
    }
   },
   "E6": {
@@ -246,7 +246,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T23:48:41.151Z"
+   "generated_at": "2026-12-26T15:19:37.725Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/predictions": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/nfl/predictions": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/mbb/predictions": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/wbb/predictions": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ]
  },
  "flag": "prediction-tracker",
- "generated_at": "2026-12-25T23:48:41.151Z",
+ "generated_at": "2026-12-26T15:19:37.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
  "method": "production-preview",
  "summary": "The model prediction tracker: /predictions (college football) and /nfl, /nba, /wnba, /mbb, /wbb/predictions, each league's pregame projection as its pregame page shows it (football: Net Adj EPA/play margin and win probability, GameEssentials; basketball: the pregame card's rated_priors numbers) for every scheduled game, recorded before kickoff by a 30-minute cron snapshot (resources/predictions.ts, worker.ts) and scored once final: accuracy, Brier score, margin error and a calibration chart by season and week (basketball: month). A league whose pregame number is behind a flag that is off ('nfl-pregame-projection', 'bball-pregame-projection') records nothing. The snapshot runs while this is 'preview' too, so the page has data when it is promoted; it writes only KV keys under pred:v1:. Nothing is backfilled, so tracking starts from the deploy. The Header's Tools menu links it. Off: the snapshot does not run, the page is the site's 404 and Tools has no link.",
  "manifest": {
@@ -72,7 +72,7 @@
      "read": "nfl/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-25T21:53:22.046701+00:00",
+     "ingested_at": "2026-12-26T02:30:46.520350+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -80,7 +80,7 @@
      "read": "nba/rated_priors",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T16:02:36.184972+00:00",
+     "ingested_at": "2026-12-26T16:02:29.790930+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -88,7 +88,7 @@
      "read": "wnba/rated_priors",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-25T16:04:19.116399+00:00",
+     "ingested_at": "2026-12-26T16:03:58.572610+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -96,7 +96,7 @@
      "read": "mbb/rated_priors",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T16:10:41.267449+00:00",
+     "ingested_at": "2026-12-26T16:09:17.330154+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -104,7 +104,7 @@
      "read": "wbb/rated_priors",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T16:16:25.478698+00:00",
+     "ingested_at": "2026-12-26T16:13:50.527803+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -204,18 +204,18 @@
     {
      "route": "/predictions",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2256.5417499999994,
+     "lcp_ms": 1882.4216000000001,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/nfl/predictions",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2224.4602999999997,
+     "lcp_ms": 2007.5484000000001,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -226,18 +226,18 @@
     {
      "route": "/mbb/predictions",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2140.1816000000003,
+     "lcp_ms": 2141.06415,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.00033688523501441845,
      "status": "pass"
     },
     {
      "route": "/wbb/predictions",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2142.1677999999997,
+     "cls": 0,
+     "lcp_ms": 2155.7958,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -261,8 +261,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
    }
   },
   "E6": {
@@ -277,7 +277,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T23:48:41.151Z"
+   "generated_at": "2026-12-26T15:19:37.725Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/charts/team-epa?team=333&from=2025-08-01&to=2026-01-31": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/nfl/charts/team-epa?team=12&from=2025-08-01&to=2026-02-28": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ]
  },
  "flag": "team-epa-timeline",
- "generated_at": "2026-12-25T23:48:41.151Z",
+ "generated_at": "2026-12-26T15:19:37.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
  "method": "production-preview",
  "summary": "Team EPA history: four seasons of offense, defense and net special teams with each game's box values.",
  "manifest": {
@@ -46,7 +46,7 @@
      "read": "cfb/schedule",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-25T20:53:12.688280+00:00",
+     "ingested_at": "2026-12-26T07:01:26.923340+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -62,7 +62,7 @@
      "read": "nfl/espn_schedule",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-25T22:30:19.281996+00:00",
+     "ingested_at": "2026-12-26T07:23:12.561933+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -70,7 +70,7 @@
      "read": "nfl/adv_team",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-25T21:44:50.446255+00:00",
+     "ingested_at": "2026-12-26T02:30:49.789993+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -122,7 +122,7 @@
     {
      "route": "/charts/team-epa?team=333&from=2025-08-01&to=2026-01-31",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2303.6399999999994,
+     "lcp_ms": 1865.566,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -133,12 +133,12 @@
     {
      "route": "/nfl/charts/team-epa?team=12&from=2025-08-01&to=2026-02-28",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2321.882,
+     "lcp_ms": 1872.2397999999998,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0,
      "status": "pass"
     }
    ]
@@ -157,8 +157,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
    }
   },
   "E6": {
@@ -169,7 +169,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T23:48:41.151Z"
+   "generated_at": "2026-12-26T15:19:37.725Z"
   },
   "E5": {
    "status": "n/a",

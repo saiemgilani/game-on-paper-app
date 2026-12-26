@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/draft": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/draft?draft=all&school=333": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ]
  },
  "flag": "cfb-draft-pipeline",
- "generated_at": "2026-12-25T23:48:41.151Z",
+ "generated_at": "2026-12-26T15:19:37.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
  "method": "production-preview",
  "summary": "ACC-2026-0604: which colleges send players to the NFL (/draft, utils/draftPipeline.ts): every pick since 2008 under the school the player left, by draft, round and position, a school's picks by year, and the home states of one draft. Off: a 404.",
  "manifest": {
@@ -110,7 +110,7 @@
     {
      "route": "/draft",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2344.111,
+     "lcp_ms": 2148.6539,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -121,7 +121,7 @@
     {
      "route": "/draft?draft=all&school=333",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2329.7423999999996,
+     "lcp_ms": 2155.9347999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -140,8 +140,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
    }
   },
   "E6": {
@@ -152,7 +152,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T23:48:41.151Z"
+   "generated_at": "2026-12-26T15:19:37.725Z"
   },
   "E5": {
    "status": "n/a",

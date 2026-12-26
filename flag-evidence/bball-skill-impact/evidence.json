@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/nba/players/skills?season=2026&view=impact": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ]
  },
  "flag": "bball-skill-impact",
- "generated_at": "2026-12-25T23:48:41.151Z",
+ "generated_at": "2026-12-26T15:19:37.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
  "method": "production-preview",
  "summary": "Skills and impact (ACC-2026-0532), a view of the skills page (inside 'bball-skills' and 'bball-impact'): what each regular's ten skills have usually been worth in RAPM, beside the season's own (player_impact). RAPM is Plus's once Plus launches: a viewer without it gets the card and no read. Off: no tab, no read.",
  "manifest": {
@@ -37,7 +37,7 @@
      "read": "nba/player_impact",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T21:12:13.276619+00:00",
+     "ingested_at": "2026-12-26T07:03:36.495311+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -73,7 +73,7 @@
     {
      "route": "/nba/players/skills?season=2026&view=impact",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2468.3704,
+     "lcp_ms": 2174.8767,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -96,8 +96,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
    }
   },
   "E6": {
@@ -108,7 +108,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T23:48:41.151Z"
+   "generated_at": "2026-12-26T15:19:37.725Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/coaches/staff": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/nba/coaches/staff?coach=2166": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ]
  },
  "flag": "bball-coach-staff",
- "generated_at": "2026-12-25T23:48:41.151Z",
+ "generated_at": "2026-12-26T15:19:37.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
  "method": "production-preview",
  "summary": "Coaching staffs (ACC-2026-0540), /{nba,wnba}/coaches/staff: every team's head coach and assistants by season, and ?coach= one coach's jobs over the years (`coaches`, the leagues' own staff lists). The team page links it. Off: the site's 404 and no link.",
  "manifest": {
@@ -99,7 +99,7 @@
     {
      "route": "/nba/coaches/staff",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2205.352,
+     "lcp_ms": 2422.4281,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -110,7 +110,7 @@
     {
      "route": "/nba/coaches/staff?coach=2166",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2327.7789000000002,
+     "lcp_ms": 2064.562,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -133,19 +133,20 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
    }
   },
   "E6": {
    "status": "n/a",
    "prs": [
-    1033
+    1033,
+    1130
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T23:48:41.151Z"
+   "generated_at": "2026-12-26T15:19:37.725Z"
   },
   "E5": {
    "status": "n/a",
@@ -203,5 +204,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "1ad505d4692332576c65f5addd468b9cd5c6ebb4d350654ce1f272f79c347df0"
+ "verdict_digest": "e71650af854cfb249683952bbb886d27b03829c5967aef2c13f4a5476fc995fb"
 }

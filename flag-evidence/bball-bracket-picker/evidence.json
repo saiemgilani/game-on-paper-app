@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/mbb/bracketology/pick": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/wbb/bracketology/pick": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ]
  },
  "flag": "bball-bracket-picker",
- "generated_at": "2026-12-25T23:48:41.151Z",
+ "generated_at": "2026-12-26T15:19:37.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
  "method": "production-preview",
  "summary": "Bracket simulator (ACC-2026-0527), inside 'bball-bracketology': /<mbb|wbb>/bracketology/pick, the projected field to fill in or simulate, with each game's margin and chance from the rated_priors ratings; the picks live in the link. The bracketology page links it. Off: both routes are the site's 404 and that page has no link.",
  "manifest": {
@@ -46,7 +46,7 @@
      "read": "mbb/season_sims",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T16:05:29.498317+00:00",
+     "ingested_at": "2026-12-26T16:04:45.276508+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -54,7 +54,7 @@
      "read": "mbb/bracketology",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T16:05:29.577369+00:00",
+     "ingested_at": "2026-12-26T16:04:45.333222+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -62,7 +62,7 @@
      "read": "wbb/season_sims",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T16:11:54.021905+00:00",
+     "ingested_at": "2026-12-26T16:10:23.597825+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -70,7 +70,7 @@
      "read": "wbb/bracketology",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T16:11:54.095420+00:00",
+     "ingested_at": "2026-12-26T16:10:23.662226+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -78,7 +78,7 @@
      "read": "mbb/rated_priors",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T16:10:41.267449+00:00",
+     "ingested_at": "2026-12-26T16:09:17.330154+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -86,7 +86,7 @@
      "read": "wbb/rated_priors",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T16:16:25.478698+00:00",
+     "ingested_at": "2026-12-26T16:13:50.527803+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -132,30 +132,30 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/mbb/bracketology/pick: CLS 0.000, LCP 3484 ms; /wbb/bracketology/pick: CLS 0.000, LCP 3326 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/mbb/bracketology/pick",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3484.1542999999997,
+     "lcp_ms": 2181.89055,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/wbb/bracketology/pick",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3326.0802,
+     "lcp_ms": 2461.8616999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -174,8 +174,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
    }
   },
   "E6": {
@@ -186,7 +186,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T23:48:41.151Z"
+   "generated_at": "2026-12-26T15:19:37.725Z"
   },
   "E5": {
    "status": "n/a",
@@ -244,5 +244,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "aae5bad819fc517026928feabf2d3fe99f6a0dbe8c51163cbcd67d49748d365a"
+ "verdict_digest": "5c72cfd2f10c88a7d46fc83df458783a18bf6250c576e85c573578d659bb5f08"
 }

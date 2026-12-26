@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/report-error": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/teams": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ]
  },
  "flag": "data-error-report",
- "generated_at": "2026-12-25T23:48:41.151Z",
+ "generated_at": "2026-12-26T15:19:37.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
  "method": "production-preview",
  "summary": "ACC-2026-0614: a footer line on every page and the form it opens, /report-error: which page, which number, what it should be, where to check. It files a `data` post in the feedback forum, marked as a public, unverified report, and asks for no name, address or browser. Limits: 5 posts a minute per IP (DATA_REPORT_RATE), Turnstile, 40 a day for the site. Needs DISCORD_INBOX_WEBHOOK_URL. On promotion: the footer is on every cached page, so it appears as each one turns over; purge-game-cache with tags=league-flip to not wait, and tags=game-completed for finals. Off: no footer line, /report-error is the 404, and every page is byte-for-byte today's.",
  "manifest": {
@@ -31,7 +31,7 @@
   "prs": [
    1071
   ],
-  "todo": "before promotion: both Turnstile keys set, and a line in the privacy page saying what the form keeps"
+  "todo": "before promotion: both Turnstile keys set, and the privacy page public (legal-pages: it says what the form keeps once this is on)"
  },
  "checks": {
   "E1": {
@@ -94,12 +94,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/teams: CLS 0.082, LCP 2726 ms",
+   "reason": "/teams: CLS 0.082, LCP 2347 ms",
    "routes": [
     {
      "route": "/report-error",
      "cls": 0.003681293141061061,
-     "lcp_ms": 2468.8380500000007,
+     "lcp_ms": 2458.349649999999,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -110,19 +110,19 @@
     {
      "route": "/teams",
      "cls": 0.08240026247014491,
-     "lcp_ms": 2726.33535,
+     "lcp_ms": 2346.6308,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.07795921285201624,
+     "cls_observed": 0.002348101822645349,
      "status": "warn"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "29 tests turn it on",
+   "reason": "30 tests turn it on",
    "covering": [
     "astro/test/bestDeservingFlagOff.render.test.ts",
     "astro/test/classFilter.byteIdentity.test.ts",
@@ -134,6 +134,7 @@
     "astro/test/driveEfficiencyFlagOff.render.test.ts",
     "astro/test/imageFallback.render.test.ts",
     "astro/test/leaderboardConsistency.render.test.ts",
+    "astro/test/legalPages.test.ts",
     "astro/test/matchupBuilderV2.byteIdentity.test.ts",
     "astro/test/nflProjectedScheduleSlate.test.ts",
     "astro/test/playerStatNulls.render.test.ts",
@@ -165,6 +166,7 @@
     "astro/test/driveEfficiencyFlagOff.render.test.ts",
     "astro/test/imageFallback.render.test.ts",
     "astro/test/leaderboardConsistency.render.test.ts",
+    "astro/test/legalPages.test.ts",
     "astro/test/matchupBuilderV2.byteIdentity.test.ts",
     "astro/test/nflProjectedScheduleSlate.test.ts",
     "astro/test/playerStatNulls.render.test.ts",
@@ -187,19 +189,20 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
    }
   },
   "E6": {
    "status": "n/a",
    "prs": [
-    1071
+    1071,
+    1133
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T23:48:41.151Z"
+   "generated_at": "2026-12-26T15:19:37.725Z"
   },
   "E5": {
    "status": "n/a",
@@ -257,5 +260,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "daa939cacae65476b836949720e64c54ecac53ee6a41c37f369e1506bd7c57fd"
+ "verdict_digest": "28bd9d803f527f1aacdbd7b1ea7f566a90c57bc102cd7d08adf30c770bcaa5a2"
 }

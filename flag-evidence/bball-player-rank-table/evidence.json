@@ -1,0 +1,351 @@
+{
+ "servedVersions": {
+  "/nba/players/ranks?season=2026": [
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+  ],
+  "/mbb/players/ranks?season=2026": [
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+  ]
+ },
+ "flag": "bball-player-rank-table",
+ "generated_at": "2026-12-26T15:19:37.725Z",
+ "base": "https://gameonpaper.com",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "method": "production-preview",
+ "summary": "Player ranks (ACC-2026-0227), /<league>/players/ranks: a season's players with their rank in every box-score number, per game, per 36 minutes and shooting, among those with enough minutes (player_season_ranks). Off: the site's 404, no menu entry and no link on the players page.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/players/ranks?season=2026",
+   "/mbb/players/ranks?season=2026"
+  ],
+  "reads": [
+   "nba/player_season_ranks",
+   "nba/player_career_box",
+   "wnba/player_season_ranks",
+   "wnba/player_career_box",
+   "mbb/player_season_ranks",
+   "mbb/player_career_box",
+   "wbb/player_season_ranks",
+   "wbb/player_career_box",
+   "nba/player_crosswalk",
+   "wnba/player_crosswalk",
+   "mbb/team_group_seasons",
+   "mbb/group_seasons",
+   "wbb/team_group_seasons",
+   "wbb/group_seasons"
+  ],
+  "prs": [
+   1138
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "fail",
+   "reason": "nba/player_season_ranks: HTTP 404; wnba/player_season_ranks: HTTP 404; mbb/player_season_ranks: HTTP 404; wbb/player_season_ranks: HTTP 404",
+   "reads": [
+    {
+     "read": "nba/player_season_ranks",
+     "http": 404,
+     "newest_season": null,
+     "ingested_at": null,
+     "status": "fail",
+     "reason": "HTTP 404"
+    },
+    {
+     "read": "nba/player_career_box",
+     "http": 200,
+     "newest_season": null,
+     "ingested_at": "2026-12-26T16:02:31.134117+00:00",
+     "status": "pass",
+     "reason": "rows present (no season column)"
+    },
+    {
+     "read": "wnba/player_season_ranks",
+     "http": 404,
+     "newest_season": null,
+     "ingested_at": null,
+     "status": "fail",
+     "reason": "HTTP 404"
+    },
+    {
+     "read": "wnba/player_career_box",
+     "http": 200,
+     "newest_season": null,
+     "ingested_at": "2026-12-26T16:03:59.685380+00:00",
+     "status": "pass",
+     "reason": "rows present (no season column)"
+    },
+    {
+     "read": "mbb/player_season_ranks",
+     "http": 404,
+     "newest_season": null,
+     "ingested_at": null,
+     "status": "fail",
+     "reason": "HTTP 404"
+    },
+    {
+     "read": "mbb/player_career_box",
+     "http": 200,
+     "newest_season": null,
+     "ingested_at": "2026-12-26T16:09:26.595706+00:00",
+     "status": "pass",
+     "reason": "rows present (no season column)"
+    },
+    {
+     "read": "wbb/player_season_ranks",
+     "http": 404,
+     "newest_season": null,
+     "ingested_at": null,
+     "status": "fail",
+     "reason": "HTTP 404"
+    },
+    {
+     "read": "wbb/player_career_box",
+     "http": 200,
+     "newest_season": null,
+     "ingested_at": "2026-12-26T16:13:56.449051+00:00",
+     "status": "pass",
+     "reason": "rows present (no season column)"
+    },
+    {
+     "read": "nba/player_crosswalk",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-26T07:03:35.684181+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba/player_crosswalk",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-19T00:35:28.907035+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/team_group_seasons",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-11-26T15:02:50.393562+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/group_seasons",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-10-11T15:02:44.040424+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/team_group_seasons",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-10-12T15:20:01.499766+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/group_seasons",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-10-11T15:17:35.009290+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/nba/players/ranks?season=2026 @ mobile: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nba/players/ranks, no [data-flag=\"bball-player-rank-table\"]; /nba/players/ranks?season=2026 @ desktop: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nba/players/ranks, no [data-flag=\"bball-player-rank-table\"]; /mbb/players/ranks?season=2026 @ mobile: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/mbb/players/ranks, no [data-flag=\"bball-player-rank-table\"]; /mbb/players/ranks?season=2026 @ desktop: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/mbb/players/ranks, no [data-flag=\"bball-player-rank-table\"]",
+   "loads": [
+    {
+     "route": "/nba/players/ranks?season=2026",
+     "device": "mobile",
+     "http": 503,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nba/players/ranks"
+     ],
+     "ok": false,
+     "problems": [
+      "HTTP 503",
+      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nba/players/ranks",
+      "no [data-flag=\"bball-player-rank-table\"]"
+     ]
+    },
+    {
+     "route": "/nba/players/ranks?season=2026",
+     "device": "desktop",
+     "http": 503,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nba/players/ranks"
+     ],
+     "ok": false,
+     "problems": [
+      "HTTP 503",
+      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nba/players/ranks",
+      "no [data-flag=\"bball-player-rank-table\"]"
+     ]
+    },
+    {
+     "route": "/mbb/players/ranks?season=2026",
+     "device": "mobile",
+     "http": 503,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/mbb/players/ranks"
+     ],
+     "ok": false,
+     "problems": [
+      "HTTP 503",
+      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/mbb/players/ranks",
+      "no [data-flag=\"bball-player-rank-table\"]"
+     ]
+    },
+    {
+     "route": "/mbb/players/ranks?season=2026",
+     "device": "desktop",
+     "http": 503,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/mbb/players/ranks"
+     ],
+     "ok": false,
+     "problems": [
+      "HTTP 503",
+      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/mbb/players/ranks",
+      "no [data-flag=\"bball-player-rank-table\"]"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/nba/players/ranks?season=2026: Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 503); /mbb/players/ranks?season=2026: Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 503)",
+   "routes": [
+    {
+     "route": "/nba/players/ranks?season=2026",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "failed_cls": null,
+     "failed_lcp": null,
+     "cls_observed": 0,
+     "status": "fail",
+     "error": "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 503)"
+    },
+    {
+     "route": "/mbb/players/ranks?season=2026",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "failed_cls": null,
+     "failed_lcp": null,
+     "cls_observed": 0,
+     "status": "fail",
+     "error": "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 503)"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "6 tests turn it on",
+   "covering": [
+    "astro/test/playerRanks.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "naming": [
+    "astro/test/playerRanks.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1138
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-26T15:19:37.725Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/players/ranks?season=2026",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-players-ranks_season_2026/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/ranks?season=2026",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-players-ranks_season_2026/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/ranks?season=2026",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-players-ranks_season_2026/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/ranks?season=2026",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-players-ranks_season_2026/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb/players/ranks?season=2026",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-players-ranks_season_2026/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/players/ranks?season=2026",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-players-ranks_season_2026/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/players/ranks?season=2026",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-players-ranks_season_2026/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/players/ranks?season=2026",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-players-ranks_season_2026/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "6718ddb6c4f7bd394172972d49428c2df360e63acb80a377fde6e1667ea67a63"
+}

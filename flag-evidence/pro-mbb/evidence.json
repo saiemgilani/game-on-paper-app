@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/pro/mbb": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/pro/mbb/portal": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/pro/mbb/rosters": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/pro/methodology": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ]
  },
  "flag": "pro-mbb",
- "generated_at": "2026-12-25T23:48:41.151Z",
+ "generated_at": "2026-12-26T15:19:37.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
  "method": "production-preview",
  "summary": "Men's college basketball in Game on Paper Pro (/pro/mbb/**, ACC-2026-0369): the transfer portal board, player profiles and roster reports, on wins above replacement with no dollar figures, plus their PDF and CSV downloads. The files are gop-pro's pro/mbb/<season>/ in the private bucket. Inside 'pro' and its entitlement: the board is the Portal add-on, roster reports are Pro and Program, profiles are every tier's (utils/pro.ts). Off: those paths are the site's 404, and ProNav and /pro/methodology are as before. Promote after the owner's first publish (NM-0390).",
  "manifest": {
@@ -63,6 +63,12 @@
      "device": "mobile",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "Cloudflare Turnstile console probe",
+       "count": 4
+      }
+     ],
      "shot_error": "not taken: this page requires private visual review",
      "ok": null,
      "problems": [
@@ -74,12 +80,6 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
-     "notices": [
-      {
-       "text": "Cloudflare Turnstile console probe",
-       "count": 4
-      }
-     ],
      "shot_error": "not taken: this page requires private visual review",
      "ok": null,
      "problems": [
@@ -108,6 +108,12 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "Cloudflare Turnstile console probe",
+       "count": 8
+      }
+     ],
      "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
      "ok": null,
      "problems": [
@@ -130,12 +136,6 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
-     "notices": [
-      {
-       "text": "Cloudflare Turnstile console probe",
-       "count": 8
-      }
-     ],
      "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
      "ok": null,
      "problems": [
@@ -190,12 +190,12 @@
     {
      "route": "/pro/methodology",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2160.975,
+     "lcp_ms": 1869.768,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0,
      "status": "pass"
     }
    ]
@@ -217,8 +217,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
    }
   },
   "E6": {
@@ -231,7 +231,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T23:48:41.151Z"
+   "generated_at": "2026-12-26T15:19:37.725Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/players/4426338": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ]
  },
  "flag": "cfb-player-careers",
- "generated_at": "2026-12-25T23:48:41.151Z",
+ "generated_at": "2026-12-26T15:19:37.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
  "method": "production-preview",
  "summary": "ACC-2026-0561: a college player's career page shows his role season by season. A Role by Season panel lists each school, his share of the offense and what came of it, marks a transfer, and says where he was drafted (utils/cfbPlayerCareer.ts). Off: no panel and no read.",
  "manifest": {
@@ -81,7 +81,7 @@
     {
      "route": "/players/4426338",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2421.9601,
+     "lcp_ms": 2418.0104499999998,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -102,8 +102,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
    }
   },
   "E6": {
@@ -114,7 +114,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T23:48:41.151Z"
+   "generated_at": "2026-12-26T15:19:37.725Z"
   },
   "E5": {
    "status": "n/a",

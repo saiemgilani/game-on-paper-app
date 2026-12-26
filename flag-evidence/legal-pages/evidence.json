@@ -1,0 +1,247 @@
+{
+ "servedVersions": {
+  "/terms": [
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+  ],
+  "/privacy": [
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+  ]
+ },
+ "flag": "legal-pages",
+ "generated_at": "2026-12-26T15:19:37.725Z",
+ "base": "https://gameonpaper.com",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "method": "production-preview",
+ "summary": "The Terms of Use (/terms) and the Privacy Policy (/privacy), with a line in every page's footer linking to both. The privacy page describes an optional feature only while that feature is on for the public.",
+ "manifest": {
+  "leagues": [
+   "site"
+  ],
+  "routes": [
+   "/terms",
+   "/privacy"
+  ],
+  "reads": [],
+  "sources": [
+   "the pages' own text; which optional parts show comes from the flags and secrets in utils/legalPages.ts"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1133
+  ],
+  "todo": "before promotion: the effective date and mailing address set, and each optional part of the privacy page checked against what is on that day"
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (the pages' own text; which optional parts show comes from the flags and secrets in utils/legalPages.ts)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/terms",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/terms",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/privacy",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/privacy",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/terms",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2320.808,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/privacy",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 1863.575,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "29 tests turn it on",
+   "covering": [
+    "astro/test/bestDeservingFlagOff.render.test.ts",
+    "astro/test/classFilter.byteIdentity.test.ts",
+    "astro/test/conferenceHubFlagOff.render.test.ts",
+    "astro/test/defenseVsPositionFlagOff.render.test.ts",
+    "astro/test/deservedWinsFlagOff.render.test.ts",
+    "astro/test/disagreedResults.render.test.ts",
+    "astro/test/driveEfficiencyFlagOff.render.test.ts",
+    "astro/test/imageFallback.render.test.ts",
+    "astro/test/leaderboardConsistency.render.test.ts",
+    "astro/test/legalPages.test.ts",
+    "astro/test/matchupBuilderV2.byteIdentity.test.ts",
+    "astro/test/nflProjectedScheduleSlate.test.ts",
+    "astro/test/playerStatNulls.render.test.ts",
+    "astro/test/pregameProjectionOff.test.ts",
+    "astro/test/projectedScheduleFlagOff.render.test.ts",
+    "astro/test/ratingTrajectoryFlagOff.render.test.ts",
+    "astro/test/ratingsShelf.render.test.ts",
+    "astro/test/scoreboard.render.test.ts",
+    "astro/test/slateSort.byteIdentity.test.ts",
+    "astro/test/slateSort.test.ts",
+    "astro/test/teamLeaderIds.test.ts",
+    "astro/test/weeklyLeaders.render.test.ts",
+    "astro/test/mbb/game.render.test.ts",
+    "astro/test/mbb/scoreboard.render.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/game.render.test.ts",
+    "astro/test/wbb/scoreboardDay.render.test.ts",
+    "astro/test/wnba/game.render.test.ts",
+    "astro/test/wnba/pages.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/bestDeservingFlagOff.render.test.ts",
+    "astro/test/classFilter.byteIdentity.test.ts",
+    "astro/test/conferenceHubFlagOff.render.test.ts",
+    "astro/test/defenseVsPositionFlagOff.render.test.ts",
+    "astro/test/deservedWinsFlagOff.render.test.ts",
+    "astro/test/disagreedResults.render.test.ts",
+    "astro/test/driveEfficiencyFlagOff.render.test.ts",
+    "astro/test/imageFallback.render.test.ts",
+    "astro/test/leaderboardConsistency.render.test.ts",
+    "astro/test/legalPages.test.ts",
+    "astro/test/matchupBuilderV2.byteIdentity.test.ts",
+    "astro/test/nflProjectedScheduleSlate.test.ts",
+    "astro/test/playerStatNulls.render.test.ts",
+    "astro/test/pregameProjectionOff.test.ts",
+    "astro/test/projectedScheduleFlagOff.render.test.ts",
+    "astro/test/ratingTrajectoryFlagOff.render.test.ts",
+    "astro/test/ratingsShelf.render.test.ts",
+    "astro/test/scoreboard.render.test.ts",
+    "astro/test/slateSort.byteIdentity.test.ts",
+    "astro/test/slateSort.test.ts",
+    "astro/test/teamLeaderIds.test.ts",
+    "astro/test/weeklyLeaders.render.test.ts",
+    "astro/test/mbb/game.render.test.ts",
+    "astro/test/mbb/scoreboard.render.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/game.render.test.ts",
+    "astro/test/wbb/scoreboardDay.render.test.ts",
+    "astro/test/wnba/game.render.test.ts",
+    "astro/test/wnba/pages.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1133
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-26T15:19:37.725Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/terms",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/terms/preview-mobile.jpg"
+    },
+    {
+     "route": "/terms",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/terms/preview-desktop.jpg"
+    },
+    {
+     "route": "/terms",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/terms/public-mobile.jpg"
+    },
+    {
+     "route": "/terms",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/terms/public-desktop.jpg"
+    },
+    {
+     "route": "/privacy",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/privacy/preview-mobile.jpg"
+    },
+    {
+     "route": "/privacy",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/privacy/preview-desktop.jpg"
+    },
+    {
+     "route": "/privacy",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/privacy/public-mobile.jpg"
+    },
+    {
+     "route": "/privacy",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/privacy/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "5f08f9ae00e524ba41cfcafd531be5e4a0b9df14be28a2345d033b528714e010"
+}

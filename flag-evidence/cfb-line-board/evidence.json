@@ -1,0 +1,224 @@
+{
+ "servedVersions": {
+  "/lines": [
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+  ],
+  "/lines?season=2025&week=8": [
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+  ]
+ },
+ "flag": "cfb-line-board",
+ "generated_at": "2026-12-26T15:19:37.725Z",
+ "base": "https://gameonpaper.com",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "method": "production-preview",
+ "summary": "ACC-2026-0577: our spread, total and win chance for each game between two FBS teams with a line since 2024 beside the market's open and close, every pick graded, with the season's record (/lines, utils/lineBoard.ts; bowls: utils/bowlLines.ts). Results on a page only: the lines are never sold or served as data. Off: a 404.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/lines",
+   "/lines?season=2025&week=8"
+  ],
+  "reads": [
+   "cfb/matchup_line",
+   "cfb/betting_lines",
+   "cfb/ratings_weekly",
+   "cfb/schedule"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1129
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "4 reads current",
+   "reads": [
+    {
+     "read": "cfb/matchup_line",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-25T20:48:55.482901+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/betting_lines",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-26T07:23:27.618705+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/ratings_weekly",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-25T15:02:49.562248+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/schedule",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-26T07:01:26.923340+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/lines",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/lines",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/lines?season=2025&week=8",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/lines?season=2025&week=8",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/lines: CLS 0.000, LCP 2573 ms; /lines?season=2025&week=8: CLS 0.000, LCP 2588 ms",
+   "routes": [
+    {
+     "route": "/lines",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2573.126300000001,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0,
+     "status": "warn"
+    },
+    {
+     "route": "/lines?season=2025&week=8",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2587.8647000000005,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.00033688523501441845,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "warn",
+   "reason": "named in tests, never turned on",
+   "covering": [],
+   "naming": [
+    "astro/test/cfbBettingLines.test.ts",
+    "astro/test/explicitRoutes.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1129
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-26T15:19:37.725Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/lines",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/lines/preview-mobile.jpg"
+    },
+    {
+     "route": "/lines",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/lines/preview-desktop.jpg"
+    },
+    {
+     "route": "/lines",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/lines/public-mobile.jpg"
+    },
+    {
+     "route": "/lines",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/lines/public-desktop.jpg"
+    },
+    {
+     "route": "/lines?season=2025&week=8",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/lines_season_2025_week_8/preview-mobile.jpg"
+    },
+    {
+     "route": "/lines?season=2025&week=8",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/lines_season_2025_week_8/preview-desktop.jpg"
+    },
+    {
+     "route": "/lines?season=2025&week=8",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/lines_season_2025_week_8/public-mobile.jpg"
+    },
+    {
+     "route": "/lines?season=2025&week=8",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/lines_season_2025_week_8/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "c1dc73e8e3b2424b0cedfa4559ab292307b67a1f9b2bf6c2cf398b701a764072"
+}

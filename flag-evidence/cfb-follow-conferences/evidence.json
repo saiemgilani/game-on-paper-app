@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/standings": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/rivalries": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ]
  },
  "flag": "cfb-follow-conferences",
- "generated_at": "2026-12-25T23:48:41.151Z",
+ "generated_at": "2026-12-26T15:19:37.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
  "method": "production-preview",
  "summary": "ACC-2026-0509: follow college conferences and rivalries, free and kept in the browser. Their games come first on the scoreboard and week pages, followed conferences first on /standings, followed rivalries first on /rivalries (utils/followGroups.client.ts). Off: none of it.",
  "manifest": {
@@ -101,35 +101,35 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/standings: CLS 0.000, LCP 5278 ms; /rivalries: CLS 0.000, LCP 2654 ms",
+   "status": "warn",
+   "reason": "/rivalries: CLS 0.000, LCP 2516 ms",
    "routes": [
     {
      "route": "/",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2236.1892500000004,
+     "lcp_ms": 2026.76965,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.00033688523501441845,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/standings",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 5278.057720901808,
+     "lcp_ms": 2142.2098499999997,
      "runs": 3,
-     "failed_runs": 2,
+     "failed_runs": 0,
      "failed_cls": 0,
-     "failed_lcp": 2,
+     "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
-     "status": "fail"
+     "status": "pass"
     },
     {
      "route": "/rivalries",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2653.79125,
+     "lcp_ms": 2515.723,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -141,17 +141,19 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "1 tests turn it on",
+   "reason": "2 tests turn it on",
    "covering": [
-    "astro/test/followGroups.test.ts"
+    "astro/test/followGroups.test.ts",
+    "astro/test/standings.render.test.ts"
    ],
    "naming": [
-    "astro/test/followGroups.test.ts"
+    "astro/test/followGroups.test.ts",
+    "astro/test/standings.render.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
    }
   },
   "E6": {
@@ -162,7 +164,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T23:48:41.151Z"
+   "generated_at": "2026-12-26T15:19:37.725Z"
   },
   "E5": {
    "status": "n/a",
@@ -243,6 +245,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "0249aac1a9a1f116b29860999f42d3d663f5e75992fb89e8875e5fb731534a19"
+ "automated_state": "passing",
+ "verdict_digest": "c494d05274de6498d92222ffdcfd22ffc83d3c150801e015f9a8f519bac9dd2e"
 }

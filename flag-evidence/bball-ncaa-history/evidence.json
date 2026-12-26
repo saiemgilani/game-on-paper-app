@@ -1,0 +1,233 @@
+{
+ "servedVersions": {
+  "/mbb/tournaments/ncaa": [
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+  ],
+  "/wbb/tournaments/ncaa?season=1987": [
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+  ]
+ },
+ "flag": "bball-ncaa-history",
+ "generated_at": "2026-12-26T15:19:37.725Z",
+ "base": "https://gameonpaper.com",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "method": "production-preview",
+ "summary": "NCAA tournament history (ACC-2026-0536) inside each college league's flag: /<mbb|wbb>/tournaments/ncaa, one season's bracket with every seed and score (men from 1985, women from 1982) and each season's title game, from ncaa_tournament_games. The Tournaments page links it ('bball-series'). Off: the route is the site's 404 and that page has no link.",
+ "manifest": {
+  "leagues": [
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/mbb/tournaments/ncaa",
+   "/wbb/tournaments/ncaa?season=1987"
+  ],
+  "reads": [
+   "mbb/ncaa_tournament_games",
+   "wbb/ncaa_tournament_games"
+  ],
+  "prs": [
+   1130
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "fail",
+   "reason": "mbb/ncaa_tournament_games: HTTP 404; wbb/ncaa_tournament_games: HTTP 404",
+   "reads": [
+    {
+     "read": "mbb/ncaa_tournament_games",
+     "http": 404,
+     "newest_season": null,
+     "ingested_at": null,
+     "status": "fail",
+     "reason": "HTTP 404"
+    },
+    {
+     "read": "wbb/ncaa_tournament_games",
+     "http": 404,
+     "newest_season": null,
+     "ingested_at": null,
+     "status": "fail",
+     "reason": "HTTP 404"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/mbb/tournaments/ncaa @ mobile: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/mbb/tournaments/ncaa, no [data-flag=\"bball-ncaa-history\"]; /mbb/tournaments/ncaa @ desktop: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/mbb/tournaments/ncaa, no [data-flag=\"bball-ncaa-history\"]; /wbb/tournaments/ncaa?season=1987 @ mobile: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/wbb/tournaments/ncaa, no [data-flag=\"bball-ncaa-history\"]; /wbb/tournaments/ncaa?season=1987 @ desktop: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/wbb/tournaments/ncaa, no [data-flag=\"bball-ncaa-history\"]",
+   "loads": [
+    {
+     "route": "/mbb/tournaments/ncaa",
+     "device": "mobile",
+     "http": 503,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/mbb/tournaments/ncaa"
+     ],
+     "ok": false,
+     "problems": [
+      "HTTP 503",
+      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/mbb/tournaments/ncaa",
+      "no [data-flag=\"bball-ncaa-history\"]"
+     ]
+    },
+    {
+     "route": "/mbb/tournaments/ncaa",
+     "device": "desktop",
+     "http": 503,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/mbb/tournaments/ncaa"
+     ],
+     "ok": false,
+     "problems": [
+      "HTTP 503",
+      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/mbb/tournaments/ncaa",
+      "no [data-flag=\"bball-ncaa-history\"]"
+     ]
+    },
+    {
+     "route": "/wbb/tournaments/ncaa?season=1987",
+     "device": "mobile",
+     "http": 503,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/wbb/tournaments/ncaa"
+     ],
+     "ok": false,
+     "problems": [
+      "HTTP 503",
+      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/wbb/tournaments/ncaa",
+      "no [data-flag=\"bball-ncaa-history\"]"
+     ]
+    },
+    {
+     "route": "/wbb/tournaments/ncaa?season=1987",
+     "device": "desktop",
+     "http": 503,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/wbb/tournaments/ncaa"
+     ],
+     "ok": false,
+     "problems": [
+      "HTTP 503",
+      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/wbb/tournaments/ncaa",
+      "no [data-flag=\"bball-ncaa-history\"]"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/mbb/tournaments/ncaa: Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 503); /wbb/tournaments/ncaa?season=1987: Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 503)",
+   "routes": [
+    {
+     "route": "/mbb/tournaments/ncaa",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "failed_cls": null,
+     "failed_lcp": null,
+     "cls_observed": 0,
+     "status": "fail",
+     "error": "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 503)"
+    },
+    {
+     "route": "/wbb/tournaments/ncaa?season=1987",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "failed_cls": null,
+     "failed_lcp": null,
+     "cls_observed": 0,
+     "status": "fail",
+     "error": "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 503)"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/ncaaHistory.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/ncaaHistory.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1130
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-26T15:19:37.725Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/mbb/tournaments/ncaa",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-tournaments-ncaa/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/tournaments/ncaa",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-tournaments-ncaa/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/tournaments/ncaa",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-tournaments-ncaa/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/tournaments/ncaa",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-tournaments-ncaa/public-desktop.jpg"
+    },
+    {
+     "route": "/wbb/tournaments/ncaa?season=1987",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wbb-tournaments-ncaa_season_1987/preview-mobile.jpg"
+    },
+    {
+     "route": "/wbb/tournaments/ncaa?season=1987",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wbb-tournaments-ncaa_season_1987/preview-desktop.jpg"
+    },
+    {
+     "route": "/wbb/tournaments/ncaa?season=1987",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wbb-tournaments-ncaa_season_1987/public-mobile.jpg"
+    },
+    {
+     "route": "/wbb/tournaments/ncaa?season=1987",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wbb-tournaments-ncaa_season_1987/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "388570e1d9303a064412494932d3440e233cb0408d930b82325b37d3fcebe407"
+}

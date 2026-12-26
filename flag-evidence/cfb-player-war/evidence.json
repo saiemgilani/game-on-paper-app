@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/players/5164313?season=2025": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/players/5079720?season=2026": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ]
  },
  "flag": "cfb-player-war",
- "generated_at": "2026-12-25T23:48:41.151Z",
+ "generated_at": "2026-12-26T15:19:37.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
  "method": "production-preview",
  "summary": "S15 (ACC-2026-0312): the college player page's Value block on a season view, the NFL block's twin (same component): his regular-season WAR, its passing or receiving part and its rushing part from sdv-db cfb.player_war (resources/playerWar.ts retrieveCfbPlayerWar, by his ESPN id), a receiver's split into air yards and yards after catch from 2026, with the spread over the release's drive resamples. QBs from 2004; RBs, WRs and TEs from 2014. Off: no read, no sections.war key, and the page is today's. A Plus section once 'gop-plus' is on (owner 2026-12-22 21:48 ET, \"Make it a Plus feature\"): a reader without Plus gets the block's header and the Plus card for a player the model rates (utils/plus.ts playerSectionLocked). It stays 'preview' until 'gop-plus' is 'on': before that the gate is open, so 'on' would show everyone the numbers (test/cfbPlayerWar.render.test.ts holds this).",
  "manifest": {
@@ -127,29 +127,29 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/players/5164313?season=2025: CLS 0.000, LCP 2510 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/players/5164313?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2510.4465,
+     "lcp_ms": 2351.4731,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0015296723809104203,
-     "status": "warn"
+     "cls_observed": 0.0015165542017336676,
+     "status": "pass"
     },
     {
      "route": "/players/5079720?season=2026",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2472.3856,
+     "cls": 0,
+     "lcp_ms": 2421.12975,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.00028292308415821054,
      "status": "pass"
     }
    ]
@@ -173,8 +173,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
    }
   },
   "E6": {
@@ -185,7 +185,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T23:48:41.151Z"
+   "generated_at": "2026-12-26T15:19:37.725Z"
   },
   "E5": {
    "status": "n/a",
@@ -243,5 +243,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "c72d7b1dfd6eca8745e6ffc3365d2d8ff982e03e7711c2867a60fe72054c7afc"
+ "verdict_digest": "feb11218ae8135ac9deaeb1e259eea052b302a6ed768889fa99ae0413aac852f"
 }

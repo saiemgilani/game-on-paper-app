@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nba/series?season=2025": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/nba/series/2025-11-25": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/mbb/tournaments?season=2025": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ]
  },
  "flag": "bball-series",
- "generated_at": "2026-12-25T23:48:41.151Z",
+ "generated_at": "2026-12-26T15:19:37.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
  "method": "production-preview",
  "summary": "BB-G59: /<league>/series (a season's playoff series by round) and /<league>/series/<id> (one series: the game strip with the series score after each game, both teams' totals, each player's per-game line and his shift from the regular season), NBA and WNBA, read from sdv-db's playoff_series_games / _teams / _players (sdv-py BB-D43). Off: both routes are the site's 404. MBB / WBB: /<league>/tournaments (a season's tournaments, each with its teams' runs) and /<league>/tournaments/<run_id> (one team's run in the NCAA tournament, a conference tournament, the NIT ...), from tournament_run_games / _teams / _players.",
  "manifest": {
@@ -82,7 +82,7 @@
      "read": "wnba/playoff_series_games",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-25T16:04:22.057850+00:00",
+     "ingested_at": "2026-12-26T16:04:00.883083+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -90,7 +90,7 @@
      "read": "wnba/playoff_series_teams",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-25T16:04:21.831186+00:00",
+     "ingested_at": "2026-12-26T16:04:00.701207+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -98,7 +98,7 @@
      "read": "wnba/playoff_series_players",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-25T16:04:21.952490+00:00",
+     "ingested_at": "2026-12-26T16:04:00.801156+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -106,7 +106,7 @@
      "read": "mbb/tournament_run_games",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T16:11:02.402590+00:00",
+     "ingested_at": "2026-12-26T16:09:31.135342+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -130,7 +130,7 @@
      "read": "wbb/tournament_run_games",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T16:16:40.871463+00:00",
+     "ingested_at": "2026-12-26T16:13:59.706691+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -254,18 +254,18 @@
     {
      "route": "/nba/series?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2302.5181,
+     "lcp_ms": 2022.7155000000002,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/nba/series/2025-11-25",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2157.283050000001,
+     "lcp_ms": 2178.8420000000006,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -276,7 +276,7 @@
     {
      "route": "/mbb/tournaments?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2301.9100000000003,
+     "lcp_ms": 2320.46245,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -288,9 +288,10 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "11 tests turn it on",
+   "reason": "12 tests turn it on",
    "covering": [
     "astro/test/earlyEvents.test.ts",
+    "astro/test/ncaaHistory.test.ts",
     "astro/test/playoffScorers.test.ts",
     "astro/test/playoffSeries.test.ts",
     "astro/test/pregameProjectionOff.test.ts",
@@ -304,6 +305,7 @@
    ],
    "naming": [
     "astro/test/earlyEvents.test.ts",
+    "astro/test/ncaaHistory.test.ts",
     "astro/test/playoffScorers.test.ts",
     "astro/test/playoffSeries.test.ts",
     "astro/test/pregameProjectionOff.test.ts",
@@ -317,8 +319,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
    }
   },
   "E6": {
@@ -330,12 +332,13 @@
     613,
     785,
     1040,
-    1048
+    1048,
+    1130
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T23:48:41.151Z"
+   "generated_at": "2026-12-26T15:19:37.725Z"
   },
   "E5": {
    "status": "n/a",
@@ -417,5 +420,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "52b21366308bbfcd7d7373c0c7eb70fc2f95476218b3ccd928fafeed577d3d90"
+ "verdict_digest": "888354cdd510beaa00048d1ad666103b0c0550d719860e0c8b5c94aa8e7160d5"
 }

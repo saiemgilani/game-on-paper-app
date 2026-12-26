@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/talent": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/talent?view=coach": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ]
  },
  "flag": "cfb-talent-results",
- "generated_at": "2026-12-25T23:48:41.151Z",
+ "generated_at": "2026-12-26T15:19:37.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
  "method": "production-preview",
  "summary": "Talent against results (/talent): each FBS team's recruiting talent beside its adjusted net EPA a play, the season's line through them and every team's distance from it (utils/talentResults.ts), its players drafted the next spring, and the head coaches by their average distance (?view=coach, utils/coachTalent.ts). Off: a 404.",
  "manifest": {
@@ -129,7 +129,7 @@
     {
      "route": "/talent",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2372.97195,
+     "lcp_ms": 2169.652,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -140,7 +140,7 @@
     {
      "route": "/talent?view=coach",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2460.6461000000004,
+     "lcp_ms": 2031.9718999999998,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -159,8 +159,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
    }
   },
   "E6": {
@@ -173,7 +173,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T23:48:41.151Z"
+   "generated_at": "2026-12-26T15:19:37.725Z"
   },
   "E5": {
    "status": "n/a",

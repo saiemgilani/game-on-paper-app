@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/data-sources": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/nfl/data-sources": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ]
  },
  "flag": "data-checks",
- "generated_at": "2026-12-25T23:48:41.151Z",
+ "generated_at": "2026-12-26T15:19:37.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
  "method": "production-preview",
  "summary": "ACC-2026-0487: on /data-sources and /nfl/data-sources, how many of the season's games passed every play-by-play check, the problems found most often, and a Source column on the data-status table. The results are the public summary file on sportsdataverse-data's espn_cfb_qa and espn_nfl_qa releases (resources/dataChecks.ts); when it can't be read the section is left out. On promotion: purge-game-cache tags=data-sources. Off: both pages are byte-for-byte today's and nothing is read.",
  "manifest": {
@@ -88,18 +88,18 @@
     {
      "route": "/data-sources",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2160.3707999999997,
+     "lcp_ms": 2155.2192,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/nfl/data-sources",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2319.71235,
+     "lcp_ms": 2157.18255,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -120,8 +120,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
    }
   },
   "E6": {
@@ -132,7 +132,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T23:48:41.151Z"
+   "generated_at": "2026-12-26T15:19:37.725Z"
   },
   "E5": {
    "status": "n/a",

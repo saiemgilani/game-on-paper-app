@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/pro/wbb/staff": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ]
  },
  "flag": "pro-wbb-staff",
- "generated_at": "2026-12-25T23:48:41.151Z",
+ "generated_at": "2026-12-26T15:19:37.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
  "method": "production-preview",
  "summary": "The same workspace on the women's tables, /pro/wbb/staff: Pro and Program, inside 'pro' and 'wbb' (not 'pro-mbb', the men's section). Off: everything under /pro/wbb is the site's 404 and ProNav's league row is as before.",
  "manifest": {
@@ -54,7 +54,7 @@
      "read": "wbb/team_season_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T16:11:19.046709+00:00",
+     "ingested_at": "2026-12-26T16:09:45.994942+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -62,7 +62,7 @@
      "read": "wbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T22:31:18.528298+00:00",
+     "ingested_at": "2026-12-26T16:09:53.960189+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -70,7 +70,7 @@
      "read": "wbb/game_team_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-26T00:39:34.042298+00:00",
+     "ingested_at": "2026-12-26T01:21:58.537528+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -86,7 +86,7 @@
      "read": "wbb/team_shot_zones",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T16:16:11.314514+00:00",
+     "ingested_at": "2026-12-26T16:13:37.892269+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -94,7 +94,7 @@
      "read": "wbb/lineup_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T16:12:50.896479+00:00",
+     "ingested_at": "2026-12-26T16:11:10.165490+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -102,7 +102,7 @@
      "read": "wbb/player_value",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T15:31:40.134064+00:00",
+     "ingested_at": "2026-12-26T07:16:02.744803+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -110,7 +110,7 @@
      "read": "wbb/rated_priors",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T16:16:25.478698+00:00",
+     "ingested_at": "2026-12-26T16:13:50.527803+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -145,7 +145,7 @@
      "notices": [
       {
        "text": "Cloudflare Turnstile console probe",
-       "count": 8
+       "count": 4
       }
      ],
      "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
@@ -180,8 +180,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
    }
   },
   "E6": {
@@ -192,7 +192,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T23:48:41.151Z"
+   "generated_at": "2026-12-26T15:19:37.725Z"
   },
   "E5": {
    "status": "n/a",

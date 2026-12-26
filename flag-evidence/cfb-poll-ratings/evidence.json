@@ -1,15 +1,15 @@
 {
  "servedVersions": {
   "/rankings?view=gop&poll=ap&season=2026": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ]
  },
  "flag": "cfb-poll-ratings",
- "generated_at": "2026-12-25T23:48:41.151Z",
+ "generated_at": "2026-12-26T15:19:37.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
  "method": "production-preview",
- "summary": "ACC-2026-0580: the GoP vs Polls view of /rankings also shows each team's move since the poll before, ESPN's FPI rank from the same week, its preseason place, and the teams both ratings have above or below the poll (utils/pollRatings.ts). Part of a Plus view, and it needs 'rankings-analytics'. Off: that view as it was, without the FPI read.",
+ "summary": "ACC-2026-0580: the GoP vs Polls view of /rankings also shows each team's move since the poll before, ESPN's FPI rank and the betting market's (from closing point spreads, utils/marketRating.ts) from the same week, its preseason place, and the teams GoP and FPI both have above or below the poll (utils/pollRatings.ts). Part of a Plus view, and it needs 'rankings-analytics'. Off: that view as it was, without the FPI and line reads.",
  "manifest": {
   "leagues": [
    "cfb"
@@ -20,19 +20,21 @@
   "reads": [
    "cfb/poll_analytics",
    "cfb/ratings_weekly",
-   "cfb/fpi_weekly"
+   "cfb/fpi_weekly",
+   "cfb/matchup_line"
   ],
   "gates": [
    "owner-decision"
   ],
   "prs": [
-   1036
+   1036,
+   1132
   ]
  },
  "checks": {
   "E1": {
    "status": "pass",
-   "reason": "3 reads current",
+   "reason": "4 reads current",
    "reads": [
     {
      "read": "cfb/poll_analytics",
@@ -55,6 +57,14 @@
      "http": 200,
      "newest_season": 2026,
      "ingested_at": "2026-12-08T15:00:45.977341+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/matchup_line",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-25T20:48:55.482901+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -84,19 +94,19 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/rankings?view=gop&poll=ap&season=2026: CLS 0.000, LCP 2554 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 1 routes",
    "routes": [
     {
      "route": "/rankings?view=gop&poll=ap&season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2553.7353999999996,
+     "lcp_ms": 2237.3295000000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -113,20 +123,21 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
    }
   },
   "E6": {
    "status": "n/a",
    "prs": [
     1036,
-    1047
+    1047,
+    1132
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T23:48:41.151Z"
+   "generated_at": "2026-12-26T15:19:37.725Z"
   },
   "E5": {
    "status": "n/a",
@@ -160,5 +171,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "a68063d57f271f3a44410d5d7fdbcc804d2329b3f62cc3360eb89698f4182d1e"
+ "verdict_digest": "e5f7f569dc1a66abc874e4fe64349986db6f2b02560447751e849a286ba4d913"
 }

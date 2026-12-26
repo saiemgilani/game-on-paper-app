@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/game/401910696": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/mbb/game/401926127": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ]
  },
  "flag": "bball-pregame-projection",
- "generated_at": "2026-12-25T23:48:41.151Z",
+ "generated_at": "2026-12-26T15:19:37.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
  "method": "production-preview",
  "summary": "BB-G18's pregame projection: on /<league>/game/[id] before tip, a Projection card (the favourite, the expected margin and its win chance) read as published from the game's {lg}.rated_priors row (sdv-py#1193, sdv-db#229; the pros' rated prior, the wp_prior_* columns, sdv-db#236); no card when the row is missing or its prediction is null. The bracketology bracket keeps its bid chances. Off: no read, and the pregame page is today's, byte for byte.",
  "manifest": {
@@ -44,7 +44,7 @@
      "read": "nba/rated_priors",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T16:02:36.184972+00:00",
+     "ingested_at": "2026-12-26T16:02:29.790930+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -52,7 +52,7 @@
      "read": "wnba/rated_priors",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-25T16:04:19.116399+00:00",
+     "ingested_at": "2026-12-26T16:03:58.572610+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -60,7 +60,7 @@
      "read": "mbb/rated_priors",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T16:10:41.267449+00:00",
+     "ingested_at": "2026-12-26T16:09:17.330154+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -68,7 +68,7 @@
      "read": "wbb/rated_priors",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T16:16:25.478698+00:00",
+     "ingested_at": "2026-12-26T16:13:50.527803+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -114,30 +114,30 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/nba/game/401910696: CLS 0.000, LCP 3324 ms; /mbb/game/401926127: CLS 0.000, LCP 2634 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/nba/game/401910696",
-     "cls": 0,
-     "lcp_ms": 3323.99505,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2224.5589250000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "cls_observed": 0,
+     "status": "pass"
     },
     {
      "route": "/mbb/game/401926127",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2633.5070000000005,
+     "lcp_ms": 2300.8203,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -166,8 +166,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
    }
   },
   "E6": {
@@ -180,7 +180,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T23:48:41.151Z"
+   "generated_at": "2026-12-26T15:19:37.725Z"
   },
   "E5": {
    "status": "n/a",
@@ -238,5 +238,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "4efd33fbfe8122a644c67bdc1e5c2cd5f4a26813f1c56fde4817e3a7e67ad4c3"
+ "verdict_digest": "5731ce06f65fe19fb1e5f10a391b48fae3b06b0f492c54e0978bd3786a4686db"
 }

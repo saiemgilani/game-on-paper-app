@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/year/2026/form": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/nfl/year/2026/form": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ]
  },
  "flag": "form",
- "generated_at": "2026-12-25T23:48:41.151Z",
+ "generated_at": "2026-12-26T15:19:37.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
  "method": "production-preview",
  "summary": "The Form page (S1, owner 2026-12-15): /year/<y>/form, /form and the /nfl twins rank players by EPA/play or success rate over their last 50 to 300 dropbacks, carries or targets, and offenses over their last 150 or 300 plays, as Hottest, Most Improved (then the biggest drops) or Coldest, against the window before, their form entering the season or their career. Every value is the producer's (rolling_windows, full windows only); a change within one standard error is gray (utils/form.ts). Gated in middleware (isFormPath). The Leaderboards menu lists the page and the sitemap carries it only once the flag is public, so preview renders keep main's bytes. A Plus page once 'gop-plus' is on (owner 2026-12-23): utils/plus.ts isFormPlusPage, and a reader without Plus gets the 'plus-teasers' teaser of the default view. Off: every path is the site's 404.",
  "manifest": {
@@ -60,7 +60,7 @@
      "read": "nfl/rolling_windows",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-25T21:52:36.196716+00:00",
+     "ingested_at": "2026-12-26T02:31:42.529118+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -68,7 +68,7 @@
      "read": "nfl/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-25T21:53:22.046701+00:00",
+     "ingested_at": "2026-12-26T02:30:46.520350+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -114,24 +114,24 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/year/2026/form: CLS 0.000, LCP 2691 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/year/2026/form",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2691.2438,
+     "lcp_ms": 2189.004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/nfl/year/2026/form",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2437.107249999999,
+     "lcp_ms": 2020.7051,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -158,8 +158,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
    }
   },
   "E6": {
@@ -170,7 +170,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T23:48:41.151Z"
+   "generated_at": "2026-12-26T15:19:37.725Z"
   },
   "E5": {
    "status": "n/a",
@@ -228,5 +228,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "8781ced83e5cf74279934430fff897b5c76549db4ecdec0e1a5254bb74a0f5f2"
+ "verdict_digest": "6b8fade23b60f247d1ef44e9f786f008eb549befe03b7e6cb883fa3a6f6f3593"
 }

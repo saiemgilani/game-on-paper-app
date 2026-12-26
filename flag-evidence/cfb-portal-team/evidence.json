@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/portal?season=2026&team=61": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ]
  },
  "flag": "cfb-portal-team",
- "generated_at": "2026-12-25T23:48:41.151Z",
+ "generated_at": "2026-12-26T15:19:37.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
  "method": "production-preview",
  "summary": "ACC-2026-0483: pick a team on /portal for its own losses and gains by position, linked from the team page's strip. Counts only and free: the players stay on the Pro board. Off: the page without the team picker, and ?team= ignored. Preview: Saiem's decision.",
  "manifest": {
@@ -36,7 +36,7 @@
      "read": "cfb/portal_entries?source=247&in_latest=true&select=season&order=-season",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T15:02:48.006520+00:00",
+     "ingested_at": "2026-12-26T07:01:20.543480+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -71,8 +71,8 @@
    "routes": [
     {
      "route": "/portal?season=2026&team=61",
-     "cls": 0.0003398609299689685,
-     "lcp_ms": 2305.3163999999997,
+     "cls": 0,
+     "lcp_ms": 2096.6134500000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -95,8 +95,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
    }
   },
   "E6": {
@@ -107,7 +107,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T23:48:41.151Z"
+   "generated_at": "2026-12-26T15:19:37.725Z"
   },
   "E5": {
    "status": "n/a",

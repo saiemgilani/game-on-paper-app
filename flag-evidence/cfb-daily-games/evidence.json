@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/play": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ]
  },
  "flag": "cfb-daily-games",
- "generated_at": "2026-12-25T23:48:41.151Z",
+ "generated_at": "2026-12-26T15:19:37.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
  "method": "production-preview",
  "summary": "ACC-2026-0542: college football's daily games (/play), four a day, the same for everyone, dealt from finished seasons: blind résumé, higher or lower, guess the player, pick the committee's top four (utils/cfbDailyGames.ts). ?date= opens one of the last 30 days. Moves stay in the browser. Free. Off: a 404.",
  "manifest": {
@@ -47,7 +47,7 @@
      "read": "cfb/schedule",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-25T20:53:12.688280+00:00",
+     "ingested_at": "2026-12-26T07:01:26.923340+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -63,7 +63,7 @@
      "read": "cfb/player_seasons_wide",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-25T17:06:38.752663+00:00",
+     "ingested_at": "2026-12-26T08:21:32.052374+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -99,7 +99,7 @@
     {
      "route": "/play",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2465.0535999999997,
+     "lcp_ms": 2012.1844000000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -121,8 +121,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
    }
   },
   "E6": {
@@ -133,7 +133,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T23:48:41.151Z"
+   "generated_at": "2026-12-26T15:19:37.725Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/schedule-strength": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/schedule-strength?season=2025&sort=record": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ]
  },
  "flag": "cfb-schedule-strength",
- "generated_at": "2026-12-25T23:48:41.151Z",
+ "generated_at": "2026-12-26T15:19:37.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
  "method": "production-preview",
  "summary": "ACC-2026-0551: how hard each FBS team's schedule has been, by side of the ball, and what is left of it (/schedule-strength, utils/scheduleStrength.ts). Off: a 404.",
  "manifest": {
@@ -42,7 +42,7 @@
      "read": "cfb/schedule",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-25T20:53:12.688280+00:00",
+     "ingested_at": "2026-12-26T07:01:26.923340+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -105,28 +105,28 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/schedule-strength: CLS 0.002, LCP 2653 ms; /schedule-strength?season=2025&sort=record: CLS 0.000, LCP 2628 ms",
+   "reason": "/schedule-strength?season=2025&sort=record: CLS 0.000, LCP 2573 ms",
    "routes": [
     {
      "route": "/schedule-strength",
-     "cls": 0.002223389701039722,
-     "lcp_ms": 2653.3913999999995,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.012135208881547689,
-     "status": "warn"
-    },
-    {
-     "route": "/schedule-strength?season=2025&sort=record",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2627.915,
+     "cls": 0,
+     "lcp_ms": 2432.1453,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/schedule-strength?season=2025&sort=record",
+     "cls": 0.0003523441527254247,
+     "lcp_ms": 2572.6570500000007,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0003227095699652541,
      "status": "warn"
     }
    ]
@@ -143,8 +143,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
    }
   },
   "E6": {
@@ -155,7 +155,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T23:48:41.151Z"
+   "generated_at": "2026-12-26T15:19:37.725Z"
   },
   "E5": {
    "status": "n/a",

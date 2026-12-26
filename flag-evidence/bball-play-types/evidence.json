@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/players/1629029?season=2027": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/nba/players/1629008?season=2026": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ]
  },
  "flag": "bball-play-types",
- "generated_at": "2026-12-25T23:48:41.151Z",
+ "generated_at": "2026-12-26T15:19:37.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
  "method": "production-preview",
  "summary": "The NBA player page's Play types and Defense panels (BB-G19), from 2015-16: his Synergy play types at both ends with stats.nba.com's frequency, PPP and percentile (sdv-db nba_stats.synergy), his hustle line (hustle_player) and, from 2017-18, his matchups by position and the players he guarded most (matchups_rollup, matchups). Off: no read and the player page is today's, byte for byte.",
  "manifest": {
@@ -43,7 +43,7 @@
      "read": "nba_stats/synergy",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T15:12:39.426873+00:00",
+     "ingested_at": "2026-12-26T07:04:43.481959+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -51,7 +51,7 @@
      "read": "nba_stats/hustle_player",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T15:12:03.071241+00:00",
+     "ingested_at": "2026-12-26T07:04:06.711760+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -59,7 +59,7 @@
      "read": "nba_stats/matchups_rollup",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T15:12:11.682677+00:00",
+     "ingested_at": "2026-12-26T07:04:16.018166+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -67,7 +67,7 @@
      "read": "nba_stats/matchups",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T15:12:11.030284+00:00",
+     "ingested_at": "2026-12-26T07:04:15.246761+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -137,30 +137,30 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/nba/players/1629029?season=2027: CLS 0.000, LCP 2794 ms; /nba/players/1629008?season=2026: CLS 0.000, LCP 2761 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2793.9289999999987,
+     "lcp_ms": 2482.7138999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "cls_observed": 0,
+     "status": "pass"
     },
     {
      "route": "/nba/players/1629008?season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2760.8860000000004,
+     "lcp_ms": 2464.9475,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -181,8 +181,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
    }
   },
   "E6": {
@@ -195,7 +195,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T23:48:41.151Z"
+   "generated_at": "2026-12-26T15:19:37.725Z"
   },
   "E5": {
    "status": "n/a",
@@ -253,5 +253,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "46893363316560d2a367be733a400ff1e46a2973340a4c149930b1becbcd3e9a"
+ "verdict_digest": "03317f86145a6e6dc5245dfd09cdcd1e8298de3016d1bcd6bf65cfd5effd87e5"
 }

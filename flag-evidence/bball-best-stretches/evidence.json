@@ -1,0 +1,197 @@
+{
+ "servedVersions": {
+  "/nba/players/stretches": [
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+  ],
+  "/nba/players/stretches?seasons=2&decade=2000": [
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+  ]
+ },
+ "flag": "bball-best-stretches",
+ "generated_at": "2026-12-26T15:19:37.725Z",
+ "base": "https://gameonpaper.com",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "method": "production-preview",
+ "summary": "Best stretches (ACC-2026-0471), /nba/players/stretches: each player's best run of two to five straight seasons by regularized plus-minus, with its error, for all seasons or one decade. The rows ship with the site (static/nba-best-stretches.json). Off: the 404 and no menu entry.",
+ "manifest": {
+  "leagues": [
+   "nba"
+  ],
+  "routes": [
+   "/nba/players/stretches",
+   "/nba/players/stretches?seasons=2&decade=2000"
+  ],
+  "reads": [],
+  "sources": [
+   "static/nba-best-stretches.json, built from the public nba_best_stretches release"
+  ],
+  "prs": [
+   1141
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (static/nba-best-stretches.json, built from the public nba_best_stretches release)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/nba/players/stretches",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/players/stretches",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/players/stretches?seasons=2&decade=2000",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/players/stretches?seasons=2&decade=2000",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/nba/players/stretches",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2178.1504499999996,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/nba/players/stretches?seasons=2&decade=2000",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 1967.1035000000002,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "6 tests turn it on",
+   "covering": [
+    "astro/test/savedBoards.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "naming": [
+    "astro/test/savedBoards.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1141
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-26T15:19:37.725Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/players/stretches",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-players-stretches/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/stretches",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-players-stretches/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/stretches",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-players-stretches/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/stretches",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-players-stretches/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/stretches?seasons=2&decade=2000",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-players-stretches_seasons_2_decade_2000/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/stretches?seasons=2&decade=2000",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-players-stretches_seasons_2_decade_2000/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/stretches?seasons=2&decade=2000",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-players-stretches_seasons_2_decade_2000/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/stretches?seasons=2&decade=2000",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-players-stretches_seasons_2_decade_2000/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "acac54cfd2661b7cd4719803c2bce861a7e7d8ffdc71c8e00c4b89c010bd3f6a"
+}

@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/playoff/formats": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/playoff/formats?format=24": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ]
  },
  "flag": "cfb-playoff-formats",
- "generated_at": "2026-12-25T23:48:41.151Z",
+ "generated_at": "2026-12-26T15:19:37.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
  "method": "production-preview",
  "summary": "ACC-2026-0591: each ranked team's title chance with a 4, 12, 16 or 24-team playoff, from the committee's own order (/playoff/formats, utils/playoffFormats.ts), linked from /playoff. Off: a 404 and no link.",
  "manifest": {
@@ -105,29 +105,29 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/playoff/formats: CLS 0.000, LCP 2574 ms; /playoff/formats?format=24: CLS 0.000, LCP 2722 ms",
+   "reason": "/playoff/formats: CLS 0.000, LCP 2573 ms",
    "routes": [
     {
      "route": "/playoff/formats",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2574.3136,
+     "lcp_ms": 2572.6843,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0,
      "status": "warn"
     },
     {
      "route": "/playoff/formats?format=24",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2722.05055,
+     "lcp_ms": 2150.11415,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -144,8 +144,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
    }
   },
   "E6": {
@@ -156,7 +156,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T23:48:41.151Z"
+   "generated_at": "2026-12-26T15:19:37.725Z"
   },
   "E5": {
    "status": "n/a",

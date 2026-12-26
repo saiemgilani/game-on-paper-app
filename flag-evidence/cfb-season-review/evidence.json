@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/team/61/review": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/team/61/review?season=2025": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ]
  },
  "flag": "cfb-season-review",
- "generated_at": "2026-12-25T23:48:41.151Z",
+ "generated_at": "2026-12-26T15:19:37.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
  "method": "production-preview",
  "summary": "ACC-2026-0587: a college team's season review (/team/<id>/review): its season in sentences filled in by fixed rules, every game with its net EPA per play and excitement, its ranks, its luck (Plus) and what came back the year after (utils/seasonReview.ts), linked from the team page. Off: a 404 and no link.",
  "manifest": {
@@ -44,7 +44,7 @@
      "read": "cfb/schedule",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-25T20:53:12.688280+00:00",
+     "ingested_at": "2026-12-26T07:01:26.923340+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -60,7 +60,7 @@
      "read": "cfb/game_excitement",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-25T17:05:41.372062+00:00",
+     "ingested_at": "2026-12-26T08:20:36.579350+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -122,29 +122,29 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/team/61/review: CLS 0.000, LCP 2594 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/team/61/review",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2593.5630749999996,
+     "lcp_ms": 2389.01855,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/team/61/review?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2470.3790000000004,
+     "lcp_ms": 2287.9226999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.00033688523501441845,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
    ]
@@ -163,8 +163,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
    }
   },
   "E6": {
@@ -176,7 +176,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T23:48:41.151Z"
+   "generated_at": "2026-12-26T15:19:37.725Z"
   },
   "E5": {
    "status": "n/a",
@@ -234,5 +234,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "b8508905f9ae28668039b1894b11d3d0da979c308b48ec537557d6e89de38a55"
+ "verdict_digest": "3e56b29bc7717501e0d7ca6a46194236a9f43544bc92825ff198dae2d484c4ff"
 }

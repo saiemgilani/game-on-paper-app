@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/transfers": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/transfers?season=2025": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ]
  },
  "flag": "cfb-transfer-classes",
- "generated_at": "2026-12-25T23:48:41.151Z",
+ "generated_at": "2026-12-26T15:19:37.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
  "method": "production-preview",
  "summary": "Transfer classes (/transfers): how each season's transfers turned out, by team: their share of the touches, dropbacks and tackles, who came back, and how often a big role survived a move (utils/transferClasses.ts). Totals only and free. Off: a 404.",
  "manifest": {
@@ -128,7 +128,7 @@
     {
      "route": "/transfers",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2246.818,
+     "lcp_ms": 2087.0093749999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -139,7 +139,7 @@
     {
      "route": "/transfers?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2320.3215,
+     "lcp_ms": 2152.9404,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -159,8 +159,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
    }
   },
   "E6": {
@@ -171,7 +171,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T23:48:41.151Z"
+   "generated_at": "2026-12-26T15:19:37.725Z"
   },
   "E5": {
    "status": "n/a",

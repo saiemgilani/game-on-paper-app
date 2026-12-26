@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nfl/year/2025/teams/deserved-wins": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/nfl/year/2010/teams/deserved-wins": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ]
  },
  "flag": "nfl-deserved-wins",
- "generated_at": "2026-12-25T23:48:41.151Z",
+ "generated_at": "2026-12-26T15:19:37.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
  "method": "production-preview",
  "summary": null,
  "manifest": {
@@ -41,7 +41,7 @@
      "read": "nfl/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-25T21:53:22.046701+00:00",
+     "ingested_at": "2026-12-26T02:30:46.520350+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -93,7 +93,7 @@
     {
      "route": "/nfl/year/2025/teams/deserved-wins",
      "cls": 0.0000209847684552259,
-     "lcp_ms": 2321.2419,
+     "lcp_ms": 2276.63145,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -104,12 +104,12 @@
     {
      "route": "/nfl/year/2010/teams/deserved-wins",
      "cls": 0.0000209847684552259,
-     "lcp_ms": 2445.265999999999,
+     "lcp_ms": 2276.0091999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.000014988605204458398,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
    ]
@@ -127,8 +127,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
    }
   },
   "E6": {
@@ -139,7 +139,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T23:48:41.151Z"
+   "generated_at": "2026-12-26T15:19:37.725Z"
   },
   "E5": {
    "status": "n/a",

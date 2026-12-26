@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/players/4426338?season=2023": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ]
  },
  "flag": "cfb-running-value",
- "generated_at": "2026-12-25T23:48:41.151Z",
+ "generated_at": "2026-12-26T15:19:37.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
  "method": "production-preview",
  "summary": "ACC-2026-0563: a college player's season page draws his EPA added up game by game, with every opponent marked (utils/runningValue.ts). A Plus section once Plus launched. Off: no panel.",
  "manifest": {
@@ -58,19 +58,19 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/players/4426338?season=2023: CLS 0.000, LCP 2605 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 1 routes",
    "routes": [
     {
      "route": "/players/4426338?season=2023",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2605.19745,
+     "lcp_ms": 2438.0062000000007,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -87,8 +87,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
    }
   },
   "E6": {
@@ -99,7 +99,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T23:48:41.151Z"
+   "generated_at": "2026-12-26T15:19:37.725Z"
   },
   "E5": {
    "status": "n/a",
@@ -133,5 +133,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "5606ffbd09dd3716f8d5c9a39dad9b4fc00f87e1f734b9d59abb147adc4829e0"
+ "verdict_digest": "161b4071a19ff8365832724482ef7092f9ab48d50026e3ba86c2225554734a0a"
 }

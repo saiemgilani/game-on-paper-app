@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/nba/team/1610612751?season=2026#two-for-one": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/nba/game/401810492#plays": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/wnba/team/1611661328?season=2026#two-for-one": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/wnba/game/401856929#plays": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ]
  },
  "flag": "bball-two-for-one",
- "generated_at": "2026-12-25T23:48:41.151Z",
+ "generated_at": "2026-12-26T15:19:37.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
  "method": "production-preview",
  "summary": "BB-G62 (ACC-2026-0354): 2-for-1s, NBA and WNBA. On /<league>/team/[id], a card beside the league average: how often the team shoots early to get the ball back when it gets it with 33 to 46 seconds left in a period, how often it does get it back, and the net points gap between going and holding at the same second on the clock. On /<league>/game/[id] for a final, a mark on the shot that began each one. Read from the stats possession log (sdv-db's possessions, sdv-py BB-D44); a season whose log has no 2-for-1 columns yet shows neither. Off: no read, and both pages are unchanged.",
  "manifest": {
@@ -57,7 +57,7 @@
      "read": "nba_stats/possessions",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-25T21:33:40.881852+00:00",
+     "ingested_at": "2026-12-26T07:04:36.057589+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -96,7 +96,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "8 loads clean (8 loads reported ResizeObserver loop completed with undelivered notifications. x10, not counted)",
+   "reason": "8 loads clean (8 loads reported ResizeObserver loop completed with undelivered notifications. x9, not counted)",
    "loads": [
     {
      "route": "/nba/team/1610612751?season=2026#two-for-one",
@@ -120,7 +120,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 2
+       "count": 1
       }
      ],
      "ok": true,
@@ -162,7 +162,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 2
+       "count": 1
       }
      ],
      "ok": true,
@@ -176,7 +176,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
+       "count": 2
       }
      ],
      "ok": true,
@@ -214,12 +214,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612751?season=2026#two-for-one: CLS 0.000, LCP 3176 ms; /nba/game/401810492#plays: CLS 0.000, LCP 3286 ms; /wnba/team/1611661328?season=2026#two-for-one: CLS 0.000, LCP 2944 ms; /wnba/game/401856929#plays: CLS 0.000, LCP 2986 ms",
+   "reason": "/nba/team/1610612751?season=2026#two-for-one: CLS 0.000, LCP 2866 ms; /nba/game/401810492#plays: CLS 0.000, LCP 2942 ms; /wnba/team/1611661328?season=2026#two-for-one: CLS 0.000, LCP 2870 ms; /wnba/game/401856929#plays: CLS 0.000, LCP 2968 ms",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2026#two-for-one",
      "cls": 0,
-     "lcp_ms": 3176.1185000000005,
+     "lcp_ms": 2866.4903,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -229,19 +229,19 @@
     },
     {
      "route": "/nba/game/401810492#plays",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 3286.08,
+     "cls": 0,
+     "lcp_ms": 2941.924049999999,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.000005140184493747981,
+     "cls_observed": 0.3792334427206349,
      "status": "warn"
     },
     {
      "route": "/wnba/team/1611661328?season=2026#two-for-one",
      "cls": 0,
-     "lcp_ms": 2944.1766000000007,
+     "lcp_ms": 2869.5527633287174,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -251,8 +251,8 @@
     },
     {
      "route": "/wnba/game/401856929#plays",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 2986.0931000000005,
+     "cls": 0,
+     "lcp_ms": 2967.6073000000006,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -278,8 +278,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
    }
   },
   "E6": {
@@ -290,7 +290,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T23:48:41.151Z"
+   "generated_at": "2026-12-26T15:19:37.725Z"
   },
   "E5": {
    "status": "n/a",

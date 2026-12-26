@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/kneel": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/charts/trends": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/nfl/charts/trends": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ]
  },
  "flag": "compact-view",
- "generated_at": "2026-12-25T23:48:41.151Z",
+ "generated_at": "2026-12-26T15:19:37.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
  "method": "production-preview",
  "summary": "ACC-2026-0617: a switch at the foot of the football data pages that hides the notes at their top, kept in the browser (components/CompactView.astro). Off: no switch, no script and no style.",
  "manifest": {
@@ -105,7 +105,7 @@
     {
      "route": "/kneel",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2476.2659999999996,
+     "lcp_ms": 2009.5198999999998,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -116,7 +116,7 @@
     {
      "route": "/charts/trends",
      "cls": 0.002918000856218688,
-     "lcp_ms": 2496.451450000001,
+     "lcp_ms": 2180.5315,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -127,12 +127,12 @@
     {
      "route": "/nfl/charts/trends",
      "cls": 0.0072895839421341,
-     "lcp_ms": 2466.8390500000005,
+     "lcp_ms": 2176.38945,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.013462510345161228,
+     "cls_observed": 0.013459940252914354,
      "status": "pass"
     }
    ]
@@ -152,8 +152,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
    }
   },
   "E6": {
@@ -164,7 +164,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T23:48:41.151Z"
+   "generated_at": "2026-12-26T15:19:37.725Z"
   },
   "E5": {
    "status": "n/a",

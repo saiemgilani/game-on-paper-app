@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/charts/builder?entity=player&category=passing&season=2026": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/nfl/charts/builder?entity=player&category=passing": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ]
  },
  "flag": "chart-builder-players",
- "generated_at": "2026-12-25T23:48:41.151Z",
+ "generated_at": "2026-12-26T15:19:37.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
  "method": "production-preview",
  "summary": "Player mode on the v2 builder (roadmap S4.2; /charts/builder and the /nfl twin): a Teams / Players select in the control bar; ?entity=player&category=passing|rushing|receiving plots the season's qualified players (the producer's ranked rows) on two of the category's columns, as team-colour dots or team logos (no headshots, by decision), with position and minimum-volume filters (?pos=, ?min=, ?mode=logos) kept in the URL. Off: ?entity= is never read and the builder, its props and its one team_summaries read are today's. Back to preview (owner 2026-12-13, after Jack asked whether it should be live): player mode waits for Plus.",
  "manifest": {
@@ -73,7 +73,7 @@
      "read": "nfl/passing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-25T01:00:21.855941+00:00",
+     "ingested_at": "2026-12-26T02:30:46.982342+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -81,7 +81,7 @@
      "read": "nfl/rushing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-25T01:00:22.373708+00:00",
+     "ingested_at": "2026-12-26T02:30:47.479515+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -89,7 +89,7 @@
      "read": "nfl/receiving",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-25T21:52:25.903051+00:00",
+     "ingested_at": "2026-12-26T02:30:47.943955+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -141,7 +141,7 @@
     {
      "route": "/charts/builder?entity=player&category=passing&season=2026",
      "cls": 0.000008198966910101925,
-     "lcp_ms": 2212.5053,
+     "lcp_ms": 2067.082,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -152,12 +152,12 @@
     {
      "route": "/nfl/charts/builder?entity=player&category=passing",
      "cls": 0.000008198966910101925,
-     "lcp_ms": 2325.2554999999993,
+     "lcp_ms": 2197.8485499999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.000005852899150444129,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
    ]
@@ -179,8 +179,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
    }
   },
   "E6": {
@@ -195,7 +195,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T23:48:41.151Z"
+   "generated_at": "2026-12-26T15:19:37.725Z"
   },
   "E5": {
    "status": "n/a",

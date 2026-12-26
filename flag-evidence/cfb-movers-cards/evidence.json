@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/year/2025/type/2/week/8": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ]
  },
  "flag": "cfb-movers-cards",
- "generated_at": "2026-12-25T23:48:41.151Z",
+ "generated_at": "2026-12-26T15:19:37.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
  "method": "production-preview",
  "summary": "ACC-2026-0562: the college teams whose ratings moved most that week, under the scoreboard and week pages (components/schedule/WeekMovers.astro). Off: no strip and no read.",
  "manifest": {
@@ -76,12 +76,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/year/2025/type/2/week/8: CLS 0.000, LCP 3271 ms",
+   "reason": "/year/2025/type/2/week/8: CLS 0.000, LCP 3202 ms",
    "routes": [
     {
      "route": "/year/2025/type/2/week/8",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3270.8442999999997,
+     "lcp_ms": 3202.2232999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -98,8 +98,8 @@
    "naming": [],
    "main": {
     "conclusion": "success",
-    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
    }
   },
   "E6": {
@@ -110,7 +110,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T23:48:41.151Z"
+   "generated_at": "2026-12-26T15:19:37.725Z"
   },
   "E5": {
    "status": "n/a",

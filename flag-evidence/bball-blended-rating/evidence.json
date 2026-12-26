@@ -1,0 +1,307 @@
+{
+ "servedVersions": {
+  "/mbb/players/rating": [
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+  ],
+  "/mbb/players/rating?season=2026&class=fr": [
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+  ],
+  "/wbb/players/rating": [
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+  ],
+  "/wbb/leaderboards?board=teams": [
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+  ]
+ },
+ "flag": "bball-blended-rating",
+ "generated_at": "2026-12-26T15:19:37.725Z",
+ "base": "https://gameonpaper.com",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "method": "production-preview",
+ "summary": "Blended player rating (ACC-2026-0497), /<mbb|wbb>/players/rating: one rating a player from the box score, last season's rating and on-court results, with its offense and defense, from a saved copy (static/<league>-blended-rating.json) and not a table. The leaderboards' board list links it. Off: both routes are the site's 404 and the list has no entry.",
+ "manifest": {
+  "leagues": [
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/mbb/players/rating",
+   "/mbb/players/rating?season=2026&class=fr",
+   "/wbb/players/rating",
+   "/wbb/leaderboards?board=teams"
+  ],
+  "reads": [],
+  "sources": [
+   "a saved copy, static/<league>-blended-rating.json (python/tools/build_blended_rating.py)"
+  ],
+  "requires": [
+   "bball-leaderboards-v2"
+  ],
+  "prs": [
+   1108,
+   1112
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (a saved copy, static/<league>-blended-rating.json (python/tools/build_blended_rating.py))",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "8 loads clean",
+   "loads": [
+    {
+     "route": "/mbb/players/rating",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/mbb/players/rating",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/mbb/players/rating?season=2026&class=fr",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/mbb/players/rating?season=2026&class=fr",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/wbb/players/rating",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/wbb/players/rating",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/wbb/leaderboards?board=teams",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/wbb/leaderboards?board=teams",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 4 routes",
+   "routes": [
+    {
+     "route": "/mbb/players/rating",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2048.187,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/mbb/players/rating?season=2026&class=fr",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2424.7509999999997,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/wbb/players/rating",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2204.518,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.00033688523501441845,
+     "status": "pass"
+    },
+    {
+     "route": "/wbb/leaderboards?board=teams",
+     "cls": 0.0006439163300013659,
+     "lcp_ms": 2153.2062000000005,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.005927709667333594,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "3 tests turn it on",
+   "covering": [
+    "astro/test/blendedRating.test.ts",
+    "astro/test/classFilter.byteIdentity.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/blendedRating.test.ts",
+    "astro/test/classFilter.byteIdentity.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1108,
+    1112
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-26T15:19:37.725Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/mbb/players/rating",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-players-rating/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/players/rating",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-players-rating/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/players/rating",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-players-rating/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/players/rating",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-players-rating/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb/players/rating?season=2026&class=fr",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-players-rating_season_2026_class_fr/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/players/rating?season=2026&class=fr",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-players-rating_season_2026_class_fr/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/players/rating?season=2026&class=fr",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-players-rating_season_2026_class_fr/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/players/rating?season=2026&class=fr",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-players-rating_season_2026_class_fr/public-desktop.jpg"
+    },
+    {
+     "route": "/wbb/players/rating",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wbb-players-rating/preview-mobile.jpg"
+    },
+    {
+     "route": "/wbb/players/rating",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wbb-players-rating/preview-desktop.jpg"
+    },
+    {
+     "route": "/wbb/players/rating",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wbb-players-rating/public-mobile.jpg"
+    },
+    {
+     "route": "/wbb/players/rating",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wbb-players-rating/public-desktop.jpg"
+    },
+    {
+     "route": "/wbb/leaderboards?board=teams",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wbb-leaderboards_board_teams/preview-mobile.jpg"
+    },
+    {
+     "route": "/wbb/leaderboards?board=teams",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wbb-leaderboards_board_teams/preview-desktop.jpg"
+    },
+    {
+     "route": "/wbb/leaderboards?board=teams",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wbb-leaderboards_board_teams/public-mobile.jpg"
+    },
+    {
+     "route": "/wbb/leaderboards?board=teams",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wbb-leaderboards_board_teams/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "52de591f7b28168d11de4754108171a3d223831f8cb49d85ce5fd3c1838e58b9"
+}

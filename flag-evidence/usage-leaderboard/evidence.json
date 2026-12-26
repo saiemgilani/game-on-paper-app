@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/year/2026/players/usage": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/nfl/year/2026/players/usage": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ]
  },
  "flag": "usage-leaderboard",
- "generated_at": "2026-12-25T23:48:41.151Z",
+ "generated_at": "2026-12-26T15:19:37.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
  "method": "production-preview",
  "summary": "USAGE-LB (NM-0151 keep list): a Usage category on the player boards (/year/[year]/players/usage, college and NFL): each player's share of his team's touches, targets and first downs, from sdv-py's season usage table (resources/sdv.ts retrieveUsageLeaders, utils/usageBoard.ts). The other season boards link it under their title. A Plus page once 'gop-plus' is on (owner 2026-12-12, \"Plus with a teaser\"): utils/plus.ts isUsageBoardPage, and a reader without Plus gets the 'plus-teasers' teaser. Off: a 404, and the other boards are today's.",
  "manifest": {
@@ -38,7 +38,7 @@
  "checks": {
   "E1": {
    "status": "fail",
-   "reason": "nfl/usage_players?season=2026: NFL schedule: 2 missing, 0 one-sided, 0 unexpected games; 590 player-team rows matched counted games",
+   "reason": "nfl/usage_players?season=2026: NFL schedule: 3 missing, 0 one-sided, 0 unexpected games; 590 player-team rows matched counted games",
    "reads": [
     {
      "read": "cfb/usage_players",
@@ -60,7 +60,7 @@
      "read": "nfl/usage_players",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-25T21:53:43.960902+00:00",
+     "ingested_at": "2026-12-26T02:31:36.469953+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -70,6 +70,8 @@
      "extra": 0,
      "missing": 0,
      "changed": 0,
+     "unattributedTouches": 1,
+     "overcreditedSides": 0,
      "read": "nfl/usage_players?season=2025",
      "status": "pass",
      "reason": "623 player-team rows matched counted games",
@@ -85,11 +87,13 @@
      "extra": 0,
      "missing": 0,
      "changed": 0,
+     "unattributedTouches": 0,
+     "overcreditedSides": 0,
      "read": "nfl/usage_players?season=2026",
      "status": "fail",
-     "reason": "NFL schedule: 2 missing, 0 one-sided, 0 unexpected games; 590 player-team rows matched counted games",
-     "completedGames": 226,
-     "missingGames": 2,
+     "reason": "NFL schedule: 3 missing, 0 one-sided, 0 unexpected games; 590 player-team rows matched counted games",
+     "completedGames": 228,
+     "missingGames": 3,
      "partialGames": 0,
      "unexpectedGames": 0,
      "parity": "pass"
@@ -136,30 +140,30 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/year/2026/players/usage: CLS 0.000, LCP 3176 ms; /nfl/year/2026/players/usage: CLS 0.000, LCP 3326 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/year/2026/players/usage",
      "cls": 0,
-     "lcp_ms": 3176.3812000000003,
+     "lcp_ms": 2263.076,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006210077180518097,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/nfl/year/2026/players/usage",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3325.590540766661,
+     "lcp_ms": 2114.25225,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.001785539529854537,
-     "status": "warn"
+     "cls_observed": 0.0014370487220378282,
+     "status": "pass"
     }
    ]
   },
@@ -187,8 +191,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
    }
   },
   "E6": {
@@ -200,7 +204,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T23:48:41.151Z"
+   "generated_at": "2026-12-26T15:19:37.725Z"
   },
   "E5": {
    "status": "n/a",
@@ -258,5 +262,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "00e4f303ae5b71cf6cb54b9241747703095273bb6e1b5929dcc5a1473d6397fe"
+ "verdict_digest": "4b0370caaad18e7f02aa7c7b5a3c0d864e1e811be05540d94cc34b46f87ea540"
 }

@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/year/2025/teams/deserved-wins?sort=deserved_wins": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/year/2025/teams/deserved-wins?sort=paper_index_wins": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ]
  },
  "flag": "deserved-wins-sort",
- "generated_at": "2026-12-25T23:48:41.151Z",
+ "generated_at": "2026-12-26T15:19:37.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
  "method": "production-preview",
  "summary": "G25 (ACC-2026-0188): the deserved-wins board offers Wins and Deserved Wins as sorts. The producer ranks neither (SDV_TEAM_UNRANKED_COLUMNS), so the page ranks them itself (SDV_TEAM_SITE_RANKED_COLUMNS, routes/leaderboards.ts siteRankedColumns, components/leaderboards/TeamLeaderboardTable.astro): the same teams as the default sort, ties share a rank (T-n), a team without the value sorts last unranked. Off: neither is offered and ?sort= falls back.",
  "manifest": {
@@ -75,30 +75,30 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/year/2025/teams/deserved-wins?sort=deserved_wins: CLS 0.000, LCP 2876 ms; /year/2025/teams/deserved-wins?sort=paper_index_wins: CLS 0.000, LCP 2732 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/year/2025/teams/deserved-wins?sort=deserved_wins",
      "cls": 0.0000209847684552259,
-     "lcp_ms": 2876.3837000000003,
+     "lcp_ms": 2129.3859,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.000014988605204458398,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/year/2025/teams/deserved-wins?sort=paper_index_wins",
      "cls": 0.0000209847684552259,
-     "lcp_ms": 2732.4249,
+     "lcp_ms": 2219.117,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.000014988605204458398,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -115,8 +115,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
    }
   },
   "E6": {
@@ -127,7 +127,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T23:48:41.151Z"
+   "generated_at": "2026-12-26T15:19:37.725Z"
   },
   "E5": {
    "status": "n/a",
@@ -185,5 +185,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "e836b8d630f94fdb64ceb3bafb6b762f2bc50356b76d7b7dba524cf86381d5dd"
+ "verdict_digest": "07c1e65391a31717f51d25cd9b4e71b53a149cf512f96f895d366170f3005006"
 }

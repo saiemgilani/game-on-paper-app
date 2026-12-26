@@ -1,0 +1,251 @@
+{
+ "servedVersions": {
+  "/mbb/teams/preseason": [
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+  ],
+  "/wbb/teams/preseason?sort=moved": [
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+  ]
+ },
+ "flag": "bball-preseason",
+ "generated_at": "2026-12-26T15:19:37.725Z",
+ "base": "https://gameonpaper.com",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "method": "production-preview",
+ "summary": "Preseason outlook (ACC-2026-0316), /<mbb|wbb>/teams/preseason: every team before its season, a rating with its likely range, a projected record, the share of minutes back and the top player kept, added and lost (preseason_outlook), and where it stands now (team_strength). The team page links it. Off: the site's 404 and no link.",
+ "manifest": {
+  "leagues": [
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/mbb/teams/preseason",
+   "/wbb/teams/preseason?sort=moved"
+  ],
+  "reads": [
+   "mbb/preseason_outlook",
+   "wbb/preseason_outlook",
+   "mbb/team_strength",
+   "wbb/team_strength"
+  ],
+  "prs": [
+   1130
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "fail",
+   "reason": "mbb/preseason_outlook: HTTP 404; wbb/preseason_outlook: HTTP 404",
+   "reads": [
+    {
+     "read": "mbb/preseason_outlook",
+     "http": 404,
+     "newest_season": null,
+     "ingested_at": null,
+     "status": "fail",
+     "reason": "HTTP 404"
+    },
+    {
+     "read": "wbb/preseason_outlook",
+     "http": 404,
+     "newest_season": null,
+     "ingested_at": null,
+     "status": "fail",
+     "reason": "HTTP 404"
+    },
+    {
+     "read": "mbb/team_strength",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-26T16:04:20.596899+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/team_strength",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-26T16:09:53.960189+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/mbb/teams/preseason @ mobile: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/mbb/teams/preseason, no [data-flag=\"bball-preseason\"]; /mbb/teams/preseason @ desktop: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/mbb/teams/preseason, no [data-flag=\"bball-preseason\"]; /wbb/teams/preseason?sort=moved @ mobile: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/wbb/teams/preseason, no [data-flag=\"bball-preseason\"]; /wbb/teams/preseason?sort=moved @ desktop: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/wbb/teams/preseason, no [data-flag=\"bball-preseason\"]",
+   "loads": [
+    {
+     "route": "/mbb/teams/preseason",
+     "device": "mobile",
+     "http": 503,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/mbb/teams/preseason"
+     ],
+     "ok": false,
+     "problems": [
+      "HTTP 503",
+      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/mbb/teams/preseason",
+      "no [data-flag=\"bball-preseason\"]"
+     ]
+    },
+    {
+     "route": "/mbb/teams/preseason",
+     "device": "desktop",
+     "http": 503,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/mbb/teams/preseason"
+     ],
+     "ok": false,
+     "problems": [
+      "HTTP 503",
+      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/mbb/teams/preseason",
+      "no [data-flag=\"bball-preseason\"]"
+     ]
+    },
+    {
+     "route": "/wbb/teams/preseason?sort=moved",
+     "device": "mobile",
+     "http": 503,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/wbb/teams/preseason"
+     ],
+     "ok": false,
+     "problems": [
+      "HTTP 503",
+      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/wbb/teams/preseason",
+      "no [data-flag=\"bball-preseason\"]"
+     ]
+    },
+    {
+     "route": "/wbb/teams/preseason?sort=moved",
+     "device": "desktop",
+     "http": 503,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/wbb/teams/preseason"
+     ],
+     "ok": false,
+     "problems": [
+      "HTTP 503",
+      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/wbb/teams/preseason",
+      "no [data-flag=\"bball-preseason\"]"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/mbb/teams/preseason: Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 503); /wbb/teams/preseason?sort=moved: Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 503)",
+   "routes": [
+    {
+     "route": "/mbb/teams/preseason",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "failed_cls": null,
+     "failed_lcp": null,
+     "cls_observed": 0,
+     "status": "fail",
+     "error": "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 503)"
+    },
+    {
+     "route": "/wbb/teams/preseason?sort=moved",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "failed_cls": null,
+     "failed_lcp": null,
+     "cls_observed": 0,
+     "status": "fail",
+     "error": "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 503)"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/preseasonBoard.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/preseasonBoard.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1130
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-26T15:19:37.725Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/mbb/teams/preseason",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-teams-preseason/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/teams/preseason",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-teams-preseason/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/teams/preseason",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-teams-preseason/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/teams/preseason",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-teams-preseason/public-desktop.jpg"
+    },
+    {
+     "route": "/wbb/teams/preseason?sort=moved",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wbb-teams-preseason_sort_moved/preview-mobile.jpg"
+    },
+    {
+     "route": "/wbb/teams/preseason?sort=moved",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wbb-teams-preseason_sort_moved/preview-desktop.jpg"
+    },
+    {
+     "route": "/wbb/teams/preseason?sort=moved",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wbb-teams-preseason_sort_moved/public-mobile.jpg"
+    },
+    {
+     "route": "/wbb/teams/preseason?sort=moved",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wbb-teams-preseason_sort_moved/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "388570e1d9303a064412494932d3440e233cb0408d930b82325b37d3fcebe407"
+}

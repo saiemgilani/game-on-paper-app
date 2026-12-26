@@ -1,0 +1,197 @@
+{
+ "servedVersions": {
+  "/nba/teams/timeouts?season=2026": [
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+  ],
+  "/nba/teams/timeouts?season=2026&view=coaches": [
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
+  ]
+ },
+ "flag": "bball-timeout-habits",
+ "generated_at": "2026-12-26T15:19:37.725Z",
+ "base": "https://gameonpaper.com",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
+ "method": "production-preview",
+ "summary": "Timeout habits (ACC-2026-0538), /nba/teams/timeouts: how many timeouts each team, or each coach, uses, how early the first one comes, how often a run against the team gets one, and how many are left late. Habits, never ranked. The rows ship with the site (static/nba-timeout-habits-*.json). Off: the site's 404 and no menu entry.",
+ "manifest": {
+  "leagues": [
+   "nba"
+  ],
+  "routes": [
+   "/nba/teams/timeouts?season=2026",
+   "/nba/teams/timeouts?season=2026&view=coaches"
+  ],
+  "reads": [],
+  "sources": [
+   "static/nba-timeout-habits-teams.json and -coaches.json, built from the public nba_timeout_habits release"
+  ],
+  "prs": [
+   1138
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (static/nba-timeout-habits-teams.json and -coaches.json, built from the public nba_timeout_habits release)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/nba/teams/timeouts?season=2026",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/teams/timeouts?season=2026",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/teams/timeouts?season=2026&view=coaches",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/teams/timeouts?season=2026&view=coaches",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/nba/teams/timeouts?season=2026",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2158.1403,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0,
+     "status": "pass"
+    },
+    {
+     "route": "/nba/teams/timeouts?season=2026&view=coaches",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2320.5923000000003,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "6 tests turn it on",
+   "covering": [
+    "astro/test/timeoutHabits.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "naming": [
+    "astro/test/timeoutHabits.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1138
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-26T15:19:37.725Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/teams/timeouts?season=2026",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-teams-timeouts_season_2026/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/teams/timeouts?season=2026",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-teams-timeouts_season_2026/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/teams/timeouts?season=2026",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-teams-timeouts_season_2026/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/teams/timeouts?season=2026",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-teams-timeouts_season_2026/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/teams/timeouts?season=2026&view=coaches",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-teams-timeouts_season_2026_view_coaches/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/teams/timeouts?season=2026&view=coaches",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-teams-timeouts_season_2026_view_coaches/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/teams/timeouts?season=2026&view=coaches",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-teams-timeouts_season_2026_view_coaches/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/teams/timeouts?season=2026&view=coaches",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-teams-timeouts_season_2026_view_coaches/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "228988604d6b6da64c133a891750d5fbcef8a76f86895568ec155849c979c02e"
+}

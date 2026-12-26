@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/players/5197065?season=2025": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/nfl/players/3117251?season=2025": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ]
  },
  "flag": "player-profile-tiles",
- "generated_at": "2026-12-25T23:48:41.151Z",
+ "generated_at": "2026-12-26T15:19:37.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
  "method": "production-preview",
  "summary": "TFD-13 (ACC-2026-0298): the player page's Player Profile panel, season view only (components/player/PlayerProfile.astro): his rushing profile (line / second-level / open-field carry shares, stuff rate, EPA per carry within one score and otherwise) off the season rushing row the page already reads, and his target and share-of-team rows off one usage_players read (routes/player.ts, from USAGE_FIRST_SEASON). Its aDOT row (CFB only) and red-zone share row wait on the producer's `adot` and `team_rz_touches` columns and are left out until a republish carries them. Off: no read, and the page is today's.",
  "manifest": {
@@ -37,7 +37,7 @@
  "checks": {
   "E1": {
    "status": "fail",
-   "reason": "nfl/usage_players?season=2026: NFL schedule: 2 missing, 0 one-sided, 0 unexpected games; 590 player-team rows matched counted games",
+   "reason": "nfl/usage_players?season=2026: NFL schedule: 3 missing, 0 one-sided, 0 unexpected games; 590 player-team rows matched counted games",
    "reads": [
     {
      "read": "cfb/usage_players",
@@ -51,7 +51,7 @@
      "read": "nfl/usage_players",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-25T21:53:43.960902+00:00",
+     "ingested_at": "2026-12-26T02:31:36.469953+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -61,6 +61,8 @@
      "extra": 0,
      "missing": 0,
      "changed": 0,
+     "unattributedTouches": 1,
+     "overcreditedSides": 0,
      "read": "nfl/usage_players?season=2025",
      "status": "pass",
      "reason": "623 player-team rows matched counted games",
@@ -76,11 +78,13 @@
      "extra": 0,
      "missing": 0,
      "changed": 0,
+     "unattributedTouches": 0,
+     "overcreditedSides": 0,
      "read": "nfl/usage_players?season=2026",
      "status": "fail",
-     "reason": "NFL schedule: 2 missing, 0 one-sided, 0 unexpected games; 590 player-team rows matched counted games",
-     "completedGames": 226,
-     "missingGames": 2,
+     "reason": "NFL schedule: 3 missing, 0 one-sided, 0 unexpected games; 590 player-team rows matched counted games",
+     "completedGames": 228,
+     "missingGames": 3,
      "partialGames": 0,
      "unexpectedGames": 0,
      "parity": "pass"
@@ -133,7 +137,7 @@
     {
      "route": "/players/5197065?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2470.3810000000003,
+     "lcp_ms": 2300.2807,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -144,7 +148,7 @@
     {
      "route": "/nfl/players/3117251?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2360.838,
+     "lcp_ms": 2243.2305,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -166,8 +170,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
    }
   },
   "E6": {
@@ -179,7 +183,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T23:48:41.151Z"
+   "generated_at": "2026-12-26T15:19:37.725Z"
   },
   "E5": {
    "status": "n/a",

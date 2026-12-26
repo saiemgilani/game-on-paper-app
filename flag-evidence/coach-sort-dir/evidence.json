@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/year/2025/coaches/fourth-downs?sort=go_rate_when_model_says_kick": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/nfl/coaches/efficiency?dir=asc": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ],
   "/nba/coaches?sort=def_rtg&dir=desc": [
-   "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55-51865369421"
+   "f5641e35206fd60bc294c6e41876439a00d46da8-51965810646"
   ]
  },
  "flag": "coach-sort-dir",
- "generated_at": "2026-12-25T23:48:41.151Z",
+ "generated_at": "2026-12-26T15:19:37.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
+ "commit": "f5641e35206fd60bc294c6e41876439a00d46da8",
  "method": "production-preview",
  "summary": "ACC-2026-0627: the head coach boards sort both ways, football's and basketball's. A click on the sorted column's heading turns it round (?dir=asc|desc, left out when the column runs its own way), the arrow and aria-sort say which way, and rank 1 and the shading stay with the best value. \"Went When Told Kick\" opens highest first. The All-Time view is cut after sorting, so turned round it lists the other end. Off: ?dir= is ignored, a second click changes nothing, and every coach board is byte-for-byte today's.",
  "manifest": {
@@ -57,7 +57,7 @@
      "read": "nfl/coach_careers",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-23T01:31:41.218374+00:00",
+     "ingested_at": "2026-12-26T02:31:42.052232+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     },
@@ -65,7 +65,7 @@
      "read": "nba_stats/coach_careers",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-25T16:00:55.307265+00:00",
+     "ingested_at": "2026-12-26T16:00:53.460914+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     }
@@ -127,35 +127,35 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/year/2025/coaches/fourth-downs?sort=go_rate_when_model_says_kick: CLS 0.001, LCP 3021 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 3 routes",
    "routes": [
     {
      "route": "/year/2025/coaches/fourth-downs?sort=go_rate_when_model_says_kick",
-     "cls": 0.000814168298946718,
-     "lcp_ms": 3021.4483499999997,
+     "cls": 0,
+     "lcp_ms": 2277.2006999999994,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0012499961079660477,
-     "status": "warn"
+     "cls_observed": 0.0021155071807081533,
+     "status": "pass"
     },
     {
      "route": "/nfl/coaches/efficiency?dir=asc",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2148.12015,
+     "lcp_ms": 1874.237,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.00757370200712686,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/nba/coaches?sort=def_rtg&dir=desc",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2311.8849999999998,
+     "lcp_ms": 2014.874,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -182,8 +182,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a3c48fa6d84d9e129608ddfa630d1661bbdd7c55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51865369426"
+    "sha": "f5641e35206fd60bc294c6e41876439a00d46da8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51965810641"
    }
   },
   "E6": {
@@ -194,7 +194,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-25T23:48:41.151Z"
+   "generated_at": "2026-12-26T15:19:37.725Z"
   },
   "E5": {
    "status": "n/a",
@@ -276,5 +276,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "eb87c2ad9e4b2089e742f0de405d7064cf724e778b114e52661945e2e51981dc"
+ "verdict_digest": "25d55714228ad149d21af74950a9a169173bb063ef5bdde21181195b5da56090"
 }
