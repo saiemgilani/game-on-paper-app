@@ -22,14 +22,14 @@ const signed = (v: number) => {
                     {lines.map((l) => <p class="mb-2" data-schedule-sentence={l.category}>{facedSentence(l)}</p>)}
                     <div class="table-responsive"><table class="table table-sm mb-0 w-auto" id="player-schedule-table">
                         <thead><tr>
-                            <th scope="col"></th><th scope="col" class="text-end">Games</th><th scope="col" class="text-end">Plays</th>
-                            <th scope="col" class="text-end">EPA/Play</th><th scope="col" class="text-end">Defenses</th><th scope="col" class="text-end">Adjusted</th>
+                            <th scope="col"><span class="visually-hidden">Plays by</span></th><th scope="col" class="text-center d-none d-md-table-cell">Games</th><th scope="col" class="text-center">Plays</th>
+                            <th scope="col" class="text-center">EPA/Play</th><th scope="col" class="text-center">Defenses</th><th scope="col" class="text-center">Adjusted</th>
                         </tr></thead>
                         <tbody>{lines.map((l) => (
                             <tr>
-                                <th scope="row" class="fw-normal">{SCHEDULE_SPECS[l.category].title}</th>
-                                <td class="numeral text-end">{l.games}</td><td class="numeral text-end">{groupCount(l.plays, true)}</td>
-                                <td class="numeral text-end">{signed(l.raw)}</td><td class="numeral text-end">{signed(l.faced)}</td><td class="numeral text-end">{signed(l.adjusted)}</td>
+                                <th scope="row" class="text-left fw-normal">{SCHEDULE_SPECS[l.category].title}</th>
+                                <td class="numeral text-center d-none d-md-table-cell">{l.games}</td><td class="numeral text-center">{groupCount(l.plays, true)}</td>
+                                <td class="numeral text-center">{signed(l.raw)}</td><td class="numeral text-center">{signed(l.faced)}</td><td class="numeral text-center">{signed(l.adjusted)}</td>
                             </tr>
                         ))}</tbody>
                     </table></div>

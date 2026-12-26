@@ -115,6 +115,7 @@ export const PLAYER_CACHE = { maxAge: 60 * 60, swr: 60 * 60 * 6, tags: ['player'
 /**
  * A finished season and the career view: what they show moves only with a Data API ingest, whose purge clears the
  * 'player' tag (utils/pagePurge.ts), so they keep the team pages' three days (astro.config.mjs) as the backstop.
+ * Changed markup or a flipped flag reaches a kept copy in that time, or at once with `purge-game-cache` `tags=player`.
  */
 export const SETTLED_PLAYER_CACHE = { ...PLAYER_CACHE, maxAge: 60 * 60 * 24 * 3 };
 /** The current season's page asks ESPN for the game being played (`livePlayerGames`), which no purge follows. */
