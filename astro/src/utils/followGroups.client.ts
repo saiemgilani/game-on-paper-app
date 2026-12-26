@@ -24,14 +24,23 @@ export function readFollows(store: Store | null): Follows {
 const pair = (ids: readonly string[]) => [...ids].map(Number).sort((a, b) => a - b).join('-');
 
 /** The elements in the page's order, the followed ones first. */
-function followedFirst(els: HTMLElement[], followed: (el: HTMLElement) => boolean): void {
+function followedFirst(els: HTMLElement[], followed: (el: HTMLElement) => boolean): HTMLElement | undefined {
     const [first] = els;
     if (!first?.parentElement) return;
     const parent = first.parentElement;
     const mark = parent.ownerDocument.createComment('');
     parent.insertBefore(mark, first);
-    for (const el of [...els.filter(followed), ...els.filter((el) => !followed(el))]) parent.insertBefore(el, mark);
+    const order = [...els.filter(followed), ...els.filter((el) => !followed(el))];
+    for (const el of order) parent.insertBefore(el, mark);
     mark.remove();
+    return order[0];
+}
+
+function prioritizeLogos(section: HTMLElement, loading: 'eager' | 'lazy'): void {
+    const table = section.querySelector<HTMLTableElement>('table[data-lead-logos]');
+    if (!table) return;
+    const logos = [...table.querySelectorAll('tbody picture img')].slice(0, Number(table.dataset.leadLogos));
+    for (const logo of logos) logo.setAttribute('loading', loading);
 }
 
 const SLOT = 'gb-slot';
@@ -91,11 +100,17 @@ export function initFollows(doc: Document, getStore: () => Store | null): void {
     const arrange = panel?.dataset.conferenceTeams ? gameLists(doc, gamesOnPage(doc)) : null;
 
     const sections = [...doc.querySelectorAll<HTMLElement>('[data-follow-conference]')];
+    let lead = sections[0];
     const rows = [...doc.querySelectorAll<HTMLElement>('[data-follow-rivalry]')];
     const render = () => {
         const inside = new Set([...mine.c].flatMap((c) => teams[c] ?? []));
         arrange?.((ids) => ids.some((id) => inside.has(id)) || mine.r.has(pair(ids)));
-        followedFirst(sections, (el) => mine.c.has(el.dataset.followConference!));
+        const first = followedFirst(sections, (el) => mine.c.has(el.dataset.followConference!));
+        if (first && first !== lead) {
+            if (lead) prioritizeLogos(lead, 'lazy');
+            prioritizeLogos(first, 'eager');
+            lead = first;
+        }
         if (note) { const n = mine.c.size + mine.r.size; note.textContent = n ? `(${n})` : ''; }
     };
 

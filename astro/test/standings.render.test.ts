@@ -13,6 +13,7 @@ import { describe, expect, test, vi } from 'vitest';
 import StandingsTable from '../src/components/StandingsTable.astro';
 import StandingsRoute from '../src/components/routes/StandingsRoute.astro';
 import { loadStandings } from '../src/utils/standings';
+import { initFollows } from '../src/utils/followGroups.client';
 
 const capture = (g: string, league = 'cfb') =>
     JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/standings-${league}-${g}-2026.json.gz`, import.meta.url))).toString());
@@ -25,9 +26,19 @@ vi.mock('../src/resources/espn', () => ({
     },
 }));
 
+function eagerLogos(root: ParentNode) {
+    const images = [...root.querySelectorAll('table picture > img')];
+    return images.filter(img => {
+        const loading = img.getAttribute('loading');
+        expect([null, 'eager', 'lazy']).toContain(loading);
+        return loading === null || loading === 'eager';
+    });
+}
+
 describe('StandingsRoute', () => {
-    const render = async (conferences: unknown[], league = 'cfb') => (await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) })).renderToString(StandingsRoute, {
-        props: { league, conferences }, request: new Request('https://gameonpaper.com/standings'), locals: { league } as any,
+    const render = async (conferences: unknown[], league = 'cfb', query = '', follow = false) => (await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) })).renderToString(StandingsRoute, {
+        props: { league, conferences }, request: new Request('https://gameonpaper.com/standings' + query),
+        locals: { league, preview: follow, flagOverrides: { 'cfb-follow-conferences': follow } } as any,
     });
     test("names the season of ESPN's table and the grouping, and leaves the heading alone", async () => {
         const html = await render(await loadStandings('cfb'));
@@ -52,7 +63,7 @@ describe('StandingsRoute', () => {
         const doc = new JSDOM(html).window.document;
         const images = [...doc.querySelectorAll('table picture > img')];
         expect(images).toHaveLength(total);
-        expect(images.filter(img => !img.hasAttribute('loading'))).toHaveLength(eager);
+        expect(eagerLogos(doc)).toHaveLength(eager);
         expect(images.slice(eager).every(img => img.getAttribute('loading') === 'lazy')).toBe(true);
         expect(images.every(img => img.getAttribute('width') === '20' && img.getAttribute('height') === '20')).toBe(true);
         expect(html).not.toContain('img.team-logo-');
@@ -65,6 +76,35 @@ describe('StandingsRoute', () => {
             expect(doc.querySelector('.team-logo-59 source')?.getAttribute('srcset')).toBe('/assets/img/gt-old-gold-dark.png');
             expect(doc.querySelector('.team-logo-61 img')?.getAttribute('src')).toBe('/assets/img/ennui-uga.png');
         }
+    });
+    test('filtered Sun Belt loads the first division eagerly in each responsive layout', async () => {
+        const html = await render(await loadStandings('cfb'), 'cfb', '?conference=37');
+        const doc = new JSDOM(html).window.document;
+        const columns = [...doc.querySelectorAll('.d-lg-block, .d-lg-none')].filter(el => el.querySelector('table'));
+        expect(columns.map(el => eagerLogos(el).length)).toEqual([7, 0, 7]);
+        expect(columns[2].querySelectorAll('table img[loading="lazy"]')).toHaveLength(7);
+    });
+
+    test('loaded preferences and subsequent changes move eager logos with the leading conference', async () => {
+        fbs.mockReturnValueOnce(capture('80'));
+        const html = await render(await loadStandings('cfb'), 'cfb', '', true);
+        const doc = new JSDOM(html).window.document;
+        function check(id: string, count: number) {
+            const first = doc.querySelector('[data-follow-conference]')!;
+            expect(first.getAttribute('data-follow-conference')).toBe(id);
+            expect(eagerLogos(first)).toHaveLength(count);
+            expect(eagerLogos(doc)).toHaveLength(count);
+        }
+        check('8', 12);
+        initFollows(doc, () => ({ getItem: () => '{"c":["37"]}', setItem: () => {} }));
+        check('37', 7);
+        const bigTen = doc.querySelector<HTMLInputElement>('[data-follow="c:5"]')!;
+        bigTen.click();
+        check('5', 12);
+        bigTen.click();
+        check('37', 7);
+        doc.querySelector<HTMLInputElement>('[data-follow="c:37"]')!.click();
+        check('8', 12);
     });
 });
 

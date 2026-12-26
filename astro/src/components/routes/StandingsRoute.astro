@@ -69,14 +69,14 @@ const subtitle = league === 'nfl'
                 // a conference with divisions on its own: one table per division
                 // on desktop, one table with division headings on mobile (#336)
                 <Fragment>
-                    {conf.divisions.map((d) => (
+                    {conf.divisions.map((d, division) => (
                         <div class="col-lg-6 d-none d-lg-block mb-4">
                             <h2 class="fs-5 mb-2">{d.name}</h2>
-                            <StandingsTable league={league} sections={[{ rows: d.rows }]} />
+                            <StandingsTable league={league} sections={[{ rows: d.rows }]} firstTable={division === 0} />
                         </div>
                     ))}
                     <div class="col-12 d-lg-none mb-4">
-                        <StandingsTable league={league} sections={conf.divisions} />
+                        <StandingsTable league={league} sections={conf.divisions} firstTable />
                     </div>
                 </Fragment>
             ) : (

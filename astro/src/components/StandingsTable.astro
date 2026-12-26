@@ -15,9 +15,11 @@ interface Props {
 
 const { league, sections, firstTable = false } = Astro.props;
 const grouped = sections.some((s) => s.name);
+// Keep the same first-section limit when a reader promotes a followed conference.
+const leadLogos = Math.min(12, sections[0]?.rows.length ?? 0);
 ---
 <div class="table-responsive">
-    <table class="table table-sm align-middle mb-0">
+    <table class="table table-sm align-middle mb-0" data-lead-logos={leadLogos}>
         <thead>
             <tr>
                 <th>{grouped ? <span class="visually-hidden">Team</span> : "Team"}</th>
@@ -41,7 +43,7 @@ const grouped = sections.some((s) => s.name);
                                 <a href={footballTeamHref(league, r.teamId, r.season)}><TeamLogoPicture
                                     league={league} id={r.teamId} size={20} small={60}
                                     class="img-fluid me-2" title={r.name}
-                                    lazy={!firstTable || section > 0 || row >= 12}
+                                    lazy={!firstTable || section > 0 || row >= leadLogos}
                                 /><span class="visually-hidden">{cleanField(r, "name")}</span><strong><span class="d-none d-sm-inline">{cleanField(r, "name")}</span><span class="d-sm-none">{cleanField(r, "abbreviation") || cleanField(r, "name")}</span></strong></a>
                             </td>
                             <td class="text-center">{r.conference || "—"}</td>
