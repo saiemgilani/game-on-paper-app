@@ -158,6 +158,7 @@ export const BASKETBALL_NAV: { leaderboards: NavMenu; season: NavMenu; tools: Na
                 { label: 'Wins Above Replacement', path: '/leaderboards?board=value', flags: [LB, 'bball-war-boards'] },
                 { label: 'Shot Making', path: '/leaderboards?board=poe', flags: [LB, 'bball-war-boards'] },
                 { label: 'Skill Scores', path: '/players/skills', leagues: ['nba'], flags: ['bball-skills'] },
+                { label: 'Player Ranks', path: '/players/ranks', leagues: PRO, flags: ['bball-player-rank-table'] },
                 { label: 'Recent Form', path: '/leaders' },
                 // the career boards (utils/bballAllTime.ts): "Career", not football's "All-Time", since the box scores start in 2001-02 at the earliest
                 { label: 'Career Leaders', path: '/all-time/players/pts', flags: ['bball-all-time'] },
@@ -169,6 +170,7 @@ export const BASKETBALL_NAV: { leaderboards: NavMenu; season: NavMenu; tools: Na
             { heading: 'Coaches', items: [
                 { label: 'Coaches', path: '/coaches', leagues: PRO, flags: ['bball-coaches'] },
                 { label: 'Coaches', path: '/coaches', leagues: COLLEGE, flags: ['bball-college-coaches'] },
+                { label: 'Timeout Habits', path: '/teams/timeouts?view=coaches', leagues: ['nba'], flags: ['bball-timeout-habits'] },
             ] },
         ],
     },

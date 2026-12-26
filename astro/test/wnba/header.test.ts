@@ -15,6 +15,7 @@ describeBballNav('wnba', {
         '  Impact (RAPM, SPM, BPM) /wnba/leaderboards?board=impact',
         '  Wins Above Replacement /wnba/leaderboards?board=value',
         '  Shot Making /wnba/leaderboards?board=poe',
+        '  Player Ranks /wnba/players/ranks',
         '  Recent Form /wnba/leaders',
         '  Career Leaders /wnba/all-time/players/pts',
         '  # Teams',
@@ -112,6 +113,8 @@ describeBballNav('wnba', {
         'bball-team-tonight': [],
         'bball-projected-box': [],
         'bball-skills': [],
+        'bball-player-rank-table': ['  Player Ranks /wnba/players/ranks'],
+        'bball-timeout-habits': [],
         'game-finder': [
             '  Game Finder /wnba/games/find',
         ],

@@ -16,6 +16,7 @@ describeBballNav('nba', {
         '  Wins Above Replacement /nba/leaderboards?board=value',
         '  Shot Making /nba/leaderboards?board=poe',
         '  Skill Scores /nba/players/skills',
+        '  Player Ranks /nba/players/ranks',
         '  Recent Form /nba/leaders',
         '  Career Leaders /nba/all-time/players/pts',
         '  # Teams',
@@ -26,6 +27,7 @@ describeBballNav('nba', {
         '  Lineups /nba/leaderboards?board=lineups',
         '  # Coaches',
         '  Coaches /nba/coaches',
+        '  Timeout Habits /nba/teams/timeouts?view=coaches',
         'Season ▾',
         '  The Daily /nba/daily',
         '  Mini Games /nba/play',
@@ -78,7 +80,6 @@ describeBballNav('nba', {
             '  Shot Making /nba/leaderboards?board=poe',
         ],
         'bball-coaches': [
-            '  # Coaches',
             '  Coaches /nba/coaches',
         ],
         'bball-college-coaches': [],
@@ -118,6 +119,8 @@ describeBballNav('nba', {
         'bball-skills': ['  Skill Scores /nba/players/skills'],
         'bball-lineup-finder': ['  Lineup Finder /nba/lineups/find'],
         'bball-lineup-builder': ['  Lineup Builder /nba/lineups/build'],
+        'bball-player-rank-table': ['  Player Ranks /nba/players/ranks'],
+        'bball-timeout-habits': ['  Timeout Habits /nba/teams/timeouts?view=coaches'],
         'game-finder': [
             '  Game Finder /nba/games/find',
         ],

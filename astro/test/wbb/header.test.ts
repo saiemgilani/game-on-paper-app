@@ -107,6 +107,8 @@ describeBballNav('wbb', {
         'bball-team-tonight': [],
         'bball-projected-box': [],
         'bball-skills': [],
+        'bball-player-rank-table': [],
+        'bball-timeout-habits': [],
         'game-finder': [
             '  Game Finder /wbb/games/find',
         ],
