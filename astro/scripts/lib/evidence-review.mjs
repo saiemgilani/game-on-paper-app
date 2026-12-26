@@ -16,10 +16,24 @@ export function routeOrder(entries, changed) {
     return [...uses.keys()].sort((a, b) => Number(priority.has(b)) - Number(priority.has(a)) || uses.get(b) - uses.get(a));
 }
 
-function sourceFollowUp({ read, status }) {
+function sourceFollowUp({ read, status, http, missingGames, partialGames, unexpectedGames, parity }) {
+    if (read.startsWith('cfb/game_story_summary?') && http === 400) {
+        return 'Verify n_periods, periods_agree and pbp_partial in the served schema, then recheck the partial-game markers.';
+    }
+    if (read === 'cfb/game_locations' && http === 404) return 'Verify the location table release and both travel seasons before profiling the page.';
+    if (http === 404 && /^(nba_stats|wnba_stats|nba|wnba|mbb|wbb)\/(game_player_box_splits|player_season_ranks|ncaa_tournament_games|preseason_outlook|projected_box|projected_box_grades)$/.test(read)) {
+        return 'Check the basketball table release and schema mapping, then replay the season sample before testing the preview.';
+    }
     if (read === 'nfl/player_props' || read.startsWith('nfl/player_props?')) return 'Verify the licensed publisher, closing lines and Pro access before release.';
     if (/^(nba|wnba|mbb|wbb)\/postseason coverage /.test(read) && status === 'warn') return 'Recheck after the first eligible final.';
-    if (read.startsWith('nfl/usage_players?')) return 'Verify the NFL season rebuild and ingestion against counted game credits before promoting the board or tiles.';
+    if (read.startsWith('nfl/usage_players?')) {
+        // Public evidence stays aggregate-only. The operator check lists game IDs.
+        const counts = [missingGames, partialGames, unexpectedGames];
+        const detail = counts.every(n => Number.isSafeInteger(n) && n >= 0)
+            ? ' Schedule gaps: ' + missingGames + ' missing, ' + partialGames + ' one-sided, ' + unexpectedGames + ' unexpected.' : '';
+        return 'Verify the NFL season rebuild and ingestion against counted game credits before promoting the board or tiles.' +
+            detail + (parity === 'pass' ? ' Player totals agree only for credited games.' : '');
+    }
     if (status === 'fail') return 'Check the served endpoint, selected columns and sample rows.';
     if (/^(mbb|wbb)\/ncaa_rapm$/.test(read)) return 'Check the NCAA RAPM release for the requested season before retrying its SDV ingestion. Within-team RAPM is a different model.';
     if (/^(mbb|wbb)\/coach_seasons$/.test(read)) return 'Check NCAA coaching roster coverage and the manual SDV coach season build. The nightly job skips college seasons.';
@@ -137,7 +151,10 @@ export function reviewQueue(cards, groups, index = null) {
             const row = affected.get(route) ?? { route, flags: [], failures: [], unmeasured: [] };
             // Keep the trial counts and timings from one observation. A
             // missing or passing sibling card must not mask a failed sample.
-            const priority = ['pass', 'warn', 'fail'].indexOf(item.status);
+            // An HTTP failure with zero Lighthouse runs is still a failing
+            // preview. Do not let it displace actual trials on a shared URL.
+            const noTrials = item.runs === 0;
+            const priority = noTrials ? 0 : ['pass', 'warn', 'fail'].indexOf(item.status) + 1;
             const previous = observations.get(route);
             if (previous === undefined || priority > previous
                 || (priority === previous && (item.failed_runs ?? -1) > (row.failed_runs ?? -1))) {
@@ -154,7 +171,13 @@ export function reviewQueue(cards, groups, index = null) {
             row.flags.push(flag);
             const loads = checks.E2.loads.filter(l => l.route === item.route);
             if (item.status === 'fail' || loads.some(l => l.ok === false)) row.failures.push(flag);
-            if (!item.status || loads.some(l => l.ok === null)) row.unmeasured.push(flag);
+            if (!item.status || noTrials || loads.some(l => l.ok === null)) row.unmeasured.push(flag);
+            if (noTrials && item.status === 'fail') {
+                row.noTrialFailures ??= [];
+                row.noTrialFailures.push(flag);
+                const codes = loads.map(l => l.http).filter(http => Number.isInteger(http) && http >= 400 && http < 600);
+                row.httpErrors = [...new Set([...(row.httpErrors ?? []), ...codes])].sort();
+            }
             affected.set(item.route, row);
         }
     }
@@ -168,10 +191,14 @@ export function followUps(queue) {
     const sources = new Map();
     for (const source of queue.sources) {
         const table = source.read.split('?')[0];
-        const prior = sources.get(table);
+        // The NFL checks can fail on both the historical and current season.
+        // Keep each season's credit totals together without printing query strings.
+        const season = /^nfl\/usage_players\?season=(\d{4})$/.exec(source.read)?.[1];
+        const key = season ? source.read : table;
+        const prior = sources.get(key);
         const strongest = !prior || (source.status === 'fail' && prior.status !== 'fail') ? source : prior;
-        sources.set(table, {
-            ...strongest, read: table, probes: (prior?.probes ?? 0) + 1,
+        sources.set(key, {
+            ...strongest, read: table, ...(season ? { checkedSeason: Number(season) } : {}), probes: (prior?.probes ?? 0) + 1,
             flags: [...new Set([...(prior?.flags ?? []), ...source.flags])].sort(),
         });
     }
@@ -195,6 +222,7 @@ export function followUps(queue) {
 export function reviewSummary(index, queue, now = Date.now()) {
     const actions = followUps(queue);
     const failed = queue.routes.filter(r => r.failures.length);
+    const noTrials = failed.filter(r => r.noTrialFailures?.length);
     const verification = new Map();
     for (const row of queue.flags) {
         for (const need of row.verification ?? []) {
@@ -214,6 +242,12 @@ export function reviewSummary(index, queue, now = Date.now()) {
         'Mobile trials above failure thresholds by route (shared routes counted once): ' +
             queue.routes.filter(r => r.failed_runs > 0).length + ' affected, ' +
             queue.routes.filter(r => r.failed_runs == null).length + ' without trial counts.',
+        ...(noTrials.length ? [
+            'Failed Lighthouse checks with zero trials on ' + noTrials.length + ' routes. Restore page access or data before measuring vitals.',
+            ...noTrials.slice(0, 20).map(r => '- `' + r.route + '` (' +
+                (r.httpErrors.length ? 'preview HTTP ' + r.httpErrors.join('/') : 'check the browser run') +
+                ', ' + r.noTrialFailures.join(', ') + ')'),
+        ] : []),
         ...queue.routes.filter(r => r.failed_runs > 0).slice(0, 20)
             .map(r => '- `' + r.route + '` (' + r.failed_runs + ' failed mobile trial' + (r.failed_runs === 1 ? '' : 's')
                 + (r.failed_cls == null ? '' : ', CLS ' + r.failed_cls)
@@ -221,7 +255,7 @@ export function reviewSummary(index, queue, now = Date.now()) {
         ...[...verification].map(([need, flags]) => '- Verify ' + need + ' (' + flags.length + ') for ' + flags.sort().join(', ')),
         ...failed.slice(0, 15).map(r => '- `' + r.route + '` affects ' + r.failures.length + ' flags'),
         ...actions.sources.map(s => '- `' + s.read + '` (' + s.status + ', ' + s.probes + ' probes, ' + s.flags.join(', ') + ', season ' +
-            (Number.isInteger(s.newest_season) ? s.newest_season : 'unknown') + ', ingested ' + ingestionTime(s.ingested_at) + '). ' + s.followUp),
+            (s.checkedSeason ?? (Number.isInteger(s.newest_season) ? s.newest_season : 'unknown')) + ', ingested ' + ingestionTime(s.ingested_at) + '). ' + s.followUp),
         'Manual reviews by owner (some flags have multiple gates):',
         ...Object.entries(actions.manual).map(([owner, tasks]) => '- ' + owner + ' (' + tasks.length + '): ' +
             tasks.map(t => t.flag + ' [' + t.gates.join(', ') + ']').join(', ')),

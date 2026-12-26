@@ -44,7 +44,7 @@ import { FIXTURE_EMAIL, SEEDED_SOURCES, mintProCookie } from './lib/local-store-
 import { journeySignIn, mintPreviewCookie, plusViewerRoutes, privateShotRoutes, sessionHolds, sessionPaths } from './lib/journey.mjs';
 import {
     automatedState, beaconErrors, entitlementRedirect, fallbackReason as whyFallBack, flagSummary, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge,
-    localStores, missingRoots, onPreview, ownerRoute, pageException, panelCookie, panelResult, panelSelector, panelSessionPath, panelTier, previewLoad, pricingDiagnostics, readProbe, splitThrottled, testCoverage, throttledNote, verdictDigest, worst,
+    localStores, missingRoots, onPreview, ownerRoute, pageException, panelCookie, panelResult, panelSelector, panelSessionPath, panelTier, previewLoad, turnstileDiagnostics, readProbe, splitThrottled, testCoverage, throttledNote, verdictDigest, worst,
 } from './lib/flag-evidence-checks.mjs';
 
 const ASTRO = fileURLToPath(new URL('..', import.meta.url));
@@ -353,6 +353,8 @@ async function loadPage(browser, route, device, surface, panelPath = null) {
         if (result.final.endsWith('/pricing')) {
             result.pricingRedirect = !!from && from.url() === url.split('#')[0] && (await from.response())?.status() === 302;
             widgetMounted = await page.locator('.cf-turnstile input[name="cf-turnstile-response"]').count() > 0;
+        } else if (result.final === '/preview/report-error' && !result.redirected) {
+            widgetMounted = await page.locator('form#report-form .cf-turnstile[data-action="data-report"] input[name="cf-turnstile-response"]').count() > 0;
         }
         result.roots = {};
         for (const f of flagsOn[route]) {
@@ -424,10 +426,10 @@ async function loadPage(browser, route, device, surface, panelPath = null) {
         const diagnostic = insights(errors);
         if (diagnostic) result.insights = diagnostic;
         const beacon = beaconErrors(kept, errors);
-        const pricing = pricingDiagnostics(result, errors, widgetMounted);
-        const notices = [...beacon.notices, ...pricing.notices];
+        const widget = turnstileDiagnostics(result, errors, widgetMounted);
+        const notices = [...beacon.notices, ...widget.notices];
         if (notices.length) result.notices = notices;
-        Object.assign(result, splitThrottled([...pricing.errors, ...beacon.errors]));
+        Object.assign(result, splitThrottled([...widget.errors, ...beacon.errors]));
         await ctx.close();
     }
     return result;

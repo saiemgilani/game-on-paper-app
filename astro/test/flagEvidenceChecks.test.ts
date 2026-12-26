@@ -7,7 +7,7 @@ import { isPlusGatedPage, PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS } from '../src/
 import { USAGE_FIRST_SEASON } from '../src/utils/usageBoard';
 import {
     automatedState, beaconErrors, entitlementRedirect, expectedSeason, fallbackReason, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge,
-    lighthouseChallenged, localStores, median, missingRoots, onPreview, ownerLoginRedirect, pageException, panelCookie, panelResult, panelSelector, panelSessionPath, previewLoad, pricingDiagnostics, prsFromSubjects, readProbe, splitThrottled, testCoverage, throttledNote, verdictDigest, worst,
+    lighthouseChallenged, localStores, median, missingRoots, onPreview, ownerLoginRedirect, pageException, panelCookie, panelResult, panelSelector, panelSessionPath, previewLoad, turnstileDiagnostics, prsFromSubjects, readProbe, splitThrottled, testCoverage, throttledNote, verdictDigest, worst,
 } from '../scripts/lib/flag-evidence-checks.mjs';
 
 // The nightly flag evidence job's verdict rules (scripts/flag-evidence.mjs); thresholds are the owner's Q3 answers.
@@ -538,10 +538,27 @@ describe('production preview E2 context', () => {
             { ...probes[0], url: '' },
         ];
         const errors = [...probes, ...real];
-        expect(pricingDiagnostics(pricing, errors, true)).toMatchObject({ errors: real, notices: [{ count: 2 }] });
-        expect(pricingDiagnostics(pricing, errors, false).errors).toEqual(errors);
+        expect(turnstileDiagnostics(pricing, errors, true)).toMatchObject({ errors: real, notices: [{ count: 2 }] });
+        expect(turnstileDiagnostics(pricing, errors, false).errors).toEqual(errors);
         for (const load of [{ ...pricing, status: 403 }, { ...pricing, blocked: true }, { ...pricing, final: '/preview/game/1' }]) {
-            expect(pricingDiagnostics(load, errors, true).errors).toEqual(errors);
+            expect(turnstileDiagnostics(load, errors, true).errors).toEqual(errors);
+        }
+    });
+    test('the Dec 26 report form probes are notices only on the direct, mounted preview', () => {
+        const report = { status: 200, final: '/preview/report-error' };
+        const captured = [probes[0], probes[0], probes[1], probes[1]];
+        const check = (changes: object) => previewLoad('data-error-report', '/report-error', 'mobile',
+            { ...report, roots: { 'data-error-report': { present: true } }, ...changes }, { selector: '[data-flag="data-error-report"]' });
+        expect(check({}).ok).toBe(true);
+        expect(check({ redirected: true }).ok).toBe(false);
+        expect(check({ roots: {} }).ok).toBe(false);
+        const failure = { ...probes[1], src: 'pageerror' };
+        expect(turnstileDiagnostics(report, [...captured, failure], true)).toMatchObject({
+            errors: [failure], notices: [{ count: 4 }],
+        });
+        expect(turnstileDiagnostics(report, captured, false).errors).toEqual(captured);
+        for (const changes of [{ redirected: true }, { blocked: true }, { status: 403 }, { final: '/report-error' }, { final: '/preview/report-error/other' }]) {
+            expect(turnstileDiagnostics({ ...report, ...changes }, captured, true).errors).toEqual(captured);
         }
     });
     test('pricing is measured directly, never substituted for a gated page', () => {
