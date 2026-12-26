@@ -7,7 +7,7 @@ import { retrieveSeasonPlayerRows } from '../../../resources/nbaShots';
 import { playerHref, teamHrefFromEspn } from '../../../nba/links';
 import { fmtDec, fmtPct } from '../../../nba/format';
 import { cleanAbbreviation } from '../../../utils/misc';
-import { teamLogoUrl } from '../../../utils/league';
+import { smallTeamLogo } from '../../../utils/league';
 import DarkModeLogos from '../../DarkModeLogos.astro';
 
 interface Props {
@@ -40,7 +40,7 @@ const sides = [{ team: awayTeam, rows: watch(awayTeam) }, { team: homeTeam, rows
                         const href = teamHrefFromEspn(team, league, season);
                         const name = (
                             <span class="d-flex align-items-center gap-2">
-                                <img class={`team-logo-${team.id}`} width="20" height="20" src={teamLogoUrl(league, team.id, false, season)} alt="" />
+                                <img class={`team-logo-${team.id}`} width="20" height="20" src={smallTeamLogo(league, team.id, season)} alt="" />
                                 <span>{cleanAbbreviation(team as any)}</span>
                             </span>
                         );
