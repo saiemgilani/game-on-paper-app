@@ -251,6 +251,7 @@ def test_fbs_cohort_includes_mixed_divisions_without_narrowing_the_schedule():
     empty = stories(2025, lambda path: finals if path.startswith("schedule?") else [])
     assert {row["game"] for row in empty["source_samples"]} == {401752665, 401754622, 401778314}
     assert empty["without_story"] == empty["fbs_participant"]["without_story"] == 3
+    assert empty["fbs_story_repairs"]["verify_source"] == [401752665, 401754622, 401778314]
     assert empty["partial"] is None and not empty["controls_passed"] and not empty["passed"]
     with pytest.raises(ContractError, match="empty season"):
         stories(2025, lambda _path: [])
@@ -262,6 +263,7 @@ def test_fbs_cohort_includes_mixed_divisions_without_narrowing_the_schedule():
     report = stories(2025, read)
     assert report["fbs_participant"]["without_story"] == 0
     assert report["fbs_participant"]["unknown_without_story"] == 1
+    assert not any(report["fbs_story_repairs"].values())
     assert report["without_story"] == 2 and not report["passed"]
 
 

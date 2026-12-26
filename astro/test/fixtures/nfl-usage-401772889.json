@@ -1,0 +1,13 @@
+[
+    {"season": 2025, "game_id": 401772889, "season_type": 2, "pos_team_id": 18, "touches": 10, "team_touches": 59, "opportunities": 10, "player_id": "2468609", "player_name": "Taysom Hill"},
+    {"season": 2025, "game_id": 401772889, "season_type": 2, "pos_team_id": 18, "touches": 5, "team_touches": 59, "opportunities": 5, "player_id": "3054850", "player_name": "Alvin Kamara"},
+    {"season": 2025, "game_id": 401772889, "season_type": 2, "pos_team_id": 18, "touches": 1, "team_touches": 59, "opportunities": 1, "player_id": "3127306", "player_name": "Dante Pettis"},
+    {"season": 2025, "game_id": 401772889, "season_type": 2, "pos_team_id": 18, "touches": 0, "team_touches": 59, "opportunities": 1, "player_id": "3843945", "player_name": "Foster Moreau"},
+    {"season": 2025, "game_id": 401772889, "season_type": 2, "pos_team_id": 18, "touches": 6, "team_touches": 59, "opportunities": 7, "player_id": "3929645", "player_name": "Juwan Johnson"},
+    {"season": 2025, "game_id": 401772889, "season_type": 2, "pos_team_id": 18, "touches": 1, "team_touches": 59, "opportunities": 1, "player_id": "4034862", "player_name": "Jack Stoll"},
+    {"season": 2025, "game_id": 401772889, "season_type": 2, "pos_team_id": 18, "touches": 7, "team_touches": 59, "opportunities": 7, "player_id": "4360689", "player_name": "Tyler Shough"},
+    {"season": 2025, "game_id": 401772889, "season_type": 2, "pos_team_id": 18, "touches": 9, "team_touches": 59, "opportunities": 13, "player_id": "4361370", "player_name": "Chris Olave"},
+    {"season": 2025, "game_id": 401772889, "season_type": 2, "pos_team_id": 18, "touches": 3, "team_touches": 59, "opportunities": 7, "player_id": "4569559", "player_name": "Devaughn Vele"},
+    {"season": 2025, "game_id": 401772889, "season_type": 2, "pos_team_id": 18, "touches": 4, "team_touches": 59, "opportunities": 5, "player_id": "4573697", "player_name": "Mason Tipton"},
+    {"season": 2025, "game_id": 401772889, "season_type": 2, "pos_team_id": 18, "touches": 12, "team_touches": 59, "opportunities": 14, "player_id": "4682652", "player_name": "Devin Neal"}
+]

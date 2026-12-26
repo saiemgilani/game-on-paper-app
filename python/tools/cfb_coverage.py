@@ -105,15 +105,21 @@ def finite(value: Any) -> bool:
 RANK_COLUMNS = ["season", "game_id", "id", "wpa", "EPA", "wp_before", "wp_after"]
 
 
+def valid_wpa(row: Row) -> bool:
+    before, after, delta = row["wp_before"], row["wp_after"], row["wpa"]
+    return (
+        all(finite(value) for value in (before, after, delta))
+        and 0 <= before <= 1 and 0 <= after <= 1
+        and abs(after - before - delta) <= 1e-6
+    )
+
+
 def ranking(season: int, game: int, play: int, read: Callable = rows) -> Row:
     path = f"pbp?season={season}&select=" + ",".join(RANK_COLUMNS)
     (target,) = read(f"{path}&game_id={game}&id={play}")
     if int(target["id"]) != play or target["game_id"] != game or target["season"] != season:
         raise ContractError("target mismatch")
-    before, after = target["wp_before"], target["wp_after"]
-    if not all(finite(target[k]) for k in ("wp_before", "wp_after", "wpa", "EPA")) or not (
-        0 <= before <= 1 and 0 <= after <= 1 and abs(after - before - target["wpa"]) <= 1e-6
-    ):
+    if not valid_wpa(target) or not finite(target["EPA"]):
         raise ContractError("invalid target")
     report: Row = {"season": season, "game": game, "play": play, "passed": True}
     for metric in ("wpa", "EPA"):
@@ -126,6 +132,8 @@ def ranking(season: int, game: int, play: int, read: Callable = rows) -> Row:
             raise ContractError("missing plays changed during rank check")
         if any(r["season"] != season or not finite(r[metric]) or r[metric] >= value for r in lower.values()):
             raise ContractError("invalid comparison row")
+        if metric == "wpa" and any(not valid_wpa(r) for r in lower.values()):
+            raise ContractError("invalid WPA comparison delta")
         if any(r["season"] != season or r[metric] is not None for r in missing.values()):
             raise ContractError("invalid missing-value response")
         if play in lower or play in missing or lower.keys() & missing.keys():
@@ -194,6 +202,21 @@ def period_fields(data: dict[int, Row]) -> Row:
             "passed": bool(data) and not any(absent.values()) and not any(invalid.values())}
 
 
+def story_repairs(gaps: list[int], samples: list[Row]) -> dict[str, list[int]]:
+    """Partition every missing FBS story by the next read or rebuild to review."""
+    by_game = {row["game"]: row for row in samples}
+    groups: dict[str, list[int]] = {"inspect_feed": [], "review_summary": [], "verify_source": []}
+    for game in gaps:
+        sample = by_game.get(game)
+        if sample is None:
+            groups["inspect_feed"].append(game)
+        elif sample["finding"] == "plays match schedule" and sample["priced_both"]:
+            groups["review_summary"].append(game)
+        else:
+            groups["verify_source"].append(game)
+    return groups
+
+
 def stories(season: int, read: Callable = rows) -> Row:
     schedule = index(read(f"schedule?season={season}&select=game_id,completed,home_id,away_id,home_points,away_points,fbs_participant"), "game_id")
     finals = {k: v for k, v in schedule.items() if v["completed"] is True}
@@ -259,6 +282,7 @@ def stories(season: int, read: Callable = rows) -> Row:
             controls_ok = False
         samples.append(sample)
     return {"season": season, "finals": len(finals), "without_story": gaps,
+            "fbs_story_repairs": story_repairs(fbs_gaps, samples),
             "missing_story_sample": absent[:10], "missing_control_finals": missing_finals,
             "fbs_participant": {"finals": len(fbs), "without_story": len(fbs_gaps),
                                 "missing_story_sample": fbs_gaps[:10], "unknown_finals": len(unknown),

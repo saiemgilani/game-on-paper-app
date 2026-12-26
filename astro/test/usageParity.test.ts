@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import christmas from './fixtures/nfl-scoreboard-20261225.json';
+import saints from './fixtures/nfl-usage-401772889.json';
 import seasons from './fixtures/nfl-season-usage.json';
 import { compareUsage, checkUsage, monitorUsage, rawGameState } from '../scripts/lib/usage-parity.mjs';
 
@@ -11,6 +12,21 @@ const stale = seasons[2026];
 const final = { season: 2026, game_id: 401872657, season_type_id: 2, completed: true, home_id: 14, away_id: 25 };
 const missing = { season: 2026, game_id: 401873139, season_type_id: 2, completed: true, home_id: 12, away_id: 17 };
 const upcoming = { season: 2026, game_id: 401873175, season_type_id: 2, completed: false, home_id: 28, away_id: 6 };
+
+test('report unassigned touches locally and reject over-credit even if the board agrees', () => {
+    // Complete New Orleans side from adv_player_usage, captured 2026-12-26.
+    // The team denominator includes one touch without a player credit.
+    const compare = (rows: typeof saints, differences: object[]) => compareUsage(2025, table(rows),
+        table(rows.map(r => ({ ...r, games: 1, touch_share: r.touches / r.team_touches }))),
+        side => differences.push(side));
+    const sides: object[] = [];
+    const result = compare(saints, sides);
+    expect(result).toMatchObject({ status: 'pass', unattributedTouches: 1, overcreditedSides: 0 });
+    expect(sides).toEqual([{ game: '401772889', team: '18', teamTouches: 59, creditedTouches: 58 }]);
+    expect(JSON.stringify(result)).not.toContain('401772889');
+    expect(compare(saints.map(r => ({ ...r, team_touches: 57 })), []))
+        .toMatchObject({ status: 'fail', overcreditedSides: 1, changed: 0 });
+});
 
 test('NFL usage counts postseason and separates multiple missing IDs on one team', () => {
     expect(compareUsage(2025, table(clean.adv_player_usage), table(clean.usage_players)))
