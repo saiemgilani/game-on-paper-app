@@ -3233,7 +3233,8 @@ For `test/cfbBettingLines.test.ts`, captured 2026-12-26 from the public releases
 2026 between two FBS teams, 1,547 in all), `ratings_weekly` (2024 and 2026, and the last week of 2023 and 2025), `schedule` (2023 to 2026),
 `betting_lines` (cfbfastR-data's `cfb_line_odds`, a row a sportsbook and side: the spreads and totals of 2024's bowls) and five
 `head_coach_stints` of 2024 copied from `cfb-head-coaches.json`. `matchup_line` has 11 of 2024's 46 bowls; `betting_lines` has them all, and its
-average across sportsbooks is the same number where both have a game.
+average across sportsbooks is the same number where both have a game. `playoff_2025` and `playoff_2025_books` are the 11 games of 2025's
+playoff in the two tables: late that season one book is listed as both "Draft Kings" and "DraftKings".
 `oracle` is a second calculation in Python over the same tables: every margin, total, pick, grade and season record of /lines, and every team,
 coach and situation record of /against-the-spread, with polars joins where the site walks the games in order. Its 2024 to 2026 counts without
 the added bowls are the fitter's own (`python/tools/fit_game_totals.py`).

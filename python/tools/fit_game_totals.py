@@ -85,7 +85,9 @@ def blend(now: float, games: float, prior: float, k: float) -> float:
 
 def features(cache: Path, inputs: dict[str, dict]) -> list[dict]:
     """One row a game: the inputs, the combined points, and the two baselines and the margin the record needs."""
-    rows, last, before = [], None, None
+    rows: list[dict] = []
+    last: dict | None = None
+    before: dict[int, list[int]] = {}
     for y in range(TRAIN[0] - 1, HOLDOUT[-1] + 1):
         weekly, games = weeks_of(read(cache, WEEKLY, y, inputs)), played(read(cache, SCHEDULE, y, inputs))
         final = weekly[max(weekly)]

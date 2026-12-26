@@ -147,6 +147,12 @@ describe('our numbers', () => {
         for (const g of own) for (const k of ['spread', 'spread_open', 'over_under', 'over_under_open'] as const) expect(again.find((r) => r.game_id === g.game_id)![k]).toBeCloseTo(g[k], 6);
         expect(again.find((r) => r.home_team_id === 153 || r.away_team_id === 153)).toMatchObject({ season: 2024, season_type: 'postseason' });
     });
+    test('a sportsbook listed under two spellings counts once, as in matchup_line', () => {
+        const own = DATA.playoff_2025, books = DATA.playoff_2025_books as any[], priced = bowlRows([], of('schedule', 2025), books);
+        expect(own).toHaveLength(11);
+        expect(new Set(books.map((r) => r.book))).toEqual(new Set(['Bovada', 'DraftKings', 'Draft Kings']));
+        for (const g of own) for (const k of ['spread', 'spread_open', 'over_under', 'over_under_open'] as const) expect(priced.find((r) => r.game_id === g.game_id)![k], `${g.game_id} ${k}`).toBeCloseTo(g[k], 6);
+    });
     test('how numbers are written', () => {
         expect([-6.5, 3, 0, -0.001, -34.166667].map((v) => spreadText(v))).toEqual(['-6.5', '+3', 'PK', 'PK', '-34.17']);
         expect([spreadText(-6.26, 1), totalText(52.504, 1), totalText(48)]).toEqual(['-6.3', '52.5', '48']);
