@@ -11,6 +11,23 @@ export default async (page, base) => {
   // the recording shows the settled page
   await page.locator('astro-island:not([ssr]) #span-stats').waitFor({ state: 'attached', timeout: 30_000 });
   const fail = (msg) => { throw new Error(msg); };
+  // Recreate the flex row before the parser reaches Expected Points. Measure
+  // both layouts in one task so the walkthrough never paints the hidden chart.
+  const stable = await page.locator('#wp-section').evaluate((wp) => {
+    const ep = wp.nextElementSibling;
+    if (ep?.id !== 'ep-section') return false;
+    const settled = wp.getBoundingClientRect();
+    if (!matchMedia('(min-width: 992px)').matches) return ep.getBoundingClientRect().top >= settled.bottom;
+    const display = ep.style.display;
+    try {
+      ep.style.display = 'none';
+      const first = wp.getBoundingClientRect();
+      return first.left === settled.left && first.width === settled.width;
+    } finally {
+      ep.style.display = display;
+    }
+  });
+  if (!stable) fail('Win Probability moves as Expected Points arrives or the narrow charts overlap');
   const phone = (page.viewportSize()?.width ?? 1280) < 768;
   // is any of the tab's tables on screen (the Box Score has a phone copy and a desktop copy, one of them hidden)
   const table = (tab) => ({
