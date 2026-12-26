@@ -15,7 +15,7 @@ vi.mock('astro:env/server', async (orig) => ({
 }));
 
 import { FLAGS } from '../src/utils/features';
-import { legalReady, privacyParts, TERMS_VERSION } from '../src/utils/legalPages';
+import { legalReady, privacyParts, TERMS_VERSION, termsVersion } from '../src/utils/legalPages';
 
 const PART_FLAGS = ['starred-players-sync', 'bball-starred-players', 'nba', 'gop-plus', 'follow-alerts', 'web-push', 'pwa', 'data-error-report'];
 const STARS = { 'starred-players-sync': true, 'bball-starred-players': true, nba: true, 'gop-plus': true };
@@ -73,7 +73,14 @@ describe('the terms a buyer agrees to', () => {
     });
     test("checkout goes public only with the pages it links: 'legal-pages' first, and Pro's own terms", () => {
         for (const flag of ['gop-plus', 'pro'] as const) if (FLAGS[flag] === 'on') expect(FLAGS['legal-pages'], flag).toBe('on');
-        if (FLAGS.pro === 'on') expect(existsSync(new URL('../src/pages/pro/terms.astro', import.meta.url))).toBe(true);
+        if (FLAGS.pro !== 'on') return;
+        // Pro has its own contract: the page, and a Pro form that links it and posts its version, not the shared one
+        expect(existsSync(new URL('../src/pages/pro/terms.astro', import.meta.url))).toBe(true);
+        expect(readFileSync(new URL('../src/components/routes/PricingRoute.astro', import.meta.url), 'utf8')).toContain('/pro/terms');
+    });
+    test('a mistyped effective date keeps the draft version instead of breaking the pages', () => {
+        expect(termsVersion('January 1, 2030')).toBe('2030-01-01');
+        for (const date of [null, 'soon', 'Janury 41, 2030']) expect(termsVersion(date), String(date)).toMatch(/^draft-/);
     });
 });
 
