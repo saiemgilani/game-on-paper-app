@@ -1,0 +1,82 @@
+/**
+ * A college player's EPA per play with the defenses he faced taken out ('cfb-player-schedule-adjustment', ACC-2026-0300).
+ *
+ * For each game against an FBS defense: his EPA, less his plays times (what that defense allowed a play all season, less what the
+ * average FBS defense allowed). "Allowed" is `adjusted_breakdowns`' opponent-adjusted, shrunk number. A game against a team outside
+ * the FBS has no such number and is left out of both versions.
+ *
+ * python/tools/check_player_opponent_adjustment.py wrote the rule down and scored it once on 2014 to 2026
+ * (python/tests/fixtures/player_opponent_adjustment.json). Passing and rushing passed: the adjusted number repeats the next season a
+ * little better than the plain one (a correlation of .376 against .361, and .374 against .361) and forecasts it a little better.
+ * Receiving failed, so it is not here. Keep the reads, the plays and the floors as that tool has them.
+ */
+import { PLAYER_NAME_FIELD, type PlayerGameRow, type SeasonRow } from './players';
+
+export type AdjustedCategory = 'passing' | 'rushing';
+export const SCHEDULE_FIRST_SEASON = 2014;
+export const SCHEDULE_SPECS: Record<AdjustedCategory, { table: string; name: string; select: string; defense: 'epa_pass_def_shrunk' | 'epa_rush_def_shrunk'; floor: number; title: string; plays: string }> = {
+    passing: { table: 'adv_passing', name: PLAYER_NAME_FIELD.passing, select: 'game_id,pos_team_id,passer_player_name,Att,Sck,EPA', defense: 'epa_pass_def_shrunk', floor: 100, title: 'Passing', plays: 'dropbacks' },
+    rushing: { table: 'adv_rushing', name: PLAYER_NAME_FIELD.rushing, select: 'game_id,pos_team_id,rusher_player_name,Car,EPA', defense: 'epa_rush_def_shrunk', floor: 50, title: 'Rushing', plays: 'carries' },
+};
+export const DEFENSE_SELECT = 'team_id,epa_pass_def_shrunk,epa_rush_def_shrunk';
+
+export interface DefenseRow { team_id: number | string; epa_pass_def_shrunk: number | null; epa_rush_def_shrunk: number | null }
+/** a row of `adv_passing` or `adv_rushing` */
+export type AdvGameRow = Record<string, string | number | null>;
+/** Whose rows to read: the school and name his season row has in that category. */
+export interface AdjustedSubject { category: AdjustedCategory; teamId: string; name: string }
+export interface AdjustedLine {
+    category: AdjustedCategory; games: number; plays: number;
+    /** EPA per play as it was, what the defenses he faced allowed above the average one, and the first less the second */
+    raw: number; faced: number; adjusted: number;
+}
+
+/**
+ * The categories to ask for, from his season rows. A passer's runs are left out: `adv_rushing` counts his sacks as carries but not their EPA.
+ */
+export function adjustedSubjects(rows: SeasonRow[], season: number): AdjustedSubject[] {
+    const mine = rows.filter((r) => Number(r.season) === season && r.team_id != null);
+    const sacked = mine.some((r) => r.category === 'passing' && Number(r.sacked ?? 0) > 0);
+    return (Object.keys(SCHEDULE_SPECS) as AdjustedCategory[]).flatMap((category) => {
+        if (category === 'rushing' && sacked) return [];
+        const row = mine.filter((r) => r.category === category).toSorted((a, b) => Number(b.plays ?? 0) - Number(a.plays ?? 0))[0];
+        const name = row?.[SCHEDULE_SPECS[category].name as keyof SeasonRow];
+        // half the floor: the season's plays count games against teams outside the FBS and are counted a little differently
+        if (!row || !name || Number(row.plays ?? 0) < SCHEDULE_SPECS[category].floor / 2) return [];
+        return [{ category, teamId: String(row.team_id), name: String(name) }];
+    });
+}
+
+const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+
+/** One category's season, or null under the floor, or where two players of the school share the name in a game. */
+export function adjustedLine(subject: AdjustedSubject, rows: AdvGameRow[], games: PlayerGameRow[], defenses: DefenseRow[]): AdjustedLine | null {
+    const spec = SCHEDULE_SPECS[subject.category];
+    const allowed = defenses.filter((d) => finite(d[spec.defense])) as (DefenseRow & Record<typeof spec.defense, number>)[];
+    if (allowed.length === 0) return null;
+    const average = allowed.reduce((sum, d) => sum + d[spec.defense], 0) / allowed.length;
+    const byTeam = new Map(allowed.map((d) => [String(d.team_id), d[spec.defense] - average]));
+    const opponent = new Map(games.map((g) => [String(g.game_id), String(g.opponent_id)]));
+    const seen = new Set<string>();
+    let [n, epa, faced] = [0, 0, 0];
+    for (const r of rows) {
+        if (r[spec.name] !== subject.name || String(r.pos_team_id) !== subject.teamId) continue;
+        const game = String(r.game_id);
+        const plays = subject.category === 'passing' ? Number(r.Att ?? NaN) + Number(r.Sck ?? 0) : Number(r.Car ?? NaN);
+        const defense = byTeam.get(opponent.get(game) ?? '');
+        if (!(plays > 0) || !finite(r.EPA) || defense === undefined) continue;
+        if (seen.has(game)) return null;
+        seen.add(game);
+        n += plays; epa += r.EPA; faced += plays * defense;
+    }
+    if (n < spec.floor) return null;
+    return { category: subject.category, games: seen.size, plays: n, raw: epa / n, faced: faced / n, adjusted: (epa - faced) / n };
+}
+
+/** The same thing in words, and which way it moves his number. */
+export function facedSentence(line: AdjustedLine): string {
+    const by = Math.abs(line.faced);
+    const doing = line.category === 'passing' ? 'pass' : 'run';
+    if (by < 0.005) return `Against the ${doing}, the defenses he faced were about average.`;
+    return `Against the ${doing}, the defenses he faced allowed ${by.toFixed(2)} EPA a play ${line.faced > 0 ? 'more' : 'less'} than the average FBS defense, so his number ${line.faced > 0 ? 'drops' : 'rises'} by that much.`;
+}

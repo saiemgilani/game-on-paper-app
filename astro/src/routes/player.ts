@@ -12,11 +12,14 @@ import { retrieveSimilarSeasons } from '../resources/cfbSimilarSeasons';
 import { shortPosition } from '../utils/compare';
 import { scoredIn, scorePosition, type PlayerScoreRead } from '../utils/playerScores';
 import { retrievePlayerScore } from '../resources/playerScores';
+import { retrieveScheduleAdjustment } from '../resources/cfbPlayerSchedule';
+import { SCHEDULE_FIRST_SEASON, type AdjustedLine } from '../utils/cfbPlayerSchedule';
 import { SIMILAR_FIRST_SEASON, similarGroup, type SimilarRead } from '../utils/cfbSimilarSeasons';
 import { retrieveCfbPlayerCareer } from '../resources/cfbPlayerCareer';
 import type { CareerRows } from '../utils/cfbPlayerCareer';
 import type { AstroGlobal } from 'astro';
 import { readDeadline } from '../utils/readDeadline';
+import { CURRENT_YEAR } from '../utils/constants';
 import { leaguePath, type League } from '../utils/league';
 import { GAME_PERCENTILE_MIN_PLAYS, NO_COHORT, seasonGamePercentileGroup, isEspnAthleteId, isGsisId, PLAYER_NAME_FIELD, type GameLadderCohort, type PlayerCategory, type PlayerGameRow, type SeasonRow } from '../utils/players';
 import {
@@ -76,6 +79,8 @@ export interface PlayerSections {
     similar?: SimilarRead | null;
     /** the season view's Player Score ('cfb-player-scores'): undefined = no read or no score that season; null = the read failed */
     score?: PlayerScoreRead | null;
+    /** the season view's Adjusted for Schedule ('cfb-player-schedule-adjustment'): undefined = no read or too few plays; null = the read failed */
+    schedule?: AdjustedLine[] | null;
     /** which panels have to say "unavailable" instead of "nothing to show" */
     failed: { seasons: boolean; games: boolean; splits: boolean; neighbors: boolean; usage: boolean };
 }
@@ -107,6 +112,13 @@ export type PlayerPrep =
  * can clear every one after a producer republish.
  */
 export const PLAYER_CACHE = { maxAge: 60 * 60, swr: 60 * 60 * 6, tags: ['player'] };
+/**
+ * A finished season and the career view: what they show moves only with a Data API ingest, whose purge clears the
+ * 'player' tag (utils/pagePurge.ts), so they keep the team pages' three days (astro.config.mjs) as the backstop.
+ */
+export const SETTLED_PLAYER_CACHE = { ...PLAYER_CACHE, maxAge: 60 * 60 * 24 * 3 };
+/** The current season's page asks ESPN for the game being played (`livePlayerGames`), which no purge follows. */
+export const playerCache = (season: number | null) => (season === null || season < CURRENT_YEAR ? SETTLED_PLAYER_CACHE : PLAYER_CACHE);
 
 /**
  * Hand the policy to Workers Caching. Optional-chained and wrapped the way
@@ -215,7 +227,7 @@ export async function preparePlayer(Astro: AstroGlobal, league: League): Promise
     // component, because the page streams -- by the time a component's reads
     // settle, the response headers are already gone.
     if (degraded) uncacheable(Astro);
-    else setCache(Astro, PLAYER_CACHE);
+    else setCache(Astro, playerCache(season));
     return { player, season, sections };
 }
 
@@ -288,9 +300,10 @@ export async function loadPlayerSections(player: SDVPlayer, season: number | nul
     const position = typeof short === 'string' ? short.trim().toUpperCase() : null;
     const scoreAt = scorePosition(position);
     const group = similarGroup(position);
+    const log: Promise<PlayerGameRow[]> = season === null ? Promise.resolve([]) : page ? Promise.resolve(page.games) : retrievePlayerGames(player.espn_id, season, league);
     const reads = await Promise.allSettled([
         withDeadline(seasons),
-        withDeadline(season === null ? Promise.resolve([]) : page ? Promise.resolve(page.games) : retrievePlayerGames(player.espn_id, season, league)),
+        withDeadline(log),
         withDeadline(season === null ? Promise.resolve([]) : page ? Promise.resolve(page.splits) : retrievePlayerSplits(player.espn_id, season, league)),
         withDeadline(season !== null && league === 'nfl' ? retrieveNflEspnGameIds(season) : Promise.resolve({})),
         // a not-yet-deployed percentiles route is a 404 -> {}, not a failure
@@ -298,8 +311,8 @@ export async function loadPlayerSections(player: SDVPlayer, season: number | nul
         // (a failed one falls back to the identity's position; the section marks itself failed)
         withDeadline(season === null ? Promise.resolve(null) : seasons.catch((): SeasonRow[] => [])
             .then((rows) => loadGameLadder(season, league, seasonGamePercentileGroup(rows, season, player.position)))),
-        // one cached call for the whole season, filtered to his team(s) by the page
-        withDeadline(season === null ? Promise.resolve([]) : retrieveTeamSummaries({ season, league, columns: TEAM_CONTEXT_METRICS })),
+        // one cached call for the whole season, filtered to his team(s) by the page; strict, so a failed one is not kept
+        withDeadline(season === null ? Promise.resolve([]) : retrieveTeamSummaries({ season, league, columns: TEAM_CONTEXT_METRICS, strict: true })),
         // the splits table's cohort is the same roster group, so it waits on the seasons read too
         withDeadline(season === null ? Promise.resolve(null) : seasons.catch((): SeasonRow[] => [])
             .then((rows) => loadSplitBreaks(season, league, seasonGamePercentileGroup(rows, season, player.position)))),
@@ -326,8 +339,11 @@ export async function loadPlayerSections(player: SDVPlayer, season: number | nul
             : retrieveSimilarSeasons(group, String(player.espn_id), season)),
         withDeadline<PlayerSections['score']>(season === null || league !== 'cfb' || !scoreAt || !scoredIn(scoreAt, season) || !isFeatureEnabled('cfb-player-scores', locals) ? Promise.resolve(undefined)
             : retrievePlayerScore(scoreAt, String(player.espn_id), season)),
+        // 'cfb-player-schedule-adjustment': by his name and school in the season rows, and the opponents in his game log
+        withDeadline<PlayerSections['schedule']>(season === null || league !== 'cfb' || season < SCHEDULE_FIRST_SEASON || !isFeatureEnabled('cfb-player-schedule-adjustment', locals) ? Promise.resolve(undefined)
+            : Promise.all([seasons, log]).then(([rows, games]) => retrieveScheduleAdjustment(rows, games, season))),
     ]);
-    const [history, games, splits, ids, percentiles, teams, splitStats, passing, war, usage, career, similar, score] = reads;
+    const [history, games, splits, ids, percentiles, teams, splitStats, passing, war, usage, career, similar, score, schedule] = reads;
     function value<T, F>(r: PromiseSettledResult<T>, empty: F): T | F {
         if (r.status === 'fulfilled') return r.value;
         console.error(`player page: a section read failed: ${r.reason}`);
@@ -365,6 +381,7 @@ export async function loadPlayerSections(player: SDVPlayer, season: number | nul
             ...(career.status === 'fulfilled' && career.value === undefined ? {} : { career: value(career, null) }),
             ...(similar.status === 'fulfilled' && similar.value === undefined ? {} : { similar: value(similar, null) }),
             ...(score.status === 'fulfilled' && !score.value ? {} : { score: value(score, null) }),
+            ...(schedule.status === 'fulfilled' && !schedule.value ? {} : { schedule: value(schedule, null) }),
             failed: {
                 seasons: history.status === 'rejected', games: games.status === 'rejected',
                 splits: splits.status === 'rejected', neighbors: neighborsFailed,

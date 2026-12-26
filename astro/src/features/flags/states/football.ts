@@ -808,8 +808,9 @@ export const football = {
     'matchup-notes-below': 'on',
     // ACC-2026-0301 (TFD-12): a Ratings panel on the CFB season team page (/year/<y>/team/<id>), one row per rating
     // the stack publishes for the team-season, each with its value, rank and a one-line basis (utils/ratingsShelf.ts).
-    // Today one row, Net Adj EPA/Play, from the summary row the TeamCard already reads: no request changes. No SRS
-    // (no table serves one) and no Elo (the schedule rows' Elo is not the stack's own). Off: the page byte for byte.
+    // Six rows from one season-wide cfb/ratings read: opponent-adjusted EPA per play and per drive, net, offense and
+    // defense. No SRS (no table serves one) and no Elo (the schedule rows' Elo is not the stack's own). Off: no read,
+    // the page byte for byte.
     'cfb-ratings-shelf': 'preview',
     // ACC-2026-0450: the Team Leaders board, /leaders/teams and the /nfl twin: any stat the chart builder plots, ranked over
     // every team-season (400 plays or more), one season (?season=) or programs averaged over their seasons (?view=programs),
@@ -880,6 +881,10 @@ export const football = {
     // Player Score on a college player's page: his season's EPA above the position's average per game, on a scale whose 50 is the
     // typical power conference starter (utils/playerScores.ts). What it is made of is a Plus section once Plus launched. Off: no panel.
     'cfb-player-scores': 'preview',
+    // ACC-2026-0300: Adjusted for Schedule on a college player's season page: his EPA per play passing or rushing beside the same number
+    // with the strength of the defenses he faced taken out (utils/cfbPlayerSchedule.ts). From 2014. Receiving failed its test and is
+    // not shown. Free. Off: no panel and no read.
+    'cfb-player-schedule-adjustment': 'preview',
     // Player lists by position (/players/positions/<key>): every FBS player at a position with school, conference and class filters,
     // defenders and specialists included (utils/playerLists.ts). Off: a 404.
     'cfb-player-lists': 'preview',

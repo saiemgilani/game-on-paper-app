@@ -1,0 +1,41 @@
+---
+/** 'cfb-player-schedule-adjustment': his EPA per play beside the same number with the defenses he faced taken out (utils/cfbPlayerSchedule.ts). */
+import Panel from '../../layouts/panel/GenericPanel.astro';
+import { formatNumber } from '../../utils/misc';
+import { groupCount } from '../../utils/statDisplay';
+import { facedSentence, SCHEDULE_SPECS, type AdjustedLine } from '../../utils/cfbPlayerSchedule';
+
+interface Props { season: number; lines: AdjustedLine[] | null; unavailable: string }
+const { season, lines, unavailable } = Astro.props;
+// rounded first, so a tiny number reads 0.00 and not -0.00 or +0.00
+const signed = (v: number) => {
+    const r = Math.round(v * 100) / 100;
+    return `${r > 0 ? '+' : ''}${formatNumber(r === 0 ? 0 : r, 2)}`;
+};
+---
+<div data-flag="cfb-player-schedule-adjustment">
+    <Panel id="player-schedule" title="Adjusted for Schedule" show={true} class="mb-md-3">
+        <p slot="panel-subtitle" class="m-0 text-muted text-small">His {season} EPA per play in games against FBS teams, with the strength of each defense taken out.</p>
+        <Fragment slot="panel-body">
+            {lines === null ? <p class="text-muted mb-0" id="player-schedule-unavailable">{unavailable}</p> : (
+                <Fragment>
+                    {lines.map((l) => <p class="mb-2" data-schedule-sentence={l.category}>{facedSentence(l)}</p>)}
+                    <div class="table-responsive"><table class="table table-sm mb-0 w-auto" id="player-schedule-table">
+                        <thead><tr>
+                            <th scope="col"></th><th scope="col" class="text-end">Games</th><th scope="col" class="text-end">Plays</th>
+                            <th scope="col" class="text-end">EPA/Play</th><th scope="col" class="text-end">Defenses</th><th scope="col" class="text-end">Adjusted</th>
+                        </tr></thead>
+                        <tbody>{lines.map((l) => (
+                            <tr>
+                                <th scope="row" class="fw-normal">{SCHEDULE_SPECS[l.category].title}</th>
+                                <td class="numeral text-end">{l.games}</td><td class="numeral text-end">{groupCount(l.plays, true)}</td>
+                                <td class="numeral text-end">{signed(l.raw)}</td><td class="numeral text-end">{signed(l.faced)}</td><td class="numeral text-end">{signed(l.adjusted)}</td>
+                            </tr>
+                        ))}</tbody>
+                    </table></div>
+                    <p class="m-0 mt-2 text-muted text-small" id="player-schedule-note">Defenses is what they allowed a play, above or below the FBS average: plus means they were easier. Plays are {lines.map((l) => SCHEDULE_SPECS[l.category].plays).join(' and ')} from the box score, so EPA/Play can differ a little from the season table. The adjusted number carries over to the next season slightly better than the plain one, not by much.</p>
+                </Fragment>
+            )}
+        </Fragment>
+    </Panel>
+</div>
