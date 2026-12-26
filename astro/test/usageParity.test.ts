@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import christmas from './fixtures/nfl-scoreboard-20261225.json';
 import seasons from './fixtures/nfl-season-usage.json';
 import { compareUsage, checkUsage, monitorUsage, rawGameState } from '../scripts/lib/usage-parity.mjs';
 
@@ -175,4 +176,46 @@ test('ordinary evidence stops after a failed board without spending a schedule r
     });
     expect(result).toMatchObject({ status: 'fail', reason: 'NFL usage HTTP 503' });
     expect(queries).toHaveLength(2);
+});
+
+// Projected ESPN NFL scoreboard and SDV schedule captured Dec 26 at 05:30 UTC.
+// Rams at Seattle kicked off on Dec 25 ET but Dec 26 UTC.
+const holiday = [
+    { game_id: 401873141, home_id: 3, away_id: 9, completed: true },
+    { game_id: 401873142, home_id: 7, away_id: 2, completed: true },
+    { game_id: 401873143, home_id: 26, away_id: 14, completed: false },
+].map(row => ({ season: 2026, season_type_id: 2, ...row }));
+
+function auditDay(schedule = holiday, events = christmas.events, stable = true) {
+    const stamp = '2026-12-26T02:32:23Z';
+    return monitorUsage('https://example.org/', 2026, async (url: string) => {
+        if (url.endsWith('/meta')) return { status: 200, body: { datasets: {
+            'nfl.usage_players': stamp, 'nfl.adv_player_usage': stamp, 'nfl.espn_schedule': stable ? stamp : null,
+        } } };
+        if (url.includes('/espn_schedule?')) return { status: 200, body: table([final, ...schedule]) };
+        return { status: 200, body: table(url.includes('/adv_player_usage?') ? stale.adv_player_usage : stale.corrected) };
+    }, { day: '20261225', events });
+}
+
+test('the public final missing from schedule completion is separate from the two missing credit pairs', async () => {
+    const { review, result, gaps } = await auditDay();
+    expect(review).toEqual({ day: '20261225', status: 'fail', finals: 3, conflicts: [{ game: '401873143', schedule: 'not final' }] });
+    expect(result).toMatchObject({ completedGames: 3, missingGames: 2 });
+    expect(gaps.map(({ game }: { game: string }) => game)).toEqual(['401873141', '401873142']);
+    expect(JSON.stringify(result)).not.toContain('401873143');
+    const caughtUp = await auditDay(holiday.map(row => ({ ...row, completed: true })));
+    expect(caughtUp.review).toMatchObject({ status: 'pass', finals: 3 });
+    expect(caughtUp.result).toMatchObject({ status: 'fail', missingGames: 3 });
+    expect((await auditDay(holiday.slice(0, 2))).review).toMatchObject({ conflicts: [{ game: '401873143', schedule: 'missing' }] });
+    const reversed = holiday.map(row => row.completed ? row : { ...row, home_id: row.away_id, away_id: row.home_id });
+    expect((await auditDay(reversed)).review).toMatchObject({ conflicts: [{ game: '401873143', schedule: 'identity mismatch' }] });
+    expect((await auditDay(holiday, christmas.events, false)).review).toBeUndefined();
+});
+
+test('malformed or ambiguous scoreboards cannot certify the schedule', async () => {
+    const [first] = christmas.events;
+    for (const events of [[], [...christmas.events, first], [{ ...first, date: '2026-12-26T23:00Z' }],
+        [{ ...first, competitions: [...first.competitions, ...first.competitions] }]]) {
+        expect((await auditDay(holiday, events)).review).toEqual({ day: '20261225', status: 'unverified' });
+    }
 });

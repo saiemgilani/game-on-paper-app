@@ -31,6 +31,20 @@ node astro/scripts/check-nfl-usage.mjs 2026
    cannot be resolved, the diagnostic says so and the credit gap still fails.
    The monitor depends on the served schedule having recorded the final.
 
+When the schedule itself might be behind, compare one Eastern game day with
+the public ESPN scoreboard. Supply the NFL season separately for January games.
+
+```sh
+node astro/scripts/check-nfl-usage.mjs 2026 --day 20261225
+```
+
+The separate `scoreboard` record identifies public franchise finals missing
+from the served schedule, still incomplete or assigned to different teams
+or phases. Verify the schedule first, then repeat the credit checks after
+the next load. A conflicting or unverified day exits nonzero. The daily
+comparison cannot certify dates or games absent from the public feed, and
+never adds a game to the official usage denominator.
+
 Only a stable snapshot produces individual gap records. `missingSides` identifies
 which side lacks credits. The monitor compares the raw event ID, competition,
 season, phase and both team assignments before suggesting a next check. For
