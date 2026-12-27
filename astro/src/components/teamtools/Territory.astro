@@ -1,7 +1,7 @@
 ---
 /**
  * The territory map (/territory, 'cfb-territory'): who holds the country after a week, what changed hands that week, and every holder.
- * utils/territory.ts computes; routes/whatIf.ts reads. The hexagons are python/tools/build_territory_grid.py's.
+ * utils/territory.ts computes; routes/whatIf.ts reads. The squares are python/tools/build_territory_grid.py's.
  */
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import TeamLink from './TeamLink.astro';
@@ -15,7 +15,7 @@ import { cleanTextForTeam } from '../../utils/misc';
 import { pct } from '../../utils/playoff';
 import { keepPreviewSurface } from '../../utils/preview';
 import { teamAbbr } from '../../utils/teams';
-import { BOWLS, borderPath, hexPath, logoSpots, type TerritoryStep, type TerritoryTeam } from '../../utils/territory';
+import { BOWLS, borderPath, squarePath, logoSpots, type TerritoryStep, type TerritoryTeam } from '../../utils/territory';
 
 type Props = TerritoryProps;
 const { season, seasons, board } = Astro.props;
@@ -36,7 +36,7 @@ const previous = board?.steps[at - 1], next = board?.steps[at + 1];
 const top = board?.holders[0];
 /** the smallest piece of land a logo fits on */
 const LEAST = 5;
-const logos = board?.holders.flatMap((h) => logoSpots(h.hexes, LEAST).map((s) => ({ ...s, id: h.id, width: Math.min(6, 1.1 + 0.24 * Math.sqrt(s.size)) }))) ?? [];
+const logos = board?.holders.flatMap((h) => logoSpots(h.squares, LEAST).map((s) => ({ ...s, id: h.id, width: Math.min(6, 1.1 + 0.24 * Math.sqrt(s.size)) }))) ?? [];
 const moved = (n: number) => (Math.abs(n) < 0.0005 ? '-' : `${n > 0 ? '+' : '-'}${pct(Math.abs(n))}`);
 const title = `${season} College Football Territory Map`;
 const description = 'A map of the country that changes hands with every result: beat a team and take all the land it holds.';
@@ -70,7 +70,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Territory Map', url: '/territor
                 <div id="territory-map" class="position-relative mx-auto mb-3" style="max-width: 900px">
                     <svg viewBox={`0 0 ${outline.width} ${outline.height}`} class="d-block w-100" role="img" aria-label={`Map of the land ${board.holders.length} teams hold. The table below lists them.`}>
                         {board.holders.map((h) => (
-                            <path d={hexPath(h.hexes)} fill={teamColorHex(h.color)} fill-opacity="0.45"><title>{`${clean(h)}: ${pct(h.share)} of the map`}</title></path>
+                            <path d={squarePath(h.squares)} fill={teamColorHex(h.color)} fill-opacity="0.45"><title>{`${clean(h)}: ${pct(h.share)} of the map`}</title></path>
                         ))}
                         <path d={outline.path} fill="none" stroke="currentColor" stroke-opacity="0.2" stroke-width="1" pointer-events="none" />
                         <path d={borderPath(board.holders)} fill="none" stroke="currentColor" stroke-opacity="0.75" stroke-width="1.5" stroke-linecap="round" pointer-events="none" />

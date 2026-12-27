@@ -389,7 +389,7 @@ export const football = {
         reads: ['cfb/team_summaries', 'cfb/passing', 'cfb/usage_players', 'cfb/usage_st_kickers', 'cfb/usage_st_punters'], gates: ['owner-decision'], prs: [1032],
     },
     'metric-pages': {
-        leagues: ['cfb', 'nfl'], routes: ['/metrics/offense-epa-per-play', '/metrics/passing-epa/2025/sec', '/nfl/metrics/offense-epa-per-play', '/nfl/metrics'],
+        leagues: ['cfb', 'nfl'], routes: ['/metrics/offense-epa-per-play', '/metrics/passing-epa', '/nfl/metrics/offense-epa-per-play', '/nfl/metrics'],
         reads: ['cfb/team_summaries', 'cfb/passing', 'nfl/team_summaries'], gates: ['owner-decision'], prs: [1073],
     },
     'guides': {

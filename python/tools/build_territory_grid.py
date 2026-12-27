@@ -1,11 +1,11 @@
-"""Cut the map behind /territory (astro/src/static/us-hexes.json) into hexagons from us-atlas's nation-albers-10m.json.
+"""Cut the map behind /territory (astro/src/static/us-squares.json) into squares from us-atlas's nation-albers-10m.json.
 
 us-atlas 3 (ISC license) redistributes the Census Bureau's cartographic boundary files, already projected to a 975 by 610 canvas
-(d3's geoAlbersUsa, scale 1300, translate 487.5 305). A hexagon is kept when its center is on land. Rows are `[row, first column, count]`;
-hexagon (row, column) has its center at x = (column + 0.5 in odd rows) * width, y = row * width * sqrt(3) / 2.
+(d3's geoAlbersUsa, scale 1300, translate 487.5 305). A square is kept when its center is on land. Rows are `[row, first column, count]`;
+square (row, column) has its center at x = (column + 0.5) * width, y = (row + 0.5) * width.
 
     npm pack us-atlas@3 && tar xzf us-atlas-3.*.tgz
-    python tools/build_territory_grid.py package/nation-albers-10m.json ../astro/src/static/us-hexes.json
+    python tools/build_territory_grid.py package/nation-albers-10m.json ../astro/src/static/us-squares.json
 """
 
 import argparse
@@ -44,17 +44,16 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("topology", type=Path)
     parser.add_argument("out", type=Path)
-    parser.add_argument("--width", type=float, default=12)
+    parser.add_argument("--width", type=float, default=10)
     args = parser.parse_args()
     land = rings(json.loads(args.topology.read_text()))
-    height = args.width * 3**0.5 / 2
     rows = []
-    for row in range(1, int(CANVAS[1] / height) + 1):
-        y = row * height
+    for row in range(int(CANVAS[1] / args.width) + 1):
+        y = (row + 0.5) * args.width
         cuts = [sorted(crossings(ring, y)) for ring in land]
         on = []
         for column in range(int(CANVAS[0] / args.width) + 1):
-            x = (column + (row % 2) / 2) * args.width
+            x = (column + 0.5) * args.width
             if any(sum(cut > x for cut in line) % 2 for line in cuts):
                 on.append(column)
         for column in on:
@@ -63,7 +62,7 @@ def main() -> None:
             else:
                 rows.append([row, column, 1])
     args.out.write_text(json.dumps({"width": args.width, "rows": rows}, separators=(",", ":")) + "\n")
-    print(f"{sum(r[2] for r in rows)} hexagons, {args.out.stat().st_size} bytes")
+    print(f"{sum(r[2] for r in rows)} squares, {args.out.stat().st_size} bytes")
 
 
 if __name__ == "__main__":

@@ -3168,7 +3168,8 @@ columns `season_sims` carries and the team page's outlook selects.
 What the bracket picker, realignment, playoff formats, schedule swap, bowl eligibility and rank builder pages read, captured 2026-12-24 from the public `sportsdataverse-data` releases behind
 `cfb.ratings_weekly` (the last two rated weeks; Week 9 on in 2025), `cfb.team_summaries` (names and conferences) and `cfb.poll_analytics` (the
 committee's last two rankings and the AP's last before the bowls) for 2014, 2024, 2025 and 2026, and `cfb.schedule` (every game with an FBS team) for 2025 and 2026. `oracle` is a second
-calculation: every seed's title chance in each format for 2024 and 2026 by recursion over a tree of pairs, two schedule swaps, every
+calculation: every seed's title chance in each format for all four seasons by recursion over a tree of pairs (past 4 teams with the top Group of 6 team in; 2026's is Boise
+State, from the real field, since the committee ranked none), two schedule swaps, every
 team's bowl chance after Week 9 of 2025 and that season's evenly weighted ranking by table joins,
 and each league's size, distance and rating before and after three moves (`cfb.team_info` has the stadiums of 2026's 138 teams).
 

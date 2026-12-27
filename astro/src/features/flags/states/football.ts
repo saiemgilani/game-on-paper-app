@@ -892,7 +892,7 @@ export const football = {
     // above the typical one (utils/positionRooms.ts). The numbers behind a rank are a Plus section once Plus launched. Off: a 404.
     'cfb-position-rooms': 'preview',
     // Metric pages (/metrics and /nfl/metrics, utils/metricPages.ts): each stat of the season leaderboards at an address of its own,
-    // with what it means, its season and conference boards and the five best seasons. Free. Off: a 404.
+    // with what it means, the five best seasons and a link to each season's leaderboard. Free. Off: a 404.
     'metric-pages': 'preview',
     // Guides (/guides and /nfl/guides, utils/guides.ts): the rules, the positions, the formations and the playoff in plain words,
     // linked to our numbers and rewritten each season. Free. Off: a 404.
@@ -1007,8 +1007,8 @@ export const football = {
     'cfb-bowl-eligibility': 'preview',
     // ACC-2026-0594: two college teams with each other's regular season, game by game (/schedule-swap, utils/scheduleSwap.ts). Off: a 404.
     'cfb-schedule-swap': 'preview',
-    // ACC-2026-0591: each ranked team's title chance with a 4, 12, 16 or 24-team playoff, from the committee's own order (/playoff/formats,
-    // utils/playoffFormats.ts), linked from /playoff. Off: a 404 and no link.
+    // ACC-2026-0591: each ranked team's title chance with a 4, 12, 16 or 24-team playoff, from the committee's own order
+    // with a place for the best-ranked Group of 6 team past 4 (/playoff/formats, utils/playoffFormats.ts), linked from /playoff. Off: a 404 and no link.
     'cfb-playoff-formats': 'preview',
     // ACC-2026-0590: fill in a College Football Playoff bracket, see the chance that every pick comes true, and share it as a link
     // (/playoff/pick, utils/bracketPick.ts), linked from /playoff. Off: a 404 and no link.

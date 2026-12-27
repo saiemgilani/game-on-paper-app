@@ -6,7 +6,7 @@ import { BASKETBALL_LEAGUES, LEAGUES, leaguePath, nflPostseasonWeeks, teamCatego
 import { LEADERBOARD_CATEGORIES, PLAYER_LEADERBOARD_CATEGORIES } from '../utils/seo';
 import { TERM_PAGES_FLAG, glossaryTerms, termIndexed, termPath } from '../utils/glossaryTerms';
 import { GUIDES, guidePath } from '../utils/guides';
-import { METRIC_PAGES, metricPagePath, metricSeasons } from '../utils/metricPages';
+import { METRIC_PAGES, metricPagePath } from '../utils/metricPages';
 import { USAGE, USAGE_FIRST_SEASON } from '../utils/usageBoard';
 import { FLAGS } from '../utils/features';
 import { NGS_BOARDS, NGS_FIRST_SEASON } from '../utils/ngs';
@@ -184,19 +184,8 @@ function buildEntries(): SitemapEntry[] {
         // the Team Leaders and Special Teams boards (ACC-2026-0450) once their flags are public; each opens on its all-time view, so out while Plus redirects
         if (FLAGS['special-teams-leaders'] === 'on' && !plusRedirects()) out.push({ loc: lp('/leaders/special-teams'), lastmod: today, changefreq: 'weekly', priority: '0.6' });
         if (FLAGS['team-leaders'] === 'on' && !plusRedirects()) out.push({ loc: lp('/leaders/teams'), lastmod: today, changefreq: 'weekly', priority: '0.6' });
-        // the metric pages (ACC-2026-0610) once their flag is public: the list, each metric and each of its seasons. A season's
-        // conference boards are linked from it.
-        if (FLAGS['metric-pages'] === 'on') {
-            const path = (slug?: string, season?: number) => metricPagePath(league, slug, season);
-            out.push({ loc: path(), lastmod: today, changefreq: 'weekly', priority: '0.6' });
-            for (const metric of METRIC_PAGES) {
-                const { slug } = metric;
-                out.push({ loc: path(slug), lastmod: today, changefreq: 'weekly', priority: '0.6' });
-                for (const season of metricSeasons(metric, league)) {
-                    out.push({ loc: path(slug, season), lastmod: today, changefreq: season === METRIC_YEAR ? 'weekly' : 'yearly', priority: '0.4' });
-                }
-            }
-        }
+        // the metric pages (ACC-2026-0610) once their flag is public: the list and each metric
+        if (FLAGS['metric-pages'] === 'on') for (const slug of [undefined, ...METRIC_PAGES.map((p) => p.slug)]) out.push({ loc: metricPagePath(league, slug), lastmod: today, changefreq: 'weekly', priority: '0.6' });
         // the guides (ACC-2026-0613) once their flag is public
         if (FLAGS['guides'] === 'on') for (const g of [null, ...GUIDES]) out.push({ loc: guidePath(league, g?.slug), lastmod: today, changefreq: 'monthly', priority: '0.5' });
         // the transfer portal totals (ACC-2026-0483) once their flag is public; college only
