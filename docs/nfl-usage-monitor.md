@@ -31,6 +31,29 @@ node astro/scripts/check-nfl-usage.mjs 2026
    cannot be resolved, the diagnostic says so and the credit gap still fails.
    The monitor depends on the served schedule having recorded the final.
 
+### Trace a game-level gap
+
+For the 2026 controls, run `(cd python && uv run --locked python -m tools.source_trace)`
+with the same read-only credentials. This checks the digest of the underlying
+`adv_player_usage` file and compares each game, phase, team, player, opportunity
+and touch count with the served snapshot, including preseason. Compare the
+first 16 missing and changed game IDs with the credit and scoreboard reports
+separately. A final that is already in the release but missing from the API
+calls for an ingestion and serving review. Check the producer if a confirmed
+final is missing from both. The release comparison alone cannot detect that case.
+
+The same command checks team and opponent IDs, home and neutral designations,
+distances, time-zone shifts and rest days for both CFB travel seasons
+and the 2026 NCAA tournament games by score. Each line is independent.
+Any discrepancy or unverifiable snapshot exits nonzero. A digest with HTTP 404
+means to check catalog deployment, load state and route visibility. It does
+not establish which one failed. Keep these diagnostics local.
+
+The qualification report's `previewSources[].nextCheck` points separately
+to derived ranks and box splits, empty seasons, access denials and the NBA
+round parameter. The parameter hint requires a working unfiltered control
+and the API's explicit unsupported-parameter response.
+
 When the schedule itself might be behind, compare one Eastern game day with
 the public ESPN scoreboard. Supply the NFL season separately for January games.
 

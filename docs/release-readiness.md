@@ -96,6 +96,16 @@ advice. Neither repeated reads nor a matching replica guarantee atomicity.
 ESPN and the schedule can share a source.
 Agreement still requires correction history and owner review.
 
+For a repeated `await-schedule`, compare the same public events with the
+producer Parquet and keep its release timestamp and SHA-256 alongside
+`scheduleFreshness.ingestedAt`. Verify both team assignments and scores.
+Use the season assets in the SportsDataverse `cfb_schedules` and
+`espn_nba_schedules` releases. NFL uses nflverse `schedules/games.parquet`
+through the season-aware ESPN crosswalk and the derived `nfl.espn_schedule`
+table. Check the loaded base schedule and derived build independently. A
+newer asset containing the final points to the load or serving path. A
+missing producer row calls for a producer review before any reload.
+
 - `await-schedule` means ESPN agrees with the settlement and the completed schedule
   predates kickoff or was ingested before ESPN's confirmed end-of-game play
   (`timing` is `during-game` for the latter). Only an explicit public probe can
@@ -164,6 +174,13 @@ or missing scoreboard events and three-way score conflicts (`verify-sources`).
 `failedDays` counts unavailable, malformed or
 potentially truncated pages. `actions` counts only corroborated disputes.
 An unstable schedule or tracker prevents the aggregate from being issued.
+
+For a complete window, `heldReview.neutralReplay` compares correct picks for
+corroborated neutral reversals using the saved score slots and the public final
+keyed by team ID. Its denominator covers only `review-reversed-score` games.
+A separate settlement dispute stays outside this comparison. Preserve the held
+status, original forecasts, lines and published results until gamebook review.
+Absence of a replay means the comparison was unavailable or had no eligible games.
 When holds exist but the window corroborates none, the review is unavailable.
 Require zero preseason, outside, unverified and failed days before treating a single
 window as covering every hold. Do not sum held counts across windows. Recheck
