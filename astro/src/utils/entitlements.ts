@@ -55,6 +55,8 @@ const t = (iso: unknown) => (typeof iso === 'string' ? Date.parse(iso) : NaN);
 const live = (iso: unknown, now: number) => Number.isFinite(t(iso)) && t(iso) > now;
 const later = (a: string, b: string) => (t(a) >= t(b) ? a : b);
 const str = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
+/** One contract typed twice in different letter case or spacing is one contract. */
+export const seatKey = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase();
 /** the contract a seat is under; nothing on a tier that isn't sold by the seat */
 const seatContract = (tier: ProTier, v: unknown) => (SEAT_TIERS.includes(tier) ? str(typeof v === 'string' ? v.slice(0, CONTRACT_MAX) : '') : undefined);
 const cleanAddons = (v: unknown): ProAddon[] =>
@@ -116,11 +118,15 @@ export function grantEntitlement(current: unknown, g: Grant, opts: { now?: numbe
             // lapsed part (a renewal a day late); never from an old, unrelated row
             const raw = current && typeof current === 'object' ? current as Record<string, unknown> : {};
             const own = p.pro ?? (g.sub && isProTier(raw.tier) && raw.sub === g.sub ? raw : null);
-            const team = g.team !== undefined ? str(typeof g.team === 'string' ? g.team.slice(0, 100) : '') : str(own?.team);
+            // An explicit seat transfer starts with the new contract's own team and add-ons.
+            const named = seatContract(g.tier, g.contract);
+            const prior = seatContract(g.tier, own?.contract);
+            const renew = named && prior && seatKey(named) !== seatKey(prior) ? null : own;
+            const team = g.team !== undefined ? str(typeof g.team === 'string' ? g.team.slice(0, 100) : '') : str(renew?.team);
             // an admin save with no contract given also keeps a lapsed seat's: it is a record, not something bought
             const lapsed = !own && !g.sub && isProTier(raw.tier) && SEAT_TIERS.includes(raw.tier) ? raw.contract : undefined;
             const contract = seatContract(g.tier, g.contract !== undefined ? g.contract : own?.contract ?? lapsed);
-            const addons = g.addons !== undefined ? cleanAddons(g.addons) : cleanAddons(own?.addons);
+            const addons = g.addons !== undefined ? cleanAddons(g.addons) : cleanAddons(renew?.addons);
             p.pro = { tier: g.tier, expires: expires(p.pro?.expires), ...(team ? { team } : {}), ...(contract ? { contract } : {}), ...(addons.length ? { addons } : {}), ...owner(p.pro) };
         }
         // the same subscription moved from Plus to Pro: Pro includes Plus, and Stripe credited the unused Plus period

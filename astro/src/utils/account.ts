@@ -1,7 +1,7 @@
 // The self-serve account (lane G7): the pure half. Storage is resources/account.ts; the page is pages/account.astro.
 
 import { planByKey, planOf } from './billing';
-import { entitlementParts, entitlementRow, RANK, type EntitlementRow } from './entitlements';
+import { entitlementParts, entitlementRow, RANK, seatKey, SEAT_TIERS, type EntitlementRow } from './entitlements';
 
 /** What /account shows of one Stripe subscription, stored by the webhook (bill:subs:<email>). */
 export interface SubscriptionView {
@@ -162,6 +162,17 @@ export function mergeEntitlementRows(a: unknown, b: unknown, now = Date.now()): 
     const [x, y] = [pa.pro, pb.pro];
     let pro = !x || !y ? (x ?? y) : RANK[y.tier] !== RANK[x.tier] ? (RANK[y.tier] > RANK[x.tier] ? y : x) : later(x, y);
     const other = pro === x ? y : x;
-    if (pro && other && other.tier === pro.tier) pro = { ...pro, ...(!pro.team && other.team ? { team: other.team } : {}), ...(!pro.contract && other.contract ? { contract: other.contract } : {}), ...(!pro.addons?.length && other.addons?.length ? { addons: other.addons } : {}) };
+    if (pro && other && other.tier === pro.tier) {
+        // A bare renewal can inherit its invoice details. Distinct seats cannot share
+        // team access or add-ons just because their addresses are being merged.
+        const differentContract = pro.contract && other.contract && seatKey(pro.contract) !== seatKey(other.contract);
+        const differentTeam = SEAT_TIERS.includes(pro.tier) && pro.team && other.team && seatKey(pro.team) !== seatKey(other.team);
+        if (!differentContract && !differentTeam) pro = {
+            ...pro,
+            ...(!pro.team && other.team ? { team: other.team } : {}),
+            ...(!pro.contract && other.contract ? { contract: other.contract } : {}),
+            ...(!pro.addons?.length && other.addons?.length ? { addons: other.addons } : {}),
+        };
+    }
     return entitlementRow({ pro, plus: later(pa.plus, pb.plus) });
 }

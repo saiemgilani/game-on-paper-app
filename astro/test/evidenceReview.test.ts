@@ -69,6 +69,25 @@ test('shared routes appear once with every affected flag and missing measurement
     expect(summary).toContain('Failing routes: 1, 1 partially or fully unmeasured');
 });
 
+// Observed on 36666d61e. A final NBA game cannot substitute for a live one.
+// Keep combined requirements together and never echo upstream text.
+test('incomplete flags have a single follow-up each, including uncategorized checks', () => {
+    const checks = { E1: { status: 'pass' }, E4: { status: 'pass' }, E3: { routes: [] } };
+    const cards = [
+        { flag: 'bball-latest-strip', checks: { ...checks, E2: { reason: 'no live NBA game', loads: [] } } },
+        { flag: 'admin-access', checks: { ...checks, E2: { loads: [{ ok: null,
+            problems: ['not measured: preview redirects to admin login by design; private detail'] }] },
+            E5: { complete: false, shots: [{ error: 'private visual review' }] } } },
+        { flag: 'admin-accounts', checks: { ...checks, E2: { loads: [] } } },
+    ].map(row => ({ ...row, automated_state: 'incomplete', manifest: FLAG_EVIDENCE[row.flag] }));
+    const summary = reviewSummary({ generated_at: '2026-12-27T05:36:17Z', commit: '36666d61e', method: 'production-preview' },
+        reviewQueue(cards, {}));
+    expect(summary).toContain('Incomplete (1) — live game — bball-latest-strip');
+    expect(summary).toContain('Incomplete (1) — owner login + private visual review — admin-access');
+    expect(summary).toContain('Incomplete (1) — inspect missing checks — admin-accounts');
+    expect(summary).not.toContain('private detail');
+});
+
 // Dec 26 production cards at 5affed0c2. Both cap features use the same failing page.
 test('zero-trial failures keep their preview status without claiming a measured regression', () => {
     const route = '/nba/team/1610612751/cap';

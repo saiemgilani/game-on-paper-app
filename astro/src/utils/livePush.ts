@@ -26,6 +26,11 @@ const RETRY_MS = 5 * 60_000;
 
 const whole = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
 
+/** A reconnect can repeat a snapshot. Allow a later correction to a final, but never reopen a game. */
+export function advancesLine(previous: LiveLine, next: LiveLine): boolean {
+    return next.seq > previous.seq && (previous.status === 'pre' || next.status === previous.status || next.status === 'post');
+}
+
 /** What a page is sent, from the body sdv-db's live writer posts (docs/api-tiers.md there, "Publish hook"); null: not one, or another game's. */
 export function lineOf(body: any, league: string, id: string): LiveLine | null {
     const { seq, ts, state } = body ?? {};
@@ -36,6 +41,8 @@ export function lineOf(body: any, league: string, id: string): LiveLine | null {
 
 /** The header's texts a line changes, each with what it becomes: GameTitle.astro's two numbers, whichever names are links, and the status. */
 function* changes(doc: Document, line: LiveLine): Generator<[Text, string]> {
+    // A regular page refresh may already have replaced the live header with a final.
+    if (![...doc.querySelectorAll('.blog-header p')].some((p) => p.textContent?.startsWith('LIVE - '))) return;
     for (const h1 of doc.querySelectorAll('.blog-header h1')) {
         const texts: Text[] = [];
         const walk = (n: Node) => { for (const c of n.childNodes) if (c.nodeType === 3) texts.push(c as Text); else walk(c); };
@@ -122,5 +129,11 @@ export function startLivePush(doc: Document, getStore: () => Pick<Storage, 'getI
     const delay = () => (picker ? Math.max(Number(picker.value), readDelay(getStore)) : 0);
     const held = heldSwaps(delay, headerLine(doc));
     picker?.addEventListener('change', () => setTimeout(held.check)); // once the choice is saved
-    return listen(doc.location.origin.replace(/^http/, 'ws') + doc.getElementById('live-push')!.dataset.path, held.add, Socket);
+    // Keep the last accepted sequence across connections, including scores still in the delay queue.
+    let latest: LiveLine | undefined;
+    return listen(doc.location.origin.replace(/^http/, 'ws') + doc.getElementById('live-push')!.dataset.path, (next) => {
+        if (latest && !advancesLine(latest, next)) return;
+        latest = next;
+        held.add(next);
+    }, Socket);
 }

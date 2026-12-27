@@ -3,7 +3,7 @@ import { getSecret } from 'astro:env/server';
 import { adminAuthConfig, ownerPostBody } from '../../../utils/adminAuth';
 import { FLAGS } from '../../../utils/features';
 import { FLAG_EVIDENCE } from '../../../utils/flagEvidence';
-import { openPromotions, PROMOTE_MAX, PROMOTE_RUNS, promotionBody, prUrl, readApproval, REQUEST_KEY, REQUEST_TTL_S, startPromotion } from '../../../utils/flagPromotion';
+import { matchesPublication, openPromotions, PROMOTE_MAX, PROMOTE_RUNS, promotionBody, prUrl, readApproval, REQUEST_KEY, REQUEST_TTL_S, startPromotion } from '../../../utils/flagPromotion';
 import { adminStore, appendLog, evidenceRevision, loadIndex } from '../../../utils/flagVotes';
 import { auditAdmin } from '../../../utils/telemetry';
 
@@ -34,6 +34,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
     const cfg = adminAuthConfig();
     const owner = cfg.mode === 'accounts' ? cfg.accounts.find((a) => a.role === 'owner')?.u ?? null : null;
+    if (!owner || user.source !== 'secret' || owner !== user.user) return bad('the configured owner only', 403);
     const now = Date.now();
     const [open, index, approvals, asked] = await Promise.all([
         openPromotions(),
@@ -51,6 +52,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
     for (const a of approvals) a.revision = await evidenceRevision(index?.flags?.[a.flag], FLAG_EVIDENCE[a.flag], index?.commit, getSecret('APP_VERSION'));
     const changed = approvals.filter((a) => a.revision === 'Inputs changed').map((a) => a.flag);
     if (changed.length) return bad(`its evidence entry changed since it was measured: ${changed.join(', ')}. Wait for the next evidence run`, 409);
+
+    const unverifiable = approvals.filter(a => !matchesPublication(a, index?.flags?.[a.flag], FLAG_EVIDENCE[a.flag]));
+    if (unverifiable.length) return bad(`cannot verify published evidence: ${unverifiable.map(a => a.flag).join(', ')}. Refresh after the next evidence run`, 409);
 
     const ts = new Date(now).toISOString();
     // claimed before GitHub is asked, so a second press can't start a second run; given back when nothing started. KV is not

@@ -37,6 +37,27 @@ describe("a seat's contract", () => {
         expect(activeStoredEntitlement(seat, NOW)).toEqual({ tier: 'program', expires: d(40), team: 'State', addons: [] });
         expect(activeEntitlement(seat, NOW)).not.toHaveProperty('contract');
     });
+    test('an explicit change of seat contract drops old team and add-ons unless granted again', () => {
+        const current = { ...seat, addons: ['portal'], plusExpires: d(100) };
+        const grant = { tier: 'program' as const, expires: d(70), contract: 'Tech 2027' };
+        expect(grantEntitlement(current, grant, { now: NOW })).toEqual({ ...grant, plusExpires: d(100) });
+        expect(grantEntitlement(current, { ...grant, team: 'Tech', addons: ['dossier'] }, { now: NOW }))
+            .toEqual({ ...grant, team: 'Tech', addons: ['dossier'], plusExpires: d(100) });
+        expect(grantEntitlement(current, { ...grant, contract: 'STATE  2027' }, { now: NOW }))
+            .toMatchObject({ team: 'State', addons: ['portal'] });
+    });
+    test.each(['program', 'agency'])('merges %s renewals without borrowing another contract’s access', tier => {
+        const prior = { ...seat, tier, addons: ['portal'], plusExpires: d(100) };
+        const renewed = { tier, expires: d(90), contract: 'Other 2027' };
+        for (const args of [[prior, renewed], [renewed, prior]]) {
+            expect(mergeEntitlementRows(args[0], args[1], NOW)).toEqual({ ...renewed, plusExpires: d(100) });
+        }
+        expect(mergeEntitlementRows(prior, { ...renewed, contract: 'STATE   2027' }, NOW))
+            .toMatchObject({ team: 'State', addons: ['portal'] });
+        expect(mergeEntitlementRows(prior, { tier, expires: d(90), team: 'Tech' }, NOW))
+            .toEqual({ tier, expires: d(90), team: 'Tech', plusExpires: d(100) });
+        expect(mergeEntitlementRows({ ...prior, expires: d(-1) }, renewed, NOW)).toEqual({ ...renewed, plusExpires: d(100) });
+    });
     test('the admin form stores it on a seat, keeps it when left blank, and drops it on another tier', async () => {
         const day = new Date(Date.now() + 90 * 86_400_000).toISOString().slice(0, 10);
         const save = async (fields: Record<string, string>) => {

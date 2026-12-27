@@ -3524,3 +3524,12 @@ The daily ratings on real rating dates (ACC-2026-0426, `resources/currentImpact.
 `days` every player's row on some of them (seven columns, ratings cut to four places) and `players` the season's named players. No other edits.
 
 **Used by:** `test/pastRatings.test.ts`.
+
+## `bracketology-wbb-fields.json`
+
+Women's projected NCAA tournament fields generated from public game data with sportsdataverse-py
+`19cd0973882fe07ad8503eab2823ccc18687a8b7` on December 27, 2026. For each season, run
+`wbb_bracketology(season, as_of_date=date(2026, 12, 27))`, keep rows with `bid`, retain the seven
+columns in the fixture and convert team IDs to numbers as in the API. These are projections, not committee selections.
+
+**Used by:** `test/bracketSim.test.ts`.

@@ -69,7 +69,7 @@ export interface Note { rev: number; text: string; lag: { producer: string; expe
 
 /** the parts of a published card the tab reads (scripts/flag-evidence.mjs writeCards) */
 export interface Card {
-    flag: string; generated_at: string; method?: string; method_note?: string; summary?: string | null;
+    flag: string; commit?: string; servedVersions?: Record<string, string[]>; generated_at: string; method?: string; method_note?: string; summary?: string | null;
     manifest?: { leagues?: string[]; routes?: string[]; reads?: string[]; sources?: string[]; gates?: string[]; todo?: string };
     checks: Record<string, { status?: string | null; reason?: string; [k: string]: unknown }>;
     automated_state: 'passing' | 'failing' | 'incomplete' | string;
@@ -209,7 +209,9 @@ export function checkBlockers(card: Pick<Card, 'automated_state' | 'checks' | 'g
         // a lag past its expected date is no longer a known lag
         else if (note.lag.expected < new Date(now).toISOString().slice(0, 10)) out.push(`E1 warn: the known-lag date ${note.lag.expected} has passed; update the caveat`);
     }
-    if (!(ageMs(card.generated_at, now) <= CARD_MAX_AGE_MS)) out.push('E10: the card is older than 48 h');
+    const age = ageMs(card.generated_at, now);
+    if (age < 0) out.push('E10: the card timestamp is in the future');
+    else if (!(age <= CARD_MAX_AGE_MS)) out.push('E10: the card is older than 48 h');
     for (const [g, cleared] of Object.entries(gates)) if (!cleared) out.push(`E8: gate ${g} not cleared`);
     for (const b of note?.backfill ?? []) if (b.when === 'before' && !b.done) out.push(`E9: backfill before promotion: ${b.item}`);
     return out;

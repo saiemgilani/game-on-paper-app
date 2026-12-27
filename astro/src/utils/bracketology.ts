@@ -97,12 +97,15 @@ const inPairs = <T>(xs: T[]): [T, T][] => Array.from({ length: xs.length / 2 }, 
  */
 export function projectedField<T extends FieldRow>(rows: T[]): ProjectedField<T> | null {
     const field = rows.filter((r) => r.bid && r.projected_seed != null).sort((a, b) => b.resume_score - a.resume_score);
+    // Dropping an unseeded bid can turn a damaged 76-team field into a plausible smaller bracket.
+    if (rows.some((r) => r.bid && r.projected_seed == null) || new Set(field.map((r) => r.team_id)).size !== field.length) return null;
     const atLarge = field.filter((r) => !r.auto_bid);
     const auto = field.filter((r) => r.auto_bid);
     const [nAtLarge, nAuto] = OPENING_TEAMS[field.length] ?? [Infinity, Infinity];
     if (atLarge.length < nAtLarge || auto.length < nAuto) return null;
     const lowest = (group: T[], n: number) => inPairs(group.slice(group.length - n));
     const opening = [...lowest(atLarge, nAtLarge), ...lowest(auto, nAuto)];
+    if (opening.some(([a, b]) => a.projected_seed !== b.projected_seed)) return null;
     const inOpening = new Set(opening.flat());
     // ponytail: a pair is placed on its line by its mean score, as sdv-py places it; ordering only, nothing shown
     const units = [

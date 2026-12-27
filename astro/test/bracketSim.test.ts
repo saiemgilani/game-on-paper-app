@@ -14,7 +14,7 @@ const FIELD = PAGE.bracket.filter((r: any) => r.bid);
 const DAY = '2026-04-07';
 const sdv = vi.hoisted(() => ({ rows: vi.fn(), from: vi.fn() }));
 vi.mock('../src/resources/sdv', async (orig) => ({ ...(await orig<typeof import('../src/resources/sdv')>()), retrieveRows: (...a: unknown[]) => sdv.rows(...a), retrieveRowsFrom: (...a: unknown[]) => sdv.from(...a) }));
-import { projectedField } from '../src/utils/bracketology';
+import { projectedField, type FieldRow } from '../src/utils/bracketology';
 import { choose, decode, encode, margin, merge, none, partsOf, picksChance, play, settle, sidesOf, simBracket, winChance, type Winners } from '../src/utils/bracketSim';
 import { matchupModel, ratingOn, type PriorRow } from '../src/utils/matchupProjection';
 import { prepareBracketPicker } from '../src/routes/basketball/bracketPicker';
@@ -105,6 +105,40 @@ describe('a 76-team field (2027)', () => {
         expect(decode(W, text).picks).toEqual(p);
         expect(decode(W, '0'.repeat(67)).picks).toEqual(none(W)); // a 68-team field's link
     });
+});
+
+describe('saved picks on the projected men’s and women’s fields', () => {
+    type Team = FieldRow & { team: string };
+    const women: Record<number, Team[]> = JSON.parse(readFileSync(new URL('./fixtures/bracketology-wbb-fields.json', import.meta.url), 'utf8'));
+    test('a field with eight missing seeds cannot silently fall back to 68 teams', () => {
+        // The capture includes the 68 bids and eight unseeded bubble teams.
+        const rows: Team[] = PAGE.bracket;
+        expect(rows.filter((r) => !r.bid && r.projected_seed === null)).toHaveLength(8);
+        expect(projectedField(rows.map((r) => ({ ...r, bid: true })))).toBeNull();
+    });
+    for (const year of [2026, 2027]) {
+        const men: Team[] = load(`bracketology-mbb-${year}`).bracket;
+        for (const [league, rows] of [['MBB', men], ['WBB', women[year]]] as const) {
+            const field = projectedField(rows)!;
+            const bracket = simBracket(field, (r, seed) => ({ id: r.team_id, name: r.team, abbr: r.team, seed, rating: r.resume_score }));
+            test(`${league} ${year}: every team has exactly one path to the title, preserved in its link`, () => {
+                const ids = field.opening.flat().map((r) => r.team_id);
+                expect(ids).toHaveLength(year === 2026 ? 8 : 24);
+                expect(new Set(bracket.teams.map((t) => t.id)).size).toBe(year === 2026 ? 68 : 76);
+                expect(bracket.games).toHaveLength(bracket.teams.length - 1);
+                for (const [i, team] of bracket.teams.entries()) {
+                    const path = choose(bracket, none(bracket), bracket.games.length - 1, i);
+                    expect(path.filter((winner) => winner === i)).toHaveLength(ids.includes(team.id) ? 7 : 6);
+                    expect(decode(bracket, encode(bracket, path, path)).picks).toEqual(path);
+                }
+            });
+            test(`${league} ${year}: reject duplicate teams and opening games with contradictory seeds`, () => {
+                const [[a, b]] = field.opening;
+                expect(projectedField(rows.map((r) => r === b ? { ...b, team_id: a.team_id } : r))).toBeNull();
+                expect(projectedField(rows.map((r) => r === b ? { ...b, projected_seed: 1 } : r))).toBeNull();
+            });
+        }
+    }
 });
 
 describe('the picks', () => {
