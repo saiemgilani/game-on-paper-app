@@ -126,6 +126,26 @@ const IMPACT_COLLEGE: readonly Col[] = [
 ];
 
 /**
+ * NM-0885: the one-season RAPM columns whose top 25 is mostly luck, and how many of the 25 were better than average once
+ * the number of players looked at is allowed for (10% false discovery rate), in the median of five seasons. Measured in
+ * sportsdataverse-py `tools/models/leaderboard_discoveries` (2026-12-26), which says a board needs a caution when fewer
+ * than half survive. The boards that passed (NBA and men's offense, men's net, every women's college one) carry none.
+ */
+const MOSTLY_LUCK: Partial<Record<BasketballLeague, { seasons: string; clear: Partial<Record<string, number>> }>> = {
+    nba: { seasons: '2009 to 2013', clear: { d_rapm: 2, rapm: 7 } },
+    wnba: { seasons: '2009 to 2013', clear: { o_rapm: 3, d_rapm: 0, rapm: 0 } },
+    mbb: { seasons: '2022 to 2026', clear: { d_rapm: 2 } },
+};
+/** The caution above the Impact board while it is sorted by one of those columns; null on every other board and sort. */
+export function luckNote(board: Board, league: BasketballLeague, sort: string): string | null {
+    const found = board === 'impact' ? MOSTLY_LUCK[league] : undefined;
+    const clear = found?.clear[sort];
+    if (found == null || clear == null) return null;
+    const survivors = clear === 0 ? 'none of the top 25 was' : `only ${clear} of the top 25 were`;
+    return `One season is not enough to trust this order: in tests on five seasons (${found.seasons}), typically ${survivors} clearly better than average once luck was allowed for.`;
+}
+
+/**
  * BB-G27: WAR and VORP from sdv-db's player_war (BB-D26). WAR is never shown without its 90% interval: Low and High sit
  * next to it. The pros add each source's WAR (the headline is their mean); college is box BPM alone.
  */

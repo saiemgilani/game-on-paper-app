@@ -175,7 +175,19 @@ describe('slate sorts: the NFL', () => {
         expect(ids(phone)[0]).toBe(id);
         expect(new Set(ids(phone)).size).toBe(NFL_W13.length);
         expect([...new Set(ids(phone))]).toEqual([...new Set(ids(grid))]);
-        expect(phone).toContain('class="gb-slot');
+        // NM-0646: the game under way has a "Live now" header of its own, a label and not a kickoff to localize; the rest
+        // keep their dated ones
+        const headers = [...phone.matchAll(/<h6 class="gb-slot[^"]*"([^>]*)>\s*([^<]+)</g)].map((m) => [m[2].trim(), m[1].includes('data-gb-utc')]);
+        expect(headers[0]).toEqual(['Live now', false]);
+        expect(headers.length).toBeGreaterThan(2);
+        for (const [label, dated] of headers.slice(1)) { expect(label).toMatch(/^\w{3}, \d+\/\d+ - .+ ET$/); expect(dated).toBe(true); }
+        expect(phone.split('gb-slot')[2]).not.toContain(`/nfl/game/${id}"`);
+        // sorted another way the list has no headers at all, live games or not
+        const sorted = await container.renderToString(SchedulePage, {
+            props: { season: 2026, week: 13, seasontype: 2, isScoreboard: true, games, slate: { sort: 'margin', ratings: nflRatings(), unavailable: false } },
+            request: new Request('https://gameonpaper.com/nfl?sort=margin'), locals,
+        });
+        expect(sorted).not.toContain('Live now');
     });
 
     test('the NFL scoreboard sorted by margin: its own flag on the row, the under-4-games note, the Python order', async () => {

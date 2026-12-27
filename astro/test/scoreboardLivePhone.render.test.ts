@@ -5,8 +5,9 @@ import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/containe
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, test } from 'vitest';
 
-// The phone rows ('scoreboard-compact') of a page with no sort control ('slate-sorts' off, or a week page) list the
-// games in progress first, under one "Live now" header, then the rest in chronological kickoff slots. The fixture is
+// The phone rows ('scoreboard-compact') list the
+// games in progress first, under one "Live now" header, then the rest in chronological kickoff slots; the pages here have
+// no sort control ('slate-sorts' off, or a week page), slateSort.test.ts and nflProjectedScheduleSlate.test.ts have one. The fixture is
 // the real bowl-week scoreboard captured while the Cure Bowl (401874410, TOL vs GASO) was in progress
 // (fixtures/README.md); nothing in it is edited, so the live game is ESPN's own STATUS_IN_PROGRESS.
 const EVENTS: any[] = JSON.parse(readFileSync(new URL('./fixtures/cfb/scoreboard-2026-postseason-20261223.json', import.meta.url), 'utf8')).content.sbData.events;
