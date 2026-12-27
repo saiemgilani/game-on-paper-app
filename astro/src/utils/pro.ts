@@ -176,8 +176,8 @@ export function hasPlus(e: StoredEntitlement | null | undefined): boolean {
 export function activeStoredEntitlement(raw: unknown, now = Date.now()): StoredEntitlement | null {
     const row = entitlementRow(entitlementParts(raw, now));
     if (!row) return null;
-    // unknown add-on names were dropped by entitlementParts, never trusted; Stripe subscription ids stay in storage
-    const { sub: _sub, plusSub: _plusSub, ...ent } = row;
+    // unknown add-on names were dropped by entitlementParts, never trusted; Stripe subscription ids and a seat's contract stay in storage
+    const { sub: _sub, plusSub: _plusSub, contract: _contract, ...ent } = row;
     return { ...ent, addons: ent.addons ?? [] };
 }
 

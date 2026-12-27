@@ -202,6 +202,13 @@ table on `/players/[id]` and its `/nfl` twin).
 **To regenerate** after a route change: repeat the above for the same two ids and
 seasons — the render test asserts on those ids, teams and dates.
 
+## `live-push-cfb-401856757.json`
+Four posts in a row of sdv-db's live writer, around a touchdown (Auburn at Alabama, November 28, 2026). Made on 2026-12-26 by running
+the writer's own `process_summary`, `state_row` and play hashes over its recorded summary (sdv-db
+`tests/fixtures/live/cfb_summary_401856757.json.gz`), cut at each of four plays. The summary is a final's, so three things are set by the cut
+and not recorded: the game's status (in progress), the score and clock (the last play's), and `seq` / `ts`, 20 seconds apart. The first
+post keeps two of its plays. **Used by:** `test/livePush.test.ts`.
+
 ## `usage-cfb-400869270.json.gz` / `usage-nfl-401872922.json.gz`
 Real `ProcessedGame` payloads — the exact bodies the Python API serves for
 `GET /cfb/400869270/process` (CMU at OKST, 2016 week 2, Final) and

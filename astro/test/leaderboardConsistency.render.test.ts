@@ -52,7 +52,7 @@ async function render(category: string, metric: string, locals: Record<string, u
 
 // weekly-leaders (on) is off too: these renders are main's boards before either, not boards whose week read came back empty
 // 'cfb-conference-ladder' is public and adds a Conferences entry to the college header: off in main's boards
-const OFF = { 'leaderboard-consistency': false, 'leaderboards-v2': false, 'leaderboard-class-filter': false, 'weekly-leaders': false, 'cfb-conference-ladder': false, 'image-fallback': false, 'pwa': false, 'data-error-report': false, 'legal-pages': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF, 'game-finder': false, 'usage-leaderboard': false, 'football-count-grouping': false, 'print-export': false };
+const OFF = { 'glossary-term-pages': false, 'leaderboard-consistency': false, 'leaderboards-v2': false, 'leaderboard-class-filter': false, 'weekly-leaders': false, 'cfb-conference-ladder': false, 'image-fallback': false, 'pwa': false, 'data-error-report': false, 'legal-pages': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF, 'game-finder': false, 'usage-leaderboard': false, 'football-count-grouping': false, 'print-export': false };
 const ON = { 'leaderboard-consistency': true };
 
 describe('flag off: the boards are byte for byte main\'s', () => {
@@ -159,7 +159,7 @@ describe('flag on: the five columns on the 2026 boards, as the release publishes
     });
 
     test('each header has its own glossary help, not the EPA/play entry its EPAplay_ key would otherwise match', async () => {
-        const html = await render('rushing', 'TEPA', { preview: true });
+        const html = await render('rushing', 'TEPA', { preview: true, flagOverrides: { 'glossary-term-pages': false } });
         for (const t of TERMS) expect(html).toContain(`aria-label="What is ${t}?"`);
         expect(html).toContain('position 1 + 0.1 × (games − 1)');
         // the flag is public, so /glossary/ prerenders them and each help links to its own entry there, as the category's do

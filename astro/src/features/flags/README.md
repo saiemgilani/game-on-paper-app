@@ -14,7 +14,7 @@ The request path loads the [registry](registry.ts) and [resolver](resolve.ts) th
 1. Put a short comment immediately above a quoted `'name': 'preview',` entry. The evidence email uses the first paragraph. The preview build and changelog read the same declarations, including on older branches.
 2. Add a matching entry to that owner's evidence file. Reuse the [shared evidence helpers](evidence/shared.ts). Register new owners in both the registry and manifest. Duplicate keys fail at startup.
 3. Use `FlagName` for known names and `isFlagName` at string boundaries. The middleware authenticates admins before applying overrides. Public callers still go through `isFeatureEnabled`. Plus and Pro checks follow state resolution. The registry does not grant access to a paid page.
-4. From `astro/`, run `npm test -- flag adminGameTools proPanelsCache adminChangelog leanGameHtml`. When adding paid content, test both subscriber rendering and the anonymous cache path. Review the preview with the owners. Promotion needs separate approval. Remove the evidence entry on promotion and keep the fallback until its retirement is approved.
+4. From `astro/`, run `npm test -- flag adminGameTools proPanelsCache adminChangelog leanGameHtml`. When adding paid content, test both subscriber rendering and the anonymous cache path. Review the preview with the owners. Promotion needs separate approval. From `astro/`, `node scripts/promote-flags.mjs <flag> ...` makes a promotion's edits (the admin Flags tab's button runs it in a workflow). Remove the evidence entry on promotion and keep the fallback until its retirement is approved.
 
 ## Reviewing old flags
 

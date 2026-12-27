@@ -129,6 +129,13 @@
 			"name": "DATA_REPORT_RATE",
 			"namespace_id": "6125",
 			"simple": { "limit": 5, "period": 60 }
+		},
+		// Pushed live scores ('live-score-push', off; resources/liveGame.ts), per IP: a page connects once and again after a drop.
+		// 120 a minute leaves room for a phone carrier's shared address.
+		{
+			"name": "LIVE_SCORE_RATE",
+			"namespace_id": "6126",
+			"simple": { "limit": 120, "period": 60 }
 		}
 	],
 	"r2_buckets": [

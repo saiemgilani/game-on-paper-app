@@ -1,17 +1,18 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
+import { JSDOM } from 'jsdom';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { FLAGS } from '../src/utils/features';
 import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
 
 // The Flags tab's two pages render from published JSON nobody here controls: a card or index of the wrong shape must
 // still render (round 1's L3 was a 500), and a block cast on older evidence must still be named as standing.
-const store = vi.hoisted(() => ({ kv: null as unknown, index: null as unknown, card: null as unknown }));
+const store = vi.hoisted(() => ({ kv: null as unknown, index: null as unknown, card: null as unknown, token: undefined as string | undefined }));
 vi.mock('cloudflare:workers', () => ({ env: { get GOP_ADMIN() { return store.kv; } } }));
 
 vi.mock('astro:env/server', () => ({ getSecret: (name: string) =>
-    name === 'APP_VERSION' ? '3046a2c2807793b910748cf9ccacf4aaafa965d3-51711166811' : undefined }));
+    name === 'APP_VERSION' ? '3046a2c2807793b910748cf9ccacf4aaafa965d3-51711166811' : name === 'GH_DISPATCH_TOKEN' ? store.token : undefined }));
 
 const PLAIN = Object.keys(FLAG_EVIDENCE).find((f) => FLAGS[f] === 'preview' && !(FLAG_EVIDENCE[f].gates ?? []).length)!;
 const locals = { adminAuthed: true, adminUser: { user: 'saiem', name: 'Saiem', role: 'owner' }, league: 'cfb' } as unknown as App.Locals;
@@ -159,4 +160,34 @@ test('the measured deployment and current Worker are distinct from the index rev
     expect(currentDeployment({ ...index, method: 'local-build' }, 'other')).toBe(true);
     expect(await evidenceRevision({ ...card, servedVersions: { [route]: [null as any] } }, manifest, commit, build)).toBe('Unverified');
     expect(await evidenceRevision({ ...card, commit: 'other' }, manifest, commit, build)).toBe('Different revision');
+});
+
+test('the promotion button: the owner with the token gets a form of the approved flags, others the names alone', async () => {
+    const { default: Page } = await import('../src/pages/admin/flags/index.astro');
+    const { tabDigest } = await import('../src/utils/flagVotes');
+    const verdict = 'c'.repeat(64);
+    const [A, B] = Object.keys(FLAG_EVIDENCE).filter((f) => FLAGS[f] === 'preview' && !(FLAG_EVIDENCE[f].gates ?? []).length && f !== PLAIN);
+    const statuses = { E1: 'pass', E2: 'pass', E3: 'pass', E4: 'pass' };
+    const entry = { verdict_digest: verdict, automated_state: 'passing', generated_at: new Date().toISOString(), statuses };
+    store.index = { flags: { [A]: entry, [B]: entry } };
+    const digest = await tabDigest(verdict, null, {});
+    for (const flag of [A, B]) await (store.kv as { put: (k: string, v: string) => Promise<void> }).put(`flagvote:${flag}:saiem`, JSON.stringify({ ...staleBlock, flag, user: 'saiem', name: 'Saiem', role: 'owner', decision: 'approve', spotcheck: 'x', digest, card_digest: verdict }));
+    vi.stubGlobal('fetch', async (u: string | URL) => Response.json(String(u).includes('/pulls?')
+        ? [{ number: 77, body: `<!-- flag-promotion: ${B} -->`, head: { ref: 'chore/promote-x', repo: { full_name: 'saiemgilani/game-on-paper-app' } } }] : store.index));
+    const render = async (l: App.Locals) => new JSDOM(await container.renderToString(Page, { locals: l })).window.document;
+
+    const off = await render(locals);
+    expect(off.querySelector('#fl-promote')).toBeNull();
+    expect(off.querySelector('#fl-approved')!.textContent).toContain(`${[A, B].sort().join(' ')}`);
+    expect(off.querySelector('#fl-promote-off')!.textContent).toContain('GH_DISPATCH_TOKEN');
+
+    store.token = 'gh-secret-token';
+    const on = await render(locals);
+    expect([...on.querySelectorAll('#fl-promote input')].map((i) => [i.getAttribute('value'), i.hasAttribute('checked'), i.hasAttribute('disabled')]).sort()).toEqual([[A, true, false], [B, false, true]].sort());
+    expect(on.querySelector('#fl-promote a')!.getAttribute('href')).toBe('https://github.com/saiemgilani/game-on-paper-app/pull/77');
+    expect(on.documentElement.outerHTML).not.toContain('gh-secret-token');
+
+    const reviewer = await render({ ...locals, adminUser: { user: 'jack', name: 'Jack', role: 'reviewer' } } as unknown as App.Locals);
+    expect(reviewer.querySelector('#fl-promote, #fl-promote-off')).toBeNull();
+    store.token = undefined;
 });

@@ -1,6 +1,7 @@
 // Metric help on tap (N6, flag 'metric-help'): a leaderboard column's glossary definition, shown in a
 // native popover (<button popovertarget> + <div popover>), so it opens on a tap where <abbr title> never
-// shows, with no script. The copy is the glossary's own entry and the link is its /glossary/ anchor; the NFL
+// shows, with no script. The copy is the glossary's own entry and the link is its /glossary/ anchor, or the term's own page
+// where the viewer has 'glossary-term-pages'; the NFL
 // boards have copy of their own and no link (utils/nflMetricHelp.ts). Football columns map through METRIC_GLOSSARY_TERMS; the basketball boards'
 // through BASKETBALL_METRIC_GLOSSARY_TERMS below (flag 'bball-metric-help'), each to its own sport's entry, since a
 // name can be in both sports with its own definition ("Garbage time").
@@ -104,14 +105,18 @@ const offPage = (html: string) => html.replace(/href=(['"])#/g, 'href=$1/glossar
 // a held entry (not on the page yet): its cross-links would land beside terms the page does not carry, so keep the text only
 const unlinked = (html: string) => html.replace(/<a\b[^>]*>(.*?)<\/a>/gs, '$1');
 
-/** One popover per distinct glossary term among `keys` (three SR% columns share one). */
-export function metricHelpPopovers(keys: string[], sport: GlossarySport = 'football', league?: string): string {
+/**
+ * One popover per distinct glossary term among `keys` (three SR% columns share one). `termPage` ('glossary-term-pages',
+ * utils/glossaryTerms.ts termPageHref): the term's name links its own page instead of its anchor. Every linked entry is on
+ * the glossary page, so it has one; an entry with no link (the NFL's own copy, a held one) still has none.
+ */
+export function metricHelpPopovers(keys: string[], sport: GlossarySport = 'football', league?: string, termPage?: (slug: string) => string): string {
     const seen = new Map<string, MetricHelp>();
     for (const k of keys) {
         const h = metricHelp(k, sport, league);
         if (h && !seen.has(h.slug)) seen.set(h.slug, h);
     }
     return [...seen.values()].map((h) =>
-        `<div id="help-${h.slug}" popover class="metric-help border rounded p-2 small bg-body text-body">${h.href ? `<a href="${h.href}"><strong>${h.term}</strong></a>` : `<strong>${h.term}</strong>`}<div>${h.href ? offPage(h.definition) : unlinked(h.definition)}</div></div>`,
+        `<div id="help-${h.slug}" popover class="metric-help border rounded p-2 small bg-body text-body">${h.href ? `<a href="${termPage ? attr(termPage(h.slug)) : h.href}"${termPage ? ' data-flag="glossary-term-pages"' : ''}><strong>${h.term}</strong></a>` : `<strong>${h.term}</strong>`}<div>${h.href ? offPage(h.definition) : unlinked(h.definition)}</div></div>`,
     ).join('');
 }

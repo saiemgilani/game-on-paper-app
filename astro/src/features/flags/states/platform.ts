@@ -148,9 +148,10 @@ export const platform = {
     'panel-toggle-all': 'preview',
     // ACC-2026-0120: a page for each glossary term, /glossary/<slug> (and under each league's header, like /glossary): the
     // definition, the season leaderboards that show it and the terms next to it, with a link to it from the term's entry on
-    // /glossary. The glossary keeps every definition; the slugs are fixed in static/glossary*.json. A definition under 200
+    // /glossary and from the "?" beside a leaderboard column (utils/metricHelp.ts; the NFL boards' own help has no link). The glossary keeps every definition; the slugs are fixed in static/glossary*.json. A definition under 200
     // characters gets a page that search engines are told to skip. On promotion: the sitemap lists the pages by itself.
-    // Off: the pages are the 404 and /glossary is byte-for-byte today's.
+    // The leaderboards are held up to three days: after a demotion purge tags=season,nba,wnba,mbb,wbb too, or their links lead to the 404.
+    // Off: the pages are the 404 and /glossary and the leaderboards are byte-for-byte today's.
     'glossary-term-pages': 'preview',
     // ACC-2026-0458: one stylesheet a page instead of three or four, with the rules no page can match left out. Every page but the
     // finished game page links site-lean.css (46 KB sent becomes 22 KB) and the scoreboards schedule-lean.css (43 KB becomes 15 KB).
@@ -158,6 +159,11 @@ export const platform = {
     // Infrastructure, not a page, so it is 'off' or 'on' and never 'preview'; an admin compares with ?flags=lean-site-css:off.
     // Off: the three or four links. On since 2026-12-26. Roll back: back to 'off' and deploy (no purge).
     'lean-site-css': 'on',
+    // ACC-2026-0458, a prototype: a live football game page hears the score, clock and status seconds after ESPN has them, over a
+    // WebSocket from the game's Durable Object, on top of its refresh each minute, which goes on alone when the connection
+    // can't be made (utils/livePush.ts, resources/liveGame.ts). Global, so 'off' or 'on'. Off: no script on the page, both
+    // addresses are the 404 and no object exists. Turning it on is the owner's yes and three steps: CLAUDE.md "Pushed live scores".
+    'live-score-push': 'off',
     // ACC-2026-0458: a football final's first two days read one shared processed copy (R2, resources/liveCopy.ts), as a live game does, instead
     // of one per colo's edge cache. The copy is computed again after ten minutes while the game is just over, then every six hours, and a page
     // from it is held until the game settles (two days after kickoff), when the copy kept for good takes over with ESPN's corrections in it.

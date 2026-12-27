@@ -157,11 +157,11 @@ export function mergeEntitlementRows(a: unknown, b: unknown, now = Date.now()): 
     const pa = entitlementParts(a, now);
     const pb = entitlementParts(b, now);
     const later = <T extends { expires: string }>(x: T | null, y: T | null) => (!x ? y : !y ? x : Date.parse(y.expires) > Date.parse(x.expires) ? y : x);
-    // Pro: the higher tier, then the later; the team and add-ons (sold by invoice, not on a subscription) come
+    // Pro: the higher tier, then the later; the team, contract and add-ons (sold by invoice, not on a subscription) come
     // along from the other part of the same tier when the kept one has none (a webhook writes a bare part)
     const [x, y] = [pa.pro, pb.pro];
     let pro = !x || !y ? (x ?? y) : RANK[y.tier] !== RANK[x.tier] ? (RANK[y.tier] > RANK[x.tier] ? y : x) : later(x, y);
     const other = pro === x ? y : x;
-    if (pro && other && other.tier === pro.tier) pro = { ...pro, ...(!pro.team && other.team ? { team: other.team } : {}), ...(!pro.addons?.length && other.addons?.length ? { addons: other.addons } : {}) };
+    if (pro && other && other.tier === pro.tier) pro = { ...pro, ...(!pro.team && other.team ? { team: other.team } : {}), ...(!pro.contract && other.contract ? { contract: other.contract } : {}), ...(!pro.addons?.length && other.addons?.length ? { addons: other.addons } : {}) };
     return entitlementRow({ pro, plus: later(pa.plus, pb.plus) });
 }

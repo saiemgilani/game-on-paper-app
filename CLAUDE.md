@@ -472,8 +472,21 @@ account per 10 minutes). The service account and the shared login can read the t
   - An approve is refused while they fail.
   - A `local-build` card grades CLS only: a CLS fail still blocks, but its LCP is recorded and not graded, so
     the page says LCP is not graded and the approver checks it on a phone (owner, 2026-12-05).
-- **What approval does:** it only shows "ready to promote". The flip stays a reviewed PR that the owner opens.
-Logic and tests: `utils/flagVotes.ts`, `test/flagVotes.test.ts`.
+- **What approval does:** it only shows "ready to promote". The flip stays a reviewed PR that the owner merges.
+- **The promotion button** (spec phase P6; the owner's, `POST /admin/api/flag-promote`, `utils/flagPromotion.ts`): the owner ticks
+  approved flags and one PR opens for the batch, 20 at most. The Worker reads each flag's card, votes, gates and note again and
+  refuses the whole batch if one is not approved now, is in an open promotion PR, or its evidence entry changed since it was
+  measured; and it takes one request in 5 minutes. A card from an earlier build is good for its 48 hours, and the PR says so. It writes
+  the PR's text (the evidence, every vote with its name and reason, what is left to do) and starts `flag-promote.yml`, which edits
+  the registry with `astro/scripts/promote-flags.mjs` (the state line to `'on'`, the evidence entry out), runs the registry tests,
+  pushes `chore/promote-*` and opens the PR. It never merges.
+  - Setup, both the owner's: the `GH_DISPATCH_TOKEN` secret (`docs/secrets.md`; unset, the button is off and the tab says so), and
+    *Settings > Actions > General > Allow GitHub Actions to create and approve pull requests* (without it the run pushes the branch,
+    ends red and links the compare page).
+  - The PR's tests and evidence start when someone presses *Approve workflows to run* in its merge box. The token can't
+    write code (`main` has no branch protection), but it can start any workflow, `deploy.yml` included: treat it as a deploy credential.
+  - The repository is public, so the PR publishes the votes, overrides, gate notes, caveat and backfill items it quotes.
+Logic and tests: `utils/flagVotes.ts`, `test/flagVotes.test.ts`, `test/flagPromotion.test.ts`.
 
 **Customers tab** (the `/admin` *Customers* tab, an admin tool with no flag; the owner only, `utils/adminAuth.ts`
 `isAdminOwner`: a named owner account, never the shared login, a reviewer or the service account). It reads and
@@ -481,6 +494,11 @@ changes nothing: every `pro:ent:*` row with its tier, expiry, add-ons, what Stri
 refund and dispute holds (`bill:hold:*`), first-seen date and last sign-in, counts by tier, and one customer's
 stored webhook events (`bill:evt:*`, matched by the KV metadata `markEvent` writes), sign-in attempts and errors.
 Entitlements are still changed under Overview.
+- **Seats:** the tab lists every Program and Agency seat by contract (`utils/seatRecord.ts`, ACC-2026-0175 G-S). A seat is one
+  address's entitlement row on `SEAT_TIERS`; its `contract` is typed on the Pro entitlements form (blank keeps the one on record, a lapsed seat's too)
+  and lives in that row, so it moves and goes with the account. Honor system: it counts seats and enforces no limit (owner
+  2026-12-07). `activeStoredEntitlement` leaves `contract` out, so no page a customer opens carries it, except their own
+  `/account/export`, which lists the stored row.
 - **Sign-in log:** every sign-in handler (`pages/pro/login.astro`, `pro/auth.astro`, `pro/google/callback.ts`)
   logs its attempt through `resources/signinLog.ts` into `gop.signin_log`; a new entitlement row and a first
   sign-in write `gop.customer_seen` once (`python/sql/2026-12-11_signin_log.sql`, applied by hand: until then the
@@ -608,6 +626,28 @@ per colo, and 35% of those calls answered 503 busy. The flag is infrastructure, 
   host's environment (`docker-compose.do.yml`, read at start: recreate the container) tunes the cap without a Worker deploy.
 - **Roll back:** the same line back to `'off'` and deploy. The copies left under `processed/live/` are never read
   again, and the lifecycle rule clears them.
+
+## Pushed live scores (`'live-score-push'`)
+A prototype (ACC-2026-0458), `'off'`: a live football game page hears the score, clock and status over a WebSocket, about 15 seconds
+after ESPN has them instead of one to two minutes (a model on real play times, not yet seen on a live game).
+- **How:** sdv-db's live writer posts each change of a game to `/api/live/publish/<league>/<id>`; the game's Durable Object
+  (`resources/liveGame.ts`, one per game) sends one line of about 110 bytes to every page connected to
+  `/api/live/<league>/<id>`; the page puts it in its header (`utils/livePush.ts`). Every message is the whole line, so a lost one needs no
+  catching up. The page's refresh each minute is unchanged and is the fallback: plays, charts and boxes still come from it.
+- **Which is newer:** a line shows only while it is newer than the page's own "Updated" time, right to within a few seconds. The reader's
+  broadcast delay holds a line as it holds a render. A reader with none chosen, or one set to suit the old lag, can now see a score before their TV.
+- **Off:** no script on the page, both addresses are the 404, and Cloudflare ignores the exported class, because `wrangler.jsonc` does
+  not declare it (a test holds the two together).
+- **To turn it on** (the owner's yes), in one reviewed PR and three settings:
+  1. `'on'` in `states/platform.ts`, and `"LiveGame": { "type": "durable-object", "storage": "sqlite" }` under `exports` in `astro/wrangler.jsonc`.
+     **After that deploy the Worker can't be rolled back to any version before it** (Cloudflare refuses across a new class), and a
+     commit that takes the `exports` line out again fails to deploy while the code has the class. Undo the flag line only. Ship it alone.
+     With `'csp-enforce'` on, add `wss://gameonpaper.com` to `connect-src` in both copies first: older Safari does not count it as `'self'`.
+  2. The Worker secret `LIVE_PUBLISH_TOKEN`, and on the live writer's host `SDV_LIVE_PUBLISH_URL=https://gameonpaper.com/api/live` with
+     `SDV_LIVE_PUBLISH_TOKEN` the same value (sdv-db `docs/api-tiers.md`, "Publish hook").
+  3. A Cloudflare skip rule for that host's posts to `/api/live/publish/`, or Super Bot Fight Mode challenges them.
+- **Roll back:** the flag to `'off'` and deploy; leave the class declared. Pages opened before then go on asking every few minutes, get a 404 and keep to their refresh.
+- **Not covered:** games the writer doesn't follow (FCS and below), basketball, the scoreboards, the tab's title. Those keep their refresh.
 
 ## Shared copy of a recent final (`'recent-final-copy'`)
 Infrastructure built on the live copy's code (`resources/liveCopy.ts`) with its own flag, on since 2026-12-26, `'off'` or `'on'` only. A football

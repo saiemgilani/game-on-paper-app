@@ -7,3 +7,5 @@ export const env: Record<string, any> = new Proxy({}, { get: (_, k) => (typeof k
 /** Workers Caching: no purge here (dev's case), so callers fall back to Astro's cache.invalidate; a test may set one */
 export const cache: { purge?: (o: { tags: string[] }) => Promise<unknown> } = {};
 export class WorkerEntrypoint<E = unknown> { constructor(public ctx: any, public env: E) {} }
+/** src/resources/liveGame.ts's LiveGame extends this */
+export class DurableObject<E = unknown> { constructor(public ctx: any, public env: E) {} }
