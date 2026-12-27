@@ -15,7 +15,8 @@
 // - Approved = every blocking check passes (E1-E5, E8-E10; an E1 warn only with a known-lag caveat naming the producer
 //   and the expected date), the owner approves, and no other person's block stands unless the owner overrode it in
 //   writing. Reviewers are advisory unless they block; an owner block is a veto.
-// - Approval only marks the flag ready to promote. The flip is a reviewed PR the owner opens and merges.
+// - Approval only marks the flag ready to promote. The flip is a reviewed PR: the owner asks for it on the list
+//   (utils/flagPromotion.ts) or opens it by hand, and merges it.
 //
 // Each vote also stores the card's `verdict_digest` as `card_digest`: the ready-to-proof emails
 // (utils/flagReadyNotify.ts) go quiet for a flag once someone has a current vote on its card's digest, or while a block stands.
@@ -410,7 +411,7 @@ function logId(now = Date.now()): string {
 }
 
 /** an entry in the append-only history; `mirrored` stays false until the sdv-db mirror exists (spec §4) */
-type LogBase = { kind: 'vote' | 'override' | 'gate' | 'note'; flag: string; actor: string; ts: string };
+type LogBase = { kind: 'vote' | 'override' | 'gate' | 'note' | 'promote'; flag: string; actor: string; ts: string };
 export type LogEntry = LogBase & { mirrored: false } & Record<string, unknown>;
 export const appendLog = (kv: KVNamespace, e: LogBase & Record<string, unknown>) =>
     kv.put(logKey(e.flag, logId(Date.parse(e.ts))), JSON.stringify({ ...e, mirrored: false }));

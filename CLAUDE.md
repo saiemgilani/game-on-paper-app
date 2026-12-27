@@ -472,8 +472,19 @@ account per 10 minutes). The service account and the shared login can read the t
   - An approve is refused while they fail.
   - A `local-build` card grades CLS only: a CLS fail still blocks, but its LCP is recorded and not graded, so
     the page says LCP is not graded and the approver checks it on a phone (owner, 2026-12-05).
-- **What approval does:** it only shows "ready to promote". The flip stays a reviewed PR that the owner opens.
-Logic and tests: `utils/flagVotes.ts`, `test/flagVotes.test.ts`.
+- **What approval does:** it only shows "ready to promote". The flip stays a reviewed PR that the owner merges.
+- **The promotion button** (spec phase P6; the owner's, `POST /admin/api/flag-promote`, `utils/flagPromotion.ts`): the owner ticks
+  approved flags and one PR opens for the batch, 20 at most. The Worker reads each flag's card, votes, gates and note again and
+  refuses the whole batch if one is not approved now, is in an open promotion PR or was asked for under 15 minutes ago. It writes
+  the PR's text (the evidence, every vote with its name and reason, what is left to do) and starts `flag-promote.yml`, which edits
+  the registry with `astro/scripts/promote-flags.mjs` (the state line to `'on'`, the evidence entry out), runs the registry tests,
+  pushes `chore/promote-*` and opens the PR. It never merges.
+  - Setup, both the owner's: the `GH_DISPATCH_TOKEN` secret (`docs/secrets.md`; unset, the button is off and the tab says so), and
+    *Settings > Actions > General > Allow GitHub Actions to create and approve pull requests* (without it the run pushes the branch,
+    ends red and links the compare page).
+  - The PR's tests and evidence start when someone presses *Approve workflows to run* in its merge box. The token can start
+    workflows only: `main` has no branch protection, so a token that can write code could deploy.
+Logic and tests: `utils/flagVotes.ts`, `test/flagVotes.test.ts`, `test/flagPromotion.test.ts`.
 
 **Customers tab** (the `/admin` *Customers* tab, an admin tool with no flag; the owner only, `utils/adminAuth.ts`
 `isAdminOwner`: a named owner account, never the shared login, a reviewer or the service account). It reads and
@@ -481,6 +492,11 @@ changes nothing: every `pro:ent:*` row with its tier, expiry, add-ons, what Stri
 refund and dispute holds (`bill:hold:*`), first-seen date and last sign-in, counts by tier, and one customer's
 stored webhook events (`bill:evt:*`, matched by the KV metadata `markEvent` writes), sign-in attempts and errors.
 Entitlements are still changed under Overview.
+- **Seats:** the tab lists every Program and Agency seat by contract (`utils/seatRecord.ts`, ACC-2026-0175 G-S). A seat is one
+  address's entitlement row on `SEAT_TIERS`; its `contract` is typed on the Pro entitlements form (blank keeps the one on record)
+  and lives in that row, so it moves and goes with the account. Honor system: it counts seats and enforces no limit (owner
+  2026-12-07). `activeStoredEntitlement` leaves `contract` out, so no page a customer opens carries it, except their own
+  `/account/export`, which lists the stored row.
 - **Sign-in log:** every sign-in handler (`pages/pro/login.astro`, `pro/auth.astro`, `pro/google/callback.ts`)
   logs its attempt through `resources/signinLog.ts` into `gop.signin_log`; a new entitlement row and a first
   sign-in write `gop.customer_seen` once (`python/sql/2026-12-11_signin_log.sql`, applied by hand: until then the

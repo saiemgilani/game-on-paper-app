@@ -63,7 +63,7 @@ const vitals = arr<{ route: string; cls: unknown; lcp_ms: unknown; status: strin
 const covering = arr<unknown>(check("E4")?.covering).filter((c): c is string => typeof c === "string");
 const describe = (e: LogEntry) => e.kind === "vote" ? `${e.decision}${e.reason ? `: ${e.reason}` : e.spotcheck ? `: ${e.spotcheck}` : ""}`
   : e.kind === "override" ? `overrode ${e.user}'s block: ${e.reason}` : e.kind === "gate" ? `gate ${e.gate} ${e.cleared ? "cleared" : "reopened"}${e.note ? `: ${e.note}` : ""}`
-  : `edited the note (rev ${e.rev})`;
+  : e.kind === "promote" ? `asked for a promotion PR${Array.isArray(e.flags) && e.flags.length > 1 ? ` with ${e.flags.length - 1} more` : ""}` : `edited the note (rev ${e.rev})`;
 const backfillRows = [...(s.note?.backfill ?? []), ...((s.note?.backfill ?? []).length < LIMITS.backfill ? [{ item: "", when: "before" as const, done: false }] : [])];
 ---
 <GenericPage title={`${flag} | Flags | Admin | Game on Paper`} subtitle="A preview flag's evidence, votes and approval" slug="admin-flag" breadcrumbs={[
@@ -88,7 +88,7 @@ const backfillRows = [...(s.note?.backfill ?? []), ...((s.note?.backfill ?? []).
 
   {t.state === "approved" && (
     <div class="alert alert-success small" id="fl-ready">
-      <b>Approved: ready to promote.</b> The owner opens a PR that changes <code>'{flag}': 'preview'</code> to <code>'on'</code> in <code>{flagStatePath(flag)}</code> and removes the matching evidence entry. Promotion requires owner approval. Nothing turns on from this page.
+      <b>Approved: ready to promote.</b> The owner asks for the PR on <a href="/admin/flags">All flags</a>. It changes <code>'{flag}': 'preview'</code> to <code>'on'</code> in <code>{flagStatePath(flag)}</code> and removes the matching evidence entry. Promotion requires owner approval. Nothing turns on from this page.
       {(s.note?.backfill ?? []).some((b) => b.when === "after") && <div class="mt-1">Carry into the PR body (after promotion): {(s.note?.backfill ?? []).filter((b) => b.when === "after").map((b) => b.item).join("; ")}</div>}
     </div>
   )}

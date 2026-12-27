@@ -1,0 +1,112 @@
+# Opens the pull request that makes approved preview features public (ACC-2026-0134 phase P6). The owner starts it with the
+# button on the admin Flags tab (astro/src/utils/flagPromotion.ts), which has just checked every approval and wrote the
+# pull request's text; it can be started by hand too. It only edits the flag registry (astro/scripts/promote-flags.mjs)
+# on a new branch. It never merges, and nothing changes on the site until the owner does.
+#
+# The pull request is opened with the workflow's own token, so its tests wait for "Approve workflows to run" in the merge
+# box. Needs Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests"; without it the
+# branch is still pushed and the run ends red with the link that opens the pull request by hand.
+name: flag-promote
+
+on:
+  workflow_dispatch:
+    inputs:
+      flags:
+        description: 'Preview flags to turn on, separated by spaces'
+        type: string
+        required: true
+      requested_by:
+        description: 'Who asked for it'
+        type: string
+        default: ''
+      body:
+        description: "The pull request's text (the Flags tab writes it)"
+        type: string
+        default: ''
+
+# one at a time, so two requests can't both find no open pull request for the same flag
+concurrency:
+  group: flag-promote
+
+permissions:
+  contents: read
+
+jobs:
+  promote:
+    if: github.repository == 'saiemgilani/game-on-paper-app' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write        # push the branch (last step only)
+      pull-requests: write   # open the pull request (last step only)
+    env:
+      # every input is read from the environment, never written into a script
+      FLAGS: ${{ inputs.flags }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Refuse a flag that is already in an open promotion pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$FLAGS" =~ ^[a-z0-9-]+(\ [a-z0-9-]+)*$ ]] || { echo "::error::flags are names separated by single spaces"; exit 1; }
+          open="$(gh api "repos/$REPO/pulls?state=open&per_page=100" --jq '.[]
+            | select(.head.repo.full_name == env.REPO and (.head.ref | startswith("chore/promote-")))
+            | "\(.number) \((.body // "") | capture("<!-- flag-promotion: (?<f>[a-z0-9 -]+) -->").f // "")"')"
+          for flag in $FLAGS; do
+            while read -r number names; do
+              [[ " $names " == *" $flag "* ]] || continue
+              echo "::error::$flag is already in #$number"; exit 1
+            done <<< "$open"
+          done
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          check-latest: true
+          cache: npm
+          cache-dependency-path: astro/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: astro
+      - name: Turn the flags on in the registry
+        working-directory: astro
+        run: |
+          # word splitting is the point: the names were checked above
+          # shellcheck disable=SC2086
+          node scripts/promote-flags.mjs $FLAGS
+          npx vitest run test/flagEvidence.test.ts test/flagRegistry.test.ts
+      - name: Push the branch and open the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BODY: ${{ inputs.body }}
+          BY: ${{ inputs.requested_by }}
+          ACTOR: ${{ github.actor }}
+          ACTOR_ID: ${{ github.actor_id }}
+          SERVER: ${{ github.server_url }}
+        run: |
+          read -r -a flags <<< "$FLAGS"
+          branch="chore/promote-${flags[0]}-$(date -u +%Y%m%d)-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT"
+          if [ "${#flags[@]}" = 1 ]; then title="feat(flags): make ${flags[0]} public"; else title="feat(flags): make ${#flags[@]} preview features public"; fi
+          if [ -z "$BODY" ]; then
+            BODY="$(printf '<!-- flag-promotion: %s -->\n\n## Summary\n\nTurns on: %s.%s' "$FLAGS" "$FLAGS" "${BY:+ Asked for by $BY.}")"
+          fi
+          # the person who pressed the button is the author; the workflow only commits it
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -q -c "$branch"
+          git add astro/src/features/flags/states astro/src/features/flags/evidence
+          git commit -q --author="$ACTOR <$ACTOR_ID+$ACTOR@users.noreply.github.com>" -m "$title" -m "Flags: $FLAGS"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push -q origin "HEAD:refs/heads/$branch"
+          if ! url="$(jq -n --arg title "$title" --arg head "$branch" --arg body "$BODY" '{title: $title, head: $head, base: "main", body: $body}' \
+              | gh api "repos/$REPO/pulls" --input - --jq .html_url)"; then
+            echo "::error::GitHub did not open the pull request. Open it by hand: $SERVER/$REPO/compare/main...$branch?expand=1 (Settings > Actions > General must allow Actions to create pull requests)"
+            # its text, to paste
+            printf '%s\n' "$BODY" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "Opened $url" | tee -a "$GITHUB_STEP_SUMMARY"
+          # a missing assignee is no reason for a red run
+          gh api "repos/$REPO/issues/${url##*/}/assignees" -f "assignees[]=$ACTOR" --silent || true
