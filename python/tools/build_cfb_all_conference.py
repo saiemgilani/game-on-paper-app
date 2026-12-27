@@ -256,9 +256,11 @@ def read_pages(work: Path) -> dict[str, str]:
         with urllib.request.urlopen(request, timeout=120) as r:
             block = bz2.decompress(r.read()).decode()
         for page in re.findall(r"(?s)<page>.*?</page>", block):
-            title = html.unescape(re.search("<title>(.*?)</title>", page)[1])
-            if title in names:
-                pages[title] = html.unescape(re.search(r"(?s)<text[^>]*?(?:/>|>(.*?)</text>)", page)[1] or "")
+            head, text = re.search("<title>(.*?)</title>", page), re.search(r"(?s)<text[^>]*?(?:/>|>(.*?)</text>)", page)
+            if head is None or text is None:
+                raise ValueError(f"a page in the dump at byte {at} has no title or no text")
+            if (title := html.unescape(head[1])) in names:
+                pages[title] = html.unescape(text[1] or "")
     kept.write_text(json.dumps(pages, ensure_ascii=False))
     return pages
 
@@ -296,9 +298,10 @@ def sections(text: str) -> list[tuple[str, str]]:
     return out
 
 
-def blocks_of(text: str) -> list[tuple[str, object]]:
+def blocks_of(text: str) -> list[str | list[list[str | None]]]:
     """The lines and tables of a section in reading order. A table inside a table joins its rows."""
-    out, depth, rows = [], 0, []
+    out: list[str | list[list[str | None]]] = []
+    depth, rows = 0, []
     for line in (raw.strip() for raw in text.split("\n")):
         if line.startswith("{|"):
             depth += 1
@@ -307,12 +310,12 @@ def blocks_of(text: str) -> list[tuple[str, object]]:
             depth -= 1
             rows.append("|-")
             if depth == 0:
-                out.append(("table", grid(rows)))
+                out.append(grid(rows))
                 rows = []
         elif depth:
             rows.append(line)
         else:
-            out.append(("line", line))
+            out.append(line)
     return out
 
 
@@ -425,8 +428,8 @@ def article(text: str) -> list[dict]:
         ):
             continue
         tier = tier_of(path)
-        for kind, part in blocks_of(body):
-            if kind == "line":
+        for part in blocks_of(body):
+            if isinstance(part, str):
                 for line in re.split(r"(?i)<br\s*/?>", part):
                     if (found := tier_of(line)) is not None:
                         tier = found
@@ -627,6 +630,9 @@ def main() -> None:
                 school, spot = school_of(MOVED.get(at, row["school"]), teams), spot_of(row["pos"])
                 if "," in re.sub(r"(?i),? (jr|sr)\.?$", "", name):
                     faults.append(f"{key} {season}: more than a name: {name}")
+                if spot is None:
+                    faults.append(f"{key} {season}: unknown position: {name}, {row['pos']}")
+                    continue
                 if school is None:
                     faults.append(f"{key} {season}: no such school in the conference: {name}, {row['school']}")
                     continue

@@ -440,7 +440,7 @@ export const football = {
     'cfb-honors': { leagues: ['cfb'], routes: ['/honors', '/honors?award=all-america'], reads: [], sources: ['static/cfb-honors.json'], gates: ['owner-decision'], prs: [1072] },
     'cfb-all-conference': {
         leagues: ['cfb'], routes: ['/honors?award=all-conference', '/honors?award=all-conference&conference=sun-belt&season=2015', '/honors?school=alabama'], reads: [],
-        sources: ['R2: PRO_BUCKET honors/cfb-all-conference.json (Wikipedia, CC BY-SA 4.0)'], requires: ['cfb-honors'], gates: ['owner-decision'], prs: [1072],
+        sources: ['R2: PRO_BUCKET honors/cfb-all-conference.json (Wikipedia, CC BY-SA 4.0)'], requires: ['cfb-honors'], gates: ['owner-decision'], prs: [1072, 1161],
         // the owner keeps the table out of public places, and the screenshots go on a public branch
         privateShots: true,
     },

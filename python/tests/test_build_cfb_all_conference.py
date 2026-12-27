@@ -1,12 +1,8 @@
 """The readers behind the private all-conference table (tools/build_cfb_all_conference.py), on every page layout, with made-up players."""
 
-import sys
-from pathlib import Path
-
 import pytest
 
-sys.path.insert(0, str(Path(__file__).parents[1] / "tools"))
-import build_cfb_all_conference as build  # noqa: E402
+from tools import build_cfb_all_conference as build
 
 
 def picks(rows):
