@@ -4,6 +4,7 @@
 // It never cancels a subscription and never mails anyone. Anything uncertain keeps the account: a row that can't be read,
 // a Stripe answer that can't be, an open checkout, a subscription Stripe still has, an email change part-way through.
 
+import { withEntitlementWrites, type EntitlementWrites } from './entitlementWrites';
 import { env } from 'cloudflare:workers';
 import { cleanupMode, noPlanSince, pastKeep, planEnd } from '../utils/accountCleanup';
 import { ALERTS_PREFIX } from '../utils/followAlerts';
@@ -51,13 +52,14 @@ async function addresses(kv: KVNamespace): Promise<{ emails: string[]; partial: 
 /** When each address's plan ended, from one read of its rows: a time, 'live', 'unmarked' (no plan on record, no mark yet)
  * or 'unreadable'. */
 type Since = number | 'live' | 'unmarked' | 'unreadable';
-async function sinceOf(kv: KVNamespace, emails: string[], now: number): Promise<Map<string, { since: Since; marked: boolean }>> {
+async function sinceOf(kv: KVNamespace, emails: string[], now: number, writes?: EntitlementWrites): Promise<Map<string, { since: Since; marked: boolean }>> {
     const families = ['pro:ent:', 'bill:subs:', 'pro:noplan:', 'pro:acct:'];
     const rows = await getMany(kv, emails.flatMap((e) => families.map((f) => f + e)));
     return new Map(emails.map((e) => {
         const keys = families.map((f) => f + e);
         if (!keys.every((k) => rows.has(k))) return [e, { since: 'unreadable' as const, marked: false }];
         const [ent, views, mark, acct] = keys.map((k) => rows.get(k));
+        if (writes && JSON.stringify(ent) !== JSON.stringify(writes.read(e))) return [e, { since: 'unreadable' as const, marked: false }];
         const end = planEnd(ent, views, now);
         const since: Since = end.state === 'ended' ? end.at : end.state !== 'none' ? end.state
             : mark == null ? 'unmarked' : noPlanSince(mark, acct) ?? 'unreadable';
@@ -66,12 +68,13 @@ async function sinceOf(kv: KVNamespace, emails: string[], now: number): Promise<
 }
 
 /** Read fresh: when the plan of an address found due ended, or null to keep it (see above). Reads only. */
-async function stillDue(kv: KVNamespace, email: string, now: number): Promise<number | null> {
-    const since = (await sinceOf(kv, [email], now)).get(email)?.since;
+async function stillDue(kv: KVNamespace, email: string, now: number, writes?: EntitlementWrites): Promise<number | null> {
+    const since = (await sinceOf(kv, [email], now, writes)).get(email)?.since;
     if (typeof since !== 'number' || !pastKeep(since, now)) return null;
     // ask Stripe about every subscription the rows name too, whoever it names now: past its end, a plan row's own is not
     // among those liveSubscriptions looks up itself
     const [ent, views] = await Promise.all([`pro:ent:${email}`, `bill:subs:${email}`].map((k) => kv.get<Record<string, unknown>>(k, 'json')));
+    if (writes && JSON.stringify(ent) !== JSON.stringify(writes.read(email))) return null;
     const named = [ent?.sub, ent?.plusSub, ...Object.keys(views ?? {})].filter((s): s is string => typeof s === 'string');
     if ((await liveSubscriptions(email, ent, { cleared: named, anyOwner: true })).length) return null;
     // the last look before the removal: a checkout started in the last two days
@@ -80,18 +83,22 @@ async function stillDue(kv: KVNamespace, email: string, now: number): Promise<nu
 
 /** Delete one address found due. False: it is kept. Throws when Stripe or storage fails. */
 async function cleanOne(kv: KVNamespace, email: string, now: number): Promise<boolean> {
+    return withEntitlementWrites([email], writes => cleanGuarded(kv, email, now, writes));
+}
+
+async function cleanGuarded(kv: KVNamespace, email: string, now: number, writes: EntitlementWrites): Promise<boolean> {
     // the lock names a live deletion token, so no email change or deletion starts on this address meanwhile
     const token = await startDeletion(email);
     try {
         if ((await lockChange(email, token)) === 'busy') return false;
         try {
-            const since = await stillDue(kv, email, now);
+            const since = await stillDue(kv, email, now, writes);
             if (since === null) return false;
             // the first write and the last delete: if anything between them fails (a row, the cookies' refusal, the
             // deletion's own mark), this row brings the address back tomorrow, still due, and all of it is done again
             const mark = `pro:noplan:${email}`;
             await kv.put(mark, JSON.stringify(new Date(since).toISOString()));
-            await removeAddress(email, token, mark);
+            await removeAddress(email, token, writes, mark);
             await kv.delete(mark);
             return true;
         } finally {

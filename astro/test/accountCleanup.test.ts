@@ -105,6 +105,25 @@ describe('the switch', () => {
 });
 
 describe('deleting', () => {
+    test('a stale bulk read cannot remove a newly renewed invoice plan', async () => {
+        const email = 'renewed@example.com';
+        await seed(email, 800);
+        const get = kv.get.bind(kv);
+        const fresh = { tier: 'pro', expires: iso(NOW + DAY) };
+        vi.spyOn(kv, 'get').mockImplementation(async (k, type) => {
+            if (k === 'pro:ent:' + email) return fresh;
+            if (Array.isArray(k)) {
+                const rows = await get(k, type);
+                if (rows.has('pro:ent:' + email)) rows.set('pro:ent:' + email, { tier: 'pro', expires: iso(NOW - 800 * DAY) });
+                return rows;
+            }
+            return get(k, type);
+        });
+        await run();
+        expect(kv.m.has('pro:ent:' + email)).toBe(true);
+        expect(kv.m.has('pro:acct:' + email)).toBe(true);
+    });
+
     test('an account a year past its plan goes whole, its cookies are refused, nobody is mailed, and others are untouched', async () => {
         const cookie = `${PRO_COOKIE}=${await mintProCookie('a@example.com', 'pro-secret', NOW / 1000 - 60)}`;
         expect(await proSessionEmail(cookie, 'pro-secret')).toBe('a@example.com');
@@ -116,7 +135,9 @@ describe('deleting', () => {
         expect([...kv.m.keys()].filter((k) => /:a@example\.com/.test(k) && !k.startsWith('pro:since:'))).toEqual([]);
         expect(JSON.stringify([...kv.m].filter(([k]) => /:(b|aa)@/.test(k)))).toBe(others);
         const h = await sha256Hex('a@example.com');
-        expect([...bucket.m.keys()].filter((k) => k.includes(h))).toEqual([`auth/deldone/${h}.json`]);   // no lock left
+        const receipt = `auth/entwrite/${h}.json`;
+        expect([...bucket.m.keys()].filter((k) => k.includes(h)).sort()).toEqual([`auth/deldone/${h}.json`, receipt]);
+        expect(JSON.parse(bucket.m.get(receipt)!.v)).toMatchObject({ until: 0, digest: await sha256Hex('null') });
         expect([...kv.m.keys()].filter((k) => k.startsWith('pro:del:'))).toEqual([]);
         expect(await proSessionEmail(cookie, 'pro-secret')).toBeNull();
         expect(mails).toBe(0);

@@ -10,6 +10,7 @@
 //                      started (subs: the ids it cancels, also in R2 del/<sha256(token)>.json, read strongly)
 
 import { isRecord, recordOrNull } from '../utils/record';
+import { EntitlementBusy, withEntitlementWrites, type EntitlementWrites } from './entitlementWrites';
 import { env } from 'cloudflare:workers';
 import {
     cardView, INVOICE_CURSOR, invoiceRow, INVOICES_PER_PAGE, mergeEntitlementRows, mergeViews, parseAccount, subscriptionView,
@@ -40,7 +41,7 @@ const content = (views: Record<string, SubscriptionView>) => JSON.stringify(Obje
 /** Store what `subs` (raw Stripe subscriptions of this address, read from `readAt` on) say, over what was stored.
  * Written only when what they say changed: one Checkout sends several events within a second, and KV takes one
  * write per key per second.
- * ponytail: read-modify-write without a lock, like the entitlement row; a write racing another (a webhook, or an
+ * ponytail: read-modify-write without a lock on self-heal; a write racing another (a webhook, or an
  * /account self-heal working from a KV copy up to 60 s old) can drop that one's view until the next event re-reads
  * it. A per-email Durable Object if that ever matters. */
 export async function writeSubscriptionViews(email: string, subs: readonly unknown[], readAt = Date.now()): Promise<void> {
@@ -285,14 +286,14 @@ export type EmailChange = { result: 'done'; to: string } | { result: 'expired' |
  *    and the R2 counters move.
  * 4. The old address's rows go, last, the lock is dropped, and the old address gets a notice.
  * A failure part-way answers 'failed', and the same link finishes it.
- * ponytail: KV has no compare-and-swap. A webhook that reads the new row stale and writes after step 3 drops the
- * old row's parts no subscription carries (a Program, add-ons); a Durable Object if that is ever seen.
+ * Both addresses share the entitlement writer guard with admin and billing.
  */
 export async function finishEmailChange(token: string, signedIn: string | null): Promise<EmailChange> {
     if (!/^[0-9a-f]{64}$/.test(token)) return { result: 'expired' };
     try {
         return await moveAccount(token, signedIn);
     } catch (err) {
+        if (err instanceof EntitlementBusy) return { result: 'busy' };
         console.warn(`[account] email change: ${(err as Error)?.name ?? 'error'}`);
         return { result: 'failed' };
     }
@@ -340,6 +341,10 @@ async function moveAccount(token: string, signedIn: string | null): Promise<Emai
 }
 
 async function moveLocked(token: string, hash: string, from: string, to: string, persisted: boolean, attempt: ChangeAttempt): Promise<EmailChange> {
+    return withEntitlementWrites([from, to], writes => moveRows(token, hash, from, to, persisted, attempt, writes));
+}
+
+async function moveRows(token: string, hash: string, from: string, to: string, persisted: boolean, attempt: ChangeAttempt, writes: EntitlementWrites): Promise<EmailChange> {
     const key = `pro:chg:${token}`;
     const b = bucket();
     // A duplicate click can see both locks before the destination has been checked. Mirror the
@@ -365,11 +370,11 @@ async function moveLocked(token: string, hash: string, from: string, to: string,
         if (destination === 'new' || reclaim) acquired.push(to);
         if (destination !== expected && !reclaim) return { result: 'busy' };
         started = retry;
-        oldEnt = await kv().get(`pro:ent:${from}`, 'json');
+        oldEnt = writes.read(from);
         old = await Promise.all(ROWS(from).map((k) => kv().get(k)));
         subs = await liveSubscriptions(from, oldEnt, { alsoNaming: retry ? to : undefined });
         if (!retry) {
-            const toParts = entitlementParts(await kv().get(`pro:ent:${to}`, 'json'));
+            const toParts = entitlementParts(writes.read(to));
             const taken = toParts.pro || toParts.plus || (await kv().get(`pro:cust:${to}`)) !== null
                 || (await subscriptionsFor(to)).some((s) => !ENDED.has(s?.status));
             if (taken) return { result: 'taken' };
@@ -405,7 +410,7 @@ async function moveLocked(token: string, hash: string, from: string, to: string,
             const merged = mergeEntitlementRows(cur, oldEnt);
             const r = applySubscriptions(merged, states);
             return r.changed ? r.row : merged;
-        });
+        }, writes);
         // the views are written fresh below when anything moved: copying them too would put the key twice in a second
         const copy = (k: string) => !(subs.length && k.startsWith('bill:subs:'));
         const cur = await Promise.all(ROWS(to).map((k) => kv().get(k)));
@@ -425,7 +430,8 @@ async function moveLocked(token: string, hash: string, from: string, to: string,
         // and the same link retries it. A failure after it (a refused delete) refuses this browser's cookie too: the
         // retry needs a fresh sign-in as the old address first, which postdates the mark
         await signOutEverywhere(from);
-        await Promise.all([`pro:ent:${from}`, ...ROWS(from)].map((k) => kv().delete(k)));
+        await writes.store(from, null);
+        await Promise.all(ROWS(from).map((k) => kv().delete(k)));
         forgetPlusViewer(from);  // resources/pro.ts holds the entitlement read for 15 s; this isolate drops it now
         await forgetSignIns(from, to);  // the sign-in log's rows follow the account (never throws)
         await kv().put(`pro:chgdone:${hash}`, '1', { expirationTtl: STARTED_TTL_S });
@@ -524,10 +530,11 @@ export async function unlockChange(address: string, token: string): Promise<void
 /** Everything kept under an address, removed (step 2 of finishDeletion, and the clean-up). The caller holds the
  * address's lock as `token` and has checked its subscriptions. Throws part-way; safe to repeat. `except`: a row the
  * caller removes itself. */
-export async function removeAddress(email: string, token: string, except?: string): Promise<void> {
+export async function removeAddress(email: string, token: string, writes: EntitlementWrites, except?: string): Promise<void> {
     const b = bucket();
     const h = await sha256Hex(email);
-    await Promise.all([`pro:ent:${email}`, ...ROWS(email)].filter((k) => k !== except).map((k) => kv().delete(k)));
+    await writes.store(email, null);
+    await Promise.all(ROWS(email).filter((k) => k !== except).map((k) => kv().delete(k)));
     // the counters (after the plan row: a failure above must not leave a plan with fresh ones) and today's change-link
     // marks (older ones the daily sweep took)
     if (b) {
@@ -561,8 +568,7 @@ export async function removeAddress(email: string, token: string, except?: strin
  * then the lock stays held, so no email change can start. Done, it marks the address deleted for a day: every link
  * mailed before then is spent, so neither this one (if its delete is refused) nor another the address asked for can
  * delete an account made after.
- * ponytail: a webhook that read a subscription as live just before step 1 can still write its rows back after step 2;
- * a tombstone checked in syncSubscription would close that if it shows up.
+ * Cancellation and row removal hold the same write guard as subscription sync.
  */
 export async function finishDeletion(token: string, signedIn: string | null): Promise<Deletion> {
     if (!/^[0-9a-f]{64}$/.test(token)) return 'expired';
@@ -571,6 +577,14 @@ export async function finishDeletion(token: string, signedIn: string | null): Pr
     if (!t || typeof t.email !== 'string') return 'expired';
     if (t.email !== signedIn) return 'elsewhere';
     const email = t.email;
+    try {
+        return await withEntitlementWrites([email], writes => deleteRows(token, key, email, t, writes));
+    } catch (err) {
+        return err instanceof EntitlementBusy ? 'busy' : 'failed';
+    }
+}
+
+async function deleteRows(token: string, key: string, email: string, t: { subs?: unknown; at?: unknown; started?: unknown }, writes: EntitlementWrites): Promise<Deletion> {
     const b = bucket();
     const at = typeof t.at === 'number' ? t.at : 0;
     const doneKey = deletedKey(await sha256Hex(email));
@@ -588,7 +602,7 @@ export async function finishDeletion(token: string, signedIn: string | null): Pr
         if ((await lockChange(email, token)) === 'busy') return 'busy';
         const cleared = [...new Set([t.subs, recorded].flatMap((l) => (Array.isArray(l) ? l : [])))]
             .filter((s): s is string => typeof s === 'string' && SUB_ID.test(s));
-        const subs = await liveSubscriptions(email, await kv().get(`pro:ent:${email}`, 'json'), { cleared });
+        const subs = await liveSubscriptions(email, writes.read(email), { cleared });
         const ids = [...new Set([...cleared, ...subs.map((s) => s.id)])];
         // started: the link lives 7 days, so a later failure can still be retried
         if (t.started !== true || ids.length > cleared.length) {
@@ -609,7 +623,7 @@ export async function finishDeletion(token: string, signedIn: string | null): Pr
         return 'failed';
     }
     try {
-        await removeAddress(email, token);
+        await removeAddress(email, token, writes);
     } catch (err) {
         console.warn(`[account] delete: rows not removed (${(err as Error)?.name ?? 'error'})`);
         return 'failed';

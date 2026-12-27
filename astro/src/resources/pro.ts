@@ -2,8 +2,8 @@
 // filters live in the existing SESSION KV under a `pro:` prefix; the reports gop-pro
 // renders live in the private `gop-pro` R2 bucket (binding PRO_BUCKET) and are only
 // ever read here, server side, after the entitlement check (gop-pro docs/contract.md).
-// The site writes only three small object families to the bucket, all outside `pro/`:
-// the download counter, spent-magic-link markers, and Plus's export counter (resources/plus.ts).
+// Private Worker writes live outside `pro/`. Account write receipts are
+// documented in docs/entitlement-writes.md alongside the recovery rules.
 //
 //   pro:ent:<email>      {tier, expires, team?, ...}  written from /admin and the Stripe webhook through
 //                                                     updateEntitlement (utils/entitlements.ts; tier `plus` = Plus only)
@@ -26,6 +26,8 @@
 // bucket or on any real PFF figure.
 
 import { env } from 'cloudflare:workers';
+import { RECEIPT_PREFIX, retireReceipt, sha256Hex, withEntitlementWrites, type EntitlementWrites } from './entitlementWrites';
+export { sha256Hex };
 import { captureException } from '@sentry/cloudflare';
 import { CURRENT_YEAR } from '../utils/constants';
 import { readCapped } from '../utils/feedback';
@@ -151,11 +153,6 @@ export async function proSessionEmail(cookieHeader: string | null, secret: strin
     return (await proSession(cookieHeader, secret))?.email ?? null;
 }
 
-export async function sha256Hex(text: string): Promise<string> {
-    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-    return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-
 export async function readEntitlement(email: string, now = Date.now()): Promise<ProEntitlement | null> {
     if (!email) return null;
     return activeEntitlement(await kv().get(`pro:ent:${email}`, 'json'), now);
@@ -197,26 +194,17 @@ export async function proOddsViewer(cookieHeader: string | null, secret: string 
 }
 
 export async function deleteEntitlement(email: string): Promise<void> {
-    await kv().delete(`pro:ent:${email}`);
-    forgetKv(`pro:ent:${email}`);
+    await updateEntitlement(email, () => null);
 }
 
-/**
- * Read-merge-write the shared row through utils/entitlements.ts (grantEntitlement / revokeEntitlement):
- * the only way /admin and the Stripe webhook change it. `merge` gets the stored row (expired or not) and
- * returns the row to keep, null to delete it, or undefined to leave it untouched (no write: a stale read can't
- * overwrite anything). Returns what is stored.
- * ponytail: KV has no compare-and-set and its reads are cached for up to ~60 s per location, so an /admin
- * save within a minute of a webhook write (or two webhook deliveries at once) can drop one change. The
- * webhook re-applies Stripe's current state on every event, so the next event about that subscription
- * repairs its part; an /admin save is not repaired. A per-email Durable Object if that ever bites.
- */
-export async function updateEntitlement(email: string, merge: (current: unknown) => EntitlementRow | null | undefined): Promise<EntitlementRow | null> {
-    const current = await kv().get(`pro:ent:${email}`, 'json');
+/** All grants and revocations share the address guard with account moves and deletions.
+ * Returning undefined preserves the row without writing it. */
+export async function updateEntitlement(email: string, merge: (current: unknown) => EntitlementRow | null | undefined, writes?: EntitlementWrites): Promise<EntitlementRow | null> {
+    if (!writes) return withEntitlementWrites([email], scope => updateEntitlement(email, merge, scope));
+    const current = writes.read(email);
     const next = merge(current);
     if (next === undefined) return current as EntitlementRow | null;
-    if (next) await kv().put(`pro:ent:${email}`, JSON.stringify(next));
-    else await kv().delete(`pro:ent:${email}`);
+    await writes.store(email, next);
     forgetKv(`pro:ent:${email}`);
     // a row where there was none is a new customer: its first-seen date (gop.customer_seen, written once), on the
     // request's telemetry batch. Outside a request (no collector) it is written at their first sign-in instead.
@@ -455,7 +443,15 @@ export async function sweepLoginMarkers(now = Date.now()): Promise<number> {
     let cursor: string | undefined;
     do {
         const page = await b.list({ prefix: 'auth/', cursor });
-        const old = page.objects.filter((o) => now - o.uploaded.getTime() > 86_400_000).map((o) => o.key);
+        const old: string[] = [];
+        for (const o of page.objects) {
+            if (now - o.uploaded.getTime() <= 86_400_000) continue;
+            if (o.key.startsWith(RECEIPT_PREFIX)) {
+                if (await retireReceipt(b, o)) swept++;
+                continue;
+            }
+            old.push(o.key);
+        }
         if (old.length) { await b.delete(old); swept += old.length; }
         cursor = page.truncated ? page.cursor : undefined;
     } while (cursor);
