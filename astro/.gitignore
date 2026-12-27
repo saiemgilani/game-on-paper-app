@@ -38,4 +38,5 @@ img/lighthouse/
 
 # admin-changelog.mjs output (generated at deploy, never committed)
 src/data/admin-changelog.json
+src/data/flag-lifecycle.json
 eval/out/
