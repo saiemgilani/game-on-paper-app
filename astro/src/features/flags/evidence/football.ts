@@ -478,5 +478,9 @@ export const football = {
         gates: ['owner-decision'], prs: [1158],
         todo: 'before promotion: nfl.coordinator_seasons has to be loaded into the database (until then the page answers 503), and rebuilt from the checked NFL files',
     },
+    'nfl-live-cpoe': {
+        leagues: ['nfl'], routes: ['/nfl/game/401873147'], reads: [],
+        sources: ['processor: GET /nfl/{id}/process (advBoxScore.pass CPOE_est, CPOE_est_att)'], gates: ['owner-decision'], prs: [1166],
+    },
     'cfb-daily-games': { leagues: ['cfb'], routes: ['/play'], reads: ['cfb/poll_analytics', 'cfb/schedule', 'cfb/team_summaries', 'cfb/player_seasons_wide'], gates: ['owner-decision'], prs: [1105] },
 } satisfies Partial<Record<FlagName, FlagEvidence>>;
