@@ -6,6 +6,7 @@
 //   SESSION    pred:v1:<league>:<season>:<id>   metadata = utils/predictions.ts PredictionRecord
 //   SESSION    pro:ent:<email>                  utils/pro.ts StoredEntitlement
 //   PRO_BUCKET pro/odds/odds.json               utils/proOdds.ts OddsBoard
+//   PRO_BUCKET honors/cfb-all-conference.json   utils/allConference.ts AllConferenceData
 
 import { createHmac } from 'node:crypto';
 
@@ -27,6 +28,7 @@ export function mintProCookie(email, secret, nowS = Math.floor(Date.now() / 1000
 export const SEEDED_SOURCES = [
     'KV: pred:v1: (the 30-minute pregame snapshot)',
     'R2: pro/odds/odds.json (gop-pro odds.py)',
+    'R2: PRO_BUCKET honors/cfb-all-conference.json (Wikipedia, CC BY-SA 4.0)',
 ];
 
 const DAY = 86_400_000;
@@ -80,6 +82,24 @@ function oddsBoard(now) {
 }
 
 /**
+ * An all-conference table with made-up players at real schools: one conference whose coaches and AP each pick a team, one that names a single
+ * team and has no 2024, a returner listed at two spots, and a school (Troy) the national honors lack. test/allConference.test.ts counts over it.
+ */
+export function allConferenceFixture() {
+    const SEC = [[0, 'Alan Sample', 'QB', 'A1C1', 9_000_001], [1, 'Ben Sample Jr.', 'RB', 'A2C1'], [1, 'Ben Sample Jr.', 'AP', 'C1'], [0, 'Carl Sample', 'T', 'A1C2'], [1, 'Dan Sample', 'LB', 'C3'], [0, 'Ed Sample', 'K', 'A2']];
+    const SUN_BELT = [[2, 'Fred Sample', 'QB', '1', 9_000_002], [2, 'Gus Sample', 'DE', '2'], [3, 'Hal Sample', 'CB', '1'], [3, 'Ian Sample', 'P', '3']];
+    return {
+        license: 'CC BY-SA 4.0', source: 'Fixture', dump: '2026-12', gaps: 'Missing is the Sun Belt in 2024.',
+        conferences: [['sec', 'SEC'], ['sun-belt', 'Sun Belt']],
+        schools: [['Alabama', 333, true], ['Georgia', 61, true], ['Troy', 2653, true], ['App State', 2026, true]],
+        teams: [
+            ['sun-belt', 2023, '2023 Sun Belt Conference football season', SUN_BELT], ['sec', 2024, '2024 All-SEC football team', SEC.slice(0, 4)],
+            ['sec', 2025, '2025 All-SEC football team', SEC], ['sun-belt', 2025, '2025 Sun Belt Conference football season', SUN_BELT.slice(0, 3)],
+        ],
+    };
+}
+
+/**
  * { kv: [{ key, value, metadata? }] for SESSION, r2: [{ key, body }] for PRO_BUCKET } at `now` (epoch ms). `season` is
  * the one /predictions opens on, utils/constants.ts CURRENT_YEAR (the seed script applies its rule, utils/season.ts).
  */
@@ -90,6 +110,9 @@ export function localStoreFixtures(season, now = Date.now()) {
             ...preds.map((r) => ({ key: `pred:v1:cfb:${season}:${r.gameId}`, value: JSON.stringify(r), metadata: r })),
             { key: `pro:ent:${FIXTURE_EMAIL}`, value: JSON.stringify({ tier: 'pro', expires: new Date(now + 30 * DAY).toISOString() }) },
         ],
-        r2: [{ key: 'pro/odds/odds.json', body: JSON.stringify(oddsBoard(now)) }],
+        r2: [
+            { key: 'pro/odds/odds.json', body: JSON.stringify(oddsBoard(now)) },
+            { key: 'honors/cfb-all-conference.json', body: JSON.stringify(allConferenceFixture()) },
+        ],
     };
 }

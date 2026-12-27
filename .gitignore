@@ -28,3 +28,6 @@ astro/.astro
 fixtures/game-states/
 logs/
 .player_opponent_cache/
+
+# the all-conference table is private: it goes to R2 (python/tools/build_cfb_all_conference.py)
+cfb-all-conference*.json
