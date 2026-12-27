@@ -37,18 +37,17 @@ const url = (change: Partial<FreshmanPick> & { season?: number }) => {
 };
 const b = view?.board, teams = view?.classes.teams ?? [], left = view?.classes.left ?? [];
 const nameOf = (t: FreshmanTeam) => cleanTextForTeam(t.name, t.id);
-const abbrOf = (t: FreshmanTeam) => cleanTextForTeam(teamAbbr('cfb', t.id, t.name), t.id);
 const team = teams.find((t) => t.id === pick.team) ?? null;
 const count = (n: number) => n.toLocaleString('en-US'), share = (v: number | null) => (v === null ? '—' : `${formatNumber(v * 100, 0, 0)}%`);
 const freshmen = (n: number) => (n === 1 ? 'freshman' : 'freshmen');
 const at = pick.group === 'ST' ? ' on special teams' : pick.group ? ` at ${pick.group}` : '', from = pick.state ? ` from ${stateName(pick.state)}` : '';
 const summary = b ? [
-    `${team ? `${nameOf(team)} has` : `${teams.length} FBS teams have`} ${b.total ? count(b.total) : 'no'} new ${freshmen(b.total)}${at}${from}${team ? `. The average FBS team has ${formatNumber(b.average, 1, 1)}.` : `, or ${formatNumber(b.average, 1, 1)} a team.`}`,
-    b.stayed !== null && b.total > 1 ? (pick.state ? `${share(b.stayed)} ${team ? 'are' : 'stayed'} in their home state.` : `Of those with a listed hometown, ${share(b.stayed)} ${team ? 'are' : 'stayed'} in their home state.`) : '',
+    `${team ? `${nameOf(team)} has` : `${teams.length} FBS teams have`} ${b.total ? count(b.total) : 'no'} new ${freshmen(b.total)}${at}${from}${team ? `.${pick.group ? '' : ` The average FBS team has ${formatNumber(b.average, 1, 1)}.`}` : b.total ? `, or ${formatNumber(b.average, 1, 1)} a team.` : '.'}`,
+    b.stayed !== null && b.total > 1 && !(team && pick.state) ? (pick.state ? `${share(b.stayed)} stayed in their home state.` : `Of those with a listed hometown, ${share(b.stayed)} ${team ? 'are' : 'stayed'} in their home state.`) : '',
 ].filter(Boolean).join(' ') : '';
 const SHOWN = 12;
 const COLUMNS: { key: FreshmanSort; label: string; hover: string }[] = [
-    { key: 'size', label: pick.group || pick.state ? 'Freshmen' : 'Class', hover: `New freshmen${at}${from}` },
+    { key: 'size', label: 'Freshmen', hover: `New freshmen${at}${from}` },
     ...(pick.group ? [] : FRESHMAN_GROUPS.map((g) => ({ key: g.toLowerCase() as FreshmanSort, label: g, hover: GROUP_NAMES[g] }))),
     ...(pick.state ? [] : [{ key: 'home' as const, label: 'In state', hover: "From the school's own state, of those with a listed hometown" }]),
 ];
@@ -122,29 +121,31 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Freshman Classes', url: '/recru
                 </div>
                 {!team && b.states.length > 0 && (
                     <Fragment>
-                        <h2 class="fs-5" id="freshman-states-title">{`Which States Keep Their Players${pick.group ? ` (${pick.group})` : ''}`}</h2>
+                        <h2 class="fs-5" id="freshman-states-title">{`Who Stays Home${pick.group ? ` (${pick.group})` : ''}`}</h2>
                         <div class="table-responsive mb-3" tabindex="0" role="region" aria-labelledby="freshman-states-title">
                             <table class="table table-sm table-fix-first-col mb-0" id="freshman-states">
                                 <thead><tr>
                                     <th class="text-left">State</th>
                                     <th class="text-center">Freshmen</th>
-                                    <th class="text-center"><abbr title="At an FBS school in the state">Stayed</abbr></th>
-                                    <th class="text-left"><abbr title="The team with the most of them">Most at</abbr></th>
+                                    <th class="text-center"><abbr title="At an FBS school in the state. A dash means it has none, or one of them has an incomplete roster">Stayed</abbr></th>
+                                    <th class="text-left"><abbr title="The team with the most of them, when it has more than one">Most at</abbr></th>
+                                    <th class="text-center"><abbr title="Freshmen from the state on that team">There</abbr></th>
                                 </tr></thead>
                                 <tbody>{b.states.filter((s, i) => i < SHOWN || s.code === pick.state).map((s) => (
                                     <tr data-state={s.code} class:list={{ 'table-active': s.code === pick.state }}>
                                         <td class="text-left text-nowrap"><a href={keep(url({ state: s.code === pick.state ? null : s.code }))}>{stateName(s.code)}</a></td>
                                         <td class="text-center numeral">{count(s.n)}</td>
                                         <td class="text-center numeral">{share(s.stayed)}</td>
-                                        <td class="text-left text-nowrap">{s.top ? <Fragment><span class="d-md-none">{abbrOf(s.top.team)}</span><span class="d-none d-md-inline">{nameOf(s.top.team)}</span>{` ${s.top.n}${s.top.tied ? ' (tied)' : ''}`}</Fragment> : '—'}</td>
+                                        <td class="text-left text-nowrap">{s.top ? <Fragment><TeamLink league="cfb" id={s.top.team.id} name={s.top.team.name} abbr={teamAbbr('cfb', s.top.team.id, s.top.team.name)} href={keep(`/year/${season}/team/${s.top.team.id}`)} lazy />{s.top.tied && ' (tied)'}</Fragment> : '—'}</td>
+                                        <td class="text-center numeral">{s.top?.n ?? '—'}</td>
                                     </tr>
                                 ))}</tbody>
                             </table>
+                            {b.states.length > SHOWN && <p class="text-muted text-small mb-0" id="freshman-states-more">{`The ${SHOWN} states with the most freshmen. The map has the rest.`}</p>}
                         </div>
                     </Fragment>
                 )}
-                <h2 class="fs-5" id="freshman-teams-title">{`Teams${pick.group ? ` (${pick.group})` : ''}${from}`}</h2>
-                {b.teams.length === 0 && <p class="text-muted" id="freshman-teams-empty">No team has one.</p>}
+                {b.teams.length > 0 && <h2 class="fs-5" id="freshman-teams-title">{`Teams${pick.group ? ` (${pick.group})` : ''}${from}`}</h2>}
                 {b.teams.length > 0 && (
                     <div class="table-responsive" tabindex="0" role="region" aria-labelledby="freshman-teams-title">
                         <table class="table table-sm table-fix-first-col mb-2" id="freshman-teams">
@@ -170,9 +171,9 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Freshman Classes', url: '/recru
                 )}
                 <p class="text-muted text-small" id="freshman-note">
                     {[
-                        'Counts come from the NCAA’s rosters and include walk-ons. A freshman who joined from another Division I team is a transfer and is not counted.',
-                        !pick.state && b.teams.some((t) => t.n > 0 && t.home === null) ? 'A dash means the school lists too few hometowns.' : '',
-                        left.length ? `Not counted, because this season’s or last season’s roster is incomplete: ${list.format(left.map(nameOf))}.` : '',
+                        'Counts come from NCAA and ESPN rosters and include walk-ons.',
+                        !pick.state && b.teams.some((t) => t.n > 0 && t.home === null) ? 'A dash under In state means the school lists too few hometowns.' : '',
+                        left.length ? `Left out for incomplete rosters: ${list.format(left.map(nameOf))}.` : '',
                     ].filter(Boolean).join(' ')}
                 </p>
             </Fragment>

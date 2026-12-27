@@ -3207,9 +3207,10 @@ meter. The season holds trips of five time zones, home games moved to another ci
 
 Real rows for `test/freshmanClasses.test.ts`, stored as `{columns, rows}` a table, read on 2026-12-26 from the public releases behind the Data API
 tables: `ncaa_2026` (`ncaa_mfb.rosters`, every FBS team), `ncaa_2025` (the same teams a season earlier, and the players of other Division I teams
-who share a name with a 2026 FBS freshman), Memphis in 2023 and 2024 (its 2023 roster lists 82 players), `team_summaries` and `team_info`.
+who share a name with a 2026 FBS freshman), `espn_2026` (`cfb.rosters`: the players whose NCAA row lacks a class, and the freshmen whose row lacks
+a hometown), Memphis in 2023 and 2024 (its 2023 roster lists 82 players), `team_summaries` and `team_info`.
 
-`oracle` is a second calculation over the same rows in Python (polars anti-joins): new freshmen by team and home state. `oracle.espn` is an
+`oracle` is a second calculation over the same rows in Python (polars anti-joins): new freshmen by team and home state, with ESPN's hometown or class where the NCAA lists none. `oracle.espn` is an
 independent check: of the new freshmen found by name on ESPN's 2026 rosters, how many of those player ids were on no Division I roster in 2025.
 
 **Used by:** `test/freshmanClasses.test.ts`

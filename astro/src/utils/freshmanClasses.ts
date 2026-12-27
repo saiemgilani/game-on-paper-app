@@ -1,7 +1,7 @@
 /**
  * Freshman classes ('cfb-freshman-classes', /recruiting): the freshmen on each FBS roster who were on no Division I roster the season
- * before, counted by team, position and home state. NCAA rosters only: no commitments, stars or signing dates. Pure;
- * routes/freshmanClasses.ts reads.
+ * before, counted by team, position and home state. The NCAA's rosters, with ESPN's for a hometown or class they leave out: no commitments,
+ * stars or signing dates. Pure; routes/freshmanClasses.ts reads.
  */
 import teamIds from '../static/ncaa-football-teams.json';
 import type { NcaaRosterRow } from './highSchools';
@@ -22,13 +22,15 @@ export const GROUP_NAMES: Readonly<Record<FreshmanGroup, string>> = {
     LB: 'Linebackers', DB: 'Defensive backs', ST: 'Kickers, punters and long snappers',
 };
 
-/** Every FBS team but two lists 98 players or more in each season since 2023. A shorter list (Memphis had 82 in 2023) would make last season's redshirts look new. */
+/** From 2023 to 2025 every FBS team but two listed 98 players or more. A shorter list (Memphis had 82 in 2023) would make last season's redshirts look new. */
 const MIN_LAST_ROSTER = 95;
-/** A team that gives no class for more players than this has too many freshmen we can't see (Colorado State listed 19 classes for 114 players in 2026). */
+/** A team with no class for more players than this has too many freshmen we can't see. */
 const MAX_NO_CLASS = 0.1;
-/** The least of a team's class with a listed hometown for its in-state share. */
+/** The least of a team's class with a listed hometown for an in-state share. */
 const MIN_HOMES = 0.75;
 
+/** ESPN's row for a player of the season. It knows 96 in 100 of the hometowns the NCAA's lists leave out, and where both have a state they agree 98 times in 100. */
+export interface EspnRosterRow { team_id: number | string; full_name: string | null; birth_place_state: string | null; birth_place_country: string | null; experience_abbreviation: string | null }
 export interface FreshmanTeam { id: number; name: string; state: string | null }
 export interface Freshman { team: number; group: FreshmanGroup | null; /** a state's code, `abroad`, or null when no hometown is listed */ home: string | null }
 export const ABROAD = 'abroad';
@@ -46,9 +48,16 @@ const homeOf = (hometown: string | null): string | null => {
     const code = last.toUpperCase();
     return Object.hasOwn(STATE_TILES, code) ? code : ABROAD;
 };
+const espnHome = (r: EspnRosterRow): string | null => {
+    if (r.birth_place_country && !/^(USA|US|United States)$/i.test(r.birth_place_country)) return ABROAD;
+    return homeOf(r.birth_place_state);
+};
 const IDS = teamIds as Record<string, number>;
 
-export function freshmanClasses(now: readonly NcaaRosterRow[], last: readonly NcaaRosterRow[], fbs: readonly FreshmanTeam[]): FreshmanClasses {
+export function freshmanClasses(now: readonly NcaaRosterRow[], last: readonly NcaaRosterRow[], espn: readonly EspnRosterRow[], fbs: readonly FreshmanTeam[]): FreshmanClasses {
+    // two teammates of one name can't be told apart
+    const fill = new Map<string, EspnRosterRow | null>();
+    for (const r of espn) { const key = `${Number(r.team_id)}|${nameKey(r.full_name)}`; fill.set(key, fill.has(key) ? null : r); }
     const wanted = new Map(fbs.map((t) => [t.id, t]));
     const sizeWas = new Map<number, number>(), sameTeam = new Set<string>(), elsewhere = new Set<string>();
     for (const r of last) {
@@ -64,9 +73,11 @@ export function freshmanClasses(now: readonly NcaaRosterRow[], last: readonly Nc
         const t = size.get(id) ?? { all: 0, none: 0 };
         size.set(id, t);
         t.all++;
-        if (!/^(Fr|So|Jr|Sr|Gr)/i.test(r.player_class ?? '')) t.none++;
-        if (!/^Fr/i.test(r.player_class ?? '')) continue;
-        const key = nameKey(r.player_name), home = homeOf(r.hometown);
+        const key = nameKey(r.player_name), own = fill.get(`${id}|${key}`);
+        const year = [r.player_class, own?.experience_abbreviation].find((c) => /^(Fr|So|Jr|Sr|Gr)/i.test(c ?? ''));
+        if (!year) t.none++;
+        if (!year || !/^Fr/i.test(year)) continue;
+        const home = homeOf(r.hometown) ?? (own ? espnHome(own) : null);
         if (sameTeam.has(`${id}|${key}`) || (home !== null && elsewhere.has(`${key}|${home}`))) continue;
         found.push({ team: id, group: GROUP_OF[(r.position ?? '').trim().toUpperCase()] ?? null, home });
     }
@@ -93,7 +104,7 @@ export interface FreshmanTeamRow extends FreshmanTeam {
     /** share from the school's own state, of those with a listed hometown; null when too few of the class have one */
     home: number | null;
 }
-export interface FreshmanStateRow { code: string; n: number; /** share at a school in the state; null when no counted FBS school is there */ stayed: number | null; /** the team that took the most, when it took more than one */ top: { team: FreshmanTeam; n: number; tied: boolean } | null }
+export interface FreshmanStateRow { code: string; n: number; /** share at a school in the state; null when no FBS school is there, or one of them can't be judged */ stayed: number | null; /** the team that took the most, when it took more than one */ top: { team: FreshmanTeam; n: number; tied: boolean } | null }
 export interface FreshmanBoard {
     /** the freshmen every pick leaves */
     total: number;
@@ -103,7 +114,7 @@ export interface FreshmanBoard {
     byState: Map<string, number>; states: FreshmanStateRow[]; abroad: number; noHome: number;
     /** the teams by the freshmen of the position and state picked */
     teams: FreshmanTeamRow[];
-    /** share at a school in their own state, of those with a listed hometown, every pick applied */
+    /** share at a school in their own state, of those with a listed hometown, every pick applied; null when the picked team or state can't be judged */
     stayed: number | null;
     /** the counted FBS average of the position and state picked */
     average: number;
@@ -124,15 +135,18 @@ export function freshmanBoard(c: FreshmanClasses, pick: FreshmanPick): FreshmanB
     const ofPosition = c.players.filter((p) => isGroup(p) && isTeam(p));
     const homes = tally(ofPosition.map((p) => p.home)), abroad = homes.get(ABROAD) ?? 0, noHome = homes.get(null) ?? 0;
     const byState = new Map([...homes].filter((h): h is [string, number] => h[0] !== null && h[0] !== ABROAD));
-    const hasSchool = new Set(c.teams.map((t) => t.state));
-    const states = [...byState].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([code, n]): FreshmanStateRow => {
-        const from = ofPosition.filter((p) => p.home === code), went = [...tally(from.map((p) => p.team))].sort((a, b) => b[1] - a[1] || by.get(a[0])!.name.localeCompare(by.get(b[0])!.name));
-        return { code, n, stayed: hasSchool.has(code) ? from.filter(inState).length / n : null, top: went[0][1] > 1 ? { team: by.get(went[0][0])!, n: went[0][1], tied: went[1]?.[1] === went[0][1] } : null };
-    });
-
     // whether a team's hometowns are listed well enough is judged on its whole class
     const listed = new Map<number, [number, number]>();
     for (const p of c.players) { const l = listed.get(p.team) ?? [0, 0]; l[0]++; if (p.home !== null) l[1]++; listed.set(p.team, l); }
+    const sure = (id: number) => { const [n, known] = listed.get(id) ?? [0, 0]; return n > 0 && known / n >= MIN_HOMES; };
+    // a school left out, or without hometowns, would read as players who left the state
+    const unsure = new Set([...c.left, ...c.teams.filter((t) => !sure(t.id))].map((t) => t.state));
+    const judged = new Set(c.teams.map((t) => t.state).filter((s) => !unsure.has(s)));
+    const states = [...byState].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([code, n]): FreshmanStateRow => {
+        const from = ofPosition.filter((p) => p.home === code), went = [...tally(from.map((p) => p.team))].sort((a, b) => b[1] - a[1] || by.get(a[0])!.name.localeCompare(by.get(b[0])!.name));
+        return { code, n, stayed: judged.has(code) ? from.filter(inState).length / n : null, top: went[0][1] > 1 ? { team: by.get(went[0][0])!, n: went[0][1], tied: went[1]?.[1] === went[0][1] } : null };
+    });
+
     const rows = new Map(c.teams.map((t): [number, Omit<FreshmanTeamRow, 'rank' | 'home'> & { near: number; placed: number }] => [t.id, { ...t, n: 0, near: 0, placed: 0, groups: Object.fromEntries(FRESHMAN_GROUPS.map((g) => [g, 0])) as Record<FreshmanGroup, number> }]));
     for (const p of c.players) {
         if (!isGroup(p) || !isState(p)) continue;
@@ -141,18 +155,15 @@ export function freshmanBoard(c: FreshmanClasses, pick: FreshmanPick): FreshmanB
         if (p.group) r.groups[p.group]++;
         if (p.home !== null) { r.placed++; if (inState(p)) r.near++; }
     }
-    const all = [...rows.values()].map(({ near, placed, ...r }) => {
-        const [n, known] = listed.get(r.id) ?? [0, 0];
-        return { ...r, rank: 0, home: placed && known / n >= MIN_HOMES ? near / placed : null };
-    });
+    const all = [...rows.values()].map(({ near, placed, ...r }): FreshmanTeamRow => ({ ...r, rank: 0, home: placed && sure(r.id) ? near / placed : null }));
     const value = (r: FreshmanTeamRow) => (pick.sort === 'size' ? r.n : pick.sort === 'home' ? r.home ?? -1 : r.groups[pick.sort.toUpperCase() as FreshmanGroup]);
     const teams = all.filter((r) => !pick.state || r.n > 0).sort((a, b) => value(b) - value(a) || b.n - a.n || a.name.localeCompare(b.name));
     teams.forEach((r, i) => { r.rank = i && value(teams[i - 1]) === value(r) ? teams[i - 1].rank : i + 1; });
 
-    const known = shown.filter((p) => p.home !== null);
+    const known = shown.filter((p) => p.home !== null), open = (pick.team === null || sure(pick.team)) && (!pick.state || judged.has(pick.state));
     return {
         total: shown.length, positions, byState, states, abroad, noHome, teams,
-        stayed: known.length ? known.filter(inState).length / known.length : null,
+        stayed: open && known.length ? known.filter(inState).length / known.length : null,
         average: c.teams.length ? all.reduce((n, r) => n + r.n, 0) / c.teams.length : 0,
     };
 }

@@ -435,7 +435,7 @@ export const football = {
     'cfb-milestones': { leagues: ['cfb'], routes: ['/milestones', '/milestones?season=2025'], reads: ['cfb/player_box', 'cfb/schedule', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1039] },
     'football-tv-grid': { leagues: ['cfb', 'nfl'], routes: ['/tv', '/nfl/tv'], reads: [], sources: ["ESPN's scoreboard (KV: the scoreboard page's copy)"], gates: ['owner-decision'], prs: [1039] },
     'cfb-draft-pipeline': { leagues: ['cfb'], routes: ['/draft', '/draft?draft=all&school=333'], reads: ['nfl/players', 'cfb/team_info', 'cfb/rosters'], gates: ['owner-decision'], prs: [1072] },
-    'cfb-freshman-classes': { leagues: ['cfb'], routes: ['/recruiting', '/recruiting?group=QB&team=251'], reads: ['ncaa_mfb/rosters', 'cfb/team_summaries', 'cfb/team_info'], gates: ['owner-decision'], prs: [1154] },
+    'cfb-freshman-classes': { leagues: ['cfb'], routes: ['/recruiting', '/recruiting?group=QB&team=251'], reads: ['ncaa_mfb/rosters', 'cfb/rosters', 'cfb/team_summaries', 'cfb/team_info'], gates: ['owner-decision'], prs: [1154] },
     'cfb-high-schools': { leagues: ['cfb'], routes: ['/high-schools', '/high-schools?state=TX'], reads: ['ncaa_mfb/rosters', 'cfb/team_info', 'nfl/players'], gates: ['owner-decision'], prs: [1072] },
     'cfb-honors': { leagues: ['cfb'], routes: ['/honors', '/honors?award=all-america'], reads: [], sources: ['static/cfb-honors.json'], gates: ['owner-decision'], prs: [1072] },
     'cfb-coach-wins': { leagues: ['cfb'], routes: ['/head-coaches', '/head-coaches?season=2025'], reads: ['cfb/head_coach_stints', 'cfb/schedule', 'cfb/team_talent', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1082] },

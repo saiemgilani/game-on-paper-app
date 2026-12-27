@@ -15,7 +15,7 @@ export interface FreshmanProps {
 export async function prepareFreshmanClasses(Astro: AstroGlobal): Promise<FreshmanProps> {
     const when = seasonOf(Astro, FRESHMAN_FIRST_SEASON);
     try {
-        const read = await retrieveFreshmanRows(when.season), classes = read && freshmanClasses(read.now, read.last, read.teams);
+        const read = await retrieveFreshmanRows(when.season), classes = read && freshmanClasses(read.now, read.last, read.espn, read.teams);
         if (!held(Astro, classes && classes.players.length ? classes : null)) return { ...when, view: undefined };
         const pick = freshmanPick(Astro.url.searchParams, classes!.teams);
         return { ...when, view: { classes: classes!, pick, board: freshmanBoard(classes!, pick) } };
