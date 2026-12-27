@@ -1,18 +1,14 @@
 /**
  * The metric pages ('metric-pages', ACC-2026-0610): every stat of the season leaderboards at a lasting address of its own,
- *   /metrics                                 the list
- *   /metrics/<slug>                          what it is, this season's best, the best seasons and a link to every season
- *   /metrics/<slug>/<season>                 the season's board
- *   /metrics/<slug>/<season>/<conference>    one conference's (or NFL division's) part of it
- * and the /nfl twins. The catalog and the pure parts; routes/metricPages.ts reads. A slug is part of a public address:
- * add new ones, never rename one.
+ *   /metrics           the list
+ *   /metrics/<slug>    what it is, the best seasons and a link to every season's leaderboard
+ * and the /nfl twins. No season has a table here: the leaderboard is that table (ACC-2026-0664). The catalog and the pure parts;
+ * routes/metricPages.ts reads. A slug is part of a public address: add new ones, never rename one.
  */
-import { LOW_ATTRIBUTION_SEASONS } from './targetEpaShade';
 import { ALL_TIME_MIN_SAMPLE, METRIC_YEAR, SDV_PLAYER_METRIC_CATEGORIES, allTimeMetrics } from './constants';
-import type { ConferenceOption } from './conferenceFilter';
 import { LEAGUES, leaguePath } from './league';
-import { generateColorRampValue, numberOrNull } from './misc';
-import { formatPlayerMetric, percentileOf } from './players';
+import { numberOrNull } from './misc';
+import { formatPlayerMetric } from './players';
 import { formatTeamStat, lowLeads, TEAM_LEADERS_MIN_PLAYS, type FootballLeague } from './teamLeaders';
 
 export type MetricGroup = 'net' | 'offense' | 'defense' | 'passing' | 'rushing' | 'receiving';
@@ -109,9 +105,10 @@ export const METRIC_PAGES: readonly MetricPage[] = [
 const BY_SLUG = new Map(METRIC_PAGES.map((p) => [p.slug, p]));
 export const metricPage = (slug: string | undefined): MetricPage | undefined => BY_SLUG.get(slug ?? '');
 
-export function metricPagePath(league: FootballLeague, slug?: string, season?: number, conference?: ConferenceOption | null): string {
-    return leaguePath(league, ['/metrics', slug, season, conference?.slug].filter((x) => x !== undefined && x !== null).join('/'));
-}
+export const metricPagePath = (league: FootballLeague, slug?: string): string => leaguePath(league, slug === undefined ? '/metrics' : `/metrics/${slug}`);
+/** The season leaderboard sorted by the metric. */
+export const metricBoardPath = (p: MetricPage, league: FootballLeague, season: number): string =>
+    leaguePath(league, `/year/${season}/${p.kind === 'team' ? 'teams' : 'players'}/${p.category}?sort=${p.metric}`);
 
 /**
  * The college seasons whose play-by-play names too few targets for a rate per target: the producer publishes none
@@ -121,18 +118,16 @@ const CFB_NO_TARGET_RATES: readonly number[] = [2004, 2005, 2006, 2007, 2008, 20
 const PER_TARGET: readonly string[] = ['EPAplay', 'success', 'yardsplay', 'catchpct'];
 const lacksSeasons = (p: MetricPage, league: FootballLeague): boolean => league === 'cfb' && p.category === 'receiving' && PER_TARGET.includes(p.metric);
 
-/** The seasons a metric has a page for, newest first: up to the newest one the metrics exist for. */
+/** The seasons that have the metric, newest first: up to the newest one the metrics exist for. */
 export const metricSeasons = (p: MetricPage, league: FootballLeague): number[] =>
     LEAGUES[league].seasons.filter((s) => s <= METRIC_YEAR && !(lacksSeasons(p, league) && CFB_NO_TARGET_RATES.includes(s))).toSorted((a, b) => b - a);
 
-/** What a reader of a college target stat has to know: the seasons left out, or the ones whose counts run off. `season` null: every season. */
-export function targetNote(p: MetricPage, league: FootballLeague, season: number | null): string | null {
+/** What a reader of a college target stat has to know: the seasons left out, or the ones whose counts run off. */
+export function targetNote(p: MetricPage, league: FootballLeague): string | null {
     if (league !== 'cfb' || p.category !== 'receiving') return null;
-    if (lacksSeasons(p, league)) return season === null ? 'No numbers for 2004 to 2011 or 2021 to 2024: the play-by-play names too few targets on incomplete passes.' : null;
+    if (lacksSeasons(p, league)) return 'No numbers for 2004 to 2011 or 2021 to 2024: the play-by-play names too few targets on incomplete passes.';
     if (p.metric !== 'TEPA' && p.metric !== 'targets') return null;
-    const off = p.metric === 'targets' ? 'targets run low' : 'receiving EPA runs high';
-    if (season === null) return `In 2004, 2008 and 2021 to 2024 the play-by-play names no target on many incomplete passes, so ${off}.`;
-    return LOW_ATTRIBUTION_SEASONS.cfb?.includes(season) ? `The ${season} play-by-play names no target on many incomplete passes, so ${off}.` : null;
+    return `In 2004, 2008 and 2021 to 2024 the play-by-play names no target on many incomplete passes, so ${p.metric === 'targets' ? 'targets run low' : 'receiving EPA runs high'}.`;
 }
 
 /** Less is better: what a defense allows and the havoc an offense allows. A player's stats all lead high. */
@@ -167,42 +162,18 @@ export function allTimeFloor(p: MetricPage): string | null {
     return floor && SDV_PLAYER_METRIC_CATEGORIES[p.category][p.metric].rate ? `at least ${floor.min} ${floor.label}` : null;
 }
 
-/** The boards' green to purple shade: a player's published percentile, a team's rank among the season's `teams`. */
-export function metricShade(p: MetricPage, row: MetricRow, teams: number): string | null {
-    if (p.kind === 'player') return generateColorRampValue(percentileOf(row, p.metric), 100);
-    const rank = numberOrNull(row[`${p.metric}_rank`]);
-    return rank === null || teams < 2 ? null : generateColorRampValue(rank, teams, true);
-}
-
-/** The season's plain team average of a team stat, over every team, or null. */
-export function metricAverage(p: MetricPage, rows: readonly MetricRow[]): number | null {
-    if (p.kind !== 'team') return null;
-    const values = rows.map((r) => numberOrNull(r[p.metric])).filter((v): v is number => v !== null);
-    return values.length > 1 ? values.reduce((a, b) => a + b, 0) / values.length : null;
-}
-
 const SPORT: Record<FootballLeague, string> = { cfb: 'College Football', nfl: 'NFL' };
 /** A name inside a sentence: its first word lowercased, unless it is an abbreviation. */
 const inSentence = (name: string): string => name.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase());
-const who = (p: MetricPage) => (p.kind === 'team' ? 'teams' : 'players');
 
 /** The titles and descriptions, each one its page's own. */
 export const metricIndexCopy = (league: FootballLeague) => ({
     h1: `${SPORT[league]} Metrics`,
-    title: `${SPORT[league]} Advanced Metrics, Explained and Ranked | Game on Paper`,
-    description: `Every ${league === 'nfl' ? 'NFL' : 'college football'} team and player metric on Game on Paper: what it means, who leads it, and every season's ranking.`,
+    title: `${SPORT[league]} Advanced Metrics, Explained | Game on Paper`,
+    description: `Every ${league === 'nfl' ? 'NFL' : 'college football'} team and player metric on Game on Paper: what it means and the best seasons.`,
 });
 export const metricHubCopy = (p: MetricPage, league: FootballLeague) => ({
     h1: p.name,
-    title: `${p.name}: ${SPORT[league]} Leaders by Season | Game on Paper`,
-    description: `What ${inSentence(p.name)} means, which ${league === 'nfl' ? 'NFL' : 'college football'} ${who(p)} lead it and every season's ranking.`,
+    title: `${p.name}: ${hasAllTime(p, league) ? `Best ${SPORT[league]} Seasons` : `${SPORT[league]} Leaderboards`} | Game on Paper`,
+    description: `What ${inSentence(p.name)} means${hasAllTime(p, league) ? `, the best ${league === 'nfl' ? 'NFL' : 'college football'} ${p.kind} seasons` : ''} and every season's leaderboard.`,
 });
-export function metricBoardCopy(p: MetricPage, league: FootballLeague, season: number, conference: ConferenceOption | null) {
-    const where = conference ? `${conference.name} ` : '';
-    const h1 = `${season} ${where}${p.name}`;
-    return {
-        h1,
-        title: `${h1}: ${SPORT[league]} ${p.kind === 'team' ? 'Team' : 'Player'} Rankings | Game on Paper`,
-        description: `${conference ? conference.name : league === 'nfl' ? 'NFL' : 'FBS'} ${who(p)} ranked by ${season} ${inSentence(p.name)}. ${p.about.split(/(?<=\.) /)[0]}`,
-    };
-}

@@ -803,8 +803,9 @@ player page (`components/FollowAlerts.astro`) or on `/plus`; `/plus/api/alerts` 
 
 ## Metric pages and guides (`'metric-pages'`, `'guides'`)
 ACC-2026-0610 and ACC-2026-0613, free and in preview. Both leagues.
-- **Metric pages** (`/metrics/<slug>/<season>/<conference>`): `utils/metricPages.ts` lists the metrics, `routes/metricPages.ts`
-  reads. A slug is a lasting address: never rename one without a redirect. All-time shows five rows and links to the Plus board.
+- **Metric pages** (`/metrics/<slug>`): `utils/metricPages.ts` lists the metrics, `routes/metricPages.ts` reads. A page says what
+  a stat means and links each season's leaderboard; it has no table of a season (ACC-2026-0664). A slug is a lasting
+  address: never rename one without a redirect. All-time shows five rows and links to the Plus board.
 - **Guides** (`/guides/<slug>`): the rules, dates and sites are written by hand for `GUIDE_SEASON` (`utils/guides.ts`). Each
   summer, read the new rule books and the playoff's page, correct the text, then move the season.
 
