@@ -94,6 +94,7 @@ describe('the ballot', async () => {
         const h = await html(BallotPage, props, '/ballot?season=2025');
         const text = shown(h);
         expect(h).toContain('data-flag="cfb-award-ballot"');
+        expect(h).toMatch(/<h1[^>]*>\d{4} All-America Ballot Builder<\/h1>/);
         expect(text).toContain(`0 of ${spots(props.groups).length} spots filled.`);
         expect(text).toContain('Drew Mestemaker, North Texas: 4,044 yards');
         expect(text).not.toMatch(CLEAN);
@@ -125,6 +126,7 @@ describe('the all-time roster', () => {
         expect(l.filter(Boolean)).toEqual([beck[1].key]);
         const h = await html(RosterPage, props, '/all-time-roster?team=61');
         expect(h).toContain('data-flag="cfb-all-time-roster"');
+        expect(h).toMatch(/<h1[^>]*>\w[^<]* Historic Roster Builder<\/h1>/);
         expect(shown(h)).toContain('Stetson Bennett IV, 2022: 3,827 yards');
         expect(shown(h)).not.toMatch(CLEAN);
         expect(props.groups).not.toContain('LB');

@@ -280,7 +280,7 @@ export const football = {
     'prediction-tracker': {
         // The dependent bball-prediction-log already measures /nba/predictions.
         leagues: ['cfb', 'nfl', ...BB], routes: ['/predictions', '/nfl/predictions', '/mbb/predictions', '/wbb/predictions'],
-        reads: ['cfb/team_summaries', 'nfl/team_summaries', ...games(['rated_priors']), ...games(['schedule'], COLLEGE)],
+        reads: ['cfb/team_summaries', 'nfl/team_summaries', ...games(['rated_priors']), ...games(['schedule', 'team_group_seasons', 'group_seasons'], COLLEGE)],
         sources: ['KV: pred:v1: (the 30-minute pregame snapshot)'],
         gates: ['enough-settled-games'], prs: [542, 1096],
     },
@@ -367,7 +367,7 @@ export const football = {
         reads: ['cfb/schedule', 'nfl/espn_schedule'], gates: ['owner-decision'], prs: [1020],
     },
     'cfb-depth-chart': {
-        leagues: ['cfb'], routes: ['/team/61/roster', '/team/62/roster?season=2025', '/team/2390/roster?season=2012'],
+        leagues: ['cfb'], routes: ['/team/61/roster', '/team/62/roster?season=2025', '/team/2390/roster?season=2014'],
         reads: ['cfb/rosters', 'cfb/game_rosters', 'cfb/usage_players', 'cfb/passing', 'cfb/usage_tackles', 'cfb/usage_st_kickers', 'cfb/usage_st_punters'],
         gates: ['owner-decision'], prs: [1020, 1036],
     },
@@ -445,7 +445,7 @@ export const football = {
         privateShots: true,
     },
     'cfb-coach-wins': { leagues: ['cfb'], routes: ['/head-coaches', '/head-coaches?season=2025'], reads: ['cfb/head_coach_stints', 'cfb/schedule', 'cfb/team_talent', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1082] },
-    'cfb-coach-records': { leagues: ['cfb'], routes: ['/head-coaches/records', '/head-coaches/nick-saban'], reads: ['cfb/head_coach_stints', 'cfb/schedule', 'cfb/team_talent', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1082] },
+    'cfb-coach-records': { leagues: ['cfb'], routes: ['/head-coaches/records', '/head-coaches/nick-saban'], reads: ['cfb/head_coach_stints', 'cfb/schedule', 'cfb/team_talent', 'cfb/team_summaries', 'nfl/head_coach_stints'], gates: ['owner-decision'], prs: [1082] },
     'cfb-coach-compare': { leagues: ['cfb'], routes: ['/head-coaches/compare?coach=nick-saban&coach=dabo-swinney&by=year'], reads: ['cfb/head_coach_stints', 'cfb/schedule', 'cfb/team_talent', 'cfb/team_summaries', 'cfb/coach_careers'], gates: ['owner-decision'], prs: [1082] },
     'cfb-coach-recent': { leagues: ['cfb'], routes: ['/head-coaches/recent'], reads: ['cfb/head_coach_stints', 'cfb/schedule', 'cfb/team_talent', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1082] },
     'cfb-travel': { leagues: ['cfb'], routes: ['/travel', '/travel?season=2025&team=62'], reads: ['cfb/game_locations', 'cfb/schedule', 'cfb/team_info'], gates: ['owner-decision'], prs: [1082], todo: 'before promotion: cfb.game_locations has to be loaded into the database; until then the page answers 503' },

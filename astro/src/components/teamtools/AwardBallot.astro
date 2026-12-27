@@ -10,9 +10,9 @@ import { DEFENSE_FROM } from '../../utils/lineup';
 type Props = BallotProps;
 const { season, seasons, groups, options } = Astro.props;
 const url = (s: number) => `/ballot${s === seasons[0] ? '' : `?season=${s}`}`;
-const title = `Your ${season} All-America Ballot`;
+const title = `${season} All-America Ballot Builder`;
 const description = "Fill in an All-America team from the season's leaders at each position and share it as a link.";
-const breadcrumbs: PageBreadcrumb[] = [{ title: 'All-America Ballot', url: '/ballot', active: true }];
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'All-America Ballot Builder', url: '/ballot', active: true }];
 const teamIds = [...new Set(Object.values(options ?? {}).flat().map((c) => c.team.id))];
 ---
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/ballot" breadcrumbs={breadcrumbs} canonicalPath={url(season)}>

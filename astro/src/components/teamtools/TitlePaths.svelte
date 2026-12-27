@@ -102,7 +102,7 @@
     </div>
     {#if open > 0}
         <section class="mb-4" aria-labelledby="paths-rooting-heading">
-            <h2 class="fs-5" id="paths-rooting-heading">Who to root for</h2>
+            <h2 class="fs-5" id="paths-rooting-heading">Path to the Title Game</h2>
             <select id="paths-team" class="form-select form-select-sm w-auto mb-2" aria-label="Your team" disabled={!ready} value={team} onchange={(e) => { team = Number(e.currentTarget.value); }}>
                 {#each names.map((name, i) => ({ name, i })).sort((a, b) => a.name.localeCompare(b.name)) as t (t.i)}<option value={t.i}>{t.name}</option>{/each}
             </select>

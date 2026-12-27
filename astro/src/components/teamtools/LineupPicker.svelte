@@ -43,7 +43,7 @@
     {#if copied === 'failed'}<p class="small text-break mb-2">Copy this link: {href}</p>{/if}
     <p class="mb-2" id="lineup-count" aria-live="polite">{made} of {list.length} spots filled.</p>
     <table class="table table-sm align-middle" id="lineup-table">
-        <thead><tr><th scope="col" class="text-left">Spot</th><th scope="col" class="text-left">{noun}</th><th scope="col" class="text-left d-none d-md-table-cell">{show === 'team' ? 'Team' : 'Season'}</th><th scope="col" class="text-left d-none d-md-table-cell">Line</th></tr></thead>
+        <thead><tr><th scope="col" class="text-left">Spot</th><th scope="col" class="text-left">{noun}</th><th scope="col" class="text-left d-none d-md-table-cell">{show === 'team' ? 'Team' : 'Season'}</th><th scope="col" class="text-left d-none d-md-table-cell">Stats</th></tr></thead>
         <tbody>
             {#each list as spot (spot.index)}
                 {@const chosen = of(spot.spec.group, lineup[spot.index] ?? null)}
