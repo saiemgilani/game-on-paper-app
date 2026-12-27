@@ -15,7 +15,7 @@ const DAY = '2026-04-07';
 const sdv = vi.hoisted(() => ({ rows: vi.fn(), from: vi.fn() }));
 vi.mock('../src/resources/sdv', async (orig) => ({ ...(await orig<typeof import('../src/resources/sdv')>()), retrieveRows: (...a: unknown[]) => sdv.rows(...a), retrieveRowsFrom: (...a: unknown[]) => sdv.from(...a) }));
 import { projectedField } from '../src/utils/bracketology';
-import { GAMES, PARTS, choose, decode, encode, margin, merge, none, picksChance, play, settle, sidesOf, simBracket, winChance, type Winners } from '../src/utils/bracketSim';
+import { choose, decode, encode, margin, merge, none, partsOf, picksChance, play, settle, sidesOf, simBracket, winChance, type Winners } from '../src/utils/bracketSim';
 import { matchupModel, ratingOn, type PriorRow } from '../src/utils/matchupProjection';
 import { prepareBracketPicker } from '../src/routes/basketball/bracketPicker';
 import { bballOnly } from './helpers/flags';
@@ -23,6 +23,7 @@ import { bballOnly } from './helpers/flags';
 const PRIORS: PriorRow[] = FIX.priors.map((r: unknown[]) => Object.fromEntries(FIX.columns.map((c: string, i: number) => [c, r[i]])));
 const M = matchupModel(PRIORS, false)!;
 const B = simBracket(projectedField(FIELD as any[])!, (r, seed) => ({ id: r.team_id, name: r.team, abbr: r.team, seed, rating: ratingOn(PRIORS, r.team_id, DAY)! }));
+const GAMES = 67;
 const at = (name: string) => B.teams.findIndex((t) => t.name === name);
 /** The site's generator for a repeatable draw (mulberry32). */
 const draws = (seed: number) => () => {
@@ -42,7 +43,7 @@ describe('the bracket and its chances', () => {
         expect(slots.flatMap((s) => ('team' in s ? [s.team] : [])).sort((a, b) => a - b)).toEqual(B.teams.map((_, i) => i));
         expect(slots.flatMap((s) => ('game' in s ? [s.game] : [])).sort((a, b) => a - b)).toEqual(Array.from({ length: GAMES - 1 }, (_, i) => i));
         B.games.forEach((g, i) => g.forEach((s) => { if ('game' in s) expect(s.game).toBeLessThan(i); }));
-        expect(PARTS.flatMap((p) => p.rounds.flatMap((r) => r.games))).toEqual(B.games.map((_, i) => i));
+        expect(partsOf(B).flatMap((p) => p.rounds.flatMap((r) => r.games))).toEqual(B.games.map((_, i) => i));
         // region 1 meets region 4 in one semifinal, 2 meets 3 in the other
         expect([B.games[64], B.games[65]]).toEqual([[{ game: 18 }, { game: 63 }], [{ game: 33 }, { game: 48 }]]);
     });
@@ -61,7 +62,7 @@ describe('the bracket and its chances', () => {
         const reach = FIX.expected[DAY].reach;
         let checked = 0;
         for (let g = 4; g < GAMES; g++) for (const [i, t] of B.teams.entries()) {
-            const picks = choose(B, none(), g, i);
+            const picks = choose(B, none(B), g, i);
             if (picks[g] !== i) continue; // not a game this team can reach
             expect(picksChance(B, M, picks), `${t.name} game ${g}`).toBeCloseTo(reach[ROUND(g)!][String(t.id)], 5);
             checked++;
@@ -71,7 +72,7 @@ describe('the bracket and its chances', () => {
     test('simulated brackets land on those chances, and every one is complete and possible', () => {
         const random = draws(527), n = 20_000, titles = new Map<number, number>();
         for (let k = 0; k < n; k++) {
-            const w = play(B, M, none(), random);
+            const w = play(B, M, none(B), random);
             if (k < 200) expect(settle(B, w)).toEqual(w);
             titles.set(w[66]!, (titles.get(w[66]!) ?? 0) + 1);
         }
@@ -82,23 +83,47 @@ describe('the bracket and its chances', () => {
     });
 });
 
+describe('a 76-team field (2027)', () => {
+    const wide = load('bracketology-mbb-2027').bracket;
+    const W = simBracket(projectedField(wide as any[])!, (r, seed) => ({ id: r.team_id, name: r.team, abbr: r.team, seed, rating: r.resume_score * 10 }));
+    test('75 games: twelve in the Opening Round, then the same 63, and the parts cover every game', () => {
+        expect([W.games.length, W.opening, new Set(W.teams.map((t) => t.id)).size]).toEqual([75, 12, 76]);
+        const slots = W.games.flat();
+        expect(slots.flatMap((s) => ('game' in s ? [s.game] : [])).sort((a, b) => a - b)).toEqual(Array.from({ length: 74 }, (_, i) => i));
+        W.games.forEach((g, i) => g.forEach((s) => { if ('game' in s) expect(s.game).toBeLessThan(i); }));
+        expect(partsOf(W).flatMap((p) => p.rounds.flatMap((r) => r.games))).toEqual(W.games.map((_, i) => i));
+        expect(partsOf(W)[0]).toMatchObject({ label: 'Opening Round', rounds: [{ games: Array.from({ length: 12 }, (_, i) => i) }] });
+        expect([W.games[72], W.games[73], W.games[74]]).toEqual([[{ game: 26 }, { game: 71 }], [{ game: 41 }, { game: 56 }], [{ game: 72 }, { game: 73 }]]);
+    });
+    test('the title chances add to one, an opening team needs seven wins, and the link comes back', () => {
+        const chances = W.teams.map((_, i) => picksChance(W, M, choose(W, none(W), 74, i))!);
+        expect(chances.reduce((n, p) => n + p, 0)).toBeCloseTo(1, 10);
+        const p = choose(W, none(W), 74, 0);
+        expect(p.filter((x) => x === 0)).toHaveLength(7);
+        const shown = play(W, M, p, draws(27)), text = encode(W, p, shown);
+        expect(text).toMatch(/^[01xy]{75}$/);
+        expect(decode(W, text).picks).toEqual(p);
+        expect(decode(W, '0'.repeat(67)).picks).toEqual(none(W)); // a 68-team field's link
+    });
+});
+
 describe('the picks', () => {
     const duke = at('Duke'), final = GAMES - 1;
     test('a team sent to the title wins its way there; taking an early game back clears what rested on it', () => {
-        const p = choose(B, none(), final, duke);
+        const p = choose(B, none(B), final, duke);
         expect(p.filter((x) => x === duke)).toHaveLength(6); // no First Four game
         const first = p.findIndex((x) => x === duke);
         const [x, y] = sidesOf(B, p, first);
-        expect(choose(B, p, first, duke)).toEqual(none());
+        expect(choose(B, p, first, duke)).toEqual(none(B));
         const rival = x === duke ? y : x;
         if (rival !== null) expect(choose(B, p, first, rival).filter((w) => w !== null)).toEqual([rival]);
-        expect(picksChance(B, M, none())).toBeNull();
+        expect(picksChance(B, M, none(B))).toBeNull();
     });
     test('the favorites: the better rating in every game, and the picks already made stand', () => {
-        const all = play(B, M, none());
+        const all = play(B, M, none(B));
         all.forEach((w, g) => { const [x, y] = sidesOf(B, all, g) as [number, number]; expect(B.teams[w!].rating).toBe(Math.max(B.teams[x].rating, B.teams[y].rating)); });
         const long = B.teams.findIndex((t) => t.seed === 16);
-        const p = choose(B, none(), final, long);
+        const p = choose(B, none(B), final, long);
         const filled = play(B, M, p);
         expect(filled[final]).toBe(long);
         expect(filled.every((w) => w !== null)).toBe(true);
@@ -106,7 +131,7 @@ describe('the picks', () => {
         expect(picksChance(B, M, filled)!).toBeCloseTo(filled.reduce<number>((c, w, g) => { const [x, y] = sidesOf(B, filled, g) as [number, number]; return c * winChance(B, M, w!, w === x ? y : x); }, 1), 12);
     });
     test('a simulation leaves the picks alone, and a pick against it opens only the games it changes', () => {
-        const p = choose(B, none(), final, duke);
+        const p = choose(B, none(B), final, duke);
         const sim = play(B, M, p, draws(1));
         expect(p.every((w, g) => w === null || sim[g] === w)).toBe(true);
         const g = 4, [x, y] = sidesOf(B, sim, g) as [number, number], loser = sim[g] === x ? y : x;
@@ -115,16 +140,16 @@ describe('the picks', () => {
         shown.forEach((w, i) => { if (w === null) expect([p[i], sim[i]]).toContain(sim[g]); else if (i !== g) expect(w).toBe(sim[i]); });
     });
     test('the link brings back both the picks and the simulated rest, and a bad one is an empty bracket', () => {
-        const p = choose(B, none(), final, duke), sim = play(B, M, p, draws(2)), shown = merge(B, p, sim);
+        const p = choose(B, none(B), final, duke), sim = play(B, M, p, draws(2)), shown = merge(B, p, sim);
         const text = encode(B, p, shown);
         expect(text).toMatch(/^[01xy]{67}$/);
         const back = decode(B, text);
         expect(back.picks).toEqual(p);
         expect(merge(B, back.picks, back.sim)).toEqual(shown);
         expect(decode(B, encode(B, p, p)).picks).toEqual(p);
-        for (const bad of [null, '', '0'.repeat(66), '?'.repeat(67)]) expect(decode(B, bad)).toEqual({ picks: none(), sim: none() });
+        for (const bad of [null, '', '0'.repeat(66), '?'.repeat(67)]) expect(decode(B, bad)).toEqual({ picks: none(B), sim: none(B) });
         // a later pick with nothing before it can't stand
-        expect(decode(B, `${'-'.repeat(66)}0`).picks as Winners).toEqual(none());
+        expect(decode(B, `${'-'.repeat(66)}0`).picks as Winners).toEqual(none(B));
     });
 });
 

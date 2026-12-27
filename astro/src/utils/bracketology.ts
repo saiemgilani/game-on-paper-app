@@ -66,12 +66,12 @@ export interface FieldRow {
     bubble: string | null;
 }
 
-/** One line of a region: a team, or a First Four pair whose winner takes the slot. */
+/** One line of a region: a team, or an opening game's pair, whose winner takes the slot. */
 export interface FieldUnit<T> { seed: number; teams: T[] }
 
 export interface ProjectedField<T> {
-    /** the four play-in games: the last four at-large teams and the four lowest auto-bids, each in pairs */
-    firstFour: [T, T][];
+    /** the games before the round of 64: the lowest at-large teams in pairs, then the lowest auto-bids in pairs */
+    opening: [T, T][];
     /** four regions, each its eight first-round games top to bottom (1-16, 8-9, 5-12, 4-13, 6-11, 3-14, 7-10, 2-15) */
     regions: [FieldUnit<T>, FieldUnit<T>][][];
 }
@@ -79,32 +79,42 @@ export interface ProjectedField<T> {
 const GAMES: [number, number][] = [[1, 16], [8, 9], [5, 12], [4, 13], [6, 11], [3, 14], [7, 10], [2, 15]];
 
 /**
- * The producer's projected field (bid, projected_seed) as a 68-team bracket. The producer seeds on `resume_score`
- * (sdv-py `_seed_field`): the last four at-large teams and the four lowest auto-bids play the First Four in pairs
- * (1st-2nd, 3rd-4th of each group by score), and a pair holds one slot on its seed line. Each line's four slots go to
+ * Field size -> how many of its lowest at-large teams and of its lowest auto-bids play an opening game (sdv-py
+ * `_OPENING_TEAMS`). Men: 65 teams from 2001, 68 from 2011, 76 from 2027; women: 68 from 2022, 76 from 2027.
+ */
+const OPENING_TEAMS: Record<number, [number, number]> = { 64: [0, 0], 65: [0, 2], 68: [4, 4], 76: [12, 12] };
+/** What the tournament calls its opening games: the First Four, or from 2027 the twelve games of the Opening Round. */
+export const openingName = (games: number): string => (games === 4 ? 'First Four' : games === 1 ? 'Opening game' : 'Opening Round');
+const inPairs = <T>(xs: T[]): [T, T][] => Array.from({ length: xs.length / 2 }, (_, i) => [xs[2 * i], xs[2 * i + 1]]);
+
+/**
+ * The producer's projected field (bid, projected_seed) as a bracket of 64 slots. The producer seeds on `resume_score`
+ * (sdv-py `_seed_field`): the lowest at-large teams and the lowest auto-bids play the opening games in pairs
+ * (1st-2nd, 3rd-4th, ... of each group by score), and a pair holds one slot on its seed line. Each line's four slots go to
  * the regions on the S-curve, serpentine (line 1 best to region 1, line 2 best to region 4, ...). The committee's
  * bracketing rules (conference separation, geography) are not applied. null when the field does not fill sixteen
- * lines of four (the producer's fallback for a field it cannot split into a First Four).
+ * lines of four (the producer's fallback for a field of any other size).
  */
 export function projectedField<T extends FieldRow>(rows: T[]): ProjectedField<T> | null {
     const field = rows.filter((r) => r.bid && r.projected_seed != null).sort((a, b) => b.resume_score - a.resume_score);
     const atLarge = field.filter((r) => !r.auto_bid);
     const auto = field.filter((r) => r.auto_bid);
-    if (field.length !== 68 || atLarge.length < 4 || auto.length < 4) return null;
-    const ffGroups = [atLarge.slice(-4), auto.slice(-4)];
-    const firstFour = ffGroups.flatMap((g) => [[g[0], g[1]], [g[2], g[3]]] as [T, T][]);
-    const inFirstFour = new Set(firstFour.flat());
+    const [nAtLarge, nAuto] = OPENING_TEAMS[field.length] ?? [Infinity, Infinity];
+    if (atLarge.length < nAtLarge || auto.length < nAuto) return null;
+    const lowest = (group: T[], n: number) => inPairs(group.slice(group.length - n));
+    const opening = [...lowest(atLarge, nAtLarge), ...lowest(auto, nAuto)];
+    const inOpening = new Set(opening.flat());
     // ponytail: a pair is placed on its line by its mean score, as sdv-py places it; ordering only, nothing shown
     const units = [
-        ...field.filter((r) => !inFirstFour.has(r)).map((r) => ({ score: r.resume_score, unit: { seed: r.projected_seed!, teams: [r] } })),
-        ...firstFour.map(([a, b]) => ({ score: (a.resume_score + b.resume_score) / 2, unit: { seed: a.projected_seed!, teams: [a, b] } })),
+        ...field.filter((r) => !inOpening.has(r)).map((r) => ({ score: r.resume_score, unit: { seed: r.projected_seed!, teams: [r] } })),
+        ...opening.map(([a, b]) => ({ score: (a.resume_score + b.resume_score) / 2, unit: { seed: a.projected_seed!, teams: [a, b] } })),
     ];
     const lines = new Map<number, FieldUnit<T>[]>();
     for (const { unit } of units.sort((a, b) => b.score - a.score)) lines.set(unit.seed, [...(lines.get(unit.seed) ?? []), unit]);
     for (let s = 1; s <= 16; s++) if (lines.get(s)?.length !== 4) return null;
     const at = (seed: number, region: number) => lines.get(seed)![seed % 2 === 1 ? region : 3 - region];
     const regions = [0, 1, 2, 3].map((r) => GAMES.map(([a, b]) => [at(a, r), at(b, r)] as [FieldUnit<T>, FieldUnit<T>]));
-    return { firstFour, regions };
+    return { opening, regions };
 }
 
 /**

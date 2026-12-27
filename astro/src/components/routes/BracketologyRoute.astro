@@ -12,7 +12,7 @@ import DarkModeLogos from '../DarkModeLogos.astro';
 import PlayoffBracket from '../PlayoffBracket.astro';
 import { VIEWS, type BracketologyParams } from '../../routes/basketball/bracketology';
 import type { BracketologyRow, SeasonSimRow, TeamResumeRow } from '../../resources/bracketology';
-import { bubbleGroups, isFinalSnapshot, projectedField, record, snapshotDay, type FieldUnit } from '../../utils/bracketology';
+import { bubbleGroups, isFinalSnapshot, openingName, projectedField, record, snapshotDay, type FieldUnit } from '../../utils/bracketology';
 import { oddsShade, pct, type BracketSlot } from '../../utils/playoff';
 import { generateColorRampValue, generateMarginalString, roundNumber } from '../../utils/misc';
 import { LEAGUES, leaguePath } from '../../utils/league';
@@ -54,12 +54,12 @@ const abbrs: Record<string, string> = Object.fromEntries(sims.map((r) => [String
 const href = (id: string | number) => teamHrefFromEspn({ id }, league, pick.season);
 const bid = (id: number) => simById.get(id)?.bid_prob ?? 0;
 
-// the bracket: the First Four, then each region's eight first-round games
+// the bracket: the opening games, then each region's eight first-round games
 const field = projectedField(data?.bracket ?? []);
 const teamSlot = (r: BracketologyRow): BracketSlot => ({ seed: r.projected_seed!, teamId: String(r.team_id), pct: bid(r.team_id) });
 const unitSlot = (u: FieldUnit<BracketologyRow>) => (u.teams.length === 1 ? teamSlot(u.teams[0]) : { seed: u.seed, label: u.teams.map((t) => abbrs[t.team_id]).join(' / ') });
 const rounds = field ? [
-    { name: 'First Four', games: field.firstFour.map(([a, b]) => [teamSlot(a), teamSlot(b)] as [BracketSlot, BracketSlot]) },
+    ...(field.opening.length ? [{ name: openingName(field.opening.length), games: field.opening.map(([a, b]) => [teamSlot(a), teamSlot(b)] as [BracketSlot, BracketSlot]) }] : []),
     ...field.regions.map((games, i) => ({ name: `Region ${i + 1}`, games: games.map(([a, b]) => [unitSlot(a), unitSlot(b)] as [ReturnType<typeof unitSlot>, ReturnType<typeof unitSlot>]) })),
 ] : [];
 const bubble = bubbleGroups(data?.bracket ?? []);
@@ -79,7 +79,7 @@ function seedCells(row: SeasonSimRow) {
     return cells;
 }
 // tournament odds ('bball-bracketology-odds'): every team with a Sweet 16 chance that prints as at least 1%, by title chance
-// then each earlier round; none once the producer nulls them (the day after the First Four starts) or before sdv-db carried them
+// then each earlier round; none once the producer nulls them (the day after the tournament starts) or before sdv-db carried them
 // the third label is the phone header (below md), so the Title column fits a 375px screen
 const ROUNDS = [
     ['reach_s16_prob', 'Sweet 16', 'S16'], ['reach_e8_prob', 'Elite 8', 'E8'], ['reach_f4_prob', 'Final Four', 'F4'], ['reach_final_prob', 'Final', 'Final'], ['champion_prob', 'Title', 'Title'],
@@ -154,7 +154,7 @@ const fieldIds = (data?.bracket ?? []).filter(r => r.bid).map(r => r.team_id);
         {field && isFeatureEnabled('bball-bracket-picker', Astro.locals) && <p data-flag="bball-bracket-picker"><a href={keepPreviewSurface(carryAdminParams(pickHref(league, pick.snapshot), Astro.url.search), Astro.originPathname ?? Astro.url.pathname)}>Fill in or simulate this bracket</a></p>}
         {field
           ? <PlayoffBracket rounds={rounds} names={names} abbrs={abbrs} league={league} href={href} pctTitle="Chance to make the field on Selection Sunday" label="Projected NCAA tournament bracket" />
-          : <p class="text-muted">The projected field does not fill a 68-team bracket on this day.</p>}
+          : <p class="text-muted">The projected field does not fill a bracket on this day.</p>}
 
         {bubble.length > 0 && (
           <Fragment>
@@ -219,7 +219,7 @@ const fieldIds = (data?.bracket ?? []).filter(r => r.bid).map(r => r.team_id);
         {tourney.length > 0 && (
           <section id="bracketology-odds" data-flag="bball-bracketology-odds" aria-labelledby="bracketology-odds-title">
             <h2 id="bracketology-odds-title" class="fs-5 mt-4">Tournament odds</h2>
-            <p class="small text-muted">Each simulated season's own field plays the NCAA tournament: the First Four, then a 64-team bracket with the seed lines snaked across the regions (no committee bracketing rules), every game on a neutral floor. Each number is the team's chance to get that far, counting the seasons it misses the field, so it is never conditional on the bid. The odds leave the page the day after the First Four starts.</p>
+            <p class="small text-muted">Each simulated season's own field plays the NCAA tournament: the {openingName(field?.opening.length ?? (pick.season >= 2027 ? 12 : 4))}, then a 64-team bracket with the seed lines snaked across the regions (no committee bracketing rules), every game on a neutral floor. Each number is the team's chance to get that far, counting the seasons it misses the field, so it is never conditional on the bid. The odds leave the page the day after the tournament starts.</p>
             <div class="table-responsive">
               <table class="table table-sm align-middle table-fix-first-col">
                 <caption class="visually-hidden">Chance to reach each round of the NCAA tournament, by title chance</caption>

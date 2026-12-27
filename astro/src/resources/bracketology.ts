@@ -35,7 +35,7 @@ export interface SeasonSimRow {
     at_large_prob: number | null;
     bid_prob: number | null;
     seed_mean: number | null;
-    /** NCAA tournament round odds (unconditional); null before sdv-db carried them and from the First Four on */
+    /** NCAA tournament round odds (unconditional); null before sdv-db carried them and from the first tournament game on */
     reach_s16_prob?: number | null;
     reach_e8_prob?: number | null;
     reach_f4_prob?: number | null;
@@ -110,7 +110,7 @@ export async function retrieveSnapshot(league: BasketballLeague, { season, as_of
 }
 
 export type FieldTeam = Pick<BracketologyRow, 'team_id' | 'team' | 'resume_score' | 'auto_bid' | 'bid' | 'projected_seed' | 'bubble'>;
-/** The projected field alone on one snapshot day (the bracket simulator, ACC-2026-0527): 68 rows, or none that day. */
+/** The projected field alone on one snapshot day (the bracket simulator, ACC-2026-0527): 68 rows (76 from 2027), or none that day. */
 export function retrieveField(league: BasketballLeague, { season, as_of_date }: Snapshot): Promise<FieldTeam[]> {
     return retrieveRows<FieldTeam>(league, 'bracketology', { season: String(season), as_of_date, bid: 'true', select: 'team_id,team,resume_score,auto_bid,bid,projected_seed,bubble', limit: LIMIT }, TTL, true);
 }

@@ -4,7 +4,7 @@ import { pct as chance } from '../utils/playoff';
 import { leaguePath, teamLogoSrc, smallTeamLogo, type League } from '../utils/league';
 import { isFeatureEnabled } from '../utils/features';
 
-/** A team's slot, or (college) a First Four slot: its label names the pair whose winner takes it, with no number.
+/** A team's slot, or (college) an opening game's slot: its label names the pair whose winner takes it, with no number.
  *  A later-round slot of a game still to be played (the NBA Cup's knockout) has no seed either. */
 type Slot = (BracketSlot & { /** a played game's points, in place of the chance */ text?: string; won?: boolean }) | { seed?: number; label: string };
 
