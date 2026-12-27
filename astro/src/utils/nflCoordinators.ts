@@ -64,16 +64,18 @@ export interface CoordinatorCareer {
  */
 export function coordinatorCareers(rows: readonly CoordinatorRow[], side: Side): CoordinatorCareer[] {
     const people = new Map<string, CoordinatorRow[]>();
-    for (const r of rows) if (r.side === side && r.coach_id && r.above_expected !== null) people.set(r.coach_id, [...(people.get(r.coach_id) ?? []), r]);
+    for (const r of rows) if (r.side === side && r.coach_id) people.set(r.coach_id, [...(people.get(r.coach_id) ?? []), r]);
     return [...people].flatMap(([id, all]) => {
         const spells = [...all].sort((a, b) => a.season - b.season), weight = spells.reduce((n, r) => n + (r.share ?? 0), 0);
         if (weight < CAREER_MIN_SEASONS) return [];
-        const mean = (f: (r: CoordinatorRow) => number) => spells.reduce((n, r) => n + (r.share ?? 0) * f(r), 0) / weight;
+        // a team's first season has no expected number: it counts as a season and not in that average
+        const rated = spells.filter((r) => r.above_expected !== null);
+        const mean = (on: CoordinatorRow[], f: (r: CoordinatorRow) => number) => on.reduce((n, r) => n + (r.share ?? 0) * f(r), 0) / on.reduce((n, r) => n + (r.share ?? 0), 0);
         const last = spells[spells.length - 1];
         return [{
             id, name: last.coach_name!, seasons: weight, first: spells[0].season, last: last.season,
             teams: [...new Map(spells.map((r) => [r.team_id, { id: r.team_id, abbr: r.team }])).values()],
-            above: mean((r) => r.above_expected!), rating: mean((r) => r.rating), better: spells.filter((r) => r.above_expected! > 0).length, rated: spells.length,
+            above: mean(rated, (r) => r.above_expected!), rating: mean(spells, (r) => r.rating), better: rated.filter((r) => r.above_expected! > 0).length, rated: rated.length,
         }];
     }).sort((a, b) => b.seasons - a.seasons || b.last - a.last || a.name.localeCompare(b.name));
 }

@@ -101,7 +101,7 @@ describe('coordinators over several seasons', () => {
         expect([...people].sort((a, b) => b.seasons - a.seasons)).toEqual(people);
         const { page, text } = await open('/nfl/coordinators?view=all&side=defense');
         expect(text).toContain('In order of seasons, not a ranking.');
-        expect(text).toContain('has not helped predict the next season');
+        expect(text).toContain('have not helped predict the next season');
         expect(page).not.toMatch(/hulk-bg-level/);
     });
     test('the page says a record does not carry over because the held-out seasons say so', () => {
@@ -122,8 +122,7 @@ describe('coordinators over several seasons', () => {
 describe('Plus and failures', () => {
     test('a reader without Plus gets ranks and names, and no paid number reaches the page', async () => {
         for (const path of ['/nfl/coordinators', '/nfl/coordinators?sort=above&side=defense', '/nfl/coordinators?view=all', `/nfl/coordinators?coach=${ROWS.find((r) => r.coach_name === 'Eric Bieniemy')!.coach_id}`]) {
-            const { astro } = request(path, LAUNCHED), props = await prepareCoordinators(astro);
-            if (!props) continue;
+            const { astro } = request(path, LAUNCHED), props = (await prepareCoordinators(astro))!;
             const rows = props.board!.kind === 'season' ? props.board!.units.flatMap((u) => [u.row, ...u.people]) : props.board!.kind === 'coach' ? props.board!.rows : [];
             for (const r of rows) expect([r.talent, r.talent_rank, r.expected, r.above_expected]).toEqual([null, null, null, null]);
             const { page, text } = await open(path, LAUNCHED);

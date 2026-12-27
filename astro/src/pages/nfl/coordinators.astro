@@ -8,6 +8,7 @@ import { prepareCoordinators } from '../../routes/nflCoordinators';
 import { isFeatureEnabled } from '../../utils/features';
 
 if (!isFeatureEnabled('nfl-coordinators', Astro.locals)) return Astro.rewrite('/404');
+Astro.locals.league = 'nfl';
 const props = await prepareCoordinators(Astro);
 if (!props) return Astro.rewrite('/404');
 ---

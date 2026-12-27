@@ -15,8 +15,8 @@ import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
 import { assetUrl } from '../../utils/assetUrl';
 import { freshnessStamp } from '../../utils/freshness';
 import { seasonSpan } from '../../utils/headCoaches';
-import { formatNumber, generateColorRampValue } from '../../utils/misc';
-import { CAREER_MIN_SEASONS, COORDINATOR_MODEL, SIDES, coordinatorsPath, expectedEpa, type CoordinatorSort, type Side } from '../../utils/nflCoordinators';
+import { cleanTextForTeam, formatNumber, generateColorRampValue } from '../../utils/misc';
+import { CAREER_MIN_SEASONS, SIDES, coordinatorsPath, expectedEpa, type CoordinatorSort, type Side } from '../../utils/nflCoordinators';
 import { keepPreviewSurface } from '../../utils/preview';
 import { nflTeamName, teamAbbr } from '../../utils/teams';
 
@@ -39,16 +39,15 @@ const rankShade = (rank: number | null) => (rank === null ? null : generateColor
 const team = (id: number, abbr: string) => ({ id, name: nflTeamName(id) ?? abbr, abbr: teamAbbr('nfl', id, abbr) });
 const title = board?.kind === 'coach' ? `${board.name}'s Seasons as an NFL Coordinator` : season === null ? `NFL ${label}` : `${season} NFL ${label}`;
 const description = 'How each NFL offensive and defensive coordinator\'s unit played, and how that compares with what its players and last season pointed to.';
-const breadcrumbs: PageBreadcrumb[] = [{ title: 'Coordinators', url: '/nfl/coordinators', active: board?.kind !== 'coach' }, ...(board?.kind === 'coach' ? [{ title: board.name, url: coordinatorsPath({ coach: board.id }), active: true }] : [])];
-const { train, holdout } = COORDINATOR_MODEL, model = SIDES.find((s) => s.key === side)!.model;
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Coordinators', url: keep('/nfl/coordinators'), active: board?.kind !== 'coach' }, ...(board?.kind === 'coach' ? [{ title: board.name, url: coordinatorsPath({ coach: board.id }), active: true }] : [])];
+const model = SIDES.find((s) => s.key === side)!.model;
 const allowed = side === 'defense' ? ' allowed. Lower is better' : '';
-const players = board?.kind === 'coach' ? 'what its players did in earlier seasons' : side === 'offense' ? 'what its passers, runners and receivers did in earlier seasons' : "its defenders' earlier tackles, sacks and takeaways";
 const note = [
-    all && 'In order of seasons, not a ranking.',
-    !locked && `A unit's expected number comes from last season's, ${players}, and where the roster was drafted. It was set on ${train[0]} to ${train[1]}; from ${holdout[0]} to ${holdout[1]} it missed by less than last season's number alone.`,
-    "These are the unit's numbers, with luck, injuries and the head coach in them.",
-    !locked && !model.record.passed && 'How a coordinator did against expectations before has not helped predict the next season.',
-    'Some names are from Wikipedia.',
+    all && !locked && 'In order of seasons, not a ranking.',
+    !locked && "Expected comes from last season's number, what the players did in earlier seasons and where they were drafted.",
+    "The numbers are the whole unit's, luck and injuries included.",
+    !locked && !model.record.passed && "A coordinator's past results against expected have not helped predict the next season.",
+    'Names: Pro Football Archives and Wikipedia.',
 ].filter(Boolean).join(' ');
 ---
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/nfl/coordinators" breadcrumbs={breadcrumbs} canonicalPath={board?.kind === 'coach' ? coordinatorsPath({ coach: board.id }) : '/nfl/coordinators'}>
@@ -85,9 +84,9 @@ const note = [
                         <th class="text-left">Team</th>
                         <th class="text-left">Coordinator</th>
                         {!locked && <th class="text-center"><abbr title="How much better than expected the unit was, in EPA per play">Vs. Expected</abbr></th>}
-                        <th class="text-center"><abbr title={`Opponent-adjusted EPA per play${allowed}`}>Adj. EPA/Play</abbr></th>
+                        <th class="text-center"><abbr title={`Opponent-adjusted EPA per play${allowed}`}>Adj EPA/Play</abbr></th>
                         <th class="text-center"><abbr title="Rank in adjusted EPA per play">Rank</abbr></th>
-                        <th class="text-center"><abbr title="Change in adjusted EPA per play from last season. Plus is better">Change</abbr></th>
+                        <th class="text-center"><abbr title="Change from last season, against the league average each time. Plus is better">Change</abbr></th>
                         {!locked && <th class="text-center"><abbr title="Rank of the players on hand, from what they did in earlier seasons and where they were drafted">Talent</abbr></th>}
                         {!locked && <th class="text-center"><abbr title={`Adjusted EPA per play that last season and the players pointed to${allowed}`}>Expected</abbr></th>}
                     </tr></thead>
@@ -126,7 +125,7 @@ const note = [
                             <td class="text-center numeral">{signed(p.rating)}</td>
                             <td class="text-center numeral">{signed(p.above)}</td>
                             <td class="text-center numeral text-nowrap">{p.better} of {p.rated}</td>
-                            <td class="text-left text-nowrap">{p.teams.map((t) => teamAbbr('nfl', t.id, t.abbr)).join(', ')}</td>
+                            <td class="text-left text-nowrap">{p.teams.map((t) => cleanTextForTeam(teamAbbr('nfl', t.id, t.abbr), t.id)).join(', ')}</td>
                         </tr>
                     ))}</tbody>
                 </table>
@@ -138,18 +137,18 @@ const note = [
                     <thead><tr>
                         <th class="text-left">Season</th>
                         <th class="text-left">Team</th>
-                        <th class="text-left">Side</th>
+                        <th class="text-center">Side</th>
                         {!locked && <th class="text-center"><abbr title="How much better than expected the unit was, in EPA per play">Vs. Expected</abbr></th>}
-                        <th class="text-center"><abbr title="Opponent-adjusted EPA per play. Lower is better for a defense">Adj. EPA/Play</abbr></th>
+                        <th class="text-center"><abbr title="Opponent-adjusted EPA per play. Lower is better for a defense">Adj EPA/Play</abbr></th>
                         <th class="text-center"><abbr title="Rank in adjusted EPA per play">Rank</abbr></th>
-                        <th class="text-center"><abbr title="Change in adjusted EPA per play from last season. Plus is better">Change</abbr></th>
+                        <th class="text-center"><abbr title="Change from last season, against the league average each time. Plus is better">Change</abbr></th>
                         {!locked && <th class="text-center"><abbr title="Rank of the players on hand">Talent</abbr></th>}
                     </tr></thead>
                     <tbody>{board.rows.map((r, i) => (
                         <tr>
                             <td class="text-left numeral text-nowrap"><a href={keep(coordinatorsPath({ side: r.side, season: r.season }))}>{r.season}</a>{r.weeks && <Fragment>{' '}<small class="text-muted">{r.weeks === 'shared' ? 'shared' : `weeks ${r.weeks}`}</small></Fragment>}</td>
                             <td class="text-left text-nowrap"><TeamLink league="nfl" {...team(r.team_id, r.team)} href={keep(`/nfl/year/${r.season}/team/${r.team_id}`)} lazy={i > 15} /></td>
-                            <td class="text-left">{r.side === 'offense' ? 'Offense' : 'Defense'}</td>
+                            <td class="text-center">{r.side === 'offense' ? 'Offense' : 'Defense'}</td>
                             {!locked && <td class="text-center numeral">{signed(r.above_expected)}</td>}
                             <td class="text-center numeral">{epa(r.adj_epa)}</td>
                             <td class:list={['text-center numeral', rankShade(r.rank)]}>{r.rank}</td>
@@ -160,7 +159,7 @@ const note = [
                 </table>
             </div>
         )}
-        {board && locked && <PlusTeaser inPanel id="coordinators-plus" rest={all ? `every coordinator with ${CAREER_MIN_SEASONS} seasons, by how their units did against expectations,` : 'the talent each coordinator had and how the unit did against it'} />}
+        {board && locked && <PlusTeaser inPanel id="coordinators-plus" rest={all ? `the ${SIDES.find((s) => s.key === side)!.label.toLowerCase()} with ${CAREER_MIN_SEASONS} or more seasons` : 'the talent each coordinator had and how the unit did against it'} />}
         {board && (
             <p class="text-muted text-small" id="coordinators-note">{note}</p>
         )}

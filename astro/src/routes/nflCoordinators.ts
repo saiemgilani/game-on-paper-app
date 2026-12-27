@@ -1,7 +1,7 @@
 /**
  * Page-side step of /nfl/coordinators ('nfl-coordinators'): one season's units on one side, every coordinator with three full seasons
  * (?view=all), or one coordinator's seasons (?coach=). A failed read answers 503 uncached, with null in the props. Talent and the expected
- * rating are Plus (utils/plus.ts NFL_BOARD_PLUS_FLAGS): a reader they are locked for gets rows without them.
+ * rating are Plus (utils/plus.ts CFB_BOARD_PLUS_FLAGS): a reader they are locked for gets rows without them.
  */
 import type { AstroGlobal } from 'astro';
 import { retrieveCoordinators } from '../resources/nflCoordinators';
@@ -28,7 +28,6 @@ const PAID = { talent: null, talent_rank: null, expected: null, above_expected: 
 const withoutPaid = (r: CoordinatorRow): CoordinatorRow => ({ ...r, ...PAID });
 
 export async function prepareCoordinators(Astro: AstroGlobal): Promise<CoordinatorsProps | undefined> {
-    Astro.locals.league = 'nfl';
     const q = Astro.url.searchParams, locked = playerSectionLocked(Astro.locals);
     const side = SIDES.find((s) => s.key === q.get('side'))?.key ?? 'offense';
     const asked = SORTS.find((s) => s === q.get('sort')) ?? (locked ? 'rating' : 'above'), sort = locked && asked === 'above' ? 'rating' : asked;
