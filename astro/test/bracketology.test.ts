@@ -126,7 +126,7 @@ describe('projectedField', () => {
         }
         const single = wide.regions.flat(2).filter((u) => u.teams.length === 1).map((u) => u.teams[0].team_id);
         const ids = [...wide.opening.flat().map((r) => r.team_id), ...single];
-        expect(new Set(ids).size).toBe(76);
+        expect([...ids].sort((a, b) => a - b)).toEqual(bids.map((r) => r.team_id).sort((a, b) => a - b));
         // four games fill the 16 line and two the 15 line
         const onLine = (s: number) => wide.regions.flat(2).filter((u) => u.seed === s && u.teams.length === 2).length;
         expect([onLine(16), onLine(15), onLine(14)]).toEqual([4, 2, 0]);

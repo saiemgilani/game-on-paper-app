@@ -58,8 +58,9 @@ const bid = (id: number) => simById.get(id)?.bid_prob ?? 0;
 const field = projectedField(data?.bracket ?? []);
 const teamSlot = (r: BracketologyRow): BracketSlot => ({ seed: r.projected_seed!, teamId: String(r.team_id), pct: bid(r.team_id) });
 const unitSlot = (u: FieldUnit<BracketologyRow>) => (u.teams.length === 1 ? teamSlot(u.teams[0]) : { seed: u.seed, label: u.teams.map((t) => abbrs[t.team_id]).join(' / ') });
+const openingGames = field?.opening.length ?? (pick.season >= 2027 ? 12 : 4);
 const rounds = field ? [
-    ...(field.opening.length ? [{ name: openingName(field.opening.length), games: field.opening.map(([a, b]) => [teamSlot(a), teamSlot(b)] as [BracketSlot, BracketSlot]) }] : []),
+    ...(openingGames ? [{ name: openingName(openingGames), games: field.opening.map(([a, b]) => [teamSlot(a), teamSlot(b)] as [BracketSlot, BracketSlot]) }] : []),
     ...field.regions.map((games, i) => ({ name: `Region ${i + 1}`, games: games.map(([a, b]) => [unitSlot(a), unitSlot(b)] as [ReturnType<typeof unitSlot>, ReturnType<typeof unitSlot>]) })),
 ] : [];
 const bubble = bubbleGroups(data?.bracket ?? []);
@@ -219,7 +220,7 @@ const fieldIds = (data?.bracket ?? []).filter(r => r.bid).map(r => r.team_id);
         {tourney.length > 0 && (
           <section id="bracketology-odds" data-flag="bball-bracketology-odds" aria-labelledby="bracketology-odds-title">
             <h2 id="bracketology-odds-title" class="fs-5 mt-4">Tournament odds</h2>
-            <p class="small text-muted">Each simulated season's own field plays the NCAA tournament: the {openingName(field?.opening.length ?? (pick.season >= 2027 ? 12 : 4))}, then a 64-team bracket with the seed lines snaked across the regions (no committee bracketing rules), every game on a neutral floor. Each number is the team's chance to get that far, counting the seasons it misses the field, so it is never conditional on the bid. The odds leave the page the day after the tournament starts.</p>
+            <p class="small text-muted">Each simulated season's own field plays the NCAA tournament: {openingGames > 0 && `the ${openingName(openingGames)}, then `}a 64-team bracket with the seed lines snaked across the regions (no committee bracketing rules), every game on a neutral floor. Each number is the team's chance to get that far, counting the seasons it misses the field, so it is never conditional on the bid. The odds leave the page the day after the tournament starts.</p>
             <div class="table-responsive">
               <table class="table table-sm align-middle table-fix-first-col">
                 <caption class="visually-hidden">Chance to reach each round of the NCAA tournament, by title chance</caption>
