@@ -216,6 +216,36 @@ describe('POST /billing/webhook', () => {
             expect(calls.length).toBe(before);
             expect(kept()).toEqual(without);
         });
+        test('only what the handlers read is queued: no name, postal address, phone or card, and a charge\'s email masked', async () => {
+            const sent = queues.on('webhook');
+            const person = { name: 'Pat Buyer', phone: '+15550100', address: { line1: '1 Main St', postal_code: '30303' } };
+            await deliver({ ...completed, data: { object: { ...completed.data.object, customer: { id: 'cus_1', ...person }, customer_details: { ...person, email: 'buyer@example.com' }, shipping: person } } });
+            await deliver({ id: 'evt_f1', type: 'invoice.payment_failed', data: { object: { id: 'in_1', object: 'invoice', customer_name: person.name, customer_phone: person.phone,
+                customer_address: person.address, customer_email: 'buyer@example.com', parent: { subscription_details: { subscription: { id: 'sub_1', ...person }, metadata: person } } } } });
+            await deliver({ id: 'evt_r1', type: 'charge.refunded', data: { object: { id: 'ch_1', object: 'charge', billing_details: { ...person, email: 'buyer@example.com' }, receipt_email: 'buyer@example.com',
+                payment_method_details: { card: { last4: '4242' } }, shipping: person } } });
+            expect(sent).toHaveLength(3);
+            const text = JSON.stringify(sent);
+            for (const secret of ['Pat', '5550100', 'Main St', '30303', '4242']) expect(text, secret).not.toContain(secret);
+            // a checkout's own address is what the plan is granted to
+            const [checkout, invoice, charge] = sent.map((m) => (m.body as { object: unknown }).object);
+            expect(checkout).toMatchObject({ customer: { id: 'cus_1' }, metadata: { gop_email: 'buyer@example.com' } });
+            expect(JSON.stringify([invoice, charge])).not.toContain('buyer@');
+            expect(charge).toMatchObject({ receipt_email: 'b***@example.com' });
+            expect(invoice).toMatchObject({ parent: { subscription_details: { subscription: { id: 'sub_1' } } } });
+        });
+        test('the details an email or an alert prints are queued', async () => {
+            const sent = queues.on('webhook');
+            const kept = async (object: Record<string, unknown>) => {
+                await deliver({ id: `evt_${object.id}`, type: 'any', data: { object } });
+                return JSON.parse(JSON.stringify((sent.at(-1)!.body as { object: unknown }).object));
+            };
+            for (const o of [
+                { id: 'cs_1', metadata: { gop_email: 'buyer@example.com', gop_plan: 'gop_plus_annual' } },
+                { id: 'in_1', billing_reason: 'subscription_create', attempt_count: 2, hosted_invoice_url: 'https://invoice.stripe.com/i/1' },
+                { id: 'dp_1', amount: 4000, currency: 'eur', reason: 'fraudulent', evidence_details: { due_by: NOW_S } },
+            ]) expect(await kept(o)).toMatchObject(o);
+        });
         test('an event Stripe did not sign is refused before the queue', async () => {
             const sent = queues.on('webhook');
             expect((await deliver(completed, { secret: 'whsec_wrong' })).status).toBe(400);

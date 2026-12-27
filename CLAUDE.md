@@ -703,7 +703,8 @@ it is done. `resources/jobs.ts` sends and retries, `resources/jobHandlers.ts` do
 - **Roll back:** the flag to `'off'` and deploy, leaving the queues declared: nothing new is sent and what is queued is still done. An older
   Worker version has no `queue` handler, so roll back to one only with the queues empty or paused (`npx wrangler queues pause-delivery <queue>`).
 - **In `gop-dead`:** a Stripe event is best sent again from Stripe's dashboard; a purge or a repack can be done from `/admin` or by `packs-backfill`.
-  A Stripe event is there whole, so it can name a customer's address for up to 14 days, and deleting an account does not reach it.
+  A Stripe event is cut to the fields its handlers read before it is queued (`cut` in `billing/webhook.ts`): no name, postal address, phone or
+  card. A checkout still names the email its plan is for, for up to 14 days, and deleting an account does not reach it.
 - **Not queued:** `packs-backfill` (it keeps to the quiet hours; a queue has none), the purge after an ingest (already tried every 15 minutes), alerts and emails.
 
 ## Final-score alerts (`'web-push'`)

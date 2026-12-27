@@ -516,6 +516,24 @@ describe('the pin controls in the admin tools', () => {
         expect(html).not.toContain('>Unpin<');
     });
 
+    test('a press says what became of the page: cleared goes on at once, queued says so first, failed stays', async () => {
+        const html = await render({ preview: true, adminAuthed: true }, '?source=cbs');
+        const script = html.match(/<script>([^<]*data-admin-source-pin[\s\S]*?)<\/script>/)![1];
+        const press = async (answer: Record<string, unknown>) => {
+            let click = async () => {};
+            const steps: string[] = [];
+            const button = { dataset: { pin: 'cbs' } as Record<string, string>, disabled: false, closest: () => ({ dataset: { league: 'nfl', id: '1', home: '/home' } }),
+                addEventListener: (_: string, f: () => Promise<void>) => { click = f; }, set textContent(t: string) { steps.push(t); } };
+            new Function('document', 'window', 'fetch', 'setTimeout', script)({ querySelectorAll: () => [button] },
+                { location: { set href(to: string) { steps.push(to); } } }, async () => Response.json({ ok: true, ...answer }), (done: () => void) => done());
+            await click();
+            return steps;
+        };
+        expect(await press({ purged: true })).toEqual(['/home']);
+        expect(await press({ purged: true, queued: true })).toEqual(['Saved; visitors see it in a few minutes', '/home']);
+        expect(await press({ purged: false })).toEqual(['Saved; purge failed: use Purge on /admin']);
+    });
+
     test('an unpinned ESPN view offers nothing', async () => {
         const html = await render({ preview: true, adminAuthed: true });
         expect(html).not.toContain('data-admin-source-pin');

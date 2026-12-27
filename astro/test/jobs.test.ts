@@ -20,6 +20,9 @@ import { jobHandlers } from '../src/resources/jobHandlers';
 import { FLAGS } from '../src/utils/features';
 import { queues } from './helpers/queues';
 
+/** the switches as they ship: queues.off() below turns every one off */
+const SHIPPED = { ...FLAGS } as Record<string, string>;
+
 const KINDS = Object.keys(QUEUES) as JobKind[];
 beforeEach(() => { vi.spyOn(console, 'warn').mockImplementation(() => {}); vi.spyOn(console, 'error').mockImplementation(() => {}); Object.values(build).forEach((f) => f.mockReset()); });
 afterEach(() => { queues.off(); vi.useRealTimers(); vi.restoreAllMocks(); });
@@ -203,7 +206,7 @@ describe('wrangler.jsonc', () => {
     test('declares the queue of every switch that is on, and each it declares has the settings the code counts on', () => {
         const { producers = [], consumers = [] } = config.queues ?? {};
         // a flag that is on has a queue to send to
-        for (const { flag, binding } of Object.values(QUEUES)) if ((FLAGS[flag] as string) === 'on') expect(producers.map((p: any) => p.binding)).toContain(binding);
+        for (const { flag, binding } of Object.values(QUEUES)) if (SHIPPED[flag] === 'on') expect(producers.map((p: any) => p.binding)).toContain(binding);
         // a queue is sent to and read, or neither
         expect(consumers.map((c: any) => c.queue).sort()).toEqual(producers.map((p: any) => p.queue).sort());
         for (const p of producers) expect(declared.producers).toContainEqual(p);

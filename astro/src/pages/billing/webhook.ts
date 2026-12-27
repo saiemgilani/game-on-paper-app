@@ -50,6 +50,35 @@ export interface StripeEvent {
     subscriptionToSync: string | null;
 }
 
+/**
+ * The fields the handlers below read, and no other: a queued event waits in Cloudflare's queue, up to 14 days in the dead-letter
+ * one, where deleting an account doesn't reach it, so a buyer's name, postal address, phone and card details never go in. The
+ * route applies the same cut object, so the tests catch a handler that reads a field missing here.
+ */
+const FIELDS = [
+    'id', 'object', 'customer', 'subscription', 'payment_intent', 'status', 'reason', 'currency', 'amount', 'amount_refunded',
+    'refunded', 'billing_reason', 'hosted_invoice_url', 'attempt_count',
+] as const;
+function pick(from: unknown, keys: readonly string[]): StripeObject | undefined {
+    const o = recordOrNull(from);
+    return o ? Object.fromEntries(keys.filter((k) => o[k] !== undefined).map((k) => [k, o[k]])) : undefined;
+}
+/** a reference is an id, or the object itself where Stripe expanded it: only its id is kept */
+const refOnly = (v: unknown) => pick(v, ['id']) ?? v;
+function cut(o: StripeObject): StripeObject {
+    const kept = pick(o, FIELDS)!;
+    for (const k of ['customer', 'subscription'] as const) if (k in kept) kept[k] = refOnly(kept[k]);
+    const billed = recordOrNull(o.billing_details)?.email ?? o.receipt_email;
+    return {
+        ...kept,
+        metadata: pick(o.metadata, ['gop_email', 'gop_plan']),
+        parent: { subscription_details: { subscription: refOnly(recordOrNull(recordOrNull(o.parent)?.subscription_details)?.subscription) } },
+        evidence_details: pick(o.evidence_details, ['due_by']),
+        // only ever shown masked, in an alert
+        receipt_email: typeof billed === 'string' ? mask(billed) : undefined,
+    };
+}
+
 function parseEvent(value: unknown): StripeEvent | null {
     const event = recordOrNull(value);
     if (typeof event?.id !== 'string' || !event.id.trim() || typeof event.type !== 'string' || !event.type.trim()) return null;
@@ -65,7 +94,7 @@ function parseEvent(value: unknown): StripeEvent | null {
     }
     return {
         id: event.id, type: event.type, created: event.created, livemode: event.livemode === true,
-        object, subscriptionToSync,
+        object: object && cut(object), subscriptionToSync,
     };
 }
 
@@ -222,7 +251,7 @@ async function handle(event: StripeEvent): Promise<string> {
             // of the current period's payment ends that subscription's access at once
             const at = typeof event.created === 'number' ? event.created : Math.floor(Date.now() / 1000);
             return withAlert(event, `Refund ${money(obj.amount_refunded, obj.currency)} (${obj.refunded ? 'full' : 'partial'})`, (access) => [
-                `Charge ${money(obj.amount, obj.currency)} by ${mask(recordOrNull(obj.billing_details)?.email ?? obj.receipt_email)}, customer ${obj.customer ?? '?'}`,
+                `Charge ${money(obj.amount, obj.currency)} by ${obj.receipt_email ?? mask(null)}, customer ${obj.customer ?? '?'}`,
                 `Access: ${access}`,
                 dashboard(live, `payments/${obj.payment_intent ?? obj.id}`),
             ], async () => (obj.refunded === true
