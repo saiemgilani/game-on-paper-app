@@ -506,21 +506,21 @@ describe('the luck note', () => {
         const found: string[] = [];
         for (const lg of ['nba', 'wnba', 'mbb', 'wbb'] as const) for (const b of BOARDS) for (const c of boardSpec(b, lg, 'ratings').cols) {
             const n = luckNote(b, lg, c.key);
-            if (n) found.push(`${lg} ${b} ${c.key}: ${n.match(/\((.*)\), typically (.*) of the top 25/)!.slice(1).join(', ')}`);
+            if (n) found.push(`${lg} ${b} ${c.key}: ${n.match(/tested \((.*)\), typically (.*) of the top 25/)!.slice(1).join(', ')}`);
         }
         expect(found).toEqual([
             'nba impact d_rapm: 2009 to 2013, only 2', 'nba impact rapm: 2009 to 2013, only 7',
             'wnba impact o_rapm: 2009 to 2013, only 3', 'wnba impact d_rapm: 2009 to 2013, none', 'wnba impact rapm: 2009 to 2013, none',
             'mbb impact d_rapm: 2022 to 2026, only 2',
         ]);
-        expect(luckNote('impact', 'wnba', 'rapm')).toBe('One season is not enough to trust this order: in tests on five seasons (2009 to 2013), typically none of the top 25 was clearly better than average once luck was allowed for.');
+        expect(luckNote('impact', 'wnba', 'rapm')).toBe('One season can’t settle this order: in five seasons tested (2009 to 2013), typically none of the top 25 could be told apart from an average player.');
     });
     test('the page shows it on those sorts only, above the table, and Season vs Current has none', async () => {
         const nba = (await board('nba', '?season=2026&board=impact')).html; // the bare board sorts by net RAPM
-        expect(note(nba)).toBe('One season is not enough to trust this order: in tests on five seasons (2009 to 2013), typically only 7 of the top 25 were clearly better than average once luck was allowed for.');
+        expect(note(nba)).toBe('One season can’t settle this order: in five seasons tested (2009 to 2013), typically only 7 of the top 25 could be told apart from an average player.');
         expect(nba.indexOf('lb-luck-note')).toBeLessThan(nba.indexOf('id="lb-table"'));
-        expect(note((await board('nba', '?season=2026&board=impact&sort=d_rapm')).html)).toContain('only 2 of the top 25 were');
-        expect(note((await board('mbb', '?season=2026&board=impact&sort=d_rapm')).html)).toContain('(2022 to 2026), typically only 2');
+        expect(note((await board('nba', '?season=2026&board=impact&sort=d_rapm')).html)).toContain('only 2 of the top 25 could');
+        expect(note((await board('mbb', '?season=2026&board=impact&sort=d_rapm')).html)).toContain('tested (2022 to 2026), typically only 2');
         for (const [lg, q] of [['nba', 'sort=o_rapm'], ['nba', 'sort=bpm'], ['mbb', 'sort=rapm'], ['mbb', 'sort=o_rapm']] as const) {
             expect((await board(lg, `?season=2026&board=impact&${q}`)).html).not.toContain('lb-luck-note');
         }
