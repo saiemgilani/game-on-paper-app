@@ -6,6 +6,7 @@ from io import BytesIO
 
 import polars as pl
 import pytest
+import requests
 from urllib3.exceptions import ProtocolError
 
 from tools import source_trace as trace
@@ -31,6 +32,22 @@ def test_raw_download_failure_is_redacted_and_other_controls_still_run(monkeypat
     output = capsys.readouterr().out
     assert len(output.splitlines()) == len(trace.CONTROLS)
     assert "ProtocolError" in output and "private transport detail" not in output
+
+
+def test_travel_values_matter_even_when_both_team_ids_match():
+    # CFB 2026 game_locations release 0d466d1370fb, first game for Auburn.
+    row = dict(season=2026, game_id=401856636, team_id=2, opponent_id=239, is_home=True, neutral_site=True,
+               dist_from_home_km=163.3931391527408, tz_shift_from_home=1.0, rest_days=None,
+               travel_km=163.3931391527408, tz_shift=1.0)
+    source = "cfb/game_locations"
+    release = trace.signatures([row], source, 2026)
+    for name, value in (("is_home", False), ("neutral_site", False), ("travel_km", None),
+                        ("dist_from_home_km", 0), ("rest_days", 0), ("tz_shift", -1), ("tz_shift_from_home", None)):
+        page = {"data": [{**row, name: value}], "count": 1, "next": None}
+        assert trace.compare(release, page, source, 2026)["changedGames"] == 1
+    for name, value in (("travel_km", -1), ("is_home", 1), ("rest_days", True), ("tz_shift", float("nan"))):
+        with pytest.raises(ContractError):
+            trace.signatures([{**row, name: value}], source, 2026)
 
 
 def test_missing_game_is_distinct_from_partial_side():
@@ -69,6 +86,15 @@ def test_missing_api_retains_verified_release_but_not_moving_source(monkeypatch)
     result = trace.trace(*control)
     assert result["releaseRows"] == 1 and result["error"] == "serving API HTTP 404"
     assert result["ingested"] is None and not result["passed"]
+    for error in (requests.Timeout, requests.ConnectionError, ProtocolError, ValueError):
+        def unavailable(path, kind=error):
+            raise kind("private transport detail")
+
+        monkeypatch.setattr(trace, "api", unavailable)
+        failed = trace.trace(*control)
+        assert failed["error"] == error.__name__ and not failed["passed"]
+        assert failed["releaseRows"] == 1 and failed["digest"] == asset["digest"]
+        assert failed["published"] == asset["updated_at"]
     moving = iter([{}, {"mbb.ncaa_tournament_games": asset["updated_at"]}])
     monkeypatch.setattr(trace, "stamps", lambda: next(moving))
     with pytest.raises(ContractError, match="source changed"):

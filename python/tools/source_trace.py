@@ -5,6 +5,7 @@ to trace the whole upload. This does not certify games against a schedule.
 """
 
 import json
+import math
 from collections import Counter
 
 import polars as pl
@@ -19,7 +20,10 @@ from tools.nfl_usage import (
 CREDITS = "nfl/adv_player_usage"
 COLUMNS = {
     CREDITS: ("season_type", "pos_team_id", "player_id", "opportunities", "touches"),
-    "cfb/game_locations": ("team_id", "opponent_id"),
+    "cfb/game_locations": (
+        "team_id", "opponent_id", "is_home", "neutral_site", "dist_from_home_km",
+        "tz_shift_from_home", "rest_days", "travel_km", "tz_shift",
+    ),
     "mbb/ncaa_tournament_games": ("winner_score", "loser_score"),
     "wbb/ncaa_tournament_games": ("winner_score", "loser_score"),
 }
@@ -40,7 +44,21 @@ def signatures(rows: list[Row], source: str, season: int) -> Counter[tuple]:
         fields = []
         for name in ("game_id", *COLUMNS[source]):
             value = row[name]
-            if name == "player_id" and value is None:
+            if name in ("is_home", "neutral_site"):
+                if type(value) is not bool:
+                    raise ContractError("invalid home or neutral designation")
+                fields.append(value)
+                continue
+            if name in ("dist_from_home_km", "tz_shift_from_home", "travel_km", "tz_shift"):
+                # Missing geocodes are not zero miles. Time-zone shifts can be negative.
+                if value is not None and (
+                    type(value) not in (float, int) or not math.isfinite(value)
+                    or (name.endswith("_km") and value < 0)
+                ):
+                    raise ContractError("invalid travel measurement")
+                fields.append(value)
+                continue
+            if name in ("player_id", "rest_days") and value is None:
                 fields.append(None)  # retain unassigned credits, including their multiplicity
                 continue
             if name.endswith("_id"):
@@ -95,6 +113,10 @@ def trace(source: str, season: int, tag: str, filename: str) -> Row:
         result = compare(release, page, source, season)
     except ServingHTTPError as exc:
         result = {"passed": False, "error": str(exc)}
+    except (KeyError, TypeError, ValueError, requests.RequestException, TransportError) as exc:
+        # The release is still useful evidence after a failed serving read.
+        # Avoid returning the exception string, which can contain request details.
+        result = {"passed": False, "error": type(exc).__name__}
     after = stamps().get(dataset)
     if metadata(tag, filename)["digest"] != asset["digest"] or before != after:
         raise ContractError("source changed during comparison")

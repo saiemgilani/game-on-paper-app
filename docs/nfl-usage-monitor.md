@@ -42,7 +42,8 @@ separately. A final that is already in the release but missing from the API
 calls for an ingestion and serving review. Check the producer if a confirmed
 final is missing from both. The release comparison alone cannot detect that case.
 
-The same command traces the two CFB travel seasons by team and opponent
+The same command checks team and opponent IDs, home and neutral designations,
+distances, time-zone shifts and rest days for both CFB travel seasons
 and the 2026 NCAA tournament games by score. Each line is independent.
 Any discrepancy or unverifiable snapshot exits nonzero. A digest with HTTP 404
 means to check catalog deployment, load state and route visibility. It does
