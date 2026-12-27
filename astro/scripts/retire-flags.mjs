@@ -1,8 +1,9 @@
 // Run from astro/. Default to planning, and never accept a precomputed audit.
 import { execFileSync } from 'node:child_process';
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { withRetirementLock, writeRetirement } from './lib/retire-write.mjs';
 import { retirementPlan } from './lib/flag-retirement.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -15,9 +16,26 @@ function retire(args) {
     if ((apply && args.includes('--dry-run')) || !flags.length || flags.some(f => f.startsWith('-'))) {
         throw new Error('Usage: npm run flags:retire -- [--dry-run | --apply] <flag> ...');
     }
-    if (apply && run('git', ['status', '--porcelain', '--', 'src']).trim()) {
-        throw new Error('Commit or set aside source changes before applying a retirement');
-    }
+    if (!apply) return plan(flags);
+    const git = (...args) => run('git', args);
+    const lock = git('rev-parse', '--path-format=absolute', '--git-path', 'flag-retirement.lock').trim();
+    withRetirementLock(lock, () => {
+        const head = git('rev-parse', 'HEAD');
+        const prefix = git('rev-parse', '--show-prefix').trim();
+        function checkTree(written = []) {
+            const changes = git('status', '--porcelain', '-z', '--untracked-files=all', '--', 'src').split('\0').filter(Boolean);
+            if (git('rev-parse', 'HEAD') !== head || changes.length !== written.length ||
+                written.some(path => !changes.includes(' M ' + prefix + path))) {
+                throw new Error('Source or HEAD changed. Apply only in a clean worktree.');
+            }
+        }
+        checkTree();
+        const edits = plan(flags, true);
+        writeRetirement(root, lock, edits, checkTree);
+    });
+}
+
+function plan(flags, apply = false) {
     const report = JSON.parse(run(process.execPath, ['scripts/flag-audit.mjs']));
     const edits = retirementPlan(report, flags, read, { dryRun: !apply });
     if (report.shallow) console.warn('Shallow history. Fetch complete history before applying.');
@@ -35,10 +53,8 @@ function retire(args) {
         console.log(apply ? 'Apply:' : 'Would change:', path, before.length - after.length, 'characters removed');
         if (read(path) !== before) throw new Error('File changed during planning: ' + path);
     }
-    if (apply) {
-        for (const [path, edit] of edits) writeFileSync(join(root, path), edit.after);
-    }
     console.log('Review dynamic callers, access and cache policies, render parity and rollback before merging.');
+    return edits;
 }
 
 try {

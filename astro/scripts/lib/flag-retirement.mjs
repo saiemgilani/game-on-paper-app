@@ -45,9 +45,22 @@ function removeState(text, name) {
     if (exact.length !== 1) throw new Error(name + ': expected one standalone public declaration');
     const end = exact[0];
     let start = end;
-    while (start && /^\s*\/\/(?! ----)/.test(lines[start - 1])) start--;
+    // The registry uses adjacent // paragraphs for flag descriptions. Never
+    // consume separators, standalone headings, directives or previous blocks.
+    while (start && /^\s*\/\/\s+(?![-=*@#]|\s*$)\S/.test(lines[start - 1])) start--;
     lines.splice(start, end - start + 1);
     return lines.join('');
+}
+
+function removePolicy(text, name) {
+    const token = "'" + name + "',";
+    const start = text.indexOf(token);
+    if (start < 0 || start !== text.lastIndexOf(token) ||
+        !text.slice(0, start).match(/const releases:[^\[]*\[[^\]]*$/)) {
+        throw new Error(name + ': expected one release classification');
+    }
+    return (text.slice(0, start) + text.slice(start + token.length).replace(/^ /, ''))
+        .replace(/[ \t]+(?=\r?$)/gm, '');
 }
 
 // Build every edit in memory, including repeated edits to one owner file.
@@ -68,6 +81,7 @@ export function retirementPlan({ rows, unknown, shallow }, names, read, { dryRun
         if (!row?.component || blockers.length) throw new Error(name + ': ' + (blockers?.join(', ') || 'unknown flag'));
         edit(row.component, text => retireAstro(row.component, text, name));
         edit('src/features/flags/states/' + row.owner + '.ts', text => removeState(text, name));
+        edit('src/features/flags/lifecycle.ts', text => removePolicy(text, name));
     }
     return edits;
 }
