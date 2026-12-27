@@ -10,6 +10,7 @@ const secrets = vi.hoisted(() => ({} as Record<string, string>));
 vi.mock('astro:env/server', () => ({ getSecret: (k: string) => secrets[k] }));
 vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV')).memEnv }));
 
+import { withEntitlementWrites } from '../src/resources/entitlementWrites';
 import { memEnv, SESSION as kv } from './helpers/memKV';
 import { addHold, applySubscription, closeDispute, GRACE_MS, liftRefunds, parseHold, periodOver, subscriptionState, verifyStripeSignature } from '../src/utils/billing';
 import { TERMS_VERSION } from '../src/utils/legalPages';
@@ -166,6 +167,21 @@ describe('applySubscription', () => {
 describe('POST /billing/webhook', () => {
     const completed = { id: 'evt_c1', type: 'checkout.session.completed', livemode: false,
         data: { object: { id: 'cs_test_1', mode: 'subscription', customer: 'cus_1', subscription: 'sub_1', metadata: { gop_email: 'buyer@example.com' } } } };
+
+    test('a checkout without a subscription cannot restore customer data', async () => {
+        const event = { ...completed, data: { object: { ...completed.data.object, subscription: null } } };
+        expect((await deliver(event)).status).toBe(200);
+        expect(await kv.get('pro:cust:buyer@example.com')).toBeNull();
+    });
+
+    test('a busy subscription sync leaves the open checkout visible to deletion', async () => {
+        await kv.put('bill:open:buyer@example.com', JSON.stringify(['cs_test_1']));
+        subs = { sub_1: sub({ email: 'buyer@example.com' }) };
+        await withEntitlementWrites(['buyer@example.com'], async () => {
+            expect((await deliver(completed)).status).toBe(503);
+        });
+        expect(await kv.get('bill:open:buyer@example.com', 'json')).toEqual(['cs_test_1']);
+    });
 
     test('503 until configured; 400 on a bad signature; 413 over the cap', async () => {
         delete secrets.STRIPE_WEBHOOK_SECRET;

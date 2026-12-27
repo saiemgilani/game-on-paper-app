@@ -32,6 +32,7 @@ export async function syncSubscription(id: string, fresh: Record<string, Hold | 
             if (s.email !== email) throw new RetryLater('subscription owner changed');
             const own = given ? fresh[id] : await readHold(id);
             const hold = own ? liftRefunds(own, raw?.latest_invoice) : null;
+            await writes.checkpoint();
             if (given || hold !== own) await writeHold(id, hold);
             let others: any[];
             try {
@@ -53,13 +54,17 @@ export async function syncSubscription(id: string, fresh: Record<string, Hold | 
             }, writes);
             // what /account shows (status, renews or ends on); after the grant, so a failed write retries an idempotent sync
             try {
+                await writes.checkpoint();
                 await writeSubscriptionViews(s.email, [raw, ...others], readAt);
             } catch (err) {
                 throw new RetryLater(`status not stored: ${(err as Error).message}`);
             }
             // Keep the mapping under the same verified owner as the grant. A move
             // cannot clear this address between sync and writing its customer.
-            if (checkoutCustomer) await writeCustomer(email, checkoutCustomer);
+            if (checkoutCustomer) {
+                await writes.checkpoint();
+                await writeCustomer(email, checkoutCustomer);
+            }
             return { detail, subs, hold };
         });
     } catch (err) {

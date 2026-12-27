@@ -26,7 +26,7 @@
 // bucket or on any real PFF figure.
 
 import { env } from 'cloudflare:workers';
-import { RECEIPT_PREFIX, retireReceipt, sha256Hex, withEntitlementWrites, type EntitlementWrites } from './entitlementWrites';
+import { sha256Hex, withEntitlementWrites, type EntitlementWrites } from './entitlementWrites';
 export { sha256Hex };
 import { captureException } from '@sentry/cloudflare';
 import { CURRENT_YEAR } from '../utils/constants';
@@ -443,15 +443,7 @@ export async function sweepLoginMarkers(now = Date.now()): Promise<number> {
     let cursor: string | undefined;
     do {
         const page = await b.list({ prefix: 'auth/', cursor });
-        const old: string[] = [];
-        for (const o of page.objects) {
-            if (now - o.uploaded.getTime() <= 86_400_000) continue;
-            if (o.key.startsWith(RECEIPT_PREFIX)) {
-                if (await retireReceipt(b, o)) swept++;
-                continue;
-            }
-            old.push(o.key);
-        }
+        const old = page.objects.filter(o => now - o.uploaded.getTime() > 86_400_000).map(o => o.key);
         if (old.length) { await b.delete(old); swept += old.length; }
         cursor = page.truncated ? page.cursor : undefined;
     } while (cursor);

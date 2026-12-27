@@ -4,7 +4,7 @@
 // It never cancels a subscription and never mails anyone. Anything uncertain keeps the account: a row that can't be read,
 // a Stripe answer that can't be, an open checkout, a subscription Stripe still has, an email change part-way through.
 
-import { withEntitlementWrites, type EntitlementWrites } from './entitlementWrites';
+import { EntitlementBusy, withEntitlementWrites, type EntitlementWrites } from './entitlementWrites';
 import { env } from 'cloudflare:workers';
 import { cleanupMode, noPlanSince, pastKeep, planEnd } from '../utils/accountCleanup';
 import { ALERTS_PREFIX } from '../utils/followAlerts';
@@ -97,6 +97,7 @@ async function cleanGuarded(kv: KVNamespace, email: string, now: number, writes:
             // the first write and the last delete: if anything between them fails (a row, the cookies' refusal, the
             // deletion's own mark), this row brings the address back tomorrow, still due, and all of it is done again
             const mark = `pro:noplan:${email}`;
+            await writes.checkpoint();
             await kv.put(mark, JSON.stringify(new Date(since).toISOString()));
             await removeAddress(email, token, writes, mark);
             await kv.delete(mark);
@@ -130,6 +131,7 @@ export async function runAccountCleanup(setting: unknown, now = Date.now()): Pro
             const gone = run.count ? await stillDue(kv, email, now) !== null : await cleanOne(kv, email, now);
             if (gone) run.deleted++; else run.kept++;
         } catch (err) {
+            if (err instanceof EntitlementBusy) { run.kept++; continue; }
             // Stripe or storage is down: the rest wait for tomorrow. No address in the log.
             run.error = err instanceof StripeError ? `Stripe ${err.status}` : (err as Error)?.name ?? 'error';
             break;

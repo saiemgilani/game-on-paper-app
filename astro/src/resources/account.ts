@@ -379,6 +379,7 @@ async function moveRows(token: string, hash: string, from: string, to: string, p
                 || (await subscriptionsFor(to)).some((s) => !ENDED.has(s?.status));
             if (taken) return { result: 'taken' };
             if (oldEnt === null && old.every((v) => v === null) && !subs.length) return { result: 'expired' };
+            await writes.checkpoint();
             await kv().put(key, JSON.stringify({ from, to, started: true }), { expirationTtl: STARTED_TTL_S });
             started = true;
             await b?.put(startedKey, '1');
@@ -391,12 +392,19 @@ async function moveRows(token: string, hash: string, from: string, to: string, p
     }
     // an open Checkout tab of the old address, paid after the move, would grant the old address: expired first; one
     // paid whose webhook hasn't landed yet (or Stripe unsure) waits, and the retry moves what it made
+    await writes.checkpoint();
     if ((await expireOpenCheckouts(from)) !== 'clear') return { result: 'failed' };
     try {
-        for (const s of subs) if (s?.metadata?.gop_email !== to) await stripe(`subscriptions/${encodeURIComponent(s.id)}`, { 'metadata[gop_email]': to });
+        for (const s of subs) if (s?.metadata?.gop_email !== to) {
+            await writes.checkpoint();
+            await stripe(`subscriptions/${encodeURIComponent(s.id)}`, { 'metadata[gop_email]': to });
+        }
         // every customer a moved subscription bills (a signed-out purchase made its own), and the stored one
         const customers = new Set([old[0], ...subs.map((s) => s?.customer)].filter((c): c is string => typeof c === 'string' && /^cus_\w+$/.test(c)));
-        for (const c of customers) await stripe(`customers/${encodeURIComponent(c)}`, { email: to });
+        for (const c of customers) {
+            await writes.checkpoint();
+            await stripe(`customers/${encodeURIComponent(c)}`, { email: to });
+        }
     } catch (err) {
         const status = err instanceof StripeError ? err.status : 'error';
         // 401/403: the restricted key lacks Subscriptions or Customers write, a setup gap a retry won't fix
@@ -414,7 +422,9 @@ async function moveRows(token: string, hash: string, from: string, to: string, p
         // the views are written fresh below when anything moved: copying them too would put the key twice in a second
         const copy = (k: string) => !(subs.length && k.startsWith('bill:subs:'));
         const cur = await Promise.all(ROWS(to).map((k) => kv().get(k)));
+        await writes.checkpoint();
         await Promise.all(ROWS(to).map((k, i) => (copy(k) && old[i] !== null && cur[i] === null ? kv().put(k, old[i]!) : null)));
+        await writes.checkpoint();
         if (subs.length) await writeSubscriptionViews(to, subs);
         if (b) {
             const [src, dst] = [await QUOTAS(from), await QUOTAS(to)];
@@ -422,15 +432,19 @@ async function moveRows(token: string, hash: string, from: string, to: string, p
             // and a lapsed account's leftover counter is no allowance
             for (const [i, k] of src.entries()) {
                 const o = await b.get(k);
+                await writes.checkpoint();
                 if (o) await b.put(dst[i], await o.text());
             }
+            await writes.checkpoint();
             await b.delete(src);
         }
         // the old address's cookies, before its rows go: a refused write fails here with nothing at `from` removed yet,
         // and the same link retries it. A failure after it (a refused delete) refuses this browser's cookie too: the
         // retry needs a fresh sign-in as the old address first, which postdates the mark
+        await writes.checkpoint();
         await signOutEverywhere(from);
         await writes.store(from, null);
+        await writes.checkpoint();
         await Promise.all(ROWS(from).map((k) => kv().delete(k)));
         forgetPlusViewer(from);  // resources/pro.ts holds the entitlement read for 15 s; this isolate drops it now
         await forgetSignIns(from, to);  // the sign-in log's rows follow the account (never throws)
@@ -534,6 +548,7 @@ export async function removeAddress(email: string, token: string, writes: Entitl
     const b = bucket();
     const h = await sha256Hex(email);
     await writes.store(email, null);
+    await writes.checkpoint();
     await Promise.all(ROWS(email).filter((k) => k !== except).map((k) => kv().delete(k)));
     // the counters (after the plan row: a failure above must not leave a plan with fresh ones) and today's change-link
     // marks (older ones the daily sweep took)
@@ -605,15 +620,19 @@ async function deleteRows(token: string, key: string, email: string, t: { subs?:
         const subs = await liveSubscriptions(email, writes.read(email), { cleared });
         const ids = [...new Set([...cleared, ...subs.map((s) => s.id)])];
         // started: the link lives 7 days, so a later failure can still be retried
+        await writes.checkpoint();
         if (t.started !== true || ids.length > cleared.length) {
             await kv().put(key, JSON.stringify({ email, at, subs: ids, started: true }), { expirationTtl: STARTED_TTL_S });
             if (b) await b.put(started, JSON.stringify(ids));
         }
         // an open tab of this address, paid after the deletion, would bring the plan back
+        await writes.checkpoint();
         if ((await expireOpenCheckouts(email)) !== 'clear') return 'failed';
         for (const s of subs) {
             const id = encodeURIComponent(s.id);
+            await writes.checkpoint();
             if (s?.metadata?.gop_email) await stripe(`subscriptions/${id}`, { 'metadata[gop_email]': '' });
+            await writes.checkpoint();
             await stripe(`subscriptions/${id}`, {}, 'DELETE');
         }
     } catch (err) {

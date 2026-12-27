@@ -67,7 +67,7 @@ test('an interrupted release retains the intended digest until recovery', async 
         if (JSON.parse(v).until === 0) throw new Error('outage');
         return put(k, v, o);
     });
-    await expect(updateEntitlement(email, () => grant)).rejects.toThrow(EntitlementBusy);
+    await expect(updateEntitlement(email, () => grant)).resolves.toEqual(grant);
     vi.restoreAllMocks();
     const receipt = JSON.parse(bucket.m.get(await marker())!.v);
     expect(receipt.pending).toBe(await sha256Hex(JSON.stringify(grant)));
@@ -77,35 +77,67 @@ test('an interrupted release retains the intended digest until recovery', async 
     expect(JSON.parse(bucket.m.get(await marker())!.v).digest).toBe(receipt.pending);
 });
 
-test('a failed KV write does not certify a row that was never written', async () => {
+test('a failed or delayed KV acknowledgement fences the old row past the deadline', async () => {
     vi.spyOn(kv, 'put').mockRejectedValueOnce(new Error('timeout'));
     await expect(updateEntitlement(email, () => grant)).rejects.toThrow('timeout');
     await expect(updateEntitlement(email, () => grant)).rejects.toThrow(EntitlementBusy);
     vi.setSystemTime(Date.now() + 360_000);
-    await updateEntitlement(email, current => { expect(current).toBeNull(); return grant; });
-});
-
-test('a stale daily listing cannot delete a newer claim', async () => {
-    await updateEntitlement(email, () => grant);
-    vi.setSystemTime(Date.now() + 86_401_000);
-    const stale = await bucket.list();
-    await withEntitlementWrites([email], async () => {
-        vi.spyOn(bucket, 'list').mockResolvedValueOnce(stale);
-        expect(await sweepLoginMarkers()).toBe(0);
-        await expect(deleteEntitlement(email)).rejects.toThrow(EntitlementBusy);
-    });
-    vi.setSystemTime(Date.now() + 86_401_000);
-    expect(await sweepLoginMarkers()).toBe(1);
-    expect(bucket.m.has(await marker())).toBe(false);
-});
-
-test('a failed sweep cannot strand the address until the next daily run', async () => {
-    await updateEntitlement(email, () => grant);
-    vi.setSystemTime(Date.now() + 86_401_000);
-    vi.spyOn(bucket, 'delete').mockRejectedValueOnce(new Error('delete failed'));
-    await expect(sweepLoginMarkers()).rejects.toThrow('delete failed');
     await expect(deleteEntitlement(email)).rejects.toThrow(EntitlementBusy);
-    vi.setSystemTime(Date.now() + 360_000);
+    // The write was accepted and finally becomes visible.
+    await kv.put(key, JSON.stringify(grant));
+    const renewed = { ...grant, expires: '2035-01-01T00:00:00Z' };
+    await updateEntitlement(email, current => { expect(current).toEqual(grant); return renewed; });
+    expect(await kv.get(key, 'json')).toEqual(renewed);
+    expect(JSON.parse(bucket.m.get(await marker())!.v)).toMatchObject({
+        until: 0, digest: await sha256Hex(JSON.stringify(renewed)),
+    });
+});
+
+test('a successor cannot start while an expired writer is still in KV', async () => {
+    const put = kv.put.bind(kv);
+    vi.spyOn(kv, 'put').mockImplementationOnce(async (k, ...args) => {
+        vi.setSystemTime(Date.now() + 360_000);
+        await expect(deleteEntitlement(email)).rejects.toThrow(EntitlementBusy);
+        return put(k, ...args);
+    });
+    await updateEntitlement(email, () => grant);
+    expect(await kv.get(key, 'json')).toEqual(grant);
     await deleteEntitlement(email);
     expect(await kv.get(key)).toBeNull();
+});
+
+test('a move renews both claims and stops before further side effects after expiry', async () => {
+    await withEntitlementWrites([email, other], async writes => {
+        vi.setSystemTime(Date.now() + 180_000);
+        await writes.checkpoint();
+        vi.setSystemTime(Date.now() + 180_000);
+        for (const address of [email, other]) await expect(deleteEntitlement(address)).rejects.toThrow(EntitlementBusy);
+        vi.setSystemTime(Date.now() + 180_000);
+        await expect(writes.checkpoint()).rejects.toThrow(EntitlementBusy);
+    });
+});
+
+test('the login sweep never removes a receipt, even after the deadline', async () => {
+    await updateEntitlement(email, () => grant);
+    vi.setSystemTime(Date.now() + 86_401_000);
+    expect(await sweepLoginMarkers()).toBe(0);
+    expect(bucket.m.has(await marker())).toBe(true);
+    await bucket.put(await marker(), JSON.stringify({ until: 0, digest: null }));
+    await expect(deleteEntitlement(email)).rejects.toThrow(EntitlementBusy);
+    expect(await kv.get(key, 'json')).toEqual(grant);
+});
+
+test('a refused KV write leaves the prior row available for retry', async () => {
+    vi.spyOn(kv, 'put').mockRejectedValueOnce(new Error('KV PUT failed: 429 Too Many Requests'));
+    await expect(updateEntitlement(email, () => grant)).rejects.toThrow(EntitlementBusy);
+    expect(await kv.get(key)).toBeNull();
+    await updateEntitlement(email, () => grant);
+    expect(await kv.get(key, 'json')).toEqual(grant);
+});
+
+test('a throttled receipt retries with the same condition', async () => {
+    const put = vi.spyOn(bucket, 'put').mockRejectedValueOnce({ status: 429 });
+    await updateEntitlement(email, () => grant);
+    expect(put.mock.calls[1]).toEqual(put.mock.calls[0]);
+    expect(await kv.get(key, 'json')).toEqual(grant);
 });

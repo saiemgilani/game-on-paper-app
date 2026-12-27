@@ -13,7 +13,7 @@ import {
 import { sendEmail } from '../../resources/pro';
 import {
     alertDiscord, billingConfigured, eventSeen, getSubscription, invoiceForPayment, markEvent, readHold, readOpenCheckouts, siteUrl, StripeError,
-    writeCustomer, writeOpenCheckouts,
+    writeOpenCheckouts,
 } from '../../resources/billing';
 import { RetryLater, syncSubscription } from '../../resources/billingSync';
 import { enqueue } from '../../resources/jobs';
@@ -28,9 +28,7 @@ export const prerender = false;
 // holds its subscription (bill:hold, utils/billing.ts addHold): access ends at once and its later events can't give
 // it back; a won dispute or a later paid invoice lifts the hold. A cancel runs to the period end, as before.
 // Answers: 2xx = done (Stripe stops), 4xx = never ours, 5xx = try again later (Stripe retries ~3 days).
-// ponytail: deliveries for one subscription can run at once (invoice.paid beside subscription.updated); a
-// handler that read `active` just before a cancel can write its grant after the cancel's revoke. The grant
-// runs only to the paid period's end plus grace; a per-email Durable Object if that ever matters.
+// The sync verifies the subscription owner under the same guard as account moves and deletions.
 // With 'queue-webhooks' on and its queue declared (resources/jobs.ts) the route only checks the event and queues it, and the
 // queue applies events one at a time, so that takes a failed send, whose event is applied here, at the same moment. It tries a
 // failed event for about three days, as Stripe does.
@@ -217,13 +215,12 @@ async function handle(event: StripeEvent): Promise<string> {
             const metadata = recordOrNull(obj.metadata);
             const email = typeof metadata?.gop_email === 'string' ? normalizeEmail(metadata.gop_email) : '';
             if (!email) return 'checkout without gop_email (not ours)';
-            await writeOpenCheckouts(email, (await readOpenCheckouts(email)).filter((id) => id !== obj.id));
-            if (typeof obj.subscription !== 'string') {
-                if (typeof obj.customer === 'string') await writeCustomer(email, obj.customer);
-                return 'checkout without a subscription';
-            }
+            // Only subscription checkouts belong to this app. Keep the open
+            // marker through the guarded sync, including any retryable failure.
+            if (typeof obj.subscription !== 'string') return 'checkout without a subscription';
             const { detail, subs } = await syncSubscription(obj.subscription, {},
                 typeof obj.customer === 'string' ? obj.customer : undefined);
+            await writeOpenCheckouts(email, (await readOpenCheckouts(email)).filter((id) => id !== obj.id));
             // a typed address isn't checked for a plan before Checkout (that would tell anyone whether it subscribes):
             // a buyer who already had one has now paid twice, so the owner hears of it to refund one. Read from
             // Stripe, not the row, so the order events arrive in doesn't matter. Synced first: a failed alert
