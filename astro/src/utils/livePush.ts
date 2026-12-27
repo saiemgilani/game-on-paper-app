@@ -26,11 +26,11 @@ const RETRY_MS = 5 * 60_000;
 
 const whole = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
 
-/** What a page is sent, from the body sdv-db's live writer posts (docs/api-tiers.md there, "Publish hook"); null: not one. */
-export function lineOf(body: any): LiveLine | null {
+/** What a page is sent, from the body sdv-db's live writer posts (docs/api-tiers.md there, "Publish hook"); null: not one, or another game's. */
+export function lineOf(body: any, league: string, id: string): LiveLine | null {
     const { seq, ts, state } = body ?? {};
     const { status, status_detail: detail = null, home_score: home, away_score: away } = state ?? {};
-    if (![seq, ts, home, away].every(whole) || !['pre', 'in', 'post'].includes(status)) return null;
+    if (state?.league !== league || state.game_id !== id || ![seq, ts, home, away].every(whole) || !['pre', 'in', 'post'].includes(status)) return null;
     return { seq, ts, status, detail: typeof detail === 'string' ? detail.slice(0, 80) : null, home, away };
 }
 

@@ -624,6 +624,7 @@ after ESPN has them instead of one to two minutes (a model on real play times, n
   1. `'on'` in `states/platform.ts`, and `"LiveGame": { "type": "durable-object", "storage": "sqlite" }` under `exports` in `astro/wrangler.jsonc`.
      **After that deploy the Worker can't be rolled back to any version before it** (Cloudflare refuses across a new class), and a
      commit that takes the `exports` line out again fails to deploy while the code has the class. Undo the flag line only. Ship it alone.
+     With `'csp-enforce'` on, add `wss://gameonpaper.com` to `connect-src` in both copies first: older Safari does not count it as `'self'`.
   2. The Worker secret `LIVE_PUBLISH_TOKEN`, and on the live writer's host `SDV_LIVE_PUBLISH_URL=https://gameonpaper.com/api/live` with
      `SDV_LIVE_PUBLISH_TOKEN` the same value (sdv-db `docs/api-tiers.md`, "Publish hook").
   3. A Cloudflare skip rule for that host's posts to `/api/live/publish/`, or Super Bot Fight Mode challenges them.

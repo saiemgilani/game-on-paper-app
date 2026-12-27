@@ -23,14 +23,14 @@ import { cleanupLog, runAccountCleanup } from './resources/accountCleanup';
 import { runPushCron } from './resources/webPush';
 import { followSendingOn } from './utils/followAlerts';
 import { pushRunLog, pushSendingOn } from './utils/webPush';
-import { LiveGame, liveGameRequest, type LiveExports } from './resources/liveGame';
+import { LiveGame, liveGameRequest, type LiveEnv, type LiveExports } from './resources/liveGame';
 
 // 'live-score-push' (resources/liveGame.ts): a class Cloudflare ignores until wrangler.jsonc's `exports` declares it
 export { LiveGame };
 
 // Wrangler generates the bound resources. Optional deployment secrets need
 // explicit types at the Worker boundary and may be absent in local previews.
-type WorkerEnv = Env & {
+type WorkerEnv = Env & LiveEnv & {
     SENTRY_DSN?: string;
     SENTRY_ENVIRONMENT?: string;
     APP_VERSION?: string;
@@ -42,7 +42,6 @@ type WorkerEnv = Env & {
     FLAG_REVIEW_EMAILS?: string;
     PRO_DIGEST_ENABLED?: string;
     ACCOUNT_CLEANUP?: string;
-    LIVE_PUBLISH_TOKEN?: string;
 };
 
 // Clear the summary-backed pages once per Data API ingest (utils/pagePurge.ts).
@@ -86,7 +85,7 @@ export const Site = withSentry((env: WorkerEnv) => sentryOptions(env), SiteEntry
 export default withSentry((env: WorkerEnv) => sentryOptions(env), {
     async fetch(request, env, ctx) {
         // before the cache and the headers: a WebSocket's response can't be copied
-        const live = await liveGameRequest(request, env.LIVE_PUBLISH_TOKEN, ctx.exports as unknown as LiveExports);
+        const live = await liveGameRequest(request, env, ctx.exports as unknown as LiveExports);
         if (live) return live;
         // a signed-in admin's page renders here, uncached, instead of reaching Site's cached copy (utils/cacheKey.ts)
         // security headers on the way out (utils/securityHeaders.ts), here so a Workers Caching HIT gets them too

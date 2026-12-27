@@ -20,21 +20,26 @@ vi.mock('@astrojs/cloudflare/handler', () => ({ handle: vi.fn() })); // src/work
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const POSTS = JSON.parse(readFileSync(new URL('./fixtures/live-push-cfb-401856757.json', import.meta.url), 'utf8'));
+/** what a page should be sent for one of them */
+const line = (post: any): LiveLine => lineOf(post, 'cfb', '401856757')!;
 const FIXTURES = { cfb: 'usage-cfb-400869270.json.gz', nfl: 'game-401873094-nfl.json.gz' } as const;
 type League = keyof typeof FIXTURES;
 
 describe('the line a page is sent', () => {
     test('is the score, clock and status of the writer\'s post, and nothing else', () => {
-        expect(POSTS.map(lineOf)).toMatchObject([
+        expect(POSTS.map(({ seq, ts }: LiveLine) => ({ seq, ts }))).toEqual(POSTS.map((p: any) => ({ seq: line(p).seq, ts: line(p).ts })));
+        expect(line({ ...POSTS[0], seq: 5, ts: 9 })).toMatchObject({ seq: 5, ts: 9 });
+        expect(POSTS.map(line)).toMatchObject([
             { status: 'in', detail: '7:11 - Q2', home: 3, away: 14 }, { detail: '6:59 - Q2', home: 3, away: 14 },
             { detail: '6:29 - Q2', home: 10, away: 14 }, { detail: '6:29 - Q2', home: 10, away: 14 },
         ]);
-        expect(JSON.stringify(lineOf(POSTS[2])).length).toBeLessThan(120);
+        expect(JSON.stringify(line(POSTS[2])).length).toBeLessThan(120);
     });
     test('a post without a score, a known status or an order is refused', () => {
         const [post] = POSTS;
         for (const bad of [null, {}, [], 'x', { ...post, seq: '1' }, { ...post, ts: null }, { ...post, state: { ...post.state, home_score: null } }, { ...post, state: { ...post.state, away_score: -1 } }, { ...post, state: { ...post.state, status: 'x' } }])
-            expect(lineOf(bad)).toBeNull();
+            expect(line(bad)).toBeNull();
+        expect([lineOf(post, 'nfl', '401856757'), lineOf(post, 'cfb', '1')]).toEqual([null, null]); // another game's
     });
 });
 
@@ -63,16 +68,16 @@ describe('an open page', () => {
     const lineAt = (league: League, at: number, ts: number): LiveLine => {
         const { status, competitors } = livePageAt(loadGzJson(FIXTURES[league]), at).header.competitions[0];
         const score = (side: string) => Number(competitors.find((c: any) => c.homeAway === side).score);
-        return { seq: ts, ts, status: 'in', detail: status.type.detail, home: score('home'), away: score('away') };
+        return { seq: 1, ts, status: 'in', detail: status.type.detail, home: score('home'), away: score('away') };
     };
 
     for (const [league, from, to] of [['cfb', 40, 90], ['nfl', 30, 118]] as [League, number, number][]) {
         for (const links of [true, false]) test(`[${league}] a pushed line leaves the header the server would have rendered${links ? '' : ', without team links'}`, async () => {
             const { doc } = open(await page(league, from, { 'game-links': links }));
-            const line = { ...lineAt(league, to, BUILT + 1), home: 38, away: 35 };
+            const pushed = { ...lineAt(league, to, BUILT + 1), home: 38, away: 35 };
             const want = header(open(await page(league, to, { 'game-links': links })).doc).map((t) => t.replace(/ \d+ @ (.*) \d+$/, ' 35 @ $1 38'));
             expect(header(doc)).not.toEqual(want);
-            headerLine(doc)(line);
+            headerLine(doc)(pushed);
             expect(header(doc)).toEqual(want);
             expect(header(doc).filter((t) => t.startsWith('LIVE - '))).toHaveLength(2); // desktop's and the phone's
         });
@@ -94,6 +99,13 @@ describe('an open page', () => {
         expect(header(doc)).toEqual(server);
         applyRender(doc, pair, open(await page('cfb', 120, {}, BUILT + 180_000)).doc);
         expect(header(doc)).toEqual(header(open(await page('cfb', 120)).doc));
+    });
+
+    test('a page that doesn\'t say when its data is from is left alone', async () => {
+        const { doc } = open(await page('cfb', 40, { 'game-updated-stamp': false }));
+        const server = header(doc);
+        headerLine(doc)({ ...lineAt('cfb', 90, BUILT + 1), home: 99 });
+        expect(header(doc)).toEqual(server);
     });
 
     test('between quarters the score changes and ESPN\'s words, which can name the next quarter, do not', async () => {
@@ -128,8 +140,8 @@ describe('the connection', () => {
     test('hands over each line, asks for a pong, and starts again when none comes', () => {
         const { got, stop } = start();
         const [ws] = Fake.made;
-        ws.onmessage!({ data: JSON.stringify(lineOf(POSTS[0])) });
-        expect(got).toEqual([lineOf(POSTS[0])]);
+        ws.onmessage!({ data: JSON.stringify(line(POSTS[0])) });
+        expect(got).toEqual([line(POSTS[0])]);
         vi.advanceTimersByTime(45_000);
         ws.onmessage!({ data: 'pong' });
         vi.advanceTimersByTime(45_000);
@@ -147,7 +159,7 @@ describe('the connection', () => {
         const late = wait();
         expect(late).toBeGreaterThanOrEqual(150); // five minutes, give or take half
         expect(late).toBeLessThanOrEqual(450);
-        Fake.made.at(-1)!.onmessage!({ data: JSON.stringify(lineOf(POSTS[0])) });
+        Fake.made.at(-1)!.onmessage!({ data: JSON.stringify(line(POSTS[0])) });
         expect(wait()).toBeLessThanOrEqual(3);
         stop();
     });
@@ -219,16 +231,17 @@ describe('the Durable Object, in workerd', () => {
     const SITE = 'http://site.test';
     // as wrangler.jsonc will declare the class once the flag goes on
     const declared = { LiveGame: { type: 'durable-object', storage: 'sqlite' } } as const;
-    const worker = (name: string, vars: Record<string, string>, exports = {}) => ({ config: { name, main: 'test/workers/livePush.ts', compatibility_date: '2026-05-24', compatibility_flags: ['nodejs_compat'], vars, exports } });
+    const worker = (name: string, vars: Record<string, string>, exports = {}, more = {}) => ({ config: { name, main: 'test/workers/livePush.ts', compatibility_date: '2026-05-24', compatibility_flags: ['nodejs_compat'], vars, exports, ...more } });
     const server = createTestHarness({ workers: [
         worker('on', { PUSH: 'on', LIVE_PUBLISH_TOKEN: 'secret' }, declared), worker('off', { PUSH: 'off', LIVE_PUBLISH_TOKEN: 'secret' }, declared),
         worker('undeclared', { PUSH: 'on', LIVE_PUBLISH_TOKEN: 'secret' }), worker('keyless', { PUSH: 'on' }, declared),
+        worker('limited', { PUSH: 'on', LIVE_PUBLISH_TOKEN: 'secret' }, declared, { ratelimits: [{ name: 'LIVE_SCORE_RATE', namespace_id: '1', simple: { limit: 3, period: 60 } }] }),
     ] });
     beforeAll(async () => { await server.listen(); });
     afterAll(() => server.close());
 
     const post = (id: string, body: unknown, token = 'secret', to = 'on') =>
-        server.getWorker(to).fetch(`${SITE}/api/live/publish/cfb/${id}`, { method: 'POST', headers: { 'x-publish-token': token }, body: typeof body === 'string' ? body : JSON.stringify(body) });
+        server.getWorker(to).fetch(`${SITE}/api/live/publish/cfb/${id}`, { method: 'POST', headers: { 'x-publish-token': token }, body: typeof body === 'string' ? body : JSON.stringify({ ...(body as any), state: { ...(body as any).state, league: 'cfb', game_id: id } }) });
     async function join(id: string, origin = SITE, to = 'on', address = '203.0.113.1') {
         const res = await server.getWorker(to).fetch(`${SITE}/api/live/cfb/${id}`, { headers: { upgrade: 'websocket', origin, 'cf-connecting-ip': address } });
         const lines: LiveLine[] = [], other: string[] = [];
@@ -243,13 +256,13 @@ describe('the Durable Object, in workerd', () => {
         expect(await (await post('1', POSTS[0])).json()).toEqual({ sent: 0 });
         await post('2', POSTS[3]);
         const [a, b, other] = [await join('1'), await join('1'), await join('2')];
-        await until(() => expect([a.lines, b.lines]).toEqual([[lineOf(POSTS[0])], [lineOf(POSTS[0])]]));
+        await until(() => expect([a.lines, b.lines]).toEqual([[line(POSTS[0])], [line(POSTS[0])]]));
         expect(await (await post('1', POSTS[1])).json()).toEqual({ sent: 2 });
         expect(await (await post('1', POSTS[2])).json()).toEqual({ sent: 2 });
-        await until(() => { for (const p of [a, b]) expect(p.lines).toEqual(POSTS.slice(0, 3).map(lineOf)); });
+        await until(() => { for (const p of [a, b]) expect(p.lines).toEqual(POSTS.slice(0, 3).map(line)); });
         const late = await join('1');
-        await until(() => expect(late.lines).toEqual([lineOf(POSTS[2])]));
-        expect(other.lines).toEqual([lineOf(POSTS[3])]);
+        await until(() => expect(late.lines).toEqual([line(POSTS[2])]));
+        expect(other.lines).toEqual([line(POSTS[3])]);
         b.ws!.close(1000);
         let seq = POSTS[3].seq;
         await vi.waitFor(async () => expect(await (await post('1', { ...POSTS[3], seq: seq++ })).json()).toEqual({ sent: 2 }));
@@ -260,7 +273,7 @@ describe('the Durable Object, in workerd', () => {
         expect(await (await post('3', POSTS[1])).json()).toEqual({ skipped: 'stale', seq: POSTS[2].seq });
         expect(await (await post('3', POSTS[2])).json()).toEqual({ skipped: 'stale', seq: POSTS[2].seq });
         await post('3', POSTS[3]);
-        await until(() => expect(page.lines).toEqual([lineOf(POSTS[2]), lineOf(POSTS[3])]));
+        await until(() => expect(page.lines).toEqual([line(POSTS[2]), line(POSTS[3])]));
     });
     test('a ping is answered', async () => {
         await post('4', POSTS[0]);
@@ -287,6 +300,18 @@ describe('the Durable Object, in workerd', () => {
         expect(all.filter((p) => p.status === 101)).toHaveLength(MAX_PER_ADDRESS);
         expect(all.filter((p) => p.status === 503)).toHaveLength(5);
         expect((await join('6', SITE, 'on', '203.0.113.9')).status).toBe(101);
+    });
+    test('one address can\'t go through every id', async () => {
+        const all = []; for (let i = 0; i < 5; i++) all.push((await join(String(700 + i), SITE, 'limited')).status);
+        expect(all).toEqual([404, 404, 404, 429, 429]);
+        expect((await join('700', SITE, 'limited', '203.0.113.9')).status).toBe(404);
+    });
+    test('posts and pages arriving together leave every page on the newest line', async () => {
+        await post('8', POSTS[0]);
+        const seqs = Array.from({ length: 20 }, (_, i) => POSTS[0].seq + 1 + i);
+        const [pages] = await Promise.all([Promise.all(seqs.map(() => join('8'))), ...[...seqs].reverse().map((seq) => post('8', { ...POSTS[1], seq }))]);
+        await until(() => { for (const p of pages) expect(p.lines.at(-1)!.seq).toBe(seqs.at(-1)); });
+        for (const p of pages) expect(p.lines.map((l) => l.seq)).toEqual(p.lines.map((l) => l.seq).sort((a, b) => a - b));
     });
     test('with the flag off both addresses are the site\'s', async () => {
         expect(await (await post('1', POSTS[0], 'secret', 'off')).text()).toBe('the site');
