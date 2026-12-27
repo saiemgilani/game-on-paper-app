@@ -45,7 +45,8 @@ const moved = (list ?? []).filter((s) => s.capacity === null);
                         {(Object.keys(STADIUM_SORTS) as StadiumSort[]).map((k) => <option value={url({ sort: k })} selected={k === sort}>{STADIUM_SORTS[k].label}</option>)}
                     </select>
                 </div>
-                <svg id="stadiums-map" viewBox={`0 0 ${outline.width} ${outline.height}`} class="d-block w-100 mx-auto mb-3" style="max-width: 800px" role="img" aria-label={`Map of ${list.length} home stadiums. The table below lists them.`}>
+                <div class="position-relative mx-auto mb-3" style="max-width: 800px">
+                <svg id="stadiums-map" viewBox={`0 0 ${outline.width} ${outline.height}`} class="d-block w-100" role="group" tabindex="0" aria-label={`Map of ${list.length} home stadiums. The left and right arrow keys move between them, and the table below lists them.`}>
                     <path d={outline.path} fill="none" stroke="currentColor" stroke-opacity="0.3" stroke-width="1" />
                     {list.map((s) => (
                         <circle cx={s.x.toFixed(1)} cy={s.y.toFixed(1)} r={(3 + 7 * Math.sqrt((s.capacity ?? 30_000) / 110_000)).toFixed(1)} fill="#0d6efd" fill-opacity="0.55" stroke="#0d6efd">
@@ -53,6 +54,8 @@ const moved = (list ?? []).filter((s) => s.capacity === null);
                         </circle>
                     ))}
                 </svg>
+                <div id="stadiums-label" class="tooltip show pe-none" role="status" hidden><div class="tooltip-inner"></div></div>
+                </div>
                 <div class="table-responsive">
                     <table class="table table-sm align-middle" id="stadiums-table">
                         <thead>
@@ -91,3 +94,57 @@ const moved = (list ?? []).filter((s) => s.capacity === null);
         ) : <p class="text-muted" id="stadiums-unavailable">The stadiums are unavailable right now. Try again in a minute.</p>}
     </div>
 </GenericPage>
+
+<script>
+    // The dots' own titles are slow to show and never do on a phone: one label says the same at once. The nearest dot within reach answers, because
+    // most are too small to touch and some overlap. Without a script the titles stay.
+    const map = document.querySelector<SVGSVGElement>('#stadiums-map'), label = document.querySelector<HTMLElement>('#stadiums-label');
+    if (map && label) {
+        const REACH = 14, inner = label.firstElementChild!;
+        const dots = [...map.querySelectorAll('circle')].map((dot) => {
+            const title = dot.querySelector('title')!, text = title.textContent ?? '';
+            title.remove();
+            return { dot, text, x: Number(dot.getAttribute('cx')), y: Number(dot.getAttribute('cy')), r: Number(dot.getAttribute('r')) };
+        });
+        let at = -1;
+        const show = (i: number) => {
+            if (i === at) return;
+            dots[at]?.dot.setAttribute('fill-opacity', '0.55');
+            at = i;
+            const d = dots[i];
+            label.hidden = !d;
+            if (!d) return;
+            d.dot.setAttribute('fill-opacity', '1');
+            inner.textContent = d.text;
+            label.style.left = '0'; // so the last place does not squeeze its width
+            // above the dot and inside the map; below it when there is no room above
+            const scale = map.clientWidth / map.viewBox.baseVal.width, gap = d.r * scale + 6, above = d.y * scale - gap - label.offsetHeight;
+            label.style.left = `${Math.max(0, Math.min(map.clientWidth - label.offsetWidth, d.x * scale - label.offsetWidth / 2))}px`;
+            label.style.top = `${above >= 0 ? above : d.y * scale + gap}px`;
+        };
+        const point = (e: PointerEvent) => {
+            const box = map.getBoundingClientRect(), scale = box.width / map.viewBox.baseVal.width, x = e.clientX - box.left, y = e.clientY - box.top;
+            let best = -1, least = Infinity;
+            dots.forEach((d, i) => {
+                const away = Math.hypot(d.x * scale - x, d.y * scale - y);
+                if (away < least && away <= Math.max(REACH, d.r * scale)) { best = i; least = away; }
+            });
+            show(best);
+        };
+        map.addEventListener('pointermove', point);
+        // a tap leaves the label up until the next one, on the map or off it
+        document.addEventListener('pointerdown', (e) => (e.target instanceof Node && map.contains(e.target) ? point(e) : show(-1)));
+        map.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') show(-1); });
+        // a click or a tap picks a dot and does not focus the map, which would draw a ring round it
+        map.addEventListener('mousedown', (e) => e.preventDefault());
+        map.addEventListener('focus', () => { if (map.matches(':focus-visible') && at < 0) show(0); });
+        map.addEventListener('blur', () => show(-1));
+        map.addEventListener('keydown', (e) => {
+            const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+            if (e.key === 'Escape') show(-1);
+            if (!step) return;
+            e.preventDefault();
+            show(at < 0 && step < 0 ? dots.length - 1 : (at + step + dots.length) % dots.length);
+        });
+    }
+</script>

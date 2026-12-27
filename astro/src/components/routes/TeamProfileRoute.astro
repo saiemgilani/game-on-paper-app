@@ -22,6 +22,7 @@ import { isFeatureEnabled } from "../../utils/features";
 import { bestSeasons, coachEras, conferenceSpans, seasonsWithoutCoach } from "../../utils/teamHub";
 import { formatSeasonSpan } from "../../utils/coaches";
 import { retrieveAllTeams } from "../../utils/teams";
+import { depthSeasons } from "../../utils/depthChart";
 import { winPathSeasons } from "../../utils/winPath";
 
 // Route component: routes/teamProfile.ts (per-league page) read ESPN + the
@@ -34,7 +35,10 @@ const timeline = keepPreviewSurface(leaguePath(league, `/charts/team-epa?team=${
 const rosterPath = keepPreviewSurface(`/team/${team.id}/roster`, Astro.originPathname ?? Astro.url.pathname);
 const reviewPath = keepPreviewSurface(`/team/${team.id}/review`, Astro.originPathname ?? Astro.url.pathname);
 // a team the college index first lists before 2005 only has no such page
-const hasWinPath = league === 'cfb' && winPathSeasons(retrieveAllTeams('cfb').find((t) => String(t.team_id) === String(team.id))).length > 0;
+const indexed = league === 'cfb' ? retrieveAllTeams('cfb').find((t) => String(t.team_id) === String(team.id)) : undefined;
+const hasWinPath = league === 'cfb' && winPathSeasons(indexed).length > 0;
+// nor one whose seasons are all before the rosters have positions
+const hasRoster = depthSeasons(indexed?.seasons ?? []).length > 0;
 const winsPath = keepPreviewSurface(`/team/${team.id}/wins`, Astro.originPathname ?? Astro.url.pathname);
 const historyPath = keepPreviewSurface(leaguePath(league, `/team/${team.id}/history`), Astro.originPathname ?? Astro.url.pathname);
 
@@ -122,7 +126,7 @@ const spans = hub && league === 'cfb' ? conferenceSpans(teamData) : [];
                     <a class="d-block" href={carryAdminParams(reviewPath, Astro.locals.adminAuthed === true ? Astro.url.search : "")}>Season review</a>}
                 {league === 'cfb' && isFeatureEnabled('cfb-win-path', Astro.locals) && hasWinPath &&
                     <a class="d-block" href={carryAdminParams(winsPath, Astro.locals.adminAuthed === true ? Astro.url.search : "")}>Wins vs. expected</a>}
-                {league === 'cfb' && isFeatureEnabled('cfb-depth-chart', Astro.locals) &&
+                {league === 'cfb' && isFeatureEnabled('cfb-depth-chart', Astro.locals) && hasRoster &&
                     <a class="d-block" href={carryAdminParams(rosterPath, Astro.locals.adminAuthed === true ? Astro.url.search : "")}>Roster and depth</a>}
                 <FollowAlerts follow={{ league, kind: 'team', id: team.id, name: cleanLocation(team) }} />
                 <!-- <p class="m-0 text-muted text-small game-context">Last updated: <abbr title="If this is more than one week out of date during the season, please let us know at @gameonpaper.com on BlueSky."><span class="game-date">{SummaryModel.last_updated}</span></abbr></p> -->

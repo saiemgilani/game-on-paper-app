@@ -951,8 +951,8 @@ export const football = {
     // careers or one season (/head-coaches, utils/headCoaches.ts, static/coach-expected-wins.json). Also shows those wins on the career and
     // compare pages. Off: a 404, and those pages without them.
     'cfb-coach-wins': 'preview',
-    // ACC-2026-0574: college head coaches by wins or win rate in a span of seasons, and each coach's career by school and season
-    // (/head-coaches/records, /head-coaches/<coach>, utils/headCoaches.ts). Off: a 404, and coaches' names are not links.
+    // ACC-2026-0574: college head coaches by any number column in a span of seasons, and each coach's career by school and season, with
+    // the NFL seasons of those who had them (/head-coaches/records, /head-coaches/<coach>, utils/headCoaches.ts, utils/coachNfl.ts). Off: a 404, and coaches' names are not links.
     'cfb-coach-records': 'preview',
     // ACC-2026-0575: two to four college head coaches side by side, with their seasons lined up by calendar year or year on the job
     // (/head-coaches/compare, utils/headCoaches.ts). Off: a 404.

@@ -56,6 +56,10 @@ const DEFENSE: StatColumn[] = [
  * ones: a 2019 freshman reads as the senior he became. Hometown and name do not change, and position is shown as the source has it.
  */
 export const ROSTER_DETAIL_FIRST_SEASON = 2025;
+/** The first season with positions: the rosters of 2004 to 2013 have none for 91% to 100% of players, and 2014's lack 1%. */
+export const DEPTH_FIRST_SEASON = 2014;
+/** The seasons a team has a roster page for, oldest first. */
+export const depthSeasons = (seasons: readonly number[]): number[] => seasons.filter((s) => s >= DEPTH_FIRST_SEASON).sort((a, b) => a - b);
 /** Rosters carry the ids that show a player on another team the year before from here on (as utils/rosterBoard.ts has it). */
 export const PREVIOUS_FIRST_SEASON = ROSTER_PORTAL_FIRST_SEASON;
 

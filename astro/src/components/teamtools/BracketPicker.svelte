@@ -3,7 +3,7 @@
     // picks live in the address (?picks=), read once the page is up. utils/bracketPick.ts holds the rules.
     import { onMount } from 'svelte';
     import { smallTeamLogo } from '../../utils/league';
-    import { choose, decodePicks, encodePicks, favorites, gameCount, oneIn, pickGames, pickOdds, type PickTeam, type Picks } from '../../utils/bracketPick';
+    import { choose, decodePicks, encodePicks, favorites, gameCount, oneIn, pickGames, pickOdds, waitingOn, type PickTeam, type Picks } from '../../utils/bracketPick';
 
     interface Props { season: number; teams: PickTeam[]; rounds: string[]; /** each finished game's winner, by seed */ results: Picks }
     const { season, teams, rounds, results }: Props = $props();
@@ -75,7 +75,8 @@
                                         {#if game.pick === seed && results[game.index] !== null}<span aria-hidden="true">{game.pick === results[game.index] ? '✓' : '✗'}</span><span class="visually-hidden">{game.pick === results[game.index] ? 'right' : 'wrong'}</span>{/if}
                                         <span class="numeral">{game.chances ? pct(game.chances[i]) : ''}</span>
                                     {:else}
-                                        <span class="text-muted small">Winner of an earlier game</span>
+                                        {@const from = games[game.feeds[i]!]}
+                                        <span class="text-muted small text-truncate">{waitingOn(from.sides.map((s) => (s === null ? null : bySeed.get(s)!.abbr)), rounds[from.round].toLowerCase().replace(/s$/, ''))}</span>
                                     {/if}
                                 </button>
                             {/each}

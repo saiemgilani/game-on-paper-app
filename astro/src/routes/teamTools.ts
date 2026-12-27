@@ -11,7 +11,7 @@ import { retrieveTeamSummaries, type SDVTeamSummary } from '../resources/sdv';
 import { retrieveSeasonReview } from '../resources/seasonReview';
 import { retrieveSeriesRows, retrieveTeamGameRows } from '../resources/teamGames';
 import { METRIC_YEAR } from '../utils/constants';
-import { depthChart } from '../utils/depthChart';
+import { depthChart, depthSeasons } from '../utils/depthChart';
 import { ROSTER_FIRST_SEASON, rosterSort, type RosterMetric, type RosterTeam } from '../utils/rosterBoard';
 import { REVIEW_FIRST_SEASON, seasonReview, type NameOf, type SeasonReview } from '../utils/seasonReview';
 import { COMPARE_COLUMNS, parsePicks, type TeamPick } from '../utils/teamCompare';
@@ -177,16 +177,20 @@ export interface TeamDepthProps {
     /** null: a read failed. No groups: the season has no roster yet */
     chart: ReturnType<typeof depthChart> | null;
 }
-/** The roster and depth page ('cfb-depth-chart'), college only. An unknown season falls back to the team's latest. */
+/**
+ * The roster and depth page ('cfb-depth-chart'), college only. A season before the rosters have positions opens the team's first one that
+ * does, and an unknown one the latest. A team with no such season has no page.
+ */
 export async function prepareTeamDepth(Astro: AstroGlobal): Promise<TeamDepthProps | { notFound: true }> {
     Astro.locals.league = 'cfb';
     const team = retrieveAllTeams('cfb').find((t) => String(t.team_id) === Astro.params.id);
-    if (!team) {
+    const seasons = depthSeasons(team?.seasons ?? []);
+    if (!team || !seasons.length) {
         uncacheable(Astro);
         return { notFound: true };
     }
-    const latest = Math.max(...team.seasons);
-    const season = team.seasons.find((s) => String(s) === Astro.url.searchParams.get('season')) ?? latest;
+    const asked = Astro.url.searchParams.get('season');
+    const season = seasons.find((s) => String(s) === asked) ?? (team.seasons.some((s) => String(s) === asked) ? seasons[0] : seasons.at(-1)!);
     try {
         const rows = await retrieveDepthRows(season, String(team.team_id));
         const chart = depthChart(rows, String(team.team_id));

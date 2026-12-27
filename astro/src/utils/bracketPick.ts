@@ -13,6 +13,8 @@ export interface PickGame {
     round: number;
     /** each side's seed, null while the game that feeds it is open */
     sides: [number | null, number | null];
+    /** the earlier game each side comes from, null for a seed's first game */
+    feeds: [number | null, number | null];
     pick: number | null;
     /** each side's chance to win this game, once both are known */
     chances: [number, number] | null;
@@ -51,10 +53,13 @@ export function pickGames(teams: readonly PickTeam[], picks: Picks): PickGame[] 
         const site = teams.length === 12 && g.round === 0 ? 'home' : 'neutral';
         const p = a === null || b === null ? null : a < b ? winChance(rating.get(a)!, rating.get(b)!, site) : 1 - winChance(rating.get(b)!, rating.get(a)!, site);
         const pick = picks[index] ?? null;
-        out.push({ index, round: g.round, sides, pick: pick !== null && sides.includes(pick) && p !== null ? pick : null, chances: p === null ? null : [p, 1 - p] });
+        out.push({ index, round: g.round, sides, feeds: g.feeds.map((f) => f.game ?? null) as [number | null, number | null], pick: pick !== null && sides.includes(pick) && p !== null ? pick : null, chances: p === null ? null : [p, 1 - p] });
     });
     return out;
 }
+/** What an empty slot waits on: the feeding game's teams once both are known, else its round. */
+export const waitingOn = (teams: readonly (string | null)[], round: string): string => `Winner of ${teams.every((t) => t !== null) ? teams.join(' vs. ') : `${round} game`}`;
+
 const kept = (games: readonly PickGame[]): Picks => games.map((g) => g.pick);
 
 /** The picks after choosing `seed` in a game; choosing it again clears the game. Later picks that no longer hold are cleared too. */

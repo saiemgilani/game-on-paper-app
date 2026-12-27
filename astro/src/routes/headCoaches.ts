@@ -4,10 +4,11 @@
  * (/head-coaches/recent, 'cfb-coach-recent'). A failed read answers 503 uncached, with null in the props.
  */
 import type { AstroGlobal } from 'astro';
-import { retrieveCoachGames, retrieveCoachStyles } from '../resources/headCoaches';
+import { retrieveCoachGames, retrieveCoachStyles, retrieveNflCareer } from '../resources/headCoaches';
 import type { SDVCoachCareer } from '../resources/sdv/tendencies';
+import type { NflTeam } from '../utils/coachNfl';
 import {
-    COACH_FIRST_SEASON, aboveBoard, career, coachNames, coachSeasons, compareLines, comparePicks, leaders, recentBoard,
+    COACH_FIRST_SEASON, aboveBoard, career, coachNames, coachSeasons, compareLines, comparePicks, leaderSort, leaders, recentBoard,
     type AboveRow, type AboveSort, type Career, type CoachGame, type CompareBy, type CompareLine, type LeaderFilter, type LeaderRow, type RecentRow,
 } from '../utils/headCoaches';
 import { setCache, uncacheable } from './basketball/cache';
@@ -44,19 +45,26 @@ export interface CoachRecordsProps { filter: LeaderFilter; seasons: number[]; na
 export async function prepareCoachRecords(Astro: AstroGlobal): Promise<CoachRecordsProps> {
     const all = await games(Astro), q = Astro.url.searchParams;
     const seasons = all ? coachSeasons(all) : [], a = known(q.get('from'), seasons) ?? COACH_FIRST_SEASON, b = known(q.get('to'), seasons) ?? seasons[0] ?? COACH_FIRST_SEASON;
-    const filter: LeaderFilter = { from: Math.min(a, b), to: Math.max(a, b), active: q.get('active') === '1', sort: q.get('sort') === 'rate' ? 'rate' : 'wins' };
+    const filter: LeaderFilter = { from: Math.min(a, b), to: Math.max(a, b), active: q.get('active') === '1', sort: leaderSort(q.get('sort')) };
     if (!all) return { filter, seasons, names: [], rows: null, total: 0 };
     const rows = leaders(all, filter);
     return { filter, seasons, names: coachNames(all), rows: rows.slice(0, LEADER_ROWS), total: rows.length };
 }
 
 /** `career` null is a failed read; a name no coach has answers undefined, for the page's 404. */
-export interface CoachCareerProps { slug: string; career: Career | null }
+export interface CoachCareerProps { slug: string; career: Career | null; /** NFL seasons, newest first; null when their read failed */ nfl: NflTeam[] | null }
 export async function prepareCoachCareer(Astro: AstroGlobal): Promise<CoachCareerProps | undefined> {
     const slug = Astro.params.coach ?? '', all = await games(Astro);
-    if (!all) return { slug, career: null };
+    if (!all) return { slug, career: null, nfl: [] };
     const one = career(all, slug);
-    return one ? { slug, career: one } : undefined;
+    if (!one) return undefined;
+    try {
+        return { slug, career: one, nfl: await retrieveNflCareer(one.coach) };
+    } catch (e) {
+        console.error(`ERROR while reading ${one.coach}'s NFL seasons: ${e}`);
+        uncacheable(Astro);
+        return { slug, career: one, nfl: null };
+    }
 }
 
 export interface ComparedCoach { coach: string; slug: string; career: Career; style: SDVCoachCareer | null }

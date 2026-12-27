@@ -5,7 +5,11 @@
 import {
     COACH_FIRST_SEASON, COACH_SCHEDULE_COLUMNS, STINT_COLUMNS, coachGames, type CoachGame, type CoachScheduleRow, type CoachTeamNetRow, type CoachTeamTalentRow, type StintRow,
 } from '../utils/headCoaches';
+import { NFL_COACHES, NFL_COACH_FIRST_SEASON, NFL_STINT_COLUMNS, nflCareer, type NflStintRow, type NflTeam } from '../utils/coachNfl';
+import { leagueSource } from '../utils/league';
+import { withDeadline } from './footballBestGames';
 import { readSeason } from './playerScores';
+import { retrieveRowsFrom } from './sdv';
 import { retrieveCoachCareers, type SDVCoachCareer } from './sdv/tendencies';
 
 /** One read of every season's schedule would come near the API's row limit: about 7,000 rows each. */
@@ -24,6 +28,19 @@ export async function retrieveCoachGames(): Promise<CoachGame[]> {
     const games = coachGames({ stints, talent, net, games: spans.flat() });
     if (!games.length) throw new Error('no game has a head coach');
     return games;
+}
+
+/** More than every stint since NFL_COACH_FIRST_SEASON (about 1,800 by 2026). */
+const NFL_STINT_LIMIT = 5000;
+/** A college coach's NFL seasons, or none without a read for a coach who had no NFL team. One URL for every coach, so they share the cached copy. */
+export async function retrieveNflCareer(coach: string): Promise<NflTeam[]> {
+    if (!NFL_COACHES.has(coach)) return [];
+    const rows = await withDeadline(retrieveRowsFrom<NflStintRow>(leagueSource('nfl'), 'head_coach_stints',
+        { season__gte: String(NFL_COACH_FIRST_SEASON), select: NFL_STINT_COLUMNS, limit: String(NFL_STINT_LIMIT) }, 24 * 60 * 60, true, 8000), 10_000, 'the NFL head coach read');
+    if (rows.length >= NFL_STINT_LIMIT) throw new Error(`the NFL head coaches reached the ${NFL_STINT_LIMIT}-row limit: the read is truncated`);
+    const teams = nflCareer(rows, coach);
+    if (!teams.length) throw new Error(`no NFL season for ${coach}`);
+    return teams;
 }
 
 /** Career pace and fourth-down habits, for the side-by-side page. */
