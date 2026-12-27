@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { describe, expect, test } from 'vitest';
 import { onMap } from '../src/utils/stadiums';
-import { HEXES, HEX_WIDTH, borderPath, hexPath, homeAreas, logoSpots, territory, type TerritoryGameRow, type TerritoryPlaceRow } from '../src/utils/territory';
+import { SQUARES, SQUARE_WIDTH, borderPath, squarePath, homeAreas, logoSpots, territory, type TerritoryGameRow, type TerritoryPlaceRow } from '../src/utils/territory';
 
 const data = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/cfb-territory.json.gz', import.meta.url))).toString()) as {
     places: TerritoryPlaceRow[]; games: Record<string, TerritoryGameRow[]>;
@@ -25,8 +25,8 @@ describe('territory', () => {
     test('the whole map is always held, once, and each change is against the step before', () => {
         for (const step of ['0', '5', 'bowls']) {
             const { holders } = territory(data.games['2025'], data.places, step)!;
-            expect(holders.reduce((n, h) => n + h.hexes.length, 0)).toBe(HEXES.length);
-            expect(new Set(holders.flatMap((h) => h.hexes)).size).toBe(HEXES.length);
+            expect(holders.reduce((n, h) => n + h.squares.length, 0)).toBe(SQUARES.length);
+            expect(new Set(holders.flatMap((h) => h.squares)).size).toBe(SQUARES.length);
             expect(holders.reduce((n, h) => n + h.share, 0)).toBeCloseTo(1, 9);
         }
         const [before, after] = ['4', '5'].map((s) => new Map(territory(data.games['2025'], data.places, s)!.holders.map((h) => [h.id, h])));
@@ -57,21 +57,23 @@ describe('territory', () => {
         expect(clear.length).toBeGreaterThan(8);
         for (const n of clear) {
             const at = onMap(n.lat, n.lon);
-            const hex = HEXES.reduce((a, b) => (Math.hypot(b.x - at.x, b.y - at.y) < Math.hypot(a.x - at.x, a.y - at.y) ? b : a));
-            expect([...areas].find(([, list]) => list.includes(hex))![0], `${n.lat}, ${n.lon}`).toBe(n.team);
+            const square = SQUARES.reduce((a, b) => (Math.hypot(b.x - at.x, b.y - at.y) < Math.hypot(a.x - at.x, a.y - at.y) ? b : a));
+            expect([...areas].find(([, list]) => list.includes(square))![0], `${n.lat}, ${n.lon}`).toBe(n.team);
         }
         // Hawaii and Alaska
         expect(areas.get('62')!.every((h) => h.y > 500 && h.x < 370)).toBe(true);
         expect(areas.get('62')!.length).toBeGreaterThan(4);
-        expect(HEXES.filter((h) => h.x < 235 && h.y > 450).every((h) => areas.get('264')!.includes(h))).toBe(true);
+        expect(SQUARES.filter((h) => h.x < 235 && h.y > 450).every((h) => areas.get('264')!.includes(h))).toBe(true);
     });
-    test('draws each hexagon, the borders between two holders only, and a logo a connected piece', () => {
+    test('draws each holding, the borders between two holders only, and a logo a connected piece', () => {
         const { holders } = territory(data.games['2025'], data.places, 'bowls')!;
-        expect(hexPath(holders[0].hexes).match(/M/g)).toHaveLength(holders[0].hexes.length);
-        expect(borderPath([{ ...holders[0], hexes: [...HEXES] }])).toBe('');
-        const [a, b] = [{ row: 4, column: 10, x: 0, y: 0 }, { row: 4, column: 11, x: HEX_WIDTH, y: 0 }], far = { row: 9, column: 30, x: 300, y: 90 };
+        // a run of squares is one box: the boxes' widths add up to every square once
+        const drawn = (d: string) => [...d.matchAll(/h([\d.]+)v/g)].reduce((n, m) => n + Number(m[1]) / SQUARE_WIDTH, 0);
+        for (const h of holders) expect(drawn(squarePath(h.squares)), h.name).toBeCloseTo(h.squares.length, 1);
+        expect(borderPath([{ ...holders[0], squares: [...SQUARES] }])).toBe('');
+        const [a, b] = [{ row: 4, column: 10, x: 0, y: 0 }, { row: 4, column: 11, x: SQUARE_WIDTH, y: 0 }], far = { row: 9, column: 30, x: 300, y: 90 };
         expect(logoSpots([a, b, far], 1).map((s) => s.size)).toEqual([2, 1]);
         expect(logoSpots([a, b, far], 2)).toHaveLength(1);
-        for (const h of holders) expect(logoSpots(h.hexes, 1).reduce((n, s) => n + s.size, 0)).toBe(h.hexes.length);
+        for (const h of holders) expect(logoSpots(h.squares, 1).reduce((n, s) => n + s.size, 0)).toBe(h.squares.length);
     });
 });
