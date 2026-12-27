@@ -19,7 +19,7 @@ describe('gameShotChart', () => {
         const v = courtViewport(500);
         const m = shotMarks(shots, v);
         expect(m[0].made && !m[1].made).toBe(true);
-        expect(m[1].cx).toBeLessThan(m[0].cx);
+        expect(m[1].cx).toBeGreaterThan(m[0].cx); // x < 0 is the shooter's left: right of a hoop at the bottom
         expect(m[0].cy).toBeCloseTo(v.top * v.scale, 3);
     });
     test('describeShots counts makes and threes', () => {

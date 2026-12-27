@@ -184,8 +184,12 @@ test("resize redraws are debounced: one call 150 ms after the last change", () =
 test("side bars mirror around the centre column and shares add to 1", () => {
   const data = { player: statsBySide(mine, 3), league: statsBySide(league, 3), binFt: 3 };
   const { rows } = sideLayout(data, "share");
+  // named for where they are drawn: the shooter's right is on the left, as on the court beside the chart
   const lefts = rows.map((r) => r.bars[0]);
   const rights = rows.map((r) => r.bars[2]);
+  assert.ok(lefts.every((b) => b.side === "right") && rights.every((b) => b.side === "left"));
+  const onCourt = (x: number) => Math.sign(toSvg({ x, y: 0 }, courtViewport()).x - toSvg({ x: 0, y: 0 }, courtViewport()).x);
+  assert.deepEqual([onCourt(100), onCourt(-100)], [-1, 1], "x > 0 (right) is drawn on the side its bars are");
   const leftEdge = Math.max(...lefts.map((b) => b.x + b.width));
   assert.ok(lefts.every((b) => Math.abs(b.x + b.width - leftEdge) < 1e-9), "left bars end at the centre column");
   assert.ok(rights.every((b) => b.x === rights[0].x), "right bars start at the centre column");
