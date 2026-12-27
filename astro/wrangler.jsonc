@@ -144,6 +144,45 @@
 			"bucket_name": "gop-pro"
 		}
 	],
+	// Retries for repacks, purges and Stripe events (src/resources/jobs.ts QUEUES; test/jobs.test.ts holds the two together).
+	// Declared ahead of their switches ('queue-purges', 'queue-repacks', 'queue-webhooks'): nothing is sent until one is on.
+	// All four queues must exist first (CLAUDE.md, "Queues for repacks, purges and webhooks"). gop-dead is filled by Cloudflare and read by hand.
+	"queues": {
+		"producers": [
+			{ "binding": "REPACK_QUEUE", "queue": "gop-repack" },
+			{ "binding": "PURGE_QUEUE", "queue": "gop-purge" },
+			{ "binding": "WEBHOOK_QUEUE", "queue": "gop-webhook" }
+		],
+		"consumers": [
+			{
+				"queue": "gop-repack",
+				"max_batch_size": 1,
+				"max_batch_timeout": 0,
+				"max_concurrency": 1,
+				"max_retries": 8,
+				"retry_delay": 60,
+				"dead_letter_queue": "gop-dead"
+			},
+			{
+				"queue": "gop-purge",
+				"max_batch_size": 100,
+				"max_batch_timeout": 5,
+				"max_concurrency": 1,
+				"max_retries": 20,
+				"retry_delay": 60,
+				"dead_letter_queue": "gop-dead"
+			},
+			{
+				"queue": "gop-webhook",
+				"max_batch_size": 1,
+				"max_batch_timeout": 0,
+				"max_concurrency": 1,
+				"max_retries": 77,
+				"retry_delay": 60,
+				"dead_letter_queue": "gop-dead"
+			}
+		]
+	},
 	"triggers": {
 		"crons": ["* * * * *"]
 	}
