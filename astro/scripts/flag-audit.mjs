@@ -1,6 +1,6 @@
 // Usage from astro/ — node scripts/flag-audit.mjs > flags.json
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
@@ -29,6 +29,7 @@ try {
     const sources = new Map(git('ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', 'src').split('\0')
         .filter(f => /\.(astro|svelte|[cm]?[jt]sx?|json)$/.test(f) &&
             !/^src\/(features\/flags\/(states\/|lifecycle\.ts)|utils\/flagEvidence\.ts)/.test(f))
+        .filter(f => existsSync(join(root, f)))
         .map(f => [f, readFileSync(join(root, f), 'utf8')]));
     const files = [...sources].filter(([p]) => !p.startsWith('src/features/flags/'));
     const names = [...flagSource().matchAll(/^\s*'([\w-]+)': '(?:preview|on|off)'/gm)].map(m => m[1]);

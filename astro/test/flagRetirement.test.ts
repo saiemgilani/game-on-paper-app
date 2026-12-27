@@ -15,7 +15,8 @@ const row = { name: 'game-links', state: 'on', owner: 'football', errors: [], ki
 const report = { rows: [{ ...row, ...assessRetirement(row, sources, false) }], unknown: [], shallow: false };
 
 test('separate release review from migration, operational, experiment and paid checks', () => {
-    expect(policyFor('game-links').kind).toBe('release');
+    expect(policyFor('scoreboard-compact').kind).toBe('release');
+    expect(policyFor('future-control').kind).toBe('unclassified');
     expect(policyFor('lean-game-css').kind).toBe('migration');
     expect(policyFor('queue-purges').kind).toBe('operational');
     expect(policyFor('season-finder-ai-read').kind).toBe('experiment');
@@ -42,10 +43,13 @@ test('plan prop and declaration edits in memory and stop on any invalid request'
     const state = 'src/features/flags/states/football.ts';
     const heading = '    // ---- public pages ----\r\n';
     const registry = heading + "    // Link the team names\r\n    'game-links': 'on',\r\n    'coaches': 'on',\r\n";
-    const read = (key: string) => key === state ? registry : header;
+    const policy = 'src/features/flags/lifecycle.ts';
+    const release = "const releases: ReadonlySet<string> = new Set<FlagName>(['game-links', 'coaches',]);";
+    const read = (key: string) => key === state ? registry : key === policy ? release : header;
     const plan = retirementPlan(report, [row.name], read);
     expect(plan.get(path)?.after).toContain('<GameTitle links={true} /><GameTitle links={true} />');
     expect(plan.get(path)?.after).not.toContain('isFeatureEnabled');
+    expect(plan.get(policy)?.after).toBe(release.replace("'game-links', ", ''));
     expect(plan.get(state)?.after).toBe(heading + "    'coaches': 'on',\r\n");
     expect(() => retirementPlan(report, [row.name, 'missing'], read)).toThrow('unknown flag');
     expect(() => retirementPlan({ ...report, shallow: true }, [row.name], read)).toThrow('full history');
