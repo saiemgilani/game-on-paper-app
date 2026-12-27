@@ -35,6 +35,15 @@ describe('metricHelp', () => {
         expect(html.match(/ popover /g)).toHaveLength(1);
     });
 
+    test("'glossary-term-pages': the name links the term's own page; the definition's links and the NFL's own help stay", () => {
+        const page = (slug: string) => `/nba/glossary/${slug}?flags=a:on&x="`;
+        const html = metricHelpPopovers(['adj_off_epa'], 'football', undefined, page);
+        expect(html).toContain('<a href="/nba/glossary/adjusted-epa-play?flags=a:on&amp;x=&quot;" data-flag="glossary-term-pages"><strong>');
+        expect(html).toContain("href='/glossary/#glossary-section-");
+        expect(metricHelpPopovers(['adj_off_epa'], 'football', 'nfl', page)).toBe(metricHelpPopovers(['adj_off_epa'], 'football', 'nfl'));
+        expect(metricHelpPopovers(['adj_off_epa'])).not.toContain('data-flag');
+    });
+
     test('the glossary in-page section links point back into the glossary', () => {
         const html = metricHelpPopovers(['adj_off_epa']);
         expect(html).toContain("href='/glossary/#glossary-section-");

@@ -14,7 +14,7 @@ import { cleanName, generateMarginalString } from '../../utils/misc';
 import type { MovedPlayer, PreseasonSort } from '../../utils/preseasonBoard';
 
 interface Props { data: PreseasonParams }
-const { season, seasons, current, sort, conference, conferences, lines, scale: [min, max], teams } = Astro.props.data;
+const { season, seasons, current, sort, conference, conferences, lines, scale: [min, max], teams, started } = Astro.props.data;
 const cfg = basketball(Astro.locals.league), league = cfg.league, label = seasonLabelFor(league, season), name = LEAGUES[league].name;
 const path = leaguePath(league, '/teams/preseason');
 const url = (p: { season?: string; conference?: string; sort?: string }) => carryAdminParams(withParams(path, { season: String(season), conference: conference ?? '', sort, ...p }, { season: String(current), conference: '', sort: 'rank' }), Astro.url.search);
@@ -58,7 +58,7 @@ const WHO = [['back', 'Top returner'], ['in', 'Top transfer in'], ['lost', 'Top 
       </div>
     </div>
     {lines.length === 0 ? (<p class="text-muted" id="preseason-empty">No preseason outlook for {label}.</p>) : (<Fragment>
-      <p class="small text-muted">The rating is what last season's results pointed to. It does not know who transferred, signed or left, so read it beside the players each team kept, added and lost.</p>
+      <p class="small text-muted">The rating is what last season's results pointed to. It does not know who transferred, signed or left, so read it beside the players each team kept, added and lost.{!started && (<span id="preseason-early">{' '}Those players fill in once the season starts, and until then each record covers the games on the schedule so far.</span>)}</p>
       <div class="table-responsive">
         <table class="table table-sm align-middle table-fix-first-col" id="preseason-board">
           <thead><tr>
@@ -88,7 +88,7 @@ const WHO = [['back', 'Top returner'], ['in', 'Top transfer in'], ['lost', 'Top 
           </tbody>
         </table>
       </div>
-      <p class="small text-muted mb-0">The bar and the wins hold about 8 teams in 10: checked on the 2022 to 2026 seasons, the bar held 77% and the wins 80%. The record is the regular season on the schedule as played, without conference tournaments. Top players are by last season's points, rebounds and assists; a loss with no team named is on no college roster this season. Freshmen have no college numbers yet, so none is listed.</p>
+      <p class="small text-muted mb-0">The bar and the wins hold about 8 teams in 10: checked on the 2022 to 2026 seasons, the bar held 77% and the wins 80%. The record is the regular season{started && ' on the schedule as played'}, without conference tournaments.{started && " Top players are by last season's points, rebounds and assists; a loss with no team named is on no college roster this season. Freshmen have no college numbers yet, so none is listed."}</p>
     </Fragment>)}
   </div>
 </GenericPage>

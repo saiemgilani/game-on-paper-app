@@ -96,6 +96,9 @@ export function wrapText(text: string, maxWidth: number): string[] {
 
 const LINE_H = 15;
 
+/** Said under a court that names its corners: with the hoop at the bottom, the shooter's right is the chart's left. */
+export const SHOOTER_SIDES = "left and right are the shooter's, facing the hoop";
+
 /** Wrapped, muted text lines starting at (x, y); returns the height used. */
 export function drawNotes(g: G, x: number, y: number, maxWidth: number, notes: string[], anchor: "start" | "middle" = "start"): number {
   const lines = notes.flatMap((n) => wrapText(n, maxWidth));

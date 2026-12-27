@@ -69,10 +69,10 @@ async function setFlag(state: 'on' | 'off') {
     (FLAGS as Record<string, string>)['recent-final-copy'] = state;
 }
 /** the football game page (routes/game.ts loadGameRoute), ESPN calling the game final */
-async function route(hoursAgo = 24) {
+async function route(hoursAgo = 24, cfContext?: { waitUntil: (p: Promise<unknown>) => void }) {
     espn.page = { gameId: Number(ID), gamepackageJSON: { header: payload('espn', hoursAgo).header } };
     const cacheCalls: any[] = [];
-    const locals: any = { league: 'cfb', flagOverrides: { 'final-score-first': false, 'football-best-games': false, 'share-card': false } };
+    const locals: any = { league: 'cfb', flagOverrides: { 'final-score-first': false, 'football-best-games': false, 'share-card': false }, ...(cfContext ? { cfContext } : {}) };
     const astro: any = { params: { id: ID }, locals, url: new URL('https://gameonpaper.com/'), response: { headers: new Headers() },
         cache: { set: (v: unknown) => cacheCalls.push(v) }, redirect: (l: string) => l };
     const { loadGameRoute } = await import('../src/routes/game');
@@ -119,6 +119,41 @@ describe("'recent-final-copy' off", () => {
         await route(72);
         expect((await buildSettledPack('cfb', ID, true)).state).toBe('built');
         expect(net.calls.slice(1).map((c) => c.init.cf.cacheKey)).toEqual([net.calls[0].init.cf.cacheKey, net.calls[0].init.cf.cacheKey]);
+    });
+});
+
+describe("'queue-repacks' (resources/jobs.ts)", () => {
+    const visit = async (hoursAgo: number) => { const work: Promise<unknown>[] = []; await route(hoursAgo, { waitUntil: (p) => { work.push(p); } }); await Promise.all(work); };
+    test("on, a final's page asks for the copy kept for good just after the game settles, and that job builds it", async () => {
+        const { queues } = await import('./helpers/queues');
+        const { env } = await import('cloudflare:workers');
+        const sent = queues.on('repack', env as any);
+        try {
+            await visit(45);
+            await visit(72); // settled: this visit keeps the copy itself
+            expect(sent).toHaveLength(1);
+            const { body, delay } = sent[0];
+            expect(body).toEqual({ league: 'cfb', id: ID, at: expect.any(Number) });
+            expect(delay).toBeGreaterThan(3 * 3600 - 60); expect(delay).toBeLessThanOrEqual(3 * 3600);
+            expect(body.at - Date.now()).toBeLessThanOrEqual(3 * HOUR);
+
+            const { jobHandlers } = await import('../src/resources/jobHandlers');
+            const { settledKey } = await import('../src/resources/python');
+            const { repack } = jobHandlers(async () => ({ success: true }));
+            r2.objs.clear(); net.calls.length = 0;
+            expect(await repack([body])).toEqual([{ wait: expect.any(Number) }]);
+            expect(net.calls).toHaveLength(0);
+            net.body = JSON.stringify(payload('fresh', 48.1));
+            expect(await repack([{ ...body, at: Date.now() - 1 }, { ...body, at: Date.now() - 1 }])).toEqual(['done', 'done']);
+            expect(net.calls).toHaveLength(1);
+            expect([...r2.objs.keys()]).toEqual([settledKey('cfb', ID)]);
+        } finally { queues.off(); }
+    });
+    test('off, nothing is asked for', async () => {
+        const { queues } = await import('./helpers/queues');
+        const { env } = await import('cloudflare:workers');
+        const sent = queues.on('repack', env as any); queues.flag('repack', 'off');
+        try { await visit(45); expect(sent).toEqual([]); } finally { queues.off(); }
     });
 });
 

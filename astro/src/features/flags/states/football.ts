@@ -934,9 +934,16 @@ export const football = {
     // ACC-2026-0605: the national awards' winners and the consensus All-America teams by year and by school, from the NCAA record book
     // (/honors, utils/honors.ts, static/cfb-honors.json). Off: a 404.
     'cfb-honors': 'preview',
+    // ACC-2026-0605: the all-conference teams on the honors page, from 2004: a conference's team by season with who picked each player, its
+    // schools by first-team players, and a school's own list, from Wikipedia with credit (CC BY-SA 4.0). The table is private,
+    // in R2 (resources/allConference.ts). Needs 'cfb-honors'. Off: the page as it was.
+    'cfb-all-conference': 'preview',
     // ACC-2026-0567: the high schools with the most players on Division I rosters, by state or name, and one school's players with their
     // colleges and draft picks (/high-schools, utils/highSchools.ts), from 2023. Off: a 404.
     'cfb-high-schools': 'preview',
+    // ACC-2026-0273: each FBS team's freshman class by position and home state, and the states whose players stay closest (/recruiting,
+    // utils/freshmanClasses.ts), from 2024. Counts only, from NCAA and ESPN rosters: no commitments, stars or signing dates. Off: a 404.
+    'cfb-freshman-classes': 'preview',
     // ACC-2026-0604: which colleges send players to the NFL (/draft, utils/draftPipeline.ts): every pick since 2008 under the school the
     // player left, by draft, round and position, a school's picks by year, and the home states of one draft. Off: a 404.
     'cfb-draft-pipeline': 'preview',
@@ -1073,4 +1080,10 @@ export const football = {
     // ACC-2026-0578: records against the closing spread and on totals since 2015, by team, head coach and situation (/against-the-spread,
     // utils/bettingRecord.ts). Results on a page only, as above. Off: a 404.
     'cfb-betting-record': 'preview',
+    // ACC-2026-0357: NFL offensive and defensive coordinators since 2002 (/nfl/coordinators, utils/nflCoordinators.ts): how each unit did, its
+    // change from the year before, the players it had and what those pointed to. Talent and the expected rating are Plus. Off: a 404.
+    'nfl-coordinators': 'preview',
+    // NM-0559: the NFL game page's passing lines carry an estimated CPOE while the box has none (ESPN gives air yards on completions only),
+    // read from the play text by the service (python/play_text_cpoe.py) and marked "(est.)", for 10 or more throws. Off: the lines are unchanged.
+    'nfl-live-cpoe': 'preview',
 } as const satisfies Record<string, FeatureState>;

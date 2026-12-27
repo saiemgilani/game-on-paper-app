@@ -6,7 +6,7 @@ import type { SideBin, Split } from "../data/aggregate";
 import { DEFAULT_WIDTH } from "./court";
 import type { BarMetric } from "./distanceBars";
 import { fmtPct } from "../format";
-import { drawNotes, FONT_PX, LEAGUE, motionMs, setViewBox, tooltip, TOKENS, type Baseline } from "./theme";
+import { drawNotes, FONT_PX, LEAGUE, motionMs, setViewBox, SHOOTER_SIDES, tooltip, TOKENS, type Baseline } from "./theme";
 
 /** `statsBySide` for the player and for the league, same `binFt`. */
 export interface SideChartData {
@@ -16,7 +16,8 @@ export interface SideChartData {
 }
 
 type Side = "left" | "centre" | "right";
-const SIDES: Side[] = ["left", "centre", "right"];
+/** In drawing order: the shooter's right is on the left, where the court beside this chart (hoop at the bottom) draws it. */
+const SIDES: Side[] = ["right", "centre", "left"];
 
 const M = { top: 38, right: 10, bottom: 10, left: 60 };
 const ROW = 20;
@@ -24,6 +25,11 @@ const CENTRE_W = 56; // px given to the centre column
 /** FG% bars (any side) need this many attempts; fewer draws no bar. */
 export const SIDE_MIN_ATTEMPTS = 5;
 const NOTE = `centre (x = 0, straight on) has its own, narrower scale; FG% bars need ${SIDE_MIN_ATTEMPTS}+ attempts`;
+
+/** The side headings, left then right, and the notes: a chart under 300 px has no room for "shooter's", so the notes say it. */
+export function sideWords(width: number): { heads: [string, string]; notes: string[] } {
+  return width < 300 ? { heads: ["← right", "left →"], notes: [NOTE, SHOOTER_SIDES] } : { heads: ["← shooter's right", "shooter's left →"], notes: [NOTE] };
+}
 
 export function sideViewBox(rows: number, width: number = DEFAULT_WIDTH) {
   return { width, height: M.top + rows * ROW + M.bottom + 36 };
@@ -53,7 +59,7 @@ function totals(bins: SideBin[]): number {
 }
 
 /**
- * Mirrored bars: left grows leftwards from the centre column, right grows rightwards, centre is
+ * Mirrored bars: the shooter's right grows leftwards from the centre column, their left grows rightwards, centre is
  * a bar centred in its own column. "share" = the side-bin's share of all the player's attempts
  * (the league's for the marker); "fgPct" = FG% in that side-bin.
  */
@@ -70,14 +76,14 @@ export function sideLayout(data: SideChartData, metric: BarMetric, width: number
   const c = scaleLinear().domain([0, top]).range([0, CENTRE_W - 6]).clamp(true);
   const place = (side: Side, v: number | null): [number, number] => {
     const len = v === null ? 0 : side === "centre" ? c(v) : h(v);
-    if (side === "left") return [mid - CENTRE_W / 2 - len, len];
-    if (side === "right") return [mid + CENTRE_W / 2, len];
+    if (side === "right") return [mid - CENTRE_W / 2 - len, len];
+    if (side === "left") return [mid + CENTRE_W / 2, len];
     return [mid - len / 2, len];
   };
   const markerX = (side: Side, v: number | null) => {
     if (v === null) return null;
     const [x, w] = place(side, v);
-    return side === "left" ? x : x + w; // the bar's outer end (centre: its right end)
+    return side === "right" ? x : x + w; // the bar's outer end (centre: its right end)
   };
   const rows = data.player.map((player, i): SideRow => {
     const league = data.league[i];
@@ -108,11 +114,12 @@ export function renderSideChart(
   const H = M.top + rows.length * ROW + M.bottom;
   const mid = (M.left + W - M.right) / 2;
   const root = select(svg).append("g");
+  const words = sideWords(W);
 
   const head = root.append("g").style("font-size", `${FONT_PX}px`).style("fill", TOKENS.muted);
-  head.append("text").attr("x", mid - CENTRE_W / 2 - 4).attr("y", 14).attr("text-anchor", "end").text("← left");
+  head.append("text").attr("x", mid - CENTRE_W / 2 - 4).attr("y", 14).attr("text-anchor", "end").text(words.heads[0]);
   head.append("text").attr("x", mid).attr("y", 14).attr("text-anchor", "middle").text("centre");
-  head.append("text").attr("x", mid + CENTRE_W / 2 + 4).attr("y", 14).text("right →");
+  head.append("text").attr("x", mid + CENTRE_W / 2 + 4).attr("y", 14).text(words.heads[1]);
   head.append("text").attr("x", M.left - 6).attr("y", 30).attr("text-anchor", "end").text("distance");
   head.append("text").attr("x", W - M.right).attr("y", 30).attr("text-anchor", "end").text(`| = ${versus.text}`);
   root
@@ -148,7 +155,7 @@ export function renderSideChart(
     .join("rect")
     .attr("y", 4)
     .attr("height", ROW - 8)
-    .attr("x", (b) => (ms && b.side === "left" ? b.x + b.width : ms && b.side === "centre" ? b.x + b.width / 2 : b.x))
+    .attr("x", (b) => (ms && b.side === "right" ? b.x + b.width : ms && b.side === "centre" ? b.x + b.width / 2 : b.x))
     .attr("width", (b) => (ms ? 0 : b.width))
     .style("fill", TOKENS.accent)
     .style("fill-opacity", (b) => (b.side === "centre" ? 0.7 : 1));
@@ -192,7 +199,7 @@ export function renderSideChart(
     linked.style("display", r ? "inline" : "none").attr("y", r?.y ?? 0);
   });
 
-  const notes = drawNotes(root, M.left, H + 2, W - M.left - M.right, [NOTE]);
+  const notes = drawNotes(root, M.left, H + 2, W - M.left - M.right, words.notes);
   setViewBox(svg, W, H + 6 + notes);
   return () => {
     unlink();
@@ -201,11 +208,11 @@ export function renderSideChart(
   };
 }
 
-/** A text version for assistive tech: each distance row's left / centre / right values. */
+/** A text version for assistive tech: each distance row's right / centre / left values, as drawn. */
 export function describeSides(data: SideChartData, metric: BarMetric, versus: Baseline = LEAGUE): string {
   const { rows } = sideLayout(data, metric);
   const what = metric === "share" ? "share of shots" : "FG%";
-  return `${what} left, centre and right of the hoop (${versus.text} in brackets): ${rows
+  return `${what} from the shooter's right, centre and left (${versus.text} in brackets): ${rows
     .filter((r) => r.bars.some((b) => b.value !== null && b.value > 0))
     .map((r) => `${r.label} ${r.bars.map((b) => `${b.side} ${fmtPct(b.value)} (${fmtPct(b.league)})`).join(", ")}`)
     .join("; ")}.`;

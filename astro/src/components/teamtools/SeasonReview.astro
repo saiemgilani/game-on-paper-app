@@ -66,7 +66,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                             <table class="table table-sm mb-0" id="review-game-table">
                                 <thead><tr>
                                     <th class="text-left">Opponent</th><th class="text-center">Date</th><th class="text-center">Result</th>
-                                    <th class="text-center"><abbr title="The team's EPA per play minus its opponent's">Net EPA/Play</abbr></th>
+                                    <th class="text-center"><abbr title="The team's EPA per play minus their opponent's">Net EPA/Play</abbr></th>
                                     <th class="text-center"><abbr title="Game Excitement Index: how far win probability moved during the game">GEI</abbr></th>
                                     <th class="text-center"><abbr title="Where the GEI ranks among the season's games">GEI Rank</abbr></th>
                                     <th class="text-center">Lead Changes</th>
@@ -93,7 +93,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                 </Panel></div>
                 <div class="row">
                     {review.units.length > 0 && (
-                        <div class="col-12 col-lg-6 mb-3"><Panel id="review-units" title="Where It Ranked" show={true}>
+                        <div class="col-12 col-lg-6 mb-3"><Panel id="review-units" title="Where They Ranked" show={true}>
                             <div slot="panel-body">
                                 {review.unitText && <p id="review-unit-text">{review.unitText}</p>}
                                 <div class="table-responsive"><table class="table table-sm mb-0" id="review-unit-table">
@@ -120,7 +120,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                     </div>
                 </div>
                 <p class="text-muted text-small" id="review-note">
-                    The sentences are filled in by fixed rules from the tables on this page. Net EPA/Play is not adjusted for the opponent. The ranks under Where It Ranked count games between two FBS teams only; everything else counts FCS opponents too. A dash means we have no play-by-play for the game. Ranked opponents are by the poll at kickoff.
+                    The sentences are filled in by fixed rules from the tables on this page. Net EPA/Play is not adjusted for the opponent. The ranks under Where They Ranked count games between two FBS teams only; everything else counts FCS opponents too. A dash means we have no play-by-play for the game. Ranked opponents are by the poll at kickoff.
                 </p>
             </Fragment>
         )}

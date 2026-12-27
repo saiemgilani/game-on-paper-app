@@ -1,0 +1,101 @@
+/**
+ * NFL offensive and defensive coordinators (/nfl/coordinators, 'nfl-coordinators', ACC-2026-0357): each unit's opponent-adjusted EPA per play
+ * beside what its last season and its players pointed to. nfl.coordinator_seasons has a row for each coordinator of each unit and season, and
+ * one without a name where nobody is listed. `adj_epa` is the site's own number (lower is better for a defense); every other number is written
+ * so that more is better on both sides of the ball. The model's record is static/nfl-coordinators-model.json.
+ */
+import MODEL from '../static/nfl-coordinators-model.json';
+
+export const COORDINATOR_COLUMNS = 'season,team_id,team,side,coach_name,coach_id,share,weeks,is_interim,head_coach,adj_epa,rating,change,talent,expected,above_expected,rank,last_rank,talent_rank';
+export type Side = 'offense' | 'defense';
+export const SIDES: readonly { key: Side; label: string; short: string; model: SideModel }[] = [
+    { key: 'offense', label: 'Offensive Coordinators', short: 'OC', model: MODEL.sides.offense },
+    { key: 'defense', label: 'Defensive Coordinators', short: 'DC', model: MODEL.sides.defense },
+];
+export interface SideModel { typical_miss: number; typical_miss_last_rating_alone: number; passed: boolean; record: { passed: boolean } }
+export const COORDINATOR_MODEL = MODEL;
+
+export interface CoordinatorRow {
+    season: number; team_id: number; team: string; side: Side;
+    coach_name: string | null; coach_id: string | null;
+    /** this coordinator's part of the unit's games; two people the source gives no dates for get half each */
+    share: number | null;
+    /** "1-12", or "shared" where two people are listed without dates */
+    weeks: string | null;
+    is_interim: boolean | null;
+    head_coach: string | null;
+    adj_epa: number; rating: number; change: number | null; talent: number | null; expected: number | null; above_expected: number | null;
+    rank: number; last_rank: number | null; talent_rank: number | null;
+}
+
+export const SORTS = ['above', 'rating', 'change'] as const;
+export type CoordinatorSort = (typeof SORTS)[number];
+const VALUE: Record<CoordinatorSort, (r: CoordinatorRow) => number | null> = { above: (r) => r.above_expected, rating: (r) => r.rating, change: (r) => r.change };
+
+export const coordinatorSeasons = (rows: readonly CoordinatorRow[]): number[] => [...new Set(rows.map((r) => r.season))].sort((a, b) => b - a);
+
+/** One unit of the season board: its numbers, and everyone who ran it, in order. */
+export interface Unit { row: CoordinatorRow; people: CoordinatorRow[] }
+const inOrder = (a: CoordinatorRow, b: CoordinatorRow) => (parseInt(a.weeks ?? '', 10) || 0) - (parseInt(b.weeks ?? '', 10) || 0) || (a.coach_name ?? '').localeCompare(b.coach_name ?? '');
+
+/** A season's 32 units on one side, best first; a unit without the number goes last. */
+export function seasonUnits(rows: readonly CoordinatorRow[], season: number, side: Side, sort: CoordinatorSort): Unit[] {
+    const units = new Map<number, CoordinatorRow[]>();
+    for (const r of rows) if (r.season === season && r.side === side) units.set(r.team_id, [...(units.get(r.team_id) ?? []), r]);
+    const at = VALUE[sort];
+    return [...units.values()]
+        .map((all) => ({ row: all[0], people: all.filter((r) => r.coach_name !== null).sort(inOrder) }))
+        .sort((a, b) => (at(b.row) ?? -Infinity) - (at(a.row) ?? -Infinity) || a.row.rank - b.row.rank);
+}
+
+/** Full seasons a coordinator needs for the all-seasons list. */
+export const CAREER_MIN_SEASONS = 3;
+export interface CoordinatorCareer {
+    id: string; name: string; seasons: number; first: number; last: number; teams: { id: number; abbr: string }[];
+    /** averages, each season weighted by the coordinator's part of it */
+    above: number; rating: number;
+    /** seasons better than expected, of those with an expected rating */
+    better: number; rated: number;
+}
+
+/**
+ * Every coordinator with enough full seasons on one side, longest first. Never ranked by average: in the held-out seasons a coordinator's
+ * record did not help predict the next one (static/nfl-coordinators-model.json `record`).
+ */
+export function coordinatorCareers(rows: readonly CoordinatorRow[], side: Side): CoordinatorCareer[] {
+    const people = new Map<string, CoordinatorRow[]>();
+    for (const r of rows) if (r.side === side && r.coach_id) people.set(r.coach_id, [...(people.get(r.coach_id) ?? []), r]);
+    return [...people].flatMap(([id, all]) => {
+        const spells = [...all].sort((a, b) => a.season - b.season), weight = spells.reduce((n, r) => n + (r.share ?? 0), 0);
+        if (weight < CAREER_MIN_SEASONS) return [];
+        // a team's first season has no expected number: it counts as a season and not in that average
+        const rated = spells.filter((r) => r.above_expected !== null);
+        const mean = (on: CoordinatorRow[], f: (r: CoordinatorRow) => number) => on.reduce((n, r) => n + (r.share ?? 0) * f(r), 0) / on.reduce((n, r) => n + (r.share ?? 0), 0);
+        const last = spells[spells.length - 1];
+        return [{
+            id, name: last.coach_name!, seasons: weight, first: spells[0].season, last: last.season,
+            teams: [...new Map(spells.map((r) => [r.team_id, { id: r.team_id, abbr: r.team }])).values()],
+            above: mean(rated, (r) => r.above_expected!), rating: mean(spells, (r) => r.rating), better: rated.filter((r) => r.above_expected! > 0).length, rated: rated.length,
+        }];
+    }).sort((a, b) => b.seasons - a.seasons || b.last - a.last || a.name.localeCompare(b.name));
+}
+
+/** One coordinator's seasons on both sides, newest first; undefined for an id no row has. */
+export function coordinatorHistory(rows: readonly CoordinatorRow[], id: string | null): { id: string; name: string; rows: CoordinatorRow[] } | undefined {
+    const own = rows.filter((r) => id !== null && r.coach_id === id).sort((a, b) => b.season - a.season || a.side.localeCompare(b.side));
+    return own.length ? { id: own[0].coach_id!, name: own[0].coach_name!, rows: own } : undefined;
+}
+
+/** The page's address for a view; `season: 'all'` is the all-seasons list, null the newest season. */
+export function coordinatorsPath(v: { side?: Side; season?: number | 'all' | null; sort?: CoordinatorSort | null; coach?: string | null }): string {
+    const q = new URLSearchParams();
+    if (v.coach) q.set('coach', v.coach);
+    if (v.side && v.side !== 'offense') q.set('side', v.side);
+    if (v.season === 'all') q.set('view', 'all');
+    else if (v.season) q.set('season', String(v.season));
+    if (v.sort) q.set('sort', v.sort);
+    return `/nfl/coordinators${q.size ? `?${q}` : ''}`;
+}
+
+/** The expected rating on the scale of `adj_epa`, where a defense's lower is better. */
+export const expectedEpa = (r: CoordinatorRow): number | null => (r.above_expected === null ? null : r.side === 'offense' ? r.adj_epa - r.above_expected : r.adj_epa + r.above_expected);

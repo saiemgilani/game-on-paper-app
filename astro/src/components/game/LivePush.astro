@@ -1,0 +1,11 @@
+---
+// 'live-score-push' (ACC-2026-0458): the score, clock and status of a live football game, pushed to the page (utils/livePush.ts).
+// It goes before LiveRefresh.astro, whose copy of the page must hold it.
+interface Props { league: string, id: string | number }
+const { league, id } = Astro.props;
+---
+<div id="live-push" data-flag="live-score-push" data-path={`/api/live/${league}/${id}`} hidden></div>
+<script>
+    import { startLivePush } from '../../utils/livePush';
+    startLivePush(document, () => window.localStorage);
+</script>

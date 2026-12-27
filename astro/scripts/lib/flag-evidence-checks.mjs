@@ -149,13 +149,14 @@ export function entitlementRedirect(route, final) {
 }
 
 // A loaded Turnstile widget emits two invisible console probes. Attribute only those
-// exact console messages on pricing. A challenge response, exception, failed resource
+// exact console messages on pricing or the data report form. A challenge response, exception, failed resource
 // or similarly worded first-party message is never a widget notice.
 const PREVIEW_PRICING = /^\/preview(?:\/(?:nfl|nba|wnba|mbb|wbb))?\/pricing$/;
 const TURNSTILE_PROBES = new Set(['%c%d font-size:0;color:transparent NaN', '%c%o font-size:0;color:transparent {}']);
 
-export function pricingDiagnostics(load, errors, widgetMounted) {
-    if (!widgetMounted || load.blocked || load.status !== 200 || !PREVIEW_PRICING.test(load.final)) return { errors, notices: [] };
+export function turnstileDiagnostics(load, errors, widgetMounted) {
+    const report = load.final === '/preview/report-error' && !load.redirected;
+    if (!widgetMounted || load.blocked || load.status !== 200 || (!report && !PREVIEW_PRICING.test(load.final))) return { errors, notices: [] };
     const kept = errors.filter(e => {
         if (e.src || !TURNSTILE_PROBES.has(e.text)) return true;
         try {
@@ -508,7 +509,7 @@ function gradePage(flag, route, device, load, { selector, board, entitled }, tie
             if (load.pricingRedirect && !entitled && !expectsBoard && entitlementRedirect(route, load.final)) {
                 if (!problems.length) return unknown(`needs an entitlement the job does not hold (redirected to ${load.final})`);
             } else problems.push(`unexpected redirect to ${load.final}`);
-        } else if ((tier || expectsBoard || flag === 'gop-plus' || PREVIEW_PRICING.test(target)) && (load.redirected || load.final !== target)) {
+        } else if ((tier || expectsBoard || flag === 'gop-plus' || PREVIEW_PRICING.test(target) || target === '/preview/report-error') && (load.redirected || load.final !== target)) {
             problems.push('unexpected preview destination');
         } else if (tier && !paidPanel) {
             if (!root) problems.push('guest panel was not checked');

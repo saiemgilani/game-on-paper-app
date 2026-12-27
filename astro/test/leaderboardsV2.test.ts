@@ -44,7 +44,7 @@ import BasketballLeaderboardsRoute from '../src/components/routes/BasketballLead
 import Header from '../src/components/Header.astro';
 import NbaLeadersRoute from '../src/components/routes/NbaLeadersRoute.astro';
 import type { NbaLeadersParams } from '../src/routes/nba/leaders';
-import { BASES, BOARDS, TEAM_GROUPS, boardSpec, cellOf, IMPACT_QUALIFIED_POSS, isQualified, LINEUP_QUALIFIED_POSS, ncaaName, offeredBases, parseControls, rankedSpec, shown, sortRows, srcFor, type Basis, type View } from '../src/utils/leaderboards';
+import { BASES, BOARDS, TEAM_GROUPS, boardSpec, cellOf, IMPACT_QUALIFIED_POSS, isQualified, LINEUP_QUALIFIED_POSS, luckNote, ncaaName, offeredBases, parseControls, rankedSpec, shown, sortRows, srcFor, type Basis, type View } from '../src/utils/leaderboards';
 import { FLAGS } from '../src/utils/features';
 import { fiveRatings, sumNote, sumOfFive } from '../src/utils/lineupSum';
 import { generateColorRampValue, generateMarginalString } from '../src/utils/misc';
@@ -496,6 +496,35 @@ describe('per game and per 75 (#413 Q25): producer columns only, hidden where a 
             const want = r.plus_minus_per75_rank == null ? null : generateColorRampValue(r.plus_minus_per75_pct as number, 100);
             expect(tds[k].match(/hulk-bg-level-\d/)?.[0] ?? null).toBe(want);
         });
+    });
+});
+
+// NM-0885: the six one-season RAPM orders sportsdataverse-py's leaderboard_discoveries study says need a caution
+describe('the luck note', () => {
+    const note = (html: string) => html.match(/id="lb-luck-note"[^>]*>([^<]*)</)?.[1];
+    test('six orders carry it, with the study\'s own count, and no other board, league or sort does', () => {
+        const found: string[] = [];
+        for (const lg of ['nba', 'wnba', 'mbb', 'wbb'] as const) for (const b of BOARDS) for (const c of boardSpec(b, lg, 'ratings').cols) {
+            const n = luckNote(b, lg, c.key);
+            if (n) found.push(`${lg} ${b} ${c.key}: ${n.match(/tested \((.*)\), typically (.*) of the top 25/)!.slice(1).join(', ')}`);
+        }
+        expect(found).toEqual([
+            'nba impact d_rapm: 2009 to 2013, only 2', 'nba impact rapm: 2009 to 2013, only 7',
+            'wnba impact o_rapm: 2009 to 2013, only 3', 'wnba impact d_rapm: 2009 to 2013, none', 'wnba impact rapm: 2009 to 2013, none',
+            'mbb impact d_rapm: 2022 to 2026, only 2',
+        ]);
+        expect(luckNote('impact', 'wnba', 'rapm')).toBe('One season can’t settle this order: in five seasons tested (2009 to 2013), typically none of the top 25 could be told apart from an average player.');
+    });
+    test('the page shows it on those sorts only, above the table, and Season vs Current has none', async () => {
+        const nba = (await board('nba', '?season=2026&board=impact')).html; // the bare board sorts by net RAPM
+        expect(note(nba)).toBe('One season can’t settle this order: in five seasons tested (2009 to 2013), typically only 7 of the top 25 could be told apart from an average player.');
+        expect(nba.indexOf('lb-luck-note')).toBeLessThan(nba.indexOf('id="lb-table"'));
+        expect(note((await board('nba', '?season=2026&board=impact&sort=d_rapm')).html)).toContain('only 2 of the top 25 could');
+        expect(note((await board('mbb', '?season=2026&board=impact&sort=d_rapm')).html)).toContain('tested (2022 to 2026), typically only 2');
+        for (const [lg, q] of [['nba', 'sort=o_rapm'], ['nba', 'sort=bpm'], ['mbb', 'sort=rapm'], ['mbb', 'sort=o_rapm']] as const) {
+            expect((await board(lg, `?season=2026&board=impact&${q}`)).html).not.toContain('lb-luck-note');
+        }
+        for (const c of boardSpec('impact', 'nba', 'ratings', 'current').cols) expect(luckNote('impact', 'nba', c.key)).toBeNull();
     });
 });
 

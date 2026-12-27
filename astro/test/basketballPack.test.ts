@@ -250,11 +250,45 @@ describe('the game page', () => {
         expect(rows).toHaveBeenCalledTimes(1); expect((await kept()).customMetadata.stamp).toContain('tuesday');
         expect(Date.now() - (await kept()).uploaded.getTime()).toBeLessThan(WEEK * 1000);
     });
+    test("with 'queue-repacks' on the page hands the rebuild over, saying which copy it saw; a queue that takes nothing leaves it to the page", async () => {
+        const { queues } = await import('./helpers/queues');
+        const { env } = await import('cloudflare:workers');
+        await visit(); await aged(8); stamp = 'tuesday'; rows.mockClear(); const old = await kept();
+        try {
+            const sent = queues.on('repack', env as any);
+            const r = await visit();
+            expect(r.cache[0].maxAge).toBe(3600); expect(rows).not.toHaveBeenCalled(); expect(await kept()).toBe(old);
+            expect(sent).toEqual([{ body: { league: 'nba', id: ID, seen: old.uploaded.getTime() }, delay: 0 }]);
+            // the queue's own run, twice as Queues may deliver it: one build
+            const { jobHandlers } = await import('../src/resources/jobHandlers');
+            const purged: string[] = [];
+            const { repack } = jobHandlers(async ({ tags }) => { purged.push(...tags); return { success: true }; });
+            expect(await repack([sent[0].body, sent[0].body])).toEqual(['done', 'done']);
+            expect(rows).toHaveBeenCalledTimes(1); expect((await kept()).customMetadata.stamp).toContain('tuesday');
+            expect(purged).toEqual([`astro-path:/nba/game/${ID}`, `astro-path:/nba/game/${ID}/card.png`]);
+
+            await aged(8); stamp = 'wednesday'; rows.mockClear(); vi.spyOn(console, 'error').mockImplementation(() => {});
+            queues.on('repack', env as any, false);
+            await visit(); expect(rows).toHaveBeenCalledTimes(1);
+        } finally { queues.off(); }
+    });
     test('visits that overlap rebuild a due copy once', async () => {
         await visit(); await aged(8); stamp = 'tuesday'; rows.mockClear();
         await Promise.all([visit(), visit(), visit()]);
         expect(rows).toHaveBeenCalledTimes(1);
         await aged(8); stamp = 'wednesday'; await visit(); expect(rows).toHaveBeenCalledTimes(2); // and again when next due
+    });
+    test('a visit that read the old copy, and gets to its rebuild after another has finished one, builds nothing', async () => {
+        await visit(); await aged(8); stamp = 'tuesday'; rows.mockClear();
+        const get = r2.objects.get.bind(r2.objects), old = { ...(await kept()) };
+        await visit(); const built = await kept(); expect(rows).toHaveBeenCalledTimes(1); expect(built.customMetadata.stamp).toContain('tuesday');
+        vi.spyOn(r2.objects, 'get').mockImplementationOnce(() => old).mockImplementation(get); // this page read before that rebuild landed
+        const late = await visit(); vi.mocked(r2.objects.get).mockRestore();
+        expect(late.cache[0].maxAge).toBe(3600); // drawn from the old copy, found due
+        expect(rows).toHaveBeenCalledTimes(1); expect(await kept()).toBe(built);
+        // newer than the copy that page saw, but from before another ingest: built again
+        stamp = 'wednesday'; const m = await pack();
+        expect(await m.buildBasketballPack('nba', ID, true, false, old.uploaded.getTime())).toMatchObject({ state: 'built' });
     });
     test("a final the Data API does not have is kept from the processor's payload", async () => {
         sched.mockResolvedValue(null); espn.mockResolvedValue(espnPage()); proc.mockResolvedValue(processed());

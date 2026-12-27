@@ -101,6 +101,8 @@ const bball = football ? null : (() => {
                                     <li><a class="dropdown-item" href={lp(`/coaches/pace`)}>Careers</a></li>
                                 </Fragment>
                             )}
+                            {/* 'nfl-coordinators' (ACC-2026-0357): the NFL only, listed only once the flag is public */}
+                            {league === 'nfl' && isFeaturePublic("nfl-coordinators", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams("/nfl/coordinators", Astro.url.search)} id="nav-coordinators">Coordinators</a></li>)}
                             {/* 'cfb-coach-wins', 'cfb-coach-records' (ACC-2026-0573, 0574): college only, listed only once their flags are public; the other coach pages are tabs on these */}
                             {league === 'cfb' && isFeaturePublic("cfb-coach-wins", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams("/head-coaches", Astro.url.search)} id="nav-coach-wins">Wins Above Expected</a></li>)}
                             {league === 'cfb' && isFeaturePublic("cfb-coach-records", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams("/head-coaches/records", Astro.url.search)} id="nav-coach-records">Coach Records</a></li>)}
@@ -130,6 +132,8 @@ const bball = football ? null : (() => {
                             {isFeaturePublic(GAME_WATCH_FLAG, Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams(lp("/watch"), Astro.url.search)} id="nav-watch">Live Games{pm("/watch")}</a></li>)}
                             {/* 'cfb-portal-totals' (ACC-2026-0483): college only, listed only once the flag is public */}
                             {league === 'cfb' && isFeaturePublic("cfb-portal-totals", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams("/portal", Astro.url.search)} id="nav-portal">Transfer Portal</a></li>)}
+                            {/* 'cfb-freshman-classes' (ACC-2026-0273): college only, listed only once the flag is public */}
+                            {league === 'cfb' && isFeaturePublic("cfb-freshman-classes", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams("/recruiting", Astro.url.search)} id="nav-recruiting">Freshman Classes</a></li>)}
                             {/* 'cfb-roster-board' (ACC-2026-0545): college only, listed only once the flag is public */}
                             {league === 'cfb' && isFeaturePublic("cfb-roster-board", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams("/rosters", Astro.url.search)} id="nav-rosters">Roster Make-up</a></li>)}
                             {/* 'cfb-position-rooms', 'cfb-movers' (ACC-2026-0554, 0562): college only, listed only once their flags are public */}

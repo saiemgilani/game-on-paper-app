@@ -126,6 +126,26 @@ const IMPACT_COLLEGE: readonly Col[] = [
 ];
 
 /**
+ * NM-0885: the one-season RAPM columns whose top 25 mostly can't be shown to be better than average, and how many of the 25
+ * can, in the median of five seasons, once the number of players looked at is allowed for (10% false discovery rate). The
+ * others are unproven from one season, not shown to be ordinary, so the note must not call them average. Measured in
+ * sportsdataverse-py `tools/models/leaderboard_discoveries` (2026-12-26), which says a board needs a caution when fewer
+ * than half survive. The boards that passed (NBA and men's offense, men's net, every women's college one) carry none.
+ */
+const UNPROVEN_TOP: Partial<Record<BasketballLeague, { seasons: string; clear: Partial<Record<string, number>> }>> = {
+    nba: { seasons: '2009 to 2013', clear: { d_rapm: 2, rapm: 7 } },
+    wnba: { seasons: '2009 to 2013', clear: { o_rapm: 3, d_rapm: 0, rapm: 0 } },
+    mbb: { seasons: '2022 to 2026', clear: { d_rapm: 2 } },
+};
+/** The caution above the Impact board while it is sorted by one of those columns; null on every other board and sort. */
+export function luckNote(board: Board, league: BasketballLeague, sort: string): string | null {
+    const found = board === 'impact' ? UNPROVEN_TOP[league] : undefined;
+    const clear = found?.clear[sort];
+    if (found == null || clear == null) return null;
+    return `One season can’t settle this order: in five seasons tested (${found.seasons}), typically ${clear === 0 ? 'none' : `only ${clear}`} of the top 25 could be told apart from an average player.`;
+}
+
+/**
  * BB-G27: WAR and VORP from sdv-db's player_war (BB-D26). WAR is never shown without its 90% interval: Low and High sit
  * next to it. The pros add each source's WAR (the headline is their mean); college is box BPM alone.
  */

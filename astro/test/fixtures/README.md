@@ -202,6 +202,13 @@ table on `/players/[id]` and its `/nfl` twin).
 **To regenerate** after a route change: repeat the above for the same two ids and
 seasons — the render test asserts on those ids, teams and dates.
 
+## `live-push-cfb-401856757.json`
+Four posts in a row of sdv-db's live writer, around a touchdown (Auburn at Alabama, November 28, 2026). Made on 2026-12-26 by running
+the writer's own `process_summary`, `state_row` and play hashes over its recorded summary (sdv-db
+`tests/fixtures/live/cfb_summary_401856757.json.gz`), cut at each of four plays. The summary is a final's, so three things are set by the cut
+and not recorded: the game's status (in progress), the score and clock (the last play's), and `seq` / `ts`, 20 seconds apart. The first
+post keeps two of its plays. **Used by:** `test/livePush.test.ts`.
+
 ## `usage-cfb-400869270.json.gz` / `usage-nfl-401872922.json.gz`
 Real `ProcessedGame` payloads — the exact bodies the Python API serves for
 `GET /cfb/400869270/process` (CMU at OKST, 2016 week 2, Final) and
@@ -3183,6 +3190,12 @@ divisions' playoffs) with the columns /playoff/history reads, captured 2026-12-2
 `cfb.schedule`. The four quarterfinals and most bowls were still to come. The finished playoffs the page also shows are
 `src/static/cfp-brackets.json`, built by `python/tools/build_cfp_history.py`.
 
+### `nfl-coordinators.json`
+
+44 rows of `nfl.coordinator_seasons` as built on December 26, 2026 (`{columns, rows}`): Kansas City from 2019, San Francisco, the Chargers and
+Carolina from 2023, and Houston's first season, 2002, which has nothing before it. A draft: the table is rebuilt from the checked NFL files, so
+the tests work from the rows and pin only names and weeks.
+
 ### `cfb-head-coaches.json`
 
 Real rows for `test/cfbHeadCoaches.test.ts`, stored as `{columns, rows}` a table. Read on 2026-12-25: `head_coach_stints` and `careers`
@@ -3202,6 +3215,19 @@ Real rows for `test/cfbTravel.test.ts`, stored the same way: every 2025 game of 
 meter. The season holds trips of five time zones, home games moved to another city and kickoffs listed at 11:59 PM.
 
 **Used by:** `test/cfbTravel.test.ts`
+
+### `cfb-freshman-classes.json.gz`
+
+Real rows for `test/freshmanClasses.test.ts`, stored as `{columns, rows}` a table, read on 2026-12-26 from the public releases behind the Data API
+tables: `ncaa_2026` (`ncaa_mfb.rosters`, every FBS team), `ncaa_2025` (the same teams a season earlier, and the players of other Division I teams
+who share a name with a 2026 FBS freshman), `espn_2026` (`cfb.rosters`: the players whose NCAA row lacks a class, and the freshmen whose row lacks
+a hometown), Memphis in 2023 and 2024 (its 2023 roster lists 82 players), `team_summaries` and `team_info`.
+
+`oracle` is a second calculation over the same rows in Python (polars anti-joins): new freshmen by team and home state, with ESPN's hometown or class where the NCAA lists none, a transfer
+being a name and hometown on another roster in 2025. `oracle.espn` is an
+independent check: of the new freshmen found by name on ESPN's 2026 rosters, how many of those player ids were on no Division I roster in 2025.
+
+**Used by:** `test/freshmanClasses.test.ts`
 
 ### `cfb-pipeline.json.gz`
 
@@ -3330,6 +3356,12 @@ Behind ACC-2026-0527: `priors`, every men's college game's pregame rating row fr
 lists them), from sportsdataverse-py's `mbb_pregame_projections` (the function that fills sdv-db's `rated_priors`) over the public release files, built
 2026-12-24. `expected`, by day: each team of `bracketology-mbb-2026.json.gz`'s field with its rating and its chance to reach every round, worked out apart
 from the site in Python (scipy's normal distribution, round by round over the whole bracket).
+
+## `bracketology-mbb-2027.json.gz`
+
+The 2026-27 men's projected field of December 27, 2026 under the 76-team format, in the shape of `bracketology-mbb-2026.json.gz`: `bracket` and
+`sims` are sportsdataverse-py's `mbb_bracketology(2027)` and `mbb_season_projections(2027, n_sims=2000, seed=2027)` on that day's real games, run
+with the change that added the format. The Data API still served 68 teams that day. `resume` is empty.
 
 ## `ncaa-tournament-games.json.gz`
 

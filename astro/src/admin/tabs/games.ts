@@ -53,7 +53,7 @@ export async function refreshGames() {
           body: JSON.stringify({ league: b.dataset.overrideLeague, id: b.dataset.overrideId, source: null }) });
         const j = writeResult.parse(await r.json());
         if (!r.ok || j.ok !== true) throw new Error(j.error ?? String(r.status));
-        b.textContent = j.purged === false ? 'Removed; purge failed' : 'Removed ✓';
+        b.textContent = j.purged === false ? 'Removed; purge failed' : j.queued ? 'Removed ✓ (page clears in a few minutes)' : 'Removed ✓';
       } catch { b.textContent = 'Failed'; b.disabled = false; }
     }));
   const fetchBy = new Map(d.lastFetch.map((f) => [String(f.game_id), f]));

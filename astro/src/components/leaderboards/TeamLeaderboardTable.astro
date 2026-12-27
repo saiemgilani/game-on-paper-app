@@ -9,6 +9,7 @@ import { signedRampClass } from '../../utils/specialTeamsPhase';
 import { siteRankedColumns } from '../../routes/leaderboards';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import { isFeatureEnabled } from '../../utils/features';
+import { termPageHref } from '../../utils/glossaryTerms';
 import { HELP_ABOVE, metricHelpButton, metricHelpPopovers } from '../../utils/metricHelp';
 import { METHOD_NOTES, adjustedNote } from '../../utils/methodNotes';
 import { isFiltered, keepRow, type BoardFilter } from '../../utils/conferenceFilter';
@@ -227,7 +228,7 @@ const allTeamIds = content.map((c) => c.team_id);
             </div>
             {filterName && content.length === 0 && (<p class="text-muted">No ranked teams in {filterName}.</p>)}
             {!filterName && category === "position-defense" && phoneSorted && (rows?.length ?? 0) > 0 && content.length === 0 && (<p class="text-muted">No defense has faced this position group in 3 games yet this season.</p>)}
-            {help && <Fragment set:html={metricHelpPopovers(Object.keys(columns), ...helpFor)} />}
+            {help && <Fragment set:html={metricHelpPopovers(Object.keys(columns), ...helpFor, termPageHref(Astro))} />}
         </div>
     </div>
 </div>

@@ -1,5 +1,5 @@
 // College bracketology (BB-G22): reached from the Header's Tools menu on /mbb (Nov 17 decisions, #394), then
-// /mbb/bracketology's bracket (First Four and the four regions), the bubble and the seed
+// /mbb/bracketology's bracket (the opening games and the four regions), the bubble and the seed
 // table; the Standings view and one conference; the Team sheets; last season's final snapshot; then /wbb/bracketology.
 // Behind 'bball-bracketology' inside 'mbb' / 'wbb': pass WALKTHROUGH_COOKIE (see README.md) or run against a tree with
 // the flags forced on.

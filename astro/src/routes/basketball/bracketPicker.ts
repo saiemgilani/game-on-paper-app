@@ -21,7 +21,7 @@ export interface BracketPickerParams {
     snapshot: Snapshot | null;
     /** the day came from the link */
     dated: boolean;
-    /** null when the day's field is not a full 68 or a team in it has no rating */
+    /** null when the day's field does not fill a bracket or a team in it has no rating */
     board: { bracket: SimBracket; model: SimModel } | null;
 }
 export type BracketPickerPrep = { notFound: true } | { unavailable: true } | BracketPickerParams;

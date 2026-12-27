@@ -472,8 +472,21 @@ account per 10 minutes). The service account and the shared login can read the t
   - An approve is refused while they fail.
   - A `local-build` card grades CLS only: a CLS fail still blocks, but its LCP is recorded and not graded, so
     the page says LCP is not graded and the approver checks it on a phone (owner, 2026-12-05).
-- **What approval does:** it only shows "ready to promote". The flip stays a reviewed PR that the owner opens.
-Logic and tests: `utils/flagVotes.ts`, `test/flagVotes.test.ts`.
+- **What approval does:** it only shows "ready to promote". The flip stays a reviewed PR that the owner merges.
+- **The promotion button** (spec phase P6; the owner's, `POST /admin/api/flag-promote`, `utils/flagPromotion.ts`): the owner ticks
+  approved flags and one PR opens for the batch, 20 at most. The Worker reads each flag's card, votes, gates and note again and
+  refuses the whole batch if one is not approved now, is in an open promotion PR, or its evidence entry changed since it was
+  measured; and it takes one request in 5 minutes. A card from an earlier build is good for its 48 hours, and the PR says so. It writes
+  the PR's text (the evidence, every vote with its name and reason, what is left to do) and starts `flag-promote.yml`, which edits
+  the registry with `astro/scripts/promote-flags.mjs` (the state line to `'on'`, the evidence entry out), runs the registry tests,
+  pushes `chore/promote-*` and opens the PR. It never merges.
+  - Setup, both the owner's: the `GH_DISPATCH_TOKEN` secret (`docs/secrets.md`; unset, the button is off and the tab says so), and
+    *Settings > Actions > General > Allow GitHub Actions to create and approve pull requests* (without it the run pushes the branch,
+    ends red and links the compare page).
+  - The PR's tests and evidence start when someone presses *Approve workflows to run* in its merge box. The token can't
+    write code (`main` has no branch protection), but it can start any workflow, `deploy.yml` included: treat it as a deploy credential.
+  - The repository is public, so the PR publishes the votes, overrides, gate notes, caveat and backfill items it quotes.
+Logic and tests: `utils/flagVotes.ts`, `test/flagVotes.test.ts`, `test/flagPromotion.test.ts`.
 
 **Customers tab** (the `/admin` *Customers* tab, an admin tool with no flag; the owner only, `utils/adminAuth.ts`
 `isAdminOwner`: a named owner account, never the shared login, a reviewer or the service account). It reads and
@@ -481,6 +494,11 @@ changes nothing: every `pro:ent:*` row with its tier, expiry, add-ons, what Stri
 refund and dispute holds (`bill:hold:*`), first-seen date and last sign-in, counts by tier, and one customer's
 stored webhook events (`bill:evt:*`, matched by the KV metadata `markEvent` writes), sign-in attempts and errors.
 Entitlements are still changed under Overview.
+- **Seats:** the tab lists every Program and Agency seat by contract (`utils/seatRecord.ts`, ACC-2026-0175 G-S). A seat is one
+  address's entitlement row on `SEAT_TIERS`; its `contract` is typed on the Pro entitlements form (blank keeps the one on record, a lapsed seat's too)
+  and lives in that row, so it moves and goes with the account. Honor system: it counts seats and enforces no limit (owner
+  2026-12-07). `activeStoredEntitlement` leaves `contract` out, so no page a customer opens carries it, except their own
+  `/account/export`, which lists the stored row.
 - **Sign-in log:** every sign-in handler (`pages/pro/login.astro`, `pro/auth.astro`, `pro/google/callback.ts`)
   logs its attempt through `resources/signinLog.ts` into `gop.signin_log`; a new entitlement row and a first
   sign-in write `gop.customer_seen` once (`python/sql/2026-12-11_signin_log.sql`, applied by hand: until then the
@@ -609,6 +627,28 @@ per colo, and 35% of those calls answered 503 busy. The flag is infrastructure, 
 - **Roll back:** the same line back to `'off'` and deploy. The copies left under `processed/live/` are never read
   again, and the lifecycle rule clears them.
 
+## Pushed live scores (`'live-score-push'`)
+A prototype (ACC-2026-0458), `'off'`: a live football game page hears the score, clock and status over a WebSocket, about 15 seconds
+after ESPN has them instead of one to two minutes (a model on real play times, not yet seen on a live game).
+- **How:** sdv-db's live writer posts each change of a game to `/api/live/publish/<league>/<id>`; the game's Durable Object
+  (`resources/liveGame.ts`, one per game) sends one line of about 110 bytes to every page connected to
+  `/api/live/<league>/<id>`; the page puts it in its header (`utils/livePush.ts`). Every message is the whole line, so a lost one needs no
+  catching up. The page's refresh each minute is unchanged and is the fallback: plays, charts and boxes still come from it.
+- **Which is newer:** a line shows only while it is newer than the page's own "Updated" time, right to within a few seconds. The reader's
+  broadcast delay holds a line as it holds a render. A reader with none chosen, or one set to suit the old lag, can now see a score before their TV.
+- **Off:** no script on the page, both addresses are the 404, and Cloudflare ignores the exported class, because `wrangler.jsonc` does
+  not declare it (a test holds the two together).
+- **To turn it on** (the owner's yes), in one reviewed PR and three settings:
+  1. `'on'` in `states/platform.ts`, and `"LiveGame": { "type": "durable-object", "storage": "sqlite" }` under `exports` in `astro/wrangler.jsonc`.
+     **After that deploy the Worker can't be rolled back to any version before it** (Cloudflare refuses across a new class), and a
+     commit that takes the `exports` line out again fails to deploy while the code has the class. Undo the flag line only. Ship it alone.
+     With `'csp-enforce'` on, add `wss://gameonpaper.com` to `connect-src` in both copies first: older Safari does not count it as `'self'`.
+  2. The Worker secret `LIVE_PUBLISH_TOKEN`, and on the live writer's host `SDV_LIVE_PUBLISH_URL=https://gameonpaper.com/api/live` with
+     `SDV_LIVE_PUBLISH_TOKEN` the same value (sdv-db `docs/api-tiers.md`, "Publish hook").
+  3. A Cloudflare skip rule for that host's posts to `/api/live/publish/`, or Super Bot Fight Mode challenges them.
+- **Roll back:** the flag to `'off'` and deploy; leave the class declared. Pages opened before then go on asking every few minutes, get a 404 and keep to their refresh.
+- **Not covered:** games the writer doesn't follow (FCS and below), basketball, the scoreboards, the tab's title. Those keep their refresh.
+
 ## Shared copy of a recent final (`'recent-final-copy'`)
 Infrastructure built on the live copy's code (`resources/liveCopy.ts`) with its own flag, on since 2026-12-26, `'off'` or `'on'` only. A football
 final has no kept copy until it settles (48 h after kickoff, `utils/settledGame.ts`), so without this each colo asks the
@@ -638,7 +678,8 @@ game keeps ESPN's completions, and so do other leagues. `airYardsSource` on the 
   pins this. Its shared copy of the first two days (`'recent-final-copy'`) is still refreshed on that copy's own clock, 6 hours at most.
 - `CompAirYds` counts ESPN's completions, the published boxes the NFL's: 12 to 48 throws a season differ.
 - A final saved before this keeps its old numbers until `packs-backfill` rebuilds it (`stale`), then `purge-game-cache` with
-  `tags=game-completed`. **The season files must carry the NFL rows first** (nfl-data's rebuild), or every recent final waits.
+  `tags=game-completed`. The season files carry the NFL rows for every season from 2006 since December 27, 2026;
+  a file published without them would leave every recent final waiting.
 
 ## Kept copies of settled basketball finals (`'bball-packs'`)
 The basketball half of football's settled copy (`utils/settledGame.ts`), in preview: `resources/basketballPack.ts`. A final two
@@ -648,6 +689,36 @@ API's rows and the GEI row, or the processor's payload where the Data API has no
   (nightly, for a season in progress) is still drawn; the visit that finds it a week old rebuilds it behind the page.
 - **Bulk build:** `packs-backfill` with `leagues: nba,wnba,mbb,wbb` (its schedule stays football). Ask first, as for football.
 - **When it goes on:** a page cached before then keeps its year; it needs no purge, since both draw the same page.
+
+## Queues for repacks, purges and webhooks (`'queue-repacks'`, `'queue-purges'`, `'queue-webhooks'`)
+ACC-2026-0458. The queues are declared; `'queue-purges'` is `'on'`, the other two `'off'`: work that runs inside someone's request, or in the seconds after it, goes to Cloudflare Queues, which try again until
+it is done. `resources/jobs.ts` sends and retries, `resources/jobHandlers.ts` does the work, `worker.ts` `queue` runs it.
+
+| Queue | Sent by | Does |
+|---|---|---|
+| `gop-repack` | a basketball page whose kept copy is due (`'bball-packs'`); a football final's page, for just after it settles | builds the copy, then purges that game's pages |
+| `gop-purge` | `/admin`'s purge form (`&queue=1`), for what the purge limit refused; a source pin whose purge failed; a repack that built | merges up to 100 messages into as few purge calls as fit |
+| `gop-webhook` | `/billing/webhook`, once the signature is checked | applies the event as the route does (`applyEvent`), one at a time, for about three days of tries |
+| `gop-dead` | Cloudflare, when the tries run out | nothing reads it |
+
+- **Its flag off, its queue not declared in `wrangler.jsonc`, or a send that fails: the caller does the work itself**, as before.
+- **A job can run twice** (Queues deliver at least once): keep every job harmless to repeat, and never put a send where a second one costs something.
+- **Failures:** the fifth failed try of a job, and its last, each write an `error_log` row (service `cron`), which the daily digest lists.
+- **To turn it on** (creating the queues, and each switch, are the owner's yes):
+  1. From `astro/`: `npx wrangler queues create gop-dead --message-retention-period-secs 1209600` (14 days), then `npx wrangler queues create`
+     `gop-purge`, `gop-repack` and `gop-webhook`. Declaring one that doesn't exist can create it at the deploy, with 4 days' retention.
+  2. `CLOUDFLARE_API_TOKEN` (the deploy's) needs permission to edit Queues.
+  3. A PR that declares `queues` in `astro/wrangler.jsonc`, a producer and a consumer for each, their settings as `QUEUES` in `jobs.ts` has them
+     (`test/jobs.test.ts` holds the two together), with the flags still `'off'`. **Never declare a queue in the PR that turns its flag on:**
+     Wrangler puts the Worker live before it attaches the consumers, so if that step fails Stripe is told "queued" and nothing reads the queue.
+  4. Once that deploy is green and `npx wrangler queues info <queue>` names the Worker as its consumer, the flags, a one-line PR each:
+     purges first, then repacks, and Stripe's events last, each once the one before has run a few days.
+- **Roll back:** the flag to `'off'` and deploy, leaving the queues declared: nothing new is sent and what is queued is still done. An older
+  Worker version has no `queue` handler, so roll back to one only with the queues empty or paused (`npx wrangler queues pause-delivery <queue>`).
+- **In `gop-dead`:** a Stripe event is best sent again from Stripe's dashboard; a purge or a repack can be done from `/admin` or by `packs-backfill`.
+  A Stripe event is cut to the fields its handlers read before it is queued (`cut` in `billing/webhook.ts`): no name, postal address, phone or
+  card. A checkout still names the email its plan is for, for up to 14 days, and deleting an account does not reach it.
+- **Not queued:** `packs-backfill` (it keeps to the quiet hours; a queue has none), the purge after an ingest (already tried every 15 minutes), alerts and emails.
 
 ## Final-score alerts (`'web-push'`)
 NM-0385 Phase 1, behind `'web-push'` (preview) and `'pwa'` (the push arrives through `public/sw.js`). On a football game
@@ -771,6 +842,7 @@ sportsdataverse version + git sha, calibration and holdout contamination.
 | Roster continuity (`/continuity`), cfb | `astro/src/static/roster-continuity-model.json` (weights, left-out record, input sizes and sha256) | `sportsdataverse-data` `espn_cfb_team_summaries`, `cfb_returning_production` and `cfb_team_portal` | 2015-2026 (1,560 team seasons), each season scored on the other 11 | `python/tools/fit_roster_continuity.py` | absolute error vs last season's rating alone mean+2se <= 0, clustered by season (0.1178 vs 0.1224, -0.0046 ± 0.0012; better in 11 of 12), and each weight keeps its sign in every fit. A small edge, and the page says so | 2026-12-25 | after each season's final ratings |
 | Head coaches' expected wins (`/head-coaches`), cfb | `astro/src/static/coach-expected-wins.json` (weights, held-out record, input sizes and sha256) | `sportsdataverse-data` `cfb_schedules`, `cfb_team_talent` and `espn_cfb_team_summaries` | train 2004-2019 (24,347 team games); holdout 2020 to 2026-12-24 (11,141, scored once) | `python/tools/fit_coach_expected_wins.py` | Brier vs home and lower division alone and vs opponent talent in place of its net EPA, mean+2se <= 0, clustered by game (0.1857 vs 0.2300, -0.0443 ± 0.0019; vs 0.2143, -0.0286 ± 0.0015), slope within 0.2 of 1 (0.911). It looks back: the opponent's net EPA is its whole season | 2026-12-25 | after each season's final pbp republish; then rewrite `expected` in `test/fixtures/cfb-head-coaches.json` |
 | College lines, our total (`/lines`), cfb | `astro/src/static/game-totals-model.json` (weights, held-out record, input sizes and sha256); our spread there is the site's pregame margin, not fitted here | `sportsdataverse-data` `cfb_ratings_weekly`, `cfb_schedules` and, for the market's record, `cfb_matchup_line` | train 2005-2023 (13,902 games; inputs chosen on 2022-2023 after 2005-2021), holdout 2024 to 2026-12-23 (2,315, scored once) | `python/tools/fit_game_totals.py` | absolute error vs last season's average and vs the matchup page's total, mean+2se <= 0, clustered by week (12.71 vs 13.23, -0.514 ± 0.098; vs 12.89, -0.175 ± 0.074). The close is better (12.43), and picks against it went 1135-1168-12: the page says so | 2026-12-26 | after each season's final ratings |
+| NFL coordinators, a unit's expected rating (`/nfl/coordinators`), nfl | `astro/src/static/nfl-coordinators-model.json`, a copy of the producer's report (weights, held-out record, input sizes and sha256); the site shows the finished numbers from `nfl.coordinator_seasons` and scores nothing | `sportsdataverse-data` `nfl_team_summaries`, nflverse weekly rosters and player stats | train 2003-2017 (480 units a side; inputs chosen there), holdout 2018-2025 (256 a side, 8 seasons; the model scored once, the coordinators' record again after names were corrected) | `scripts/nfl_coordinators.py fit` in the private `coaching-staffs-data` | squared error vs last season's rating alone, mean+2se <= 0, clustered by season, and every weight keeps its sign (offense 0.0073 vs 0.0083, -0.0010 ± 0.0003; defense 0.0048 vs 0.0054, -0.0006 ± 0.0003). With 8 clusters a season-level t-test gives p 0.02 on offense and 0.06 on defense, and the defense gate fails without any one of five seasons. It looks back: quarterbacks are weighted by this season's dropbacks, and offense fails without them. A coordinator's own record above expected missed the same gate on both sides, so the page never ranks careers and says so; the test would usually miss a lasting effect under 0.03 to 0.04 EPA per play | 2026-12-26, a draft on files from before the NFL rebuild was checked | after each season's final ratings; rebuild the table then too |
 | Team rating to wins (`/nba/teams/trade`), nba | `astro/src/static/team-wins-model.json` (wins per rating point, held-out record, input sizes and sha256) | `sportsdataverse-data` `nba_current_impact` and `nba_stats_player_game_logs` | train 2015-2021; holdout 2022-2026 (150 team seasons, 2,266 forecasts), which an earlier look with a close variant had already seen | `python/tools/fit_team_wins.py` | typical miss on the wins left vs every team average mean+2se <= 0, clustered by team season (8.07 per 82 vs 11.62, -3.54 ± 0.56; the record so far misses by 8.51), slope within 0.2 of 1 (0.995). When players moved (303 teams, 2015-2026), a point of projected change went with 1.06 ± 0.20 real points | 2026-12-26 | after each season's last regular-season ratings |
 
 Retrain runbook: after each season's final pbp republish, from `python/`:

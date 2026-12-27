@@ -21,6 +21,7 @@ from sportsdataverse.cfb import cfb_situational_stats as situational_stats
 import game_story
 import nfl_air_yards
 import paper_index
+import play_text_cpoe
 import span_box
 from football_records import fill_success, reshape_records
 from span_box_columns import SITUATIONAL
@@ -161,6 +162,13 @@ class FootballGame:
                 boxes = span_box.all_span_boxes(game)
             if boxes:
                 processed_game["advBoxScoreSpans"] = boxes
+
+        if league == "nfl":
+            with self.optional("play-text CPOE"):
+                frame = getattr(game, "plays_frame", None)
+                if frame is not None:
+                    with self.measure("play_text_cpoe"):
+                        play_text_cpoe.add_to_game(processed_game, frame)
 
         # Only CFB publishes the garbage-time margins.
         if league == "cfb":

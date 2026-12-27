@@ -86,6 +86,16 @@ const bestTail = (m: ReadonlyMap<string, PlayerExtremes>, id: unknown, showLng =
 const airLine = (p: { aDOT?: number | null, CompAirYds?: number | null, YAC?: number | null }): string =>
     p.aDOT == null ? "" : `, ${p.CompAirYds ?? 0} air yds / ${p.YAC ?? 0} YAC, ${roundNumber(p.aDOT, 2, 1)} aDOT`;
 
+// 'nfl-live-cpoe': the service estimates an NFL passer's CPOE from the play text where the box has none
+// (python/play_text_cpoe.py). Under 10 scored throws one completion moves it by 10 points or more, so it isn't shown.
+const cpoeEstimated = league === 'nfl' && isFeatureEnabled('nfl-live-cpoe', Astro.locals);
+const CPOE_NOTE = "Completion percentage over expected, estimated from the play text (short or deep, left, middle or right), because ESPN gives no air yards on incompletions during a game. Half of these estimates land within 2.5 points of the CPOE figured from air yards.";
+const cpoeLine = (p: { CPOE?: number | null, CPOE_est?: number, CPOE_est_att?: number }): string | null => {
+    if (!cpoeEstimated || p.CPOE != null || p.CPOE_est == null || (p.CPOE_est_att ?? 0) < 10) return null;
+    const points = roundNumber(p.CPOE_est * 100, 2, 1);
+    return `, ${p.CPOE_est > 0 ? '+' : ''}${points} CPOE (est.)`;
+};
+
 // Highest first; a line only ESPN lists has no EPA and goes last.
 function byDesc<K extends string>(key: K) {
     const score = (value: unknown) => typeof value === 'number' && Number.isFinite(value) ? value : -1e9;
@@ -140,7 +150,7 @@ const blocksListed = (blocks || []).filter(p => (p.player_name?.length ?? 0) > 0
                         <td class="numeral" style="text-align: center;">{adv(p.WPA, 100, 0, '%')}</td>
                     </tr>
                     <tr class="stat-line-row">
-                        <td colspan="6" class="text-muted">{passingStatLine({ comp: p.Comp, att: p.Att, yards: p.Yds, tds: p.Pass_TD, ints: p.Int })}, {p.Sck ?? 0} Sck{Number.isFinite(p.exp_qbr) && `, ${roundNumber(p.exp_qbr, 2, 1)} xQBR`}{fromPbp(p) && <span title={PBP_NOTE}> (play-by-play)</span>}<span title="Air yards on completions / yards after catch; aDOT = average depth of target (air yards per attempt)">{airLine(p)}</span><span title="Longest completion, and this passer's single best play by EPA and by win probability added">{bestTail(passBest, p.passer_player_name)}</span></td>
+                        <td colspan="6" class="text-muted">{passingStatLine({ comp: p.Comp, att: p.Att, yards: p.Yds, tds: p.Pass_TD, ints: p.Int })}, {p.Sck ?? 0} Sck{Number.isFinite(p.exp_qbr) && `, ${roundNumber(p.exp_qbr, 2, 1)} xQBR`}{cpoeLine(p) && <span data-flag="nfl-live-cpoe" title={CPOE_NOTE}>{cpoeLine(p)}</span>}{fromPbp(p) && <span title={PBP_NOTE}> (play-by-play)</span>}<span title="Air yards on completions / yards after catch; aDOT = average depth of target (air yards per attempt)">{airLine(p)}</span><span title="Longest completion, and this passer's single best play by EPA and by win probability added">{bestTail(passBest, p.passer_player_name)}</span></td>
                     </tr>
                     </Fragment>
                 )))

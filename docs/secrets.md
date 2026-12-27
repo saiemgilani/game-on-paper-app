@@ -39,6 +39,7 @@ next request, with no deploy.
 | `DISCORD_ALERT_WEBHOOK_URL` | `resources/uptime.ts`, `resources/dailyDigest.ts` | the uptime alerts and the 13:00 UTC daily digest (Discord); unset, both only log |
 | `DISCORD_INBOX_WEBHOOK_URL` | `resources/feedbackPost.ts` (`pages/admin/api/feedback.ts`, `pages/account/feedback.ts`) | feedback inbox posts (the team's and subscribers'); never billing alerts |
 | `DISCORD_BILLING_WEBHOOK_URL` | `resources/billing.ts` `alertDiscord` | billing alerts (refund, dispute, double subscription): a webhook on a private ops channel, since they carry Stripe customer ids and dashboard links; unset or invalid, nothing is posted |
+| `GH_DISPATCH_TOKEN` | `utils/flagPromotion.ts` (`pages/admin/api/flag-promote.ts`, `pages/admin/flags/index.astro`) | the Flags tab's *Open the promotion PR* button: a fine-grained GitHub token on this repository alone with **Actions: read and write** and nothing else, so it can't write code. It can start or cancel any workflow here, `deploy.yml` included, so treat it as a deploy credential and give it an expiry date. Unset, the button is off and the tab says so |
 | `NBA_CAP_DATA_TOKEN` | `resources/nbaCap.ts` | reads the private cap sheet release |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | `pages/pro/google/*` | Google sign-in |
 | `SEASON_READER_COUNTER` | `resources/claude.ts` | optional shared monthly reservations, unset by default. See the owner migration below before enabling `r2-v1` |
@@ -46,6 +47,7 @@ next request, with no deploy.
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | `resources/billing.ts`, `pages/billing/webhook.ts` | billing |
 | `TURNSTILE_SECRET_KEY` | `components/Turnstile.astro`, `pages/billing/checkout.ts` | bot check on forms |
 | `VAPID_PRIVATE_KEY` | `resources/webPush.ts` | web push. A pair with `VAPID_PUBLIC_KEY`: rotate both with `cd astro && node scripts/vapid-keys.mjs --put`, never this one alone |
+| `LIVE_PUBLISH_TOKEN` | `worker.ts`, `resources/liveGame.ts` | what sdv-db's live writer sends with each live score (`'live-score-push'`, off): the same value as `SDV_LIVE_PUBLISH_TOKEN` on its host, so rotate both together. Not set yet |
 | `SENTRY_DSN` | `utils/sentry.ts`, `worker.ts` | Worker error reporting |
 
 Config read the same way (public or not secret, still set by hand): `TURNSTILE_SITE_KEY` and `VAPID_PUBLIC_KEY` (both
@@ -116,7 +118,7 @@ can read it.
 
 | Actions secret | Workflows | Used for |
 |---|---|---|
-| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | deploy | Worker deploy |
+| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | deploy | Worker deploy (it needs permission to edit Queues, which `wrangler.jsonc` declares) |
 | `API_HOST`, `API_USERNAME`, `PORT`, `SSH_PRIVATE_KEY` | deploy, packs-backfill, purge-game-cache | SSH to the API droplet |
 | `GH_USERNAME` (+ the built-in `GITHUB_TOKEN`) | deploy | GHCR login |
 | `SDV_AUTH_TOKEN` | test, pr-evidence, flag-evidence, nfl-usage | CI's Data API key; never deployed |
