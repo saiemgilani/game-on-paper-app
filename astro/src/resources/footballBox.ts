@@ -359,7 +359,11 @@ export interface ProcessedPassingBoxScore {
   spread: number
   CompPct?: number
   xCompPct?: number
-  CPOE?: number
+  CPOE?: number | null
+  /** NFL, only while CPOE is null: CPOE estimated from the play text, a share like CPOE (python/play_text_cpoe.py) */
+  CPOE_est?: number
+  /** the attempts behind CPOE_est */
+  CPOE_est_att?: number
   AirYds?: number | null
   aDOT?: number | null
   CompAirYds?: number | null

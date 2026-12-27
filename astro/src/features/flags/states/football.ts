@@ -1083,4 +1083,7 @@ export const football = {
     // ACC-2026-0357: NFL offensive and defensive coordinators since 2002 (/nfl/coordinators, utils/nflCoordinators.ts): how each unit did, its
     // change from the year before, the players it had and what those pointed to. Talent and the expected rating are Plus. Off: a 404.
     'nfl-coordinators': 'preview',
+    // NM-0559: the NFL game page's passing lines carry an estimated CPOE while the box has none (ESPN gives air yards on completions only),
+    // read from the play text by the service (python/play_text_cpoe.py) and marked "(est.)", for 10 or more throws. Off: the lines are unchanged.
+    'nfl-live-cpoe': 'preview',
 } as const satisfies Record<string, FeatureState>;
