@@ -1,0 +1,301 @@
+// ACC-2026-0458 'live-score-push': the score pushed to an open football game page. The posts are the live writer's own for a
+// recorded game and the pages are real /process payloads cut part-way (fixtures/README.md). The Durable Object runs in workerd.
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { loadRenderers } from 'astro:container';
+import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
+import { JSDOM } from 'jsdom';
+import { parse } from 'jsonc-parser';
+import { readFileSync } from 'node:fs';
+import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
+import { createTestHarness } from 'wrangler';
+import { DELAY_KEY, initDelayPicker } from '../src/basketball/broadcastDelay';
+import { MAX_PER_ADDRESS } from '../src/resources/liveGame';
+import { FLAGS } from '../src/utils/features';
+import { headerLine, lineOf, listen, startLivePush, type LiveLine } from '../src/utils/livePush';
+import { applyRender, SNAPSHOT_SCRIPT, type LivePair } from '../src/utils/liveRefresh';
+import { livePageAt, scoringPlays } from './helpers/liveGame';
+import { loadGzJson } from './helpers/tables';
+
+vi.mock('@astrojs/cloudflare/handler', () => ({ handle: vi.fn() })); // src/worker.ts's
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
+
+const POSTS = JSON.parse(readFileSync(new URL('./fixtures/live-push-cfb-401856757.json', import.meta.url), 'utf8'));
+const FIXTURES = { cfb: 'usage-cfb-400869270.json.gz', nfl: 'game-401873094-nfl.json.gz' } as const;
+type League = keyof typeof FIXTURES;
+
+describe('the line a page is sent', () => {
+    test('is the score, clock and status of the writer\'s post, and nothing else', () => {
+        expect(POSTS.map(lineOf)).toMatchObject([
+            { status: 'in', detail: '7:11 - Q2', home: 3, away: 14 }, { detail: '6:59 - Q2', home: 3, away: 14 },
+            { detail: '6:29 - Q2', home: 10, away: 14 }, { detail: '6:29 - Q2', home: 10, away: 14 },
+        ]);
+        expect(JSON.stringify(lineOf(POSTS[2])).length).toBeLessThan(120);
+    });
+    test('a post without a score, a known status or an order is refused', () => {
+        const [post] = POSTS;
+        for (const bad of [null, {}, [], 'x', { ...post, seq: '1' }, { ...post, ts: null }, { ...post, state: { ...post.state, home_score: null } }, { ...post, state: { ...post.state, away_score: -1 } }, { ...post, state: { ...post.state, status: 'x' } }])
+            expect(lineOf(bad)).toBeNull();
+    });
+});
+
+describe('an open page', () => {
+    let container: AstroContainer;
+    beforeAll(async () => {
+        vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('no network in this test'); }));
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+    });
+    afterAll(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+    const BUILT = Date.parse('2026-12-26T20:00:00Z');
+    async function page(league: League, at: number | null, flags: Record<string, boolean> = {}, built = BUILT): Promise<string> {
+        const { default: GamePage } = await import('../src/components/game/GamePage.astro');
+        const game = loadGzJson(FIXTURES[league]);
+        const props = { id: game.gameId, game: at === null ? { ...structuredClone(game), scoringPlays: scoringPlays(game) } : { ...livePageAt(game, at), updatedAt: new Date(built).toISOString() }, league };
+        return container.renderToString(GamePage, { props, locals: { league, preview: true, flagOverrides: { 'game-live-refresh': true, 'live-score-push': true, 'game-story': false, 'nfl-props': false, ...flags } } as unknown as App.Locals });
+    }
+    const open = (html: string) => {
+        const { window } = new JSDOM(html.replace(/<script\b[^>]*>([\s\S]*?)<\/script>/g, (tag, body) => (body === SNAPSHOT_SCRIPT ? tag : '')), { runScripts: 'dangerously' });
+        return { doc: window.document as Document, pair: (window as unknown as { gopLive: LivePair }).gopLive };
+    };
+    const header = (doc: Document) => [...doc.querySelectorAll('.blog-header h1, .blog-header p')].map((e) => e.textContent!.replace(/\s+/g, ' ').trim());
+    /** the line for a page `at` plays in, as the writer would have posted it */
+    const lineAt = (league: League, at: number, ts: number): LiveLine => {
+        const { status, competitors } = livePageAt(loadGzJson(FIXTURES[league]), at).header.competitions[0];
+        const score = (side: string) => Number(competitors.find((c: any) => c.homeAway === side).score);
+        return { seq: ts, ts, status: 'in', detail: status.type.detail, home: score('home'), away: score('away') };
+    };
+
+    for (const [league, from, to] of [['cfb', 40, 90], ['nfl', 30, 118]] as [League, number, number][]) {
+        for (const links of [true, false]) test(`[${league}] a pushed line leaves the header the server would have rendered${links ? '' : ', without team links'}`, async () => {
+            const { doc } = open(await page(league, from, { 'game-links': links }));
+            const line = { ...lineAt(league, to, BUILT + 1), home: 38, away: 35 };
+            const want = header(open(await page(league, to, { 'game-links': links })).doc).map((t) => t.replace(/ \d+ @ (.*) \d+$/, ' 35 @ $1 38'));
+            expect(header(doc)).not.toEqual(want);
+            headerLine(doc)(line);
+            expect(header(doc)).toEqual(want);
+            expect(header(doc).filter((t) => t.startsWith('LIVE - '))).toHaveLength(2); // desktop's and the phone's
+        });
+    }
+
+    test('a line older than the page is not shown, and one newer than a later render goes back on', async () => {
+        const { doc, pair } = open(await page('cfb', 40));
+        const server = header(doc), show = headerLine(doc);
+        show(lineAt('cfb', 30, BUILT - 1));
+        expect(header(doc)).toEqual(server);
+
+        show({ ...lineAt('cfb', 90, BUILT + 90_000), home: 99 });
+        const pushed = header(doc);
+        expect(pushed[0]).toMatch(/ 99$/);
+        applyRender(doc, pair, open(await page('cfb', 47, {}, BUILT + 60_000)).doc); // it left before the line did
+        expect(header(doc)).toEqual(pushed);
+        // a later one says the score was taken back, in the very words the page had before the line
+        applyRender(doc, pair, open(await page('cfb', 40, {}, BUILT + 120_000)).doc);
+        expect(header(doc)).toEqual(server);
+        applyRender(doc, pair, open(await page('cfb', 120, {}, BUILT + 180_000)).doc);
+        expect(header(doc)).toEqual(header(open(await page('cfb', 120)).doc));
+    });
+
+    test('between quarters the score changes and ESPN\'s words, which can name the next quarter, do not', async () => {
+        const { doc } = open(await page('cfb', 40));
+        const was = header(doc).filter((t) => t.startsWith('LIVE - '));
+        headerLine(doc)({ ...lineAt('cfb', 90, BUILT + 1), home: 77, detail: 'End of 3rd Quarter' });
+        expect(header(doc).filter((t) => t.startsWith('LIVE - '))).toEqual(was);
+        expect(doc.querySelector('.blog-header h1')!.textContent).toMatch(/ 77$/);
+    });
+
+    test('the flag off leaves the page as it is, and a final or a page that reloads never asks', async () => {
+        expect(await page('cfb', 40)).toContain('data-path="/api/live/cfb/400869270"');
+        expect(await page('nfl', 30)).toContain('data-path="/api/live/nfl/401873094"');
+        for (const html of [await page('cfb', 40, { 'live-score-push': false }), await page('cfb', null), await page('cfb', 40, { 'game-live-refresh': false })]) {
+            expect(html).not.toMatch(/live-push|live-score-push|api\/live/);
+        }
+    });
+});
+
+describe('the connection', () => {
+    class Fake {
+        static made: Fake[] = [];
+        onclose: (() => void) | null = null; onmessage: ((e: { data: string }) => void) | null = null;
+        readyState = 1; sent: string[] = []; closed = false;
+        constructor(public url: string) { Fake.made.push(this); }
+        send(s: string) { this.sent.push(s); }
+        close() { this.closed = true; }
+    }
+    const start = () => { Fake.made = []; vi.useFakeTimers(); const got: LiveLine[] = []; return { got, stop: listen('ws://x/1', (l) => got.push(l), Fake as unknown as typeof WebSocket) }; };
+    afterEach(() => { vi.useRealTimers(); });
+
+    test('hands over each line, asks for a pong, and starts again when none comes', () => {
+        const { got, stop } = start();
+        const [ws] = Fake.made;
+        ws.onmessage!({ data: JSON.stringify(lineOf(POSTS[0])) });
+        expect(got).toEqual([lineOf(POSTS[0])]);
+        vi.advanceTimersByTime(45_000);
+        ws.onmessage!({ data: 'pong' });
+        vi.advanceTimersByTime(45_000);
+        expect([ws.sent, got.length, Fake.made.length]).toEqual([['ping', 'ping'], 1, 1]);
+        vi.advanceTimersByTime(45_000 + 3_000);
+        expect([ws.closed, Fake.made.length]).toEqual([true, 2]);
+        stop();
+    });
+    test('goes on asking, less and less often, and a line starts the count again', () => {
+        const { stop } = start();
+        /** seconds from losing the connection to the next try */
+        const wait = () => { const n = Fake.made.length; Fake.made.at(-1)!.onclose!(); let s = 0; while (Fake.made.length === n) { vi.advanceTimersByTime(1000); s++; } return s; };
+        expect(wait()).toBeLessThanOrEqual(3);
+        for (let i = 0; i < 12; i++) wait();
+        const late = wait();
+        expect(late).toBeGreaterThanOrEqual(150); // five minutes, give or take half
+        expect(late).toBeLessThanOrEqual(450);
+        Fake.made.at(-1)!.onmessage!({ data: JSON.stringify(lineOf(POSTS[0])) });
+        expect(wait()).toBeLessThanOrEqual(3);
+        stop();
+    });
+    test('a stop is final', () => {
+        const { stop } = start();
+        stop();
+        vi.advanceTimersByTime(600_000);
+        expect([Fake.made.length, Fake.made[0].closed]).toEqual([1, true]);
+    });
+});
+
+describe('the page\'s script, with a broadcast delay', () => {
+    class Quiet { static last: Quiet; onmessage!: (e: { data: string }) => void; onclose!: () => void; readyState = 1; constructor(public url: string) { Quiet.last = this; } send() {} close() {} }
+    function start(saved: number | null) {
+        const { window } = new JSDOM(`<div class="blog-header"><h1>A 3 @ B 0</h1><p>LIVE - 7:00 - Q1</p></div><p data-flag="game-updated-stamp"><time datetime="2026-12-26T20:00:00Z"></time></p>
+            <div data-broadcast-delay hidden><select><option value="0"></option><option value="15"></option><option value="60"></option></select></div><div id="live-push" data-path="/api/live/cfb/1"></div>`, { url: 'https://site.test/game/1' });
+        const doc = window.document as Document, store = window.localStorage;
+        if (saved) store.setItem(DELAY_KEY, String(saved));
+        vi.useFakeTimers();
+        const stop = startLivePush(doc, () => store, Quiet as unknown as typeof WebSocket);
+        const push = (home: number, status = 'in', detail = '6:00 - Q1') => Quiet.last.onmessage({ data: JSON.stringify({ seq: home, ts: Date.parse('2026-12-26T21:00:00Z'), status, detail, home, away: 3 }) });
+        return { doc, store, stop, push, header: () => doc.querySelector('.blog-header')!.textContent };
+    }
+    afterEach(() => { vi.useRealTimers(); });
+
+    test('none: the score shows at once, and a final says so', () => {
+        const { push, header, stop } = start(null);
+        expect(Quiet.last.url).toBe('wss://site.test/api/live/cfb/1');
+        push(7);
+        expect(header()).toBe('A 3 @ B 7LIVE - 6:00 - Q1');
+        push(10, 'post', 'Final/OT');
+        expect(header()).toBe('A 3 @ B 10Final/OT');
+        stop();
+    });
+    test('a saved one holds the score before the picker shows it, and a shorter one lets it go', () => {
+        const { doc, store, push, header, stop } = start(60);
+        push(7);
+        vi.advanceTimersByTime(59_000);
+        expect(header()).toBe('A 3 @ B 0LIVE - 7:00 - Q1');
+        vi.advanceTimersByTime(1_000);
+        expect(header()).toContain('B 7');
+        // the page's own picker, wired after this script as LiveRefresh.astro wires it
+        initDelayPicker(doc, () => store, () => {});
+        push(14);
+        vi.advanceTimersByTime(20_000);
+        expect(header()).toContain('B 7');
+        const picker = doc.querySelector('select')!;
+        picker.value = '15';
+        picker.dispatchEvent(new (doc.defaultView as any).Event('change'));
+        vi.advanceTimersByTime(1);
+        expect(header()).toContain('B 14');
+        stop();
+    });
+});
+
+test('src/worker.ts hands a live address to it before the cache, and only with the flag on', async () => {
+    const { default: worker } = await import('../src/worker');
+    const asked: string[] = [];
+    const exports = { LiveGame: { getByName: (name: string) => { asked.push(name); return { fetch: async () => new Response('the game') }; } }, Site: { fetch: async () => new Response('the site') } };
+    const ask = async () => { const r = await (worker as any).fetch(new Request('https://site.test/api/live/nfl/7', { headers: { upgrade: 'websocket', origin: 'https://site.test' } }), {}, { exports, waitUntil: () => {}, passThroughOnException: () => {} }); return [await r.text(), r.headers.has('strict-transport-security')]; };
+    expect(await ask()).toEqual(['the site', true]);
+    const flags = FLAGS as Record<string, string>;
+    flags['live-score-push'] = 'on';
+    try { expect(await ask()).toEqual(['the game', false]); } finally { flags['live-score-push'] = 'off'; }
+    expect(asked).toEqual(['nfl:7']);
+});
+
+describe('the Durable Object, in workerd', () => {
+    const SITE = 'http://site.test';
+    // as wrangler.jsonc will declare the class once the flag goes on
+    const declared = { LiveGame: { type: 'durable-object', storage: 'sqlite' } } as const;
+    const worker = (name: string, vars: Record<string, string>, exports = {}) => ({ config: { name, main: 'test/workers/livePush.ts', compatibility_date: '2026-05-24', compatibility_flags: ['nodejs_compat'], vars, exports } });
+    const server = createTestHarness({ workers: [
+        worker('on', { PUSH: 'on', LIVE_PUBLISH_TOKEN: 'secret' }, declared), worker('off', { PUSH: 'off', LIVE_PUBLISH_TOKEN: 'secret' }, declared),
+        worker('undeclared', { PUSH: 'on', LIVE_PUBLISH_TOKEN: 'secret' }), worker('keyless', { PUSH: 'on' }, declared),
+    ] });
+    beforeAll(async () => { await server.listen(); });
+    afterAll(() => server.close());
+
+    const post = (id: string, body: unknown, token = 'secret', to = 'on') =>
+        server.getWorker(to).fetch(`${SITE}/api/live/publish/cfb/${id}`, { method: 'POST', headers: { 'x-publish-token': token }, body: typeof body === 'string' ? body : JSON.stringify(body) });
+    async function join(id: string, origin = SITE, to = 'on', address = '203.0.113.1') {
+        const res = await server.getWorker(to).fetch(`${SITE}/api/live/cfb/${id}`, { headers: { upgrade: 'websocket', origin, 'cf-connecting-ip': address } });
+        const lines: LiveLine[] = [], other: string[] = [];
+        const ws = res.webSocket;
+        ws?.addEventListener('message', ({ data }) => { if (String(data).startsWith('{')) lines.push(JSON.parse(String(data))); else other.push(String(data)); });
+        ws?.accept();
+        return { status: res.status, ws, lines, other };
+    }
+    const until = (check: () => void) => vi.waitFor(check, { timeout: 5000 });
+
+    test('every open page hears each line, a new one starts with the latest, and each game has its own', async () => {
+        expect(await (await post('1', POSTS[0])).json()).toEqual({ sent: 0 });
+        await post('2', POSTS[3]);
+        const [a, b, other] = [await join('1'), await join('1'), await join('2')];
+        await until(() => expect([a.lines, b.lines]).toEqual([[lineOf(POSTS[0])], [lineOf(POSTS[0])]]));
+        expect(await (await post('1', POSTS[1])).json()).toEqual({ sent: 2 });
+        expect(await (await post('1', POSTS[2])).json()).toEqual({ sent: 2 });
+        await until(() => { for (const p of [a, b]) expect(p.lines).toEqual(POSTS.slice(0, 3).map(lineOf)); });
+        const late = await join('1');
+        await until(() => expect(late.lines).toEqual([lineOf(POSTS[2])]));
+        expect(other.lines).toEqual([lineOf(POSTS[3])]);
+        b.ws!.close(1000);
+        let seq = POSTS[3].seq;
+        await vi.waitFor(async () => expect(await (await post('1', { ...POSTS[3], seq: seq++ })).json()).toEqual({ sent: 2 }));
+    });
+    test('a post that arrives late is skipped, as the writer expects to be told', async () => {
+        await post('3', POSTS[2]);
+        const page = await join('3');
+        expect(await (await post('3', POSTS[1])).json()).toEqual({ skipped: 'stale', seq: POSTS[2].seq });
+        expect(await (await post('3', POSTS[2])).json()).toEqual({ skipped: 'stale', seq: POSTS[2].seq });
+        await post('3', POSTS[3]);
+        await until(() => expect(page.lines).toEqual([lineOf(POSTS[2]), lineOf(POSTS[3])]));
+    });
+    test('a ping is answered', async () => {
+        await post('4', POSTS[0]);
+        const page = await join('4');
+        page.ws!.send('ping');
+        await until(() => expect(page.other).toEqual(['pong']));
+    });
+    test('refuses what it should, and keeps nothing for a game no one posted', async () => {
+        expect((await join('99')).status).toBe(404);
+        expect((await join('4', 'https://elsewhere.test')).status).toBe(403);
+        expect((await server.getWorker('on').fetch(`${SITE}/api/live/cfb/4`)).status).toBe(426);
+        expect((await server.getWorker('on').fetch(`${SITE}/api/live/publish/cfb/5`)).status).toBe(405);
+        expect((await post('5', POSTS[0], 'wrong')).status).toBe(403);
+        expect((await post('5', '{')).status).toBe(400);
+        expect((await post('5', { ...POSTS[0], state: {} })).status).toBe(400);
+        expect((await join('5')).status).toBe(404);
+        expect((await post('5', POSTS[0], '', 'keyless')).status).toBe(503);
+        expect((await post('5', POSTS[0], 'secret', 'undeclared')).status).toBe(503);
+        expect((await join('5', SITE, 'undeclared')).status).toBe(503);
+    });
+    test('one address can\'t take every place on a game', async () => {
+        await post('6', POSTS[0]);
+        const all = await Promise.all(Array.from({ length: MAX_PER_ADDRESS + 5 }, () => join('6')));
+        expect(all.filter((p) => p.status === 101)).toHaveLength(MAX_PER_ADDRESS);
+        expect(all.filter((p) => p.status === 503)).toHaveLength(5);
+        expect((await join('6', SITE, 'on', '203.0.113.9')).status).toBe(101);
+    });
+    test('with the flag off both addresses are the site\'s', async () => {
+        expect(await (await post('1', POSTS[0], 'secret', 'off')).text()).toBe('the site');
+        expect((await join('1', SITE, 'off')).status).toBe(404);
+    });
+});
+
+test('the flag can\'t go on before the class is declared', () => {
+    const { exports } = parse(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8'));
+    if ((FLAGS['live-score-push'] as string) !== 'off') expect(exports.LiveGame).toEqual({ type: 'durable-object', storage: 'sqlite' });
+    else expect(exports.LiveGame).toBeUndefined();
+});
