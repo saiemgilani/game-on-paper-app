@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
-import { lifecycleReport } from './lib/flag-lifecycle.mjs';
+import { stateHistory, lifecycleReport } from './lib/flag-lifecycle.mjs';
 import { assessRetirement } from './lib/flag-retirement.mjs';
 import { flagSource } from './lib/flag-sources.mjs';
 
@@ -22,21 +22,8 @@ try {
     const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
     const history = git('log', '--reverse', '--no-merges', '--format=@%cs %H', '-U0', '-p', '--',
         'src/utils/features.ts', 'src/features/flags/states');
-    const first = new Map();
-    const last = new Map();
     const shallow = git('rev-parse', '--is-shallow-repository').trim() === 'true';
-    const removed = new Map();
-    let date, sha;
-    for (const line of history.split('\n')) {
-        if (/^@\d{4}-\d\d-\d\d /.test(line)) [date, sha] = line.slice(1).split(' ');
-        const deletion = /^-\s*['"]([\w-]+)['"]:\s*['"](?:on|preview|off)['"]/.exec(line);
-        if (deletion) removed.set(deletion[1], { name: deletion[1], retired: date, sha });
-        const match = /^\+\s*['"]([\w-]+)['"]:\s*['"](on|preview|off)['"]/.exec(line);
-        if (!match) continue;
-        const [, name, state] = match;
-        if (!first.has(name)) first.set(name, date);
-        if (last.get(name)?.state !== state) last.set(name, { state, date });
-    }
+    const { first, last, removed } = stateHistory(history);
 
     // Literal references are a triage aid. Dynamic league names and generated gates need manual review.
     const sources = new Map(git('ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', 'src').split('\0')

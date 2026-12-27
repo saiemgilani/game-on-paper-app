@@ -45,7 +45,9 @@ function removeState(text, name) {
     if (exact.length !== 1) throw new Error(name + ': expected one standalone public declaration');
     const end = exact[0];
     let start = end;
-    while (start && /^\s*\/\/(?! ----)/.test(lines[start - 1])) start--;
+    // The registry uses adjacent // paragraphs for flag descriptions. Never
+    // consume separators, standalone headings, directives or previous blocks.
+    while (start && /^\s*\/\/\s+(?![-=*@#]|\s*$)\S/.test(lines[start - 1])) start--;
     lines.splice(start, end - start + 1);
     return lines.join('');
 }

@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { policyFor } from '../src/features/flags/lifecycle';
+import { stateHistory } from '../scripts/lib/flag-lifecycle.mjs';
 import { assessRetirement, retirementPlan } from '../scripts/lib/flag-retirement.mjs';
 import { retireAstro } from '../scripts/lib/retire-astro.mjs';
 
@@ -18,7 +19,8 @@ test('separate release review from migration, operational, experiment and paid c
     expect(policyFor('lean-game-css').kind).toBe('migration');
     expect(policyFor('queue-purges').kind).toBe('operational');
     expect(policyFor('season-finder-ai-read').kind).toBe('experiment');
-    for (const name of ['gop-plus', 'wnba-current-impact', 'nfl-props']) expect(policyFor(name).kind).toBe('entitlement');
+    for (const name of ['gop-plus', 'wnba-current-impact', 'nfl-props', 'cfb-player-war', 'game-finder',
+        'player-pass-direction', 'nba-team-cap-sheet', 'team-season-finder', 'stat-search', 'all-time-leaderboards']) expect(policyFor(name).kind).toBe('entitlement');
     expect(report.rows[0].eligible).toBe(true);
     for (const change of [{ state: 'preview' }, { state: 'off' }, { kind: 'operational' },
         { resolverGate: 'plus' }, { resolverGate: 'pro' }, { errors: ['duplicate'] }, { ageDays: null }]) {
@@ -38,12 +40,13 @@ test('retain the second guard and the complete default-on markup', () => {
 
 test('plan prop and declaration edits in memory and stop on any invalid request', () => {
     const state = 'src/features/flags/states/football.ts';
-    const registry = "    // Link the team names\r\n    'game-links': 'on',\r\n    'coaches': 'on',\r\n";
+    const heading = '    // ---- public pages ----\r\n';
+    const registry = heading + "    // Link the team names\r\n    'game-links': 'on',\r\n    'coaches': 'on',\r\n";
     const read = (key: string) => key === state ? registry : header;
     const plan = retirementPlan(report, [row.name], read);
     expect(plan.get(path)?.after).toContain('<GameTitle links={true} /><GameTitle links={true} />');
     expect(plan.get(path)?.after).not.toContain('isFeatureEnabled');
-    expect(plan.get(state)?.after).toBe("    'coaches': 'on',\r\n");
+    expect(plan.get(state)?.after).toBe(heading + "    'coaches': 'on',\r\n");
     expect(() => retirementPlan(report, [row.name, 'missing'], read)).toThrow('unknown flag');
     expect(() => retirementPlan({ ...report, shallow: true }, [row.name], read)).toThrow('full history');
     expect(() => retirementPlan(report, [row.name], () => header)).toThrow('public declaration');
@@ -64,4 +67,17 @@ test('reject shadowed imports, unrelated consumers and ambiguous expressions', (
     const mixed = new Map(sources);
     mixed.set('src/utils/cacheKey.ts', "const key = 'game-links';");
     expect(assessRetirement(row, mixed, false).eligible).toBe(false);
+});
+
+test('a same-commit move preserves age but a reintroduced name starts a new observation period', () => {
+    const added = "+    'game-links': 'on',";
+    const deleted = "-    'game-links': 'on',";
+    const log = ['@2026-10-29 a', added, '@2026-11-01 b', added, deleted];
+    expect(stateHistory(log.join('\n')).last.get('game-links')?.date).toBe('2026-10-29');
+    log.push('@2026-11-03 c', deleted);
+    expect(stateHistory(log.join('\n')).removed.get('game-links')).toMatchObject({ retired: '2026-11-03', sha: 'c' });
+    log.push('@2026-12-23 d', added);
+    const current = stateHistory(log.join('\n'));
+    expect(current.last.get('game-links')?.date).toBe('2026-12-23');
+    expect(current.removed.size).toBe(0);
 });
