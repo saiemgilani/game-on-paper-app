@@ -45,13 +45,13 @@ export const ranksGroup = (ids: readonly string[], rated: readonly RatedTeam[], 
 /** Null when the ranking is too short or a ranked team has no rating: a guess would move every other team's chance. */
 export function playoffFormats(ids: readonly string[], rated: readonly RatedTeam[], season: number, realField: readonly string[] = []): PlayoffFormats | null {
     const byId = new Map(rated.map((t) => [t.id, t])), most: Format = 24;
-    const order = ids.map((id) => byId.get(id));
-    if (order.length < most || order.some((t) => !t)) return null;
-    const ranked: FormatTeam[] = order.map((t, i) => ({ ...t!, rank: i + 1, title: { 4: null, 12: null, 16: null, 24: null } }));
+    if (ids.length < most || ids.slice(0, most).some((id) => !byId.has(id))) return null;
+    const none = () => ({ 4: null, 12: null, 16: null, 24: null });
+    const ranked = ids.flatMap((id, i): FormatTeam[] => (byId.has(id) ? [{ ...byId.get(id)!, rank: i + 1, title: none() }] : []));
     const best = ranked.find((t) => isGroup(t, season)), took = realField.map((id) => byId.get(id)).find((t) => isGroup(t, season));
     const other = took ?? rated.filter((t) => isGroup(t, season)).toSorted((a, b) => b.rating - a.rating)[0];
     if (!best && !other) return null;
-    const group: FormatTeam = best ?? { ...other, rank: null, title: { 4: null, 12: null, 16: null, 24: null } };
+    const group: FormatTeam = best ?? { ...other, rank: null, title: none() };
     /** a format's teams by seed */
     const field = (size: Format) => (size === 4 || (group.rank !== null && group.rank <= size) ? ranked.slice(0, size) : [...ranked.slice(0, size - 1), group]);
     const given = Object.fromEntries(FORMATS.map((size) => [size, field(size).at(-1) === ranked[size - 1] ? null : { to: group.id, from: ranked[size - 1].id }])) as PlayoffFormats['given'];

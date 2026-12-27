@@ -49,7 +49,7 @@ const other = page ? METRIC_PAGES.filter((m) => m.group === page.group) : [];
         {!page && (
             <Fragment>
                 <h1 class="fs-3 m-0">{copy.h1}</h1>
-                <p data-intro class="m-0 mb-3 text-muted text-small">What each number means and the best seasons.</p>
+                <p data-intro class="m-0 mb-3 text-muted text-small">What each number means.</p>
                 <div class="row">
                     {METRIC_GROUPS.map((g) => (
                         <section class="col-lg-6 mb-3" id={`metrics-${g.id}`}>

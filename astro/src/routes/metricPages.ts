@@ -2,6 +2,7 @@
 import type { AstroGlobal } from 'astro';
 import { retrieveAllTimePlayerSeasons, sdvIngestStamp, sdvPin, type SummaryType } from '../resources/sdv';
 import { retrieveTeamLeaders } from '../resources/teamLeaders';
+import { carryAdminParams } from '../utils/adminView';
 import { freshnessStamp } from '../utils/freshness';
 import { hasAllTime, metricBoardPath, metricPage, metricPagePath, metricRows, metricSeasons, type MetricPage, type MetricRow } from '../utils/metricPages';
 import { LEAGUES } from '../utils/league';
@@ -29,7 +30,7 @@ export async function prepareMetricPage(Astro: AstroGlobal, league: FootballLeag
         // the season and conference pages of the first preview: the leaderboard is that table, and a season the stat lacks has none
         const season = Number(year);
         if (rest.length > 1 || !/^\d{4}$/.test(year) || season > seasons[0] || !LEAGUES[league].seasons.includes(season)) return null;
-        return Astro.redirect(seasons.includes(season) ? metricBoardPath(page, league, season) : metricPagePath(league, slug), 302);
+        return Astro.redirect(carryAdminParams(seasons.includes(season) ? metricBoardPath(page, league, season) : metricPagePath(league, slug), Astro.url.search), 302);
     }
     if (!hasAllTime(page, league)) {
         setCache(Astro, ALL_TIME_CACHE);

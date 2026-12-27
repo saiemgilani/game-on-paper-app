@@ -137,6 +137,8 @@ describe('formats', () => {
     test('a ranked team without a rating, or a short ranking, gives no board', () => {
         const ids = newestRanking(polls(2026))!.ids;
         expect(playoffFormats(ids, rated(2026).filter((t) => t.id !== ids[20]), 2026)).toBeNull();
+        // No. 25 is outside every field
+        expect(playoffFormats(ids, rated(2026).filter((t) => t.id !== ids[24]), 2026)?.teams).toHaveLength(25);
         expect(playoffFormats(ids.slice(0, 12), rated(2026), 2026)).toBeNull();
     });
     test('the rounds are named from the end, and the byes play nobody in the first', () => {
@@ -169,8 +171,8 @@ describe('formats', () => {
     test('the page names the team that got the place, whose it was and why', async () => {
         const text = async (path: string) => shown(await html(FormatsPage, await prepareFormats(request(path).astro), path));
         const y26 = await text('/playoff/formats?format=12');
-        expect(y26).toContain('Past 4 teams, the top Group of 6 team always gets a place, the last one if its rank is too low.');
-        expect(y26).toContain('Boise State takes the last place from USC, as the Group of 6 team in the real playoff. The committee ranked none.');
+        expect(y26).toContain('Past 4 teams, the top Group of 6 team always gets a place: the last one if its rank is too low.');
+        expect(y26).toContain('The committee ranked no Group of 6 team, so Boise State, which made the real playoff, takes the last place from USC.');
         expect(await text('/playoff/formats?season=2025')).toContain('Tulane takes the last place from USC, as the best-ranked Group of 6 team.');
         const y14 = await text('/playoff/formats?season=2014&format=24');
         expect(y14).toContain('the top Group of 5 team always gets a place');

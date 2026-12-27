@@ -34,9 +34,10 @@ const abbrs = Object.fromEntries(teams.map((t) => [t.id, cleanTextForTeam(teamAb
 const shown = board?.brackets[format];
 const top = teams[0], given = board?.given[format];
 const group = tierLabel('g6', season);
-const why = board && { ranking: `the best-ranked ${group} team`, playoff: `the ${group} team in the real playoff. The committee ranked none`, rating: `the ${group} team with the best rating. The committee ranked none` }[board.groupBy];
+const note = given && (board!.groupBy === 'ranking' ? `${names[given.to]} takes the last place from ${names[given.from]}, as the best-ranked ${group} team.`
+    : `The committee ranked no ${group} team, so ${names[given.to]}, ${board!.groupBy === 'playoff' ? 'which made the real playoff' : 'the best by rating'}, takes the last place from ${names[given.from]}.`);
 const title = `${season} Playoff With 4, 12, 16 or 24 Teams`;
-const description = "Each college football team's title chance if the playoff had 4, 12, 16 or 24 teams, from the committee's own order.";
+const description = "Each college football team's title chance if the playoff had 4, 12, 16 or 24 teams, from the committee's ranking.";
 const breadcrumbs: PageBreadcrumb[] = [{ title: 'Playoff', url: '/playoff', active: false }, { title: 'Formats', url: '/playoff/formats', active: true }];
 ---
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/playoff/formats" breadcrumbs={breadcrumbs} canonicalPath={url({ format: 16 })}>
@@ -44,7 +45,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Playoff', url: '/playoff', acti
     <div class="container" data-flag="cfb-playoff-formats">
         <h1 class="fs-3 m-0">{title}</h1>
         <p data-intro class="m-0 mb-2 text-muted text-small" id="formats-lead">
-            Every field is the top of the committee's ranking, in its order. Past 4 teams, the top {group} team always gets a place, the last one if its rank is too low. No other conference does, so the 12-team field can differ from the real one.
+            Every field follows the committee's ranking. Past 4 teams, the top {group} team always gets a place: the last one if its rank is too low. No conference champion is guaranteed one, so the 12-team field can differ from the real one.
         </p>
         <div class="d-flex flex-wrap gap-2 mb-3">
             <select id="formats-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>
@@ -62,7 +63,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Playoff', url: '/playoff', acti
                 <section class="mb-4" aria-labelledby="formats-bracket-heading">
                     <h2 class="fs-5" id="formats-bracket-heading">{format}-team bracket</h2>
                     <p class="text-muted text-small mb-2">
-                        {BYE_COUNT[format] > 0 && `The top ${BYE_COUNT[format]} skip the first round. `}{format === 4 ? 'Every game is on a neutral field.' : 'The better seed is at home in the first round, and every later game is on a neutral field.'} The favorite moves on, and the champion's number is its title chance.{given && ` ${names[given.to]} takes the last place from ${names[given.from]}, as ${why}.`}
+                        {BYE_COUNT[format] > 0 && `The top ${BYE_COUNT[format]} skip the first round. `}{format === 4 ? 'Every game is on a neutral field.' : 'The better seed is at home in the first round, and every later game is on a neutral field.'} The favorite moves on, and the champion's number is its title chance.{note && ` ${note}`}
                     </p>
                     <PlayoffBracket smallLogos rounds={shown.rounds} champion={shown.champion} names={names} abbrs={abbrs} href={href} label={`${season} playoff with ${format} teams`} field="this field" />
                 </section>

@@ -124,6 +124,7 @@ describe('addresses', () => {
             const page = await open(league, path);
             expect([(page.load as Response).status, page.location], path).toEqual([302, to]);
         }
+        expect((await open('cfb', 'catch-rate/2024', '?a=1&admin_view=live')).location).toBe('/metrics/catch-rate?admin_view=live');
     });
 
     test('a failed read is a 503 nobody caches, with the leaderboard links still there', async () => {
