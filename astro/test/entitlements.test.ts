@@ -8,11 +8,46 @@ vi.mock('astro:env/server', () => ({ getSecret: () => undefined }));
 vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV')).memEnv }));
 
 import { entitlementParts, grantEntitlement, revokeEntitlement } from '../src/utils/entitlements';
+import { mergeEntitlementRows } from '../src/utils/account';
+import { POST as entitlementPost } from '../src/pages/admin/api/pro-entitlement';
 import { activeEntitlement, activeStoredEntitlement, hasPlus } from '../src/utils/pro';
 import { SESSION } from './helpers/memKV';
 
 const NOW = Date.parse('2026-12-06T00:00:00Z');
 const d = (days: number) => new Date(NOW + days * 86_400_000).toISOString();
+
+describe("a seat's contract", () => {
+    const seat = { tier: 'program', expires: d(40), team: 'State', contract: 'State 2027' };
+    test('is kept by a renewal, replaced when given, cleared by an empty one, and only a seat tier has one', () => {
+        expect(grantEntitlement(seat, { tier: 'program', expires: d(90) }, { now: NOW })).toMatchObject({ contract: 'State 2027', expires: d(90) });
+        expect(grantEntitlement(seat, { tier: 'agency', expires: d(90), contract: 'A 1' }, { now: NOW })).toMatchObject({ tier: 'agency', contract: 'A 1' });
+        expect(grantEntitlement(seat, { tier: 'program', expires: d(90), contract: '' }, { now: NOW })).not.toHaveProperty('contract');
+        expect(grantEntitlement(seat, { tier: 'pro', expires: d(90) }, { now: NOW })).not.toHaveProperty('contract');
+        expect(grantEntitlement(null, { tier: 'pro', expires: d(90), contract: 'x' }, { now: NOW })).not.toHaveProperty('contract');
+        // Plus beside it and a move to another address keep it
+        expect(grantEntitlement(seat, { tier: 'plus', expires: d(9) }, { now: NOW })).toMatchObject({ contract: 'State 2027', plusExpires: d(9) });
+        expect(mergeEntitlementRows(null, seat, NOW)).toMatchObject({ contract: 'State 2027' });
+        expect(mergeEntitlementRows({ tier: 'program', expires: d(50) }, seat, NOW)).toMatchObject({ expires: d(50), contract: 'State 2027' });
+    });
+    test("never reaches a page: the viewer's own entitlement leaves it out", () => {
+        expect(activeStoredEntitlement(seat, NOW)).toEqual({ tier: 'program', expires: d(40), team: 'State', addons: [] });
+        expect(activeEntitlement(seat, NOW)).not.toHaveProperty('contract');
+    });
+    test('the admin form stores it on a seat, keeps it when left blank, and drops it on another tier', async () => {
+        const day = new Date(Date.now() + 90 * 86_400_000).toISOString().slice(0, 10);
+        const save = async (fields: Record<string, string>) => {
+            const body = new URLSearchParams({ email: 'dee@state.edu', expires: day, action: 'save', ...fields });
+            const res: Response = await (entitlementPost as any)({ locals: {}, request: new Request('https://gameonpaper.com/admin/api/pro-entitlement', { method: 'POST', body }) });
+            return { said: new URL(res.headers.get('Location')!, 'https://x').searchParams.get('pro'), row: await SESSION.get('pro:ent:dee@state.edu', 'json') };
+        };
+        expect(await save({ tier: 'program', team: 'State' })).toMatchObject({ said: expect.stringMatching(/no contract recorded$/) });
+        expect(await save({ tier: 'program', team: 'State', contract: ' State   2027 ' })).toMatchObject({ said: expect.stringMatching(/, contract State 2027$/), row: { contract: 'State 2027' } });
+        expect((await save({ tier: 'program', team: 'State' })).row).toMatchObject({ contract: 'State 2027' });
+        const pro = await save({ tier: 'pro', contract: 'State 2027' });
+        expect(pro.row).not.toHaveProperty('contract');
+        expect(pro.said).not.toContain('contract');
+    });
+});
 
 describe('grantEntitlement', () => {
     test('Plus onto nothing is a Plus row', () => {

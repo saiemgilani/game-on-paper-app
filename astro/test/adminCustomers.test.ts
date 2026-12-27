@@ -10,7 +10,7 @@ import { HOLD_READS, POST, READ_CAP } from '../src/pages/admin/api/customers';
 import { markEvent } from '../src/resources/billing';
 import { customerKey } from '../src/utils/pro';
 import {
-    CUSTOMER_HEAD, CUSTOMER_PAGE_SIZE, customerCells, listNote, refreshCustomers, signInCells, signInNote, subscriptionPill,
+    CUSTOMER_HEAD, CUSTOMER_PAGE_SIZE, SEAT_HEAD, seatCells, seatsNote, customerCells, listNote, refreshCustomers, signInCells, signInNote, subscriptionPill,
     type CustomerDetail, type CustomerListing, type CustomerRow,
 } from '../src/utils/adminCustomersTab';
 
@@ -125,6 +125,22 @@ describe('the list', () => {
         expect(second.rows).toHaveLength(CUSTOMER_PAGE_SIZE);
         expect((await list('?page=99')).body).toMatchObject({ page: 3 });
         expect((await list('?page=abc')).body).toMatchObject({ page: 1 });
+    });
+
+    test('who holds a Program or Agency seat, under which contract: every one, whatever the page or filter shows', async () => {
+        await SESSION.put('pro:ent:dee@state.edu', JSON.stringify({ tier: 'program', expires: iso(90), team: 'State', contract: 'State 2027' }));
+        await SESSION.put('pro:ent:abe@state.edu', JSON.stringify({ tier: 'program', expires: iso(90), team: 'State', contract: 'state  2027' }));
+        await SESSION.put('pro:ent:gus@agency.com', JSON.stringify({ tier: 'agency', expires: iso(-2), team: 'Big Agency', contract: 'Agency 1' }));
+        await SESSION.put('pro:ent:hal@agency.com', JSON.stringify({ tier: 'agency', expires: iso(60) }));
+        const { body } = await list('?q=ann');
+        expect(body.rows.map((r) => r.email)).toEqual(['ann@x.org']);
+        expect(body.seats.map((s) => [s.contract, s.email, s.live])).toEqual([
+            ['Agency 1', 'gus@agency.com', false], ['state  2027', 'abe@state.edu', true], ['State 2027', 'dee@state.edu', true], ['', 'hal@agency.com', true]]);
+        expect(seatsNote(body)).toBe('3 seats held now, 1 ended. By contract: Agency 1 (0), state  2027 (2). 1 has no contract recorded: save the seat again under Overview with one.');
+        expect(seatsNote({ seats: [], seatsUnread: 2, capped: true })).toBe('2 stored rows could not be read, so a seat may be missing here. The list is capped, so a seat past it is not shown.');
+        for (const s of body.seats) expect(seatCells(s)).toHaveLength(SEAT_HEAD.length);
+        expect(seatCells(body.seats[3])[1]).toEqual([{ label: 'none recorded', cls: 'warn' }]);
+        expect(seatCells(body.seats[0])[4]).toEqual([{ label: `ended ${iso(-2).slice(0, 10)}`, cls: 'crit' }]);
     });
 
     test('past the cap the list covers the first READ_CAP addresses and says so', async () => {
