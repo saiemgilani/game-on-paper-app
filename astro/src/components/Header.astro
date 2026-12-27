@@ -130,6 +130,8 @@ const bball = football ? null : (() => {
                             {isFeaturePublic(GAME_WATCH_FLAG, Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams(lp("/watch"), Astro.url.search)} id="nav-watch">Live Games{pm("/watch")}</a></li>)}
                             {/* 'cfb-portal-totals' (ACC-2026-0483): college only, listed only once the flag is public */}
                             {league === 'cfb' && isFeaturePublic("cfb-portal-totals", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams("/portal", Astro.url.search)} id="nav-portal">Transfer Portal</a></li>)}
+                            {/* 'cfb-freshman-classes' (ACC-2026-0273): college only, listed only once the flag is public */}
+                            {league === 'cfb' && isFeaturePublic("cfb-freshman-classes", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams("/recruiting", Astro.url.search)} id="nav-recruiting">Freshman Classes</a></li>)}
                             {/* 'cfb-roster-board' (ACC-2026-0545): college only, listed only once the flag is public */}
                             {league === 'cfb' && isFeaturePublic("cfb-roster-board", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams("/rosters", Astro.url.search)} id="nav-rosters">Roster Make-up</a></li>)}
                             {/* 'cfb-position-rooms', 'cfb-movers' (ACC-2026-0554, 0562): college only, listed only once their flags are public */}

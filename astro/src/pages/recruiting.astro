@@ -1,0 +1,13 @@
+---
+/**
+ * College football freshman classes (/recruiting), behind 'cfb-freshman-classes': 404 with the flag off.
+ * components/teamtools/FreshmanClasses.astro renders; routes/freshmanClasses.ts reads.
+ */
+import FreshmanClasses from '../components/teamtools/FreshmanClasses.astro';
+import { prepareFreshmanClasses } from '../routes/freshmanClasses';
+import { isFeatureEnabled } from '../utils/features';
+
+if (!isFeatureEnabled('cfb-freshman-classes', Astro.locals)) return Astro.rewrite('/404');
+const props = await prepareFreshmanClasses(Astro);
+---
+<FreshmanClasses {...props} />

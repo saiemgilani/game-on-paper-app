@@ -5,13 +5,14 @@
  */
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import FreshnessStamp from '../FreshnessStamp.astro';
+import StateTileMap from './StateTileMap.astro';
 import TeamLink from './TeamLink.astro';
 import type { HometownProps } from '../../routes/programBoards';
 import { sdvIngestStamp } from '../../resources/sdv';
 import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
 import { assetUrl } from '../../utils/assetUrl';
 import { freshnessStamp } from '../../utils/freshness';
-import { MILES_FIRST_SEASON, NEAR_MILES, STATE_TILES, ranked, sortHometowns, stateName, type HometownSort } from '../../utils/hometowns';
+import { MILES_FIRST_SEASON, NEAR_MILES, ranked, sortHometowns, stateName, type HometownSort } from '../../utils/hometowns';
 import { cleanTextForTeam, formatNumber } from '../../utils/misc';
 import { keepPreviewSurface } from '../../utils/preview';
 import { teamAbbr } from '../../utils/teams';
@@ -32,9 +33,7 @@ const url = (change: { season?: number; state?: string | null; team?: number | n
     return `/hometowns${q.size ? `?${q}` : ''}`;
 };
 const share = (v: number | null) => (v === null ? '—' : `${formatNumber(v * 100, 0, 0)}%`);
-const CELL = 50, W = 12 * CELL, H = 8 * CELL;
 const counts = towns ? (team ? towns.byTeam.get(team.id) ?? new Map<string, number>() : towns.byState) : null;
-const most = Math.max(1, ...(counts?.values() ?? []));
 const top = counts ? ranked(counts).slice(0, 10) : [];
 /** From the picked state: every team with a player, most first. */
 const from = towns && state ? towns.teams.flatMap((t) => { const n = towns.byTeam.get(t.id)?.get(state) ?? 0; return n ? [{ t, n }] : []; }).sort((a, b) => b.n - a.n || a.t.name.localeCompare(b.t.name)) : [];
@@ -71,18 +70,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Hometowns', url: '/hometowns', 
                 <div class="row mb-3">
                     <div class="col-lg-8 mb-3">
                         <h2 class="fs-5" id="hometown-map-title">{team ? `Players by State: ${cleanTextForTeam(team.name, team.id)}` : 'Players by State'}</h2>
-                        <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-labelledby="hometown-map-title" class="w-100 h-auto d-block" id="hometown-map">
-                            {Object.entries(STATE_TILES).map(([code, [name, col, row]]) => {
-                                const n = counts.get(code) ?? 0, x = (col - 1) * CELL, y = (row - 1) * CELL;
-                                return (
-                                    <a href={keep(url({ state: code === state ? null : code }))} class="text-reset text-decoration-none" aria-label={`${name}: ${n} ${n === 1 ? 'player' : 'players'}`} aria-current={code === state ? 'true' : undefined} data-state={code}>
-                                        <rect x={x + 1} y={y + 1} width={CELL - 2} height={CELL - 2} rx="3" fill="currentColor" fill-opacity={(n ? 0.05 + 0.3 * Math.sqrt(n / most) : 0.02).toFixed(3)} stroke="currentColor" stroke-width={code === state ? 3 : 0} />
-                                        <text x={x + CELL / 2} y={y + 22} text-anchor="middle" font-size="16" fill="currentColor">{code}</text>
-                                        <text x={x + CELL / 2} y={y + 40} text-anchor="middle" font-size="16" fill="currentColor">{n}</text>
-                                    </a>
-                                );
-                            })}
-                        </svg>
+                        <StateTileMap id="hometown-map" titleId="hometown-map-title" counts={counts} picked={state} noun={['player', 'players']} href={(s) => keep(url({ state: s }))} />
                         {(team ? team.international : towns.international) > 0 && <p class="text-muted text-small mt-2 mb-0" id="hometown-abroad">{formatNumber(team ? team.international : towns.international, 0)} more grew up outside the 50 states and D.C.</p>}
                     </div>
                     <div class="col-lg-4 mb-3">
