@@ -5,6 +5,7 @@
  */
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import FreshnessStamp from '../FreshnessStamp.astro';
+import StateTileMap from './StateTileMap.astro';
 import TeamLink from './TeamLink.astro';
 import type { DraftView } from '../../routes/draftPipeline';
 import { sdvIngestStamp } from '../../resources/sdv';
@@ -13,7 +14,7 @@ import { assetUrl } from '../../utils/assetUrl';
 import { METRIC_YEAR } from '../../utils/constants';
 import { DRAFT_FIRST_YEAR, DRAFT_GROUPS, DRAFT_HOME_FIRST_YEAR, DRAFT_ROUNDS, type DraftPick, type DraftSpan } from '../../utils/draftPipeline';
 import { freshnessStamp } from '../../utils/freshness';
-import { STATE_TILES, stateName } from '../../utils/hometowns';
+import { stateName } from '../../utils/hometowns';
 import { cleanTextForTeam } from '../../utils/misc';
 import { keepPreviewSurface } from '../../utils/preview';
 import { teamAbbr } from '../../utils/teams';
@@ -53,8 +54,6 @@ if (v?.homes) for (const p of v.school ? v.picks.filter((o) => o.school?.id === 
     const h = home(p);
     if (h) counts.set(h.state, (counts.get(h.state) ?? 0) + 1); else if (p.espnId && v.homes.abroad.has(p.espnId)) abroad++; else unplaced++;
 }
-const most = Math.max(1, ...counts.values());
-const CELL = 50, W = 12 * CELL, H = 8 * CELL;
 /** Player pages exist for the ball carriers and passers of FBS teams, under the id the draft list has carried since 2018. */
 const playerHref = (p: DraftPick) => (p.espnId && p.year >= DRAFT_HOME_FIRST_YEAR && ['QB', 'RB', 'WR', 'TE'].includes(p.group ?? '') && !!v?.fbsIds.has(p.school?.id ?? 0) ? keep(`/players/${p.espnId}`) : null);
 const spans: [DraftSpan, string][] = v ? [...Array.from({ length: v.newest - DRAFT_FIRST_YEAR + 1 }, (_, i): [DraftSpan, string] => [`${v.newest - i}`, `${v.newest - i}`]), ['last5', 'Last 5 Drafts'], ['last10', 'Last 10 Drafts'], ['all', `Since ${DRAFT_FIRST_YEAR}`]] : [];
@@ -120,18 +119,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'NFL Draft', url: '/draft', acti
                 {v.homes && (
                     <div class="row mb-3"><div class="col-lg-8">
                         <h2 class="fs-5" id="draft-map-title">{v.school ? `Home States: ${schoolName}, ${v.from}` : `Home States of the ${v.from} Draft`}</h2>
-                        <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-labelledby="draft-map-title" class="w-100 h-auto d-block" id="draft-map">
-                            {Object.entries(STATE_TILES).map(([code, [name, col, row]]) => {
-                                const n = counts.get(code) ?? 0, x = (col - 1) * CELL, y = (row - 1) * CELL, on = code === v.state;
-                                return (
-                                    <a href={keep(url({ state: on ? null : code }))} class="text-reset text-decoration-none" aria-label={`${name}: ${n} ${n === 1 ? 'pick' : 'picks'}`} aria-current={on ? 'true' : undefined} data-state={code}>
-                                        <rect x={x + 1} y={y + 1} width={CELL - 2} height={CELL - 2} rx="3" fill="currentColor" fill-opacity={(n ? 0.05 + 0.3 * Math.sqrt(n / most) : 0.02).toFixed(3)} stroke="currentColor" stroke-width={on ? 3 : 0} />
-                                        <text x={x + CELL / 2} y={y + 22} text-anchor="middle" font-size="16" fill="currentColor">{code}</text>
-                                        <text x={x + CELL / 2} y={y + 40} text-anchor="middle" font-size="16" fill="currentColor">{n}</text>
-                                    </a>
-                                );
-                            })}
-                        </svg>
+                        <StateTileMap id="draft-map" titleId="draft-map-title" counts={counts} picked={v.state} noun={['pick', 'picks']} href={(s) => keep(url({ state: s }))} />
                         <p class="text-muted text-small mt-2 mb-0" id="draft-map-note">
                             Home states come from the college roster of the season before the draft.
                             {abroad > 0 && ` ${abroad} grew up outside the 50 states and D.C.`}
