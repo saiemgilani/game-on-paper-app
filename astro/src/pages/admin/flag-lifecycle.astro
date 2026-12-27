@@ -1,0 +1,91 @@
+---
+import GenericPage from '../../layouts/GenericPage.astro';
+import { isFeatureEnabled } from '../../utils/features';
+import { isAdminOwner } from '../../utils/adminAuth';
+import { lifecycle, queues } from '../../admin/flagLifecycle';
+
+export const prerender = false;
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('X-Robots-Tag', 'noindex');
+if (!isAdminOwner(Astro.locals) || !isFeatureEnabled('admin-flag-lifecycle', Astro.locals))
+    return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
+
+const { flags, observed, retired } = lifecycle();
+const query = Astro.url.searchParams;
+const selected = query.get('view');
+const history = selected === 'retired';
+const queue = queues.find(q => q.id === selected) ?? queues[0];
+const search = query.get('q')?.trim().toLowerCase().slice(0, 80) ?? '';
+const owners = [...new Set(flags.map(row => row.owner))];
+const owner = query.get('owner');
+const filtered = flags.filter(row => queue.match(row) && row.name.includes(search) && (!owner || row.owner === owner));
+const removals = retired.filter(row => row.name.includes(search));
+const pageSize = 40;
+const page = Math.max(1, Math.min(Math.ceil(filtered.length / pageSize), Number.parseInt(query.get('page') ?? '1', 10) || 1));
+const pageHref = (n: number) => '?' + new URLSearchParams({
+    admin_view: 'preview', page: String(n), owner: owner ?? '', q: search, view: queue.id,
+});
+const title = 'Flag lifecycle';
+---
+<GenericPage title="Flag lifecycle | Game on Paper" subtitle={title} slug="/admin/flag-lifecycle" breadcrumbs={[]} noAnalytics>
+    <main class="container py-3" data-flag="admin-flag-lifecycle">
+        <a class="text-reset" href="/admin/flags?admin_view=preview">← Flags</a>
+        <h1 class="h2 mt-3">{title}</h1>
+        {observed
+            ? <p>Audit from {observed} (UTC). Open a flag for its review criteria and blockers.</p>
+            : <p role="status">History is unavailable for this build. Dates, file counts and retirement checks require a full audit.</p>}
+        <form class="row g-2 align-items-end mb-3" method="get">
+            <input type="hidden" name="admin_view" value="preview" />
+            <label class="col-12 col-md-4">View
+                <select class="form-select form-select-sm" name="view">
+                    {queues.map(q => <option value={q.id} selected={!history && q.id === queue.id}>
+                        {q.label} ({!observed && ['recent', 'older', 'ready', 'stale'].includes(q.id) ? 'unknown' : flags.filter(q.match).length})
+                    </option>)}
+                    <option value="retired" selected={history}>Retired ({observed ? retired.length : 'unknown'})</option>
+                </select>
+            </label>
+            <label class="col-6 col-md-2">Owner
+                <select class="form-select form-select-sm" name="owner">
+                    <option value="">All owners</option>
+                    {owners.map(o => <option value={o} selected={!history && owner === o}>{o}</option>)}
+                </select>
+            </label>
+            <label class="col-6 col-md-3">Flag name
+                <input class="form-control form-control-sm" type="search" name="q" value={search} maxlength="80" />
+            </label>
+            <div class="col-md-3 d-flex gap-2">
+                <button class="btn btn-sm btn-primary" type="submit">Apply</button>
+                <a class="btn btn-sm btn-outline-secondary" href="/admin/flag-lifecycle?admin_view=preview">Reset</a>
+            </div>
+        </form>
+        {history ? <>
+            <p>Removed declarations across all owners. Check the commit for renames and rollback instructions.</p>
+            {removals.map(row => <div class="py-2 border-top d-flex flex-wrap gap-2">
+                <strong class="text-break">{row.name}</strong>
+                <a class="ms-auto" href={'https://github.com/saiemgilani/game-on-paper-app/commit/' + row.sha}>{row.retired}</a>
+            </div>)}
+            {!removals.length && observed && <p>No matching removals.</p>}
+        </> : <>
+            <h2 class="h5">{queue.label}</h2>
+            {queue.id === 'ready' && <p>Check access, caching and real page renders before proposing a removal. Only the repository owner can start the <a href="https://github.com/saiemgilani/game-on-paper-app/actions/workflows/flag-lifecycle.yml">draft workflow</a>.</p>}
+            {filtered.length > 0 && <p class="small">{filtered.length} matching flags. File counts include literal references and can miss dynamic uses.</p>}
+            {!filtered.length && (observed || !['recent', 'older', 'ready', 'stale'].includes(queue.id)) && <p>No matching flags.</p>}
+            {filtered.length > pageSize && <nav class="mb-2 d-flex gap-2 align-items-center" aria-label="Flag pages">
+                {page > 1 && <a href={pageHref(page - 1)}>Previous</a>}
+                <span>Page {page} of {Math.ceil(filtered.length / pageSize)}</span>
+                {page * pageSize < filtered.length && <a href={pageHref(page + 1)}>Next</a>}
+            </nav>}
+            {filtered.slice((page - 1) * pageSize, page * pageSize).map(({ name, state, owner, kind, condition, audit }) =>
+                <details class="border-top py-2">
+                    <summary class="text-break"><strong>{name}</strong> ({state}) <span class="ms-2 small">{owner} / {kind}</span></summary>
+                    <div class="mt-2 ps-3">
+                        {audit && <p class="mb-1">{audit.stateSince ? 'Since ' + audit.stateSince + ' (' + audit.ageDays + ' days)' : 'Start date unknown'}. Found in {audit.references} files.</p>}
+                        <p class="mb-1">{condition}</p>
+                        {audit?.blockers.length ? <ul class="mb-1">{audit.blockers.map(note => <li>{note}</li>)}</ul> : null}
+                        {state === 'preview' && <a href={'/admin/flags/' + name + '?admin_view=preview'}>Evidence and votes</a>}
+                    </div>
+                </details>
+            )}
+        </>}
+    </main>
+</GenericPage>

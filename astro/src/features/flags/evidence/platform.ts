@@ -2,6 +2,11 @@ import type { FlagName } from '../registry';
 import { CFB_FINAL, MBB_FINAL, stats, type FlagEvidence } from './shared';
 
 export const platform = {
+    'admin-flag-lifecycle': {
+        leagues: ['site'], routes: ['/admin/flag-lifecycle?admin_view=preview'], reads: [],
+        sources: ['Feature registry, policy and deployment history'], selector: null, gates: ['owner-decision'], prs: [1184],
+        todo: 'As a named owner, verify the filters and history. A signed-out login redirect cannot verify the dashboard.',
+    },
     'admin-access': {
         leagues: ['site'], routes: ['/admin/access?admin_view=preview'], reads: [], sources: ['Named owner session and the site entitlement rules'],
         selector: null, gates: ['owner-decision'], prs: [933],

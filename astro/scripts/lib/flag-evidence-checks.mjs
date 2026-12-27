@@ -454,7 +454,7 @@ export function throttledNote(loads) {
 // Middleware deliberately bounces /preview/admin/* before preview auth.
 // A healthy login page cannot prove that the owner exercised the account flow.
 export function ownerRoute(route) {
-    return route === '/admin/login' || route === '/admin/access?admin_view=preview';
+    return route === '/admin/login' || route === '/admin/access?admin_view=preview' || route === '/admin/flag-lifecycle?admin_view=preview';
 }
 
 export function ownerLoginRedirect(route, load) {
