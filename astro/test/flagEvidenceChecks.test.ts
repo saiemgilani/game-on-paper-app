@@ -489,7 +489,7 @@ describe('beaconErrors', () => {
     });
 });
 
-test.each(['/admin/login', '/admin/access?admin_view=preview'])('the %s bounce needs owner evidence, and errors stay blocking', route => {
+test.each(['/admin/login', '/admin/access?admin_view=preview', '/admin/flag-lifecycle?admin_view=preview'])('the %s bounce needs owner evidence, and errors stay blocking', route => {
     const load = { final: '/admin/login', status: 200, errors: [] };
     expect(ownerLoginRedirect(route, load)).toBe(true);
     for (const problem of [{ status: 403 }, { status: 500 }, { final: '/preview/admin/login' }, { final: 'another origin' },

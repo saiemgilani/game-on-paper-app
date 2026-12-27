@@ -44,6 +44,16 @@ The 30-day public window is a review reminder. An explicitly selected younger re
 2. Start from clean sources. Dry run is the default. Review the proposed files and tests. Only `--apply` writes files, after planning the entire batch. Review the diff and replace obsolete override tests with behavioral assertions. The script never changes tests or merges a PR.
 3. Compare public, preview and relevant subscriber renders against captured data. Exercise the old forced-off path to identify intentional differences. Run flag tests, type checking and CI. Record the reviewed change and revert commit procedure in the PR.
 
+### Owner lifecycle dashboard
+
+A named owner can open [Flag lifecycle](https://gameonpaper.com/admin/flag-lifecycle?admin_view=preview) from Admin or Flags. The preview lists registry states, owners and policy types. Filters overlap. A subscription check can guard only part of a page. Check actual route access separately.
+
+For dates, literal reference counts and removal history, the web build optionally writes a server-only snapshot from main history. Local builds work without it and show unknown history. From a complete checkout in `astro/`, run `node scripts/flag-audit.mjs | node scripts/flag-governance.mjs snapshot` before building to reproduce it. The snapshot reflects the date on the dashboard. Missing or mismatched history cannot establish eligibility.
+
+The [weekly workflow](https://github.com/saiemgilani/game-on-paper-app/actions/workflows/flag-lifecycle.yml) reports release flags enabled for 30 days, previews open for 90 days, missing literal references and repeated direct checks. Nesting warnings cover positive checks with the same locals in Astro and TypeScript. They do not cover aliases or dynamic calls. Existing tests check every owner's policy and condition.
+
+To propose one grouped draft, the repository owner runs the workflow on main with one to five eligible names separated by spaces. A blank input is a report. A single ineligible name blocks the batch. An open cleanup PR or a newer main also blocks publication. The workflow uses its own token, so enable Actions PR creation and confirm CI runs after adding test changes. The draft still needs real-data comparisons, updated override tests, a rollback plan and review. It cannot merge or promote a flag.
+
 ### Evidence handoff and release checks
 
 When a successful deployment overlaps a measurement, its gate queues a replacement even if no flag file changed. Full runs keep the newest pending job. Partial dispatches have their own queue so they cannot displace full measurements. Deploy reruns refresh all cards, ordered by completion time. A superseded measurement leaves the published cards untouched. Check the publish step for the actual SHA and method before relying on the evidence. A local build grades CLS only. The nightly run still covers every preview.

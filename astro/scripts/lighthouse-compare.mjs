@@ -101,11 +101,15 @@ if (!PRESETS.every((p) => p === 'mobile' || p === 'desktop')) usage(`unknown pre
 if (opt['backend-cmd'] && !opt['python-url']) usage('--backend-cmd needs --python-url (the address it serves)');
 // file names derive from routes (the stems visual-check.mjs and walkthrough.mjs use too)
 const slug = slugger(routes);
-const ownerRoute = '/admin/access?admin_view=preview';
-if (routes.includes(ownerRoute) && !opt['python-url']) usage('owner evidence needs --python-url with a loopback backend');
+const ownerPages = new Map([
+  ['/admin/access?admin_view=preview', 'admin-access'],
+  ['/admin/flag-lifecycle?admin_view=preview', 'admin-flag-lifecycle'],
+]);
+const ownerRoutes = routes.filter(r => ownerPages.has(r));
+if (ownerRoutes.length && !opt['python-url']) usage('owner evidence needs --python-url with a loopback backend');
 // Never let the temporary owner cookie affect public routes in the same comparison.
-const recordingGroups = routes.includes(ownerRoute)
-  ? [[ownerRoute], routes.filter(r => r !== ownerRoute)].filter(group => group.length)
+const recordingGroups = ownerRoutes.length
+  ? [ownerRoutes, routes.filter(r => !ownerPages.has(r))].filter(group => group.length)
   : [routes];
 
 const git = (...args) => execFileSync('git', ['-C', REPO, ...args], { encoding: 'utf8' }).trim();
@@ -262,7 +266,7 @@ function prepareTree(name) {
   rmSync(join(astro, 'dist'), { recursive: true, force: true });
   runStep(astro, ['node', 'node_modules/astro/bin/astro.mjs', 'build'], log);
 
-  const owner = routes.includes(ownerRoute) && opt['python-url']
+  const owner = ownerRoutes.length && opt['python-url']
     ? localAccessReview() : undefined;
   if (opt['python-url']) configurePreview(astro, opt['python-url'], process.env.NBA_CAP_EVIDENCE_FIXTURE === '1', owner);
   return { name, sha: sha[name], dir, astro, log, flagsOn, owner };
@@ -306,12 +310,12 @@ async function capture(tree, origin) {
     // first request pays page generation; the second is the warm response
     for (let i = 0; i < 2; i++) {
       const t0 = performance.now();
-      res = await fetch(origin + route, { headers: tree.ownerCookie && route === ownerRoute ? { cookie: tree.ownerCookie } : undefined, signal: AbortSignal.timeout(300_000) });
+      res = await fetch(origin + route, { headers: tree.ownerCookie && ownerPages.has(route) ? { cookie: tree.ownerCookie } : undefined, signal: AbortSignal.timeout(300_000) });
       ms = performance.now() - t0;
       body = await res.text();
     }
-    if (tree.owner && route === ownerRoute && tree.name === 'head' && !body.includes('data-flag="admin-access"')) {
-      throw new Error('Owner evidence did not reach the access matrix');
+    if (tree.owner && ownerPages.has(route) && tree.name === 'head' && !body.includes(`data-flag="${ownerPages.get(route)}"`)) {
+      throw new Error('Owner evidence did not reach the requested dashboard');
     }
     const title = (body.match(/<title>([^<]*)/i)?.[1] ?? '').trim();
     if (tree.name === 'base' && res.status === 404) {
@@ -495,7 +499,7 @@ try {
             for (let run = 0; run < RUNS; run++) {
               const report = join(OUT, 'reports', `e2e-${slug(route)}-${preset}-${name}-${run + 1}.json`);
               const measure = port => lighthouse(origin + route, preset, report, port);
-              const value = route === ownerRoute
+              const value = ownerPages.has(route)
                 ? await withOwnerBrowser(origin, trees[name].ownerCookie, measure)
                 : await measure();
               record('e2e', route, preset, name, run, value);
@@ -509,7 +513,7 @@ try {
           const code = await new Promise((ok) => {
             const child = spawn(process.execPath, [join(ASTRO, 'scripts', 'visual-check.mjs'), ...group], {
               stdio: 'inherit',
-              env: { ...process.env, BASE: origin, OUT: join(OUT, 'shots'), ...(group[0] === ownerRoute && trees[name].ownerCookie ? { VISUAL_CHECK_COOKIES: trees[name].ownerCookie } : {}), VISUAL_CHECK_FORMAT: 'jpeg', VISUAL_CHECK_THUMBS: '1' },
+              env: { ...process.env, BASE: origin, OUT: join(OUT, 'shots'), ...(ownerPages.has(group[0]) && trees[name].ownerCookie ? { VISUAL_CHECK_COOKIES: trees[name].ownerCookie } : {}), VISUAL_CHECK_FORMAT: 'jpeg', VISUAL_CHECK_THUMBS: '1' },
             });
             child.on('exit', ok);
           });
@@ -521,7 +525,7 @@ try {
         const steps = opt.steps.split(',').map((f) => f.trim()).filter(Boolean);
         const runs = [...recordingGroups, ...steps.map((f) => ['--steps', f])];
         for (const args of runs) {
-          const needsOwner = args[0] === ownerRoute || (args[0] === '--steps' && args[1] === 'scripts/walkthroughs/admin-access.mjs');
+          const needsOwner = ownerPages.has(args[0]) || (args[0] === '--steps' && ['scripts/walkthroughs/admin-access.mjs', 'scripts/walkthroughs/flag-lifecycle.mjs'].includes(args[1]));
           say(`head: walkthrough ${args[0] === '--steps' ? args[1] : 'of ' + args.join(' ')}`);
           const code = await new Promise((ok) => {
             const child = spawn(process.execPath, [join(ASTRO, 'scripts', 'walkthrough.mjs'), ...args], {

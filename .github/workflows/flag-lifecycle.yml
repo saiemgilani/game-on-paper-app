@@ -1,0 +1,98 @@
+name: flag-lifecycle
+
+on:
+  schedule:
+    - cron: '37 13 * * 2'
+  workflow_dispatch:
+    inputs:
+      flags:
+        description: 'Leave empty for a report or select up to five eligible flags separated by spaces for one draft'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    if: github.repository == 'saiemgilani/game-on-paper-app' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: astro
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Fetch just this history without preview media
+        run: git fetch --unshallow --no-tags origin "$GITHUB_SHA"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          check-latest: true
+      - run: npm ci --no-audit --no-fund
+      - name: Report current review queues
+        run: |
+          node scripts/flag-audit.mjs > "$RUNNER_TEMP/audit.json"
+          node scripts/flag-governance.mjs weekly < "$RUNNER_TEMP/audit.json" >> "$GITHUB_STEP_SUMMARY"
+
+  draft:
+    needs: report
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.flags != '' &&
+      github.actor == github.repository_owner && github.triggering_actor == github.repository_owner &&
+      github.repository == 'saiemgilani/game-on-paper-app' && github.ref == 'refs/heads/main'
+    concurrency: flag-retirement
+    permissions:
+      contents: write
+      pull-requests: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fetch just this history without preview media
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" fetch --unshallow --no-tags origin "$GITHUB_SHA"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          check-latest: true
+      - name: Verify the entire selection and apply it locally
+        working-directory: astro
+        env:
+          FLAGS: ${{ inputs.flags }}
+        run: |
+          npm ci --no-audit --no-fund
+          node scripts/flag-audit.mjs > "$RUNNER_TEMP/audit.json"
+          names="$(node scripts/flag-governance.mjs draft < "$RUNNER_TEMP/audit.json")"
+          read -r -a flags <<< "$names"
+          node scripts/retire-flags.mjs --apply "${flags[@]}"
+          node scripts/flag-audit.mjs > /dev/null
+          npx vitest run test/flagRegistry.test.ts test/flagEvidence.test.ts
+          git diff --check
+      - name: Require current main and no pending cleanup before opening a draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FLAGS: ${{ inputs.flags }}
+        run: |
+          current="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
+          [[ "$current" == "$GITHUB_SHA" ]] || { echo 'Main advanced. Review the latest report.'; exit 1; }
+          open="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" --jq '.[] | select(.head.repo.full_name == env.GITHUB_REPOSITORY and (.head.ref | startswith("chore/retire-flags-"))) | .number')"
+          [[ -z "$open" ]] || { echo 'A retirement draft is already open.'; exit 1; }
+          branch="chore/retire-flags-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          title="refactor(flags): retire $FLAGS"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add -u -- astro/src
+          git commit --author="$GITHUB_ACTOR <$GITHUB_ACTOR_ID+$GITHUB_ACTOR@users.noreply.github.com>" -m "$title"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push origin "HEAD:refs/heads/$branch"
+          gh pr create --draft --base main --head "$branch" --title "$title" \
+            --body "Owner selection from $GITHUB_SHA. Verify each removed override, dynamic caller, entitlement and cache path. Add real render comparisons, behavioral test updates and evidence routes. Review rollback and require green CI before merge. A workflow token can leave CI pending. Confirm checks ran on the reviewed head after pushing your test changes."

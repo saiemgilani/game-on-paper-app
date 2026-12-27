@@ -1,6 +1,8 @@
 import type { FeatureState } from '../types';
 
 export const platform = {
+    // Owner-only lifecycle review for release flags and ongoing controls.
+    'admin-flag-lifecycle': 'preview',
     // Owner-only plan comparison and sandboxed page previews from Admin → Route access.
     'admin-access': 'preview',
     // The content security policy, enforced: the browser refuses scripts, images, frames and form posts from anywhere the

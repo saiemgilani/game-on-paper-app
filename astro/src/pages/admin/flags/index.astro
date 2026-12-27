@@ -4,7 +4,7 @@
 // from the nightly flag-evidence index (5-minute cache); gates, notes and votes from GOP_ADMIN (utils/flagVotes.ts).
 import { publicationHealth } from "../../../../scripts/lib/evidence-health.mjs";
 import GenericPage from "../../../layouts/GenericPage.astro";
-import { FLAGS } from "../../../utils/features";
+import { FLAGS, isFeatureEnabled } from "../../../utils/features";
 import { FLAG_EVIDENCE } from "../../../utils/flagEvidence";
 import { adminAuthConfig, isAdminOwner } from "../../../utils/adminAuth";
 import { openPromotions, PROMOTE_MAX, prUrl } from "../../../utils/flagPromotion";
@@ -82,6 +82,8 @@ const voteLine = (t: Tally) => {
     <h2 class="mb-0">Flags</h2>
     <span class="badge bg-danger text-white text-uppercase">admin</span>
     {Astro.locals.adminUser && <span class="small text-body-secondary">Signed in as {Astro.locals.adminUser.name} ({Astro.locals.adminUser.role})</span>}
+    {owns && isFeatureEnabled('admin-flag-lifecycle', Astro.locals) &&
+        <a class="small" href="/admin/flag-lifecycle?admin_view=preview">Flag lifecycle</a>}
     <a class="ms-auto small" href="/admin">Back to Admin</a>
   </div>
   <p class="small text-body-secondary mb-2" id="fl-summary">
