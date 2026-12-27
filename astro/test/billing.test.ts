@@ -13,7 +13,8 @@ vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV
 import { memEnv, SESSION as kv } from './helpers/memKV';
 import { addHold, applySubscription, closeDispute, GRACE_MS, liftRefunds, parseHold, periodOver, subscriptionState, verifyStripeSignature } from '../src/utils/billing';
 import { TERMS_VERSION } from '../src/utils/legalPages';
-import { POST as webhook } from '../src/pages/billing/webhook';
+import { applyEvent, POST as webhook } from '../src/pages/billing/webhook';
+import { queues } from './helpers/queues';
 import { POST as checkout } from '../src/pages/billing/checkout';
 import { mintProCookie, PRO_COOKIE } from '../src/utils/pro';
 
@@ -194,6 +195,88 @@ describe('POST /billing/webhook', () => {
         const before = calls.length;
         expect(await (await deliver(completed)).text()).toBe('already applied');
         expect(calls.length).toBe(before);
+    });
+
+    describe("with 'queue-webhooks' on", () => {
+        afterEach(() => { queues.off(); });
+        /** every row the event left, but for the record of the event itself and the time of writing */
+        const kept = () => [...kv.m].filter(([k]) => !k.startsWith('bill:evt:')).map(([k, v]) => [k, v.v.replace(/"at":\d+/, '')]);
+        test('a checked event is only queued; applied from the queue it does what the route does, once', async () => {
+            await deliver(completed);
+            const without = kept();
+            expect(without.length).toBeGreaterThan(1);
+            kv.m.clear(); calls = [];
+            const sent = queues.on('webhook');
+            const res = await deliver(completed);
+            expect([res.status, await res.text(), kv.m.size, calls.length]).toEqual([200, 'queued', 0, 0]);
+            // delivered twice, as Queues may
+            expect(await applyEvent(sent[0].body)).toBe('ok');
+            const before = calls.length;
+            expect(await applyEvent(sent[0].body)).toBe('already applied');
+            expect(calls.length).toBe(before);
+            expect(kept()).toEqual(without);
+        });
+        test('only what the handlers read is queued: no name, postal address, phone or card, and a charge\'s email masked', async () => {
+            const sent = queues.on('webhook');
+            const person = { name: 'Pat Buyer', phone: '+15550100', address: { line1: '1 Main St', postal_code: '30303' } };
+            await deliver({ ...completed, data: { object: { ...completed.data.object, customer: { id: 'cus_1', ...person }, customer_details: { ...person, email: 'buyer@example.com' }, shipping: person } } });
+            await deliver({ id: 'evt_f1', type: 'invoice.payment_failed', data: { object: { id: 'in_1', object: 'invoice', customer_name: person.name, customer_phone: person.phone,
+                customer_address: person.address, customer_email: 'buyer@example.com', parent: { subscription_details: { subscription: { id: 'sub_1', ...person }, metadata: person } } } } });
+            await deliver({ id: 'evt_r1', type: 'charge.refunded', data: { object: { id: 'ch_1', object: 'charge', billing_details: { ...person, email: 'buyer@example.com' }, receipt_email: 'buyer@example.com',
+                payment_method_details: { card: { last4: '4242' } }, shipping: person } } });
+            expect(sent).toHaveLength(3);
+            const text = JSON.stringify(sent);
+            for (const secret of ['Pat', '5550100', 'Main St', '30303', '4242']) expect(text, secret).not.toContain(secret);
+            // a checkout's own address is what the plan is granted to
+            const [checkout, invoice, charge] = sent.map((m) => (m.body as { object: unknown }).object);
+            expect(checkout).toMatchObject({ customer: { id: 'cus_1' }, metadata: { gop_email: 'buyer@example.com' } });
+            expect(JSON.stringify([invoice, charge])).not.toContain('buyer@');
+            expect(charge).toMatchObject({ receipt_email: 'b***@example.com' });
+            expect(invoice).toMatchObject({ parent: { subscription_details: { subscription: { id: 'sub_1' } } } });
+        });
+        test('the details an email or an alert prints are queued', async () => {
+            const sent = queues.on('webhook');
+            const kept = async (object: Record<string, unknown>) => {
+                await deliver({ id: `evt_${object.id}`, type: 'any', data: { object } });
+                return JSON.parse(JSON.stringify((sent.at(-1)!.body as { object: unknown }).object));
+            };
+            for (const o of [
+                { id: 'cs_1', metadata: { gop_email: 'buyer@example.com', gop_plan: 'gop_plus_annual' } },
+                { id: 'in_1', billing_reason: 'subscription_create', attempt_count: 2, hosted_invoice_url: 'https://invoice.stripe.com/i/1' },
+                { id: 'dp_1', amount: 4000, currency: 'eur', reason: 'fraudulent', evidence_details: { due_by: NOW_S } },
+            ]) expect(await kept(o)).toMatchObject(o);
+        });
+        test('an event Stripe did not sign is refused before the queue', async () => {
+            const sent = queues.on('webhook');
+            expect((await deliver(completed, { secret: 'whsec_wrong' })).status).toBe(400);
+            expect(sent).toEqual([]);
+        });
+        test('KV down: Stripe is told to try again and the log says why, with or without the queue', async () => {
+            const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+            vi.spyOn(kv, 'get').mockRejectedValue(new Error('KV down'));
+            expect((await deliver(completed)).status).toBe(500);
+            expect(log.mock.calls.flat().join()).toContain('evt_c1 not applied: Error: KV down');
+            const sent = queues.on('webhook');
+            expect((await deliver(completed)).status).toBe(200);
+            await expect(applyEvent(sent[0].body)).rejects.toThrow('KV down');
+        });
+        test('a queue that takes nothing leaves the event to the route', async () => {
+            vi.spyOn(console, 'error').mockImplementation(() => {});
+            queues.on('webhook', undefined, false);
+            expect(await (await deliver(completed)).text()).toBe('ok');
+            expect(await ent('buyer@example.com')).toMatchObject({ tier: 'plus' });
+        });
+        test('from the queue a Stripe outage is worth another try, and an object Stripe does not have is not', async () => {
+            vi.spyOn(console, 'error').mockImplementation(() => {});
+            const sent = queues.on('webhook');
+            await deliver(completed);
+            stripeStatus = 500;
+            await expect(applyEvent(sent[0].body)).rejects.toThrow('500');
+            expect(await kv.get('bill:evt:evt_c1')).toBeNull(); // not marked, so the next try applies it
+            stripeStatus = 0; subs = {};
+            expect(await applyEvent(sent[0].body)).toBe('not applied');
+            expect(await kv.get('bill:evt:evt_c1')).toContain('No such subscription');
+        });
     });
 
     test('upgrade, then cancel: re-read state wins, and a cancel ends only that subscription', async () => {

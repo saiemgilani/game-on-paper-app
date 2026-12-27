@@ -109,7 +109,7 @@ export const responses = {
 };
 
 export const writeResult = z.object({
-  ok: bool, error: text.optional(), purged: bool.optional(), results: z.record(text, z.unknown()).optional(),
+  ok: bool, error: text.optional(), purged: bool.optional(), queued: bool.optional(), results: z.record(text, z.unknown()).optional(),
 });
 
 export type ResponseFor<K extends keyof typeof responses> = z.output<typeof responses[K]>;
