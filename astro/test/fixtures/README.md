@@ -3183,6 +3183,12 @@ divisions' playoffs) with the columns /playoff/history reads, captured 2026-12-2
 `cfb.schedule`. The four quarterfinals and most bowls were still to come. The finished playoffs the page also shows are
 `src/static/cfp-brackets.json`, built by `python/tools/build_cfp_history.py`.
 
+### `nfl-coordinators.json`
+
+44 rows of `nfl.coordinator_seasons` as built on December 26, 2026 (`{columns, rows}`): Kansas City from 2019, San Francisco, the Chargers and
+Carolina from 2023, and Houston's first season, 2002, which has nothing before it. A draft: the table is rebuilt from the checked NFL files, so
+the tests work from the rows and pin only names and weeks.
+
 ### `cfb-head-coaches.json`
 
 Real rows for `test/cfbHeadCoaches.test.ts`, stored as `{columns, rows}` a table. Read on 2026-12-25: `head_coach_stints` and `careers`

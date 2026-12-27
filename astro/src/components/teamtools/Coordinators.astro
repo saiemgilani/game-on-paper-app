@@ -42,13 +42,13 @@ const description = 'How each NFL offensive and defensive coordinator\'s unit pl
 const breadcrumbs: PageBreadcrumb[] = [{ title: 'Coordinators', url: '/nfl/coordinators', active: board?.kind !== 'coach' }, ...(board?.kind === 'coach' ? [{ title: board.name, url: coordinatorsPath({ coach: board.id }), active: true }] : [])];
 const { train, holdout } = COORDINATOR_MODEL, model = SIDES.find((s) => s.key === side)!.model;
 const allowed = side === 'defense' ? ' allowed. Lower is better' : '';
-const half = holdout[0];
+const players = board?.kind === 'coach' ? 'what its players did in earlier seasons' : side === 'offense' ? 'what its passers, runners and receivers did in earlier seasons' : "its defenders' earlier tackles, sacks and takeaways";
 const note = [
-    all && 'This list is in order of seasons, not a ranking.',
-    !locked && `The expected number comes from last season's rating and the players on hand: ${side === 'offense' || board?.kind === 'coach' ? "the passers', runners' and receivers' earlier seasons" : ''}${board?.kind === 'coach' ? ', or ' : ''}${side === 'defense' || board?.kind === 'coach' ? "the defenders' earlier tackles, sacks and takeaways" : ''}, and where the roster was drafted. It was set on ${train[0]} to ${train[1]}, and missed by less than last season's rating alone from ${half} to ${holdout[1]}.`,
-    "It is the unit's number, with luck, injuries and the head coach in it.",
+    all && 'In order of seasons, not a ranking.',
+    !locked && `A unit's expected number comes from last season's, ${players}, and where the roster was drafted. It was set on ${train[0]} to ${train[1]}; from ${holdout[0]} to ${holdout[1]} it missed by less than last season's number alone.`,
+    "These are the unit's numbers, with luck, injuries and the head coach in them.",
     !locked && !model.record.passed && 'How a coordinator did against expectations before has not helped predict the next season.',
-    'Names since 2025 and some before are from Wikipedia.',
+    'Some names are from Wikipedia.',
 ].filter(Boolean).join(' ');
 ---
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/nfl/coordinators" breadcrumbs={breadcrumbs} canonicalPath={board?.kind === 'coach' ? coordinatorsPath({ coach: board.id }) : '/nfl/coordinators'}>
@@ -84,23 +84,23 @@ const note = [
                     <thead><tr>
                         <th class="text-left">Team</th>
                         <th class="text-left">Coordinator</th>
+                        {!locked && <th class="text-center"><abbr title="How much better than expected the unit was, in EPA per play">Vs. Expected</abbr></th>}
                         <th class="text-center"><abbr title={`Opponent-adjusted EPA per play${allowed}`}>Adj. EPA/Play</abbr></th>
                         <th class="text-center"><abbr title="Rank in adjusted EPA per play">Rank</abbr></th>
                         <th class="text-center"><abbr title="Change in adjusted EPA per play from last season. Plus is better">Change</abbr></th>
                         {!locked && <th class="text-center"><abbr title="Rank of the players on hand, from what they did in earlier seasons and where they were drafted">Talent</abbr></th>}
                         {!locked && <th class="text-center"><abbr title={`Adjusted EPA per play that last season and the players pointed to${allowed}`}>Expected</abbr></th>}
-                        {!locked && <th class="text-center"><abbr title="How much better than expected the unit was, in EPA per play">Vs. Expected</abbr></th>}
                     </tr></thead>
                     <tbody>{board.units.map(({ row, people }, i) => (
                         <tr data-team={row.team}>
                             <td class="text-left text-nowrap"><small class="me-2" style="opacity: 50%">{i + 1}</small><TeamLink league="nfl" {...team(row.team_id, row.team)} href={keep(`/nfl/year/${row.season}/team/${row.team_id}`)} lazy={i > 15} /></td>
                             <td class="text-left text-nowrap"><CoordinatorNames people={people} head={row.head_coach} /></td>
+                            {!locked && <td class:list={['text-center numeral', sort === 'above' && row.above_expected !== null && shade(i, board.units.length)]}>{signed(row.above_expected)}</td>}
                             <td class="text-center numeral">{epa(row.adj_epa)}</td>
                             <td class:list={['text-center numeral', sort === 'rating' && shade(i, board.units.length)]}>{row.rank}</td>
                             <td class:list={['text-center numeral', sort === 'change' && row.change !== null && shade(i, board.units.length)]}>{signed(row.change)}</td>
                             {!locked && <td class="text-center numeral">{row.talent_rank ?? '—'}</td>}
                             {!locked && <td class="text-center numeral">{epa(expectedEpa(row))}</td>}
-                            {!locked && <td class:list={['text-center numeral', sort === 'above' && row.above_expected !== null && shade(i, board.units.length)]}>{signed(row.above_expected)}</td>}
                         </tr>
                     ))}</tbody>
                 </table>
@@ -126,7 +126,7 @@ const note = [
                             <td class="text-center numeral">{signed(p.rating)}</td>
                             <td class="text-center numeral">{signed(p.above)}</td>
                             <td class="text-center numeral text-nowrap">{p.better} of {p.rated}</td>
-                            <td class="text-left text-nowrap">{p.teams.map((t) => t.abbr).join(', ')}</td>
+                            <td class="text-left text-nowrap">{p.teams.map((t) => teamAbbr('nfl', t.id, t.abbr)).join(', ')}</td>
                         </tr>
                     ))}</tbody>
                 </table>
@@ -139,22 +139,22 @@ const note = [
                         <th class="text-left">Season</th>
                         <th class="text-left">Team</th>
                         <th class="text-left">Side</th>
+                        {!locked && <th class="text-center"><abbr title="How much better than expected the unit was, in EPA per play">Vs. Expected</abbr></th>}
                         <th class="text-center"><abbr title="Opponent-adjusted EPA per play. Lower is better for a defense">Adj. EPA/Play</abbr></th>
                         <th class="text-center"><abbr title="Rank in adjusted EPA per play">Rank</abbr></th>
                         <th class="text-center"><abbr title="Change in adjusted EPA per play from last season. Plus is better">Change</abbr></th>
                         {!locked && <th class="text-center"><abbr title="Rank of the players on hand">Talent</abbr></th>}
-                        {!locked && <th class="text-center"><abbr title="How much better than expected the unit was, in EPA per play">Vs. Expected</abbr></th>}
                     </tr></thead>
                     <tbody>{board.rows.map((r, i) => (
                         <tr>
                             <td class="text-left numeral text-nowrap"><a href={keep(coordinatorsPath({ side: r.side, season: r.season }))}>{r.season}</a>{r.weeks && <Fragment>{' '}<small class="text-muted">{r.weeks === 'shared' ? 'shared' : `weeks ${r.weeks}`}</small></Fragment>}</td>
                             <td class="text-left text-nowrap"><TeamLink league="nfl" {...team(r.team_id, r.team)} href={keep(`/nfl/year/${r.season}/team/${r.team_id}`)} lazy={i > 15} /></td>
                             <td class="text-left">{r.side === 'offense' ? 'Offense' : 'Defense'}</td>
+                            {!locked && <td class="text-center numeral">{signed(r.above_expected)}</td>}
                             <td class="text-center numeral">{epa(r.adj_epa)}</td>
                             <td class:list={['text-center numeral', rankShade(r.rank)]}>{r.rank}</td>
                             <td class="text-center numeral">{signed(r.change)}</td>
                             {!locked && <td class="text-center numeral">{r.talent_rank ?? '—'}</td>}
-                            {!locked && <td class="text-center numeral">{signed(r.above_expected)}</td>}
                         </tr>
                     ))}</tbody>
                 </table>
