@@ -91,7 +91,7 @@ export const POST: APIRoute = async ({ request, locals: viewer, url }) => {
         }
     }
     const read = readFilter(json, question, (targetKind, targetLeague) =>
-        targetKind === kind && targetLeague === league ? setup : finderSetup(targetKind, targetLeague));
+        targetKind === kind && targetLeague === league ? setup : finderSetup(targetKind, targetLeague), { kind, league });
     if (!read) return jsonResponse({ href: null, reason: 'nothing to search for', model, usd }, NO_STORE);
     if (!on(FINDER_FLAG[read.kind]) || (read.kind === 'player' && !on('stat-search')) || (read.league === 'nfl' && !on('nfl'))) return none('that finder is off');
     const q = await signedReadLink(secret, finderSetup(read.kind, read.league).options, read.filter, question, read.unused);
