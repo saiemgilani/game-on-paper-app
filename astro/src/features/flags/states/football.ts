@@ -3,10 +3,6 @@ import type { FeatureState } from '../types';
 export const football = {
     // Team EPA history: four seasons of offense, defense and net special teams with each game's box values.
     'team-epa-timeline': 'preview',
-    // The rebuilt game page (#189) AND play marks (#187): public traffic gets
-    // the frozen pre-v2 snapshot (components/game/classic/); the preview cookie
-    // renders the new tree. Promote by flipping to 'on' and deleting classic/.
-    'game-page-v2': 'on',
     // Mobile scoreboard: one-line rows (GameCompactRow) instead of cards under
     // 768px. Desktop keeps the card grid either way.
     'scoreboard-compact': 'on',
@@ -351,9 +347,6 @@ export const football = {
     // link into a 404 namespace is worse than no link. Promote to 'on' once the
     // player-keyed Data API routes are live and the sitemap block is filled in.
     'player-pages': 'on',
-    // Link the team names in the h1 to /team/<id>. GameHeader is shared by
-    // both game-page twins and the pregame page. Back always opens the scoreboard.
-    'game-links': 'on',
     // One team-colour decision per game (utils/misc.ts pickGameColors), a pair
     // per theme, handed to every chart on the game page (WP, EP, drive charts,
     // Deserved Win %) and the matchup radar. Off: each chart keeps its own
@@ -408,12 +401,6 @@ export const football = {
     // ACC-2026-0609: on /charts/builder and the /nfl twin, ten ready-made charts as links above the builder, and a sentence that
     // says which teams are plotted, what each axis is and which way is better. Rendered on the server; the island is unchanged.
     'chart-presets': 'preview',
-    // The Record panel on the season team page (/year/N/team/<id> and the /nfl
-    // twin): the team's record split by home/away/neutral, conference (division
-    // in the NFL), one-score games, vs FBS and vs ranked. It pivots the schedule
-    // rows the page already reads for the TeamCard, so no request changes.
-    // Promote to 'on' once the table has been reviewed on production data.
-    'team-record-splits': 'on',
     // The team profile's Metric History (/team/<id> and the /nfl twin) draws its boxes from the national
     // distribution of team SEASONS (sdv-db `team_summaries/percentiles`, one read) instead of the team-GAME
     // ladder, and Net Statistics get boxes too. National Trends (/charts/trends and the /nfl twin) draws the same

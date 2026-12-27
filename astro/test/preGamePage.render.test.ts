@@ -102,10 +102,10 @@ beforeAll(async () => {
     container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
 });
 
-const render = async (league: 'cfb' | 'nfl', flagOverrides: Record<string, boolean> = {}) => {
+const render = async (league: 'cfb' | 'nfl', flagOverrides: Record<string, boolean> = {}, preview = true) => {
     const { id } = FIXTURES[league];
     const { default: PreGamePage } = await import('../src/components/game/PreGamePage.astro');
-    const locals = renderLocals({ league, preview: true, flagOverrides });
+    const locals = renderLocals({ league, preview, flagOverrides });
     const { season, competitions } = payloads[league].playbyplay.gamepackageJSON.header;
     // read by the route (routes/game.ts), which pregameModels.test.ts drives whole
     const teamTalent = await readPregameTalent(league, locals as App.Locals, season.year, competitions[0].competitors.map((c: any) => c.team.id));
@@ -117,6 +117,12 @@ const render = async (league: 'cfb' | 'nfl', flagOverrides: Record<string, boole
     if (process.env.DUMP_HTML) writeFileSync(`${process.env.DUMP_HTML}.${league}.html`, html);
     return html;
 };
+
+test.each(['cfb', 'nfl'] as const)('[%s] the public pregame includes the venue and recent form', async (league) => {
+    const html = await render(league, {}, false);
+    expect(html).toContain(league === 'cfb' ? 'Rose Bowl' : 'Mercedes-Benz Stadium');
+    expect(html).toContain('Recent Form');
+}, 60_000);
 
 describe('PreGamePage renders a scheduled NFL game as an NFL page', () => {
     let html = '';
