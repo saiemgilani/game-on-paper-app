@@ -200,6 +200,12 @@ const NFL_DARK_L = 30, NFL_DIM_L = 45;
  */
 export const NFL_BEARS_NAVY_MIN_DELTA_E = 33;
 const NFL_BEARS_ID = '3';
+/**
+ * Miami's teal passes the general limit against blues that still look like it at chart line width (ACC-2026-0661: 21.7 from the Chargers'
+ * blue). Closer than this in a theme, Miami charts in its orange there; no other team changes.
+ */
+export const NFL_DOLPHINS_TEAL_MIN_DELTA_E = 22;
+const NFL_DOLPHINS_ID = '15';
 /** Philadelphia charts in midnight green or kelly, so its opponent never shows a green of its own. */
 const NFL_ALL_GREEN_ID = '21';
 
@@ -235,14 +241,25 @@ export function pickNflGameColors(home: TeamColorSource | TeamColorSource[], awa
     const strict = light || dark ? pickGameColors(h, a, GAME_BACKGROUNDS, NFL_DARK_PAIR_MIN_DELTA_E) : base;
     const picked = { light: light ? strict.light : base.light, dark: dark ? strict.dark : base.dark };
 
+    const first = (colors: unknown[]) => colors.map(validTeamHex).find((c) => c !== null);
     // the Bears: orange in place of a navy too close to the opponent's colour, on light only (the dark theme lifts the navy)
     const bearsHome = teamId(home) === NFL_BEARS_ID;
     if (bearsHome || teamId(away) === NFL_BEARS_ID) {
         const bears = bearsHome ? h : a, side = bearsHome ? 'home' : 'away';
-        const first = (colors: unknown[]) => colors.map(validTeamHex).find((c) => c !== null);
         const navy = first(bears.map((s) => s?.color)), orange = first(bears.flatMap((s) => [s?.alternateColor, s?.alt_color]));
         if (orange && picked.light[side] === navy && deltaE2000(picked.light.home, picked.light.away) < NFL_BEARS_NAVY_MIN_DELTA_E) {
             picked.light = pickGameColors(bearsHome ? { color: orange } : h, bearsHome ? a : { color: orange }, GAME_BACKGROUNDS, NFL_DARK_PAIR_MIN_DELTA_E).light;
+        }
+    }
+
+    // the Dolphins: orange in place of a teal too close to the opponent's colour, in either theme
+    const dolphinsHome = teamId(home) === NFL_DOLPHINS_ID;
+    if (dolphinsHome || teamId(away) === NFL_DOLPHINS_ID) {
+        const dolphins = dolphinsHome ? h : a, side = dolphinsHome ? 'home' : 'away';
+        const teal = first(dolphins.map((s) => s?.color)), orange = first(dolphins.flatMap((s) => [s?.alternateColor, s?.alt_color]));
+        if (orange) for (const theme of ['light', 'dark'] as const) {
+            if (picked[theme][side] !== teal || deltaE2000(picked[theme].home, picked[theme].away) >= NFL_DOLPHINS_TEAL_MIN_DELTA_E) continue;
+            picked[theme] = pickGameColors(dolphinsHome ? { color: orange } : h, dolphinsHome ? a : { color: orange })[theme];
         }
     }
 

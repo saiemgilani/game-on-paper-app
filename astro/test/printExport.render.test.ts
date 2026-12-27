@@ -207,3 +207,12 @@ describe('composeChartPng', () => {
         expect(calls).toContainEqual(['fillText', 'T', 32, 68, 832]);
     });
 });
+
+test("the team page's download links are as wide as their charts, not the window", () => {
+    // each slot's chart component opens a container; the trends chart's own canvas component opens a second inside it
+    const read = (f: string) => readFileSync(new URL(`../src/components/${f}`, import.meta.url), 'utf8');
+    const tools = read('PrintExportTools.astro');
+    expect(tools).toContain("['team-trends-slot', 'Trends', 'container px-4']");
+    expect(tools).toContain("['team-radar-slot', 'Radar', 'container']");
+    for (const f of ['charts/TeamTrendsChart.svelte', 'charts/TrendsChart.svelte', 'charts/TeamRadarChart.svelte']) expect(read(f), f).toMatch(/^<div class="container"/m);
+});
