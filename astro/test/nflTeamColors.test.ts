@@ -46,6 +46,25 @@ describe('pickNflGameColors', () => {
         expect(pickNflGameColors(CHI, T.PHI).light).toEqual({ home: '#0b1c3a', away: '#4c9f38' });
         expect(pickNflGameColors(T.GB, { id: '3', color: '0b1c3a', alternateColor: 'null' }).light.away).toBe('#0b1c3a');
     });
+    // the pregame and matchup pages read team_info before ESPN: there the Chargers' blue is 21.7 from Miami's teal, ESPN's is 19.99
+    const FINS = { team_id: 15, color: '#008E97', alt_color: '#F58220' };
+    test.each([
+        ['LAC', { team_id: 24, color: '#007BC7', alt_color: '#ffc20e' }, '#007bc7', ['light', 'dark']],
+        ['DET', { team_id: 8, color: '#0076B6', alt_color: '#B0B7BC' }, '#0076b6', ['light', 'dark']],
+        ['HOU', { team_id: 34, color: '#03202F', alt_color: '#A71930' }, '#465f71', ['dark']],
+    ] as const)('MIA and %s: the Dolphins are orange, whichever side is home, and the opponent keeps its colour', (_, opp, color, themes) => {
+        for (const theme of themes) {
+            expect(pickNflGameColors(FINS, opp)[theme]).toEqual({ home: '#f58220', away: color });
+            expect(pickNflGameColors(opp, FINS)[theme]).toEqual({ home: color, away: '#f58220' });
+            expect(pickNflGameColors([FINS, T.MIA], [opp, null])[theme]).toEqual({ home: '#f58220', away: color });
+        }
+    });
+    test('the Dolphins keep teal where it separates, and with no second colour', () => {
+        const BUF = { team_id: 2, color: '#00338D', alt_color: '#C60C30' }, LAC = { team_id: 24, color: '#007BC7', alt_color: '#ffc20e' };
+        expect(pickNflGameColors(FINS, BUF).light).toEqual({ home: '#008e97', away: '#00338d' });
+        expect(pickNflGameColors(T.LV, T.MIA).dark).toEqual({ home: '#a5acaf', away: '#008e97' });
+        expect(pickNflGameColors({ ...FINS, alt_color: 'null' }, LAC).light.home).toBe('#008e97');
+    });
     test('DEN at NYJ: Denver reads orange in light mode (today it is navy)', () => {
         expect(pickGameColors(T.NYJ, T.DEN).light).toEqual({ home: '#115740', away: '#0a2343' });
         expect(pickNflGameColors(T.NYJ, T.DEN).light).toEqual({ home: '#115740', away: '#fc4c02' });
@@ -139,8 +158,9 @@ describe('call sites', () => {
     test('the matchup view: NFL with the flag on reads the NFL picks; college does not', async () => {
         const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
         const { default: View } = await import('../src/components/game/MatchupView.astro');
-        const home = { team_id: 21, color: '06424d', alt_color: '000000' }, away = { team_id: 13, color: '000000', alt_color: 'a5acaf' };
-        const radar = async (league: 'nfl' | 'cfb') => {
+        const eagles = { team_id: 21, color: '06424d', alt_color: '000000' }, raiders = { team_id: 13, color: '000000', alt_color: 'a5acaf' };
+        const dolphins = { team_id: 15, color: '#008E97', alt_color: '#F58220' }, chargers = { team_id: 24, color: '#007BC7', alt_color: '#ffc20e' };
+        const radar = async (league: 'nfl' | 'cfb', home: object = eagles, away: object = raiders) => {
             const html = await container.renderToString(View, {
                 props: { homeTeamSeason: { team: home, events: [] }, awayTeamSeason: { team: away, events: [] }, homeTeamSummary: null, awayTeamSummary: null, matchupHistory: [] } as any,
                 locals: { league, flagOverrides: { 'game-colours': true, 'nfl-team-colors': true } } as any,
@@ -148,8 +168,9 @@ describe('call sites', () => {
             const props = html.replace(/&quot;/g, '"').match(/MatchupRadarChart[^>]*/)![0];
             return /"home":\[0,"(#[0-9a-f]{6})"\]/.exec(props)![1];
         };
-        expect(await radar('nfl')).toBe(pickNflGameColors(home as any, away as any).light.home);
-        expect(await radar('cfb')).toBe(pickGameColors(home as any, away as any).light.home);
-        expect(pickNflGameColors(home as any, away as any).light.home).not.toBe(pickGameColors(home as any, away as any).light.home);
+        expect(await radar('nfl')).toBe(pickNflGameColors(eagles, raiders).light.home);
+        expect(await radar('cfb')).toBe(pickGameColors(eagles, raiders).light.home);
+        expect(pickNflGameColors(eagles, raiders).light.home).not.toBe(pickGameColors(eagles, raiders).light.home);
+        expect(await radar('nfl', dolphins, chargers)).toBe('#f58220');
     });
 });
