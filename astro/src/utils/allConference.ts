@@ -24,13 +24,17 @@ export interface AllConferenceData {
     teams: [string, number, string, PickRow[]][];
 }
 
-/** Whether a file is the table: every part the page reads, and every pick at a school it lists. */
+const LINE = ['QB', 'RB', 'WR', 'TE', 'OL', 'T', 'G', 'C', 'DL', 'DE', 'DT', 'LB', 'DB', 'CB', 'S', 'All-purpose', 'RS', 'K', 'P', 'LS', 'ST'];
+const lineupOrder = (p: string) => LINE.indexOf(p);
+
+/** Whether a file is the table: every part the page reads, and every pick at a school it lists and a position it knows. */
 export function isAllConference(x: unknown): x is AllConferenceData {
     const d = x as AllConferenceData | null;
     return !!d && [d.license, d.gaps].every((t) => typeof t === 'string' && t !== '') && [d.conferences, d.schools, d.teams].every((l) => Array.isArray(l) && l.length > 0)
+        && d.schools.every((s) => Array.isArray(s) && typeof s[0] === 'string' && Number.isInteger(s[1]) && typeof s[2] === 'boolean')
         && d.conferences.every(([k]) => d.teams.some(([c]) => c === k))
         && d.teams.every(([k, season, page, rows]) => d.conferences.some(([c]) => c === k) && Number.isInteger(season) && typeof page === 'string' && Array.isArray(rows)
-            && rows.every((r) => d.schools[r[0]] !== undefined && typeof r[1] === 'string' && typeof r[2] === 'string' && /^([CMA]?[123])+$/.test(r[3])));
+            && rows.every((r) => d.schools[r[0]] !== undefined && typeof r[1] === 'string' && lineupOrder(spot(r[2]) ?? '') >= 0 && /^([CMA]?[123])+$/.test(r[3])));
 }
 
 /** Who picks a team, in the order the columns stand: [mark, name, name on a phone]. */
@@ -46,9 +50,6 @@ export interface AllConferencePlayer {
     /** his ESPN id, when he has a passing, rushing or receiving row that season */
     id: number | null;
 }
-
-const LINE = ['QB', 'RB', 'WR', 'TE', 'OL', 'T', 'G', 'C', 'DL', 'DE', 'DT', 'LB', 'DB', 'CB', 'S', 'All-purpose', 'RS', 'K', 'P', 'LS', 'ST'];
-const lineupOrder = (p: string) => LINE.indexOf(p);
 
 const schoolAt = (data: AllConferenceData, i: number): HonorSchool => {
     const [name, id, fbs] = data.schools[i];
@@ -76,6 +77,10 @@ export function allConferencePick(q: URLSearchParams, data: AllConferenceData): 
     const seasons = conferenceSeasons(data, conference), season = Number(q.get('season'));
     return { conference, season: seasons.includes(season) ? season : seasons[0] };
 }
+
+/** The Wikipedia pages behind some seasons, newest first: `shown` says which conference and season. */
+export const wikipediaPages = (data: AllConferenceData, shown: (conference: string, season: number) => boolean): { season: number; page: string }[] =>
+    data.teams.filter(([k, y]) => shown(k, y)).map(([, season, page]) => ({ season, page })).sort((a, b) => b.season - a.season);
 
 /** One season's team: the players by the best team they are on, each in the order a lineup is read, and the selectors that have a column. */
 export function allConferenceTeam(data: AllConferenceData, conference: string, season: number): { page: string; selectors: [string, string, string][]; players: AllConferencePlayer[] } {

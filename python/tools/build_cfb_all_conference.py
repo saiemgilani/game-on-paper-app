@@ -226,7 +226,7 @@ def fetch(url: str, path: Path, headers: dict | None = None) -> bytes:
             path.write_bytes(r.read())
             if url.startswith(DUMP):
                 stamp = parsedate_to_datetime(r.headers["Last-Modified"])
-                (path.parent / "dump.txt").write_text(f"{stamp:%Y-%m}")
+                (path.parent / "dump.txt").write_text(f"{stamp:%Y-%m}", encoding="utf-8")
     return path.read_bytes()
 
 
@@ -240,7 +240,7 @@ def read_pages(work: Path) -> dict[str, str]:
     """Every page a team can be on, as wikitext."""
     kept = work / "pages.json"
     if kept.exists():
-        return json.loads(kept.read_text())
+        return json.loads(kept.read_text(encoding="utf-8"))
     want = {t for c, spec in CONFERENCES.items() for y in spec[4] for t in titles(c, y)}
     offsets, blocks = set(), defaultdict(set)
     for line in bz2.decompress(fetch(f"{DUMP}-index.txt.bz2", work / "index.bz2")).decode().rstrip("\n").split("\n"):
@@ -261,7 +261,7 @@ def read_pages(work: Path) -> dict[str, str]:
                 raise ValueError(f"a page in the dump at byte {at} has no title or no text")
             if (title := html.unescape(head[1])) in names:
                 pages[title] = html.unescape(text[1] or "")
-    kept.write_text(json.dumps(pages, ensure_ascii=False))
+    kept.write_text(json.dumps(pages, ensure_ascii=False), encoding="utf-8")
     return pages
 
 
@@ -683,7 +683,7 @@ def main() -> None:
             lists.append((key, season, page, out))
     firsts = {(y, schools[row[0]], name_key(row[1])) for _, y, _, rows in lists for row in rows if "1" in row[3]}
     covered = {(y, schools[row[0]]) for _, y, _, rows in lists for row in rows}
-    book = json.loads((Path(__file__).parents[2] / "astro/src/static/cfb-honors.json").read_text())
+    book = json.loads((Path(__file__).parents[2] / "astro/src/static/cfb-honors.json").read_text(encoding="utf-8"))
     asked = [(r[0], book["schools"][r[1]][1], name_key(r[2])) for r in book["allAmericans"]]
     asked = [a for a in asked if a[:2] in covered]
     found = sum(a in firsts for a in asked)
@@ -709,7 +709,9 @@ def main() -> None:
     body = ",\n".join(dump([c, y, p, [[at[s], *rest] for s, *rest in rows]]) for c, y, p, rows in lists)
     names = [[k, v[0]] for k, v in CONFERENCES.items()]
     args.out.write_text(
-        f'{{"license":"CC BY-SA 4.0","source":"Wikipedia","dump":"{(args.work / "dump.txt").read_text()}","gaps":{dump(GAPS)},"conferences":{dump(names)},\n"schools":{dump([[s, schools[s], schools[s] in fbs] for s in order])},\n"teams":[{body}]}}\n'
+        f'{{"license":"CC BY-SA 4.0","source":"Wikipedia","dump":"{(args.work / "dump.txt").read_text(encoding="utf-8")}","gaps":{dump(GAPS)},"conferences":{dump(names)},\n"schools":{dump([[s, schools[s], schools[s] in fbs] for s in order])},\n"teams":[{body}]}}\n',
+        encoding="utf-8",
+        newline="\n",
     )
     print(f"{args.out.stat().st_size} bytes")
 

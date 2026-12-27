@@ -12,7 +12,7 @@ if (!isFeatureEnabled('cfb-honors', Astro.locals)) return Astro.rewrite('/404');
 Astro.locals.league = 'cfb';
 setCache(Astro, { maxAge: 24 * 60 * 60, swr: 24 * 60 * 60, tags: ['season'] });
 const allConference = isFeatureEnabled('cfb-all-conference', Astro.locals) ? await readAllConference() : undefined;
-// a page without the teams is not kept: the next view asks for them again
+// a page without the teams is not kept, whichever view it is: each lists All-Conference and its schools in its menus
 if (allConference === null) uncacheable(Astro);
 ---
 <Honors allConference={allConference} />

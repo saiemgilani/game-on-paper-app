@@ -13,7 +13,7 @@ import {
 } from '../../utils/honors';
 import {
     ALL_CONFERENCE, LICENSE_URL, ORDINALS, allConferencePick, allConferenceSchools, allConferenceTeam, conferenceName, conferenceSeasons, firstTeamTotals,
-    missingSeasons, schoolFirstTeam, schoolSince, wikipediaUrl, type AllConferenceData,
+    missingSeasons, schoolFirstTeam, schoolSince, wikipediaPages, wikipediaUrl, type AllConferenceData,
 } from '../../utils/allConference';
 import { cleanTextForTeam, formatNumber } from '../../utils/misc';
 import { keepPreviewSurface } from '../../utils/preview';
@@ -64,6 +64,11 @@ const ownSince = own && conferences ? schoolSince(conferences, own.school.key) :
 const SHORT: Record<string, string> = { 'conference-usa': 'C-USA', 'mountain-west': 'Mtn West' };
 /** The first season any conference has here. */
 const from = conferences ? Math.min(...conferences.teams.map(([, y]) => y)) : 0;
+/** The all-conference teams were asked for and could not be read: say so, and show no other honor in their place. */
+const unavailable = allConference === null && !own && query.get('award') === ALL_CONFERENCE;
+/** The Wikipedia pages behind what is on the page, besides the one a conference's team names. */
+const sources = !conferences ? [] : picked ? wikipediaPages(conferences, (c, y) => c === picked.conference && y !== picked.season)
+    : wikipediaPages(conferences, (c, y) => ownPicks.some((p) => p.conference === c && p.season === y));
 const teams = !own && pick.award === ALL_AMERICA;
 const award = HONORS.awards.find((a) => a.key === pick.award) ?? null;
 const won = !own && !picked && award ? winners(HONORS, award.key) : [];
@@ -89,9 +94,10 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Honors', url: '/honors', active
                 <div class="d-flex flex-wrap gap-2">
                     <select id="honors-award" class="form-select form-select-md w-auto mw-100" aria-label="Honor" onchange={SELECT_NAV}>
                         {own && <option value={url({})} selected>All Honors</option>}
-                        {HONORS.awards.map((a) => <option value={url({ award: a.key, school: null })} selected={!own && !picked && a.key === pick.award}>{a.name}</option>)}
+                        {HONORS.awards.map((a) => <option value={url({ award: a.key, school: null })} selected={!own && !picked && !unavailable && a.key === pick.award}>{a.name}</option>)}
                         <option value={url({ award: ALL_AMERICA, school: null })} selected={teams}>Consensus All-America</option>
                         {conferences && <option value={conferenceUrl(conferences.conferences[0][0])} selected={!!picked}>All-Conference</option>}
+                        {unavailable && <option value={`/honors?award=${ALL_CONFERENCE}`} selected>All-Conference</option>}
                     </select>
                     {picked && (
                         <Fragment>
@@ -115,7 +121,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Honors', url: '/honors', active
                 </div>
             </div>
         </div>
-        {allConference === null && query.get('award') === ALL_CONFERENCE && <p id="honors-conference-unavailable" data-flag="cfb-all-conference">All-conference teams are unavailable right now.</p>}
+        {unavailable && <p id="honors-conference-unavailable" data-flag="cfb-all-conference">All-conference teams are unavailable right now.</p>}
         {own && (
             <Fragment>
                 <h2 class="fs-5" id="honors-own-title">{ownName}</h2>
@@ -224,7 +230,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Honors', url: '/honors', active
                 </div>
             </div>
         )}
-        {!own && !picked && (
+        {!own && !picked && !unavailable && (
             <div class="row">
                 <div class="col-lg-7 mb-3">
                     <h2 class="fs-5" id="honors-title">{teams ? `${pick.season} Consensus All-America Team` : `${award!.name} Winners`}</h2>
@@ -285,7 +291,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Honors', url: '/honors', active
                 )}
             </div>
         )}
-        {!picked && (
+        {!picked && !unavailable && (
             <p class="text-muted text-small" id="honors-note">
                 From the NCAA’s football record book, with {HONORS.latest} award winners added from their announcements.
                 {' '}{`The ${HONORS.latest} consensus All-America team is not in the book yet${allConference === undefined ? ', and all-conference teams are not covered.' : '.'}`}
@@ -293,13 +299,13 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Honors', url: '/honors', active
         )}
         {picked && (
             <p class="text-muted text-small" id="honors-credit" data-flag="cfb-all-conference">
-                From Wikipedia’s <a href={wikipediaUrl(picked.page)}>{picked.page}</a> page, and its pages for the other seasons in the school counts, rearranged with our school names and a few
-                errors corrected, under <a href={LICENSE_URL}>{conferences!.license}</a>. A list can miss a player.
+                From Wikipedia’s <a href={wikipediaUrl(picked.page)}>{picked.page}</a> page{sources.length > 0 && <Fragment> and, in the school counts, its pages for {sources.map((s, i) => <Fragment>{i ? ', ' : ''}<a href={wikipediaUrl(s.page)} title={s.page}>{s.season}</a></Fragment>)}</Fragment>}, rearranged with our school names and a few
+                errors corrected, under <a href={LICENSE_URL}>{conferences!.license}</a>. A list can miss a player. {conferences!.gaps}
             </p>
         )}
         {own && ownSince && (
             <p class="text-muted text-small" id="honors-credit" data-flag="cfb-all-conference">
-                All-conference teams are from <a href="https://en.wikipedia.org/">Wikipedia</a>, whose page each year’s team links to, rearranged with our school names and a few errors corrected,
+                All-conference teams are from <a href="https://en.wikipedia.org/">Wikipedia</a>{sources.length > 0 && <Fragment>’s pages for {sources.map((s, i) => <Fragment>{i ? ', ' : ''}<a href={wikipediaUrl(s.page)} title={s.page}>{s.season}</a></Fragment>)}</Fragment>}, rearranged with our school names and a few errors corrected,
                 under <a href={LICENSE_URL}>{conferences!.license}</a>. {conferences!.gaps}
             </p>
         )}

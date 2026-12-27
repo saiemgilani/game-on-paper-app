@@ -25,7 +25,8 @@ export async function readAllConference(now = Date.now()): Promise<AllConference
         // JSON.parse quotes what it could not read, and the table stays out of the log
         try { data = JSON.parse(text); } catch { throw new Error('not JSON'); }
         if (!isAllConference(data)) throw new Error('not the table');
-        kept = { at: now, data };
+        // a slower read that began earlier may hold the object this one replaced
+        if (!kept || now >= kept.at) kept = { at: now, data };
         return data;
     } catch (e) {
         console.error(`[all-conference] ${e instanceof Error ? e.message : 'read failed'}`);

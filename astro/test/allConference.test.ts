@@ -86,8 +86,22 @@ describe('the private table', () => {
         await readAllConference(now + 7 * 3_600_000 + 30_000);
         expect(get).toHaveBeenCalledTimes(2);
     });
+    test('a slow read of the object before the last one does not replace it', async () => {
+        const older = { ...data, dump: '2026-11' };
+        let finish = (_: string) => {};
+        get.mockReturnValueOnce(Promise.resolve({ text: () => new Promise<string>((r) => { finish = r; }) }));
+        const slow = readAllConference(now);
+        await Promise.resolve();
+        holds(JSON.stringify(data));
+        expect((await readAllConference(now + 1000))?.dump).toBe('2026-12');
+        finish(JSON.stringify(older));
+        await slow;
+        expect((await readAllConference(now + 2000))?.dump).toBe('2026-12');
+    });
     test('missing, broken or in another shape is null, asked for again after a minute', async () => {
-        for (const body of [null, '{', '[]', JSON.stringify({ ...data, teams: [] }), JSON.stringify({ ...data, teams: [['sec', 2025, 'x', [[99, 'A B', 'QB', '1']]]] })]) {
+        for (const body of [null, '{', '[]', JSON.stringify({ ...data, teams: [] }), JSON.stringify({ ...data, teams: [['sec', 2025, 'x', [[99, 'A B', 'QB', '1']]]] }),
+            JSON.stringify({ ...data, schools: [...data.schools.slice(0, 3), { name: 'App State' }] }),
+            JSON.stringify({ ...data, teams: [...data.teams.slice(1), ['sun-belt', 2023, 'x', [[2, 'A B', 'Waterboy', '1']]]] })]) {
             forgetAllConference();
             holds(body);
             expect(await readAllConference(now), String(body)).toBeNull();
@@ -137,6 +151,10 @@ describe('the page', () => {
         expect(h).toContain('href="https://en.wikipedia.org/wiki/2025_All-SEC_football_team"');
         expect(h).toContain('href="https://creativecommons.org/licenses/by-sa/4.0/"');
         expect(h).not.toContain('id="honors-winners"');
+        // the pages of the other seasons counted, and what the table lacks
+        expect(text(h.split('id="honors-credit"')[1].split('</p>')[0])).toContain('in the school counts, its pages for 2024 , rearranged');
+        expect(h).toContain('href="https://en.wikipedia.org/wiki/2024_All-SEC_football_team"');
+        expect(h).toContain('Missing is the Sun Belt in 2024.');
         const sunBelt = await html(`${team}&conference=sun-belt&season=2023`);
         expect(sunBelt).toContain('2023 to 2025, without 2024.');
         expect(rows(sunBelt, 'honors-conference-team').at(-1)).toMatch(/^Ian Sample P .*App State 3rd$/);
@@ -147,6 +165,7 @@ describe('the page', () => {
         expect(rows(troy, 'honors-own-conference')).toEqual(['2025 Fred Sample QB Sun Belt Sun Belt', '2023 Fred Sample QB Sun Belt Sun Belt']);
         expect(text(troy.split('id="honors-own-summary"')[1].split('</p>')[0])).toMatch(/2 first-team all-conference selections since 2023\.$/);
         expect(rows(alabama, 'honors-own-conference')).toHaveLength(4);
+        expect([...troy.split('id="honors-credit"')[1].matchAll(/wiki\/([^"]+)"/g)].map((m) => m[1])).toEqual(['2025_Sun_Belt_Conference_football_season', '2023_Sun_Belt_Conference_football_season']);
     });
     test('with the flag off nothing of it is there, and its address is the default page', async () => {
         const off = await html(team, 'off'), plain = await html('/honors', 'off');
@@ -157,7 +176,11 @@ describe('the page', () => {
         expect(plain).toContain('all-conference teams are not covered');
     });
     test('without the table the page says so only to a reader who asked for it', async () => {
-        expect(await html(team, null)).toContain('id="honors-conference-unavailable"');
+        const h = await html(team, null);
+        expect(h).toContain('id="honors-conference-unavailable"');
+        // no other honor stands in for it, and the menu says what was asked for
+        expect(h).not.toMatch(/id="honors-(winners|note)"/);
+        expect([...h.matchAll(/<option[^>]* selected[^>]*>([^<]+)</g)].map((m) => m[1])).toEqual(['All-Conference', 'All Schools']);
         expect(await html('/honors', null)).not.toMatch(/honors-conference-unavailable|All-Conference/);
     });
 });
