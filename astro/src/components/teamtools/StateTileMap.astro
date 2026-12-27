@@ -1,0 +1,30 @@
+---
+/** The states as a tile map, each with its count and a link that picks it (/hometowns, /draft, /recruiting). The parent sets the heading `titleId` names. */
+import { STATE_TILES } from '../../utils/hometowns';
+
+interface Props {
+    id: string; titleId: string;
+    counts: ReadonlyMap<string, number>;
+    /** the picked state's code */
+    picked: string | null;
+    /** what is counted: one, many */
+    noun: readonly [string, string];
+    /** the address with a state picked, or with none for the picked one */
+    href: (state: string | null) => string;
+}
+const { id, titleId, counts, picked, noun, href } = Astro.props;
+const CELL = 50, W = 12 * CELL, H = 8 * CELL;
+const most = Math.max(1, ...counts.values());
+---
+<svg viewBox={`0 0 ${W} ${H}`} role="group" aria-labelledby={titleId} class="w-100 h-auto d-block" id={id}>
+    {Object.entries(STATE_TILES).map(([code, [name, col, row]]) => {
+        const n = counts.get(code) ?? 0, x = (col - 1) * CELL, y = (row - 1) * CELL, on = code === picked;
+        return (
+            <a href={href(on ? null : code)} class="text-reset text-decoration-none" aria-label={`${name}: ${n} ${n === 1 ? noun[0] : noun[1]}`} aria-current={on ? 'true' : undefined} data-state={code}>
+                <rect x={x + 1} y={y + 1} width={CELL - 2} height={CELL - 2} rx="3" fill="currentColor" fill-opacity={(n ? 0.05 + 0.3 * Math.sqrt(n / most) : 0.02).toFixed(3)} stroke="currentColor" stroke-width={on ? 3 : 0} />
+                <text x={x + CELL / 2} y={y + 22} text-anchor="middle" font-size="16" fill="currentColor">{code}</text>
+                <text x={x + CELL / 2} y={y + 40} text-anchor="middle" font-size="16" fill="currentColor">{n}</text>
+            </a>
+        );
+    })}
+</svg>
