@@ -89,7 +89,7 @@ export const FOOTBALL_TEAM_STATS: Record<string, FinderStat> = {
 };
 
 const TOURNAMENT: [string, string][] = [
-    ['opening_round', 'First Four'], ['round_of_64', 'Round of 64'], ['round_of_32', 'Round of 32'], ['sweet_16', 'Sweet 16'],
+    ['opening_round', 'First Four or Opening Round'], ['round_of_64', 'Round of 64'], ['round_of_32', 'Round of 32'], ['sweet_16', 'Sweet 16'],
     ['elite_8', 'Elite Eight'], ['final_four', 'Final Four'], ['championship', 'Championship game'],
 ];
 

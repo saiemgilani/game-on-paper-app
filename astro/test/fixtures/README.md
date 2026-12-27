@@ -3357,6 +3357,12 @@ lists them), from sportsdataverse-py's `mbb_pregame_projections` (the function t
 2026-12-24. `expected`, by day: each team of `bracketology-mbb-2026.json.gz`'s field with its rating and its chance to reach every round, worked out apart
 from the site in Python (scipy's normal distribution, round by round over the whole bracket).
 
+## `bracketology-mbb-2027.json.gz`
+
+The 2026-27 men's projected field of December 27, 2026 under the 76-team format, in the shape of `bracketology-mbb-2026.json.gz`: `bracket` and
+`sims` are sportsdataverse-py's `mbb_bracketology(2027)` and `mbb_season_projections(2027, n_sims=2000, seed=2027)` on that day's real games, run
+with the change that added the format. The Data API still served 68 teams that day. `resume` is empty.
+
 ## `ncaa-tournament-games.json.gz`
 
 `ncaa_tournament_games` rows for test/ncaaHistory.test.ts (ACC-2026-0536): the whole men's 1985, 2021 and 2026 and women's 1984, 1987 and
