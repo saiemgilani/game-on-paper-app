@@ -1076,4 +1076,7 @@ export const football = {
     // ACC-2026-0578: records against the closing spread and on totals since 2015, by team, head coach and situation (/against-the-spread,
     // utils/bettingRecord.ts). Results on a page only, as above. Off: a 404.
     'cfb-betting-record': 'preview',
+    // ACC-2026-0357: NFL offensive and defensive coordinators since 2002 (/nfl/coordinators, utils/nflCoordinators.ts): how each unit did, its
+    // change from the year before, the players it had and what those pointed to. Talent and the expected rating are Plus. Off: a 404.
+    'nfl-coordinators': 'preview',
 } as const satisfies Record<string, FeatureState>;

@@ -1,0 +1,417 @@
+{
+ "script": "scripts/nfl_coordinators.py",
+ "train": [
+  2003,
+  2017
+ ],
+ "holdout": [
+  2018,
+  2025
+ ],
+ "sides": {
+  "offense": {
+   "weights": {
+    "intercept": -0.0,
+    "last_rating": 0.05787,
+    "passer": 0.04508,
+    "skill": 0.01857,
+    "draft": 0.01357
+   },
+   "last_rating_alone": [
+    -0.0,
+    0.46521
+   ],
+   "train_n": 480,
+   "holdout_n": 256,
+   "typical_miss": 0.0669,
+   "typical_miss_last_rating_alone": 0.0744,
+   "typical_miss_average": 0.0817,
+   "mse": 0.007327,
+   "mse_last_rating_alone": 0.008306,
+   "vs_last_rating_alone": [
+    -0.000979,
+    0.000331
+   ],
+   "signs_steady": true,
+   "passed": true,
+   "record": {
+    "shrink_seasons": 1.0,
+    "weight": 0.1817,
+    "all": [
+     0.000113,
+     6.7e-05,
+     189
+    ],
+    "changed_teams": [
+     3.7e-05,
+     0.000181,
+     56
+    ],
+    "passed": false
+   }
+  },
+  "defense": {
+   "weights": {
+    "intercept": -0.0,
+    "last_rating": 0.25421,
+    "disruption": 0.009,
+    "tackles": 0.01355,
+    "draft": 0.00834
+   },
+   "last_rating_alone": [
+    -0.0,
+    0.32256
+   ],
+   "train_n": 480,
+   "holdout_n": 256,
+   "typical_miss": 0.0546,
+   "typical_miss_last_rating_alone": 0.058,
+   "typical_miss_average": 0.0609,
+   "mse": 0.004812,
+   "mse_last_rating_alone": 0.005373,
+   "vs_last_rating_alone": [
+    -0.000561,
+    0.000253
+   ],
+   "signs_steady": true,
+   "passed": true,
+   "record": {
+    "shrink_seasons": 0.5,
+    "weight": 0.2763,
+    "all": [
+     -1.2e-05,
+     8.9e-05,
+     203
+    ],
+    "changed_teams": [
+     0.000101,
+     0.000233,
+     56
+    ],
+    "passed": false
+   }
+  }
+ },
+ "inputs": {
+  "team_summaries_2001.parquet": {
+   "size": 433687,
+   "sha256": "0ef37173e3be28a5fdf986ca6e7a25940680545873e9574eb994514fd5bee4f5"
+  },
+  "team_summaries_2002.parquet": {
+   "size": 429121,
+   "sha256": "dd17f5d5344ae41704f70a37209984e9daafe3bda65c16bdc7844b4a23b5c3c0"
+  },
+  "team_summaries_2003.parquet": {
+   "size": 429264,
+   "sha256": "f44f1f258b78508fad06581e4ebaac15a06642632df38ae1b101e3354f4d467f"
+  },
+  "team_summaries_2004.parquet": {
+   "size": 429455,
+   "sha256": "46546da0560bec7e9393767100f4b530de7a124932649e57645a0afc8e9c34e1"
+  },
+  "team_summaries_2005.parquet": {
+   "size": 430944,
+   "sha256": "c945ce1384b62532b9ca6f7d4448db409eb71fdd9c7e3678c16aee6ed45208be"
+  },
+  "team_summaries_2006.parquet": {
+   "size": 434403,
+   "sha256": "e6dfee4ebf367bef1fa327de5f7c56e646d6999db9a7a2d7197f0aefcabe87db"
+  },
+  "team_summaries_2007.parquet": {
+   "size": 434418,
+   "sha256": "a0ae4eb660f33a8155a0e7eb1964f3de18e6d03e3fb33d14d36e614c6e7ff6f9"
+  },
+  "team_summaries_2008.parquet": {
+   "size": 434635,
+   "sha256": "c024149b4d1e734c894f77ce4a5273d8e3f69d1a24218fdbec77bdcdc734009c"
+  },
+  "team_summaries_2009.parquet": {
+   "size": 434443,
+   "sha256": "5d7ab726e2531477e8d92245818b623a795b7649b01e8905f55a62281702c01d"
+  },
+  "team_summaries_2010.parquet": {
+   "size": 434755,
+   "sha256": "6234d1ef86a5017ddb276ff547fe92cac8587633b2739fc893e070e0a43ebb19"
+  },
+  "team_summaries_2011.parquet": {
+   "size": 434410,
+   "sha256": "593125911481b4bbdf0421f3b603eea268a07f42560a71cedbd307138aefdddd"
+  },
+  "team_summaries_2012.parquet": {
+   "size": 434635,
+   "sha256": "13f79f6a287c9f19e47c4cb95b80c18e3dc4f1f666059cf968463b6ee8c6f992"
+  },
+  "team_summaries_2013.parquet": {
+   "size": 434781,
+   "sha256": "4c599120b370861661c1255f212011ecebe88b4cc93d1a2978b251ca94250c45"
+  },
+  "team_summaries_2014.parquet": {
+   "size": 434357,
+   "sha256": "0eec0662944bc483e1c6b73b72433abef605d3dce21d5346a869cbca03c5ff34"
+  },
+  "team_summaries_2015.parquet": {
+   "size": 434501,
+   "sha256": "3d546b5740f46d76e3398953836cd64754d79bb53b301ed59e2557f6076f6948"
+  },
+  "team_summaries_2016.parquet": {
+   "size": 434094,
+   "sha256": "f3bf9aee44af0852d11916fde74f4eee9a0edd1bead3c9a6893ae855aeefc6db"
+  },
+  "team_summaries_2017.parquet": {
+   "size": 434366,
+   "sha256": "a5821f4725e6083b6cabb42fa27bc948ec3f0a5970bdfb31e7324d62b9678788"
+  },
+  "team_summaries_2018.parquet": {
+   "size": 434199,
+   "sha256": "8bfede270b143232e5199403e99ba2d3d24e7349259548dbc40fe878275bd98f"
+  },
+  "team_summaries_2019.parquet": {
+   "size": 434591,
+   "sha256": "0d22dd30f61d002a83d030579eeec2bd88d0719de0facf739b16fd2b19e9faf3"
+  },
+  "team_summaries_2020.parquet": {
+   "size": 433410,
+   "sha256": "e120a4902a0cd06db6afb3dfc310671fd6043a01d3dec6230bc9ed198beb8ff0"
+  },
+  "team_summaries_2021.parquet": {
+   "size": 435541,
+   "sha256": "df87110a6a77d1813e5fd01269c6f13494ae5925507f4b731ec682cb5e5df52e"
+  },
+  "team_summaries_2022.parquet": {
+   "size": 435804,
+   "sha256": "44184d4cf1febee0bfadb16eef7fc6e0e0ced8bfbfe15c04509a9ffa92c02a64"
+  },
+  "team_summaries_2023.parquet": {
+   "size": 435599,
+   "sha256": "fa3b309514532e98b0e746578b4039a3ace141432f0933e0d0734f88dfe1a2fd"
+  },
+  "team_summaries_2024.parquet": {
+   "size": 435456,
+   "sha256": "ad03cb99a642a41686db1d1b88ffa8fc499958d5cadd766a83c8d74154b98d68"
+  },
+  "team_summaries_2025.parquet": {
+   "size": 435478,
+   "sha256": "130cc2a5135fa9a5232b454801b4f4c95de273bc9babd5a46f6ff094cbd12c83"
+  },
+  "roster_weekly_2002.parquet": {
+   "size": 392674,
+   "sha256": "3a9a3ca71b97e701fd4dc843a806490b9c978593f540aa5291b54b89d7daf1ff"
+  },
+  "roster_weekly_2003.parquet": {
+   "size": 398109,
+   "sha256": "d1ed8a05e8551a6ae40ab1e76a3f701dd78b3562f1623a8f56f1121b57686f7c"
+  },
+  "roster_weekly_2004.parquet": {
+   "size": 408816,
+   "sha256": "84d82e1c58b635e9fbbb4746c105a99d4db2a011188c8d1831d9a274671ab99e"
+  },
+  "roster_weekly_2005.parquet": {
+   "size": 414645,
+   "sha256": "e0b355908dae9ec771ae8cd879dd5b8c5365e713873e7650c8ff7cb2b9a2ec78"
+  },
+  "roster_weekly_2006.parquet": {
+   "size": 416012,
+   "sha256": "5d7d48d0d2576addfde8cf7503ce8f63677438d72a9563ae93726a7665161c97"
+  },
+  "roster_weekly_2007.parquet": {
+   "size": 423563,
+   "sha256": "dad4d6c5a729e88d53334d2848cca092c16363e98eccced631ed1d1d05257ce0"
+  },
+  "roster_weekly_2008.parquet": {
+   "size": 432213,
+   "sha256": "4c27314b0d1ce374bfef53ebb40b7555d1984f3d89cd3291946a45a346f081dc"
+  },
+  "roster_weekly_2009.parquet": {
+   "size": 441841,
+   "sha256": "1eb4d8a73eae1793184a9aa45a59f705939449239d692ad6356201a9289c1e90"
+  },
+  "roster_weekly_2010.parquet": {
+   "size": 460820,
+   "sha256": "7069972cc2f0f3b5fabe143bd2ecfd50c1f2057ca1f1ad27572a4cf859a8f8cd"
+  },
+  "roster_weekly_2011.parquet": {
+   "size": 466776,
+   "sha256": "5d39a97743b84ec15ea42bb186ae9c33f13d73c90b1131caa672217df4d21224"
+  },
+  "roster_weekly_2012.parquet": {
+   "size": 484945,
+   "sha256": "4f33689496da65d064790c5beda8be4e7fdc5d4de42abb6d36d26b289ddfd0b2"
+  },
+  "roster_weekly_2013.parquet": {
+   "size": 497787,
+   "sha256": "c93ccc4fa56a964cd06d588be9ec24b28d0a87863d9e78e926dd811cafa4e99a"
+  },
+  "roster_weekly_2014.parquet": {
+   "size": 520459,
+   "sha256": "24a827d47d07deb70564016d040ba0ccdd32c5d76f843f2986db9a8e1a9ad135"
+  },
+  "roster_weekly_2015.parquet": {
+   "size": 536310,
+   "sha256": "87a55d988a5650b8cc821724b717df89914390a4ca99e8f7163f9f65b810ef24"
+  },
+  "roster_weekly_2016.parquet": {
+   "size": 798623,
+   "sha256": "5ab52627ed8b596031a75aee272972c465f71b4d05535f82e1c64d506abe9f74"
+  },
+  "roster_weekly_2017.parquet": {
+   "size": 769248,
+   "sha256": "fee0bea521e264f7aa98ad7e8afcf42eb0fd2117392cb2719bec95963a3812c1"
+  },
+  "roster_weekly_2018.parquet": {
+   "size": 791491,
+   "sha256": "3ee24a6f0ebd241c74eac6c9bfb4de159848d1410cd412bcf1b60cf9941c87a7"
+  },
+  "roster_weekly_2019.parquet": {
+   "size": 804240,
+   "sha256": "4018ccbf1529061cee93f5f03bf80a901ac40072c0d9ac61fceeeebfbe6f9527"
+  },
+  "roster_weekly_2020.parquet": {
+   "size": 882309,
+   "sha256": "f71d188dd949686d23cdbf1a72decd8aec28afeaa7e2c40708a566c6d4d31dff"
+  },
+  "roster_weekly_2021.parquet": {
+   "size": 838075,
+   "sha256": "2f11d7b908a256f85ce97ac3fd3b8b6cc3c07d27eec0b0b6f2f874445d62fe7b"
+  },
+  "roster_weekly_2022.parquet": {
+   "size": 839725,
+   "sha256": "bdea77bda1cd12292d520f0b1c64f2cc7455cc0e0ee44109710fa13cc5912f31"
+  },
+  "roster_weekly_2023.parquet": {
+   "size": 832424,
+   "sha256": "67733b61db030b59d312c27bab6704a170fcd81506949dca4a6d026c3924bd05"
+  },
+  "roster_weekly_2024.parquet": {
+   "size": 871209,
+   "sha256": "407fb943428c8937639d2b5a1ead6ed7764b1143d629b152f5b00548ef255f29"
+  },
+  "roster_weekly_2025.parquet": {
+   "size": 881037,
+   "sha256": "2666b24c7f1a6e5c1d2e2a0e18a4938ea7704c9f3a5ff04803ae35b67a1454ba"
+  },
+  "stats_player_week_1999.parquet": {
+   "size": 671618,
+   "sha256": "c6b4f2d69bb7ae585cb4a63e941a0d20423d5727671227a86512857fae9bb125"
+  },
+  "stats_player_week_2000.parquet": {
+   "size": 656566,
+   "sha256": "ddaee453e47edbbf8905e772ea00a3984914d4c434045535359475bf172794e0"
+  },
+  "stats_player_week_2001.parquet": {
+   "size": 661905,
+   "sha256": "52e381391089ab2e493ed803d4fee3305bcfffc7ada1cce42f2165d3656d0976"
+  },
+  "stats_player_week_2002.parquet": {
+   "size": 687571,
+   "sha256": "f92fab6beb2c9d9061bc75cc71a96f73ee8a353eaf8b168faff6a3133fc8e707"
+  },
+  "stats_player_week_2003.parquet": {
+   "size": 615852,
+   "sha256": "8a3eac89b950dcc212694044f42528af9e19f58252fc842c3a3c9583732c7ad4"
+  },
+  "stats_player_week_2004.parquet": {
+   "size": 612913,
+   "sha256": "18d7f71f50b810dce4f0b94c288ba04fd5072fe59c3a478fe37f6fa516b557c7"
+  },
+  "stats_player_week_2005.parquet": {
+   "size": 610914,
+   "sha256": "dd8f6ce42273e99a0e546b11af02210f947e47bfb3938e7f8e4dbda89ff7eb4c"
+  },
+  "stats_player_week_2006.parquet": {
+   "size": 637698,
+   "sha256": "42977343acb84fd3441217469838bea40b41d5b7802490a253a72aceab59d7ad"
+  },
+  "stats_player_week_2007.parquet": {
+   "size": 643859,
+   "sha256": "e4e3cfe8b64211467d9ce0e5d530164658b7dc256d98c57dc235fed6923e44a0"
+  },
+  "stats_player_week_2008.parquet": {
+   "size": 639275,
+   "sha256": "19e385ca7fdec3b78346b12341a6dadad5717c2427a7f28dc5a902ad544e3da1"
+  },
+  "stats_player_week_2009.parquet": {
+   "size": 791964,
+   "sha256": "6067d85106ff4121ab5084d337ec3435088e4ac0946b0692d79b70f721565a56"
+  },
+  "stats_player_week_2010.parquet": {
+   "size": 789061,
+   "sha256": "e4c1372e6b3d888a3959e32276be35e379d6940092cf6a8276a858da8a3c65b6"
+  },
+  "stats_player_week_2011.parquet": {
+   "size": 789758,
+   "sha256": "e8cff0b18da139913e3dedec491cd0990a471f5d2d14e41445adf98ecf248edf"
+  },
+  "stats_player_week_2012.parquet": {
+   "size": 802309,
+   "sha256": "f767f2815f1275b0c134f0a90d33b742dd4433bf3c887511ae2d87febe853a1e"
+  },
+  "stats_player_week_2013.parquet": {
+   "size": 790622,
+   "sha256": "17c7c7010cc45105df0c3d3635c43e0436acc4a413e1a6a5bb4ee02b1d50e248"
+  },
+  "stats_player_week_2014.parquet": {
+   "size": 804816,
+   "sha256": "aaa829675be137fcf6db2bff27ce9b64ab886039127989cdad4c9c18cc194291"
+  },
+  "stats_player_week_2015.parquet": {
+   "size": 805646,
+   "sha256": "b48f065b378ee0f9a728c1388c6e7621efe90a8d5b432c2529cea33af36c7f78"
+  },
+  "stats_player_week_2016.parquet": {
+   "size": 804782,
+   "sha256": "cc263553686af69d52d848cff6c95180c9cce922fcec7f790c9094ec303f6ade"
+  },
+  "stats_player_week_2017.parquet": {
+   "size": 801066,
+   "sha256": "41a4ff8af59d69ccc0b5ac4594c391f938224ef7efb773ca2452f1552866e71d"
+  },
+  "stats_player_week_2018.parquet": {
+   "size": 803199,
+   "sha256": "be670231105e534df87651b8011b167a0a1c5dcf0c00d008ae771abc3f48dc11"
+  },
+  "stats_player_week_2019.parquet": {
+   "size": 801893,
+   "sha256": "0fd27d9259da11a9469d278ad28b19ca30752986ccd955898f1cd72fd8d59e32"
+  },
+  "stats_player_week_2020.parquet": {
+   "size": 816343,
+   "sha256": "8080b8f3ae9448efe9bdd2eb4d68cfedaf8603882d6823edce84ab5a8b52ef4c"
+  },
+  "stats_player_week_2021.parquet": {
+   "size": 853111,
+   "sha256": "e271f6c83b2721412fd652616df17c71f3f2f0201339307f812e852c3dc57eb8"
+  },
+  "stats_player_week_2022.parquet": {
+   "size": 849868,
+   "sha256": "b31f6543a42684aa7f83d45ca95a251b155fcf7866fbb1b3c82809cac32c7069"
+  },
+  "stats_player_week_2023.parquet": {
+   "size": 847975,
+   "sha256": "634301a0b960bce2f4f3b182fdc798c81f2ec1d1e1143fc8f5febf7248808821"
+  },
+  "stats_player_week_2024.parquet": {
+   "size": 850640,
+   "sha256": "72747f9277abd2cd3d4b3a172ba389d5eebcdc74727159ba7c16bd220767cf6a"
+  },
+  "stats_player_week_2025.parquet": {
+   "size": 858082,
+   "sha256": "dc8496041f45d10b929686e09d294426a682071aca674492c4aa8985d8773be3"
+  },
+  "data/nfl/nfl_staff.parquet": {
+   "size": 217263,
+   "sha256": "228baac15043f9e121e6431ef9d3af50cdd43ae40b22997a1391482b828bf673"
+  },
+  "data/nfl/wikipedia_coordinators.csv": {
+   "size": 127746,
+   "sha256": "005116e9eecdfc2a5de41735d84e3be971f7daa6a64daf145e9f75ee577444d4"
+  },
+  "data/nfl/coordinator_fixes.csv": {
+   "size": 15064,
+   "sha256": "79696941ca331320183e571e7234a6652adffd8831e67f7bf0caacaade1a5822"
+  },
+  "data/nfl/team_game_head_coach.parquet": {
+   "size": 406302,
+   "sha256": "f836fe4c5d5fc9babf5ac7a0e983839d6e676eeed15168263f36f0a33ddd4c76"
+  }
+ }
+}

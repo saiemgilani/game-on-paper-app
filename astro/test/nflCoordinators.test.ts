@@ -1,0 +1,154 @@
+// /nfl/coordinators ('nfl-coordinators') on real rows of nfl.coordinator_seasons (test/fixtures/README.md, nfl-coordinators.json).
+import { readFileSync } from 'node:fs';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { loadRenderers } from 'astro:container';
+import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
+import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { withoutRoot } from './helpers/astroRoot';
+
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
+type Row = Record<string, any>;
+const raw = JSON.parse(readFileSync(new URL('./fixtures/nfl-coordinators.json', import.meta.url)).toString()) as { columns: string[]; rows: unknown[][] };
+const ROWS: Row[] = raw.rows.map((r) => Object.fromEntries(raw.columns.map((c, i) => [c, r[i]])));
+
+const feed = { fail: false, rows: ROWS, calls: [] as { table: string; query: Row }[] };
+vi.mock('../src/resources/sdv', async (orig) => ({
+    ...(await orig<typeof import('../src/resources/sdv')>()),
+    retrieveRowsFrom: async (_s: unknown, table: string, query: Row) => {
+        feed.calls.push({ table, query });
+        if (feed.fail) throw new Error('down');
+        return feed.rows;
+    },
+    sdvIngestStamp: async () => '2026-12-26T22:21:00Z',
+}));
+const { COORDINATOR_COLUMNS, COORDINATOR_MODEL, coordinatorCareers, coordinatorsPath, expectedEpa, seasonUnits } = await import('../src/utils/nflCoordinators');
+const { prepareCoordinators } = await import('../src/routes/nflCoordinators');
+const { default: Page } = await import('../src/components/teamtools/Coordinators.astro');
+const { isPlusPlayerPath } = await import('../src/utils/plus');
+const { CACHE_KEY_PARAMS } = await import('../src/utils/cacheKey');
+
+const LAUNCHED = { flagOverrides: { 'nfl-coordinators': true, 'gop-plus': true } };
+let container: AstroContainer;
+beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
+beforeEach(() => { feed.fail = false; feed.rows = ROWS; feed.calls = []; });
+afterEach(() => { vi.restoreAllMocks(); });
+function request(path: string, locals: Row = {}) {
+    const cache: Row[] = [];
+    return { cache, astro: { params: {}, url: new URL(`https://gameonpaper.com${path}`), locals: { ...locals }, cache: { set: (v: Row) => cache.push(v) }, response: { headers: new Headers(), status: 200 } } as any };
+}
+async function open(path: string, locals: Row = {}) {
+    const { astro, cache } = request(path, locals), props = (await prepareCoordinators(astro))!;
+    const page = withoutRoot(await container.renderToString(Page as any, { props: props as any, request: new Request(`https://gameonpaper.com${path}`), locals: { league: 'nfl', ...locals } as any }));
+    const text = page.replace(/<(script|style)[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>/g, ' ').replaceAll('&#39;', "'").replaceAll('&amp;', '&').replace(/\s+/g, ' ');
+    expect(text).not.toMatch(/\bNaN\b|undefined|Infinity|\bnull\b/);
+    return { props, page, text, status: astro.response.status, held: cache.some((v) => v.maxAge > 0) };
+}
+const order = (page: string) => [...page.matchAll(/<tr data-team="(\w+)"/g)].map((m) => m[1]);
+
+describe('a season', () => {
+    test('opens on the newest season\'s offenses, best against expectations first, one row a team', async () => {
+        const { page, text, held } = await open('/nfl/coordinators');
+        const want = ROWS.filter((r) => r.season === 2026 && r.side === 'offense').sort((a, b) => b.above_expected - a.above_expected);
+        expect(order(page)).toEqual([...new Set(want.map((r) => r.team))]);
+        expect(text).toContain('2026 NFL Offensive Coordinators');
+        expect(held).toBe(true);
+        expect(feed.calls).toEqual([{ table: 'coordinator_seasons', query: { select: COORDINATOR_COLUMNS, limit: '5000' } }]);
+        expect(COORDINATOR_COLUMNS.split(',')).toEqual(raw.columns);
+    });
+    test('a job that changed hands lists both, in order, with their weeks', async () => {
+        const { page } = await open('/nfl/coordinators');
+        const la = page.slice(page.indexOf('data-team="LAC"')).split('</tr>')[0];
+        expect(la.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')).toMatch(/Mike McDaniel weeks 1-13 .*Shane Day weeks 14-15/);
+    });
+    test('a unit nobody is listed for says who the head coach was', async () => {
+        const { text } = await open('/nfl/coordinators?season=2024');
+        expect(text).toContain('None listed Head coach Kyle Shanahan');
+    });
+    test('each order sorts by its own number, and a defense that allows less is better', async () => {
+        for (const [sort, key] of [['rating', 'rating'], ['change', 'change'], ['above', 'above_expected']] as const) {
+            const units = seasonUnits(ROWS as any, 2026, 'defense', sort).map((u) => (u.row as Row)[key]);
+            expect(units).toEqual([...units].sort((a, b) => b - a));
+        }
+        const best = seasonUnits(ROWS as any, 2026, 'defense', 'rating').map((u) => u.row.adj_epa);
+        expect(best).toEqual([...best].sort((a, b) => a - b));
+    });
+    test('the expected number is on the scale of the unit\'s own', () => {
+        for (const r of ROWS as any[]) {
+            const want = expectedEpa(r);
+            if (r.above_expected === null) expect(want).toBeNull();
+            else expect(Math.sign(r.side === 'offense' ? r.adj_epa - want! : want! - r.adj_epa)).toBe(Math.sign(r.above_expected));
+        }
+    });
+    test('a season with nothing before it has dashes, not zeros', async () => {
+        const { props, page } = await open('/nfl/coordinators?season=2002&side=defense');
+        expect(props.board).toMatchObject({ kind: 'season', season: 2002 });
+        expect(page.match(/>—</g)).toHaveLength(3);
+    });
+    test('an unknown season, side or order falls back to the default view', async () => {
+        const { props } = await open('/nfl/coordinators?season=1950&side=kicking&sort=nope');
+        expect(props).toMatchObject({ side: 'offense', sort: 'above', board: { kind: 'season', season: 2026 } });
+    });
+});
+
+describe('coordinators over several seasons', () => {
+    test('needs three seasons, counts part of a season as part, and is not a ranking', async () => {
+        const people = coordinatorCareers(ROWS as any, 'defense');
+        expect(people.map((p) => p.name)).toContain('Steve Spagnuolo');
+        expect(people[0]).toMatchObject({ name: 'Steve Spagnuolo', seasons: 8, first: 2019, last: 2026 });
+        const spags = ROWS.filter((r) => r.coach_name === 'Steve Spagnuolo');
+        expect(people[0].above).toBeCloseTo(spags.reduce((n, r) => n + r.above_expected, 0) / 8, 10);
+        expect(people.every((p) => p.seasons >= 3)).toBe(true);
+        expect([...people].sort((a, b) => b.seasons - a.seasons)).toEqual(people);
+        const { page, text } = await open('/nfl/coordinators?view=all&side=defense');
+        expect(text).toContain('In order of seasons, not a ranking.');
+        expect(text).toContain('have not helped predict the next season');
+        expect(page).not.toMatch(/hulk-bg-level/);
+    });
+    test('the page says a record does not carry over because the held-out seasons say so', () => {
+        for (const side of Object.values(COORDINATOR_MODEL.sides)) {
+            expect(side.passed).toBe(true);
+            expect(side.record.passed).toBe(false);
+        }
+    });
+    test('one coordinator has a page of seasons, and an unknown one is a 404', async () => {
+        const id = ROWS.find((r) => r.coach_name === 'Eric Bieniemy')!.coach_id;
+        const { text } = await open(`/nfl/coordinators?coach=${id}`);
+        expect(text).toContain("Eric Bieniemy's Seasons as an NFL Coordinator");
+        for (const r of ROWS.filter((x) => x.coach_id === id)) expect(text).toContain(String(r.season));
+        expect(await prepareCoordinators(request('/nfl/coordinators?coach=nobody').astro)).toBeUndefined();
+    });
+});
+
+describe('Plus and failures', () => {
+    test('a reader without Plus gets ranks and names, and no paid number reaches the page', async () => {
+        for (const path of ['/nfl/coordinators', '/nfl/coordinators?sort=above&side=defense', '/nfl/coordinators?view=all', `/nfl/coordinators?coach=${ROWS.find((r) => r.coach_name === 'Eric Bieniemy')!.coach_id}`]) {
+            const { astro } = request(path, LAUNCHED), props = (await prepareCoordinators(astro))!;
+            const rows = props.board!.kind === 'season' ? props.board!.units.flatMap((u) => [u.row, ...u.people]) : props.board!.kind === 'coach' ? props.board!.rows : [];
+            for (const r of rows) expect([r.talent, r.talent_rank, r.expected, r.above_expected]).toEqual([null, null, null, null]);
+            const { page, text } = await open(path, LAUNCHED);
+            expect(page).toContain('id="coordinators-plus"');
+            expect(text).not.toMatch(/Vs\. Expected|Talent /);
+            expect(props.sort).not.toBe('above');
+        }
+    });
+    test('a Plus reader gets them', async () => {
+        const { page, text } = await open('/nfl/coordinators', { ...LAUNCHED, plus: { email: 'a@b.c' } });
+        expect(page).not.toContain('id="coordinators-plus"');
+        expect(text).toContain('Vs. Expected');
+    });
+    test('the middleware reads the entitlement here, and every parameter is in the cache key', () => {
+        expect(isPlusPlayerPath('/nfl/coordinators', (f) => f === 'nfl-coordinators')).toBe(true);
+        expect(isPlusPlayerPath('/nfl/coordinators', () => false)).toBe(false);
+        for (const k of new URL(coordinatorsPath({ side: 'defense', season: 2025, sort: 'change', coach: 'x' }), 'https://x').searchParams.keys()) expect(CACHE_KEY_PARAMS.has(k), k).toBe(true);
+        expect(CACHE_KEY_PARAMS.has('view')).toBe(true);
+    });
+    test('a failed, empty or cut read is a 503 nobody caches', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        for (const set of [() => { feed.fail = true; }, () => { feed.rows = []; }, () => { feed.rows = Array.from({ length: 5000 }, () => ROWS[0]); }]) {
+            feed.fail = false; feed.rows = ROWS; set();
+            const { text, status, held } = await open('/nfl/coordinators');
+            expect([status, held]).toEqual([503, false]);
+            expect(text).toContain('temporarily unavailable');
+        }
+    });
+});
