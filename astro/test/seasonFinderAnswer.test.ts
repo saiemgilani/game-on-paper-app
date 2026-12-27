@@ -252,7 +252,7 @@ describe('what a model\'s reading can become', () => {
         expect(team('more than 10 deserved wins', least('deserved_wins', 11))).toBe('?stat1=deserved_wins&val1=10');
         expect(team('defenses under 0.2 EPA per play', most('def_epa_play', 0.15))).toBeUndefined();
         expect(team('a 50% success rate', least('off_success', 50), most('off_success', 50))).toBe('?stat1=off_success&val1=50');
-        expect(read('QBs with more than 9 and fewer than 11 interceptions', { conditions: [least('pass_int', 10), most('pass_int', 10)], position: 'QB' })?.link).toBe('?stat1=pass_int&val1=10&stat2=pass_int&op2=max&val2=10&pos=QB');
+        for (const q of ['QBs with more than 9 and fewer than 11 interceptions', 'QBs with at least 10 and at most 10 interceptions']) expect(read(q, { conditions: [least('pass_int', 10), most('pass_int', 10)], position: 'QB' })?.link).toBe('?stat1=pass_int&val1=10&stat2=pass_int&op2=max&val2=10&pos=QB');
         expect(team('exactly 12 games', least('games', 12), most('games', 12))).toBe('?stat1=games&val1=12&stat2=games&op2=max&val2=12');
         expect(team('30 takeaways', least('def_turnovers', 30))).toBeUndefined();
         expect(team('at most 6 takeaways per game', most('def_turnovers', 6))).toBe('?stat1=def_turnovers&op1=max&val1=6');

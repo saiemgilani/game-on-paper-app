@@ -139,7 +139,7 @@ export function readFilter(json: unknown, question: string, setup: (kind: Finder
             c.value = said.find((x) => (x - v) * step > 0 && (Math.abs(x - v) <= Math.min(0.0101, Math.abs(x) * 0.0101) || (Math.abs(x) >= 2 && x - v === step))) ?? v;
         }
         // "a 50% success rate" as both ends of one number: a number alone is a floor
-        if (c.at === 'most' && said.includes(Number(c.value)) && !/\b(exactly|precisely|only|just|even)\b/.test(asked) && conditions.some((o) => o?.stat === c.stat && o?.at === 'least' && o?.value === c.value)) continue;
+        if (c.at === 'most' && said.filter((x) => x === c.value).length === 1 && !/\b(exactly|precisely|only|just|even)\b/.test(asked) && conditions.some((o) => o?.stat === c.stat && o?.at === 'least' && o?.value === c.value)) continue;
         // at least none of something counted is no limit
         if (c.value === 0 && c.at === 'least' && s && !/epa|margin|luck/.test(String(c.stat)) && !zero(c.at, true) && (conditions.length > 1 || r.sort === c.stat)) continue;
         // a season's takeaways are not takeaways per game
