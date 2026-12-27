@@ -10,6 +10,7 @@ import { drawsGei, fromDataApi, fromProcessor, isTrue, sanityGate, type DataApiG
 import { basketballStamp, buildBasketballPack, keepFinal, retrieveKeptFinal, type FinalCopy } from '../../resources/basketballPack';
 import { ESPN_INVALID_GAME_STATUS_NAMES, retrieveGamePageGuarded, type ESPNPlayByPlayResponse } from '../../resources/espn';
 import { ProcessorError, retrieveGameSources, type GameSources } from '../../resources/python';
+import { enqueue } from '../../resources/jobs';
 import { isLiveGame } from '../../resources/liveCopy';
 import { retrieveGameShotQuality } from '../../resources/shotQuality';
 import { getBasketballGameCacheConfig } from '../../utils/config';
@@ -418,6 +419,7 @@ const rebuilding = new Set<string>();
  * Build a due copy again once the answer is out: one at a time per game here. The page it was drawn on is held an hour at the
  * edge, so a public page asks about once an hour per colo. A visit that read the old copy (`written`) and gets here after another
  * has built the new one builds nothing; two that overlap elsewhere cost a second read, and either copy is good.
+ * With 'site-queues' on its queue builds it instead, one game at a time, trying again when a build fails (resources/jobs.ts).
  */
 function rebuildLater(locals: App.Locals, league: BasketballLeague, id: string, written: number): void {
     const key = `${league}/${id}`;
@@ -425,6 +427,7 @@ function rebuildLater(locals: App.Locals, league: BasketballLeague, id: string, 
     later(locals, `${league} game ${id}: copy not rebuilt`, async () => {
         rebuilding.add(key);
         try {
+            if (await enqueue('repack', { league, id, seen: written })) return;
             const r = await buildBasketballPack(league, id, true, false, written);
             if (r.state === 'failed') throw new Error(r.error);
         } finally { rebuilding.delete(key); }

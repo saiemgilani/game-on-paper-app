@@ -170,4 +170,9 @@ export const platform = {
     // Infrastructure: global, never per viewer, so 'off' or 'on'. Off: no R2 read or write, today's processor call and page cache. The copies sit
     // under processed/live/, which the bucket's rule clears after 2 days. On since 2026-12-26. Roll back: back to 'off' and deploy.
     'recent-final-copy': 'on',
+    // ACC-2026-0458: rebuilds of kept game copies, page purges the rate limit refused, and Stripe's events go through Cloudflare Queues,
+    // which try again until they are done, instead of running inside someone's request (resources/jobs.ts). Global, so 'off' or 'on',
+    // and each queue works only once wrangler.jsonc declares it. Off: no queue exists and every one of them runs as before. Creating
+    // the queues and turning it on are each the owner's yes: CLAUDE.md "Queues for repacks, purges and webhooks".
+    'site-queues': 'off',
 } as const satisfies Record<string, FeatureState>;

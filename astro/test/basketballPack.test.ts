@@ -250,6 +250,28 @@ describe('the game page', () => {
         expect(rows).toHaveBeenCalledTimes(1); expect((await kept()).customMetadata.stamp).toContain('tuesday');
         expect(Date.now() - (await kept()).uploaded.getTime()).toBeLessThan(WEEK * 1000);
     });
+    test("with 'site-queues' on the page hands the rebuild over, saying which copy it saw; a queue that takes nothing leaves it to the page", async () => {
+        const { queues } = await import('./helpers/queues');
+        const { env } = await import('cloudflare:workers');
+        await visit(); await aged(8); stamp = 'tuesday'; rows.mockClear(); const old = await kept();
+        try {
+            const sent = queues.on('repack', env as any);
+            const r = await visit();
+            expect(r.cache[0].maxAge).toBe(3600); expect(rows).not.toHaveBeenCalled(); expect(await kept()).toBe(old);
+            expect(sent).toEqual([{ body: { league: 'nba', id: ID, seen: old.uploaded.getTime() }, delay: 0 }]);
+            // the queue's own run, twice as Queues may deliver it: one build
+            const { jobHandlers } = await import('../src/resources/jobHandlers');
+            const purged: string[] = [];
+            const { repack } = jobHandlers(async ({ tags }) => { purged.push(...tags); return { success: true }; });
+            expect(await repack([sent[0].body, sent[0].body])).toEqual(['done', 'done']);
+            expect(rows).toHaveBeenCalledTimes(1); expect((await kept()).customMetadata.stamp).toContain('tuesday');
+            expect(purged).toEqual([`astro-path:/nba/game/${ID}`, `astro-path:/nba/game/${ID}/card.png`]);
+
+            await aged(8); stamp = 'wednesday'; rows.mockClear(); vi.spyOn(console, 'error').mockImplementation(() => {});
+            queues.on('repack', env as any, false);
+            await visit(); expect(rows).toHaveBeenCalledTimes(1);
+        } finally { queues.off(); }
+    });
     test('visits that overlap rebuild a due copy once', async () => {
         await visit(); await aged(8); stamp = 'tuesday'; rows.mockClear();
         await Promise.all([visit(), visit(), visit()]);
