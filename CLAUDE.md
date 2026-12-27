@@ -634,17 +634,20 @@ after ESPN has them instead of one to two minutes (a model on real play times, n
   (`resources/liveGame.ts`, one per game) sends one line of about 110 bytes to every page connected to
   `/api/live/<league>/<id>`; the page puts it in its header (`utils/livePush.ts`). Every message is the whole line, so a lost one needs no
   catching up. The page's refresh each minute is unchanged and is the fallback: plays, charts and boxes still come from it.
-- **Which is newer:** a line shows only while it is newer than the page's own "Updated" time, right to within a few seconds. The reader's
+- **Which is newer:** a line shows only while it is newer than the page's own "Updated" time and the page isn't further into the game (clock,
+  then points): a line is dated when it is sent, and with many games on at once the writer sends one a minute or more after it read ESPN. The reader's
   broadcast delay holds a line as it holds a render. A reader with none chosen, or one set to suit the old lag, can now see a score before their TV.
 - **What it needs outside the code:**
   1. The Worker secret `LIVE_PUBLISH_TOKEN`.
   2. On the live writer's host, `/etc/sdv-db/live-publish.env` (root, 600) with `SDV_LIVE_PUBLISH_URL=https://gameonpaper.com/api/live` and
-     `SDV_LIVE_PUBLISH_TOKEN` the same value, read by a drop-in of `sdv-db-live-writer` alone: in the shared `sdv-db.env` the
+     `SDV_LIVE_PUBLISH_TOKEN` the same value, read by a drop-in of `sdv-db-live-writer` alone (`systemctl edit sdv-db-live-writer`, a second
+     `EnvironmentFile=`; then `systemctl daemon-reload` and restart it): in the shared `sdv-db.env` the
      basketball writer would post too, to addresses that are a 404 here (sdv-db `docs/api-tiers.md`, "Publish hook").
   3. A Cloudflare skip rule for that host's posts to `/api/live/publish/`, or Super Bot Fight Mode challenges them.
 
-  With any of them missing no line reaches a page and nothing else changes; a refused post is in `journalctl -u sdv-db-live-writer` there.
-- **Stop the pushes at once, with no deploy:** `npx wrangler secret delete LIVE_PUBLISH_TOKEN`: every post is refused and the pages keep to their refresh.
+  Without the first or the third no line reaches a page and nothing else changes; a refused post is in `journalctl -u sdv-db-live-writer` there.
+  Never leave the second half done: with the address and no token (or an address that isn't https) the writer stops at start, and so do the live tables.
+- **Stop the pushes at once, with no deploy:** `npx wrangler secret delete LIVE_PUBLISH_TOKEN` from `astro/`: every post is refused and the pages keep to their refresh.
 - **Roll back:** the flag to `'off'` (and its line in `test/livePush.test.ts`) and deploy: no script on the page and both addresses are the 404.
   **Leave `LiveGame` declared in `astro/wrangler.jsonc`**: a commit that takes it out fails to deploy while the code has the class. The Worker
   can't be rolled back to a version from before that line (Cloudflare refuses across a new class). Pages opened before then go on asking every few minutes, get a 404 and keep to their refresh.

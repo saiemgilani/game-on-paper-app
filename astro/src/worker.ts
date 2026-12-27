@@ -25,7 +25,7 @@ import { followSendingOn } from './utils/followAlerts';
 import { pushRunLog, pushSendingOn } from './utils/webPush';
 import { LiveGame, liveGameRequest, type LiveEnv, type LiveExports } from './resources/liveGame';
 
-// 'live-score-push' (resources/liveGame.ts): the class wrangler.jsonc's `exports` declares; a deploy fails if either goes without the other
+// 'live-score-push' (resources/liveGame.ts): the class wrangler.jsonc's `exports` declares. Once deployed, neither goes without the other
 export { LiveGame };
 
 // Wrangler generates the bound resources. Optional deployment secrets need

@@ -54,14 +54,30 @@ function* changes(doc: Document, line: LiveLine): Generator<[Text, string]> {
     }
 }
 
+/** How far into the game ESPN's words are, in no unit: "7:11 - Q2", "7:11 - 2nd Quarter", "Halftime", "0:00 - 2OT". NaN: they don't say. */
+export function playedTo(words: string): number {
+    if (/Halftime/.test(words)) return 2000;
+    const [, min, sec, q, nth, ot] = /(\d+):(\d\d) - (?:Q(\d)|(\d)\w\w Quarter|(\d*)OT)/.exec(words) ?? [];
+    return (q || nth ? Number(q ?? nth) : 4 + Number(ot || 1)) * 1000 - Number(min) * 60 - Number(sec);
+}
+
+/** Whether the page as the server drew it has the game further on than the line: a later clock, or more points at the same one. */
+function pageAhead(doc: Document, line: LiveLine): boolean {
+    const status = [...doc.querySelectorAll('.blog-header p')].find((p) => p.textContent!.startsWith('LIVE - '));
+    const at = playedTo(status?.textContent ?? ''), lineAt = playedTo(line.detail ?? '');
+    const [, away, home] = / (\d+) @ .* (\d+)\s*$/.exec(doc.querySelector('.blog-header h1')?.textContent?.replace(/\s+/g, ' ') ?? '') ?? [];
+    return lineAt < at || (lineAt === at && line.home + line.away < Number(home) + Number(away));
+}
+
 /**
  * Shows each line it is given in the page's header while that line is newer than the page's own data: a render dates itself
  * ("Updated 7:32 PM"), and one that doesn't is left alone. The server's own words go back in before the page takes a render
  * (utils/liveRefresh.ts), so a score that was taken back is not left standing, and the line goes on again if it is still the newer.
  *
- * ponytail: both times are when the work was done, a few seconds after ESPN was read (about 7 for a render, 2 to 7 for a line), so
- * the two can be taken the wrong way round when they are that close. The next line, a play later, puts it right; for an exact
- * order, stamp both with when ESPN was read.
+ * ponytail: both times are when the work was done, not when ESPN was read: about 7 seconds later for a render, 2 to 7 for a line,
+ * and a minute or more for a line on a full slate, when the writer has games waiting. So a line the page is already past
+ * (pageAhead) is left out too; a score taken back at the same clock then waits for the next render. For an exact order, stamp
+ * both with when ESPN was read.
  */
 export function headerLine(doc: Document): (line: LiveLine) => void {
     let line: LiveLine | undefined;
@@ -70,7 +86,7 @@ export function headerLine(doc: Document): (line: LiveLine) => void {
     const show = () => {
         undo();
         const built = Date.parse(doc.querySelector('[data-flag="game-updated-stamp"] time')?.getAttribute('datetime') ?? '');
-        if (!line || line.status === 'pre' || !(line.ts > built)) return;
+        if (!line || line.status === 'pre' || !(line.ts > built) || pageAhead(doc, line)) return;
         for (const [text, data] of [...changes(doc, line)]) { was.push([text, text.data]); text.data = data; }
     };
     doc.addEventListener('gop:refreshing', undo);
@@ -100,8 +116,8 @@ export function listen(url: string, got: (line: LiveLine) => void, Socket: typeo
         ws.onclose = again;
         ws.onmessage = ({ data }) => {
             heard = true;
+            tries = 0; // a pong too: this connection has held for a while
             if (data === 'pong') return;
-            tries = 0;
             got(JSON.parse(data));
         };
         heard = true; // the first beat asks, the next one checks

@@ -36,9 +36,9 @@ export default async (page, base) => {
       if (now === shown) continue;
       shown = now;
       const last = lines.at(-1);
-      if (last && Date.now() - last.at < 1500) seen.push(`${now} (${((Date.now() - last.ts) / 1000).toFixed(1)} s after the writer sent it)`);
+      if (last?.detail && now.includes(last.detail)) seen.push(`${now} (${((Date.now() - last.ts) / 1000).toFixed(1)} s after the writer sent it)`);
     }
-    console.log(`football-live-push: ${name}: ${asked} connections, ${lines.length} lines, shown: ${JSON.stringify(seen)}`);
+    console.log(`football-live-push: ${name}: ${asked} connections, ${lines.length} lines, ${seen.length ? `shown: ${JSON.stringify(seen)}` : 'none changed the header'}`);
     if (!lines.length) throw new Error('no line came: does the live writer follow this game, and are its posts let in?');
     return;
   }

@@ -11,7 +11,7 @@ import { createTestHarness } from 'wrangler';
 import { DELAY_KEY, initDelayPicker } from '../src/basketball/broadcastDelay';
 import { MAX_PER_ADDRESS } from '../src/resources/liveGame';
 import { FLAGS } from '../src/utils/features';
-import { headerLine, lineOf, listen, startLivePush, type LiveLine } from '../src/utils/livePush';
+import { headerLine, lineOf, listen, playedTo, startLivePush, type LiveLine } from '../src/utils/livePush';
 import { applyRender, SNAPSHOT_SCRIPT, type LivePair } from '../src/utils/liveRefresh';
 import { livePageAt, scoringPlays } from './helpers/liveGame';
 import { loadGzJson } from './helpers/tables';
@@ -100,6 +100,32 @@ describe('an open page', () => {
         expect(header(doc)).toEqual(server);
         applyRender(doc, pair, open(await page('cfb', 120, {}, BUILT + 180_000)).doc);
         expect(header(doc)).toEqual(header(open(await page('cfb', 120)).doc));
+    });
+
+    test('a line sent after the page was drawn, from before it, is not shown: the writer can be a minute behind on a full slate', async () => {
+        for (const [league, at, before] of [['cfb', 90, 60], ['nfl', 118, 60]] as [League, number, number][]) {
+            const { doc, pair } = open(await page(league, at));
+            const server = header(doc), show = headerLine(doc), same = lineAt(league, at, BUILT + 60_000);
+            show(lineAt(league, before, BUILT + 60_000));
+            expect(header(doc)).toEqual(server);
+            show({ ...same, home: same.home - 6 }); // the touchdown's own clock, read before the touchdown
+            expect(header(doc)).toEqual(server);
+            show({ ...same, home: same.home + 1 }); // the kick after it
+            expect(header(doc)[0]).toMatch(new RegExp(` ${same.home + 1}$`));
+            // against the page as drawn, not as pushed: a line can take back what a line gave
+            show({ ...same, ts: BUILT + 70_000 });
+            expect(header(doc)).toEqual(server);
+            applyRender(doc, pair, open(await page(league, at, {}, BUILT + 60_000)).doc);
+            expect(header(doc)).toEqual(server);
+        }
+    });
+    test('ESPN\'s words in the order they come in a game', () => {
+        const words = ['15:00 - 1st Quarter', '0:01 - Q1', '15:00 - Q2', '0:01 - 2nd Quarter', 'Halftime', '15:00 - 3rd Quarter', '7:11 - Q4', '0:00 - Q4', '10:00 - OT', '0:00 - OT', '0:00 - 2OT'].map((w) => playedTo(`LIVE - ${w}`));
+        expect(words.every(Number.isFinite)).toBe(true);
+        expect(words).toEqual([...words].sort((a, b) => a - b));
+        expect(new Set(words).size).toBe(words.length);
+        expect(playedTo('LIVE - 7:11 - Q2')).toBe(playedTo('7:11 - 2nd Quarter'));
+        for (const w of ['End of 3rd Quarter', 'Final/OT', 'Delayed', '']) expect(playedTo(w)).toBeNaN();
     });
 
     test('a page that doesn\'t say when its data is from is left alone', async () => {
