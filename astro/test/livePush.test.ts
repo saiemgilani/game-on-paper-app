@@ -80,11 +80,14 @@ describe('an open page', () => {
                 h.normalize();
                 expect(h.querySelectorAll('a')).toHaveLength(links ? 2 : 0);
             }
+            const destinations = () => [...doc.querySelectorAll('.blog-header h1 a')].map(a => a.getAttribute('href'));
+            const before = destinations();
             const pushed = { ...lineAt(league, to, BUILT + 1), home: 38, away: 35 };
             const want = header(open(await page(league, to)).doc).map((t) => t.replace(/ \d+ @ (.*) \d+$/, ' 35 @ $1 38'));
             expect(header(doc)).not.toEqual(want);
             headerLine(doc)(pushed);
             expect(header(doc)).toEqual(want);
+            expect(destinations()).toEqual(before);
             expect(header(doc).filter((t) => t.startsWith('LIVE - '))).toHaveLength(2); // desktop's and the phone's
         });
     }
