@@ -251,7 +251,8 @@ describe('the series page', () => {
         const rows = (h: string) => h.match(/<tr data-game=[\s\S]*?<\/tr>/g)!.map((r) => words(r).replace(/\s+/g, ' ').trim());
         const flipped = fakeAstro('/series?team=333&vs=61');
         expect(rows(page)).toEqual(rows(await html(TeamSeries, await prepareTeamSeries(flipped.astro, 'cfb'), flipped.astro)));
-        expect(rows(page).filter((r) => / Neutral /.test(r)).length).toBeGreaterThan(0);
+        // the newest three: at Alabama, the 2025 title game in Atlanta, at Georgia
+        expect(rows(page).slice(0, 3)).toEqual(['Oct 10, 2026 ALA uga 20-17', 'Dec 6, 2025 Neutral uga 28-7', 'Sep 27, 2025 uga ALA 24-21']);
         for (const r of rows(page)) expect(r).toMatch(/^\w+ \d+, \d{4} (ALA|\w*uga|Neutral) (ALA|\w*uga) \d+-\d+( |$)/i);
         expect(rows(page).filter((r) => /(ALA|Neutral|uga) ALA /i.test(r))).toHaveLength(10);
         expect(page).not.toContain('are shown from the');

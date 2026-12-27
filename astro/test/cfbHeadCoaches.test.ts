@@ -158,6 +158,8 @@ describe('boards', () => {
             expect(teams.length, coach).toBeGreaterThan(0);
             expect(Math.min(...teams.map((t) => t.from)), coach).toBeGreaterThanOrEqual(NFL_COACH_FIRST_SEASON);
         }
+        // one name on both sides but for two, so no coach can point at another's record
+        expect([...NFL_COACHES].filter(([college, nfl]) => college !== nfl)).toEqual([['Herm Edwards', 'Herman Edwards'], ['Jim Mora', 'Jim Mora, Jr.']]);
         const text = (coach: string) => nflCareer(NFL, coach).map((t) => `${t.name} ${t.from}-${t.to} ${nflRecord(t)}`);
         expect(text('Jim Mora')).toEqual(['Seattle Seahawks 2009-2009 5-11', 'Atlanta Falcons 2004-2006 27-23']);
         expect(text('Nick Saban')).toEqual(['Miami Dolphins 2005-2006 15-17']);

@@ -280,7 +280,7 @@ export const football = {
     'prediction-tracker': {
         // The dependent bball-prediction-log already measures /nba/predictions.
         leagues: ['cfb', 'nfl', ...BB], routes: ['/predictions', '/nfl/predictions', '/mbb/predictions', '/wbb/predictions'],
-        reads: ['cfb/team_summaries', 'nfl/team_summaries', ...games(['rated_priors']), ...games(['schedule'], COLLEGE)],
+        reads: ['cfb/team_summaries', 'nfl/team_summaries', ...games(['rated_priors']), ...games(['schedule', 'team_group_seasons', 'group_seasons'], COLLEGE)],
         sources: ['KV: pred:v1: (the 30-minute pregame snapshot)'],
         gates: ['enough-settled-games'], prs: [542, 1096],
     },
