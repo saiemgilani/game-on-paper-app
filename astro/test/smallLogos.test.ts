@@ -1,9 +1,10 @@
 /** A logo drawn at 32px or less asks for the 100px copy (`smallTeamLogo`, ~5 KB), not the 500px original (~40 KB). */
 import { globSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { expect, test } from 'vitest';
 import { smallTeamLogo, teamLogoUrl } from '../src/utils/league';
 
-const SRC = new URL('../src/', import.meta.url).pathname;
+const SRC = fileURLToPath(new URL('../src/', import.meta.url));
 // each `<img ...>` with its attributes; a `>` inside `{...}` (an arrow function, a comparison) does not end the tag
 const images = (src: string) => [...src.matchAll(/<img\b(?:\{(?:[^{}]|\{[^{}]*\})*\}|[^>{])*>/g)].map((m) => m[0]);
 const width = (img: string) => Number(img.match(/\swidth=(?:["']|\{)?\s*(\d+)/)?.[1] ?? NaN);
