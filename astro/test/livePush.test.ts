@@ -73,12 +73,21 @@ describe('an open page', () => {
 
     for (const [league, from, to] of [['cfb', 40, 90], ['nfl', 30, 118]] as [League, number, number][]) {
         for (const links of [true, false]) test(`[${league}] a pushed line leaves the header the server would have rendered${links ? '' : ', without team links'}`, async () => {
-            const { doc } = open(await page(league, from, { 'game-links': links }));
+            const { doc } = open(await page(league, from));
+            // Older open pages can still have plain team names. Preserve this DOM case after retiring the switch.
+            if (!links) for (const a of doc.querySelectorAll('.blog-header h1 a')) a.replaceWith(a.textContent!);
+            for (const h of doc.querySelectorAll('.blog-header h1')) {
+                h.normalize();
+                expect(h.querySelectorAll('a')).toHaveLength(links ? 2 : 0);
+            }
+            const destinations = () => [...doc.querySelectorAll('.blog-header h1 a')].map(a => a.getAttribute('href'));
+            const before = destinations();
             const pushed = { ...lineAt(league, to, BUILT + 1), home: 38, away: 35 };
-            const want = header(open(await page(league, to, { 'game-links': links })).doc).map((t) => t.replace(/ \d+ @ (.*) \d+$/, ' 35 @ $1 38'));
+            const want = header(open(await page(league, to)).doc).map((t) => t.replace(/ \d+ @ (.*) \d+$/, ' 35 @ $1 38'));
             expect(header(doc)).not.toEqual(want);
             headerLine(doc)(pushed);
             expect(header(doc)).toEqual(want);
+            expect(destinations()).toEqual(before);
             expect(header(doc).filter((t) => t.startsWith('LIVE - '))).toHaveLength(2); // desktop's and the phone's
         });
     }

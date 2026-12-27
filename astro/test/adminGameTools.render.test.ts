@@ -49,7 +49,7 @@ async function renderHeader(locals: Record<string, unknown>, search = '') {
 
 describe('the admin tools on the game header', () => {
     test('a viewer without an admin session sees nothing, whatever the URL says', async () => {
-        const html = await renderHeader({ preview: true }, '?admin_view=live&flags=game-page-v2:off&source=shield');
+        const html = await renderHeader({ preview: true }, '?admin_view=live&flags=game-colours:off&source=shield');
         expect(html).not.toContain('data-admin-game-tools');
         expect(html).not.toContain('source-compare');
         // and the header is what it renders today

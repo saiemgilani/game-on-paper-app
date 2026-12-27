@@ -299,9 +299,13 @@ check every caller, including pregame sections and admin overrides.
 
 [GameRoute](../astro/src/components/routes/GameRoute.astro) chooses the view for both CFB and NFL.
 It renders [GamePage](../astro/src/components/game/GamePage.astro) for a renderable live or
-finished game. [PreGamePage](../astro/src/components/game/PreGamePage.astro) still checks
-`game-page-v2` for Game Essentials, Players to Watch and Recent Form. The flag is on.
-It no longer selects a separate page tree.
+finished game. [PreGamePage](../astro/src/components/game/PreGamePage.astro) renders Game Essentials, Players
+to Watch and Recent Form where the inputs are available. Both views link real competitors
+to their team pages and keep unresolved slots as plain text.
+
+The retired `game-links`, `game-page-v2` and `team-record-splits` switches no longer accept
+admin overrides. The season team Record panel still requires both home and away schedule rows.
+Revert the retirement commit if the overrides need to return.
 
 Check the affected game state in both leagues. When a section is gated, verify the public view
 as well as the preview. The PR evidence workflow enables preview flags for both revisions.

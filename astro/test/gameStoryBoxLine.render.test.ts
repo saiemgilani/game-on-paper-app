@@ -100,7 +100,7 @@ describe('the football game page', () => {
         const path = league === 'nfl' ? `/nfl/game/${id}` : `/game/${id}`;
         const html = await container.renderToString(GamePage, {
             props: { id, game, league }, request: new Request(`https://gameonpaper.com${path}`),
-            locals: renderLocals({ league, preview: opts.preview ?? true, flagOverrides: { 'game-links': false, ...opts.flags } }),
+            locals: renderLocals({ league, preview: opts.preview ?? true, flagOverrides: opts.flags ?? {} }),
         });
         const from = html.indexOf('aria-label="Runs and top performers"');
         expect(from).toBeGreaterThan(-1);

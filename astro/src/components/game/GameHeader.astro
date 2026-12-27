@@ -40,7 +40,6 @@ const isGameInactive = (gameStatus.type.completed == true || statusDescription.i
 const gameDate = espnComp.date;
 
 const league = Astro.locals.league;
-const links = isFeatureEnabled('game-links', Astro.locals);
 const scheduled = statusDescription.includes("Schedule");
 // The league root follows the live scoreboard refresh cycle. A fixed
 // season/week URL can keep serving a cached slate after a game changes.
@@ -83,7 +82,7 @@ const plusExport = isFeatureEnabled('gop-plus', Astro.locals) && !!game?.plays?.
             </div>
             <div class="col-8 text-center">
                 <div>
-                    <GameTitle awayTeam={awayTeam} homeTeam={homeTeam} awayScore={scheduled ? null : awayComp.score} homeScore={scheduled ? null : homeComp.score} links={links} league={league} />
+                    <GameTitle awayTeam={awayTeam} homeTeam={homeTeam} awayScore={scheduled ? null : awayComp.score} homeScore={scheduled ? null : homeComp.score} league={league} />
                     {
                         (gameNote != "") && <p class={`text-small mt-0 mb-3 ${isChampEvent ? "championship-text" : "text-primary"}`}><strong>{gameNote}</strong></p>
                     }
@@ -107,7 +106,7 @@ const plusExport = isFeatureEnabled('gop-plus', Astro.locals) && !!game?.plays?.
         <div class="row mb-3">
             <div class="col-12 text-center">
                 <div>
-                    <GameTitle awayTeam={awayTeam} homeTeam={homeTeam} awayScore={scheduled ? null : awayComp.score} homeScore={scheduled ? null : homeComp.score} links={links} league={league} />
+                    <GameTitle awayTeam={awayTeam} homeTeam={homeTeam} awayScore={scheduled ? null : awayComp.score} homeScore={scheduled ? null : homeComp.score} league={league} />
                     {
                         (gameNote != "") && <p class={`text-small mt-0 mb-3 ${isChampEvent ? "championship-text" : "text-primary"}`}><strong>{gameNote}</strong></p>
                     }

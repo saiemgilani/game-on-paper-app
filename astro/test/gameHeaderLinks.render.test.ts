@@ -13,22 +13,34 @@ beforeAll(async () => {
     container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
 });
 
-async function renderHeader(league: 'cfb' | 'nfl', on: boolean) {
+async function renderHeader(league: 'cfb' | 'nfl', preview: boolean) {
     const game = loadGzJson(FIXTURES[league]);
     const { default: GameHeader } = await import('../src/components/game/GameHeader.astro');
     const html = await container.renderToString(GameHeader, {
         props: { game },
-        locals: { league, flagOverrides: { 'game-links': on } } as any,
+        locals: { league, preview } as App.Locals,
     });
     return { html, game };
 }
 const h1s = (html: string) => [...html.matchAll(/<h1[\s\S]*?<\/h1>/g)].map((m) => m[0]);
 
-describe('game-links: the header text links into the site', () => {
+describe('the header text links into the site', () => {
+    test('a basketball resolver can leave either side unlinked without falling back to football', async () => {
+        const { default: GameTitle } = await import('../src/components/game/GameTitle.astro');
+        const game = loadGzJson('pregame-projection.json.gz').pages['401909524'];
+        const [home, away] = game.gamepackageJSON.header.competitions[0].competitors.map((c: any) => c.team);
+        // The resolver owns both addresses. Even a positive ESPN id can lack a crosswalk.
+        const html = await container.renderToString(GameTitle, {
+            props: { awayTeam: away, homeTeam: home, league: 'mbb', hrefOf: (team: typeof home) => team.id === home.id ? '/mbb/team/' + home.id : null },
+        });
+        expect(html).toContain('href="/mbb/team/' + home.id + '"');
+        expect(html.match(/<a /g)).toHaveLength(1);
+    });
+
     for (const league of ['cfb', 'nfl'] as const) {
         const prefix = league === 'nfl' ? '/nfl' : '';
-        test(`[${league}] flag on: both h1s link both teams, Back goes to the live league scoreboard`, async () => {
-            const { html, game } = await renderHeader(league, true);
+        test.each([false, true])(`[${league}] preview %s: both h1s link both teams, Back goes to the live league scoreboard`, async (preview) => {
+            const { html, game } = await renderHeader(league, preview);
             const heads = h1s(html);
             expect(heads).toHaveLength(2); // the desktop and the phone header
             for (const h of heads) {
@@ -49,7 +61,7 @@ describe('game-links: the header text links into the site', () => {
         });
         // ESPN marks an unset bowl/playoff slot with a negative id ("-1", "-2") and "TBD";
         // the second case has no "TBD", so it fails if only the abbreviation half guards
-        test.each([['-1', 'TBD'], ['-2', 'W12']])(`[${league}] flag on: a placeholder side (id %s, %s) stays plain text`, async (id, abbreviation) => {
+        test.each([['-1', 'TBD'], ['-2', 'W12']])(`[${league}] a placeholder side (id %s, %s) stays plain text`, async (id, abbreviation) => {
             const game = structuredClone(loadGzJson(FIXTURES[league]));
             const comps = game.header.competitions[0].competitors;
             const away = comps.find((c: any) => c.homeAway === 'away');
@@ -57,17 +69,10 @@ describe('game-links: the header text links into the site', () => {
             const { default: GameHeader } = await import('../src/components/game/GameHeader.astro');
             const html = await container.renderToString(GameHeader, {
                 props: { game },
-                locals: { league, flagOverrides: { 'game-links': true } } as any,
+                locals: { league } as App.Locals,
             });
             expect(html).not.toContain(`/team/${id}"`);
             for (const h of h1s(html)) expect(h).toContain(`href="${prefix}/team/${game.teamInfo.home.id}"`);
-        });
-        test(`[${league}] flag off: the header the public gets today`, async () => {
-            const { html } = await renderHeader(league, false);
-            for (const h of h1s(html)) expect(h).not.toContain('href=');
-            expect(html.split(`href="${prefix || '/'}"`).length - 1).toBe(2);
-            expect(html).not.toContain('/team/');
-            expect(html).toContain('Back to Scoreboard');
         });
     }
 });
