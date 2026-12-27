@@ -26,10 +26,12 @@ Literal references can include comments or miss dynamic calls. The fallback list
 
 Run `node scripts/flag-audit.mjs --review` for a Markdown summary grouped by owner. The report highlights enabled flags mentioned in one or two source files without a per-flag resolver gate. The small file count bounds the first code search. A single file can still affect every page. The report also separates gated flags, old previews, unknown history and declaration errors. The default JSON and exit checks are unchanged.
 
-The retirement pilot removed `game-links`, `game-page-v2` and `team-record-splits` after comparing public and preview renders in CFB and the NFL. Keep the guards for placeholder teams, missing pregame data and one-sided schedules. Revert the retirement commit to restore the overrides if needed.
+The full-history audit of `b63308cae` on 19 December 2026 counted 78 enabled flags, 141 previews and no disabled flags. No preview met the 90-day marker. Fourteen enabled flags met the one-or-two-file filter. Rerun the report after registry changes.
 
 | Review order | What to verify before any retirement |
 | --- | --- |
+| 1. `game-links` | [GameHeader](../../components/game/GameHeader.astro) passes the switch to both title layouts and checks season and week separately. Compare team links and back navigation for a scheduled and a finished game, including a missing week. Preserve the missing-week guard. |
+| 2. `game-page-v2` | [PreGamePage](../../components/game/PreGamePage.astro) bundles essentials, players to watch and recent form. Compare a sparse pregame and a populated matchup before removing the admin rollback option. |
 | Keep separate | [Season team reads](../../routes/seasonTeam.ts) and [rendering](../../components/routes/SeasonTeamRoute.astro) both use `five-factors` and `team-splits`. Review query cost and conditional requests with the markup. The enabled `wnba-current-impact` still has a Plus gate. |
 
 Before proposing a removal, search the flag name in source, tests and scripts, including the admin override and evidence paths. Verify the public, preview, override-off and applicable subscriber views. Record the rollback plan and obtain approval before changing visibility or removing a fallback.

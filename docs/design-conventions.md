@@ -303,6 +303,10 @@ finished game. [PreGamePage](../astro/src/components/game/PreGamePage.astro) ren
 to Watch and Recent Form where the inputs are available. Both views link real competitors
 to their team pages and keep unresolved slots as plain text.
 
+The retired `game-links`, `game-page-v2` and `team-record-splits` switches no longer accept
+admin overrides. The season team Record panel still requires both home and away schedule rows.
+Revert the retirement commit if the overrides need to return.
+
 Check the affected game state in both leagues. When a section is gated, verify the public view
 as well as the preview. The PR evidence workflow enables preview flags for both revisions.
 
