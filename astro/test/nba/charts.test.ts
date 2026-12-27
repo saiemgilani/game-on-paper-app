@@ -201,9 +201,11 @@ test("side bars mirror around the centre column and shares add to 1", () => {
 test("the side headings fit beside the centre column down to a 320 px phone, and say whose sides they are", () => {
   for (const width of [254, 290, 300, 324, 500]) {
     const { heads, notes } = sideWords(width);
-    const from = (60 + width - 10) / 2 + 28 + 4; // the right heading starts here: middle of the bars, half the centre column, a gap
-    assert.ok(from + heads[1].length * 5.6 <= width, `${heads[1]} runs off a ${width}px chart`);
-    assert.ok([...heads, ...notes].some((w) => w.includes("shooter's")), `${width}px says whose side`);
+    const mid = (60 + width - 10) / 2; // the headings start half the centre column and a gap either side of it
+    assert.ok(mid - 32 - heads[0].length * 5.6 >= 0, `${heads[0]} runs off the left of a ${width}px chart`);
+    assert.ok(mid + 32 + heads[1].length * 5.6 <= width, `${heads[1]} runs off the right of a ${width}px chart`);
+    const inHeads = heads.every((h) => h.includes("shooter's"));
+    assert.equal(notes.some((n) => n.includes("shooter's")), !inHeads, `${width}px says whose sides once: in both headings, or in the notes`);
   }
 });
 
