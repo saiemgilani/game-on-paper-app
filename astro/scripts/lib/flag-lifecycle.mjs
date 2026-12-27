@@ -17,6 +17,8 @@ export function lifecycleReport({ shallow, unknown, rows }) {
         if (row.state === 'on' && !row.resolverGate && row.references > 0 && row.references <= 2) {
             reasons.push('inspect fallback');
         }
+        if (row.eligible) reasons.push('eligible for a named retirement review');
+        if (row.review.includes('review public release age')) reasons.push('on for at least 30 days');
         if (reasons.length) review.push({ ...row, reasons });
     }
 
