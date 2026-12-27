@@ -103,7 +103,7 @@ const { game = false } = Astro.props;
 }
 </style>}
 <script>
-    import { chartExportTitle, composeChartPng, exportStyleOf, pngFileName } from '../utils/chartExport';
+    import { chartExportTitle, composeChartPng, exportLinkClass, exportStyleOf, pngFileName } from '../utils/chartExport';
     import { labelFilters } from '../utils/printFilters';
     import { printPage } from '../utils/printPage';
 
@@ -153,7 +153,7 @@ const { game = false } = Astro.props;
                 a.href = composeChartPng(srcs, title, location.href, exportStyleOf(srcs[0], { backgroundColor, color, fontFamily }));
             });
             const p = document.createElement('p');
-            p.className = 'print-export-control text-small text-end mb-2';
+            p.className = exportLinkClass(panel);
             p.appendChild(a);
             panel.insertAdjacentElement('afterend', p);
         }

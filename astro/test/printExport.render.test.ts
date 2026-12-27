@@ -1,8 +1,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { JSDOM } from 'jsdom';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import { SPECIAL_IMAGES, SPECIAL_IMAGES_DARK } from '../src/utils/constants';
-import { chartExportTitle, composeChartPng, pngFileName } from '../src/utils/chartExport';
+import { chartExportTitle, composeChartPng, exportLinkClass, pngFileName } from '../src/utils/chartExport';
 
 // 'print-export' (ACC-2026-0297): PrintExport.astro is the one line each surface (the team, player and usage boards,
 // both team pages, the Matchup Builder, the game pages) renders. Off, it renders nothing, so those pages are byte-for-byte today's.
@@ -13,6 +14,19 @@ async function render(locals: Record<string, unknown>, props: { game?: boolean }
     const { default: PrintExport } = await import('../src/components/PrintExport.astro');
     return container.renderToString(PrintExport, { props, request: new Request('https://gameonpaper.com/year/2025/teams'), locals: locals as any });
 }
+
+test.each([
+    ['the team page: a slot as wide as the window', '<div class="team-chart-cq"><div class="team-chart-slot"><astro-island><div class="container"><canvas></canvas></div></astro-island></div></div>', true],
+    ['the season team page: a panel in a .container', '<div class="container mb-3"><div class="panel"><astro-island><div class="container"><canvas></canvas></div></astro-island></div></div>', false],
+    ['a game page: a panel in a .container-fluid', '<div class="container-fluid"><div class="row"><astro-island><canvas></canvas></astro-island></div></div>', false],
+])('the Download PNG line on %s', (_, html, own) => {
+    const panel = new JSDOM(html).window.document.querySelector('astro-island')!;
+    expect(exportLinkClass(panel).split(' ').includes('container')).toBe(own);
+    expect(exportLinkClass(panel)).toMatch(/print-export-control text-small text-end mb-2$/);
+});
+test('the component places the line with exportLinkClass', () => {
+    expect(readFileSync(new URL('../src/components/PrintExportTools.astro', import.meta.url), 'utf8')).toContain('p.className = exportLinkClass(panel);');
+});
 
 describe('the print-export gate', () => {
     test('public: every reader gets the button', async () => {

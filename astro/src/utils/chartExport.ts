@@ -20,6 +20,13 @@ export function exportTime(iso: string, opts: { locale?: string; timeZone?: stri
     }).format(new Date(iso));
 }
 
+/**
+ * The Download PNG line after a chart panel. The team page's panels span the window and each chart brings its own
+ * .container, so the line needs one too to end at the chart's edge; a panel already in one must not be padded twice.
+ */
+export const exportLinkClass = (panel: Element): string =>
+    `${panel.closest('.container, .container-fluid') ? '' : 'container '}print-export-control text-small text-end mb-2`;
+
 /** The page's colors and font, read from document.body, that an exported image is drawn in. */
 export interface ExportStyle { backgroundColor: string; color: string; fontFamily: string }
 
