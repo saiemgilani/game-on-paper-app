@@ -120,8 +120,10 @@ const render = async (league: 'cfb' | 'nfl', flagOverrides: Record<string, boole
 
 test.each(['cfb', 'nfl'] as const)('[%s] the public pregame includes the venue and recent form', async (league) => {
     const html = await render(league, {}, false);
-    expect(html).toContain(league === 'cfb' ? 'Rose Bowl' : 'Mercedes-Benz Stadium');
-    expect(html).toContain('Recent Form');
+    // Both stadium names also appear in the JSON-LD. Check the rendered paragraph.
+    const venue = league === 'cfb' ? 'Rose Bowl' : 'Mercedes-Benz Stadium';
+    expect(html).toContain(`>${venue}</p>`);
+    expect(html).toContain('>Recent Form</h2>');
 }, 60_000);
 
 describe('PreGamePage renders a scheduled NFL game as an NFL page', () => {
@@ -137,7 +139,7 @@ describe('PreGamePage renders a scheduled NFL game as an NFL page', () => {
     test('the ESPN summary is read from the NFL endpoint, so venue and recent form render', () => {
         expect(fetched.some(u => u.includes('football/nfl/summary?event=401872933'))).toBe(true);
         expect(fetched.some(u => u.includes('college-football/summary'))).toBe(false);
-        expect(html).toContain('Mercedes-Benz Stadium');   // gameInfo.venue, summary-only
+        expect(html).toContain('>Mercedes-Benz Stadium</p>');   // gameInfo.venue, summary-only
         expect(html).toContain('Recent Form');             // lastFiveGames, summary-only
     });
 
@@ -262,7 +264,7 @@ describe('PreGamePage still renders a college game as a college page', () => {
 
     test('the college-football summary endpoint and the NCAA logos are unchanged', () => {
         expect(fetched.some(u => u.includes('football/college-football/summary?event=401858458'))).toBe(true);
-        expect(html).toContain('Rose Bowl');
+        expect(html).toContain('>Rose Bowl</p>');
         expect(html).toContain('teamlogos/ncaa/500/26.png');
         expect(html).toContain('teamlogos/ncaa/500/2509.png');
         expect(html).not.toContain('teamlogos/nfl/500/');
