@@ -118,7 +118,7 @@ can read it.
 
 | Actions secret | Workflows | Used for |
 |---|---|---|
-| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | deploy | Worker deploy (it also needs permission to edit Queues before `wrangler.jsonc` declares one) |
+| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | deploy | Worker deploy (it needs permission to edit Queues, which `wrangler.jsonc` declares) |
 | `API_HOST`, `API_USERNAME`, `PORT`, `SSH_PRIVATE_KEY` | deploy, packs-backfill, purge-game-cache | SSH to the API droplet |
 | `GH_USERNAME` (+ the built-in `GITHUB_TOKEN`) | deploy | GHCR login |
 | `SDV_AUTH_TOKEN` | test, pr-evidence, flag-evidence, nfl-usage | CI's Data API key; never deployed |
