@@ -1,0 +1,14 @@
+---
+/**
+ * NFL offensive and defensive coordinators (/nfl/coordinators), behind 'nfl-coordinators': 404 with the flag off, or for a coordinator no
+ * season has. components/teamtools/Coordinators.astro renders; routes/nflCoordinators.ts reads.
+ */
+import Coordinators from '../../components/teamtools/Coordinators.astro';
+import { prepareCoordinators } from '../../routes/nflCoordinators';
+import { isFeatureEnabled } from '../../utils/features';
+
+if (!isFeatureEnabled('nfl-coordinators', Astro.locals)) return Astro.rewrite('/404');
+const props = await prepareCoordinators(Astro);
+if (!props) return Astro.rewrite('/404');
+---
+<Coordinators {...props} />

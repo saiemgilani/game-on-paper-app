@@ -1,0 +1,168 @@
+---
+/**
+ * NFL offensive and defensive coordinators (/nfl/coordinators, 'nfl-coordinators'): one season's units, every coordinator over several seasons, or
+ * one coordinator's seasons. The talent and expected columns are a Plus section (utils/plus.ts CFB_BOARD_PLUS_FLAGS).
+ * utils/nflCoordinators.ts lists; routes/nflCoordinators.ts reads.
+ */
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import FreshnessStamp from '../FreshnessStamp.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
+import CoordinatorNames from './CoordinatorNames.astro';
+import TeamLink from './TeamLink.astro';
+import type { CoordinatorsProps } from '../../routes/nflCoordinators';
+import { sdvIngestStamp } from '../../resources/sdv';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { freshnessStamp } from '../../utils/freshness';
+import { seasonSpan } from '../../utils/headCoaches';
+import { formatNumber, generateColorRampValue } from '../../utils/misc';
+import { CAREER_MIN_SEASONS, COORDINATOR_MODEL, SIDES, coordinatorsPath, expectedEpa, type CoordinatorSort, type Side } from '../../utils/nflCoordinators';
+import { keepPreviewSurface } from '../../utils/preview';
+import { nflTeamName, teamAbbr } from '../../utils/teams';
+
+type Props = CoordinatorsProps;
+const { side, sort, seasons, locked, board } = Astro.props;
+const stamp = board ? freshnessStamp(await sdvIngestStamp('nfl', 'coordinator_seasons')) : null;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+const { label } = SIDES.find((s) => s.key === side)!;
+const season = board?.kind === 'season' ? board.season : null, all = board?.kind === 'all';
+/** This view with some of its picks changed; a default pick stays out of the address. */
+const url = (change: { side?: Side; season?: number | 'all' | null; sort?: CoordinatorSort }) => {
+    const v = { side, season: all ? 'all' as const : season, sort, ...change };
+    return coordinatorsPath({ side: v.side, season: v.season === seasons[0] ? null : v.season, sort: v.sort === (locked ? 'rating' : 'above') || v.season === 'all' ? null : v.sort });
+};
+const epa = (n: number | null) => (n === null ? '—' : formatNumber(n, 2, 2));
+const signed = (n: number | null) => (n === null ? '—' : `${Math.round(n * 100) > 0 ? '+' : ''}${formatNumber(n, 2, 2)}`);
+const shade = (i: number, of: number) => generateColorRampValue(i + 1, of, true);
+const rankShade = (rank: number | null) => (rank === null ? null : generateColorRampValue(rank, 32, true));
+const team = (id: number, abbr: string) => ({ id, name: nflTeamName(id) ?? abbr, abbr: teamAbbr('nfl', id, abbr) });
+const title = board?.kind === 'coach' ? `${board.name}'s Seasons as an NFL Coordinator` : season === null ? `NFL ${label}` : `${season} NFL ${label}`;
+const description = 'How each NFL offensive and defensive coordinator\'s unit played, and how that compares with what its players and last season pointed to.';
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Coordinators', url: '/nfl/coordinators', active: board?.kind !== 'coach' }, ...(board?.kind === 'coach' ? [{ title: board.name, url: coordinatorsPath({ coach: board.id }), active: true }] : [])];
+const { train, holdout } = COORDINATOR_MODEL, model = SIDES.find((s) => s.key === side)!.model;
+const allowed = side === 'defense' ? ' allowed. Lower is better' : '';
+const half = holdout[0];
+const note = [
+    all && 'This list is in order of seasons, not a ranking.',
+    !locked && `The expected number comes from last season's rating and the players on hand: ${side === 'offense' || board?.kind === 'coach' ? "the passers', runners' and receivers' earlier seasons" : ''}${board?.kind === 'coach' ? ', or ' : ''}${side === 'defense' || board?.kind === 'coach' ? "the defenders' earlier tackles, sacks and takeaways" : ''}, and where the roster was drafted. It was set on ${train[0]} to ${train[1]}, and missed by less than last season's rating alone from ${half} to ${holdout[1]}.`,
+    "It is the unit's number, with luck, injuries and the head coach in it.",
+    !locked && !model.record.passed && 'How a coordinator did against expectations before has not helped predict the next season.',
+    'Names since 2025 and some before are from Wikipedia.',
+].filter(Boolean).join(' ');
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/nfl/coordinators" breadcrumbs={breadcrumbs} canonicalPath={board?.kind === 'coach' ? coordinatorsPath({ coach: board.id }) : '/nfl/coordinators'}>
+    <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+    <div class="container" data-flag="nfl-coordinators">
+        <h1 class="fs-3 m-0">{title}</h1>
+        <p data-intro class="m-0 mb-2 text-muted text-small">Coordinators by title. Many head coaches call the plays themselves.</p>
+        <FreshnessStamp stamp={stamp} />
+        {seasons.length > 0 && (
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                <select id="coordinators-side" class="form-select form-select-sm w-auto" aria-label="Side of the ball" onchange={SELECT_NAV}>
+                    {board?.kind === 'coach' && <option selected disabled>Pick a side</option>}
+                    {SIDES.map((s) => <option value={url({ side: s.key })} selected={board?.kind !== 'coach' && s.key === side}>{s.label}</option>)}
+                </select>
+                <select id="coordinators-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>
+                    {board?.kind === 'coach' && <option selected disabled>Pick a season</option>}
+                    <option value={url({ season: 'all' })} selected={all}>All seasons</option>
+                    {seasons.map((s) => <option value={url({ season: s })} selected={s === season}>{s}</option>)}
+                </select>
+                {season !== null && (
+                    <select id="coordinators-sort" class="form-select form-select-sm w-auto" aria-label="Order" onchange={SELECT_NAV}>
+                        {!locked && <option value={url({ sort: 'above' })} selected={sort === 'above'}>Most above expected</option>}
+                        <option value={url({ sort: 'rating' })} selected={sort === 'rating'}>Best unit</option>
+                        <option value={url({ sort: 'change' })} selected={sort === 'change'}>Most improved</option>
+                    </select>
+                )}
+            </div>
+        )}
+        {board === null && <p class="text-muted" id="coordinators-unavailable">The coordinators are temporarily unavailable. Please try again shortly.</p>}
+        {board?.kind === 'season' && (
+            <div class="table-responsive" tabindex="0" role="region" aria-label={title}>
+                <table class="table table-sm table-fix-first-col align-middle mb-2" id="coordinators-table">
+                    <thead><tr>
+                        <th class="text-left">Team</th>
+                        <th class="text-left">Coordinator</th>
+                        <th class="text-center"><abbr title={`Opponent-adjusted EPA per play${allowed}`}>Adj. EPA/Play</abbr></th>
+                        <th class="text-center"><abbr title="Rank in adjusted EPA per play">Rank</abbr></th>
+                        <th class="text-center"><abbr title="Change in adjusted EPA per play from last season. Plus is better">Change</abbr></th>
+                        {!locked && <th class="text-center"><abbr title="Rank of the players on hand, from what they did in earlier seasons and where they were drafted">Talent</abbr></th>}
+                        {!locked && <th class="text-center"><abbr title={`Adjusted EPA per play that last season and the players pointed to${allowed}`}>Expected</abbr></th>}
+                        {!locked && <th class="text-center"><abbr title="How much better than expected the unit was, in EPA per play">Vs. Expected</abbr></th>}
+                    </tr></thead>
+                    <tbody>{board.units.map(({ row, people }, i) => (
+                        <tr data-team={row.team}>
+                            <td class="text-left text-nowrap"><small class="me-2" style="opacity: 50%">{i + 1}</small><TeamLink league="nfl" {...team(row.team_id, row.team)} href={keep(`/nfl/year/${row.season}/team/${row.team_id}`)} lazy={i > 15} /></td>
+                            <td class="text-left text-nowrap"><CoordinatorNames people={people} head={row.head_coach} /></td>
+                            <td class="text-center numeral">{epa(row.adj_epa)}</td>
+                            <td class:list={['text-center numeral', sort === 'rating' && shade(i, board.units.length)]}>{row.rank}</td>
+                            <td class:list={['text-center numeral', sort === 'change' && row.change !== null && shade(i, board.units.length)]}>{signed(row.change)}</td>
+                            {!locked && <td class="text-center numeral">{row.talent_rank ?? '—'}</td>}
+                            {!locked && <td class="text-center numeral">{epa(expectedEpa(row))}</td>}
+                            {!locked && <td class:list={['text-center numeral', sort === 'above' && row.above_expected !== null && shade(i, board.units.length)]}>{signed(row.above_expected)}</td>}
+                        </tr>
+                    ))}</tbody>
+                </table>
+            </div>
+        )}
+        {board?.kind === 'all' && !locked && (
+            <div class="table-responsive" tabindex="0" role="region" aria-label={title}>
+                <table class="table table-sm table-fix-first-col align-middle mb-2" id="coordinators-all">
+                    <thead><tr>
+                        <th class="text-left">Coordinator</th>
+                        <th class="text-center"><abbr title="Seasons as coordinator. Part of a season counts as part">Seasons</abbr></th>
+                        <th class="text-center">Years</th>
+                        <th class="text-center"><abbr title="Average adjusted EPA per play against the league average. Plus is better">Vs. Average</abbr></th>
+                        <th class="text-center"><abbr title="Average EPA per play better than expected">Vs. Expected</abbr></th>
+                        <th class="text-center"><abbr title="Seasons better than expected">Better</abbr></th>
+                        <th class="text-left">Teams</th>
+                    </tr></thead>
+                    <tbody>{board.people.map((p) => (
+                        <tr data-coach={p.id}>
+                            <td class="text-left text-nowrap"><a href={keep(coordinatorsPath({ coach: p.id }))}>{p.name}</a></td>
+                            <td class="text-center numeral">{formatNumber(p.seasons, 1, 1)}</td>
+                            <td class="text-center numeral text-nowrap">{seasonSpan(p.first, p.last)}</td>
+                            <td class="text-center numeral">{signed(p.rating)}</td>
+                            <td class="text-center numeral">{signed(p.above)}</td>
+                            <td class="text-center numeral text-nowrap">{p.better} of {p.rated}</td>
+                            <td class="text-left text-nowrap">{p.teams.map((t) => t.abbr).join(', ')}</td>
+                        </tr>
+                    ))}</tbody>
+                </table>
+            </div>
+        )}
+        {board?.kind === 'coach' && (
+            <div class="table-responsive" tabindex="0" role="region" aria-label={title}>
+                <table class="table table-sm table-fix-first-col align-middle mb-2" id="coordinators-coach">
+                    <thead><tr>
+                        <th class="text-left">Season</th>
+                        <th class="text-left">Team</th>
+                        <th class="text-left">Side</th>
+                        <th class="text-center"><abbr title="Opponent-adjusted EPA per play. Lower is better for a defense">Adj. EPA/Play</abbr></th>
+                        <th class="text-center"><abbr title="Rank in adjusted EPA per play">Rank</abbr></th>
+                        <th class="text-center"><abbr title="Change in adjusted EPA per play from last season. Plus is better">Change</abbr></th>
+                        {!locked && <th class="text-center"><abbr title="Rank of the players on hand">Talent</abbr></th>}
+                        {!locked && <th class="text-center"><abbr title="How much better than expected the unit was, in EPA per play">Vs. Expected</abbr></th>}
+                    </tr></thead>
+                    <tbody>{board.rows.map((r, i) => (
+                        <tr>
+                            <td class="text-left numeral text-nowrap"><a href={keep(coordinatorsPath({ side: r.side, season: r.season }))}>{r.season}</a>{r.weeks && <Fragment>{' '}<small class="text-muted">{r.weeks === 'shared' ? 'shared' : `weeks ${r.weeks}`}</small></Fragment>}</td>
+                            <td class="text-left text-nowrap"><TeamLink league="nfl" {...team(r.team_id, r.team)} href={keep(`/nfl/year/${r.season}/team/${r.team_id}`)} lazy={i > 15} /></td>
+                            <td class="text-left">{r.side === 'offense' ? 'Offense' : 'Defense'}</td>
+                            <td class="text-center numeral">{epa(r.adj_epa)}</td>
+                            <td class:list={['text-center numeral', rankShade(r.rank)]}>{r.rank}</td>
+                            <td class="text-center numeral">{signed(r.change)}</td>
+                            {!locked && <td class="text-center numeral">{r.talent_rank ?? '—'}</td>}
+                            {!locked && <td class="text-center numeral">{signed(r.above_expected)}</td>}
+                        </tr>
+                    ))}</tbody>
+                </table>
+            </div>
+        )}
+        {board && locked && <PlusTeaser inPanel id="coordinators-plus" rest={all ? `every coordinator with ${CAREER_MIN_SEASONS} seasons, by how their units did against expectations,` : 'the talent each coordinator had and how the unit did against it'} />}
+        {board && (
+            <p class="text-muted text-small" id="coordinators-note">{note}</p>
+        )}
+    </div>
+</GenericPage>

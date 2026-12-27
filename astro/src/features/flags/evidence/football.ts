@@ -466,5 +466,10 @@ export const football = {
     },
     'cfb-stay-or-go': { leagues: ['cfb'], routes: ['/stay-or-go', '/stay-or-go?picks=20-5'], reads: ['nfl/contracts', 'nfl/players'], gates: ['owner-decision'], prs: [1064] },
     'similar-team-seasons': { leagues: ['cfb', 'nfl'], routes: ['/year/2025/team/61', '/nfl/year/2025/team/12'], reads: ['cfb/team_summaries', 'nfl/team_summaries'], gates: ['owner-decision'], prs: [1102] },
+    'nfl-coordinators': {
+        leagues: ['nfl'], routes: ['/nfl/coordinators', '/nfl/coordinators?side=defense&season=2024', '/nfl/coordinators?view=all'], reads: ['nfl/coordinator_seasons'],
+        gates: ['owner-decision'], prs: [0],
+        todo: 'before promotion: nfl.coordinator_seasons has to be loaded into the database (until then the page answers 503), and rebuilt from the checked NFL files',
+    },
     'cfb-daily-games': { leagues: ['cfb'], routes: ['/play'], reads: ['cfb/poll_analytics', 'cfb/schedule', 'cfb/team_summaries', 'cfb/player_seasons_wide'], gates: ['owner-decision'], prs: [1105] },
 } satisfies Partial<Record<FlagName, FlagEvidence>>;
