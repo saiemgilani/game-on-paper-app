@@ -42,7 +42,7 @@ const rest = n ? list(([[n.in, n.in === 1 ? 'from another college' : 'from other
             <tr><th scope="rowgroup" colspan="11" class="gt_group_heading fw-bold">{g.label}</th></tr>
             {g.players.map((p) => { const other = p.other && teamHrefFromEspn({ id: p.other.id }, league, g.key === 'in' ? season - 1 : season), Tag = other ? 'a' : 'span'; return (
               <tr data-player={p.id}>
-                <th scope="row" class="fw-normal text-nowrap">{linked.has(p.id) ? (<a href={playerHref(p.id, q, league)}>{p.name}</a>) : p.name}{(p.detail || p.other) && (<span class="d-block small text-muted">{p.detail}{p.detail && p.other && ', '}{p.other && (<Fragment>{g.key === 'in' ? 'from ' : 'to '}<Tag href={other ?? undefined}><span class="d-md-none">{shortName(p.other)}</span><span class="d-none d-md-inline">{cleanTextForTeam(p.other.name, p.other.id)}</span></Tag></Fragment>)}</span>)}</th>
+                <th scope="row" class="fw-normal text-nowrap">{linked.has(p.id) ? (<a href={playerHref(p.id, q, league)}>{p.name}</a>) : p.name}{(p.detail || p.other) && (<span class:list={['d-block', 'small', 'text-muted', p.other && 'mt-2']}>{p.detail}{p.detail && p.other && ', '}{p.other && (<Fragment>{g.key === 'in' ? 'from ' : 'to '}<Tag href={other ?? undefined}><span class="d-md-none">{shortName(p.other)}</span><span class="d-none d-md-inline">{cleanTextForTeam(p.other.name, p.other.id)}</span></Tag></Fragment>)}</span>)}</th>
                 {[...cells(p.before), ...cells(p.now)].map((v) => (<td class="text-center numeral">{v}</td>))}
               </tr>); })}
           </tbody>))}
