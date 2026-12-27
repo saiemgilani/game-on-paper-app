@@ -9,6 +9,7 @@ import { expectedSeason } from './lib/flag-evidence-checks.mjs';
 import { collegeWindows, finalRequests, readCollegeWindow, readFinal } from './lib/settlement-review.mjs';
 import { assetText, inspect, paths } from './lib/install-shell.mjs';
 import { coachAction, coachReport, compareSettlements, deploymentTimestamp, readCollegeMetadata, readSchedule, trackedSeason } from './lib/product-qualification.mjs';
+import { basketballSources } from './lib/basketball-sources.mjs';
 import { nflPropsSource, previewSources, projectionSources } from './lib/preview-sources.mjs';
 
 const run = promisify(execFile);
@@ -157,9 +158,9 @@ async function assets() {
     }
 }
 
-const [sources, projections, props] = await Promise.all([previewSources(get), projectionSources(get), nflPropsSource(get),
+const [sources, projections, props, boards] = await Promise.all([previewSources(get), projectionSources(get), nflPropsSource(get), basketballSources(get),
     predictions(), college(), timeline(), assets()]);
-out.previewSources = [...sources, ...projections, props];
+out.previewSources = [...sources, ...projections, props, ...boards];
 for (const source of out.previewSources) record(source.state);
 out.manual = {
     install: out.assets.every(asset => asset.state === 'match') ? 'verify-on-devices'
