@@ -924,7 +924,7 @@ export const football = {
     // Run and pass battles (/battles): a week's games with the chance before kickoff that each offense runs and passes better than the
     // average game against that defense, graded after it, and the season's record (utils/unitBattles.ts). Off: a 404.
     'cfb-unit-battles': 'preview',
-    // ACC-2026-0587: a college team's season review (/team/<id>/review): its season in sentences filled in by fixed rules, every game
+    // ACC-2026-0587: a college team's season review (/team/<id>/review): its record, every game
     // with its net EPA per play and excitement, its ranks, its luck (Plus) and what came back the year after (utils/seasonReview.ts),
     // linked from the team page. Off: a 404 and no link.
     'cfb-season-review': 'preview',

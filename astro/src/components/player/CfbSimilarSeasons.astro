@@ -28,7 +28,7 @@ const floor = similar ? SIMILAR_FLOOR[similar.group] : null;
     <Panel id="similar-seasons" title="Similar Seasons" show={true} class="mb-md-3">
         <p slot="panel-subtitle" class="m-0 text-muted text-small">
             {found
-                ? `The closest of ${groupCount(found.pool, true)} ${NOUN[similar!.group]} seasons since ${found.firstSeason}, on volume, efficiency and share of the offense.`
+                ? `The closest of ${groupCount(found.pool, true)} ${NOUN[similar!.group]} seasons since ${found.firstSeason}, on volume, efficiency and share of the offense. Similarity runs from 0 to 100, where 100 is the same season.`
                 : 'The past seasons closest to this one.'}
         </p>
         <Fragment slot="panel-body">
@@ -42,7 +42,7 @@ const floor = similar ? SIMILAR_FLOOR[similar.group] : null;
                                 <tr>
                                     <th class="text-left">Player</th>
                                     <th class="text-center">Season</th>
-                                    <th class="text-center" title="100 is the same season; 0 is as far apart as two players picked at random">Match</th>
+                                    <th class="text-center" title="100 is the same season; 0 is as far apart as two players picked at random">Similarity</th>
                                     <th class="text-left text-nowrap" title="The measure the two seasons differ on most">Differs Most</th>
                                     {found.measures.map((m) => <th class="text-center text-nowrap">{m.label}</th>)}
                                 </tr>

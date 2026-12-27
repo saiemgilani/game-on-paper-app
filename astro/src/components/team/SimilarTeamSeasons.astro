@@ -21,7 +21,7 @@ const rank = (n: number | null) => (n === null ? '' : `#${n}`);
 <GenericPanel id="similar-team-seasons" title="Similar Seasons" show={true}>
     <p slot="panel-subtitle" class="m-0 text-muted text-small">
         {found
-            ? `The closest of ${groupCount(found.pool, true)} seasons by other ${league === 'nfl' ? 'NFL' : 'FBS'} teams since ${found.firstSeason}, on ${SIMILAR_TEAM_MEASURES.length} measures of offense, defense and style.`
+            ? `The closest of ${groupCount(found.pool, true)} seasons by other ${league === 'nfl' ? 'NFL' : 'FBS'} teams since ${found.firstSeason}, on ${SIMILAR_TEAM_MEASURES.length} measures of offense, defense and style. Similarity runs from 0 to 100, where 100 is the same season.`
             : 'The seasons by other teams closest to this one.'}
     </p>
     <Fragment slot="panel-body">
@@ -37,7 +37,7 @@ const rank = (n: number | null) => (n === null ? '' : `#${n}`);
                             <tr>
                                 <th class="text-left">Team</th>
                                 <th class="text-center">Season</th>
-                                <th class="text-center" title="100 is the same season; 0 is as far apart as two teams picked at random">Match</th>
+                                <th class="text-center" title="100 is the same season; 0 is as far apart as two teams picked at random">Similarity</th>
                                 <th class="text-center" title="Rank in adjusted net EPA per play that season">Rank</th>
                                 <th class="text-center text-nowrap" title="The same team's rank the season after. Blank when it has none.">Next Year</th>
                                 <th class="text-left text-nowrap" title="The measure the two seasons differ on most">Differs Most</th>
