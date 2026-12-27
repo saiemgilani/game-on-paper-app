@@ -12,7 +12,7 @@ import {
 } from '../../utils/billing';
 import { sendEmail } from '../../resources/pro';
 import {
-    alertDiscord, billingConfigured, eventSeen, getSubscription, invoiceForPayment, markEvent, readOpenCheckouts, siteUrl, StripeError,
+    alertDiscord, billingConfigured, eventSeen, getSubscription, invoiceForPayment, markEvent, readHold, readOpenCheckouts, siteUrl, StripeError,
     writeOpenCheckouts,
 } from '../../resources/billing';
 import { RetryLater, syncSubscription } from '../../resources/billingSync';
@@ -165,15 +165,17 @@ async function disputeClosed(d: StripeObject, reinstated = false): Promise<{ acc
     if (!paid) return { access: 'not a subscription payment: access unchanged', changed: false, appeal: false };
     let appeal = false;
     let changed = false;
-    const { detail, hold } = await syncSubscription(paid.id, {
-        changeHold(cur) {
-            appeal = reinstated && !!cur?.lost.includes(String(d.id));
-            const next = closeDispute(cur, String(d.id), outcome);
-            changed = JSON.stringify(next) !== JSON.stringify(cur ?? closeDispute(null, '', ''));
-            return next;
-        },
-    });
-    const still = holdReason(hold);
+    function decide(cur: Awaited<ReturnType<typeof readHold>>) {
+        appeal = reinstated && !!cur?.lost.includes(String(d.id));
+        const next = closeDispute(cur, String(d.id), outcome);
+        changed = JSON.stringify(next) !== JSON.stringify(cur ?? closeDispute(null, '', ''));
+        return next;
+    }
+    const { detail, hold, subs } = await syncSubscription(paid.id, { changeHold: decide });
+    // Payment Links are managed manually. Calculate their alert without
+    // persisting a hold, changing access or suppressing a reinstated appeal.
+    const reported = subs[0]?.email ? hold : decide(await readHold(paid.id));
+    const still = holdReason(reported);
     const odd = DISPUTE_RESTORES.has(outcome) || outcome === 'lost' ? '' : ` (outcome ${outcome || '?'}: decide by hand)`;
     return { access: `${paid.id} ${still ? `held (${still})` : 'not held'}${odd}: ${detail}`, changed, appeal };
 }

@@ -341,7 +341,7 @@ async function moveAccount(token: string, signedIn: string | null): Promise<Emai
 }
 
 async function moveLocked(token: string, hash: string, from: string, to: string, persisted: boolean, attempt: ChangeAttempt): Promise<EmailChange> {
-    return withEntitlementWrites([from, to], writes => moveRows(token, hash, from, to, persisted, attempt, writes));
+    return withEntitlementWrites([from, to], writes => moveRows(token, hash, from, to, persisted, attempt, writes), { protectHolds: true });
 }
 
 async function moveRows(token: string, hash: string, from: string, to: string, persisted: boolean, attempt: ChangeAttempt, writes: EntitlementWrites): Promise<EmailChange> {

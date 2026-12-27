@@ -1095,6 +1095,21 @@ describe('refunds and disputes end access (owner decision 3)', () => {
         expect(await kv.get('bill:hold:sub_9')).toBeNull();  // never applied here, so never stored
     });
 
+    test('manual subscriptions report losses and reinstated appeals without writing access or holds', async () => {
+        subs.sub_1 = sub({ email: null });
+        expect((await deliver(dispute('evt_loss', 'charge.dispute.closed', { status: 'lost' }))).status).toBe(200);
+        expect(JSON.stringify(discord().at(-1))).toContain('sub_1 held (dispute lost dp_1)');
+        expect(await hold()).toBeNull();
+        const lost = { disputes: [], refunds: [], lost: ['dp_1'], closed: [], refundedAt: 0 };
+        await kv.put('bill:hold:sub_1', JSON.stringify(lost));
+        const count = discord().length;
+        expect((await deliver(dispute('evt_appeal', 'charge.dispute.funds_reinstated', { status: 'won' }))).status).toBe(200);
+        expect(discord()).toHaveLength(count + 1);
+        expect(JSON.stringify(discord().at(-1))).toContain('sub_1 not held');
+        expect(await hold()).toEqual(lost);
+        expect(await ent('buyer@example.com')).toBeNull();
+    });
+
     test('a refund made beside an open dispute outlives a won dispute', async () => {
         await deliver(completed);
         await deliver(dispute('evt_d1', 'charge.dispute.created', { status: 'warning_needs_response' }));

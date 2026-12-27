@@ -68,7 +68,7 @@ export async function syncSubscription(id: string, { changeHold, checkoutCustome
                 await writeCustomer(email, checkoutCustomer);
             }
             return { detail, subs, hold };
-        });
+        }, { protectHolds: true });
     } catch (err) {
         if (err instanceof EntitlementBusy) throw new RetryLater(err.message);
         throw err;

@@ -17,8 +17,8 @@ export async function sha256Hex(text: string): Promise<string> {
 
 export const RECEIPT_PREFIX = 'entwrite/';
 
-interface Receipt { until: number; digest: string; pending?: string }
-interface Snapshot extends Receipt { key: string; etag: string; current: unknown }
+interface Receipt { until: number; digest: string; pending?: string; version?: number; released?: boolean }
+interface Snapshot extends Receipt { key: string; etag: string; current: unknown; protectHolds: boolean }
 interface Claim extends Snapshot { email: string }
 
 export interface EntitlementWrites {
@@ -35,7 +35,12 @@ function throttled(err: unknown): boolean {
 }
 
 async function replace(bucket: R2Bucket, claim: Snapshot, until: number, digest: string, pending?: string) {
-    const body = JSON.stringify({ until, digest, pending, nonce: crypto.randomUUID() });
+    // The preceding Worker already checks the address receipt's deadline.
+    // During a rolling deploy it must defer after a hold-aware release. This
+    // Worker can reclaim that same released generation immediately by ETag.
+    const released = until === 0;
+    const deadline = released && claim.protectHolds ? Date.now() + LEASE_MS : until;
+    const body = JSON.stringify({ version: 2, released, until: deadline, digest, pending, nonce: crypto.randomUUID() });
     const put = () => bucket.put(claim.key, body, {
         onlyIf: claim.etag ? { etagMatches: claim.etag } : { etagDoesNotMatch: '*' },
     });
@@ -54,8 +59,12 @@ async function snapshot(identity: string, rowKey: string): Promise<Snapshot> {
     const key = `${RECEIPT_PREFIX}${await sha256Hex(identity)}.json`;
     const obj = await bucket?.get(key);
     const prev = obj ? await obj.json<Receipt>() : null;
-    if (obj && (!prev || !Number.isSafeInteger(prev.until) || prev.until > Date.now()
+    const released = prev?.version === 2 && prev.released === true && prev.pending === undefined;
+    if (obj && (!prev || !Number.isSafeInteger(prev.until) || (!released && prev.until > Date.now())
         || !/^[a-f0-9]{64}$/.test(prev.digest))) throw new EntitlementBusy();
+    // A previous-version owner may just have committed a hold without
+    // leaving a hold receipt. Allow one lease for replication before claiming.
+    if (obj && prev?.version !== 2 && !(obj.uploaded.getTime() + LEASE_MS <= Date.now())) throw new EntitlementBusy();
     // Validate first, then claim exactly the version we inspected. A stale
     // cache hit cannot refresh the receipt or overwrite a newer claim.
     const current = await env.SESSION.get(rowKey, 'json');
@@ -64,7 +73,8 @@ async function snapshot(identity: string, rowKey: string): Promise<Snapshot> {
     // row, never the pre-write row, even after the deadline. A missing
     // object is the first guarded write for a legacy address.
     if (prev && (prev.pending === undefined ? prev.digest : prev.pending) !== digest) throw new EntitlementBusy();
-    return { key, current, etag: obj?.etag ?? '', digest, until: Date.now() + LEASE_MS };
+    return { key, current, etag: obj?.etag ?? '', digest, until: Date.now() + LEASE_MS,
+        protectHolds: released && prev.until > Date.now() };
 }
 
 async function release(bucket: R2Bucket, claim: Snapshot) {
@@ -77,7 +87,14 @@ async function holdSnapshot(sub: string) {
     // Follow the subscription across moves. Hash the full KV key to keep
     // this receipt distinct from addresses and avoid exposing the ID.
     const key = `bill:hold:${sub}`;
-    return snapshot(key, key);
+    const claim = await snapshot(key, key);
+    if (!claim.etag) {
+        // No digest exists on the first guarded read. A separate bulk read
+        // must corroborate the single-key snapshot before it can grant access.
+        const rows = await env.SESSION.get([key], 'json');
+        if (!rows.has(key) || JSON.stringify(rows.get(key)) !== JSON.stringify(claim.current)) throw new EntitlementBusy();
+    }
+    return claim;
 }
 
 /** For sibling subscriptions or a move, while the owner address is guarded. */
@@ -122,7 +139,7 @@ export async function updateHold(writes: EntitlementWrites, sub: string, change:
 
 /** Claim each verified snapshot by ETag before running a move. A stale KV response
  * cannot be merged into the next row even when the preceding writer finished. */
-export async function withEntitlementWrites<T>(addresses: string[], run: (writes: EntitlementWrites) => Promise<T>): Promise<T> {
+export async function withEntitlementWrites<T>(addresses: string[], run: (writes: EntitlementWrites) => Promise<T>, { protectHolds = false } = {}): Promise<T> {
     const bucket = env.PRO_BUCKET;
     if (!bucket && import.meta.env.PROD) throw new EntitlementBusy();
     const claims = new Map<string, Claim>();
@@ -147,6 +164,7 @@ export async function withEntitlementWrites<T>(addresses: string[], run: (writes
     try {
         for (const email of [...new Set(addresses)].sort()) {
             const c: Claim = { ...await snapshot(email, `pro:ent:${email}`), email };
+            c.protectHolds ||= protectHolds;
             if (bucket) await replace(bucket, c, c.until, c.digest);
             claims.set(email, c);
         }

@@ -25,6 +25,10 @@ Apply the in-memory result to the current subscription. Siblings and email moves
 
 ## Rollout boundary
 
+The preceding release (#1173) already acquired the same address receipt before writing a hold. If that version just released the address, wait one lease before trusting the legacy baseline. For an unreceipted hold the single-key and bulk KV snapshots must agree. These checks reduce migration risk but cannot prove that two identical cached responses are current.
+
+A completed subscription sync or move leaves a version 2 release with a five-minute deadline. Upgraded Workers can claim it immediately by ETag. Older Workers see the deadline and must retry, including after an intervening admin edit. Rollbacks can therefore encounter temporary contention. Avoid sustained mixed-version deployments.
+
 Only versions with this guard coordinate. The first write for an address with no receipt establishes its baseline from KV. Avoid overlapping manual account edits with deployment, draining older versions or rollback. A legacy request already in flight cannot consult a future guard. Treat any conflict with a legacy write as a reconciliation case. Check the current Stripe owner, entitlement and relevant admin history before any owner-authorized repair.
 
 This coordinates entitlement mutations across Workers. KV reads may still lag. Subscription display caches, outbound messaging and Stripe side effects have their own retry semantics. A move is a sequence of idempotent steps and can finish on a subsequent attempt.
