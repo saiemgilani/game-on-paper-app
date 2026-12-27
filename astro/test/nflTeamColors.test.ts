@@ -46,6 +46,19 @@ describe('pickNflGameColors', () => {
         expect(pickNflGameColors(CHI, T.PHI).light).toEqual({ home: '#0b1c3a', away: '#4c9f38' });
         expect(pickNflGameColors(T.GB, { id: '3', color: '0b1c3a', alternateColor: 'null' }).light.away).toBe('#0b1c3a');
     });
+    // ACC-2026-0661: the game page reads nfl.team_info's colours before ESPN's header, and its Chargers blue is 21.7 from the teal
+    const LAC = { id: '24', color: '007bc7', alternateColor: 'ffc20e' };
+    test.each([['LAC', LAC], ['DET', DET]] as const)('MIA and %s: the Dolphins are orange in both themes, whichever side is home', (_, opp) => {
+        const blue = `#${opp.color}`;
+        expect(deltaE2000('#008e97', blue)).toBeGreaterThan(20);
+        expect(pickNflGameColors(T.MIA, opp)).toEqual({ light: { home: '#fc4c02', away: blue }, dark: { home: '#fc4c02', away: blue } });
+        expect(pickNflGameColors(opp, T.MIA)).toEqual({ light: { home: blue, away: '#fc4c02' }, dark: { home: blue, away: '#fc4c02' } });
+    });
+    test('the Dolphins keep teal where it separates, and with no second colour', () => {
+        const BUF = { id: '2', color: '00338d', alternateColor: 'd50a0a' };
+        for (const t of [BUF, T.NYJ, T.GB, T.IND]) expect(pickNflGameColors(T.MIA, t)).toEqual(pickGameColors(T.MIA, t));
+        expect(pickNflGameColors({ id: '15', color: '008e97', alternateColor: 'null' }, LAC).light.home).toBe('#008e97');
+    });
     test('DEN at NYJ: Denver reads orange in light mode (today it is navy)', () => {
         expect(pickGameColors(T.NYJ, T.DEN).light).toEqual({ home: '#115740', away: '#0a2343' });
         expect(pickNflGameColors(T.NYJ, T.DEN).light).toEqual({ home: '#115740', away: '#fc4c02' });
