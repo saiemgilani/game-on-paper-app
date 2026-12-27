@@ -25,6 +25,6 @@ export default async (page, base) => {
   await page.locator('#game-finder-type').selectOption('finals');
   await Promise.all([page.waitForURL(/type=finals/, { timeout: 60_000 }), page.locator('#game-finder-form button[type=submit]').click()]);
   await page.waitForLoadState('networkidle', { timeout: 60_000 });
-  if (!(await page.locator('#game-finder-table tbody tr, #game-finder-no-rounds').count())) throw new Error('no 40-point Finals games');
+  if (!(await page.locator('#game-finder-table tbody tr').count())) throw new Error('no 40-point Finals games');
   await page.waitForTimeout(2000);
 };
