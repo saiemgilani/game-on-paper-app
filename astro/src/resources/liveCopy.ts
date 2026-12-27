@@ -146,9 +146,10 @@ export interface LiveRead {
  * older than two days is there), and is `stale` once it is over a TTL old or another processor version computed it, so
  * a page drawn from it while its refresh runs, or after one failed, is not held until the game settles. The claim on such
  * a copy holds the next try off for FINAL_RETRY_MS, not a whole TTL.
+ * `validateCopy` throws on a copy that must not be served, and may answer a shorter TTL, in seconds, for the one it read.
  */
 export async function sharedLiveCopy(league: string, gameId: string | number, ttlSeconds: number, processor: string,
-    compute: (shared: boolean) => Promise<string>, validateCopy?: (text: string) => void, final = false): Promise<LiveRead> {
+    compute: (shared: boolean) => Promise<string>, validateCopy?: (text: string) => number | void, final = false): Promise<LiveRead> {
     const key = final ? recentFinalKey(league, gameId) : liveKey(league, gameId);
     const maxAgeMs = final ? Infinity : LIVE_STALE_MAX_MS;
     const agedFinal = (k: Kept) => final && (Date.now() - k.computedMs > ttlSeconds * 1000 || k.by !== processor);
@@ -158,7 +159,7 @@ export async function sharedLiveCopy(league: string, gameId: string | number, tt
     let kept = found;
     if (kept && validateCopy) {
         try {
-            validateCopy(kept.text);
+            ttlSeconds = Math.min(ttlSeconds, validateCopy(kept.text) ?? ttlSeconds);
         } catch {
             // Never claim or serve an invalid copy. Replace only that version, after
             // a successful compute. Deleting by key could race a concurrent repair.

@@ -81,8 +81,8 @@ const bestTail = (m: ReadonlyMap<string, PlayerExtremes>, id: unknown, showLng =
     return bits.length ? `, ${bits.join(", ")}` : "";
 };
 
-// Air-yards tail for a passer / receiver stat line. Null aDOT means ESPN's text
-// carried no catch spot for this game (pre-2025), so print nothing rather than 0.
+// Air-yards tail for a passer / receiver stat line. Null aDOT means the game has no air yards (college before ESPN's
+// text carried the catch spot, an NFL final the NFL did not chart: python/nfl_air_yards.py), so print nothing rather than 0.
 const airLine = (p: { aDOT?: number | null, CompAirYds?: number | null, YAC?: number | null }): string =>
     p.aDOT == null ? "" : `, ${p.CompAirYds ?? 0} air yds / ${p.YAC ?? 0} YAC, ${roundNumber(p.aDOT, 2, 1)} aDOT`;
 

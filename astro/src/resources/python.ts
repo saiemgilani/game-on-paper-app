@@ -89,7 +89,7 @@ export async function retrieveProcessedGame(gameId: string | number, cacheTTL: n
     const stored = typeof read === 'string' ? read : null;
     if (stored !== null) {
         try {
-            return shapeProcessedGame(decodeFootballGame(stored, league, gameId), league);
+            return shapeProcessedGame(notWaiting(decodeFootballGame(stored, league, gameId)), league);
         } catch (e) {
             // an unusable copy is processed again below, and the fresh payload replaces it
             console.warn(`settled-final ${key} unusable, processing again: ${e}`);
@@ -135,8 +135,9 @@ export async function retrieveProcessedGame(gameId: string | number, cacheTTL: n
         }
         throw e;
     }
-    // kept only once it has rendered: a payload this cannot shape must not be kept for good
-    if (key) await writeSettled(league, key, content);
+    // kept only once it has rendered: a payload this cannot shape must not be kept for good. Nor is one still waiting for the
+    // NFL's air yards (python/nfl_air_yards.py): the kept copy would never get them
+    if (key && pbp.airYardsSource !== 'waiting') await writeSettled(league, key, content);
     return pbp;
 }
 
@@ -457,6 +458,16 @@ export async function requestProcessor(path: string, cacheTTL: number, query = '
     }
 }
 
+/** how long an NFL final without the NFL's air yards yet is held, by the edge, the shared copy and the page (routes/game.ts) */
+export const AIR_YARDS_WAIT = 60 * 60;
+
+/** A kept copy, unless it is still waiting for the NFL's air yards. None is written, except by an older Worker while a deploy has
+ *  the new API answering it: read as unusable, it is processed again and replaced. */
+function notWaiting(game: ProcessedGame): ProcessedGame {
+    if (game.airYardsSource === 'waiting') throw new Error("kept while waiting for the NFL's air yards");
+    return game;
+}
+
 async function requestProcessorOnce(path: string, cacheTTL: number, query: string, timeoutMs: number | undefined, notFoundTtl: number, live: boolean, edgeKey: EdgeKey): Promise<string> {
     if (!PYTHON_HTTP_TOKEN) {
         throw Error("PYTHON_HTTP_TOKEN not set, can not fire request")
@@ -480,7 +491,10 @@ async function requestProcessorOnce(path: string, cacheTTL: number, query: strin
                 // python/app.py), so it is held a second unless the caller knows better: the game page
                 // holds one ten minutes for a final days old, against a crawl of dead old games
                 // (routes/game.ts). No purge reaches this entry, only a deploy (processorVersion).
-                cacheTtlByStatus: { "200-299": cacheTTL, 404: notFoundTtl, "500-599": 0 },
+                // An NFL final still waiting for the NFL's air yards answers 203 (python/app.py): held an hour at most, not a final's year
+                cacheTtlByStatus: path.startsWith('nfl/')
+                    ? { "200-202": cacheTTL, 203: Math.min(cacheTTL, AIR_YARDS_WAIT), "204-299": cacheTTL, 404: notFoundTtl, "500-599": 0 }
+                    : { "200-299": cacheTTL, 404: notFoundTtl, "500-599": 0 },
                 // A completed game's API response is cached for a year. Keying it on the
                 // sport's processor version means a deploy that changes what processes it
                 // invalidates it without any zone purge, and any other deploy keeps it; the page-side tag purge then re-renders
@@ -555,7 +569,7 @@ async function requestProcessLive(gameId: string | number, cacheTTL: number, lea
         const text = await requestProcessor(`${league}/${gameId}/process`, shared ? 0 : recent ? recentTtl : cacheTTL, '', LIVE_COMPUTE_TIMEOUT_MS, notFoundTtl, capped, recent ? 'recent' : '');
         decode(text, forCard); // a malformed refresh can still fall back to a recent valid copy
         return text;
-    }, text => decode(text, false), recent);
+    }, text => (decode(text, false).airYardsSource === 'waiting' ? AIR_YARDS_WAIT : undefined), recent);
     const game = decode(read.text, forCard);
     const keep = recent && game.header.competitions[0].status.type.completed !== true ? async () => {} : read.keep;
     return { ...read, keep, game };
@@ -624,7 +638,7 @@ export async function retrieveSettledGame(league: League, gameId: string | numbe
     const text = await readSettled(key, R2_FIRST_WAIT_MS);
     if (typeof text !== 'string') return null;
     try {
-        const game = shapeProcessedGame(decodeFootballGame(text, league, gameId), league);
+        const game = shapeProcessedGame(notWaiting(decodeFootballGame(text, league, gameId)), league);
         const comp = game.header?.competitions?.[0];
         return comp && isSettledFinal(comp) && processable(comp) ? game : null;
     } catch (e) {
@@ -708,6 +722,7 @@ export async function buildSettledPack(league: PackLeague, gameId: string, force
         if (!isSettledFinal(game.header?.competitions?.[0] ?? {})) {
             return { state: 'failed', processor, error: 'not a settled final (ESPN: not completed, or under two days)', ms: Date.now() - t0 };
         }
+        if (game.airYardsSource === 'waiting') return { state: 'failed', processor, error: "waiting for the NFL's air yards", ms: Date.now() - t0 };
         const gzipBytes = await writeSettled(league, key, content);
         if (gzipBytes === null) return { state: 'failed', processor, error: 'r2 write failed', ms: Date.now() - t0 };
         return { state: 'built', processor: processorVersion(league), gzipBytes, ms: Date.now() - t0 };
