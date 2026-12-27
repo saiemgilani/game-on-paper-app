@@ -1,7 +1,7 @@
 // Print and Download PNG on a team page ('print-export', ACC-2026-0297): the Print button calls window.print (stubbed here:
 // headless Chromium has no dialog), the print stylesheet is shown with print media emulated, and the first chart's
 // Download PNG link saves a file named for the page and chart. Then the all-seasons team page, whose charts span the window:
-// each link ends at its chart's edge.
+// each link ends where its chart's section does.
 export default async (page, base) => {
   await page.goto(base + '/year/2025/team/333', { waitUntil: 'networkidle', timeout: 90_000 });
   await page.evaluate(() => { window.__printed = false; window.print = () => { window.__printed = true; }; });
