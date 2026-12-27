@@ -14,7 +14,7 @@
 //
 // Run of 2026-12-26 (evening ET), 811 questions a model, $1.89: a new prompt, and the fixed rules checking each reading (read.ts). Set 6 was no
 // longer unseen (its misses are above), so the measure is UNSEEN, sets 8 and 10, which no model had read and nothing was tuned on. A reader
-// passes at PASS of them. Graded with the checks as merged; none of them was changed after a result was seen.
+// passes at PASS of them. Two checks a reviewer asked for afterwards changed no grade.
 //            right      unseen (8, 10)  silent  a question   median
 //   Haiku     769/811    175/187          25     $0.00016    1.5 s     short of the 178 it needs; it often reads "over" as "at most"
 //   Sonnet    801/810    187/187           0     $0.00210    1.3 s     <- season-read.ts uses it. One call got no answer

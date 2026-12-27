@@ -220,7 +220,10 @@ describe('what a model\'s reading can become', () => {
         expect(read('QBs with 4,000 yards at Alabama or so', { ...yards, not_covered: ['at Alabama or so'], position: 'QB' })?.link).toBe('?stat1=pass_yards&val1=4000&pos=QB');
         expect(read('QBs with 4,000 yards against Alabama', { ...yards, not_covered: ['against Alabama'], position: 'QB' })?.link).toBe('?stat1=pass_yards&val1=4000&pos=QB');
         expect(read('lefty QBs with 4,000 yards', { ...yards, not_covered: ['lefty'] })?.link).toBe('?stat1=pass_yards&val1=4000&pos=QB');
-        // another one than the question names
+        // another one than the question names, or one where it names none; a nickname the rules don't know is the model's to read
+        expect(read('quarterbacks with 4,000 yards', { ...yards, team: 'Alabama', position: 'QB' })).toBeNull();
+        expect(read('quarterbacks with 4,000 yards', { ...yards, conference: 'SEC', position: 'QB' })).toBeNull();
+        expect(read('Buckeyes QBs with 4,000 yards', { ...yards, team: 'Ohio State', position: 'QB' })?.link).toContain('team=194');
         expect(read('Alabama QBs with 4,000 yards', { ...yards, team: 'Georgia', position: 'QB' })).toBeNull();
         expect(read('SEC QBs with 4,000 yards', { ...yards, conference: 'Big Ten', position: 'QB' })).toBeNull();
         expect(read('SEC QBs with 4,000 yards', { ...yards, conference: 'SEC', position: 'WR' })).toBeNull();
@@ -249,6 +252,7 @@ describe('what a model\'s reading can become', () => {
         expect(team('more than 10 deserved wins', least('deserved_wins', 11))).toBe('?stat1=deserved_wins&val1=10');
         expect(team('defenses under 0.2 EPA per play', most('def_epa_play', 0.15))).toBeUndefined();
         expect(team('a 50% success rate', least('off_success', 50), most('off_success', 50))).toBe('?stat1=off_success&val1=50');
+        expect(read('QBs with more than 9 and fewer than 11 interceptions', { conditions: [least('pass_int', 10), most('pass_int', 10)], position: 'QB' })?.link).toBe('?stat1=pass_int&val1=10&stat2=pass_int&op2=max&val2=10&pos=QB');
         expect(team('exactly 12 games', least('games', 12), most('games', 12))).toBe('?stat1=games&val1=12&stat2=games&op2=max&val2=12');
         expect(team('30 takeaways', least('def_turnovers', 30))).toBeUndefined();
         expect(team('at most 6 takeaways per game', most('def_turnovers', 6))).toBe('?stat1=def_turnovers&op1=max&val1=6');

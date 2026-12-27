@@ -139,7 +139,7 @@ export function readFilter(json: unknown, question: string, setup: (kind: Finder
             c.value = said.find((x) => (x - v) * step > 0 && (Math.abs(x - v) <= Math.min(0.0101, Math.abs(x) * 0.0101) || (Math.abs(x) >= 2 && x - v === step))) ?? v;
         }
         // "a 50% success rate" as both ends of one number: a number alone is a floor
-        if (c.at === 'most' && !/\b(exactly|precisely|only|just|even)\b/.test(asked) && conditions.some((o) => o?.stat === c.stat && o?.at === 'least' && o?.value === c.value)) continue;
+        if (c.at === 'most' && said.includes(Number(c.value)) && !/\b(exactly|precisely|only|just|even)\b/.test(asked) && conditions.some((o) => o?.stat === c.stat && o?.at === 'least' && o?.value === c.value)) continue;
         // at least none of something counted is no limit
         if (c.value === 0 && c.at === 'least' && s && !/epa|margin|luck/.test(String(c.stat)) && !zero(c.at, true) && (conditions.length > 1 || r.sort === c.stat)) continue;
         // a season's takeaways are not takeaways per game
@@ -177,18 +177,20 @@ export function readFilter(json: unknown, question: string, setup: (kind: Finder
     // would be by the nearest one. A limit it does have beside one it lacks is still a search, with the rest named below
     if (rules?.never || (rules?.refused && !n)) return null;
     // the question names one team, conference or position and the model another that is nowhere in it
+    // or names one where the rules used every word of the question and found none
+    const whole = !!rules?.understood && !rules.ignored.length;
     const elsewhere = (name: string) => !plain(name).split(' ').some((w) => w.length > 2 && asked.split(' ').includes(w));
     const positions = (w: string) => /\b(qb|rb|wr|te|quarterback|back|receiver|end)s?\b/i.test(w);
     const mentioned = (name: string | undefined) => !!name && left.some((w) => plain(name).split(' ').some((x) => w.split(' ').includes(x)));
     if (shared) unused.push(shared);
     else if (typeof r.team === 'string' && r.team) {
         const team = teams.find((t) => plain(t.name) === plain(r.team as string))?.id ?? teamNamed(r.team, league, teams);
-        if (!team || (rules?.filter.team && rules.filter.team !== team && elsewhere(teams.find((t) => t.id === team)?.name ?? ''))) return null;
+        if (!team || (whole && !rules?.filter.team) || (rules?.filter.team && rules.filter.team !== team && elsewhere(teams.find((t) => t.id === team)?.name ?? ''))) return null;
         q.set('team', String(team));
     } else if (rules?.filter.team && !rules.refused && !mentioned(teams.find((t) => t.id === rules.filter.team)?.name)) q.set('team', String(rules.filter.team));
     if (typeof r.conference === 'string' && r.conference) {
         const conference = conferenceNamed(r.conference, league);
-        if (!conference || (rules?.filter.conference && rules.filter.conference !== conference && elsewhere(r.conference))) return null;
+        if (!conference || (whole && !rules?.filter.conference) || (rules?.filter.conference && rules.filter.conference !== conference && elsewhere(r.conference))) return null;
         q.set('conference', conference);
     } else if (rules?.filter.conference && !rules.refused && !mentioned(rules.filter.conference)) q.set('conference', rules.filter.conference);
     if (typeof r.position === 'string') {
