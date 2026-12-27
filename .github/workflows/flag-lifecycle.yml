@@ -41,7 +41,9 @@ jobs:
       github.event_name == 'workflow_dispatch' && inputs.flags != '' &&
       github.actor == github.repository_owner && github.triggering_actor == github.repository_owner &&
       github.repository == 'saiemgilani/game-on-paper-app' && github.ref == 'refs/heads/main'
-    concurrency: flag-retirement
+    concurrency:
+      group: flag-retirement
+      queue: max
     permissions:
       contents: write
       pull-requests: write
@@ -80,11 +82,24 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           FLAGS: ${{ inputs.flags }}
         run: |
-          current="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
-          [[ "$current" == "$GITHUB_SHA" ]] || { echo 'Main advanced. Review the latest report.'; exit 1; }
-          open="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" --jq '.[] | select(.head.repo.full_name == env.GITHUB_REPOSITORY and (.head.ref | startswith("chore/retire-flags-"))) | .number')"
-          [[ -z "$open" ]] || { echo 'A retirement draft is already open.'; exit 1; }
-          branch="chore/retire-flags-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          # The same run always names the same branch. Never replace an existing branch.
+          branch="chore/retire-flags-$GITHUB_RUN_ID"
+          repo="repos/$GITHUB_REPOSITORY"
+          check_publication() {
+            # Read patch metadata only, including fork PRs. Never check out another head.
+            local open number head patches current
+            open="$(gh api --paginate "$repo/pulls?state=open&per_page=100" --jq '.[] | [.number,.head.ref] | @tsv')"
+            while IFS=$'\t' read -r number head; do
+              [[ -n "$number" ]] || continue
+              if [[ "$head" == chore/retire-flags-* ]]; then echo "Cleanup PR #$number is open."; exit 1; fi
+              patches="$(gh api --paginate "$repo/pulls/$number/files?per_page=100" --jq '.[] | select(.filename | startswith("astro/src/features/flags/states/")) | (.patch // "MISSING")')"
+              if grep -Eq "^MISSING$|^[-+][[:space:]]*['\"](${FLAGS// /|})['\"][[:space:]]*:" <<< "$patches"; then
+                echo "Check the overlapping flag changes in PR #$number before proceeding."; exit 1
+              fi
+            done <<< "$open"
+            current="$(gh api "$repo/commits/main" --jq .sha)"
+            [[ "$current" == "$GITHUB_SHA" ]] || { echo 'Main advanced. Review the latest report.'; exit 1; }
+          }
           title="refactor(flags): retire $FLAGS"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -93,6 +108,20 @@ jobs:
           git commit --author="$GITHUB_ACTOR <$GITHUB_ACTOR_ID+$GITHUB_ACTOR@users.noreply.github.com>" -m "$title"
           auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           echo "::add-mask::$auth"
+          remote_sha() {
+            git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" ls-remote --heads origin "refs/heads/$branch" | cut -f1
+          }
+          existing="$(remote_sha)"
+          if [[ -n "$existing" ]]; then
+            echo "::error::Review existing $branch at $existing before retrying. No branch was replaced."
+            exit 1
+          fi
+          check_publication
           git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push origin "HEAD:refs/heads/$branch"
+          # No automatic deletion on failure. A concurrent update could belong to a reviewer.
+          echo "Pushed $branch at $(git rev-parse HEAD). If no draft appears, compare this exact head to current main and check open PRs before opening it manually." >> "$GITHUB_STEP_SUMMARY"
+          published="$(remote_sha)"
+          [[ "$published" == "$(git rev-parse HEAD)" ]] || { echo 'Pushed head changed.'; exit 1; }
+          check_publication
           gh pr create --draft --base main --head "$branch" --title "$title" \
             --body "Owner selection from $GITHUB_SHA. Verify each removed override, dynamic caller, entitlement and cache path. Add real render comparisons, behavioral test updates and evidence routes. Review rollback and require green CI before merge. A workflow token can leave CI pending. Confirm checks ran on the reviewed head after pushing your test changes."

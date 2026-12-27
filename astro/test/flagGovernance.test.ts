@@ -47,9 +47,9 @@ test('reports and dashboards distinguish old previews, controls and unverified h
     const report = {
         ...audit, rows: [...audit.rows, { ...sample, name: 'old', state: 'preview', ageDays: 90, eligible: false }],
     };
-    const summary = weeklySummary(report, Date.parse('2026-12-27T00:00:00Z'));
+    const summary = weeklySummary(report, new Set(['sample', 'another', 'former', 'other']));
     expect(summary).toContain('Preview for 90+ days (1)');
-    expect(summary).toContain('net -1');
+    expect(summary).toContain('1 added and 2 removed (net -1)');
     const stale = snapshot(report, '2026-12-27');
     expect(lifecycle(stale).observed).toBeUndefined();
     const real = lifecycle().flags;
@@ -57,8 +57,14 @@ test('reports and dashboards distinguish old previews, controls and unverified h
     const view = lifecycle(copy);
     expect(view.retired).toEqual(audit.retired);
     expect(view.observed).toBe('2026-12-27');
+    const duplicate = { ...copy, rows: [copy.rows[1], ...copy.rows.slice(1)] };
+    expect(lifecycle(duplicate).observed).toBeUndefined();
+    const stalePolicy = { ...copy, rows: [{ ...copy.rows[0], kind: 'unclassified' }, ...copy.rows.slice(1)] };
+    expect(lifecycle(stalePolicy).observed).toBeUndefined();
     const matches = (id: string) => view.flags.filter(queues.find(queue => queue.id === id)!.match);
     expect(matches('ready')).toHaveLength(0);
+    expect(matches('older')).toEqual(view.flags.filter(row => row.state === 'on'));
+    expect(matches('recent')).toHaveLength(0);
     expect(matches('stale')).toEqual(matches('preview'));
     expect(matches('controls').some(row => row.name === 'admin-access')).toBe(true);
 });
@@ -79,6 +85,9 @@ test('the scheduled report has no write path and only owner dispatch on main can
     expect(draft).toContain('github.triggering_actor == github.repository_owner');
     expect(draft).toContain("github.ref == 'refs/heads/main'");
     expect(draft).toContain('persist-credentials: false');
+    expect(draft).toContain('queue: max');
+    expect(draft).toContain('pulls/$number/files?per_page=100');
+    expect(draft.match(/^ +check_publication$/gm)).toHaveLength(2);
     expect(draft).toContain('gh pr create --draft');
     expect(file).not.toContain('gh pr merge');
 });

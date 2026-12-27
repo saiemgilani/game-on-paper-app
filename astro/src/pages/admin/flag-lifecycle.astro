@@ -39,7 +39,7 @@ const title = 'Flag lifecycle';
             <label class="col-12 col-md-4">View
                 <select class="form-select form-select-sm" name="view">
                     {queues.map(q => <option value={q.id} selected={!history && q.id === queue.id}>
-                        {q.label} ({!observed && ['recent', 'ready', 'stale'].includes(q.id) ? 'unknown' : flags.filter(q.match).length})
+                        {q.label} ({!observed && ['recent', 'older', 'ready', 'stale'].includes(q.id) ? 'unknown' : flags.filter(q.match).length})
                     </option>)}
                     <option value="retired" selected={history}>Retired ({observed ? retired.length : 'unknown'})</option>
                 </select>
@@ -69,7 +69,7 @@ const title = 'Flag lifecycle';
             <h2 class="h5">{queue.label}</h2>
             {queue.id === 'ready' && <p>Check access, caching and real page renders before proposing a removal. Only the repository owner can start the <a href="https://github.com/saiemgilani/game-on-paper-app/actions/workflows/flag-lifecycle.yml">draft workflow</a>.</p>}
             {filtered.length > 0 && <p class="small">{filtered.length} matching flags. File counts include literal references and can miss dynamic uses.</p>}
-            {!filtered.length && (observed || !['recent', 'ready', 'stale'].includes(queue.id)) && <p>No matching flags.</p>}
+            {!filtered.length && (observed || !['recent', 'older', 'ready', 'stale'].includes(queue.id)) && <p>No matching flags.</p>}
             {filtered.length > pageSize && <nav class="mb-2 d-flex gap-2 align-items-center" aria-label="Flag pages">
                 {page > 1 && <a href={pageHref(page - 1)}>Previous</a>}
                 <span>Page {page} of {Math.ceil(filtered.length / pageSize)}</span>

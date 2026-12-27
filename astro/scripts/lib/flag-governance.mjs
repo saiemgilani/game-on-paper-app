@@ -31,21 +31,20 @@ export function snapshot(report, today) {
     validateAudit(report);
     return {
         observed: today,
-        rows: report.rows.map(({ name, state, stateSince, references, blockers, eligible, ageDays }) =>
-            ({ name, state, stateSince, references, blockers, eligible, ageDays })),
+        rows: report.rows.map(({ name, state, kind, stateSince, references, blockers, eligible, ageDays }) =>
+            ({ name, state, kind, stateSince, references, blockers, eligible, ageDays })),
         retired: report.retired,
     };
 }
 
-export function weeklySummary(report, now = Date.now()) {
+export function weeklySummary(report, previous) {
     validateAudit(report);
-    const { rows, retired } = report;
-    const cutoff = new Date(now - 7 * 86400000).toISOString().slice(0, 10);
-    const additions = rows.filter(r => r.firstSeen > cutoff).length;
-    const removals = retired.filter(r => r.retired > cutoff).length;
+    const { rows } = report;
+    const additions = rows.filter(r => !previous.has(r.name)).length;
+    const net = rows.length - previous.size;
     const lines = ['# Flag review', '',
-        rows.length + ' current flags. Over seven UTC dates, ' + additions + ' new names remain and ' +
-        removals + ' removed names are absent (net ' + (additions - removals) + ').', '',
+        rows.length + ' current flags. Compared with a week ago, ' + additions + ' added and ' +
+        (additions - net) + ' removed (net ' + net + ').', '',
         'Age is advisory. Check dynamic references, access, caching and rollback before selecting any flags.', ''];
     for (const [label, subset] of [
         ['Eligible for a draft', rows.filter(r => r.eligible)],
