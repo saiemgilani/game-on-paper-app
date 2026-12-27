@@ -937,6 +937,9 @@ export const football = {
     // ACC-2026-0567: the high schools with the most players on Division I rosters, by state or name, and one school's players with their
     // colleges and draft picks (/high-schools, utils/highSchools.ts), from 2023. Off: a 404.
     'cfb-high-schools': 'preview',
+    // ACC-2026-0273: each FBS team's freshman class by position and home state, and the states whose players stay closest (/recruiting,
+    // utils/freshmanClasses.ts), from 2024. Counts only, from the NCAA's rosters: no commitments, stars or signing dates. Off: a 404.
+    'cfb-freshman-classes': 'preview',
     // ACC-2026-0604: which colleges send players to the NFL (/draft, utils/draftPipeline.ts): every pick since 2008 under the school the
     // player left, by draft, round and position, a school's picks by year, and the home states of one draft. Off: a 404.
     'cfb-draft-pipeline': 'preview',

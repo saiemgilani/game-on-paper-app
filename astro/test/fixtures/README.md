@@ -3203,6 +3203,17 @@ meter. The season holds trips of five time zones, home games moved to another ci
 
 **Used by:** `test/cfbTravel.test.ts`
 
+### `cfb-freshman-classes.json.gz`
+
+Real rows for `test/freshmanClasses.test.ts`, stored as `{columns, rows}` a table, read on 2026-12-26 from the public releases behind the Data API
+tables: `ncaa_2026` (`ncaa_mfb.rosters`, every FBS team), `ncaa_2025` (the same teams a season earlier, and the players of other Division I teams
+who share a name with a 2026 FBS freshman), Memphis in 2023 and 2024 (its 2023 roster lists 82 players), `team_summaries` and `team_info`.
+
+`oracle` is a second calculation over the same rows in Python (polars anti-joins): new freshmen by team and home state. `oracle.espn` is an
+independent check: of the new freshmen found by name on ESPN's 2026 rosters, how many of those player ids were on no Division I roster in 2025.
+
+**Used by:** `test/freshmanClasses.test.ts`
+
 ### `cfb-pipeline.json.gz`
 
 Real rows for `test/cfbRecruitingDraft.test.ts`, stored as `{columns, rows}` a table. Read on 2026-12-25 from the public releases behind the
