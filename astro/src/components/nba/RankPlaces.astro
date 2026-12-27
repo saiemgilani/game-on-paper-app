@@ -1,0 +1,28 @@
+---
+// src/components/nba/RankPlaces.astro
+// The table of places both league-leaders sections draw (LeagueRanks.astro, CollegeRanks.astro): a row a season with one, a column a counting stat.
+import type { LeagueRanks } from '../../utils/leagueRanks';
+import { basketball, seasonLabelFor } from '../../basketball/config';
+import { fmtInt } from '../../nba/format';
+import { playerHref, seasonQuery } from '../../nba/links';
+import { generateColorRampValue, ordinal } from '../../utils/misc';
+
+interface Props { data: LeagueRanks; season: number; current: number; hisSeasons: number[]; personId: number; caption: string }
+const { data, season, current, hisSeasons, personId, caption } = Astro.props;
+const league = basketball(Astro.locals.league).league;
+// first place is the ramp's top and the last place on the board its middle
+const shade = (rank: number) => generateColorRampValue(100 - (50 * (rank - 1)) / (data.depth - 1), 100);
+---
+<div class="table-responsive">
+  <table class="table table-sm align-middle mb-0">
+    <caption class="small text-muted">{caption}</caption>
+    <thead><tr><th scope="col">Season</th>{data.stats.map((s) => (<th scope="col" class="text-center"><abbr title={`Total ${s.name}`}>{s.label}</abbr></th>))}</tr></thead>
+    <tbody>
+      {data.seasons.map((r) => (
+        <tr data-season={r.season} class:list={[r.season === season && 'table-active']}>
+          <th scope="row" class="fw-normal text-nowrap">{r.season !== season && hisSeasons.includes(r.season) ? (<a href={playerHref(personId, seasonQuery(r.season, current), league)}>{seasonLabelFor(league, r.season)}</a>) : seasonLabelFor(league, r.season)}</th>
+          {r.cells.map((c, i) => (<td class:list={['text-center', 'numeral', c && shade(c.rank)]} title={c ? `${fmtInt(c.value)} ${data.stats[i].name}` : undefined}>{c ? ordinal(c.rank) : ''}</td>))}
+        </tr>))}
+    </tbody>
+  </table>
+</div>

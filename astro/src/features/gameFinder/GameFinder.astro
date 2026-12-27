@@ -14,7 +14,7 @@ import { cleanTextForTeam, roundNumber } from '../../utils/misc';
 import { assetUrl } from '../../utils/assetUrl';
 
 interface Props { data: GameFinderParams }
-const { league, seasons, current, teams, filter, body, noRounds } = Astro.props.data;
+const { league, seasons, current, teams, filter, body } = Astro.props.data;
 const bb = isBasketball(league);
 const path = leaguePath(league, '/games/find');
 const name = LEAGUES[league].name;
@@ -171,11 +171,7 @@ const countLink = (c: { id: number | string; stats_player_id?: string | null }) 
       </div>
     </form>
 
-    {noRounds && (
-      <p class="text-muted" id="game-finder-no-rounds">Searching by round is not ready yet. <a href={finderHref(path, { ...filter, round: null }, current)}>Search all {bb ? 'playoff' : 'postseason'} games</a> instead.</p>
-    )}
-
-    {!body && !noRounds && (
+    {!body && (
       <p class="text-muted" id="game-finder-start">Set at least one stat to find the games that match it, for example <a href={example}>{exampleText}</a>, or sort by a stat to see its highest or lowest games. Every threshold is "at least".</p>
     )}
 

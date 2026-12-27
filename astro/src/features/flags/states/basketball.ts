@@ -344,6 +344,12 @@ export const basketball = {
     // Among the league leaders (ACC-2026-0530) on the NBA and WNBA player page: every season's place in the top 20 (WNBA 10) of a counting stat, from
     // the ranks in the league's season totals (player_stats_base). Off: no read and not a byte.
     'bball-player-ranks': 'preview',
+    // The same for college (ACC-2026-0530): every season's place in the top 50 of Division I and the top 5 of the conference in a counting stat, from
+    // player_season_total_ranks. Off: no read and not a byte.
+    'bball-college-ranks': 'preview',
+    // Roster moves (ACC-2026-0525) on a college team's page: who is back, came in from which college, is new, and left since last season, with each
+    // player's averages in both seasons (roster_moves). Off: no read and not a byte.
+    'bball-roster-moves': 'preview',
     // The sum of a five's daily ratings beside its own net (ACC-2026-0462), a Players column on the NBA and WNBA lineup finder's fives, the team
     // page's Lineups table (fives per 100 possessions) and the league's Lineups board, the WNBA's at 85% (utils/lineupSum.ts): `current_impact` on its latest day, zero at the league average. The ratings are
     // 'bball-current-impact' ('wnba-current-impact') numbers, so a viewer that flag is locked for gets no column. Off: no read and not a byte.

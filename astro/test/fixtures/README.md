@@ -3541,3 +3541,9 @@ Women's projected NCAA tournament fields generated from public game data with sp
 columns in the fixture and convert team IDs to numbers as in the API. These are projections, not committee selections.
 
 **Used by:** `test/bracketSim.test.ts`.
+
+## `college-ranks.json.gz`, `roster-moves.json.gz`
+The rows behind ACC-2026-0530's college half and ACC-2026-0525: sdv-db's own `college_players` builder (`season_products.py`) run on the public ESPN release
+files on 2026-12-27, no edits, the columns the site reads. `player_season_total_ranks`: Zach Edey and Caitlin Clark, 2020-21 to 2023-24, and Spencer Hubbard
+(`bench`), who was on no board, and Wesley Cardet Jr. (`independent`), at Chicago State. `roster_moves`: Duke 2025-26 and 2023-24 (before ESPN's rosters start),
+UConn's women 2026-27 through December 26, and South Carolina State's women that season, with a player ESPN's box score does not name.
