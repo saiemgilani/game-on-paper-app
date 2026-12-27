@@ -6,7 +6,7 @@ import type { SideBin, Split } from "../data/aggregate";
 import { DEFAULT_WIDTH } from "./court";
 import type { BarMetric } from "./distanceBars";
 import { fmtPct } from "../format";
-import { drawNotes, FONT_PX, LEAGUE, motionMs, setViewBox, tooltip, TOKENS, type Baseline } from "./theme";
+import { drawNotes, FONT_PX, LEAGUE, motionMs, setViewBox, SHOOTER_SIDES, tooltip, TOKENS, type Baseline } from "./theme";
 
 /** `statsBySide` for the player and for the league, same `binFt`. */
 export interface SideChartData {
@@ -25,6 +25,11 @@ const CENTRE_W = 56; // px given to the centre column
 /** FG% bars (any side) need this many attempts; fewer draws no bar. */
 export const SIDE_MIN_ATTEMPTS = 5;
 const NOTE = `centre (x = 0, straight on) has its own, narrower scale; FG% bars need ${SIDE_MIN_ATTEMPTS}+ attempts`;
+
+/** The side headings, left then right, and the notes: a chart under 300 px has no room for "shooter's", so the notes say it. */
+export function sideWords(width: number): { heads: [string, string]; notes: string[] } {
+  return width < 300 ? { heads: ["← right", "left →"], notes: [NOTE, SHOOTER_SIDES] } : { heads: ["← shooter's right", "shooter's left →"], notes: [NOTE] };
+}
 
 export function sideViewBox(rows: number, width: number = DEFAULT_WIDTH) {
   return { width, height: M.top + rows * ROW + M.bottom + 36 };
@@ -109,11 +114,12 @@ export function renderSideChart(
   const H = M.top + rows.length * ROW + M.bottom;
   const mid = (M.left + W - M.right) / 2;
   const root = select(svg).append("g");
+  const words = sideWords(W);
 
   const head = root.append("g").style("font-size", `${FONT_PX}px`).style("fill", TOKENS.muted);
-  head.append("text").attr("x", mid - CENTRE_W / 2 - 4).attr("y", 14).attr("text-anchor", "end").text("← shooter's right");
+  head.append("text").attr("x", mid - CENTRE_W / 2 - 4).attr("y", 14).attr("text-anchor", "end").text(words.heads[0]);
   head.append("text").attr("x", mid).attr("y", 14).attr("text-anchor", "middle").text("centre");
-  head.append("text").attr("x", mid + CENTRE_W / 2 + 4).attr("y", 14).text("shooter's left →");
+  head.append("text").attr("x", mid + CENTRE_W / 2 + 4).attr("y", 14).text(words.heads[1]);
   head.append("text").attr("x", M.left - 6).attr("y", 30).attr("text-anchor", "end").text("distance");
   head.append("text").attr("x", W - M.right).attr("y", 30).attr("text-anchor", "end").text(`| = ${versus.text}`);
   root
@@ -193,7 +199,7 @@ export function renderSideChart(
     linked.style("display", r ? "inline" : "none").attr("y", r?.y ?? 0);
   });
 
-  const notes = drawNotes(root, M.left, H + 2, W - M.left - M.right, [NOTE]);
+  const notes = drawNotes(root, M.left, H + 2, W - M.left - M.right, words.notes);
   setViewBox(svg, W, H + 6 + notes);
   return () => {
     unlink();
