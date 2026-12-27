@@ -934,6 +934,10 @@ export const football = {
     // ACC-2026-0605: the national awards' winners and the consensus All-America teams by year and by school, from the NCAA record book
     // (/honors, utils/honors.ts, static/cfb-honors.json). Off: a 404.
     'cfb-honors': 'preview',
+    // ACC-2026-0605: the all-conference teams on the honors page, from 2004: a conference's team by season with who picked each player, its
+    // schools by first-team players, and a school's own list, from Wikipedia with credit (CC BY-SA 4.0). The table is private,
+    // in R2 (resources/allConference.ts). Needs 'cfb-honors'. Off: the page as it was.
+    'cfb-all-conference': 'preview',
     // ACC-2026-0567: the high schools with the most players on Division I rosters, by state or name, and one school's players with their
     // colleges and draft picks (/high-schools, utils/highSchools.ts), from 2023. Off: a 404.
     'cfb-high-schools': 'preview',
