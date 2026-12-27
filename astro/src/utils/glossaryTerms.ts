@@ -5,11 +5,14 @@
  * stays the home of every definition; a page adds the terms next to it and the leaderboards that show it.
  */
 import { CFB_FLAGGED_TEAM_CATEGORIES, METRIC_GLOSSARY_TERMS, METRIC_YEAR, NFL_FLAGGED_TEAM_CATEGORIES, SDV_TEAM_METRIC_CATEGORIES } from './constants';
+import { carryAdminParams } from './adminView';
 import { isFeatureEnabled } from './features';
 import { leaguePath } from './league';
 import { METRIC_GROUPS, METRIC_PAGES, metricPagePath } from './metricPages';
 import { PLUS_NFL_TEAM_BOARD_NAMES } from './plus';
+import { keepPreviewSurface } from './preview';
 import { definitionText } from './seo';
+import { sitePagePath } from './sitePages';
 import type { FootballLeague } from './teamLeaders';
 import { generateGlossaryItems, type GlossaryEntry } from '../resources/glossary';
 
@@ -51,6 +54,13 @@ export const glossaryTerms = (): readonly GlossaryEntry[] => TERMS;
 export const glossaryTerm = (slug: string | undefined): GlossaryEntry | undefined => TERMS.find((t) => t.slug === slug);
 export const termPath = (entry: GlossaryEntry): string => `/glossary/${entry.slug}`;
 export const termIndexed = (entry: GlossaryEntry): boolean => definitionText(entry.definition).length >= TERM_INDEX_MIN_CHARS;
+
+/** A term page's link for this viewer, from its slug: under the reader's league header, keeping an admin's view and the
+ * preview surface. Undefined while the flag is off for them: the caller links the term's anchor on the glossary instead. */
+export function termPageHref(page: { locals: App.Locals; url: URL; originPathname?: string }): ((slug: string) => string) | undefined {
+    if (!isFeatureEnabled(TERM_PAGES_FLAG, page.locals)) return undefined;
+    return (slug) => keepPreviewSurface(carryAdminParams(sitePagePath(page.locals.league, `/glossary/${slug}`, page.locals), page.url.search), page.originPathname ?? page.url.pathname);
+}
 
 /** The listed terms of its families, in their order. */
 export function relatedTerms(entry: GlossaryEntry, terms: readonly GlossaryEntry[] = TERMS): GlossaryEntry[] {

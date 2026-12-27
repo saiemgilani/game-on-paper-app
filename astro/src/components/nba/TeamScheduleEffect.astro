@@ -6,6 +6,7 @@
 import { effectSentence, fmtEm, publishedMismatch, type BbLedgerGame, type BbScheduleEffect } from '../../utils/bballScheduleEffect';
 import { fmtDate } from '../../nba/format';
 import { gameHref } from '../../nba/links';
+import { termPageHref } from '../../utils/glossaryTerms';
 import { metricHelpButton, metricHelpPopovers } from '../../utils/metricHelp';
 import { basketball, seasonLabelFor } from '../../basketball/config';
 
@@ -72,5 +73,5 @@ const figures = data ? [
     </div>
   </details>
   </Fragment>)}
-  <Fragment set:html={metricHelpPopovers(['schedule_effect'], 'basketball', league)} />
+  <Fragment set:html={metricHelpPopovers(['schedule_effect'], 'basketball', league, termPageHref(Astro))} />
 </section>

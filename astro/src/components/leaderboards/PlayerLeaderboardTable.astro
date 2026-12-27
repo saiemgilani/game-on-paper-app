@@ -8,6 +8,7 @@ import { leagueAverageFor, type LeagueAverageIndex } from '../../utils/leagueAve
 import { allTimeMetrics, playerColumnMissing, playerMetricsFor } from '../../utils/constants';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import { isFeatureEnabled } from '../../utils/features';
+import { termPageHref } from '../../utils/glossaryTerms';
 import { HELP_ABOVE, metricHelpButton, metricHelpPopovers } from '../../utils/metricHelp';
 import PlayerLink from '../player/PlayerLink.astro';
 import { percentileOf, withBoxColumns } from '../../utils/players';
@@ -249,7 +250,7 @@ const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAI
             </div>
             {unpublished && (<p class="text-muted" id="lb-metric-unpublished">No {season ? `${season} ` : ""}player has a published {columns[metric]?.title ?? metric}, so this board is empty. Sort by another column.</p>)}
             {!unpublished && filterName && content.length === 0 && (<p class="text-muted">No qualifying players in {filterName}.</p>)}
-            {help && <Fragment set:html={metricHelpPopovers(Object.keys(columns), ...helpFor)} />}
+            {help && <Fragment set:html={metricHelpPopovers(Object.keys(columns), ...helpFor, termPageHref(Astro))} />}
         </div>
     </div>
 </div>
