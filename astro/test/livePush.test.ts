@@ -104,8 +104,26 @@ describe('an open page', () => {
     test('a page that doesn\'t say when its data is from is left alone', async () => {
         const { doc } = open(await page('cfb', 40, { 'game-updated-stamp': false }));
         const server = header(doc);
-        headerLine(doc)({ ...lineAt('cfb', 90, BUILT + 1), home: 99 });
+        const show = headerLine(doc);
+        show({ ...lineAt('cfb', 90, BUILT + 1), home: 99 });
         expect(header(doc)).toEqual(server);
+        show({ ...lineAt('cfb', 90, BUILT + 2), home: 99, status: 'post', detail: 'Final' });
+        expect(header(doc)).toEqual(server);
+    });
+
+    test('a pushed final outlasts newer live renders until the final page takes over', async () => {
+        const { doc, pair } = open(await page('nfl', 30));
+        const show = headerLine(doc);
+        const final: LiveLine = { ...lineAt('nfl', 118, BUILT + 1), status: 'post', detail: 'Final', home: 20, away: 38 };
+        show(final);
+        const pushed = header(doc);
+        expect(pushed.filter((s) => s === 'Final')).toHaveLength(2);
+        for (const at of [40, 60]) {
+            applyRender(doc, pair, open(await page('nfl', at, {}, BUILT + at * 1000)).doc);
+            expect(header(doc)).toEqual(pushed);
+        }
+        show({ ...final, seq: final.seq + 1, detail: null });
+        expect(header(doc)).toEqual(pushed);
     });
 
     test('a delayed line cannot replace scores after the regular refresh renders the final', async () => {
@@ -119,6 +137,8 @@ describe('an open page', () => {
         const before = header(doc);
         expect(before.filter((s) => s.startsWith('Final'))).toHaveLength(2);
         doc.dispatchEvent(new doc.defaultView!.Event('gop:refreshed'));
+        expect(header(doc)).toEqual(before);
+        show({ ...lineAt('nfl', 118, BUILT + 2), status: 'post', detail: 'Final/OT', home: 99 });
         expect(header(doc)).toEqual(before);
     });
 

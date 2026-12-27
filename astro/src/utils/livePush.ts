@@ -53,11 +53,12 @@ function* changes(doc: Document, line: LiveLine): Generator<[Text, string]> {
         if (mid && mid === tail) yield [mid, home(away(mid.data))];
         else { if (mid) yield [mid, away(mid.data)]; if (tail) yield [tail, home(tail.data)]; }
     }
-    // between quarters ESPN's words can already name the next one (utils/misc.ts footballStatusDetail): the next render says it right
-    if (!line.detail || line.detail.startsWith('End of ')) return;
+    // Between quarters ESPN's words can already name the next one. A final must clear the live label even without a detail.
+    const detail = line.detail && !line.detail.startsWith('End of ') ? line.detail : null;
+    if (!detail && line.status !== 'post') return;
     for (const p of doc.querySelectorAll('.blog-header p')) {
         const text = p.firstChild as Text | null;
-        if (text?.nodeType === 3 && text.data.startsWith('LIVE - ')) yield [text, line.status === 'post' ? line.detail : `LIVE - ${line.detail}`];
+        if (text?.nodeType === 3 && text.data.startsWith('LIVE - ')) yield [text, line.status === 'post' ? detail ?? 'Final' : `LIVE - ${detail}`];
     }
 }
 
@@ -77,7 +78,8 @@ export function headerLine(doc: Document): (line: LiveLine) => void {
     const show = () => {
         undo();
         const built = Date.parse(doc.querySelector('[data-flag="game-updated-stamp"] time')?.getAttribute('datetime') ?? '');
-        if (!line || line.status === 'pre' || !(line.ts > built)) return;
+        // A newer poll can still carry a live snapshot. Keep a pushed final until the final page takes over.
+        if (!line || line.status === 'pre' || !Number.isFinite(built) || (line.status !== 'post' && line.ts <= built)) return;
         for (const [text, data] of [...changes(doc, line)]) { was.push([text, text.data]); text.data = data; }
     };
     doc.addEventListener('gop:refreshing', undo);
