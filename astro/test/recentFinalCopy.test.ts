@@ -122,7 +122,7 @@ describe("'recent-final-copy' off", () => {
     });
 });
 
-describe("'site-queues' (resources/jobs.ts)", () => {
+describe("'queue-repacks' (resources/jobs.ts)", () => {
     const visit = async (hoursAgo: number) => { const work: Promise<unknown>[] = []; await route(hoursAgo, { waitUntil: (p) => { work.push(p); } }); await Promise.all(work); };
     test("on, a final's page asks for the copy kept for good just after the game settles, and that job builds it", async () => {
         const { queues } = await import('./helpers/queues');
@@ -152,7 +152,7 @@ describe("'site-queues' (resources/jobs.ts)", () => {
     test('off, nothing is asked for', async () => {
         const { queues } = await import('./helpers/queues');
         const { env } = await import('cloudflare:workers');
-        const sent = queues.on('repack', env as any); queues.flag('off');
+        const sent = queues.on('repack', env as any); queues.flag('repack', 'off');
         try { await visit(45); expect(sent).toEqual([]); } finally { queues.off(); }
     });
 });

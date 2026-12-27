@@ -197,7 +197,7 @@ describe('POST /billing/webhook', () => {
         expect(calls.length).toBe(before);
     });
 
-    describe("with 'site-queues' on", () => {
+    describe("with 'queue-webhooks' on", () => {
         afterEach(() => { queues.off(); });
         /** every row the event left, but for the record of the event itself and the time of writing */
         const kept = () => [...kv.m].filter(([k]) => !k.startsWith('bill:evt:')).map(([k, v]) => [k, v.v.replace(/"at":\d+/, '')]);
@@ -220,6 +220,15 @@ describe('POST /billing/webhook', () => {
             const sent = queues.on('webhook');
             expect((await deliver(completed, { secret: 'whsec_wrong' })).status).toBe(400);
             expect(sent).toEqual([]);
+        });
+        test('KV down: Stripe is told to try again and the log says why, with or without the queue', async () => {
+            const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+            vi.spyOn(kv, 'get').mockRejectedValue(new Error('KV down'));
+            expect((await deliver(completed)).status).toBe(500);
+            expect(log.mock.calls.flat().join()).toContain('evt_c1 not applied: Error: KV down');
+            const sent = queues.on('webhook');
+            expect((await deliver(completed)).status).toBe(200);
+            await expect(applyEvent(sent[0].body)).rejects.toThrow('KV down');
         });
         test('a queue that takes nothing leaves the event to the route', async () => {
             vi.spyOn(console, 'error').mockImplementation(() => {});

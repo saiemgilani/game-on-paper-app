@@ -1,5 +1,5 @@
 /**
- * 'site-queues' (ACC-2026-0458; resources/jobs.ts, jobHandlers.ts): sending a job or saying it was not taken, how a batch is answered,
+ * 'queue-purges', 'queue-repacks', 'queue-webhooks' (ACC-2026-0458; resources/jobs.ts, jobHandlers.ts): sending a job or saying it was not taken, how a batch is answered,
  * what each job does, the queues in workerd, and the settings wrangler.jsonc must have before the switch can go on. How the four
  * callers use it is beside their own tests: purgeGame, sourceOverride, billing, basketballPack and recentFinalCopy.
  */
@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { parse } from 'jsonc-parser';
 import { createTestHarness } from 'wrangler';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
-import { memEnv } from './helpers/memKV';
+import { memEnv, memKV } from './helpers/memKV';
 
 vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV')).memEnv, cache: {}, WorkerEntrypoint: class {}, DurableObject: class {} }));
 vi.mock('@astrojs/cloudflare/handler', () => ({ handle: async () => new Response('page') }));
@@ -15,7 +15,7 @@ const build = vi.hoisted(() => ({ football: vi.fn(), basketball: vi.fn(), event:
 vi.mock('../src/resources/python', async (orig) => ({ ...(await orig<typeof import('../src/resources/python')>()), buildSettledPack: build.football }));
 vi.mock('../src/resources/basketballPack', async (orig) => ({ ...(await orig<typeof import('../src/resources/basketballPack')>()), buildBasketballPack: build.basketball }));
 vi.mock('../src/pages/billing/webhook', () => ({ applyEvent: build.event }));
-import { DEAD_QUEUE, enqueue, MAX_DELAY_S, QUEUES, REPORT_AT, runJobs, type JobHandlers, type JobKind, type Outcome } from '../src/resources/jobs';
+import { askRepack, DEAD_QUEUE, enqueue, MAX_DELAY_S, QUEUES, REPORT_AT, runJobs, type JobHandlers, type JobKind, type Outcome } from '../src/resources/jobs';
 import { jobHandlers } from '../src/resources/jobHandlers';
 import { FLAGS } from '../src/utils/features';
 import { queues } from './helpers/queues';
@@ -28,10 +28,10 @@ describe('handing a job over', () => {
     const job = { league: 'nba', id: '1' } as const;
     test('off, or on with that queue not declared: not taken, and nothing is sent', async () => {
         const sent = queues.on('repack');
-        queues.flag('off');
+        queues.flag('repack', 'off');
         expect(await enqueue('repack', job)).toBe(false);
-        queues.flag('on');
-        expect(await enqueue('purge', { tags: ['a'] })).toBe(false); // each queue goes on by itself
+        queues.flag('repack', 'on'); queues.flag('purge', 'on');
+        expect(await enqueue('purge', { tags: ['a'] })).toBe(false);
         expect(sent).toEqual([]);
         expect(await enqueue('repack', job, 90)).toBe(true);
         expect(sent).toEqual([{ body: job, delay: 90 }]);
@@ -61,6 +61,28 @@ async function answers(kind: JobKind, outcomes: Outcome[] | Error, attempts: num
     await runJobs({ queue: QUEUES[kind].queue, messages } as unknown as MessageBatch, { repack: handler, purge: handler, webhook: handler } as JobHandlers, async (m) => { reports.push(m); });
     return { told, reports };
 }
+
+describe('asking for a repack', () => {
+    const job = { league: 'cfb', id: '7' } as const;
+    test('once for a game while the mark lasts, and again when a send was refused', async () => {
+        const kv = memKV();
+        memEnv.ESPN_API_CACHE = kv;
+        try {
+            queues.on('repack', undefined, false);
+            expect(await askRepack(job, 3600)).toBe(false); // not taken, so not marked
+            const sent = queues.on('repack');
+            expect([await askRepack(job, 3600, 60), await askRepack(job, 3600), await askRepack({ ...job, id: '8' }, 3600)]).toEqual([true, true, true]);
+            expect(sent.map((s) => [s.body.id, s.delay])).toEqual([['7', 60], ['8', 0]]);
+            vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 3601_000 });
+            await askRepack(job, 3600);
+            expect(sent).toHaveLength(3);
+            kv.get = async () => { throw new Error('KV down'); }; kv.put = kv.get;
+            expect(await askRepack(job, 3600)).toBe(true); // sent, unmarked
+            queues.flag('repack', 'off');
+            expect(await askRepack(job, 3600)).toBe(false);
+        } finally { delete memEnv.ESPN_API_CACHE; }
+    });
+});
 
 describe('answering a batch', () => {
     test('each message is answered by itself', async () => {
@@ -157,7 +179,7 @@ describe('the queues, in workerd', () => {
     // no waiting for company and no second try, so a test takes a moment; the rest is what is declared
     const consumers = [...declared.consumers.map((c) => ({ ...c, max_batch_timeout: 1, max_retries: 0 })), { queue: DEAD_QUEUE, max_batch_timeout: 0 }];
     const server = createTestHarness({ workers: [{ config: {
-        name: 'jobs', main: 'test/workers/jobs.ts', compatibility_date: '2026-05-24', compatibility_flags: ['nodejs_compat'], vars: { QUEUES: 'on' }, queues: { ...declared, consumers },
+        name: 'jobs', main: 'test/workers/jobs.ts', compatibility_date: '2026-05-24', compatibility_flags: ['nodejs_compat'], queues: { ...declared, consumers },
     } }] });
     beforeAll(async () => { await server.listen(); });
     afterAll(() => server.close());
@@ -177,9 +199,10 @@ describe('the queues, in workerd', () => {
 describe('wrangler.jsonc', () => {
     const file = new URL('../wrangler.jsonc', import.meta.url);
     const config = parse(readFileSync(file, 'utf8'));
-    test('declares no queue while the switch has never been on, and one it does declare has the settings the code counts on', () => {
+    test('declares the queue of every switch that is on, and each it declares has the settings the code counts on', () => {
         const { producers = [], consumers = [] } = config.queues ?? {};
-        if ((FLAGS['site-queues'] as string) === 'on') expect(producers).not.toEqual([]);
+        // a flag that is on has a queue to send to
+        for (const { flag, binding } of Object.values(QUEUES)) if ((FLAGS[flag] as string) === 'on') expect(producers.map((p: any) => p.binding)).toContain(binding);
         // a queue is sent to and read, or neither
         expect(consumers.map((c: any) => c.queue).sort()).toEqual(producers.map((p: any) => p.queue).sort());
         for (const p of producers) expect(declared.producers).toContainEqual(p);

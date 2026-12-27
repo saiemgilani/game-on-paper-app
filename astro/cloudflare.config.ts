@@ -12,7 +12,7 @@ for (const [name, value] of Object.entries<string>(source.vars)) env[name] = { t
 for (const name of source.secrets.required) env[name] = { type: 'secret' };
 for (const { binding, id } of source.kv_namespaces) env[binding] = { type: 'kv', id };
 for (const { binding, bucket_name } of source.r2_buckets) env[binding] = { type: 'r2', name: bucket_name };
-// none until 'site-queues' is set up (src/resources/jobs.ts)
+// none until one is set up (src/resources/jobs.ts)
 for (const { binding, queue } of source.queues?.producers ?? []) env[binding] = { type: 'queue', name: queue };
 for (const { name, namespace_id, simple } of source.ratelimits) env[name] = { type: 'rate-limit', namespace: namespace_id, simple };
 

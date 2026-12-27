@@ -22,6 +22,7 @@ export const prerender = false;
 // basic auth.
 //   ?tags=game-completed          every final game page (after a parser fix)
 //   ?ids=401856766,401864570      specific games (also resets their regression mark)
+//   &queue=1                      what the rate limit refuses is queued, not waited for ('queue-purges')
 //   ?tags=league-flip             every cached page's Header, after a league flag or a Header flag goes
 //                                 public (TAG_PRESETS below)
 // Both may be combined. The API-layer response cache is keyed on the sport's processor
@@ -138,7 +139,7 @@ function gamePaths(league: League, id: string): string[] {
 /** the same as the tags a purge takes (the provider's `astro-path:` ones) */
 export const gamePurgeTags = (league: League, id: string): string[] => gamePaths(league, id).flatMap((path) => collectInvalidationTags({ path }));
 
-/** 'site-queues': hand the tags a purge could not clear to the queue, PURGE_MAX_TAGS to a message. True: it has them all. */
+/** 'queue-purges': hand the tags a purge could not clear to the queue, PURGE_MAX_TAGS to a message. True: it has them all. */
 async function queuePurge(tags: string[]): Promise<boolean> {
     for (let i = 0; i < tags.length; i += PURGE_MAX_TAGS) {
         if (!(await enqueue('purge', { tags: tags.slice(i, i + PURGE_MAX_TAGS) }))) return false;
@@ -210,13 +211,20 @@ async function purge(context: Parameters<APIRoute>[0]): Promise<Response> {
         const own = (tag: string, key: string) => owners.set(tag, [...(owners.get(tag) ?? []), key]);
         for (const t of tags) own(t, `tag:${t}`);
         for (const [id, paths] of idPaths) for (const p of paths) for (const t of collectInvalidationTags({ path: p })) own(t, id);
-        // with a queue, what the first tries can't clear goes to it instead of holding this request through the waits
-        let failed = await purgeInCalls(purge, [...owners.keys()], jobsOn('purge') ? [] : undefined);
-        if (failed.size && jobsOn('purge')) {
-            if (await queuePurge([...failed.keys()])) {
-                for (const tag of failed.keys()) for (const key of owners.get(tag) ?? []) queued.add(key);
-                failed = new Map();
-            } else failed = await purgeInCalls(purge, [...failed.keys()]);
+        // ?queue=1 (/admin's form) with 'queue-purges' on: what the rate limit refuses goes to the queue, instead of holding the
+        // request through the waits. The purge workflow never asks: its green run has to mean the pages are cleared, since the
+        // deploy after it goes by that (deploy.yml).
+        const later = q.get('queue') === '1' && jobsOn('purge');
+        const failed = await purgeInCalls(purge, [...owners.keys()], later ? [] : undefined);
+        const limited = later ? [...failed].filter(([, e]) => e.includes(`"code":${RATE_LIMITED}`)).map(([t]) => t) : [];
+        if (limited.length) {
+            const taken = await queuePurge(limited);
+            const still = taken ? new Map<string, string>() : await purgeInCalls(purge, limited);
+            for (const tag of limited) {
+                failed.delete(tag);
+                if (still.has(tag)) failed.set(tag, still.get(tag)!);
+                if (taken) for (const key of owners.get(tag) ?? []) queued.add(key);
+            }
         }
         for (const [tag, error] of failed) {
             for (const key of owners.get(tag) ?? []) errors.get(key)!.add(error);

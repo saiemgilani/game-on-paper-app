@@ -250,7 +250,7 @@ describe('the game page', () => {
         expect(rows).toHaveBeenCalledTimes(1); expect((await kept()).customMetadata.stamp).toContain('tuesday');
         expect(Date.now() - (await kept()).uploaded.getTime()).toBeLessThan(WEEK * 1000);
     });
-    test("with 'site-queues' on the page hands the rebuild over, saying which copy it saw; a queue that takes nothing leaves it to the page", async () => {
+    test("with 'queue-repacks' on the page hands the rebuild over, saying which copy it saw; a queue that takes nothing leaves it to the page", async () => {
         const { queues } = await import('./helpers/queues');
         const { env } = await import('cloudflare:workers');
         await visit(); await aged(8); stamp = 'tuesday'; rows.mockClear(); const old = await kept();
