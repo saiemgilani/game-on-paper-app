@@ -1,7 +1,9 @@
 /**
  * One season's playoff under other formats (/playoff/formats, 'cfb-playoff-formats'): the committee's own order cut at 4, 12, 16 and 24 teams,
- * and each team's exact chance of the title in each. No conference is guaranteed a place here, which the page says.
+ * and each team's exact chance of the title in each. Past 4 teams the top Group of 6 team (Group of 5 before 2024) always has a place, the last one
+ * when its rank would not earn one (ACC-2026-0653). No other conference is guaranteed one, which the page says.
  */
+import { tierOf } from './conferenceFilter';
 import type { BracketSlot } from './playoff';
 import { bracketChances, bracketOrder, winChance, type RatedTeam } from './whatIf';
 
@@ -12,9 +14,13 @@ export type Format = (typeof FORMATS)[number];
 export const BYE_COUNT: Record<Format, number> = { 4: 0, 12: 4, 16: 0, 24: 8 };
 export const FORMATS_FIRST_SEASON = 2014;
 
-export interface FormatTeam extends RatedTeam { rank: number; /** the title chance in each format, null outside the field */ title: Record<Format, number | null> }
+export interface FormatTeam extends RatedTeam { /** null: the Group of 6 team, which the committee did not rank */ rank: number | null; /** the title chance in each format, null outside the field */ title: Record<Format, number | null> }
 export interface PlayoffFormats {
     teams: FormatTeam[];
+    /** how the top Group of 6 team was told: by the committee's ranking, else by the real playoff field, else by its rating */
+    groupBy: 'ranking' | 'playoff' | 'rating';
+    /** the place a format gave that team, and whose it was; null when its rank earned one */
+    given: Record<Format, { to: string; from: string } | null>;
     /** each format's bracket with the favorite of every game moving on, and its champion's title chance */
     brackets: Record<Format, { rounds: { name: string; games: [BracketSlot, BracketSlot][] }[]; champion: BracketSlot }>;
 }
@@ -32,13 +38,25 @@ export function newestRanking(rows: readonly CommitteeRow[]): { ids: string[]; w
     return { ids: mine.map((r) => String(r.team_id)), week: Number(mine[0].week), seasonType: Number(mine[0].season_type) };
 }
 
+const isGroup = (t: RatedTeam | undefined, season: number) => t !== undefined && tierOf({ team_id: t.id, conference: t.conference }, season) === 'g6';
+/** Whether the committee ranked a Group of 6 team. In 2026 it ranked none, and the real field says which one it took. */
+export const ranksGroup = (ids: readonly string[], rated: readonly RatedTeam[], season: number): boolean => rated.some((t) => ids.includes(t.id) && isGroup(t, season));
+
 /** Null when the ranking is too short or a ranked team has no rating: a guess would move every other team's chance. */
-export function playoffFormats(ids: readonly string[], rated: readonly RatedTeam[]): PlayoffFormats | null {
-    const byId = new Map(rated.map((t) => [t.id, t]));
-    const order = ids.slice(0, Math.max(...FORMATS)).map((id) => byId.get(id));
-    if (order.length < Math.max(...FORMATS) || order.some((t) => !t)) return null;
-    const teams: FormatTeam[] = order.map((t, i) => ({ ...t!, rank: i + 1, title: { 4: null, 12: null, 16: null, 24: null } }));
+export function playoffFormats(ids: readonly string[], rated: readonly RatedTeam[], season: number, realField: readonly string[] = []): PlayoffFormats | null {
+    const byId = new Map(rated.map((t) => [t.id, t])), most: Format = 24;
+    const order = ids.map((id) => byId.get(id));
+    if (order.length < most || order.some((t) => !t)) return null;
+    const ranked: FormatTeam[] = order.map((t, i) => ({ ...t!, rank: i + 1, title: { 4: null, 12: null, 16: null, 24: null } }));
+    const best = ranked.find((t) => isGroup(t, season)), took = realField.map((id) => byId.get(id)).find((t) => isGroup(t, season));
+    const other = took ?? rated.filter((t) => isGroup(t, season)).toSorted((a, b) => b.rating - a.rating)[0];
+    if (!best && !other) return null;
+    const group: FormatTeam = best ?? { ...other, rank: null, title: { 4: null, 12: null, 16: null, 24: null } };
+    /** a format's teams by seed */
+    const field = (size: Format) => (size === 4 || (group.rank !== null && group.rank <= size) ? ranked.slice(0, size) : [...ranked.slice(0, size - 1), group]);
+    const given = Object.fromEntries(FORMATS.map((size) => [size, field(size).at(-1) === ranked[size - 1] ? null : { to: group.id, from: ranked[size - 1].id }])) as PlayoffFormats['given'];
     const brackets = Object.fromEntries(FORMATS.map((size) => {
+        const teams = field(size);
         // four teams have always met on neutral fields; any other format's first round is at the better seed's, as today's is
         const beats = (a: number, b: number, round: number) => winChance(teams[a - 1].rating, teams[b - 1].rating, size === 4 || round > 1 ? 'neutral' : a < b ? 'home' : 'away');
         for (const [seed, alive] of bracketChances(size, beats)) teams[seed - 1].title[size] = alive.at(-1)!;
@@ -60,5 +78,5 @@ export function playoffFormats(ids: readonly string[], rated: readonly RatedTeam
         rounds.forEach((r, i) => { r.name = names[i]; });
         return [size, { rounds, champion: slot(left[0]!, teams[left[0]! - 1].title[size]!) }];
     })) as PlayoffFormats['brackets'];
-    return { teams, brackets };
+    return { teams: [...ranked.slice(0, most), ...(given[most] ? [group] : [])], groupBy: best ? 'ranking' : took ? 'playoff' : 'rating', given, brackets };
 }
