@@ -15,7 +15,7 @@ const build = vi.hoisted(() => ({ football: vi.fn(), basketball: vi.fn(), event:
 vi.mock('../src/resources/python', async (orig) => ({ ...(await orig<typeof import('../src/resources/python')>()), buildSettledPack: build.football }));
 vi.mock('../src/resources/basketballPack', async (orig) => ({ ...(await orig<typeof import('../src/resources/basketballPack')>()), buildBasketballPack: build.basketball }));
 vi.mock('../src/pages/billing/webhook', () => ({ applyEvent: build.event }));
-import { askRepack, DEAD_QUEUE, enqueue, MAX_DELAY_S, QUEUES, REPORT_AT, runJobs, type JobHandlers, type JobKind, type Outcome } from '../src/resources/jobs';
+import { askRepack, DEAD_QUEUE, enqueue, jobsOn, MAX_DELAY_S, QUEUES, REPORT_AT, runJobs, type JobHandlers, type JobKind, type Outcome } from '../src/resources/jobs';
 import { jobHandlers } from '../src/resources/jobHandlers';
 import { FLAGS } from '../src/utils/features';
 import { queues } from './helpers/queues';
@@ -32,6 +32,7 @@ describe('handing a job over', () => {
         expect(await enqueue('repack', job)).toBe(false);
         queues.flag('repack', 'on'); queues.flag('purge', 'on');
         expect(await enqueue('purge', { tags: ['a'] })).toBe(false);
+        expect([jobsOn('purge'), jobsOn('repack')]).toEqual([false, true]);
         expect(sent).toEqual([]);
         expect(await enqueue('repack', job, 90)).toBe(true);
         expect(sent).toEqual([{ body: job, delay: 90 }]);

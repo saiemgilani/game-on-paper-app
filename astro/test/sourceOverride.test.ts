@@ -343,7 +343,7 @@ describe('POST /admin/api/source-override', () => {
         }
     });
 
-    test("with 'queue-purges' on, a purge that fails is queued: the pin reads as cleared, and the audit says how", async () => {
+    test("with 'queue-purges' on, a purge that fails is queued: the pin reads as saved, and the answer and the audit say its page is still to clear", async () => {
         const { cache, env: workerEnv } = await import('cloudflare:workers') as any;
         const { queues } = await import('./helpers/queues');
         const sent = queues.on('purge', workerEnv);
@@ -351,12 +351,12 @@ describe('POST /admin/api/source-override', () => {
             cache.purge = async () => ({ success: false, errors: [{ code: 1134 }] });
             respond = registry;
             const { json, audit } = await post({ league: 'nfl', id: '401772944', source: 'shield' });
-            expect(json).toMatchObject({ ok: true, purged: true });
+            expect(json).toMatchObject({ ok: true, purged: true, queued: true });
             expect(sent.map((s) => s.body)).toEqual([{ tags: ['/nfl/game/401772944', '/nfl/game/401772944/card.png', '/nfl/game/401772944/spans.json'].map((p) => `astro-path:${p}`) }]);
             expect(audit[0].row).toMatchObject({ ok: true, detail: 'nfl:401772944 shield (page purge queued)' });
             cache.purge = async () => ({ success: true });
             respond = registry;
-            await post({ league: 'nfl', id: '401772944', source: 'cbs' });
+            expect((await post({ league: 'nfl', id: '401772944', source: 'cbs' })).json).not.toHaveProperty('queued');
             expect(sent).toHaveLength(1); // only what failed
         } finally { delete cache.purge; queues.off(); }
     });

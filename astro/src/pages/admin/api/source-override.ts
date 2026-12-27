@@ -105,10 +105,10 @@ export const POST: APIRoute = async (context) => {
             purged = !res || res.success !== false;
         } else for (const path of paths) await context.cache.invalidate({ path }); // dev and the tests
     } catch { purged = false; }
-    // 'queue-purges': the queue goes on trying, so the pin's page is cleared within minutes with nobody pressing Purge
+    // 'queue-purges': the queue goes on trying, so the pin's page is cleared within minutes with nobody pressing Purge; `queued` says it is not cleared yet
     const queued = !purged && await enqueue('purge', { tags });
     if (queued) purged = true;
     context.cache.set(false);
     auditAdmin(context.locals, 'source-override', queued ? `${detail} (page purge queued)` : purged ? detail : `${detail} (page purge failed)`, purged);
-    return Response.json({ ok: true, league, id, source, purged }, { headers: NO_STORE });
+    return Response.json({ ok: true, league, id, source, purged, ...(queued ? { queued } : {}) }, { headers: NO_STORE });
 };
