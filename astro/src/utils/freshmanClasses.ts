@@ -30,7 +30,7 @@ const MAX_NO_CLASS = 0.1;
 const MIN_HOMES = 0.75;
 
 /** ESPN's row for a player of the season. It knows 96 in 100 of the hometowns the NCAA's lists leave out, and where both have a state they agree 98 times in 100. */
-export interface EspnRosterRow { team_id: number | string; full_name: string | null; birth_place_state: string | null; birth_place_country: string | null; experience_abbreviation: string | null }
+export interface EspnRosterRow { team_id: number | string; full_name: string | null; birth_place_city: string | null; birth_place_state: string | null; birth_place_country: string | null; experience_abbreviation: string | null }
 export interface FreshmanTeam { id: number; name: string; state: string | null }
 export interface Freshman { team: number; group: FreshmanGroup | null; /** a state's code, `abroad`, or null when no hometown is listed */ home: string | null }
 export const ABROAD = 'abroad';
@@ -42,15 +42,18 @@ export interface FreshmanClasses {
     left: FreshmanTeam[];
 }
 
-const homeOf = (hometown: string | null): string | null => {
-    const last = (hometown ?? '').split(',').at(-1)!.trim();
+/** A state's code or its full name ("Warner Robins, Georgia"); every other ending on the rosters of 2024 to 2026 is a country or a territory. */
+const CODE_OF = new Map(Object.entries(STATE_TILES).flatMap(([code, [name]]) => [[code, code], [name.toUpperCase(), code]] as [string, string][]));
+interface Home { /** a state's code or `abroad` */ at: string; /** the town too, for telling two players of one name apart */ town: string }
+const homeOf = (hometown: string | null): Home | null => {
+    const parts = (hometown ?? '').split(','), last = parts.pop()!.trim();
     if (last === '') return null;
-    const code = last.toUpperCase();
-    return Object.hasOwn(STATE_TILES, code) ? code : ABROAD;
+    const at = CODE_OF.get(last.toUpperCase()) ?? ABROAD;
+    return { at, town: `${parts.join('')}|${at === ABROAD ? last : at}`.toLowerCase().replace(/[^a-z|]/g, '') };
 };
-const espnHome = (r: EspnRosterRow): string | null => {
-    if (r.birth_place_country && !/^(USA|US|United States)$/i.test(r.birth_place_country)) return ABROAD;
-    return homeOf(r.birth_place_state);
+const espnHome = (r: EspnRosterRow): Home | null => {
+    const foreign = r.birth_place_country && !/^(USA|US|United States)$/i.test(r.birth_place_country) ? r.birth_place_country : null;
+    return homeOf(foreign || r.birth_place_state ? `${r.birth_place_city ?? ''},${foreign ?? r.birth_place_state}` : null);
 };
 const IDS = teamIds as Record<string, number>;
 
@@ -63,8 +66,8 @@ export function freshmanClasses(now: readonly NcaaRosterRow[], last: readonly Nc
     for (const r of last) {
         const id = IDS[r.team_name ?? ''], key = nameKey(r.player_name), home = homeOf(r.hometown);
         if (id !== undefined) { sizeWas.set(id, (sizeWas.get(id) ?? 0) + 1); sameTeam.add(`${id}|${key}`); }
-        // a name alone repeats too often to call it the same player
-        if (home !== null) elsewhere.add(`${key}|${home}`);
+        // a name repeats too often, even within a state: of the 45 freshmen since 2024 who shared only that much with a player elsewhere and have an ESPN id, 44 were new
+        if (home) elsewhere.add(`${key}|${home.town}`);
     }
     const size = new Map<number, { all: number; none: number }>(), found: Freshman[] = [];
     for (const r of now) {
@@ -78,8 +81,8 @@ export function freshmanClasses(now: readonly NcaaRosterRow[], last: readonly Nc
         if (!year) t.none++;
         if (!year || !/^Fr/i.test(year)) continue;
         const home = homeOf(r.hometown) ?? (own ? espnHome(own) : null);
-        if (sameTeam.has(`${id}|${key}`) || (home !== null && elsewhere.has(`${key}|${home}`))) continue;
-        found.push({ team: id, group: GROUP_OF[(r.position ?? '').trim().toUpperCase()] ?? null, home });
+        if (sameTeam.has(`${id}|${key}`) || (home && elsewhere.has(`${key}|${home.town}`))) continue;
+        found.push({ team: id, group: GROUP_OF[(r.position ?? '').trim().toUpperCase()] ?? null, home: home?.at ?? null });
     }
     const counted = (id: number) => { const t = size.get(id); return !!t && t.none / t.all <= MAX_NO_CLASS && (sizeWas.get(id) ?? 0) >= MIN_LAST_ROSTER; };
     const byName = (a: FreshmanTeam, b: FreshmanTeam) => a.name.localeCompare(b.name);

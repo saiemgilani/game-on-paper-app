@@ -90,6 +90,22 @@ describe('who counts as a new freshman', () => {
     });
 });
 
+describe('hometowns and names', () => {
+    const one = (now: Row, last: Row[] = []) => freshmanClasses(
+        [...DATA.ncaa_2026.filter((r) => r.team_name === now.team_name && r.player_class !== 'Fr.'), now] as any,
+        [...DATA.ncaa_2025.filter((r) => r.team_name === now.team_name), ...last] as any, [], fbs).players;
+    const georgia = DATA.ncaa_2026.find((r) => /, Georgia$/.test(r.hometown ?? ''))!;
+    test('a state written in full is that state', () => {
+        expect(georgia.hometown).toBe('Warner Robins, Georgia');
+        expect(one({ ...georgia, player_class: 'Fr.' }).map((p) => p.home)).toEqual(['GA']);
+    });
+    test('a name on another roster is a transfer only from the same hometown', () => {
+        const elsewhere = DATA.ncaa_2025.find((r) => r.team_name !== georgia.team_name && /, OH$/.test(r.hometown ?? ''))!, moved = { ...georgia, player_class: 'Fr.', player_name: elsewhere.player_name };
+        expect(one({ ...moved, hometown: elsewhere.hometown }, [elsewhere])).toHaveLength(0);
+        expect(one({ ...moved, hometown: 'Nowhere, OH' }, [elsewhere])).toHaveLength(1);
+    });
+});
+
 describe('the board', () => {
     test('home states and the share who stayed match', () => {
         const b = board();
@@ -149,7 +165,7 @@ describe('the page', () => {
         const { h, held } = await at('/recruiting');
         clean(h);
         expect(held).toBe(true);
-        expect(shown(part(h, 'freshman-summary')!)).toBe(`138 FBS teams have ${oracle.total.toLocaleString('en-US')} new freshmen, or 25.5 a team. Of those with a listed hometown, ${Math.round((100 * oracle.states.reduce((n, s) => n + s[2], 0)) / (oracle.total - oracle.noHome))}% stayed in their home state.`);
+        expect(shown(part(h, 'freshman-summary')!)).toBe(`138 FBS teams have ${oracle.total.toLocaleString('en-US')} new freshmen, or 25.6 a team. Of those with a listed hometown, ${Math.round((100 * oracle.states.reduce((n, s) => n + s[2], 0)) / (oracle.total - oracle.noHome))}% stayed in their home state.`);
         const map = shown(part(h, 'freshman-map')!);
         for (const [code, n] of oracle.states) expect(map, code).toContain(`${code} ${n}`);
         expect(rowsOf(h, 'freshman-teams')).toHaveLength(138);
@@ -163,7 +179,7 @@ describe('the page', () => {
     test('one team, one position and one state', async () => {
         const team = await at('/recruiting?team=194');
         clean(team.h);
-        expect(shown(part(team.h, 'freshman-summary')!)).toContain(`Ohio State has ${oracle.ohio.n} new freshmen. The average FBS team has 25.5.`);
+        expect(shown(part(team.h, 'freshman-summary')!)).toContain(`Ohio State has ${oracle.ohio.n} new freshmen. The average FBS team has 25.6.`);
         expect(part(team.h, 'freshman-states')).toBeNull();
         expect(part(team.h, 'freshman-teams')).toContain('table-active');
         const qb = await at('/recruiting?group=QB&state=TX');

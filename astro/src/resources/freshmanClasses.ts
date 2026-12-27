@@ -8,7 +8,7 @@ import { readSeason, retrieveListTeams } from './playerScores';
 export async function retrieveFreshmanRows(season: number): Promise<{ now: NcaaRosterRow[]; last: NcaaRosterRow[]; espn: EspnRosterRow[]; teams: FreshmanTeam[] } | null> {
     const [now, last, espn, teams, places] = await Promise.all([
         retrieveNcaaRosters(season), retrieveNcaaRosters(season - 1),
-        readSeason<EspnRosterRow>('rosters', season, 'team_id,full_name,birth_place_state,birth_place_country,experience_abbreviation', { division: 'fbs' }),
+        readSeason<EspnRosterRow>('rosters', season, 'team_id,full_name,birth_place_city,birth_place_state,birth_place_country,experience_abbreviation', { division: 'fbs' }),
         retrieveListTeams(season),
         readSeason<{ team_id: number; state: string | null }>('team_info', null, 'team_id,state') /* one row a team, no season */,
     ]);
