@@ -64,7 +64,10 @@ test('college: the top 50 of Division I and the top 5 of the conference, each co
 test('college: a season among the independents has no conference place', () => {
     const alone = C.independent.filter((r) => r.conference_id === 'mbb:independents');
     expect(alone.map((r) => [r.season, r.pts_rank, r.pts_conf_rank])).toEqual([[2023, 184, 1], [2024, 99, 1]]); // Wesley Cardet Jr.'s Chicago State: first of its own 12 players
-    expect(collegeRanks(C.independent)?.conference?.seasons.some((s) => alone.some((r) => r.season === s.season)) ?? false).toBe(false);
+    const r = collegeRanks(C.independent)!;
+    expect(r.nation!.seasons.map((s) => s.season)).toEqual([2023]); // 33rd in free throws stays
+    expect(r.nation).toEqual(leagueRanks(C.independent, 50));
+    expect(r.conference).toBeNull();
 });
 test('college: both tables with their counts, one alone, none, and a failed read', async () => {
     const draw = async (data: unknown, league: 'mbb' | 'wbb' = 'mbb') => (await AstroContainer.create()).renderToString(College, { locals: { league, preview: true } as any,
