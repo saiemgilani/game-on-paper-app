@@ -355,7 +355,7 @@ describe('bowl eligibility', () => {
         expect(end).not.toContain('Made it');
         expect(end).not.toContain('can still get there and');
         // 2026 has teams the headings alone would be wrong about: one new to the FBS, and one at 6-6 with two wins over FCS teams
-        expect(end).toMatch(/Bowl Eligible These teams have the wins they need\. One new to the FBS .*North Dakota State.*Can't reach six wins .*A second win over an FCS team does not\..*Massachusetts.* 6-6 5 0 /);
+        expect(end).toMatch(/Postseason bans, the rules for teams new to the FBS, .* are not considered here\. .*Bowl Eligible These teams have the wins they need\. .*North Dakota State.*Can't reach six wins .*A second win over an FCS team does not\..*Massachusetts.* 6-6 5 0 /);
     });
     test('2020, when no wins were needed, is not offered', async () => {
         const props = await prepareBowls(request('/bowl-eligibility?season=2020').astro);
