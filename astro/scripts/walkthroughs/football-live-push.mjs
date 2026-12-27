@@ -1,7 +1,7 @@
 // A live football game page hears a score before its next refresh (ACC-2026-0458, 'live-score-push').
 // On the deployed site (or with LIVE_SOCKET=real) it waits for the live writer's own lines, three minutes at most, and says how
 // long each took from the writer to the header. Anywhere else no writer posts, so a stand-in socket sends the page's own score
-// back to it with "pushed" in the clock's place, dated just after the page, and the clip shows that arrive and a newer render replace it.
+// with one point more for the home team and "stand-in score" in the clock's place, dated just after the page, and the clip shows that arrive and a newer render replace it.
 // Live games only: LIVE_GAME=/game/<id> names one; without it the flow tries the live games pages and, when nothing is on, says
 // so and records none.
 export default async (page, base) => {
@@ -39,16 +39,18 @@ export default async (page, base) => {
       if (last?.detail && now.includes(last.detail)) seen.push(`${now} (${((Date.now() - last.ts) / 1000).toFixed(1)} s after the writer sent it)`);
     }
     console.log(`football-live-push: ${name}: ${asked} connections, ${lines.length} lines, ${seen.length ? `shown: ${JSON.stringify(seen)}` : 'none changed the header'}`);
+    // the first is the line held when the page connected, which the page may be past; one that came after it has to show
+    if (lines.length > 1 && lines.at(-1).detail && !shown.includes(lines.at(-1).detail)) throw new Error(`the newest line never showed: ${JSON.stringify(lines.at(-1))} on ${shown}`);
     if (!lines.length) throw new Error('no line came: does the live writer follow this game, and are its posts let in?');
     return;
   }
   const score = await page.evaluate(() => /^.*? (\d+) @ .*? (\d+)$/.exec(document.querySelector('.blog-header h1').textContent.replace(/\s+/g, ' ').trim())?.slice(1).map(Number));
   if (!score) throw new Error(`no score in the header: ${before}`);
   const built = await page.evaluate(() => Date.parse(document.querySelector('[data-flag="game-updated-stamp"] time').getAttribute('datetime')));
-  socket.send(JSON.stringify({ seq: 1, ts: built + 1, status: 'in', detail: 'pushed', away: score[0], home: score[1] }));
+  socket.send(JSON.stringify({ seq: 1, ts: built + 1, status: 'in', detail: 'stand-in score', away: score[0], home: score[1] + 1 }));
   await page.waitForTimeout(500);
   const pushed = await header();
-  if (!pushed.includes('LIVE - pushed')) throw new Error(`the line is not in the header: ${pushed}`);
+  if (!pushed.includes('LIVE - stand-in score') || !new RegExp(` ${score[1] + 1}( |$)`).test(pushed)) throw new Error(`the line is not in the header: ${pushed}`);
   await page.waitForTimeout(3000);
   await page.evaluate(() => new Promise((ok, no) => {
     document.addEventListener('gop:refreshed', () => setTimeout(ok, 100), { once: true });

@@ -54,19 +54,24 @@ function* changes(doc: Document, line: LiveLine): Generator<[Text, string]> {
     }
 }
 
-/** How far into the game ESPN's words are, in no unit: "7:11 - Q2", "7:11 - 2nd Quarter", "Halftime", "0:00 - 2OT". NaN: they don't say. */
+/** How far into the game ESPN's words are, in no unit: "7:11 - Q2", "7:11 - 2nd Quarter", "Halftime", "End of OT", "0:00 - 2OT". NaN: they don't say. */
 export function playedTo(words: string): number {
-    if (/Halftime/.test(words)) return 2000;
-    const [, min, sec, q, nth, ot] = /(\d+):(\d\d) - (?:Q(\d)|(\d)\w\w Quarter|(\d*)OT)/.exec(words) ?? [];
-    return (q || nth ? Number(q ?? nth) : 4 + Number(ot || 1)) * 1000 - Number(min) * 60 - Number(sec);
+    if (/Halftime/.test(words)) return 2001; // a break is after its quarter's 0:00
+    const [, min, sec, q, nth, ot] = /(?:(\d+):(\d\d) - |End of )(?:Q(\d)|(\d)\w\w Quarter|(\d*)OT)/.exec(words) ?? [];
+    const period = q || nth ? Number(q ?? nth) : ot === undefined ? NaN : 4 + Number(ot || 1);
+    return period * 1000 - (min ? Number(min) * 60 + Number(sec) : -1);
 }
 
-/** Whether the page as the server drew it has the game further on than the line: a later clock, or more points at the same one. */
+/**
+ * Whether the page as the server drew it has the game further on than the line: a later clock, or points at the same one that the
+ * line lacks. A page that doesn't say it is live (a final, a delay) is past every line.
+ */
 function pageAhead(doc: Document, line: LiveLine): boolean {
     const status = [...doc.querySelectorAll('.blog-header p')].find((p) => p.textContent!.startsWith('LIVE - '));
-    const at = playedTo(status?.textContent ?? ''), lineAt = playedTo(line.detail ?? '');
+    if (!status) return true;
+    const at = playedTo(status.textContent!), lineAt = playedTo(line.detail ?? '');
     const [, away, home] = / (\d+) @ .* (\d+)\s*$/.exec(doc.querySelector('.blog-header h1')?.textContent?.replace(/\s+/g, ' ') ?? '') ?? [];
-    return lineAt < at || (lineAt === at && line.home + line.away < Number(home) + Number(away));
+    return lineAt < at || (lineAt === at && (line.home < Number(home) || line.away < Number(away)));
 }
 
 /**

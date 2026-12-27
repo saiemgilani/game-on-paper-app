@@ -110,6 +110,8 @@ describe('an open page', () => {
             expect(header(doc)).toEqual(server);
             show({ ...same, home: same.home - 6 }); // the touchdown's own clock, read before the touchdown
             expect(header(doc)).toEqual(server);
+            show({ ...same, home: same.home - 6, away: same.away + 7 }); // more points in all, but not the home side's
+            expect(header(doc)).toEqual(server);
             show({ ...same, home: same.home + 1 }); // the kick after it
             expect(header(doc)[0]).toMatch(new RegExp(` ${same.home + 1}$`));
             // against the page as drawn, not as pushed: a line can take back what a line gave
@@ -120,12 +122,22 @@ describe('an open page', () => {
         }
     });
     test('ESPN\'s words in the order they come in a game', () => {
-        const words = ['15:00 - 1st Quarter', '0:01 - Q1', '15:00 - Q2', '0:01 - 2nd Quarter', 'Halftime', '15:00 - 3rd Quarter', '7:11 - Q4', '0:00 - Q4', '10:00 - OT', '0:00 - OT', '0:00 - 2OT'].map((w) => playedTo(`LIVE - ${w}`));
+        const words = ['15:00 - 1st Quarter', '0:01 - Q1', '15:00 - Q2', '0:00 - 2nd Quarter', 'Halftime', '15:00 - 3rd Quarter', '0:00 - Q3', 'End of 3rd Quarter', '7:11 - Q4', '0:00 - Q4', 'End of 4th Quarter', '10:00 - OT', '0:00 - OT', 'End of OT', '0:00 - 2OT'].map((w) => playedTo(`LIVE - ${w}`));
         expect(words.every(Number.isFinite)).toBe(true);
         expect(words).toEqual([...words].sort((a, b) => a - b));
         expect(new Set(words).size).toBe(words.length);
         expect(playedTo('LIVE - 7:11 - Q2')).toBe(playedTo('7:11 - 2nd Quarter'));
-        for (const w of ['End of 3rd Quarter', 'Final/OT', 'Delayed', '']) expect(playedTo(w)).toBeNaN();
+        for (const w of ['Final/OT', 'Delayed', '']) expect(playedTo(w)).toBeNaN();
+    });
+
+    test('nor one over a break the page has got to, or over a page that is no longer live', async () => {
+        const { doc } = open(await page('cfb', 40)), late = { ...lineAt('cfb', 40, BUILT + 60_000), home: 99, detail: '0:00 - Q3' };
+        for (const words of ['LIVE - End of 3rd Quarter', 'LIVE - 12:00 - Q4', 'Final']) {
+            for (const p of doc.querySelectorAll('.blog-header p')) if (/^(LIVE|Final)/.test(p.textContent!)) p.textContent = words;
+            const server = header(doc);
+            headerLine(doc)(late);
+            expect(header(doc), words).toEqual(server);
+        }
     });
 
     test('a page that doesn\'t say when its data is from is left alone', async () => {
