@@ -609,6 +609,28 @@ per colo, and 35% of those calls answered 503 busy. The flag is infrastructure, 
 - **Roll back:** the same line back to `'off'` and deploy. The copies left under `processed/live/` are never read
   again, and the lifecycle rule clears them.
 
+## Pushed live scores (`'live-score-push'`)
+A prototype (ACC-2026-0458), `'off'`: a live football game page hears the score, clock and status over a WebSocket, about 15 seconds
+after ESPN has them instead of one to two minutes (a model on real play times, not yet seen on a live game).
+- **How:** sdv-db's live writer posts each change of a game to `/api/live/publish/<league>/<id>`; the game's Durable Object
+  (`resources/liveGame.ts`, one per game) sends one line of about 110 bytes to every page connected to
+  `/api/live/<league>/<id>`; the page puts it in its header (`utils/livePush.ts`). Every message is the whole line, so a lost one needs no
+  catching up. The page's refresh each minute is unchanged and is the fallback: plays, charts and boxes still come from it.
+- **Which is newer:** a line shows only while it is newer than the page's own "Updated" time, right to within a few seconds. The reader's
+  broadcast delay holds a line as it holds a render. A reader with none chosen, or one set to suit the old lag, can now see a score before their TV.
+- **Off:** no script on the page, both addresses are the 404, and Cloudflare ignores the exported class, because `wrangler.jsonc` does
+  not declare it (a test holds the two together).
+- **To turn it on** (the owner's yes), in one reviewed PR and three settings:
+  1. `'on'` in `states/platform.ts`, and `"LiveGame": { "type": "durable-object", "storage": "sqlite" }` under `exports` in `astro/wrangler.jsonc`.
+     **After that deploy the Worker can't be rolled back to any version before it** (Cloudflare refuses across a new class), and a
+     commit that takes the `exports` line out again fails to deploy while the code has the class. Undo the flag line only. Ship it alone.
+     With `'csp-enforce'` on, add `wss://gameonpaper.com` to `connect-src` in both copies first: older Safari does not count it as `'self'`.
+  2. The Worker secret `LIVE_PUBLISH_TOKEN`, and on the live writer's host `SDV_LIVE_PUBLISH_URL=https://gameonpaper.com/api/live` with
+     `SDV_LIVE_PUBLISH_TOKEN` the same value (sdv-db `docs/api-tiers.md`, "Publish hook").
+  3. A Cloudflare skip rule for that host's posts to `/api/live/publish/`, or Super Bot Fight Mode challenges them.
+- **Roll back:** the flag to `'off'` and deploy; leave the class declared. Pages opened before then go on asking every few minutes, get a 404 and keep to their refresh.
+- **Not covered:** games the writer doesn't follow (FCS and below), basketball, the scoreboards, the tab's title. Those keep their refresh.
+
 ## Shared copy of a recent final (`'recent-final-copy'`)
 Infrastructure built on the live copy's code (`resources/liveCopy.ts`) with its own flag, on since 2026-12-26, `'off'` or `'on'` only. A football
 final has no kept copy until it settles (48 h after kickoff, `utils/settledGame.ts`), so without this each colo asks the

@@ -8,7 +8,7 @@ const { purge, sdvPurgeTarget, getCurrentScoreboard, daily } = vi.hoisted(() => 
     daily: { runStripeCheck: vi.fn(), runDailyDigest: vi.fn(), recordCronFailure: vi.fn() },
 }));
 vi.mock('../src/resources/dailyDigest', () => daily);
-vi.mock('cloudflare:workers', () => ({ cache: { purge }, env: {}, WorkerEntrypoint: class {} }));
+vi.mock('cloudflare:workers', () => ({ cache: { purge }, env: {}, WorkerEntrypoint: class {}, DurableObject: class {} }));
 vi.mock('@astrojs/cloudflare/handler', () => ({ handle: vi.fn() }));
 vi.mock('../src/resources/sdv', () => ({ sdvPurgeTarget }));
 vi.mock('../src/resources/espn', () => ({ getCurrentScoreboard }));

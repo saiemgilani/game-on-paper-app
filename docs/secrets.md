@@ -46,6 +46,7 @@ next request, with no deploy.
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | `resources/billing.ts`, `pages/billing/webhook.ts` | billing |
 | `TURNSTILE_SECRET_KEY` | `components/Turnstile.astro`, `pages/billing/checkout.ts` | bot check on forms |
 | `VAPID_PRIVATE_KEY` | `resources/webPush.ts` | web push. A pair with `VAPID_PUBLIC_KEY`: rotate both with `cd astro && node scripts/vapid-keys.mjs --put`, never this one alone |
+| `LIVE_PUBLISH_TOKEN` | `worker.ts`, `resources/liveGame.ts` | what sdv-db's live writer sends with each live score (`'live-score-push'`, off): the same value as `SDV_LIVE_PUBLISH_TOKEN` on its host, so rotate both together. Not set yet |
 | `SENTRY_DSN` | `utils/sentry.ts`, `worker.ts` | Worker error reporting |
 
 Config read the same way (public or not secret, still set by hand): `TURNSTILE_SITE_KEY` and `VAPID_PUBLIC_KEY` (both

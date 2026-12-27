@@ -45,6 +45,7 @@ import GameHeader from './GameHeader.astro';
 import PrintExport from '../PrintExport.astro';
 import GameUpdatedStamp from './GameUpdatedStamp.astro';
 import LiveRefresh from './LiveRefresh.astro';
+import LivePush from './LivePush.astro';
 import BroadcastDelayPicker from '../BroadcastDelayPicker.astro';
 import BroadcastHold from '../nba/game/BroadcastHold.astro';
 import { mayHold } from '../../basketball/broadcastDelay';
@@ -686,6 +687,10 @@ if (wpGeiExtras?.boardHref) wpGeiExtras.boardHref = carryAdminParams(wpGeiExtras
         </div>
         <Footer />
         <Scripts />
+        {
+            // 'live-score-push' (off, ACC-2026-0458): the score between two of those renders
+            refreshes && inPlace && isFeatureEnabled('live-score-push', Astro.locals) && <LivePush league={league} id={id} />
+        }
         {
             refreshes && (inPlace ? <LiveRefresh /> : <script is:inline src={assetUrl('/assets/js/auto-update.js')} />)
         }
