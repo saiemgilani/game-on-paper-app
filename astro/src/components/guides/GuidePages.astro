@@ -28,7 +28,7 @@ const crumbs: PageBreadcrumb[] = [
 <GenericPage title={title} subtitle={description} description={description} slug={path} breadcrumbs={crumbs} canonicalPath={path}>
     <div class="container" data-flag="guides">
         <h1 class="fs-3 m-0">{heading}</h1>
-        <p data-intro class="m-0 mb-3 text-muted text-small">{guide ? `${description} Updated for the ${GUIDE_SEASON} season.` : description}</p>
+        <p class="m-0 mb-3 text-muted text-small">{guide ? `${description} Updated for the ${GUIDE_SEASON} season.` : description}</p>
         {!guide && <ul class="list-unstyled">
             {GUIDES.map((g) => <li class="mb-3"><a href={keep(guidePath(league, g.slug))}><strong>{g.name}</strong></a><div class="text-muted text-small">{g.blurb[league]}</div></li>)}
         </ul>}

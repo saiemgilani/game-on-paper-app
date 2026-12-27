@@ -54,6 +54,8 @@ describe('the pages', () => {
             for (const other of GUIDES.filter((x) => x !== g)) expect(html, label).toContain(`href="${guidePath(league, other.slug)}"`);
             const text = words(html);
             for (const bad of [/\bNaN\b/, /\bundefined\b/, /\[object Object\]/, /Football The /, /NFL The /]) expect(text, label).not.toMatch(bad);
+            // all text, so no note to hide and no "Compact view" switch (utils/compactView.ts)
+            expect(html, label).not.toMatch(/<[^>]+\sdata-intro/);
             if (g) expect(text, label).toContain(`Updated for the ${GUIDE_SEASON} season.`);
         }
         expect(titles.size).toBe(2 * (GUIDES.length + 1));

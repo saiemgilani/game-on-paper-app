@@ -225,6 +225,7 @@ describe('kneeling it out', () => {
         for (const bad of [null, '', '0-1-0-0', '301-1-0-0', '90-5-0-0', '90-1-4-0', '90-1-0-2']) expect(decodeKneel(bad)).toEqual(KNEEL_START);
         const h = await html(KneelPage, {}, '/kneel');
         expect(h).toContain('data-flag="football-kneel-out"');
+        expect(shown(h)).toContain('The team with the ball is ahead. Can they kneel on every down they have left until the game is over?');
         expect(shown(h)).toContain('No. Kneeling leaves');
         expect(shown(h)).toMatch(/1st 2:00 1:26 0:47 0:08/);
         expect(shown(h)).not.toMatch(CLEAN);

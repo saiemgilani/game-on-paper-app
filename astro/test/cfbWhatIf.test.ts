@@ -347,11 +347,15 @@ describe('bowl eligibility', () => {
         const text = shown(h);
         expect(h).toContain('data-flag="cfb-bowl-eligibility"');
         expect(text).toContain("After Week 9, 40 teams have six countable wins , 87 teams can still get there and 9 can't.".replace(' ,', ','));
+        const headings = (page: string) => [...new JSDOM(page).window.document.querySelectorAll('section > h2')].map((e) => e.textContent);
+        expect(headings(h)).toEqual(['Seeking Bowl Eligibility', 'Bowl Eligible', "Can't reach six wins"]);
         expect(text).toContain('Made it');
         expect(text).not.toMatch(/NaN|undefined|null|Infinity/);
         const end = shown(await html(BowlsPage, await prepareBowls(request('/bowl-eligibility').astro), '/bowl-eligibility'));
         expect(end).not.toContain('Made it');
         expect(end).not.toContain('can still get there and');
+        // 2026 has teams the headings alone would be wrong about: one new to the FBS, and one at 6-6 with two wins over FCS teams
+        expect(end).toMatch(/Bowl Eligible These teams have the wins they need\. One new to the FBS .*North Dakota State.*Can't reach six wins .*A second win over an FCS team does not\..*Massachusetts.* 6-6 5 0 /);
     });
     test('2020, when no wins were needed, is not offered', async () => {
         const props = await prepareBowls(request('/bowl-eligibility?season=2020').astro);

@@ -25,9 +25,9 @@ const url = (over: { season?: number; week?: number | null }) => {
 const latest = board?.weeks[0];
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const lists: { id: string; heading: string; note: string; teams: BowlTeam[]; alive: boolean }[] = !board ? [] : [
-    { id: 'bowls-alive', heading: 'Can still get there', note: "The chance of a sixth countable win from the games left, on each team's rating so far.", teams: board.alive, alive: true },
-    { id: 'bowls-in', heading: 'Six wins', note: 'These teams have the wins they need.', teams: board.inAlready, alive: false },
-    { id: 'bowls-out', heading: "Can't reach six", note: 'Too few games are left.', teams: board.out, alive: false },
+    { id: 'bowls-alive', heading: 'Seeking Bowl Eligibility', note: "The chance of a sixth countable win from the games left, on each team's rating so far.", teams: board.alive, alive: true },
+    { id: 'bowls-in', heading: 'Bowl Eligible', note: 'These teams have the wins they need. One new to the FBS or under a postseason ban can still be kept out.', teams: board.inAlready, alive: false },
+    { id: 'bowls-out', heading: "Can't reach six wins", note: 'Too few games are left for six wins that count. A second win over an FCS team does not.', teams: board.out, alive: false },
 ].filter((l) => l.teams.length > 0);
 // a finished week shows how it turned out only when there was something left to decide
 const settled = Boolean(board?.over && board.alive.length);
