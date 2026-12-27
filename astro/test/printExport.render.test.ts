@@ -214,5 +214,8 @@ test("the team page's download links are as wide as their charts, not the window
     const tools = read('PrintExportTools.astro');
     expect(tools).toContain("['team-trends-slot', 'Trends', 'container px-4']");
     expect(tools).toContain("['team-radar-slot', 'Radar', 'container']");
+    // and the link's own element carries them
+    expect(tools).toMatch(/named = SLOTS\.find\(.*slot\?\.classList\.contains\(c\)\)/);
+    expect(tools).toMatch(/p\.className = `print-export-control [^`]*\$\{named \? ` \$\{named\[2\]\}` : ''\}`;/);
     for (const f of ['charts/TeamTrendsChart.svelte', 'charts/TrendsChart.svelte', 'charts/TeamRadarChart.svelte']) expect(read(f), f).toMatch(/^<div class="container"/m);
 });
