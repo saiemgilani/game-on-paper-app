@@ -1,4 +1,4 @@
-import { isFootballTracker, isLeakFree, matchesPredictionTeams } from '../../src/utils/predictionScores.ts';
+import { isFootballTracker, isLeakFree, matchesPredictionTeams, scorePredictions } from '../../src/utils/predictionScores.ts';
 
 const sports = {
     cfb: 'football/college-football', nfl: 'football/nfl', nba: 'basketball/nba', wnba: 'basketball/wnba',
@@ -91,6 +91,7 @@ const easternDay = new Intl.DateTimeFormat('en-CA', {
 export function reviewHeld(window, held, records, schedule, stamp, priors) {
     const { dates, events, failedDays } = window;
     const actions = {};
+    const reversed = [], byTeam = [];
     let preseason = 0, outside = 0, unverified = 0;
     for (const record of records) {
         if (!held.has(record.gameId)) continue;
@@ -104,12 +105,27 @@ export function reviewHeld(window, held, records, schedule, stamp, priors) {
         }, record, schedule, stamp, priors?.get(Number(record.gameId)));
         if (result.state !== 'mismatch' || result.action === 'verify-sources') unverified++;
         else actions[result.action] = (actions[result.action] ?? 0) + 1;
+        // Only reviewFinal establishes a neutral reversal with a stable prior,
+        // a matching schedule and two distinct team IDs on the public final.
+        // Replay a copy in forecast order. Never change the held record or line.
+        if (result.action === 'review-reversed-score') {
+            const scores = new Map(event.header.competitions[0].competitors.map(c => [c.team.id, Number(c.score)]));
+            reversed.push(record);
+            byTeam.push({ ...record, final: { ...record.final,
+                home: scores.get(record.home.id), away: scores.get(record.away.id) } });
+        }
     }
     // A window that misses every eligible dispute cannot establish a pass.
     const corroborated = Object.keys(actions).length > 0;
     const state = failedDays || unverified || (held.size && !corroborated) ? 'unavailable'
         : corroborated ? 'mismatch' : 'checked';
-    return { state, from: dates[0], to: dates.at(-1), failedDays, held: held.size, preseason, outside, unverified, actions };
+    const report = { state, from: dates[0], to: dates.at(-1), failedDays, held: held.size, preseason, outside, unverified, actions };
+    if (state === 'unavailable' || outside || preseason || !reversed.length) return report;
+    const original = scorePredictions(reversed);
+    const replay = scorePredictions(byTeam);
+    return { ...report, neutralReplay: {
+        games: reversed.length, decided: replay.decided, correctBySlot: original.correct, correctByTeam: replay.correct,
+    } };
 }
 
 export function sameTeams(record, row) {
