@@ -19,7 +19,9 @@ from sportsdataverse.cfb import cfb_drive_summary as drive_summary
 from sportsdataverse.cfb import cfb_situational_stats as situational_stats
 
 import game_story
+import nfl_air_yards
 import paper_index
+import play_text_cpoe
 import span_box
 from football_records import fill_success, reshape_records
 from span_box_columns import SITUATIONAL
@@ -106,6 +108,15 @@ class FootballGame:
         fill_success(processed_game["plays"])
         reshape_records(processed_game["plays"])
 
+    def fill_air_yards(self) -> None:
+        """The NFL's air yards on a final's plays and box, before enrich() cuts the quarter and half boxes."""
+        if self.league != "nfl":
+            return
+        with self.optional("air yards"), self.measure("air_yards"):
+            source = nfl_air_yards.apply(self.processor, self.payload, self.game_id)
+            if source:
+                self.payload["airYardsSource"] = source
+
     def enrich(self) -> None:
         game, processed_game = self.processor, self.payload
         league, game_id = self.league, self.game_id
@@ -151,6 +162,13 @@ class FootballGame:
                 boxes = span_box.all_span_boxes(game)
             if boxes:
                 processed_game["advBoxScoreSpans"] = boxes
+
+        if league == "nfl":
+            with self.optional("play-text CPOE"):
+                frame = getattr(game, "plays_frame", None)
+                if frame is not None:
+                    with self.measure("play_text_cpoe"):
+                        play_text_cpoe.add_to_game(processed_game, frame)
 
         # Only CFB publishes the garbage-time margins.
         if league == "cfb":

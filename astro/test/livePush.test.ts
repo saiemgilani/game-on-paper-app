@@ -143,8 +143,45 @@ describe('an open page', () => {
     test('a page that doesn\'t say when its data is from is left alone', async () => {
         const { doc } = open(await page('cfb', 40, { 'game-updated-stamp': false }));
         const server = header(doc);
-        headerLine(doc)({ ...lineAt('cfb', 90, BUILT + 1), home: 99 });
+        const show = headerLine(doc);
+        show({ ...lineAt('cfb', 90, BUILT + 1), home: 99 });
         expect(header(doc)).toEqual(server);
+        show({ ...lineAt('cfb', 90, BUILT + 2), home: 99, status: 'post', detail: 'Final' });
+        expect(header(doc)).toEqual(server);
+    });
+
+    test('a pushed final outlasts newer live renders until the final page takes over', async () => {
+        const { doc, pair } = open(await page('nfl', 30));
+        const show = headerLine(doc);
+        const final: LiveLine = { ...lineAt('nfl', 118, BUILT + 1), status: 'post', detail: 'Final', home: 20, away: 38 };
+        show(final);
+        const pushed = header(doc);
+        expect(pushed.filter((s) => s === 'Final')).toHaveLength(2);
+        for (const at of [40, 60]) {
+            applyRender(doc, pair, open(await page('nfl', at, {}, BUILT + at * 1000)).doc);
+            expect(header(doc)).toEqual(pushed);
+        }
+        show({ ...final, seq: final.seq + 1, detail: null });
+        expect(header(doc)).toEqual(pushed);
+    });
+
+    test('a delayed line cannot replace scores after the regular refresh renders the final', async () => {
+        const { doc } = open(await page('nfl', 30));
+        const show = headerLine(doc);
+        const original = header(doc);
+        show(lineAt('nfl', 118, BUILT + 1));
+        expect(header(doc)).not.toEqual(original);
+        doc.dispatchEvent(new doc.defaultView!.Event('gop:refreshing'));
+        expect(header(doc)).toEqual(original);
+        const final = open(await page('nfl', null)).doc;
+        const headers = final.querySelectorAll('.blog-header');
+        doc.querySelectorAll('.blog-header').forEach((h, i) => h.replaceWith(headers[i]));
+        const before = header(doc);
+        expect(before.filter((s) => s.startsWith('Final'))).toHaveLength(2);
+        doc.dispatchEvent(new doc.defaultView!.Event('gop:refreshed'));
+        expect(header(doc)).toEqual(before);
+        show({ ...lineAt('nfl', 118, BUILT + 2), status: 'post', detail: 'Final/OT', home: 99 });
+        expect(header(doc)).toEqual(before);
     });
 
     test('between quarters the score changes and ESPN\'s words, which can name the next quarter, do not', async () => {
@@ -233,6 +270,23 @@ describe('the page\'s script, with a broadcast delay', () => {
         expect(header()).toBe('A 3 @ B 10Final/OT');
         stop();
     });
+    test('a replay after reconnect cannot displace a delayed score or reopen a final', () => {
+        const { push, header, stop } = start(15);
+        const original = Quiet.last;
+        push(7);
+        original.onclose();
+        vi.advanceTimersByTime(3_000);
+        expect(Quiet.last).not.toBe(original);
+        push(7, 'in', '7:00 - Q1'); // duplicate sequence
+        push(3); // older snapshot
+        vi.advanceTimersByTime(15_000);
+        expect(header()).toBe('A 3 @ B 7LIVE - 6:00 - Q1');
+        push(10, 'post', 'Final');
+        push(14);
+        vi.advanceTimersByTime(15_000);
+        expect(header()).toBe('A 3 @ B 10Final');
+        stop();
+    });
     test('a saved one holds the score before the picker shows it, and a shorter one lets it go', () => {
         const { doc, store, push, header, stop } = start(60);
         push(7);
@@ -315,6 +369,17 @@ describe('the Durable Object, in workerd', () => {
         expect(await (await post('3', POSTS[2])).json()).toEqual({ skipped: 'stale', seq: POSTS[2].seq });
         await post('3', POSTS[3]);
         await until(() => expect(page.lines).toEqual([line(POSTS[2]), line(POSTS[3])]));
+    });
+    test('a new reader gets the final even if a later publish replays live data', async () => {
+        const final = { ...POSTS[2], state: { ...POSTS[2].state, status: 'post', status_detail: 'Final' } };
+        await post('73', final);
+        expect(await (await post('73', POSTS[3])).json()).toEqual({ skipped: 'stale', seq: final.seq });
+        const page = await join('73');
+        await until(() => expect(page.lines).toEqual([line(final)]));
+        const corrected = { ...final, seq: POSTS[3].seq, state: { ...final.state, home_score: 13 } };
+        expect(await (await post('73', corrected)).json()).toEqual({ sent: 1 });
+        await until(() => expect(page.lines).toEqual([line(final), line(corrected)]));
+        page.ws!.close(1000);
     });
     test('a ping is answered', async () => {
         await post('4', POSTS[0]);

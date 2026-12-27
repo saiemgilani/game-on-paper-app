@@ -12,8 +12,9 @@ import { getCurrentScoreboard, getScoreboardForDay, type ESPNScheduleEvent } fro
 import { RATED_PRIOR_TTL } from './pregameProjection';
 import { retrieveBodyFrom, retrieveRowsFrom, retrieveTeamSummaries } from './sdv';
 import { BASKETBALL } from '../basketball/config';
-import { PRO_LEAGUES, type BasketballLeague } from '../utils/league';
+import { PRO_LEAGUES, leagueSource, type BasketballLeague } from '../utils/league';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
+import { retrieveConferenceRows } from './nbaShots';
 import { isFeatureEnabled } from '../utils/features';
 import {
     buildPrediction, canSettlePrediction, collegeFinalQuery, reviewCollegeFinals, type CollegeReview, epaProjector, finalScore, FIRST_TRACKED_SEASON, isFootballTracker, predictionKey, predictionPrefix, mergePrediction, priorProjector,
@@ -253,6 +254,24 @@ export async function readTrackerPage(url: URL, league: PredictionLeague, path: 
     const schedule = await retrieveBodyFrom<{ data: Record<string, unknown>[] }>(BASKETBALL[league].gamesSource,
         'schedule', collegeFinalQuery(season), 600, NBA_READ_TIMEOUT_MS).catch(() => null);
     return { season, ...reviewCollegeFinals(records, league, season, schedule) };
+}
+
+/** Each college team's conference that season, ESPN id -> name, for the tracker's Games filter; null when the read failed (the page then has no such filter). */
+export async function readTrackerConferences(league: 'cfb' | 'mbb' | 'wbb', season: number, records: readonly PredictionRecord[]): Promise<ReadonlyMap<string, string> | null> {
+    if (!records.length) return new Map();
+    try {
+        if (league === 'cfb') {
+            const rows = await retrieveRowsFrom<{ team_id: number | string; conference: string | null }>(leagueSource('cfb'), 'team_summaries',
+                { season: String(season), select: 'team_id,conference', limit: '500' }, 24 * 60 * 60, true, NBA_READ_TIMEOUT_MS);
+            return new Map(rows.flatMap((r) => (r.conference ? [[String(r.team_id), r.conference] as const] : [])));
+        }
+        const { teams, groups } = await retrieveConferenceRows(season, league, NBA_READ_TIMEOUT_MS);
+        const names = new Map(groups.map((g) => [String(g.group_id), g.short_name]));
+        return new Map(teams.flatMap((t) => { const name = names.get(String(t.conference_id)); return name ? [[String(t.team_id), name] as const] : []; }));
+    } catch (e) {
+        console.error(`ERROR while reading the ${season} ${league} conferences for the prediction tracker: ${e}`);
+        return null;
+    }
 }
 
 /** One season's game_lines rows, at most one a game. */

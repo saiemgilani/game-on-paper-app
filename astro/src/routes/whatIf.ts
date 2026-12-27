@@ -19,7 +19,7 @@ import { METRIC_YEAR } from '../utils/constants';
 import { gameRecords, type RecordList } from '../utils/gameRecords';
 import { cleanTextForTeam } from '../utils/misc';
 import { MILESTONES, MILESTONE_FIRST_SEASON, milestones, type MilestoneBoard, type MilestoneStat } from '../utils/milestones';
-import { FORMATS, FORMATS_FIRST_SEASON, newestRanking, playoffFormats, type Format, type PlayoffFormats } from '../utils/playoffFormats';
+import { FORMATS, FORMATS_FIRST_SEASON, newestRanking, playoffFormats, ranksGroup, type Format, type PlayoffFormats } from '../utils/playoffFormats';
 import { RANK_FIRST_SEASON, rankBoard, type RankBoard } from '../utils/rankBuilder';
 import type { RealignRivalry, RealignTeam } from '../utils/realignment';
 import { RIVALRY_SORTS, rivalries, type Rivalry, type RivalryEntry, type RivalrySort } from '../utils/rivalries';
@@ -67,12 +67,12 @@ export function pickResults(teams: readonly PickTeam[], games: readonly CfpGame[
     return results;
 }
 
+const playoffGames = async (season: number): Promise<CfpGame[]> => (season > CFP_LAST_KEPT ? scheduleGames(await retrieveLaterPlayoffs()) : finishedGames());
+
 export async function prepareBracketPicker(Astro: AstroGlobal): Promise<PickProps> {
     const view = seasonOf(Astro, CFP_FIRST_SEASON);
     try {
-        const [games, rated] = await Promise.all([
-            view.season > CFP_LAST_KEPT ? retrieveLaterPlayoffs().then(scheduleGames) : finishedGames(), retrieveSeasonRatings(view.season),
-        ]);
+        const [games, rated] = await Promise.all([playoffGames(view.season), retrieveSeasonRatings(view.season)]);
         const bracket = historyBracket(games, view.season);
         const ratings = new Map(rated?.teams.map((t) => [t.id, t.rating]));
         const size = view.season >= CFP_TWELVE_FROM ? 12 : 4;
@@ -100,9 +100,11 @@ export async function prepareFormats(Astro: AstroGlobal): Promise<FormatsProps> 
         const [polls, rated] = await Promise.all([retrieveCommitteeRankings(view.season), retrieveSeasonRatings(view.season)]);
         const ranking = newestRanking(polls);
         if (!ranking || !rated) { uncacheable(Astro); return { ...view, board: undefined }; }
-        const board = playoffFormats(ranking.ids, rated.teams);
-        if (!board) throw new Error('a ranked team has no rating');
-        setCache(Astro, HOLD);
+        const field = ranksGroup(ranking.ids, rated.teams, view.season) ? [] : historyBracket(await playoffGames(view.season), view.season)?.field.map((t) => t.id);
+        const board = playoffFormats(ranking.ids, rated.teams, view.season, field);
+        if (!board) throw new Error('a ranked or playoff team has no rating');
+        // a team picked by its rating stands in only until the real field is out
+        setCache(Astro, board.groupBy === 'rating' ? { ...HOLD, maxAge: HOUR, swr: HOUR } : HOLD);
         return { ...view, board };
     } catch (e) {
         return { ...view, board: failed(Astro, `the ${view.season} committee ranking`, e) };

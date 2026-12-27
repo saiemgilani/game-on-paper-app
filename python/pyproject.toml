@@ -10,7 +10,7 @@ dependencies = [
     "gunicorn",
     "flask-compress>=1.26",
     "orjson>=3.13",
-    "psycopg[binary]>=3.3.10",
+    "psycopg[binary]>=3.3.11",
     "pillow>=12",
     "matplotlib>=3.10",
     "tzdata>=2026.6",
@@ -22,7 +22,7 @@ sportsdataverse = { git = "https://github.com/sportsdataverse/sportsdataverse-py
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
-    "ruff==0.17.7",
+    "ruff==0.17.8",
     "ty==1.5.0",
 ]
 

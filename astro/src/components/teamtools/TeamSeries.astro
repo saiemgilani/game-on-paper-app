@@ -26,8 +26,10 @@ const t = tally(list);
 const flip = (g: TeamGame): TeamGame => ({ ...g, pf: g.pa, pa: g.pf, result: g.result === 'W' ? 'L' : g.result === 'L' ? 'W' : 'T' });
 const [mine, theirs] = [biggestWin(list), biggestWin(list.map(flip))];
 const meetings = `${t.games} ${t.games === 1 ? 'meeting' : 'meetings'}`;
+// an NFL team's full name is a plural
+const leads = league === 'nfl' ? 'lead' : 'leads';
 const lead = t.wins === t.losses ? `The series is tied ${formatRecord(t)}`
-    : t.wins > t.losses ? `${a} leads ${formatRecord(t)}` : `${b} leads ${formatRecord({ wins: t.losses, losses: t.wins, ties: t.ties })}`;
+    : t.wins > t.losses ? `${a} ${leads} ${formatRecord(t)}` : `${b} ${leads} ${formatRecord({ wins: t.losses, losses: t.wins, ties: t.ties })}`;
 const first = list[0]?.season;
 // one opponent, so its rank by season says little here
 const lines = recordLines(list, league).filter((l) => !['When Ranked', 'vs. Ranked Teams'].includes(l.label));
@@ -83,8 +85,7 @@ const winText = (g: TeamGame) => `${g.pf}-${g.pa} in ${g.season}`;
                 </div>
                 <div class="col-12 col-lg-7 mb-3">
                     <Panel id="series-games" title="Meetings" show={true}>
-                        <p slot="panel-subtitle" class="m-0 text-muted text-small">Site and score are shown from the {a} side.</p>
-                        <div slot="panel-body"><GamesTable league={league} games={list.toReversed()} id="series-table" label="Meetings" opponent={false} /></div>
+                        <div slot="panel-body"><GamesTable league={league} games={list.toReversed()} id="series-table" label="Meetings" team={{ id: String(team.team_id), abbr: teamAbbr(league, team.team_id, team.name) }} /></div>
                     </Panel>
                 </div>
             </div>

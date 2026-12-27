@@ -66,7 +66,8 @@ describe('explicit /nfl pages', () => {
         // nfl/changelog/** renders from its markdown so an NFL reader keeps the NFL header. Data & Sources is a real twin.
         // Glossary, About and Pricing are the site's pages too, copied under the NFL header (utils/sitePages.ts); the
         // basketball leagues' copies are pages/[league]/ (leagueless above: the root walk is college football's).
-        const nflOnly = /^(year\/\[year\]\/ngs\/|playoff-picture\.|changelog\/|glossary[./]|about\.|pricing\.)/;
+        // And the coordinators ('nfl-coordinators'): too few college staffs are known yet.
+        const nflOnly = /^(year\/\[year\]\/ngs\/|playoff-picture\.|changelog\/|glossary[./]|about\.|pricing\.|coordinators\.)/;
         const nfl = walk(join(PAGES, 'nfl')).filter((p) => !nflOnly.test(p)).sort();
         expect(nfl).toEqual(cfb);
     });

@@ -55,6 +55,9 @@ const html = async (Page: any, props: unknown, astro: any) => withoutRoot(await 
 /** The page's words: no script or style, no tags. */
 const words = (page: string) => page.replace(/<(script|style)[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>/g, ' ');
 
+// Super Bowl LIX, as nfl.espn_schedule has it
+const LIX: ScheduleRow = { game_id: 401671889, season: 2024, season_type_id: 3, start_date: '2025-02-09T23:30Z', completed: true, neutral_site: true, home_id: 21, home_team: 'Philadelphia Eagles', home_abbreviation: 'PHI', home_points: 40, away_id: 12, away_team: 'Kansas City Chiefs', away_abbreviation: 'KC', away_points: 22 };
+
 describe('the finals', () => {
     test('a game held under two ids is counted once, and the copy kept is the one with play-by-play', () => {
         // the 2012 SEC title game and the January 2014 Gator Bowl are each in the table twice
@@ -205,9 +208,7 @@ describe('team compare', () => {
         expect(words(page)).not.toMatch(/NaN|undefined|\bnull\b/);
     });
     test('the NFL has no roster rows and reads none; no picks reads nothing', async () => {
-        // Super Bowl LIX, as nfl.espn_schedule has it
-        const final: ScheduleRow = { game_id: 401671889, season: 2024, season_type_id: 3, start_date: '2025-02-09T23:30Z', completed: true, neutral_site: true, home_id: 21, home_team: 'Philadelphia Eagles', home_abbreviation: 'PHI', home_points: 40, away_id: 12, away_team: 'Kansas City Chiefs', away_abbreviation: 'KC', away_points: 22 };
-        reads.mockImplementation(async (_s: unknown, table: string, q: Record<string, string>) => (table === 'espn_schedule' && q.away_id === '12' ? [final] : []));
+        reads.mockImplementation(async (_s: unknown, table: string, q: Record<string, string>) => (table === 'espn_schedule' && q.away_id === '12' ? [LIX] : []));
         const nfl = fakeAstro('/nfl/teams/compare?team=12&season=2024');
         const props = await prepareTeamCompare(nfl.astro, 'nfl');
         expect(props.teams!.map((t) => t.record)).toEqual(['0-1']);
@@ -247,8 +248,22 @@ describe('the series page', () => {
         const [homeA] = row('Home'), [, awayB] = row('Away');
         expect(homeA.split('-').reverse().join('-')).toBe(awayB);
         expect(page.match(/<tr data-game=/g)).toHaveLength(16);
+        // each row names the winner and the host, whichever team was picked first
+        const rows = (h: string) => h.match(/<tr data-game=[\s\S]*?<\/tr>/g)!.map((r) => words(r).replace(/\s+/g, ' ').trim());
+        const flipped = fakeAstro('/series?team=333&vs=61');
+        expect(rows(page)).toEqual(rows(await html(TeamSeries, await prepareTeamSeries(flipped.astro, 'cfb'), flipped.astro)));
+        // the newest three: at Alabama, the 2025 title game in Atlanta, at Georgia
+        expect(rows(page).slice(0, 3)).toEqual(['Oct 10, 2026 ALA uga 20-17', 'Dec 6, 2025 Neutral uga 28-7', 'Sep 27, 2025 uga ALA 24-21']);
+        for (const r of rows(page)) expect(r).toMatch(/^\w+ \d+, \d{4} (ALA|\w*uga|Neutral) (ALA|\w*uga) \d+-\d+( |$)/i);
+        expect(rows(page).filter((r) => /(ALA|Neutral|uga) ALA /i.test(r))).toHaveLength(10);
+        expect(page).not.toContain('are shown from the');
         expect(cache.at(-1)).toMatchObject({ tags: ['season', 'cfb'] });
         expect(words(page)).not.toMatch(/NaN|undefined|\bnull\b/);
+    });
+    test('an NFL team is named in full, so it leads in the plural', async () => {
+        reads.mockImplementation(async (_s: unknown, _t: string, q: Record<string, string>) => (q.home_id === '21' && q.away_id === '12' ? [LIX] : []));
+        const { astro } = fakeAstro('/nfl/series?team=12&vs=21');
+        expect(await html(TeamSeries, await prepareTeamSeries(astro, 'nfl'), astro)).toContain('Philadelphia Eagles lead 1-0');
     });
     test('an unknown team, the same team twice or none asks for a pick and reads nothing', async () => {
         for (const q of ['', '?team=61', '?team=61&vs=61', '?team=999&vs=61']) {
@@ -423,13 +438,25 @@ describe('roster and depth', () => {
     test('before rosters could show it, last season is not read and nothing says transfer', async () => {
         reads.mockClear();
         reads.mockImplementation(async (_s: unknown, table: string) => tables[table]);
-        const { astro, cache } = fakeAstro('/team/61/roster?season=2012', { id: '61' });
+        const { astro, cache } = fakeAstro('/team/61/roster?season=2014', { id: '61' });
         const props = await prepareTeamDepth(astro);
         if ('notFound' in props) throw new Error('not found');
         const page = await html(TeamDepth, props, astro);
         expect(reads.mock.calls.filter((c) => c[1] === 'rosters')).toHaveLength(1);
         expect(page).not.toMatch(/Transfers In|Previous Team|depth-classes|All Classes/);
         expect(cache.at(-1)).toMatchObject({ tags: ['season', 'cfb'] });
+    });
+    test('a season before the rosters have positions opens the first one that does, and is in no menu', async () => {
+        reads.mockImplementation(async (_s: unknown, table: string) => tables[table]);
+        const { astro } = fakeAstro('/team/61/roster?season=2012', { id: '61' });
+        const props = await prepareTeamDepth(astro);
+        if ('notFound' in props) throw new Error('not found');
+        expect(props.season).toBe(2014);
+        const page = await html(TeamDepth, props, astro);
+        const years = [...page.matchAll(/<option value="[^"]*roster[^"]*"[^>]*>(\d{4})</g)].map((m) => Number(m[1]));
+        expect([years[0], years.at(-1)]).toEqual([2026, 2014]);
+        // Florida A&M was an FBS team in 2004 alone
+        expect(await prepareTeamDepth(fakeAstro('/team/50/roster', { id: '50' }).astro)).toEqual({ notFound: true });
     });
     test('one table failing fails the page: a chart missing a table would be in the wrong order', async () => {
         reads.mockImplementation(async (_s: unknown, table: string) => { if (table === 'usage_tackles') throw new Error('down'); return tables[table]; });

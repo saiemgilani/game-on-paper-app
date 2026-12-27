@@ -1,7 +1,8 @@
 ---
 /**
  * College football honors (/honors, 'cfb-honors'): an award's winners, a season's consensus All-America team, the schools with the most of
- * either, and one school's list. utils/honors.ts counts over static/cfb-honors.json, so the page reads no table.
+ * either, and one school's list. utils/honors.ts counts over static/cfb-honors.json, so the page reads no table. With 'cfb-all-conference', a
+ * conference's teams by season as well (`allConference`, utils/allConference.ts), credited to Wikipedia.
  */
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import HonorSchoolLink from './HonorSchoolLink.astro';
@@ -10,12 +11,32 @@ import { assetUrl } from '../../utils/assetUrl';
 import {
     ALL_AMERICA, HONORS, allAmericaSeasons, allAmericaTeam, allAmericaTotals, bySchool, honorSchools, honorsPick, schoolHonors, winners,
 } from '../../utils/honors';
+import {
+    ALL_CONFERENCE, LICENSE_URL, ORDINALS, allConferencePick, allConferenceSchools, allConferenceTeam, conferenceName, conferenceSeasons, firstTeamTotals,
+    missingSeasons, schoolFirstTeam, schoolSince, wikipediaPages, wikipediaUrl, type AllConferenceData,
+} from '../../utils/allConference';
 import { cleanTextForTeam, formatNumber } from '../../utils/misc';
 import { keepPreviewSurface } from '../../utils/preview';
+import { teamAbbr } from '../../utils/teams';
+import TeamLink from './TeamLink.astro';
+
+/** The table; null when it could not be read, undefined with 'cfb-all-conference' off. */
+interface Props { allConference?: AllConferenceData | null }
+const { allConference } = Astro.props;
 
 const here = Astro.originPathname ?? Astro.url.pathname;
 const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
-const pick = honorsPick(Astro.url.searchParams, HONORS);
+const query = Astro.url.searchParams;
+const pick = honorsPick(query, HONORS);
+const conferences = allConference ?? null;
+/** Every school to choose from: the all-conference teams have some with no national honor. */
+const schools = honorSchools(HONORS);
+if (conferences) {
+    schools.push(...allConferenceSchools(conferences).filter((s) => !schools.some((o) => o.key === s.key)));
+    schools.sort((a, b) => a.name.localeCompare(b.name));
+    pick.school = schools.find((s) => s.key === query.get('school'))?.key ?? null;
+}
+const spot = conferences ? allConferencePick(query, conferences) : null;
 /** This view with some of its picks changed; a default stays out of the address, and a school's list has no other pick. */
 const url = (change: { award?: string; season?: number; school?: string | null }) => {
     const now = { ...pick, ...change }, q = new URLSearchParams();
@@ -26,10 +47,31 @@ const url = (change: { award?: string; season?: number; school?: string | null }
     }
     return `/honors${q.size ? `?${q}` : ''}`;
 };
-const own = pick.school ? schoolHonors(HONORS, pick.school) : null;
+/** A conference's team; the first conference and its newest season stay out of the address. */
+const conferenceUrl = (conference: string, season?: number) => {
+    const q = new URLSearchParams({ award: ALL_CONFERENCE });
+    if (conference !== conferences!.conferences[0][0]) q.set('conference', conference);
+    if (season && season !== conferenceSeasons(conferences!, conference)[0]) q.set('season', String(season));
+    return `/honors?${q}`;
+};
+const own = pick.school ? schoolHonors(HONORS, pick.school) ?? { school: schools.find((s) => s.key === pick.school)!, awards: [], allAmericans: [] } : null;
+const picked = !own && conferences && spot && query.get('award') === ALL_CONFERENCE ? { ...spot, name: conferenceName(conferences, spot.conference), ...allConferenceTeam(conferences, spot.conference, spot.season) } : null;
+const ownPicks = own && conferences ? schoolFirstTeam(conferences, own.school.key) : [];
+const conferenceLeaders = picked ? firstTeamTotals(conferences!, picked.conference) : [];
+const span = picked ? conferenceSeasons(conferences!, picked.conference) : [], missing = picked ? missingSeasons(conferences!, picked.conference) : [];
+const ownSince = own && conferences ? schoolSince(conferences, own.school.key) : null;
+/** The two names too long for a phone. */
+const SHORT: Record<string, string> = { 'conference-usa': 'C-USA', 'mountain-west': 'Mtn West' };
+/** The first season any conference has here. */
+const from = conferences ? Math.min(...conferences.teams.map(([, y]) => y)) : 0;
+/** The all-conference teams were asked for and could not be read: say so, and show no other honor in their place. */
+const unavailable = allConference === null && !own && query.get('award') === ALL_CONFERENCE;
+/** The Wikipedia pages behind what is on the page, besides the one a conference's team names. */
+const sources = !conferences ? [] : picked ? wikipediaPages(conferences, (c, y) => c === picked.conference && y !== picked.season)
+    : wikipediaPages(conferences, (c, y) => ownPicks.some((p) => p.conference === c && p.season === y));
 const teams = !own && pick.award === ALL_AMERICA;
 const award = HONORS.awards.find((a) => a.key === pick.award) ?? null;
-const won = !own && award ? winners(HONORS, award.key) : [];
+const won = !own && !picked && award ? winners(HONORS, award.key) : [];
 const team = teams ? allAmericaTeam(HONORS, pick.season) : [];
 const SHOWN = 25;
 /** The top schools, and the others level with the last of them. */
@@ -48,13 +90,25 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Honors', url: '/honors', active
         <div class="row mb-3">
             <div class="col-12">
                 <h1 class="fs-3 m-0">{title}</h1>
-                <p data-intro class="m-0 mb-2 text-muted text-small">{`National award winners through ${HONORS.latest} and consensus All-America teams from ${first} through ${HONORS.through}.`}</p>
+                <p data-intro class="m-0 mb-2 text-muted text-small">{`National award winners through ${HONORS.latest}${conferences ? ',' : ' and'} consensus All-America teams from ${first} through ${HONORS.through}${conferences ? `, and all-conference teams from ${from}` : ''}.`}</p>
                 <div class="d-flex flex-wrap gap-2">
                     <select id="honors-award" class="form-select form-select-md w-auto mw-100" aria-label="Honor" onchange={SELECT_NAV}>
                         {own && <option value={url({})} selected>All Honors</option>}
-                        {HONORS.awards.map((a) => <option value={url({ award: a.key, school: null })} selected={!own && a.key === pick.award}>{a.name}</option>)}
+                        {HONORS.awards.map((a) => <option value={url({ award: a.key, school: null })} selected={!own && !picked && !unavailable && a.key === pick.award}>{a.name}</option>)}
                         <option value={url({ award: ALL_AMERICA, school: null })} selected={teams}>Consensus All-America</option>
+                        {conferences && <option value={conferenceUrl(conferences.conferences[0][0])} selected={!!picked}>All-Conference</option>}
+                        {unavailable && <option value={`/honors?award=${ALL_CONFERENCE}`} selected>All-Conference</option>}
                     </select>
+                    {picked && (
+                        <Fragment>
+                            <select id="honors-conference" data-flag="cfb-all-conference" class="form-select form-select-md w-auto mw-100" aria-label="Conference" onchange={SELECT_NAV}>
+                                {conferences!.conferences.map(([key, name]) => <option value={conferenceUrl(key, picked.season)} selected={key === picked.conference}>{name}</option>)}
+                            </select>
+                            <select id="honors-conference-season" data-flag="cfb-all-conference" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>
+                                {conferenceSeasons(conferences!, picked.conference).map((y) => <option value={conferenceUrl(picked.conference, y)} selected={y === picked.season}>{y}</option>)}
+                            </select>
+                        </Fragment>
+                    )}
                     {teams && (
                         <select id="honors-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>
                             {allAmericaSeasons(HONORS).map((y) => <option value={url({ season: y })} selected={y === pick.season}>{y}</option>)}
@@ -62,16 +116,17 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Honors', url: '/honors', active
                     )}
                     <select id="honors-school" class="form-select form-select-md w-auto mw-100" aria-label="School" onchange={SELECT_NAV}>
                         <option value={url({ school: null })} selected={!own}>All Schools</option>
-                        {honorSchools(HONORS).map((s) => <option value={url({ school: s.key })} selected={s.key === pick.school}>{cleanTextForTeam(s.name, s.id ?? 0)}</option>)}
+                        {schools.map((s) => <option value={url({ school: s.key })} selected={s.key === pick.school}>{cleanTextForTeam(s.name, s.id ?? 0)}</option>)}
                     </select>
                 </div>
             </div>
         </div>
+        {unavailable && <p id="honors-conference-unavailable" data-flag="cfb-all-conference">All-conference teams are unavailable right now.</p>}
         {own && (
             <Fragment>
                 <h2 class="fs-5" id="honors-own-title">{ownName}</h2>
                 <p class="text-muted text-small mb-2" id="honors-own-summary">
-                    {`${own.awards.length || 'No'} national ${own.awards.length === 1 ? 'award' : 'awards'} and ${own.allAmericans.length || 'no'} consensus All-America ${own.allAmericans.length === 1 ? 'selection' : 'selections'}${unanimous ? `, ${unanimous} of them unanimous` : ''}.`}
+                    {`${own.awards.length || 'No'} national ${own.awards.length === 1 ? 'award' : 'awards'} and ${own.allAmericans.length || 'no'} consensus All-America ${own.allAmericans.length === 1 ? 'selection' : 'selections'}${unanimous ? `, ${unanimous} of them unanimous` : ''}.${ownSince ? ` ${ownPicks.length || 'No'} first-team all-conference ${ownPicks.length === 1 ? 'selection' : 'selections'} since ${ownSince}.` : ''}`}
                 </p>
                 <div class="row">
                     {own.awards.length > 0 && (
@@ -109,10 +164,73 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Honors', url: '/honors', active
                             </div>
                         </div>
                     )}
+                    {ownPicks.length > 0 && (
+                        <div class="col-lg-6 mb-3" data-flag="cfb-all-conference">
+                            <h3 class="fs-6" id="honors-own-conference-title">First-Team All-Conference</h3>
+                            <div class="table-responsive" tabindex="0" role="region" aria-labelledby="honors-own-conference-title">
+                                <table class="table table-sm mb-2" id="honors-own-conference">
+                                    <thead><tr><th class="text-center">Year</th><th class="text-left">Player</th><th class="text-center"><abbr title="Position">Pos.</abbr></th><th class="text-center">Conference</th></tr></thead>
+                                    <tbody>{ownPicks.map((p) => (
+                                        <tr>
+                                            <td class="text-center numeral"><a href={keep(conferenceUrl(p.conference, p.season))}>{p.season}</a></td>
+                                            <td class="text-left text-nowrap">{p.id ? <a href={keep(`/players/${p.id}?season=${p.season}`)}>{p.name}</a> : p.name}</td>
+                                            <td class="text-center">{p.position}</td>
+                                            <td class="text-center text-nowrap"><span class="d-md-none">{SHORT[p.conference] ?? conferenceName(conferences!, p.conference)}</span><span class="d-none d-md-inline">{conferenceName(conferences!, p.conference)}</span></td>
+                                        </tr>
+                                    ))}</tbody>
+                                </table>
+                            </div>
+                        </div>
+                    )}
                 </div>
             </Fragment>
         )}
-        {!own && (
+        {picked && (
+            <div class="row" data-flag="cfb-all-conference">
+                <div class="col-lg-7 mb-3">
+                    <h2 class="fs-5" id="honors-conference-title">{`${picked.season} ${picked.name} All-Conference Team`}</h2>
+                    <div class="table-responsive" tabindex="0" role="region" aria-labelledby="honors-conference-title">
+                        <table class="table table-sm mb-2" id="honors-conference-team">
+                            <thead><tr>
+                                <th class="text-left">Player</th>
+                                <th class="text-center"><abbr title="Position">Pos.</abbr></th>
+                                <th class="text-left">School</th>
+                                {picked.selectors.length ? picked.selectors.map(([, name, short]) => <th class="text-center"><abbr class="d-md-none" title={name}>{short}</abbr><span class="d-none d-md-inline">{name}</span></th>) : <th class="text-center">Team</th>}
+                            </tr></thead>
+                            <tbody>{picked.players.map((p, i) => (
+                                <tr>
+                                    <td class="text-left text-nowrap">{p.id ? <a href={keep(`/players/${p.id}?season=${p.season}`)}>{p.name}</a> : p.name}</td>
+                                    <td class="text-center">{p.position}</td>
+                                    <td class="text-left"><HonorSchoolLink school={p.school} keep={keep} lazy={i > 12} /></td>
+                                    {(picked.selectors.length ? picked.selectors.map(([k]) => k) : ['']).map((k) => <td class="text-center numeral">{ORDINALS[p.by[k] ?? 0]}</td>)}
+                                </tr>
+                            ))}</tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="col-lg-5 mb-3">
+                    <h2 class="fs-5" id="honors-conference-schools-title">Most First-Team Players by School</h2>
+                    <p class="text-muted text-small mb-1">{`${span.at(-1)} to ${span[0]}${missing.length ? `, without ${missing.join(' and ')}` : ''}.`}</p>
+                    <div class="table-responsive" tabindex="0" role="region" aria-labelledby="honors-conference-schools-title">
+                        <table class="table table-sm mb-2" id="honors-conference-schools">
+                            <thead><tr>
+                                <th class="text-left">School</th>
+                                <th class="text-center"><abbr title="First-team players, by any selector; a player counts once for each season">First Team</abbr></th>
+                                <th class="text-center">Last</th>
+                            </tr></thead>
+                            <tbody>{conferenceLeaders.map((c) => (
+                                <tr>
+                                    <td class="text-left text-nowrap"><small class="me-2" style="opacity: 50%">{c.rank}</small><TeamLink league="cfb" id={c.school.id!} name={c.school.name} abbr={teamAbbr('cfb', c.school.id, c.school.name)} href={keep(url({ school: c.school.key }))} /></td>
+                                    <td class="text-center numeral">{formatNumber(c.n, 0)}</td>
+                                    <td class="text-center numeral">{c.last}</td>
+                                </tr>
+                            ))}</tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        )}
+        {!own && !picked && !unavailable && (
             <div class="row">
                 <div class="col-lg-7 mb-3">
                     <h2 class="fs-5" id="honors-title">{teams ? `${pick.season} Consensus All-America Team` : `${award!.name} Winners`}</h2>
@@ -173,9 +291,23 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Honors', url: '/honors', active
                 )}
             </div>
         )}
-        <p class="text-muted text-small" id="honors-note">
-            From the NCAA’s football record book, with {HONORS.latest} award winners added from their announcements.
-            {' '}The {HONORS.latest} consensus All-America team is not in the book yet, and all-conference teams are not covered.
-        </p>
+        {!picked && !unavailable && (
+            <p class="text-muted text-small" id="honors-note">
+                From the NCAA’s football record book, with {HONORS.latest} award winners added from their announcements.
+                {' '}{`The ${HONORS.latest} consensus All-America team is not in the book yet${allConference === undefined ? ', and all-conference teams are not covered.' : '.'}`}
+            </p>
+        )}
+        {picked && (
+            <p class="text-muted text-small" id="honors-credit" data-flag="cfb-all-conference">
+                From Wikipedia’s <a href={wikipediaUrl(picked.page)}>{picked.page}</a> page{sources.length > 0 && <Fragment> and, in the school counts, its pages for {sources.map((s, i) => <Fragment>{i ? ', ' : ''}<a href={wikipediaUrl(s.page)} title={s.page}>{s.season}</a></Fragment>)}</Fragment>}, rearranged with our school names and a few
+                errors corrected, under <a href={LICENSE_URL}>{conferences!.license}</a>. A list can miss a player. {conferences!.gaps}
+            </p>
+        )}
+        {own && ownSince && (
+            <p class="text-muted text-small" id="honors-credit" data-flag="cfb-all-conference">
+                All-conference teams are from <a href="https://en.wikipedia.org/">Wikipedia</a>{sources.length > 0 && <Fragment>’s pages for {sources.map((s, i) => <Fragment>{i ? ', ' : ''}<a href={wikipediaUrl(s.page)} title={s.page}>{s.season}</a></Fragment>)}</Fragment>}, rearranged with our school names and a few errors corrected,
+                under <a href={LICENSE_URL}>{conferences!.license}</a>. {conferences!.gaps}
+            </p>
+        )}
     </div>
 </GenericPage>

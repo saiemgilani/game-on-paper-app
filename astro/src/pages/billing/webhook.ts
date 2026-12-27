@@ -1,5 +1,6 @@
 import { recordOrNull } from '../../utils/record';
 import type { APIRoute } from 'astro';
+import { captureException } from '@sentry/cloudflare';
 import { env } from 'cloudflare:workers';
 import { getSecret } from 'astro:env/server';
 import { readCapped } from '../../utils/feedback';
@@ -12,9 +13,10 @@ import {
 import { sendEmail } from '../../resources/pro';
 import {
     alertDiscord, billingConfigured, eventSeen, getSubscription, invoiceForPayment, markEvent, readHold, readOpenCheckouts, siteUrl, StripeError,
-    writeCustomer, writeOpenCheckouts,
+    writeOpenCheckouts,
 } from '../../resources/billing';
 import { RetryLater, syncSubscription } from '../../resources/billingSync';
+import { enqueue } from '../../resources/jobs';
 
 export const prerender = false;
 
@@ -26,9 +28,10 @@ export const prerender = false;
 // holds its subscription (bill:hold, utils/billing.ts addHold): access ends at once and its later events can't give
 // it back; a won dispute or a later paid invoice lifts the hold. A cancel runs to the period end, as before.
 // Answers: 2xx = done (Stripe stops), 4xx = never ours, 5xx = try again later (Stripe retries ~3 days).
-// ponytail: deliveries for one subscription can run at once (invoice.paid beside subscription.updated); a
-// handler that read `active` just before a cancel can write its grant after the cancel's revoke. The grant
-// runs only to the paid period's end plus grace; a per-email Durable Object if that ever matters.
+// The sync verifies the subscription owner under the same guard as account moves and deletions.
+// With 'queue-webhooks' on and its queue declared (resources/jobs.ts) the route only checks the event and queues it, and the
+// queue applies events one at a time, so that takes a failed send, whose event is applied here, at the same moment. It tries a
+// failed event for about three days, as Stripe does.
 
 const reply = (status: number, body: string) => new Response(body, { status, headers: { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' } });
 const mask = (email: unknown) => (typeof email === 'string' && email ? email.replace(/^(.).*(@.*)$/, '$1***$2') : '(no email)');
@@ -36,13 +39,42 @@ const dashboard = (live: boolean, path: string) => `https://dashboard.stripe.com
 
 // The signature authenticates the bytes. Only rely on fields checked for the event being handled.
 type StripeObject = Record<string, unknown>;
-interface StripeEvent {
+export interface StripeEvent {
     id: string;
     type: string;
     created: unknown;
     livemode: boolean;
     object: StripeObject | null;
     subscriptionToSync: string | null;
+}
+
+/**
+ * The fields the handlers below read, and no other: a queued event waits in Cloudflare's queue, up to 14 days in the dead-letter
+ * one, where deleting an account doesn't reach it, so a buyer's name, postal address, phone and card details never go in. The
+ * route applies the same cut object, so the tests catch a handler that reads a field missing here.
+ */
+const FIELDS = [
+    'id', 'object', 'customer', 'subscription', 'payment_intent', 'status', 'reason', 'currency', 'amount', 'amount_refunded',
+    'refunded', 'billing_reason', 'hosted_invoice_url', 'attempt_count',
+] as const;
+function pick(from: unknown, keys: readonly string[]): StripeObject | undefined {
+    const o = recordOrNull(from);
+    return o ? Object.fromEntries(keys.filter((k) => o[k] !== undefined).map((k) => [k, o[k]])) : undefined;
+}
+/** a reference is an id, or the object itself where Stripe expanded it: only its id is kept */
+const refOnly = (v: unknown) => pick(v, ['id']) ?? v;
+function cut(o: StripeObject): StripeObject {
+    const kept = pick(o, FIELDS)!;
+    for (const k of ['customer', 'subscription'] as const) if (k in kept) kept[k] = refOnly(kept[k]);
+    const billed = recordOrNull(o.billing_details)?.email ?? o.receipt_email;
+    return {
+        ...kept,
+        metadata: pick(o.metadata, ['gop_email', 'gop_plan']),
+        parent: { subscription_details: { subscription: refOnly(recordOrNull(recordOrNull(o.parent)?.subscription_details)?.subscription) } },
+        evidence_details: pick(o.evidence_details, ['due_by']),
+        // only ever shown masked, in an alert
+        receipt_email: typeof billed === 'string' ? mask(billed) : undefined,
+    };
 }
 
 function parseEvent(value: unknown): StripeEvent | null {
@@ -60,7 +92,7 @@ function parseEvent(value: unknown): StripeEvent | null {
     }
     return {
         id: event.id, type: event.type, created: event.created, livemode: event.livemode === true,
-        object, subscriptionToSync,
+        object: object && cut(object), subscriptionToSync,
     };
 }
 
@@ -115,7 +147,7 @@ async function endAccess(kind: 'refund' | 'dispute', ref: string, pi: unknown, a
         const due = paid.invoice?.amount_paid;
         if (typeof due === 'number' && refunded < due) return `${paid.id}: refunded ${refunded} of the ${due} paid for the period; access unchanged`;
     }
-    const { detail, subs, hold } = await syncSubscription(paid.id, { [paid.id]: addHold(await readHold(paid.id), kind, ref, at) });
+    const { detail, subs, hold } = await syncSubscription(paid.id, { changeHold: cur => addHold(cur, kind, ref, at) });
     if (!subs[0]?.email) return `${paid.id}: not a Checkout subscription (no gop_email): access unchanged; end it by hand (/admin)`;
     const still = holdReason(hold);  // after the sync: a renewal paid since lifts a late refund at once
     return still ? `${paid.id} held (${still}): ${detail}. Stripe still bills it: cancel it in the dashboard if it should end`
@@ -131,12 +163,19 @@ async function disputeClosed(d: StripeObject, reinstated = false): Promise<{ acc
     const outcome = reinstated ? 'won' : String(d.status ?? '');
     const paid = await paidSubscription(d.payment_intent);
     if (!paid) return { access: 'not a subscription payment: access unchanged', changed: false, appeal: false };
-    const cur = await readHold(paid.id);
-    const appeal = reinstated && !!cur?.lost.includes(String(d.id));
-    const h = closeDispute(cur, String(d.id), outcome);
-    const changed = JSON.stringify(h) !== JSON.stringify(cur ?? closeDispute(null, '', ''));
-    const { detail, hold } = await syncSubscription(paid.id, changed ? { [paid.id]: h } : {});
-    const still = holdReason(hold);
+    let appeal = false;
+    let changed = false;
+    function decide(cur: Awaited<ReturnType<typeof readHold>>) {
+        appeal = reinstated && !!cur?.lost.includes(String(d.id));
+        const next = closeDispute(cur, String(d.id), outcome);
+        changed = JSON.stringify(next) !== JSON.stringify(cur ?? closeDispute(null, '', ''));
+        return next;
+    }
+    const { detail, hold, subs } = await syncSubscription(paid.id, { changeHold: decide });
+    // Payment Links are managed manually. Calculate their alert without
+    // persisting a hold, changing access or suppressing a reinstated appeal.
+    const reported = subs[0]?.email ? hold : decide(await readHold(paid.id));
+    const still = holdReason(reported);
     const odd = DISPUTE_RESTORES.has(outcome) || outcome === 'lost' ? '' : ` (outcome ${outcome || '?'}: decide by hand)`;
     return { access: `${paid.id} ${still ? `held (${still})` : 'not held'}${odd}: ${detail}`, changed, appeal };
 }
@@ -166,7 +205,7 @@ async function withAlert(event: StripeEvent, title: string, lines: (access: stri
             const gone = err instanceof StripeError && err.status === 404;
             const why = err instanceof StripeError ? `Stripe ${err.status}` : (err as Error)?.name ?? 'error';
             await alert(title, lines(gone ? 'not applied: Stripe has no such object (Stripe 404); decide by hand (/admin)'
-                : `not decided yet (${why}); Stripe sends the event again for ~3 days`));
+                : `not decided yet (${why}); it is tried again for ~3 days`));
             await env.SESSION.put(key, '1', { expirationTtl: 4 * 86_400 });
         }
         throw err;
@@ -183,15 +222,13 @@ async function handle(event: StripeEvent): Promise<string> {
             const metadata = recordOrNull(obj.metadata);
             const email = typeof metadata?.gop_email === 'string' ? normalizeEmail(metadata.gop_email) : '';
             if (!email) return 'checkout without gop_email (not ours)';
+            // Only subscription checkouts belong to this app. Keep the open
+            // marker through the guarded sync, including any retryable failure.
+            if (typeof obj.subscription !== 'string') return 'checkout without a subscription';
+            const { detail, subs } = await syncSubscription(obj.subscription, {
+                checkoutCustomer: typeof obj.customer === 'string' ? obj.customer : undefined,
+            });
             await writeOpenCheckouts(email, (await readOpenCheckouts(email)).filter((id) => id !== obj.id));
-            if (typeof obj.subscription !== 'string') {
-                if (typeof obj.customer === 'string') await writeCustomer(email, obj.customer);
-                return 'checkout without a subscription';
-            }
-            const { detail, subs } = await syncSubscription(obj.subscription);
-            // the customer is stored under the address the subscription, read fresh, names now: a retried event after
-            // the account moved goes to the new address, and after a deletion (no address) nowhere
-            if (typeof obj.customer === 'string' && subs[0]?.email) await writeCustomer(subs[0].email, obj.customer);
             // a typed address isn't checked for a plan before Checkout (that would tell anyone whether it subscribes):
             // a buyer who already had one has now paid twice, so the owner hears of it to refund one. Read from
             // Stripe, not the row, so the order events arrive in doesn't matter. Synced first: a failed alert
@@ -217,7 +254,7 @@ async function handle(event: StripeEvent): Promise<string> {
             // of the current period's payment ends that subscription's access at once
             const at = typeof event.created === 'number' ? event.created : Math.floor(Date.now() / 1000);
             return withAlert(event, `Refund ${money(obj.amount_refunded, obj.currency)} (${obj.refunded ? 'full' : 'partial'})`, (access) => [
-                `Charge ${money(obj.amount, obj.currency)} by ${mask(recordOrNull(obj.billing_details)?.email ?? obj.receipt_email)}, customer ${obj.customer ?? '?'}`,
+                `Charge ${money(obj.amount, obj.currency)} by ${obj.receipt_email ?? mask(null)}, customer ${obj.customer ?? '?'}`,
                 `Access: ${access}`,
                 dashboard(live, `payments/${obj.payment_intent ?? obj.id}`),
             ], async () => (obj.refunded === true
@@ -250,6 +287,28 @@ async function handle(event: StripeEvent): Promise<string> {
     }
 }
 
+/** Applies a checked event once, for the route and for the queue. Throws when it is worth another try. */
+export async function applyEvent(event: StripeEvent): Promise<'ok' | 'already applied' | 'not applied'> {
+    if (await eventSeen(event.id)) return 'already applied';
+    let detail: string;
+    try {
+        detail = await handle(event);
+    } catch (err) {
+        const msg = (err as Error).message;
+        console.error(`[billing] ${event.type} ${event.id}: ${msg}`);
+        // no such object (another account's, or deleted): retrying can't change it
+        if (err instanceof StripeError && err.status === 404) {
+            await markEvent(event.id, `${event.type}: ${msg}`, event.object);
+            return 'not applied';
+        }
+        if (err instanceof StripeError && (err.status === 401 || err.status === 403)) console.error('[billing] STRIPE_SECRET_KEY refused: fix the key; the event is tried again for ~3 days');
+        throw err;
+    }
+    await markEvent(event.id, `${event.type}: ${detail}`, event.object);
+    console.log(`[billing] ${event.type} ${event.id}: ${detail}`);
+    return 'ok';
+}
+
 export const POST: APIRoute = async ({ request }) => {
     const secret = getSecret('STRIPE_WEBHOOK_SECRET');
     if (!secret || !billingConfigured()) return reply(503, 'billing not configured');
@@ -263,28 +322,16 @@ export const POST: APIRoute = async ({ request }) => {
     let event: StripeEvent | null;
     try { event = parseEvent(JSON.parse(new TextDecoder().decode(raw))); } catch { return reply(400, 'not JSON'); }
     if (!event) return reply(400, 'not an event');
-    if (await eventSeen(event.id)) return reply(200, 'already applied');
+    if (await enqueue('webhook', event)) return reply(200, 'queued');
 
-    let detail: string;
     try {
-        detail = await handle(event);
+        return reply(200, await applyEvent(event));
     } catch (err) {
-        const msg = (err as Error).message;
-        console.error(`[billing] ${event.type} ${event.id}: ${msg}`);
-        // no such object (another account's, or deleted): retrying can't change it
-        if (err instanceof StripeError && err.status === 404) {
-            await markEvent(event.id, `${event.type}: ${msg}`, event.object);
-            return reply(200, 'not applied');
-        }
         // anything else Stripe answered (an outage, a rate limit, a revoked key or one missing a permission) and an
         // email or alert not sent: Stripe sends it again, so fixing the key in time loses no purchase
-        if (err instanceof RetryLater || err instanceof StripeError) {
-            if (err instanceof StripeError && (err.status === 401 || err.status === 403)) console.error('[billing] STRIPE_SECRET_KEY refused: fix the key; Stripe retries for ~3 days');
-            return reply(503, 'try again');
-        }
+        if (err instanceof RetryLater || err instanceof StripeError) return reply(503, 'try again');
+        captureException(err);  // KV down, or a bug: neither says so anywhere else
+        console.error(`[billing] ${event.type} ${event.id} not applied: ${err}`);
         return reply(500, 'failed');  // a bug here: Stripe retries for ~3 days, time to deploy a fix
     }
-    await markEvent(event.id, `${event.type}: ${detail}`, event.object);
-    console.log(`[billing] ${event.type} ${event.id}: ${detail}`);
-    return reply(200, 'ok');
 };

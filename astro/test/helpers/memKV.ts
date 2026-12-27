@@ -44,7 +44,7 @@ function memR2() {
         async get(k: string) {
             const e = m.get(k);  // read now, answer after the lag
             await new Promise((r) => setTimeout(r, this.lag));
-            return e ? { etag: e.etag, json: async () => JSON.parse(e.v), text: async () => e.v, body: e.v } : null;
+            return e ? { etag: e.etag, uploaded: e.uploaded, json: async () => JSON.parse(e.v), text: async () => e.v, body: e.v } : null;
         },
         async put(k: string, v: string, o?: { onlyIf?: { etagMatches?: string; etagDoesNotMatch?: string } }) {
             const cur = m.get(k);
@@ -57,7 +57,7 @@ function memR2() {
         },
         async list({ prefix = '', cursor }: { prefix?: string; cursor?: string } = {}) {
             const all = [...m].filter(([k]) => k.startsWith(prefix) && (cursor === undefined || k > cursor)).sort(([a], [b]) => (a < b ? -1 : 1));
-            const objects = all.slice(0, this.pageSize).map(([key, e]) => ({ key, uploaded: e.uploaded }));
+            const objects = all.slice(0, this.pageSize).map(([key, e]) => ({ key, etag: e.etag, uploaded: e.uploaded }));
             const truncated = all.length > objects.length;
             return { objects, truncated, cursor: truncated ? objects.at(-1)!.key : undefined };
         },

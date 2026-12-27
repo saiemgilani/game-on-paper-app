@@ -892,7 +892,7 @@ export const football = {
     // above the typical one (utils/positionRooms.ts). The numbers behind a rank are a Plus section once Plus launched. Off: a 404.
     'cfb-position-rooms': 'preview',
     // Metric pages (/metrics and /nfl/metrics, utils/metricPages.ts): each stat of the season leaderboards at an address of its own,
-    // with what it means, its season and conference boards and the five best seasons. Free. Off: a 404.
+    // with what it means, the five best seasons and a link to each season's leaderboard. Free. Off: a 404.
     'metric-pages': 'preview',
     // Guides (/guides and /nfl/guides, utils/guides.ts): the rules, the positions, the formations and the playoff in plain words,
     // linked to our numbers and rewritten each season. Free. Off: a 404.
@@ -924,7 +924,7 @@ export const football = {
     // Run and pass battles (/battles): a week's games with the chance before kickoff that each offense runs and passes better than the
     // average game against that defense, graded after it, and the season's record (utils/unitBattles.ts). Off: a 404.
     'cfb-unit-battles': 'preview',
-    // ACC-2026-0587: a college team's season review (/team/<id>/review): its season in sentences filled in by fixed rules, every game
+    // ACC-2026-0587: a college team's season review (/team/<id>/review): its record, every game
     // with its net EPA per play and excitement, its ranks, its luck (Plus) and what came back the year after (utils/seasonReview.ts),
     // linked from the team page. Off: a 404 and no link.
     'cfb-season-review': 'preview',
@@ -934,6 +934,10 @@ export const football = {
     // ACC-2026-0605: the national awards' winners and the consensus All-America teams by year and by school, from the NCAA record book
     // (/honors, utils/honors.ts, static/cfb-honors.json). Off: a 404.
     'cfb-honors': 'preview',
+    // ACC-2026-0605: the all-conference teams on the honors page, from 2004: a conference's team by season with who picked each player, its
+    // schools by first-team players, and a school's own list, from Wikipedia with credit (CC BY-SA 4.0). The table is private,
+    // in R2 (resources/allConference.ts). Needs 'cfb-honors'. Off: the page as it was.
+    'cfb-all-conference': 'preview',
     // ACC-2026-0567: the high schools with the most players on Division I rosters, by state or name, and one school's players with their
     // colleges and draft picks (/high-schools, utils/highSchools.ts), from 2023. Off: a 404.
     'cfb-high-schools': 'preview',
@@ -947,8 +951,8 @@ export const football = {
     // careers or one season (/head-coaches, utils/headCoaches.ts, static/coach-expected-wins.json). Also shows those wins on the career and
     // compare pages. Off: a 404, and those pages without them.
     'cfb-coach-wins': 'preview',
-    // ACC-2026-0574: college head coaches by wins or win rate in a span of seasons, and each coach's career by school and season
-    // (/head-coaches/records, /head-coaches/<coach>, utils/headCoaches.ts). Off: a 404, and coaches' names are not links.
+    // ACC-2026-0574: college head coaches by any number column in a span of seasons, and each coach's career by school and season, with
+    // the NFL seasons of those who had them (/head-coaches/records, /head-coaches/<coach>, utils/headCoaches.ts, utils/coachNfl.ts). Off: a 404, and coaches' names are not links.
     'cfb-coach-records': 'preview',
     // ACC-2026-0575: two to four college head coaches side by side, with their seasons lined up by calendar year or year on the job
     // (/head-coaches/compare, utils/headCoaches.ts). Off: a 404.
@@ -1003,8 +1007,8 @@ export const football = {
     'cfb-bowl-eligibility': 'preview',
     // ACC-2026-0594: two college teams with each other's regular season, game by game (/schedule-swap, utils/scheduleSwap.ts). Off: a 404.
     'cfb-schedule-swap': 'preview',
-    // ACC-2026-0591: each ranked team's title chance with a 4, 12, 16 or 24-team playoff, from the committee's own order (/playoff/formats,
-    // utils/playoffFormats.ts), linked from /playoff. Off: a 404 and no link.
+    // ACC-2026-0591: each ranked team's title chance with a 4, 12, 16 or 24-team playoff, from the committee's own order
+    // with a place for the best-ranked Group of 6 team past 4 (/playoff/formats, utils/playoffFormats.ts), linked from /playoff. Off: a 404 and no link.
     'cfb-playoff-formats': 'preview',
     // ACC-2026-0590: fill in a College Football Playoff bracket, see the chance that every pick comes true, and share it as a link
     // (/playoff/pick, utils/bracketPick.ts), linked from /playoff. Off: a 404 and no link.
@@ -1076,4 +1080,10 @@ export const football = {
     // ACC-2026-0578: records against the closing spread and on totals since 2015, by team, head coach and situation (/against-the-spread,
     // utils/bettingRecord.ts). Results on a page only, as above. Off: a 404.
     'cfb-betting-record': 'preview',
+    // ACC-2026-0357: NFL offensive and defensive coordinators since 2002 (/nfl/coordinators, utils/nflCoordinators.ts): how each unit did, its
+    // change from the year before, the players it had and what those pointed to. Talent and the expected rating are Plus. Off: a 404.
+    'nfl-coordinators': 'preview',
+    // NM-0559: the NFL game page's passing lines carry an estimated CPOE while the box has none (ESPN gives air yards on completions only),
+    // read from the play text by the service (python/play_text_cpoe.py) and marked "(est.)", for 10 or more throws. Off: the lines are unchanged.
+    'nfl-live-cpoe': 'preview',
 } as const satisfies Record<string, FeatureState>;

@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { nflPropsSource, previewSources, projectionSources } from '../scripts/lib/preview-sources.mjs';
+import { nflPropsSource, previewSources, projectionSources, sourceReview } from '../scripts/lib/preview-sources.mjs';
 import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
 
 // SDV NBA 2025 postseason on Dec 25 2026. One earlier game plus all five 30+ point Finals lines.
@@ -44,6 +44,22 @@ test('checks both travel filters and requires season evidence from the response'
     expect(requested.sort()).toEqual(['2025', '2026']);
     expect(rows.slice(1).map(r => [r.season, r.state])).toEqual([[2025, 'present'], [2026, 'missing']]);
     expect((await probe(page(playoffs), page([{ ...location, season: null }])))[1].state).toBe('unavailable');
+});
+
+test('operator hints distinguish unsupported round, missing table, empty season and generic 404', async () => {
+    const unsupported = { status: 400, body: { detail: "unknown parameter 'round'" } };
+    const absent = { status: 404, body: { detail: 'unknown table cfb.game_locations' } };
+    const rows = await probe(unsupported, absent);
+    expect(rows.map(row => sourceReview(row).nextCheck))
+        .toEqual(['round-parameter', 'release-and-ingest', 'release-and-ingest']);
+    expect(sourceReview({ source: 'nba/game_finder', state: 'unavailable', http: 400, controlHttp: 403 }))
+        .toMatchObject({ nextCheck: 'access-policy' });
+    for (const [response, check] of [
+        [page([]), 'season-coverage'], [{ status: 403 }, 'access-policy'], [{ status: 404 }, 'verify-response'],
+    ] as const) {
+        expect(sourceReview((await probe(unsupported, response))[1]).nextCheck).toBe(check);
+    }
+    expect(sourceReview({ ...rows[1], source: 'mbb/player_season_ranks' }).nextCheck).toBe('derived-table-build');
 });
 
 test('incomplete playoff pages and malformed travel values cannot qualify a recovered source', async () => {

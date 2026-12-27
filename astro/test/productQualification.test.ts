@@ -433,6 +433,13 @@ describe('independent final inventory', () => {
             actions: { 'review-reversed-score': 1 } });
         expect(JSON.stringify(reviewSet)).not.toContain(gameId);
         expect(reviewSet.collegePage).toEqual(result.collegePage);
+        // Both captured forecasts picked the actual winner, credited to the
+        // opposite slot. A counterfactual must never affect the tracker.
+        expect(reviewSet.heldReview).toMatchObject({
+            neutralReplay: { games: 1, decided: 1, correctBySlot: 0, correctByTeam: 1 },
+        });
+        expect(metadata.final).toMatchObject({ home: actual.home_score, away: actual.away_score });
+        expect((await batch({ ...board, failedDays: 1 })).heldReview).not.toHaveProperty('neutralReplay');
         expect((await batch({ ...board, league: league === 'mbb' ? 'wbb' : 'mbb' })).heldReview).toBeUndefined();
         expect((await batch({ ...board, dates: ['2026-12-14'] })).heldReview).toMatchObject({
             state: 'unavailable', held: 1, outside: 1, unverified: 0, actions: {},
@@ -445,6 +452,10 @@ describe('independent final inventory', () => {
         expect((await batch(board, { ...page, priors: new Map() })).heldReview).toMatchObject({ unverified: 1 });
         const byTeam = { ...metadata, final: { ...metadata.final, home: actual.away_score, away: actual.home_score } };
         expect((await review(byTeam)).finalReview?.[0].action).toBe('review-designation');
+        const designated = [{ ...keys[0], metadata: byTeam }];
+        const byTeamResult = await compareSettlements(designated, league, prior.season, page, async () => page,
+            [], async () => designated, board);
+        expect(byTeamResult.heldReview).not.toHaveProperty('neutralReplay');
         const conflict = structuredClone(header);
         conflict.competitions[0].competitors[0].score = '0';
         const inconsistent = structuredClone(header);

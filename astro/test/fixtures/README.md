@@ -3168,7 +3168,8 @@ columns `season_sims` carries and the team page's outlook selects.
 What the bracket picker, realignment, playoff formats, schedule swap, bowl eligibility and rank builder pages read, captured 2026-12-24 from the public `sportsdataverse-data` releases behind
 `cfb.ratings_weekly` (the last two rated weeks; Week 9 on in 2025), `cfb.team_summaries` (names and conferences) and `cfb.poll_analytics` (the
 committee's last two rankings and the AP's last before the bowls) for 2014, 2024, 2025 and 2026, and `cfb.schedule` (every game with an FBS team) for 2025 and 2026. `oracle` is a second
-calculation: every seed's title chance in each format for 2024 and 2026 by recursion over a tree of pairs, two schedule swaps, every
+calculation: every seed's title chance in each format for all four seasons by recursion over a tree of pairs (past 4 teams with the top Group of 6 team in; 2026's is Boise
+State, from the real field, since the committee ranked none), two schedule swaps, every
 team's bowl chance after Week 9 of 2025 and that season's evenly weighted ranking by table joins,
 and each league's size, distance and rating before and after three moves (`cfb.team_info` has the stadiums of 2026's 138 teams).
 
@@ -3190,6 +3191,12 @@ divisions' playoffs) with the columns /playoff/history reads, captured 2026-12-2
 `cfb.schedule`. The four quarterfinals and most bowls were still to come. The finished playoffs the page also shows are
 `src/static/cfp-brackets.json`, built by `python/tools/build_cfp_history.py`.
 
+### `nfl-coordinators.json`
+
+44 rows of `nfl.coordinator_seasons` as built on December 26, 2026 (`{columns, rows}`): Kansas City from 2019, San Francisco, the Chargers and
+Carolina from 2023, and Houston's first season, 2002, which has nothing before it. A draft: the table is rebuilt from the checked NFL files, so
+the tests work from the rows and pin only names and weeks.
+
 ### `cfb-head-coaches.json`
 
 Real rows for `test/cfbHeadCoaches.test.ts`, stored as `{columns, rows}` a table. Read on 2026-12-25: `head_coach_stints` and `careers`
@@ -3199,6 +3206,13 @@ two coaching changes, two interims); talent and net EPA cover every team with re
 
 `expected` is a second calculation of each game's chance, `[game_id, team_id, chance, won]`, by `python/tools/fit_coach_expected_wins.py` with the
 weights in `static/coach-expected-wins.json`: a refit has to write it again.
+
+**Used by:** `test/cfbHeadCoaches.test.ts`
+
+### `nfl-head-coach-stints.json`
+
+Every NFL season of the coaches `utils/coachNfl.ts` names (and of Jim Mora's father), as `{columns, rows}`: `nfl.head_coach_stints` as the Data API
+serves it, from the producer's file of 2026-12-27.
 
 **Used by:** `test/cfbHeadCoaches.test.ts`
 
@@ -3350,6 +3364,12 @@ Behind ACC-2026-0527: `priors`, every men's college game's pregame rating row fr
 lists them), from sportsdataverse-py's `mbb_pregame_projections` (the function that fills sdv-db's `rated_priors`) over the public release files, built
 2026-12-24. `expected`, by day: each team of `bracketology-mbb-2026.json.gz`'s field with its rating and its chance to reach every round, worked out apart
 from the site in Python (scipy's normal distribution, round by round over the whole bracket).
+
+## `bracketology-mbb-2027.json.gz`
+
+The 2026-27 men's projected field of December 27, 2026 under the 76-team format, in the shape of `bracketology-mbb-2026.json.gz`: `bracket` and
+`sims` are sportsdataverse-py's `mbb_bracketology(2027)` and `mbb_season_projections(2027, n_sims=2000, seed=2027)` on that day's real games, run
+with the change that added the format. The Data API still served 68 teams that day. `resume` is empty.
 
 ## `ncaa-tournament-games.json.gz`
 
@@ -3512,3 +3532,12 @@ The daily ratings on real rating dates (ACC-2026-0426, `resources/currentImpact.
 `days` every player's row on some of them (seven columns, ratings cut to four places) and `players` the season's named players. No other edits.
 
 **Used by:** `test/pastRatings.test.ts`.
+
+## `bracketology-wbb-fields.json`
+
+Women's projected NCAA tournament fields generated from public game data with sportsdataverse-py
+`19cd0973882fe07ad8503eab2823ccc18687a8b7` on December 27, 2026. For each season, run
+`wbb_bracketology(season, as_of_date=date(2026, 12, 27))`, keep rows with `bid`, retain the seven
+columns in the fixture and convert team IDs to numbers as in the API. These are projections, not committee selections.
+
+**Used by:** `test/bracketSim.test.ts`.

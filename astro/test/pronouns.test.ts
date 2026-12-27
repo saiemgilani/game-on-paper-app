@@ -20,7 +20,7 @@ const files = (dir: string): string[] => readdirSync(new URL(dir, SRC), { withFi
 /** the file's own words: no comments, no `{his}` or `${his}` slots, no pronoun type, default or destructuring */
 const fixedText = (path: string) => readFileSync(new URL(path, SRC), 'utf8')
     .replace(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g, '')
-    .split('\n').map((l) => l.replace(/(^|\s)\/\/.*$/, '')
+    .split(/\r?\n/).map((l) => l.replace(/(^|\s)\/\/.*$/, '')
         .replace(/const \{[^}]*\} = pronounWords\(.*$/, '')
         .replace(/\$?\{(he|him|his|His)\}/g, '')
         .replace(/pronoun\??(: | = )'his'( \| 'her')?/g, '')).join('\n');

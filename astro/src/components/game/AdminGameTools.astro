@@ -149,6 +149,11 @@ const cell = (value: number | null, fixed: number, percent?: boolean) =>
                                     button.textContent = 'Saved; purge failed: use Purge on /admin';
                                     return;
                                 }
+                                if (body.queued) {
+                                    // this page follows the pin at once (an admin's skips the cache); visitors' copy is still to clear
+                                    button.textContent = 'Saved; visitors see it in a few minutes';
+                                    await new Promise((done) => setTimeout(done, 2500));
+                                }
                                 window.location.href = box.dataset.home;
                             } catch (e) {
                                 button.textContent = ('Failed: ' + e.message).slice(0, 80);

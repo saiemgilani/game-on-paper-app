@@ -3,6 +3,7 @@
 // calculation of the same rule, written in Python over the published files (`oracle`).
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
+import { JSDOM } from 'jsdom';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
@@ -97,6 +98,10 @@ describe('scores', () => {
         for (const h of [open, locked]) { clean(h); expect(h).toContain('id="player-score-value"'); expect(shown(h)).toContain(`1 of ${oracle.QB.count}`); }
         expect(open).toContain('id="player-score-parts"');
         expect(locked).not.toContain('id="player-score-parts"');
+        // the last row is the median starter's value above average (score.line), not his EPA
+        const parts = [...new JSDOM(open).window.document.querySelectorAll('#player-score-parts tr')].map((r) => [...r.children].map((c) => c.textContent));
+        expect(parts.map(([label]) => label)).toEqual(['Dropbacks and runs', 'Total EPA', 'EPA/play', 'Average QB EPA/play', 'EPA/game vs. average', "Typical starter's EPA/game vs. average"]);
+        expect(parts.slice(4).map(([, v]) => Number(v))).toEqual([score.player.value, oracle.QB.line].map((v) => Number(v.toFixed(2))));
         expect(open).toContain('id="player-score-games"');
         expect(locked).toContain('id="player-score-plus"');
         expect(await html(Score, { ...props, score: null, unavailable: 'Not enough plays yet.' })).toContain('Not enough plays yet.');

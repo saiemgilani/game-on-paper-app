@@ -26,6 +26,7 @@ function sourceFollowUp({ read, status, http, missingGames, partialGames, unexpe
     }
     if (read === 'nfl/player_props' || read.startsWith('nfl/player_props?')) return 'Verify the licensed publisher, closing lines and Pro access before release.';
     if (/^(nba|wnba|mbb|wbb)\/postseason coverage /.test(read) && status === 'warn') return 'Recheck after the first eligible final.';
+    if (read === 'nfl/coordinator_seasons' && http === 404) return 'Check the coordinator release, catalog and serving table before retesting all three views.';
     if (read.startsWith('nfl/usage_players?')) {
         // Public evidence stays aggregate-only. The operator check lists game IDs.
         const counts = [missingGames, partialGames, unexpectedGames];
@@ -224,7 +225,16 @@ export function reviewSummary(index, queue, now = Date.now()) {
     const failed = queue.routes.filter(r => r.failures.length);
     const noTrials = failed.filter(r => r.noTrialFailures?.length);
     const verification = new Map();
+    const incomplete = new Map();
     for (const row of queue.flags) {
+        // Group each incomplete flag once even if it needs both a private
+        // review and a signed-in session. Preserve independent data failures.
+        if (row.state === 'incomplete') {
+            const reasons = [...(row.verification ?? [])].sort().join(' + ') || 'inspect missing checks';
+            if (!incomplete.has(reasons)) incomplete.set(reasons, []);
+            incomplete.get(reasons).push(row.flag);
+            continue;
+        }
         for (const need of row.verification ?? []) {
             if (!verification.has(need)) verification.set(need, []);
             verification.get(need).push(row.flag);
@@ -254,7 +264,9 @@ export function reviewSummary(index, queue, now = Date.now()) {
         ...queue.routes.filter(r => r.failed_runs > 0).slice(0, 20)
             .map(r => '- `' + r.route + '` (' + r.failed_runs + ' failed mobile trial' + (r.failed_runs === 1 ? '' : 's')
                 + (r.failed_cls == null ? '' : ', CLS ' + r.failed_cls)
-                + (r.failed_lcp == null ? '' : ', LCP ' + r.failed_lcp) + ')'),
+                + (r.failed_lcp == null ? '' : ', LCP ' + r.failed_lcp)
+                + (r.runs > 0 ? ', out of ' + r.runs + ' measured' : '') + ')'),
+        ...[...incomplete].map(([need, flags]) => '- Incomplete (' + flags.length + ') — ' + need + ' — ' + flags.sort().join(', ')),
         ...[...verification].map(([need, flags]) => '- Verify ' + need + ' (' + flags.length + ') for ' + flags.sort().join(', ')),
         ...failed.slice(0, 15).map(r => '- `' + r.route + '` affects ' + r.failures.length + ' flags'),
         ...actions.sources.map(s => '- `' + s.read + '` (' + s.status + ', ' + s.probes + ' probes, ' + s.flags.join(', ') + ', season ' +

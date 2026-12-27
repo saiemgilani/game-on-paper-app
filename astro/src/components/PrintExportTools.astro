@@ -122,8 +122,9 @@ const { game = false } = Astro.props;
     // One link per chart panel: the island that holds the canvases (a radar has two), placed after it so Svelte's
     // own DOM is never touched. Most charts are client:only, so their canvases arrive after this runs.
     const done = new WeakSet<Element>();
-    // the team page's two charts sit in slots, not headed panels: name them, and number any title still repeated
-    const SLOT_TITLES: [string, string][] = [['team-trends-slot', 'Trends'], ['team-radar-slot', 'Radar']];
+    // the team page's two charts sit in slots, not headed panels: name them, and number any title still repeated. A slot is as wide as the window
+    // while its chart is in a container (the trends chart in two), so the link gets the same width and padding.
+    const SLOTS: [slot: string, title: string, box: string][] = [['team-trends-slot', 'Trends', 'container px-4'], ['team-radar-slot', 'Radar', 'container']];
     const used = new Map<string, number>();
     function addLinks() {
         for (const canvas of document.querySelectorAll('canvas')) {
@@ -132,9 +133,9 @@ const { game = false } = Astro.props;
             const panel = canvas.closest('astro-island') ?? canvas.parentElement;
             if (!panel || done.has(panel)) continue;
             done.add(panel);
-            const slot = panel.closest('.team-chart-slot');
+            const slot = panel.closest('.team-chart-slot'), named = SLOTS.find(([c]) => slot?.classList.contains(c));
             const heading = panel.closest('.panel')?.querySelector('h2')?.textContent
-                ?? SLOT_TITLES.find(([c]) => slot?.classList.contains(c))?.[1];
+                ?? named?.[1];
             let title = chartExportTitle(document.title, heading);
             const n = (used.get(title) ?? 0) + 1;
             used.set(title, n);
@@ -153,7 +154,7 @@ const { game = false } = Astro.props;
                 a.href = composeChartPng(srcs, title, location.href, exportStyleOf(srcs[0], { backgroundColor, color, fontFamily }));
             });
             const p = document.createElement('p');
-            p.className = 'print-export-control text-small text-end mb-2';
+            p.className = `print-export-control text-small text-end mb-2${named ? ` ${named[2]}` : ''}`;
             p.appendChild(a);
             panel.insertAdjacentElement('afterend', p);
         }

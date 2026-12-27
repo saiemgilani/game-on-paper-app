@@ -23,6 +23,7 @@ import pytest
         ("game_story", "cfb_game_story"),
         ("game_story", "nfl_game_story"),
         ("game_story", "nba_game_story"),
+        ("play_text_cpoe", "nfl_play_text_cpoe"),
         ("qa", "_validate_game"),
     ],
 )

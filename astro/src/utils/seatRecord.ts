@@ -2,7 +2,7 @@
 // limit). A seat is one address's entitlement row on a seat tier; its `contract` is typed on the admin's Pro entitlements
 // form. So there is nothing to keep in step: a seat that is removed, moved to another address or deleted with its account
 // leaves the record with its row. Read by the admin Customers tab, the owner's.
-import { entitlementParts, isProTier, SEAT_TIERS } from './entitlements';
+import { entitlementParts, isProTier, seatKey, SEAT_TIERS } from './entitlements';
 
 export interface Seat {
     email: string;
@@ -18,8 +18,6 @@ export interface Seat {
 }
 
 const text = (v: unknown) => (typeof v === 'string' ? v : '');
-/** One contract typed twice in different letter case or spacing is one contract. */
-const key = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase();
 
 /** The seats among these stored rows, by contract (those with none recorded last), then school or agency, then address. */
 export function seatsOf(rows: { email: string; raw: unknown }[], now = Date.now()): Seat[] {
@@ -27,9 +25,9 @@ export function seatsOf(rows: { email: string; raw: unknown }[], now = Date.now(
         const r = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {};
         if (!isProTier(r.tier) || !SEAT_TIERS.includes(r.tier)) return [];
         const pro = entitlementParts(r, now).pro;
-        return [{ email, tier: r.tier, team: text(r.team), contract: text(r.contract), expires: text(r.expires) || null, live: pro !== null }];
-    }).sort((a, b) => Number(!a.contract) - Number(!b.contract) || key(a.contract).localeCompare(key(b.contract))
-        || key(a.team).localeCompare(key(b.team)) || a.email.localeCompare(b.email));
+        return [{ email, tier: r.tier, team: text(r.team), contract: text(r.contract).trim(), expires: text(r.expires) || null, live: pro !== null }];
+    }).sort((a, b) => Number(!a.contract) - Number(!b.contract) || seatKey(a.contract).localeCompare(seatKey(b.contract))
+        || seatKey(a.team).localeCompare(seatKey(b.team)) || a.email.localeCompare(b.email));
 }
 
 /** The record in a sentence: how many seats each contract has now. No limit is implied or checked. */
@@ -37,9 +35,9 @@ export function seatNote(seats: Seat[]): string {
     if (!seats.length) return '';
     const byContract = new Map<string, { name: string; n: number }>();
     for (const s of seats) {
-        const c = byContract.get(key(s.contract)) ?? { name: s.contract.trim(), n: 0 };
+        const c = byContract.get(seatKey(s.contract)) ?? { name: s.contract.trim(), n: 0 };
         if (s.live) c.n++;
-        byContract.set(key(s.contract), c);
+        byContract.set(seatKey(s.contract), c);
     }
     const none = byContract.get('');
     byContract.delete('');

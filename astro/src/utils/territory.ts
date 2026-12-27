@@ -1,8 +1,8 @@
 /**
- * The college territory map (/territory, 'cfb-territory'): every hexagon of static/us-hexes.json starts with the nearest FBS stadium's team, and
+ * The college territory map (/territory, 'cfb-territory'): every square of static/us-squares.json starts with the nearest FBS stadium's team, and
  * a win over another FBS team takes all the land the loser holds. Land always moves whole, so a holding is a set of home areas.
  */
-import hexes from '../static/us-hexes.json';
+import squares from '../static/us-squares.json';
 import { onMap } from './stadiums';
 
 export const TERRITORY_FIRST_SEASON = 2004;
@@ -17,7 +17,7 @@ export interface TerritoryGameRow {
 }
 export interface TerritoryPlaceRow { team_id: number | string; latitude: number | string | null; longitude: number | string | null; color: string | null }
 
-export interface Hex { row: number; column: number; x: number; y: number }
+export interface Square { row: number; column: number; x: number; y: number }
 export interface TerritoryTeam { id: string; name: string }
 export interface Capture { game: string; winner: TerritoryTeam; loser: TerritoryTeam; score: [number, number]; /** home areas taken */ areas: number; share: number }
 export interface Holder {
@@ -28,33 +28,32 @@ export interface Holder {
     share: number;
     /** against the step before */
     change: number;
-    hexes: Hex[];
+    squares: Square[];
 }
 export interface TerritoryBoard { /** a bowl or playoff game is still to come */ bowlsLeft: boolean; step: TerritoryStep; steps: TerritoryStep[]; teams: number; holders: Holder[]; /** this step's, in the order they were played */ captures: Capture[] }
 
 const REGULAR = 2, POST = 3;
 /** The insets are moved and Alaska is shrunk, so their nearest stadium is measured from the state's middle instead. */
 const INSETS = [
-    { inside: (h: Hex) => h.y > 450 && h.x < 235, lat: 64.2, lon: -152.5 },
-    { inside: (h: Hex) => h.y > 510 && h.x >= 235 && h.x < 370, lat: 20.8, lon: -156.3 },
+    { inside: (h: Square) => h.y > 450 && h.x < 235, lat: 64.2, lon: -152.5 },
+    { inside: (h: Square) => h.y > 510 && h.x >= 235 && h.x < 370, lat: 20.8, lon: -156.3 },
 ];
 
-export const HEX_WIDTH = hexes.width;
-const HEX_HEIGHT = (HEX_WIDTH * Math.sqrt(3)) / 2;
-export const HEXES: readonly Hex[] = hexes.rows.flatMap(([row, first, count]) => Array.from({ length: count }, (_, i) => (
-    { row, column: first + i, x: (first + i + (row % 2) / 2) * HEX_WIDTH, y: row * HEX_HEIGHT })));
+export const SQUARE_WIDTH = squares.width;
+export const SQUARES: readonly Square[] = squares.rows.flatMap(([row, first, count]) => Array.from({ length: count }, (_, i) => (
+    { row, column: first + i, x: (first + i + 0.5) * SQUARE_WIDTH, y: (row + 0.5) * SQUARE_WIDTH })));
 
 const rad = (d: number) => (d * Math.PI) / 180;
 /** the angle between two places */
 const apart = (a: number, b: number, c: number, d: number) => Math.acos(Math.min(1, Math.sin(rad(a)) * Math.sin(rad(c)) + Math.cos(rad(a)) * Math.cos(rad(c)) * Math.cos(rad(b - d))));
 
-/** Whose home area each hexagon is in: the nearest stadium's. Two teams that share a city split it by stadium. */
-export function homeAreas(places: readonly { id: string; lat: number; lon: number }[]): Map<string, Hex[]> {
+/** Whose home area each square is in: the nearest stadium's. Two teams that share a city split it by stadium. */
+export function homeAreas(places: readonly { id: string; lat: number; lon: number }[]): Map<string, Square[]> {
     const nearest = (of: (p: (typeof places)[number]) => number, among = places) => among.reduce((best, p) => (of(p) < of(best) ? p : best));
     const mainland = places.filter((p) => p.lon > -130).map((p) => ({ ...p, ...onMap(p.lat, p.lon) }));
     const insets = INSETS.map((s) => nearest((p) => apart(s.lat, s.lon, p.lat, p.lon)).id);
-    const areas = new Map<string, Hex[]>(places.map((p) => [p.id, []]));
-    for (const h of HEXES) {
+    const areas = new Map<string, Square[]>(places.map((p) => [p.id, []]));
+    for (const h of SQUARES) {
         const inset = INSETS.findIndex((s) => s.inside(h));
         const id = inset >= 0 ? insets[inset] : mainland.reduce((best, p) => ((p.x - h.x) ** 2 + (p.y - h.y) ** 2 < (best.x - h.x) ** 2 + (best.y - h.y) ** 2 ? p : best)).id;
         areas.get(id)!.push(h);
@@ -86,7 +85,7 @@ export function territory(rows: readonly TerritoryGameRow[], places: readonly Te
     const last = Date.parse(games.at(-1)?.start_date ?? '');
     const bowlsLeft = rows.some((g) => g.season_type_id === POST && !g.completed && Date.parse(String(g.start_date)) > last);
 
-    const share = (held: readonly string[]) => held.reduce((n, id) => n + areas.get(id)!.length, 0) / HEXES.length;
+    const share = (held: readonly string[]) => held.reduce((n, id) => n + areas.get(id)!.length, 0) / SQUARES.length;
     const team = (id: string): TerritoryTeam => ({ id, name: names.get(id)! });
     const held = new Map([...names.keys()].map((id) => [id, [id]]));
     const before = new Map<string, number>(), captures: Capture[] = [];
@@ -112,38 +111,41 @@ export function territory(rows: readonly TerritoryGameRow[], places: readonly Te
         ...team(id), color: at.get(id)!.color,
         areas: [...list].sort((a, b) => Number(b === id) - Number(a === id) || names.get(a)!.localeCompare(names.get(b)!)).map(team),
         share: share(list), change: share(list) - before.get(id)!,
-        hexes: list.flatMap((a) => areas.get(a)!),
+        squares: list.flatMap((a) => areas.get(a)!),
     })).sort((a, b) => b.share - a.share || a.name.localeCompare(b.name));
     return { bowlsLeft, step, steps, teams: names.size, holders, captures };
 }
 
-const SIDE = HEX_WIDTH / Math.sqrt(3);
 const f = (n: number) => String(Math.round(n * 10) / 10);
-/** Every hexagon of a holding in one path. */
-export function hexPath(list: readonly Hex[]): string {
-    const w = HEX_WIDTH / 2, s = SIDE;
-    return list.map((h) => `M${f(h.x)} ${f(h.y - s)}l${f(w)} ${f(s / 2)}v${f(s)}l${f(-w)} ${f(s / 2)}l${f(-w)} ${f(-s / 2)}v${f(-s)}z`).join('');
+/** Every square of a holding in one path, a run of neighbors in a row as one box. */
+export function squarePath(list: readonly Square[]): string {
+    const w = SQUARE_WIDTH, sorted = [...list].sort((a, b) => a.row - b.row || a.column - b.column);
+    const runs: { from: Square; count: number }[] = [];
+    for (const s of sorted) {
+        const last = runs.at(-1);
+        if (last && last.from.row === s.row && last.from.column + last.count === s.column) last.count++;
+        else runs.push({ from: s, count: 1 });
+    }
+    return runs.map(({ from, count }) => `M${f(from.x - w / 2)} ${f(from.y - w / 2)}h${f(count * w)}v${f(w)}h${f(-count * w)}z`).join('');
 }
 
 const key = (row: number, column: number) => row * 1000 + column;
-/** The hexagon's right, lower-right and lower-left neighbors: each pair of neighbors is met once. */
-const forward = (h: Hex): [number, number][] => [[h.row, h.column + 1], [h.row + 1, h.column + (h.row % 2)], [h.row + 1, h.column - 1 + (h.row % 2)]];
+/** The squares right of and below one: each pair of neighbors is met once. */
+const forward = (s: Square): [number, number][] => [[s.row, s.column + 1], [s.row + 1, s.column]];
 
 /** The edges between two holders' land. */
 export function borderPath(holders: readonly Holder[]): string {
-    const owner = new Map(holders.flatMap((o) => o.hexes.map((h) => [key(h.row, h.column), o.id] as const)));
-    const w = HEX_WIDTH / 2, s = SIDE;
-    const edge = [[w, -s / 2, 0, s], [w, s / 2, -w, s / 2], [-w, s / 2, w, s / 2]];
-    return HEXES.flatMap((h) => forward(h).flatMap(([r, c], i) => {
+    const owner = new Map(holders.flatMap((o) => o.squares.map((s) => [key(s.row, s.column), o.id] as const)));
+    const w = SQUARE_WIDTH;
+    return SQUARES.flatMap((s) => forward(s).flatMap(([r, c], i) => {
         const other = owner.get(key(r, c));
-        if (other === undefined || other === owner.get(key(h.row, h.column))) return [];
-        const [x, y, dx, dy] = edge[i];
-        return [`M${f(h.x + x)} ${f(h.y + y)}l${f(dx)} ${f(dy)}`];
+        if (other === undefined || other === owner.get(key(s.row, s.column))) return [];
+        return [i === 0 ? `M${f(s.x + w / 2)} ${f(s.y - w / 2)}v${f(w)}` : `M${f(s.x - w / 2)} ${f(s.y + w / 2)}h${f(w)}`];
     })).join('');
 }
 
-/** Where a holder's logo goes: the hexagon nearest the middle of each connected piece of `least` hexagons or more, with the piece's size. */
-export function logoSpots(list: readonly Hex[], least: number): { x: number; y: number; size: number }[] {
+/** Where a holder's logo goes: the square nearest the middle of each connected piece of `least` squares or more, with the piece's size. */
+export function logoSpots(list: readonly Square[], least: number): { x: number; y: number; size: number }[] {
     const left = new Map(list.map((h) => [key(h.row, h.column), h]));
     const out = [];
     for (const start of list) {
@@ -151,7 +153,7 @@ export function logoSpots(list: readonly Hex[], least: number): { x: number; y: 
         const piece = [start];
         for (let i = 0; i < piece.length; i++) {
             const h = piece[i];
-            const back: [number, number][] = [[h.row, h.column - 1], [h.row - 1, h.column + (h.row % 2)], [h.row - 1, h.column - 1 + (h.row % 2)]];
+            const back: [number, number][] = [[h.row, h.column - 1], [h.row - 1, h.column]];
             for (const [r, c] of [...forward(h), ...back]) {
                 const next = left.get(key(r, c));
                 if (next) { left.delete(key(r, c)); piece.push(next); }

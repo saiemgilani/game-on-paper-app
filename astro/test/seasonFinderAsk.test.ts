@@ -42,15 +42,15 @@ const right = ({ page, question, want, unused }: (typeof questions)[number]) => 
 
 describe('the rules', () => {
     test('the questions they are known to read, exactly; the rest are still marked short', () => {
-        expect(questions.length).toBe(557);
+        expect(questions.length).toBe(811);
         expect(questions.filter((q) => right(q) !== (q.rules === 'yes')).map((q) => `${q.question} -> ${ask(q.question, q.page).link}`)).toEqual([]);
-        expect(questions.filter((q) => q.rules === 'yes').length).toBe(532);
+        expect(questions.filter((q) => q.rules === 'yes').length).toBe(773);
     });
 
     test('a question they fall short on says which words were not used', () => {
-        // the page prints the search it ran, which is all that shows these two: one of two "top 10" conditions kept, and "by year" read as a
-        // plain season list. Found by set 8, whose rules are left as they were measured
-        const printed = ['rushing yards leaders by year', 'top 10 offenses that also had a top 10 defense'];
+        // the page prints the search it ran, which is all that shows these three: one of two "top 10" conditions kept, "by year" read as a
+        // plain season list, and the right list sorted by EPA rather than its rank. Found by sets 8 and 10, whose rules are left as they were measured
+        const printed = ['rushing yards leaders by year', 'top 10 offenses that also had a top 10 defense', 'teams with a top three defense by EPA'];
         for (const q of questions.filter((x) => x.rules === 'no' && !printed.includes(x.question))) expect(ask(q.question, q.page).ignored, q.question).not.toEqual([]);
     });
 

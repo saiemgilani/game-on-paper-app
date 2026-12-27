@@ -29,8 +29,8 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     },
 }));
 const { atLeast, bracketChances, bracketOrder, winChance, winDistribution } = await import('../src/utils/whatIf');
-const { choose, decodePicks, encodePicks, favorites, gameCount, oneIn, pickGames, pickOdds } = await import('../src/utils/bracketPick');
-const { FORMATS, newestRanking, playoffFormats } = await import('../src/utils/playoffFormats');
+const { choose, decodePicks, encodePicks, favorites, gameCount, oneIn, pickGames, pickOdds, waitingOn } = await import('../src/utils/bracketPick');
+const { FORMATS, newestRanking, playoffFormats, ranksGroup } = await import('../src/utils/playoffFormats');
 const { scheduleSwap, teamSchedule } = await import('../src/utils/scheduleSwap');
 const { FCS_CHANCE, bowlBoard } = await import('../src/utils/bowlEligibility');
 const { EVEN, PARTS, bowlsRight, buildRanking, decodeWeights, encodeWeights, rankBoard, shared } = await import('../src/utils/rankBuilder');
@@ -99,8 +99,8 @@ describe('the arithmetic', () => {
 
 describe('formats', () => {
     test('every title chance matches the second calculation, and each format adds up to 1', () => {
-        for (const season of [2024, 2026]) {
-            const board = playoffFormats(newestRanking(polls(season))!.ids, rated(season))!;
+        for (const season of [2014, 2024, 2025, 2026]) {
+            const board = playoffFormats(newestRanking(polls(season))!.ids, rated(season), season, season === 2026 ? ['61', '68'] : [])!;
             for (const f of FORMATS) {
                 const mine = board.teams.filter((t) => t.title[f] !== null).map((t) => t.title[f]!);
                 expect(mine).toHaveLength(f);
@@ -108,6 +108,27 @@ describe('formats', () => {
                 mine.forEach((p, i) => expect(p, `${season} ${f} no. ${i + 1}`).toBeCloseTo(oracle.formats[season][f][i], DIGITS));
             }
         }
+    });
+    test('past 4 teams the top Group of 6 team has a place, the last one when its rank is too low', () => {
+        const board = (season: number, field?: string[]) => playoffFormats(newestRanking(polls(season))!.ids, rated(season), season, field)!;
+        const last = (b: ReturnType<typeof board>, f: 4 | 12 | 16 | 24) => b.brackets[f].rounds.flatMap((r) => r.games.flat()).find((s) => s.seed === f)!.teamId;
+        // 2025: Tulane, No. 20. Notre Dame at No. 11 is no Group of 6 team
+        const y25 = board(2025);
+        const ids = newestRanking(polls(2025))!.ids;
+        expect(y25.given).toEqual({ 4: null, 12: { to: '2655', from: ids[11] }, 16: { to: '2655', from: ids[15] }, 24: null });
+        expect([last(y25, 4), last(y25, 12), last(y25, 16), last(y25, 24)]).toEqual([ids[3], '2655', '2655', ids[23]]);
+        expect([y25.groupBy, y25.teams.length]).toEqual(['ranking', 24]);
+        // 2014: Boise State, No. 20, from the Group of 5; 2024: No. 9, in on its rank
+        expect([board(2014).given[12]!.to, board(2024).given]).toEqual(['68', { 4: null, 12: null, 16: null, 24: null }]);
+        // 2026: none ranked, so the real field's (Boise State for USC); before a field is set, the best rated (Liberty)
+        const none = newestRanking(polls(2026))!.ids;
+        expect([ranksGroup(none, rated(2026), 2026), ranksGroup(ids, rated(2025), 2025)]).toEqual([false, true]);
+        const y26 = board(2026, ['61', '254', '68']);
+        expect([y26.groupBy, y26.given[12], y26.given[24]!.to]).toEqual(['playoff', { to: '68', from: '30' }, '68']);
+        expect([y26.teams.length, y26.teams.at(-1)!.id, y26.teams.at(-1)!.rank, y26.teams.at(-1)!.title[4]]).toEqual([25, '68', null, null]);
+        expect([board(2026).groupBy, board(2026).given[16]!.to]).toEqual(['rating', '2335']);
+        // a team of the real field without a rating is no reason to pick another one
+        expect(playoffFormats(none, rated(2026).filter((t) => t.id !== '68'), 2026, ['61', '68'])).toBeNull();
     });
     test('the final ranking wins over the week before it, even when it is filed under the postseason', () => {
         const last = newestRanking(polls(2014))!;
@@ -117,11 +138,13 @@ describe('formats', () => {
     });
     test('a ranked team without a rating, or a short ranking, gives no board', () => {
         const ids = newestRanking(polls(2026))!.ids;
-        expect(playoffFormats(ids, rated(2026).filter((t) => t.id !== ids[20]))).toBeNull();
-        expect(playoffFormats(ids.slice(0, 12), rated(2026))).toBeNull();
+        expect(playoffFormats(ids, rated(2026).filter((t) => t.id !== ids[20]), 2026)).toBeNull();
+        // No. 25 is outside every field
+        expect(playoffFormats(ids, rated(2026).filter((t) => t.id !== ids[24]), 2026)?.teams).toHaveLength(25);
+        expect(playoffFormats(ids.slice(0, 12), rated(2026), 2026)).toBeNull();
     });
     test('the rounds are named from the end, and the byes play nobody in the first', () => {
-        const board = playoffFormats(newestRanking(polls(2026))!.ids, rated(2026))!;
+        const board = playoffFormats(newestRanking(polls(2026))!.ids, rated(2026), 2026)!;
         const names = (f: 4 | 12 | 16 | 24) => board.brackets[f].rounds.map((r) => `${r.name} ${r.games.length}`);
         expect(names(4)).toEqual(['Semifinals 2', 'National Championship 1']);
         expect(names(12)).toEqual(['First Round 4', 'Quarterfinals 4', 'Semifinals 2', 'National Championship 1']);
@@ -146,6 +169,17 @@ describe('formats', () => {
         expect(text).toContain('The top 8 skip the first round.');
         expect(text).toContain('it gave its favorites 61% on average, and they won 57%');
         expect(text).not.toMatch(/NaN|undefined|null|Infinity/);
+    });
+    test('the page names the team that got the place, whose it was and why', async () => {
+        const text = async (path: string) => shown(await html(FormatsPage, await prepareFormats(request(path).astro), path));
+        const y26 = await text('/playoff/formats?format=12');
+        expect(y26).toContain('Past 4 teams, the top Group of 6 team always gets a place: the last one if its rank is too low.');
+        expect(y26).toContain('The committee ranked no Group of 6 team, so Boise State, which made the real playoff, takes the last place from USC.');
+        expect(await text('/playoff/formats?season=2025')).toContain('Tulane takes the last place from USC, as the best-ranked Group of 6 team.');
+        const y14 = await text('/playoff/formats?season=2014&format=24');
+        expect(y14).toContain('the top Group of 5 team always gets a place');
+        expect(y14).not.toContain('takes the last place');
+        for (const t of [y26, y14]) expect(t).not.toMatch(/NaN|undefined|null|Infinity/);
     });
     test('an unknown format falls back; no ranking and a failed read are not held', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -174,6 +208,13 @@ describe('the bracket picker', async () => {
         // Ohio State, Texas, Notre Dame, Penn State; then the same four; then Ohio State, Notre Dame; then Ohio State
         expect(board.results).toEqual([8, 5, 7, 6, 8, 5, 7, 6, 8, 7, 8]);
         expect(encodePicks(board.results)).toBe('85768576878');
+    });
+    test('an empty slot names the two teams it waits on, or the round while they are open', () => {
+        const wait = (picks: (number | null)[]) => { const all = pickGames(teams, picks); return all.map((g) => g.sides.map((s, i) => (s === null ? waitingOn(all[g.feeds[i]!].sides.map((x) => (x === null ? null : `No. ${x}`)), 'quarterfinal') : s))); };
+        const none = wait(Array(11).fill(null));
+        expect(none[4]).toContain('Winner of No. 8 vs. No. 9');
+        expect(none.at(-1)).toEqual(['Winner of quarterfinal game', 'Winner of quarterfinal game']);
+        expect(wait(board.results).flat().every((s) => typeof s === 'number')).toBe(true);
     });
     test('changing an early pick clears the later ones that rested on it, and no others', () => {
         const next = choose(teams, board.results, 0, 9);
@@ -217,6 +258,8 @@ describe('the bracket picker', async () => {
         expect(h).toContain('data-flag="cfb-bracket-picker"');
         expect(text).toContain('Pick a winner in any game to start.');
         for (const t of props.board!.teams) expect(text).toContain(t.name);
+        expect(text).toContain('Winner of semifinal game');
+        expect(text).not.toContain('earlier game');
         // nothing can be pressed before the script runs
         expect((h.match(/<button[^>]*class="[^"]*pick-slot[^>]*>/g) ?? []).every((b) => / disabled/.test(b))).toBe(true);
         expect(text).not.toMatch(/NaN|undefined|null|Infinity/);
@@ -347,11 +390,15 @@ describe('bowl eligibility', () => {
         const text = shown(h);
         expect(h).toContain('data-flag="cfb-bowl-eligibility"');
         expect(text).toContain("After Week 9, 40 teams have six countable wins , 87 teams can still get there and 9 can't.".replace(' ,', ','));
+        const headings = (page: string) => [...new JSDOM(page).window.document.querySelectorAll('section > h2')].map((e) => e.textContent);
+        expect(headings(h)).toEqual(['Seeking Bowl Eligibility', 'Bowl Eligible', "Can't reach six wins"]);
         expect(text).toContain('Made it');
         expect(text).not.toMatch(/NaN|undefined|null|Infinity/);
         const end = shown(await html(BowlsPage, await prepareBowls(request('/bowl-eligibility').astro), '/bowl-eligibility'));
         expect(end).not.toContain('Made it');
         expect(end).not.toContain('can still get there and');
+        // 2026 has teams the headings alone would be wrong about: one new to the FBS, and one at 6-6 with two wins over FCS teams
+        expect(end).toMatch(/Not considered here: postseason bans, seasons that also asked for a winning or \.500 record, the rules for teams new to the FBS, .*Bowl Eligible These teams have the wins they need\. .*North Dakota State.*Can't reach six wins .*A second win over an FCS team does not\..*Massachusetts.* 6-6 5 0 /);
     });
     test('2020, when no wins were needed, is not offered', async () => {
         const props = await prepareBowls(request('/bowl-eligibility?season=2020').astro);

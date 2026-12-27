@@ -31,6 +31,27 @@ function roundState(all, filtered) {
 
 const seasons = [2025, 2026];
 
+// The probes above and in basketball-sources validate the exact error body.
+// A generic 404, a denial and an empty but registered season are different.
+export function sourceReview(row) {
+    if (row.state === 'present') return row;
+    let nextCheck = 'verify-response';
+    if ([row.http, row.controlHttp].some(status => status === 401 || status === 403)) nextCheck = 'access-policy';
+    else if (row.state === 'mismatch') nextCheck = 'compare-values';
+    else if (row.state === 'missing') {
+        if (row.source === 'nba/game_finder') nextCheck = 'round-parameter';
+        else if (row.http === 200) nextCheck = 'season-coverage';
+        else if (row.http === 404) {
+            if (row.source === 'cfb/game_locations' || row.source.endsWith('/ncaa_tournament_games'))
+                nextCheck = 'release-and-ingest';
+            else if (row.source.endsWith('/game_player_box_splits') || row.source.endsWith('/player_season_ranks'))
+                nextCheck = 'derived-table-build';
+            else nextCheck = 'catalog-and-visibility';
+        }
+    }
+    return { ...row, nextCheck };
+}
+
 function travelState(page, season) {
     if (page?.status === 404 && page.body?.detail === 'unknown table cfb.game_locations') return 'missing';
     const rows = page?.body?.data;

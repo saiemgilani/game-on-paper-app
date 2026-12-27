@@ -1,0 +1,14 @@
+---
+/** Who ran a unit: each coordinator linked to a page of seasons, with the weeks when the job changed hands. Nobody listed: the head coach instead. */
+import { carryAdminParams } from '../../utils/adminView';
+import { coordinatorsPath, type CoordinatorRow } from '../../utils/nflCoordinators';
+import { keepPreviewSurface } from '../../utils/preview';
+
+interface Props { people: readonly CoordinatorRow[]; head: string | null }
+const { people, head } = Astro.props;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+---
+{people.length === 0
+    ? <div class="text-muted">None listed{head && <small class="d-block">Head coach {head}</small>}</div>
+    : people.map((p) => <div><a href={keep(coordinatorsPath({ coach: p.coach_id }))}>{p.coach_name}</a>{p.weeks && p.weeks !== 'shared' && <Fragment>{' '}<small class="text-muted">weeks {p.weeks}</small></Fragment>}</div>)}

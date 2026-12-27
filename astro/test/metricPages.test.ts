@@ -4,44 +4,33 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
-import { LEAGUES } from '../src/utils/league';
 import { METRIC_YEAR, SDV_PLAYER_METRIC_CATEGORIES, SDV_TEAM_METRIC_CATEGORIES } from '../src/utils/constants';
 import { FLAGS } from '../src/utils/features';
-import { METRIC_GROUPS, METRIC_PAGES, metricBoardCopy, metricHubCopy, metricPage, metricPagePath, metricRows, metricSeasons, targetNote } from '../src/utils/metricPages';
+import { METRIC_GROUPS, METRIC_PAGES, metricBoardPath, metricHubCopy, metricPage, metricPagePath, metricRows, metricSeasons, targetNote } from '../src/utils/metricPages';
+import { LOW_ATTRIBUTION_SEASONS } from '../src/utils/targetEpaShade';
 import type { FootballLeague } from '../src/utils/teamLeaders';
 import { withoutRoot } from './helpers/astroRoot';
 import { renderLocals } from './helpers/renderLocals';
 
-// 'metric-pages' (ACC-2026-0610). Real rows, cut from the public season files: every 2025 FBS team, the 2025 NFL
-// passers and the 2024 college receivers (fixtures/metric-pages.json); the best seasons are team-leaders.json's.
+// 'metric-pages' (ACC-2026-0610, 0664). Real rows, cut from the public season files: every 2025 FBS team, the 2025 NFL
+// passers and the 2024 college receivers (fixtures/metric-pages.json); the best team seasons are team-leaders.json's.
 const read = (f: string) => JSON.parse(readFileSync(new URL(`./fixtures/${f}.json`, import.meta.url)).toString());
 const fx = read('metric-pages');
 const best = read('team-leaders');
-const io = { fail: false, conferences: true, players: 'nfl_passing_2025', calls: [] as string[] };
+const io = { fail: false, calls: 0 };
 
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
     sdvIngestStamp: async () => undefined,
-    retrieveTeamSummaries: async (q: { season: number }) => { io.calls.push(`teams ${q.season}`); return io.fail ? [] : fx.cfb_teams_2025; },
-    retrieveAllTimePlayerSeasons: async () => (io.fail ? null : fx[io.players]),
+    retrieveAllTimePlayerSeasons: async () => { io.calls++; return io.fail ? null : fx.nfl_passing_2025; },
 }));
 vi.mock('../src/resources/teamLeaders', async (orig) => ({
     ...(await orig<typeof import('../src/resources/teamLeaders')>()),
-    retrieveTeamLeaders: async () => (io.fail ? null : best.cfb_all_time),
+    retrieveTeamLeaders: async () => { io.calls++; return io.fail ? null : best.cfb_all_time; },
 }));
-vi.mock('../src/routes/leaderboards', async (orig) => ({
-    ...(await orig<typeof import('../src/routes/leaderboards')>()),
-    readPlayerRows: async (...args: any[]) => { io.calls.push(`players ${args[1]} ${args[4].conference?.name ?? 'all'}`); return io.fail ? [] : fx[io.players]; },
-}));
-vi.mock('../src/resources/sdv/teamSeason', async (orig) => {
-    const real = await orig<typeof import('../src/resources/sdv/teamSeason')>();
-    const { conferenceOptions, NFL_FILTER_OPTIONS } = await import('../src/utils/conferenceFilter');
-    return { ...real, retrieveSeasonConferences: async (_: number, league: string) => (!io.conferences ? [] : league === 'nfl' ? NFL_FILTER_OPTIONS : conferenceOptions(fx.cfb_teams_2025)) };
-});
-
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
-beforeEach(() => { Object.assign(io, { fail: false, conferences: true, players: 'nfl_passing_2025', calls: [] }); });
+beforeEach(() => { Object.assign(io, { fail: false, calls: 0 }); });
 
 const LEAGUE_IDS: FootballLeague[] = ['cfb', 'nfl'];
 
@@ -82,9 +71,8 @@ describe('the catalog', () => {
     });
 
     test('no two pages share a title or a description', () => {
-        const one = { cfb: { slug: 'sec', name: 'SEC' }, nfl: { slug: 'afc', name: 'AFC' } };
         for (const pick of ['title', 'description'] as const) {
-            const all = LEAGUE_IDS.flatMap((l) => METRIC_PAGES.flatMap((p) => [metricHubCopy(p, l), metricBoardCopy(p, l, 2025, null), metricBoardCopy(p, l, 2024, null), metricBoardCopy(p, l, 2025, one[l])].map((c) => c[pick])));
+            const all = LEAGUE_IDS.flatMap((l) => METRIC_PAGES.map((p) => metricHubCopy(p, l)[pick]));
             expect(new Set(all).size, pick).toBe(all.length);
         }
     });
@@ -103,11 +91,12 @@ describe('the catalog', () => {
 
     test('the note on college targets', () => {
         const targets = metricPage('targets')!;
-        expect(targetNote(targets, 'cfb', 2024)).toBe('The 2024 play-by-play names no target on many incomplete passes, so targets run low.');
-        expect(targetNote(targets, 'cfb', 2025)).toBeNull();
-        expect(targetNote(targets, 'nfl', 2024)).toBeNull();
-        expect(targetNote(metricPage('catch-rate')!, 'cfb', null)).toMatch(/^No numbers for 2004 to 2011 or 2021 to 2024/);
-        expect(targetNote(metricPage('net-adjusted-epa')!, 'cfb', null)).toBeNull();
+        expect(targetNote(targets, 'cfb')).toBe('In 2004, 2008 and 2021 to 2024 the play-by-play names no target on many incomplete passes, so targets run low.');
+        expect(targetNote(targets, 'nfl')).toBeNull();
+        expect(targetNote(metricPage('catch-rate')!, 'cfb')).toMatch(/^No numbers for 2004 to 2011 or 2021 to 2024/);
+        expect(targetNote(metricPage('net-adjusted-epa')!, 'cfb')).toBeNull();
+        // the seasons the note names are the shared list's
+        expect([...LOW_ATTRIBUTION_SEASONS.cfb!].sort()).toEqual([2004, 2008, 2021, 2022, 2023, 2024]);
     });
 
     test('a defense that allows less comes first, and a row without the stat is left out', () => {
@@ -120,32 +109,32 @@ describe('the catalog', () => {
 });
 
 describe('addresses', () => {
-    test('no such metric, season, conference or depth: no page', async () => {
-        for (const path of ['nope', 'net-adjusted-epa/1990', 'net-adjusted-epa/20255', 'net-adjusted-epa/2025/nope', 'net-adjusted-epa/2025/sec/x', `net-adjusted-epa/${METRIC_YEAR + 1}`]) {
+    test('no such metric, season or depth: no page', async () => {
+        for (const path of ['nope', 'nope/2025', 'net-adjusted-epa/1990', 'net-adjusted-epa/20255', 'net-adjusted-epa/2025/sec/x', `net-adjusted-epa/${METRIC_YEAR + 1}`]) {
             expect((await open('cfb', path)).load, path).toBeNull();
         }
-        expect(io.calls).toEqual([]);
+        expect(io.calls).toBe(0);
     });
 
-    test('a season the stat lacks goes to the stat, a conference that was not there to the season; both keep the query', async () => {
-        const gap = await open('cfb', 'catch-rate/2024/sec', '?a=1');
-        expect([(gap.load as Response).status, gap.location]).toEqual([302, '/metrics/catch-rate?a=1']);
-        const moved = await open('cfb', 'defense-epa-per-play/2025/big-east', '?a=1');
-        expect([(moved.load as Response).status, moved.location]).toEqual([302, '/metrics/defense-epa-per-play/2025?a=1']);
+    test("an old season address goes to that season's leaderboard, or to the stat when the season has none", async () => {
+        for (const [league, path, to] of [
+            ['cfb', 'defense-epa-per-play/2025', '/year/2025/teams/defensive?sort=EPAplay_def'], ['cfb', 'defense-epa-per-play/2025/sec', '/year/2025/teams/defensive?sort=EPAplay_def'],
+            ['nfl', 'passing-epa/2025', '/nfl/year/2025/players/passing?sort=TEPA'], ['cfb', 'catch-rate/2024', '/metrics/catch-rate'],
+        ] as const) {
+            const page = await open(league, path);
+            expect([(page.load as Response).status, page.location], path).toEqual([302, to]);
+        }
+        expect((await open('cfb', 'catch-rate/2024', '?a=1&admin_view=live')).location).toBe('/metrics/catch-rate?admin_view=live');
     });
 
-    test('a failed read is a 503 nobody caches, and never the whole board under a conference address', async () => {
+    test('a failed read is a 503 nobody caches, with the leaderboard links still there', async () => {
         io.fail = true;
-        const down = await open('cfb', 'defense-epa-per-play/2025');
-        expect(down.response.status).toBe(503);
-        expect(await down.html()).toContain('id="metric-unavailable"');
         const hub = await open('cfb', 'defense-epa-per-play');
         expect(hub.response.status).toBe(503);
-        clean(await hub.html());
-        Object.assign(io, { fail: false, conferences: false, calls: [] });
-        const conference = await open('cfb', 'defense-epa-per-play/2025/sec');
-        expect(conference.response.status).toBe(503);
-        expect(io.calls).toEqual([]);
+        const html = await hub.html();
+        expect(html).toContain('id="metric-unavailable"');
+        expect(html).toContain('id="metric-leaderboard"');
+        clean(html);
     });
 });
 
@@ -159,52 +148,40 @@ describe('the pages, on real rows', () => {
         }
     }, 60_000);
 
-    test("a conference's board: its own order, the FBS rank beside it, both averages", async () => {
-        const sec = fx.cfb_teams_2025.filter((r: any) => r.conference === 'SEC').toSorted((a: any, b: any) => a.EPAplay_def - b.EPAplay_def);
-        const html = await (await open('cfb', 'defense-epa-per-play/2025/sec')).html();
-        expect(html).toContain('<h1 class="fs-3 m-0">2025 SEC Defensive EPA per Play</h1>');
-        const [rows] = bodyRows(html);
-        expect(rows).toHaveLength(sec.length);
-        sec.forEach((r: any, i: number) => expect(rows[i]).toContain(`/year/2025/team/${r.team_id}"`));
-        expect(rows[0]).toContain('Oklahoma');
-        expect(rows[0]).toMatch(/>3(?:rd)?<\/td>/); // third in FBS
-        expect(html).toContain('FBS Rk');
-        expect(html).toContain('Lower is better.');
-        const average = html.match(/id="metric-average"[\s\S]*?<\/p>/)![0].replace(/<[^>]+>/g, '');
-        expect(average).toContain('FBS average: 0.05. SEC average: 0.02.');
-        clean(html);
-    }, 60_000);
-
-    test("a metric's front page: ten leaders, five best seasons, every season", async () => {
-        const html = await (await open('cfb', 'defense-epa-per-play')).html();
-        const [now, ever] = bodyRows(html);
-        expect(now).toHaveLength(10);
-        expect(ever.length).toBeLessThanOrEqual(5);
+    test("a metric's page: what it means, the five best seasons, every season's leaderboard and no table of a season", async () => {
+        const p = metricPage('defense-epa-per-play')!;
+        const html = await (await open('cfb', p.slug)).html();
+        expect(html.match(/id="metric-about"[\s\S]*?<\/p>/)![0]).toContain('Lower is better.');
+        const tables = bodyRows(html);
+        expect(tables).toHaveLength(1);
+        const [ever] = tables;
+        expect(ever).toHaveLength(5);
+        const first = metricRows(p, best.cfb_all_time)[0];
+        expect(ever[0]).toContain(`/year/${first.season}/team/${first.team_id}"`);
         expect(html).toContain('Best Seasons Since 2004');
-        for (const y of metricSeasons(metricPage('defense-epa-per-play')!, 'cfb')) expect(html).toContain(`href="/metrics/defense-epa-per-play/${y}"`);
+        for (const y of metricSeasons(p, 'cfb')) expect(html).toContain(`href="${metricBoardPath(p, 'cfb', y)}"`);
+        expect(html).toMatch(new RegExp(`id="metric-leaderboard"[^>]*>\\s*${METRIC_YEAR} leaderboard`));
         clean(html);
     }, 60_000);
 
-    test('an NFL player board: full team names, the count beside the stat', async () => {
-        const { html, cache } = await open('nfl', 'passing-epa/2025');
+    test('an NFL player stat: full team names, the count beside the stat', async () => {
+        const { html, cache } = await open('nfl', 'passing-epa');
         const page = await html();
         const [rows] = bodyRows(page);
-        expect(rows).toHaveLength(fx.nfl_passing_2025.length);
-        expect(rows[0]).toContain('D.Maye');
-        expect(rows[0]).toContain('New England Patriots');
-        expect(rows[0]).toContain('>150.98<');
-        expect(rows[0]).toContain('>539<');
-        expect(page).toContain('2025 by conference and division');
+        expect(rows).toHaveLength(5);
+        for (const text of ['D.Maye', 'New England Patriots', '>150.98<', '>539<', '>2025<']) expect(rows[0]).toContain(text);
         expect(cache).toHaveBeenCalled();
         clean(page);
     }, 60_000);
 
-    test('college targets in a season with missing ones say so', async () => {
-        io.players = 'cfb_receiving_2024';
-        const html = await (await open('cfb', 'targets/2024')).html();
-        expect(html).toContain('id="metric-targets"');
-        expect(html).toContain('so targets run low.');
-        clean(html);
+    test('a stat with no all-time board: no read and no empty table; a college target stat says which seasons run off', async () => {
+        const rate = await (await open('nfl', 'catch-rate')).html();
+        expect(io.calls).toBe(0);
+        expect(rate).not.toContain('id="metric-all-time"');
+        expect(rate).toContain('id="metric-seasons"');
+        const targets = await (await open('cfb', 'targets')).html();
+        expect(targets).toContain('so targets run low.');
+        for (const html of [rate, targets]) clean(html);
     }, 60_000);
 });
 
@@ -213,14 +190,12 @@ describe('the sitemap', () => {
     afterEach(() => { (FLAGS as any)['metric-pages'] = was; });
     const sitemap = async () => (await ((await import('../src/pages/sitemap.xml')).GET as any)({} as any) as Response).text() as Promise<string>;
 
-    test('lists the metrics and their seasons only once the pages are public', async () => {
+    test('lists the metrics only once the pages are public', async () => {
         (FLAGS as any)['metric-pages'] = 'preview';
         expect(await sitemap()).not.toContain('/metrics');
         (FLAGS as any)['metric-pages'] = 'on';
         const xml = await sitemap();
         for (const league of LEAGUE_IDS) for (const p of METRIC_PAGES) expect(xml).toContain(`<loc>https://gameonpaper.com${metricPagePath(league, p.slug)}</loc>`);
-        expect(xml).toContain('<loc>https://gameonpaper.com/metrics/catch-rate/2025</loc>');
-        expect(xml).not.toContain('<loc>https://gameonpaper.com/metrics/catch-rate/2024</loc>');
-        expect(LEAGUES.cfb.seasons).toContain(2024);
+        expect(xml).not.toMatch(/\/metrics\/[a-z0-9-]+\/\d{4}/);
     });
 });

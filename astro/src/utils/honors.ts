@@ -38,7 +38,7 @@ const schoolAt = (data: HonorsData, i: number): HonorSchool => {
     return { key: schoolKey(name), name, id, fbs };
 };
 /** The book writes one returner's spot six ways. */
-const spot = (p: string | null): string | null => (p === null ? null : /^(AP|KR\/AP|AP\/KR|RS\/AP|All-Purpose)$/.test(p) ? 'All-purpose' : p === 'RB/AP' ? 'RB' : p);
+export const spot = (p: string | null): string | null => (p === null ? null : /^(AP|KR\/AP|AP\/KR|RS\/AP|All-Purpose)$/.test(p) ? 'All-purpose' : p === 'RB/AP' ? 'RB' : p);
 
 const winner = (data: HonorsData, [year, school, name, position]: AwardRow): Winner => ({ year, name, position: spot(position), school: schoolAt(data, school) });
 const allAmerican = (data: HonorsData, r: AllAmericanRow): AllAmerican => ({ year: r[0], name: r[2], position: spot(r[3]), school: schoolAt(data, r[1]), unanimous: r[4] === 1 });

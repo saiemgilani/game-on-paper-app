@@ -10,10 +10,12 @@ const secrets = vi.hoisted(() => ({} as Record<string, string>));
 vi.mock('astro:env/server', () => ({ getSecret: (k: string) => secrets[k] }));
 vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV')).memEnv }));
 
+import { withEntitlementWrites } from '../src/resources/entitlementWrites';
 import { memEnv, SESSION as kv } from './helpers/memKV';
 import { addHold, applySubscription, closeDispute, GRACE_MS, liftRefunds, parseHold, periodOver, subscriptionState, verifyStripeSignature } from '../src/utils/billing';
 import { TERMS_VERSION } from '../src/utils/legalPages';
-import { POST as webhook } from '../src/pages/billing/webhook';
+import { applyEvent, POST as webhook } from '../src/pages/billing/webhook';
+import { queues } from './helpers/queues';
 import { POST as checkout } from '../src/pages/billing/checkout';
 import { mintProCookie, PRO_COOKIE } from '../src/utils/pro';
 
@@ -49,7 +51,7 @@ let stripeStatus = 0;  // non-zero: every Stripe call answers this
 let discordStatus = 200;
 let siteverify: Record<string, unknown> = {};
 beforeEach(() => {
-    kv.m.clear();
+    kv.m.clear(); memEnv.PRO_BUCKET.m.clear();
     calls = [];
     resendDown = false;
     sessionStatus = 'open';
@@ -166,6 +168,21 @@ describe('POST /billing/webhook', () => {
     const completed = { id: 'evt_c1', type: 'checkout.session.completed', livemode: false,
         data: { object: { id: 'cs_test_1', mode: 'subscription', customer: 'cus_1', subscription: 'sub_1', metadata: { gop_email: 'buyer@example.com' } } } };
 
+    test('a checkout without a subscription cannot restore customer data', async () => {
+        const event = { ...completed, data: { object: { ...completed.data.object, subscription: null } } };
+        expect((await deliver(event)).status).toBe(200);
+        expect(await kv.get('pro:cust:buyer@example.com')).toBeNull();
+    });
+
+    test('a busy subscription sync leaves the open checkout visible to deletion', async () => {
+        await kv.put('bill:open:buyer@example.com', JSON.stringify(['cs_test_1']));
+        subs = { sub_1: sub({ email: 'buyer@example.com' }) };
+        await withEntitlementWrites(['buyer@example.com'], async () => {
+            expect((await deliver(completed)).status).toBe(503);
+        });
+        expect(await kv.get('bill:open:buyer@example.com', 'json')).toEqual(['cs_test_1']);
+    });
+
     test('503 until configured; 400 on a bad signature; 413 over the cap', async () => {
         delete secrets.STRIPE_WEBHOOK_SECRET;
         expect((await deliver(completed)).status).toBe(503);
@@ -178,13 +195,27 @@ describe('POST /billing/webhook', () => {
 
     test("a checkout whose subscription names another address by now stores the customer there, or nowhere after a deletion", async () => {
         for (const [i, email] of [null, 'Moved@Example.com'].entries()) {
-            kv.m.clear();
+            kv.m.clear(); memEnv.PRO_BUCKET.m.clear();
             subs = { sub_1: sub({ email }) };
             expect((await deliver({ ...completed, id: `evt_gone${i}` })).status).toBe(200);
             expect(await kv.get('pro:cust:buyer@example.com'), String(email)).toBeNull();
             expect(await ent('buyer@example.com')).toBeNull();
             expect(await kv.get('pro:cust:moved@example.com')).toBe(email ? 'cus_1' : null);
         }
+    });
+
+    test('a move between the Stripe lookup and the guarded read retries without restoring the old owner', async () => {
+        const base = fetch;
+        let calls = 0;
+        vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+            if (String(url).includes('/v1/subscriptions/sub_1?') && ++calls === 2) subs.sub_1 = sub({ email: 'moved@example.com' });
+            return base(url, init);
+        }));
+        const event = { id: 'evt_moved', type: 'customer.subscription.updated', data: { object: { id: 'sub_1' } } };
+        expect((await deliver(event)).status).toBe(503);
+        expect(await ent('buyer@example.com')).toBeNull();
+        expect((await deliver(event)).status).toBe(200);
+        expect(await ent('moved@example.com')).toMatchObject({ sub: 'sub_1' });
     });
 
     test('a completed checkout grants the plan and stores the customer; a redelivery is not applied twice', async () => {
@@ -194,6 +225,88 @@ describe('POST /billing/webhook', () => {
         const before = calls.length;
         expect(await (await deliver(completed)).text()).toBe('already applied');
         expect(calls.length).toBe(before);
+    });
+
+    describe("with 'queue-webhooks' on", () => {
+        afterEach(() => { queues.off(); });
+        /** every row the event left, but for the record of the event itself and the time of writing */
+        const kept = () => [...kv.m].filter(([k]) => !k.startsWith('bill:evt:')).map(([k, v]) => [k, v.v.replace(/"at":\d+/, '')]);
+        test('a checked event is only queued; applied from the queue it does what the route does, once', async () => {
+            await deliver(completed);
+            const without = kept();
+            expect(without.length).toBeGreaterThan(1);
+            kv.m.clear(); memEnv.PRO_BUCKET.m.clear(); calls = [];
+            const sent = queues.on('webhook');
+            const res = await deliver(completed);
+            expect([res.status, await res.text(), kv.m.size, calls.length]).toEqual([200, 'queued', 0, 0]);
+            // delivered twice, as Queues may
+            expect(await applyEvent(sent[0].body)).toBe('ok');
+            const before = calls.length;
+            expect(await applyEvent(sent[0].body)).toBe('already applied');
+            expect(calls.length).toBe(before);
+            expect(kept()).toEqual(without);
+        });
+        test('only what the handlers read is queued: no name, postal address, phone or card, and a charge\'s email masked', async () => {
+            const sent = queues.on('webhook');
+            const person = { name: 'Pat Buyer', phone: '+15550100', address: { line1: '1 Main St', postal_code: '30303' } };
+            await deliver({ ...completed, data: { object: { ...completed.data.object, customer: { id: 'cus_1', ...person }, customer_details: { ...person, email: 'buyer@example.com' }, shipping: person } } });
+            await deliver({ id: 'evt_f1', type: 'invoice.payment_failed', data: { object: { id: 'in_1', object: 'invoice', customer_name: person.name, customer_phone: person.phone,
+                customer_address: person.address, customer_email: 'buyer@example.com', parent: { subscription_details: { subscription: { id: 'sub_1', ...person }, metadata: person } } } } });
+            await deliver({ id: 'evt_r1', type: 'charge.refunded', data: { object: { id: 'ch_1', object: 'charge', billing_details: { ...person, email: 'buyer@example.com' }, receipt_email: 'buyer@example.com',
+                payment_method_details: { card: { last4: '4242' } }, shipping: person } } });
+            expect(sent).toHaveLength(3);
+            const text = JSON.stringify(sent);
+            for (const secret of ['Pat', '5550100', 'Main St', '30303', '4242']) expect(text, secret).not.toContain(secret);
+            // a checkout's own address is what the plan is granted to
+            const [checkout, invoice, charge] = sent.map((m) => (m.body as { object: unknown }).object);
+            expect(checkout).toMatchObject({ customer: { id: 'cus_1' }, metadata: { gop_email: 'buyer@example.com' } });
+            expect(JSON.stringify([invoice, charge])).not.toContain('buyer@');
+            expect(charge).toMatchObject({ receipt_email: 'b***@example.com' });
+            expect(invoice).toMatchObject({ parent: { subscription_details: { subscription: { id: 'sub_1' } } } });
+        });
+        test('the details an email or an alert prints are queued', async () => {
+            const sent = queues.on('webhook');
+            const kept = async (object: Record<string, unknown>) => {
+                await deliver({ id: `evt_${object.id}`, type: 'any', data: { object } });
+                return JSON.parse(JSON.stringify((sent.at(-1)!.body as { object: unknown }).object));
+            };
+            for (const o of [
+                { id: 'cs_1', metadata: { gop_email: 'buyer@example.com', gop_plan: 'gop_plus_annual' } },
+                { id: 'in_1', billing_reason: 'subscription_create', attempt_count: 2, hosted_invoice_url: 'https://invoice.stripe.com/i/1' },
+                { id: 'dp_1', amount: 4000, currency: 'eur', reason: 'fraudulent', evidence_details: { due_by: NOW_S } },
+            ]) expect(await kept(o)).toMatchObject(o);
+        });
+        test('an event Stripe did not sign is refused before the queue', async () => {
+            const sent = queues.on('webhook');
+            expect((await deliver(completed, { secret: 'whsec_wrong' })).status).toBe(400);
+            expect(sent).toEqual([]);
+        });
+        test('KV down: Stripe is told to try again and the log says why, with or without the queue', async () => {
+            const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+            vi.spyOn(kv, 'get').mockRejectedValue(new Error('KV down'));
+            expect((await deliver(completed)).status).toBe(500);
+            expect(log.mock.calls.flat().join()).toContain('evt_c1 not applied: Error: KV down');
+            const sent = queues.on('webhook');
+            expect((await deliver(completed)).status).toBe(200);
+            await expect(applyEvent(sent[0].body)).rejects.toThrow('KV down');
+        });
+        test('a queue that takes nothing leaves the event to the route', async () => {
+            vi.spyOn(console, 'error').mockImplementation(() => {});
+            queues.on('webhook', undefined, false);
+            expect(await (await deliver(completed)).text()).toBe('ok');
+            expect(await ent('buyer@example.com')).toMatchObject({ tier: 'plus' });
+        });
+        test('from the queue a Stripe outage is worth another try, and an object Stripe does not have is not', async () => {
+            vi.spyOn(console, 'error').mockImplementation(() => {});
+            const sent = queues.on('webhook');
+            await deliver(completed);
+            stripeStatus = 500;
+            await expect(applyEvent(sent[0].body)).rejects.toThrow('500');
+            expect(await kv.get('bill:evt:evt_c1')).toBeNull(); // not marked, so the next try applies it
+            stripeStatus = 0; subs = {};
+            expect(await applyEvent(sent[0].body)).toBe('not applied');
+            expect(await kv.get('bill:evt:evt_c1')).toContain('No such subscription');
+        });
     });
 
     test('upgrade, then cancel: re-read state wins, and a cancel ends only that subscription', async () => {
@@ -365,7 +478,7 @@ describe('POST /billing/webhook', () => {
         expect(posts.every((c) => c.url.startsWith(`${OPS}?`))).toBe(true);
         for (const bad of [undefined, 'https://example.com/not-a-webhook']) {
             if (bad === undefined) delete secrets.DISCORD_BILLING_WEBHOOK_URL; else secrets.DISCORD_BILLING_WEBHOOK_URL = bad;
-            kv.m.clear(); calls = [];
+            kv.m.clear(); memEnv.PRO_BUCKET.m.clear(); calls = [];
             await deliver({ id: 'evt_s2', type: 'customer.subscription.created', data: { object: { id: 'sub_1' } } });
             expect((await deliver({ ...completed, id: `evt_c3${bad ? 'b' : 'u'}` })).status).toBe(200);
             expect(calls.some((c) => c.url.startsWith('https://discord.com/'))).toBe(false);
@@ -382,7 +495,7 @@ describe('POST /billing/webhook', () => {
         expect(post.body).toContain('sub_old');
         expect(post.body).not.toContain('buyer@');
         // a first purchase posts nothing
-        kv.m.clear(); calls = []; delete subs.sub_old;
+        kv.m.clear(); memEnv.PRO_BUCKET.m.clear(); calls = []; delete subs.sub_old;
         await deliver({ ...completed, id: 'evt_c2' });
         expect(calls.some((c) => c.url.startsWith('https://discord.com/'))).toBe(false);
     });
@@ -410,14 +523,14 @@ describe('POST /billing/webhook', () => {
 
     test('every ended status ends the part; an earlier period end never shortens a later one', async () => {
         for (const status of ['unpaid', 'paused', 'incomplete_expired']) {
-            kv.m.clear();
+            kv.m.clear(); memEnv.PRO_BUCKET.m.clear();
             subs.sub_1 = sub();
             await deliver({ ...completed, id: `evt_c_${status}` });
             subs.sub_1 = sub({ status });
             await deliver({ id: `evt_${status}`, type: 'customer.subscription.updated', data: { object: { id: 'sub_1' } } });
             expect(await ent('buyer@example.com'), status).toBeNull();
         }
-        kv.m.clear();
+        kv.m.clear(); memEnv.PRO_BUCKET.m.clear();
         subs.sub_1 = sub({ end: NOW_S + 300 * 86_400 });
         await deliver({ ...completed, id: 'evt_c9' });
         const later = (await ent('buyer@example.com')).expires;
@@ -757,6 +870,68 @@ describe('refunds and disputes end access (owner decision 3)', () => {
     const discord = () => calls.filter((c) => c.url.startsWith('https://discord.com/')).map((c) => JSON.parse(c.body));
     const hold = () => kv.get('bill:hold:sub_1', 'json');
 
+    // Pause the first owner lookup. A second webhook can finish before
+    // the first takes the guard. No ordering based on timers or sleeps.
+    function duringLookup(other: () => Promise<void>) {
+        const real = vi.mocked(fetch).getMockImplementation()!;
+        let once = true;
+        vi.mocked(fetch).mockImplementation(async (url: any, init?: any) => {
+            if (once && String(url).includes('/v1/subscriptions/sub_1?')) {
+                once = false;
+                await other();
+            }
+            return real(url, init);
+        });
+    }
+
+    test('a dispute delayed behind a refund keeps both and a later win lifts only that dispute', async () => {
+        await deliver(completed);
+        duringLookup(async () => { expect((await deliver(refund('evt_parallel'))).status).toBe(200); });
+        expect((await deliver(dispute('evt_open', 'charge.dispute.created'))).status).toBe(200);
+        expect(await hold()).toMatchObject({ disputes: ['dp_1'], refunds: ['ch_1'] });
+        await deliver(dispute('evt_win', 'charge.dispute.closed', { status: 'won' }));
+        expect(await hold()).toMatchObject({ disputes: [], closed: ['dp_1'], refunds: ['ch_1'] });
+        expect(await ent('buyer@example.com')).toBeNull();
+    });
+
+    test('a closing dispute cannot clear a second dispute opened during the lookup', async () => {
+        await deliver(completed);
+        await deliver(dispute('evt_open', 'charge.dispute.created'));
+        duringLookup(async () => { await deliver(dispute('evt_other', 'charge.dispute.created', { id: 'dp_2' })); });
+        expect((await deliver(dispute('evt_win', 'charge.dispute.closed', { status: 'won' }))).status).toBe(200);
+        expect(await hold()).toMatchObject({ disputes: ['dp_2'], closed: ['dp_1'] });
+        expect(await ent('buyer@example.com')).toBeNull();
+    });
+
+    test('stale missing hold defers an event without recording it, then retry merges the current hold', async () => {
+        await deliver(completed);
+        await deliver(refund('evt_refunded'));
+        const get = kv.get.bind(kv);
+        const stale = vi.spyOn(kv, 'get').mockImplementation((k, type) => k === 'bill:hold:sub_1' ? Promise.resolve(null) : get(k, type));
+        const event = dispute('evt_wait', 'charge.dispute.created');
+        expect((await deliver(event)).status).toBe(503);
+        stale.mockRestore();
+        expect(await kv.get('bill:evt:evt_wait')).toBeNull();
+        expect(await hold()).toMatchObject({ refunds: ['ch_1'], disputes: [] });
+        expect((await deliver(event)).status).toBe(200);
+        expect(await hold()).toMatchObject({ refunds: ['ch_1'], disputes: ['dp_1'] });
+    });
+
+    test('syncing a sibling cannot restore a grant from a stale hold read', async () => {
+        await deliver(completed);
+        await deliver(refund('evt_refunded'));
+        subs.sub_2 = sub({ id: 'sub_2', status: 'canceled', end: NOW_S - 1 });
+        const get = kv.get.bind(kv);
+        const stale = vi.spyOn(kv, 'get').mockImplementation((k, type) => k === 'bill:hold:sub_1' ? Promise.resolve(null) : get(k, type));
+        const event = { ...updated('evt_sibling'), data: { object: { id: 'sub_2' } } };
+        expect((await deliver(event)).status).toBe(503);
+        stale.mockRestore();
+        expect(await kv.get('bill:evt:evt_sibling')).toBeNull();
+        expect(await ent('buyer@example.com')).toBeNull();
+        expect((await deliver(event)).status).toBe(200);
+        expect(await ent('buyer@example.com')).toBeNull();
+    });
+
     test('a full refund of the current period ends access at once and holds it; a later paid period gives it back', async () => {
         await deliver(completed);
         expect(await ent('buyer@example.com')).toMatchObject({ tier: 'plus', sub: 'sub_1' });
@@ -920,6 +1095,21 @@ describe('refunds and disputes end access (owner decision 3)', () => {
         expect(await kv.get('bill:hold:sub_9')).toBeNull();  // never applied here, so never stored
     });
 
+    test('manual subscriptions report losses and reinstated appeals without writing access or holds', async () => {
+        subs.sub_1 = sub({ email: null });
+        expect((await deliver(dispute('evt_loss', 'charge.dispute.closed', { status: 'lost' }))).status).toBe(200);
+        expect(JSON.stringify(discord().at(-1))).toContain('sub_1 held (dispute lost dp_1)');
+        expect(await hold()).toBeNull();
+        const lost = { disputes: [], refunds: [], lost: ['dp_1'], closed: [], refundedAt: 0 };
+        await kv.put('bill:hold:sub_1', JSON.stringify(lost));
+        const count = discord().length;
+        expect((await deliver(dispute('evt_appeal', 'charge.dispute.funds_reinstated', { status: 'won' }))).status).toBe(200);
+        expect(discord()).toHaveLength(count + 1);
+        expect(JSON.stringify(discord().at(-1))).toContain('sub_1 not held');
+        expect(await hold()).toEqual(lost);
+        expect(await ent('buyer@example.com')).toBeNull();
+    });
+
     test('a refund made beside an open dispute outlives a won dispute', async () => {
         await deliver(completed);
         await deliver(dispute('evt_d1', 'charge.dispute.created', { status: 'warning_needs_response' }));
@@ -1002,6 +1192,10 @@ describe('refunds and disputes end access (owner decision 3)', () => {
         await deliver(completed);
         await deliver(dispute('evt_d1', 'charge.dispute.closed', { id: 'dp_0', status: 'won' }));
         await deliver(refund('evt_r1'));
+        expect(await ent('buyer@example.com')).toBeNull();
+        duringLookup(async () => { await deliver(dispute('evt_new', 'charge.dispute.created')); });
+        expect(await lift('buyer@example.com')).toContain('not fully applied');
+        expect(await hold()).toMatchObject({ disputes: ['dp_1'], refunds: ['ch_1'] });
         expect(await ent('buyer@example.com')).toBeNull();
         expect(await lift('someone@else.com')).toMatch(/hold lifted on sub_1 \(buyer@example.com\).*the form said someone@else.com/);
         expect(await ent('buyer@example.com')).toMatchObject({ tier: 'plus', sub: 'sub_1' });

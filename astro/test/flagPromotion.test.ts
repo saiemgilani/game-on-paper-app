@@ -20,7 +20,7 @@ import { flagSources, promote } from '../scripts/promote-flags.mjs';
 import { POST } from '../src/pages/admin/api/flag-promote';
 import { FLAGS } from '../src/utils/features';
 import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
-import { evidenceRoutes, openPromotions, promotionBody, REQUEST_KEY, type Approval } from '../src/utils/flagPromotion';
+import { evidenceRoutes, matchesPublication, openPromotions, promotionBody, REQUEST_KEY, type Approval } from '../src/utils/flagPromotion';
 import { gateStamps, tabDigest, voteKey, type Card, type Vote } from '../src/utils/flagVotes';
 
 const preview = Object.keys(FLAGS).filter((f) => FLAGS[f] === 'preview');
@@ -59,7 +59,8 @@ describe('the registry edit', () => {
 
 const NOW = Date.now();
 const card = (flag: string, over: Partial<Card> = {}): Card => ({
-    flag, generated_at: new Date(NOW - 3_600_000).toISOString(), automated_state: 'passing', verdict_digest: 'a'.repeat(64), summary: 'A panel.\nSee @someone <b>',
+    servedVersions: Object.fromEntries(FLAG_EVIDENCE[flag]?.routes.map(r => [r, ['a'.repeat(40) + '-1']]) ?? []),
+    flag, method: 'production-preview', commit: 'a'.repeat(40), manifest: FLAG_EVIDENCE[flag], generated_at: new Date(NOW - 3_600_000).toISOString(), automated_state: 'passing', verdict_digest: 'a'.repeat(64), summary: 'A panel.\nSee @someone <b>',
     checks: { E1: { status: 'pass' }, E2: { status: 'pass' }, E3: { status: 'pass', routes: [{ cls: 0.012, lcp_ms: 2210 }, { cls: 0.03, lcp_ms: 1800 }] }, E4: { status: 'warn' },
         E5: { status: 'pass', shots: [{ path: 'shots/a/x.jpg', surface: 'preview', device: 'mobile' }, { path: '../x', surface: 'preview' }, { path: 'shots/a/before.jpg', surface: 'public' }] }, E6: { prs: [568, 'x'] } }, ...over,
 });
@@ -72,6 +73,17 @@ let started: { url: string; auth: string | null; body: any }[];
 let answer: () => Response;
 let openPrs: unknown;
 let index: unknown;
+let publication: () => Response;
+const generated_at = new Date(NOW - 3_600_000).toISOString();
+const published = (flag: string) => {
+    const c = card(flag);
+    const routes = FLAG_EVIDENCE[flag].routes;
+    return {
+        verdict_digest: c.verdict_digest, generated_at: c.generated_at, automated_state: c.automated_state,
+        manifestDigest: createHash('sha256').update(JSON.stringify(c.manifest)).digest('hex'),
+        commit: c.commit, method: c.method, routes, servedVersions: Object.fromEntries(routes.map(r => [r, [c.commit + '-1']])),
+    };
+};
 
 const approve = async (flag: string, over: Partial<Vote> = {}) => {
     cards[flag] = card(flag);
@@ -80,12 +92,22 @@ const approve = async (flag: string, over: Partial<Vote> = {}) => {
         card_digest: 'a'.repeat(64), ts: new Date(NOW - 1000).toISOString(), basis: { statuses: {}, prs: [], noteRev: 0, gates: {} }, ...over } satisfies Vote));
 };
 beforeEach(async () => {
-    kv.clear(); audit.length = 0; started = []; openPrs = []; index = { flags: {} };
+    kv.clear(); audit.length = 0; started = []; openPrs = [];
+    secrets.ADMIN_ACCOUNTS = JSON.stringify([{ u: 'saiem', name: 'Saiem', role: 'owner', iter: 100000,
+        salt: btoa('s'.repeat(16)), hash: btoa('h'.repeat(32)) }]);
+    secrets.ADMIN_SESSION_SECRET = 'x'.repeat(32);
+    index = { generated_at, commit: 'a'.repeat(40), flags: { [A]: published(A), [B]: published(B) } };
+    publication = () => Response.json(index);
     for (const k of Object.keys(cards)) delete cards[k];
     secrets.GH_DISPATCH_TOKEN = 'gh-secret-token';
     answer = () => new Response(null, { status: 204 });
     vi.stubGlobal('fetch', async (u: string | URL, init?: RequestInit) => {
         const url = String(u);
+        if (url === 'https://api.github.com/repos/saiemgilani/game-on-paper-app/contents/flag-evidence/index.json?ref=pr-previews') {
+            if (!kv.has(REQUEST_KEY) || init?.cache !== 'no-store' || init.redirect !== 'error'
+                || new Headers(init.headers).has('authorization')) throw new Error('expected uncached public check after claim');
+            return publication();
+        }
         if (url.endsWith('/flag-evidence/index.json')) return Response.json(index);
         if (url.startsWith('https://raw.githubusercontent.com/')) {
             const c = cards[url.split('/').at(-2)!];
@@ -151,12 +173,88 @@ describe('/admin/api/flag-promote', () => {
     });
 
     test("evidence measured for other inputs refuses the batch; evidence from another build goes in the pull request's text", async () => {
-        const digest = createHash('sha256').update(JSON.stringify(FLAG_EVIDENCE[A])).digest('hex');
         index = { commit: 'b'.repeat(40), flags: { [A]: { verdict_digest: 'x', manifestDigest: 'other' } } };
         expect(await ask([A, B])).toMatchObject({ status: 409, error: expect.stringContaining(`changed since it was measured: ${A}.`) });
-        index = { commit: 'b'.repeat(40), flags: { [A]: { verdict_digest: 'x', manifestDigest: digest, commit: 'a'.repeat(40) } } };
+        index = { generated_at, commit: 'b'.repeat(40), flags: { [A]: published(A) } };
         expect((await ask([A])).status).toBe(200);
         expect(started[0].body.inputs.body).toContain('not measured on the build that was live when this was asked for (different revision)');
+    });
+
+    test('the daily NBA strip sample supplements the declared control without replacing it', () => {
+        const flag = 'bball-latest-strip';
+        const manifest = FLAG_EVIDENCE[flag];
+        const routes = ['/nba/game/401909099', ...manifest.routes];
+        const servedVersions = Object.fromEntries(routes.map(r => [r, ['a'.repeat(40) + '-1']]));
+        const a = { flag, revision: '', card: card(flag, { manifest: { ...manifest, routes }, servedVersions }) } as Approval;
+        const entry = { ...published(flag), routes, servedVersions };
+        expect(matchesPublication(a, entry, manifest)).toBe(true);
+        expect(matchesPublication(a, { ...entry, routes: routes.slice(0, 1) }, manifest)).toBe(false);
+    });
+
+    test('a former owner or an unconfigured owner cannot dispatch', async () => {
+        expect((await ask([A], { ...OWNER, adminUser: { ...OWNER.adminUser, user: 'prior' } })).status).toBe(403);
+        secrets.ADMIN_ACCOUNTS = undefined;
+        expect((await ask([A])).status).toBe(403);
+        expect(started).toEqual([]);
+        expect(kv.has(REQUEST_KEY)).toBe(false);
+    });
+
+    test('a missing, mixed or separately cached publication refuses every flag before claiming the request', async () => {
+        const b = published(B);
+        for (const entry of [undefined, { ...b, manifestDigest: undefined }, { ...b, generated_at: new Date(NOW).toISOString() },
+            { ...b, verdict_digest: 'b'.repeat(64) }, { ...b, commit: 'b'.repeat(40) }, { ...b, servedVersions: {} },
+            { ...b, servedVersions: { ...b.servedVersions, [b.routes[0]]: [b.commit + '-1', b.commit + '-2'] } },
+            { ...b, servedVersions: Object.fromEntries(b.routes.map(r => [r, ['b'.repeat(40) + '-2']])) }]) {
+            index = { commit: b.commit, flags: { [A]: published(A), [B]: entry } };
+            expect(await ask([A, B])).toMatchObject({ status: 409, error: expect.stringContaining('cannot verify published evidence') });
+        }
+        index = null;
+        expect((await ask([A])).status).toBe(409);
+        expect(started).toEqual([]);
+        expect(kv.has(REQUEST_KEY)).toBe(false);
+    });
+
+    test('a newer publication or unreadable branch after the claim prevents dispatch and releases the claim', async () => {
+        const original = { generated_at, commit: 'a'.repeat(40), flags: { [A]: published(A), [B]: published(B) } };
+        for (const read of [
+            () => Response.json({ ...original, commit: 'b'.repeat(40) }),
+            () => Response.json({ ...original, generated_at: new Date(NOW).toISOString() }),
+            () => Response.json({ ...original, flags: { [A]: published(A) } }),
+            () => Response.json({ ...original, flags: { ...original.flags, [B]: { ...published(B), verdict_digest: 'b'.repeat(64) } } }),
+            () => new Response('', { status: 503 }), () => new Response('invalid'), () => { throw new Error('offline'); },
+        ]) {
+            publication = read;
+            expect(await ask([A, B])).toMatchObject({ status: 409, error: expect.stringContaining('publication changed') });
+            expect(kv.has(REQUEST_KEY)).toBe(false);
+            expect(started).toEqual([]);
+        }
+        publication = () => Response.json(original);
+        expect((await ask([A, B])).status).toBe(200);
+        expect(started).toHaveLength(1);
+    });
+
+    test('a production card must show the indexed build alone on every route', async () => {
+        const route = FLAG_EVIDENCE[B].routes[0];
+        for (const builds of [[], ['a'.repeat(40) + '-2'], ['a'.repeat(40) + '-1', 'b'.repeat(40) + '-2']]) {
+            cards[B] = card(B, { servedVersions: { ...published(B).servedVersions, [route]: builds } });
+            expect((await ask([A, B])).status).toBe(409);
+        }
+        cards[B] = card(B, { servedVersions: undefined });
+        expect((await ask([A, B])).status).toBe(409);
+        expect(started).toEqual([]);
+        expect(kv.has(REQUEST_KEY)).toBe(false);
+    });
+
+    test('wrong flag, inputs and timestamps on the card cannot dispatch', async () => {
+        for (const over of [{ flag: B }, { manifest: {} }, { generated_at: new Date(NOW - 49 * 3600000).toISOString() },
+            { generated_at: new Date(NOW + 3600000).toISOString() }]) {
+            cards[A] = card(A, over);
+            const result = await ask([A]);
+            expect(result.status).toBe(409);
+            if (over.generated_at) expect(result.error).toContain('E10');
+        }
+        expect(started).toEqual([]);
+        expect(kv.has(REQUEST_KEY)).toBe(false);
     });
 
     test('a public flag, an unknown name, no flags and too many are refused', async () => {
@@ -241,6 +339,7 @@ describe("the pull request's text", () => {
 
     test('a batch of the largest size with long votes is refused before GitHub is asked, not cut', async () => {
         const many = plain.slice(0, 20);
+        index = { generated_at, commit: 'a'.repeat(40), flags: Object.fromEntries(many.map(f => [f, published(f)])) };
         for (const f of many) {
             await approve(f);
             for (const u of ['u1', 'u2', 'u3', 'u4', 'u5', 'u6']) kv.set(voteKey(f, u), JSON.stringify({ flag: f, user: u, name: u, role: 'reviewer', decision: 'abstain', reason: 'x'.repeat(500), spotcheck: '', digest: '', card_digest: '', ts: '', basis: {} }));

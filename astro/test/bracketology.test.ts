@@ -11,14 +11,14 @@ import BracketologyRoute from '../src/components/routes/BracketologyRoute.astro'
 import Header from '../src/components/Header.astro';
 import type { BracketologyParams } from '../src/routes/basketball/bracketology';
 import type { CollegeSnapshot } from '../src/resources/bracketology';
-import { bubbleGroups, collegeSeasonOf, pickSnapshot, projectedField, type Snapshot } from '../src/utils/bracketology';
+import { bubbleGroups, collegeSeasonOf, openingName, pickSnapshot, projectedField, type Snapshot } from '../src/utils/bracketology';
 import { BBALL_PLUS_FLAGS, FLAGS } from '../src/utils/features';
 import { BBALL_PLUS_PARTS, bballPlusParts, PLUS_TEASER_ROWS } from '../src/utils/plus';
 import { pct } from '../src/utils/playoff';
 import { withoutRoot } from './helpers/astroRoot';
 
-const fixture = (): CollegeSnapshot & { snapshot: Snapshot } =>
-    JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/bracketology-mbb-2026.json.gz', import.meta.url))).toString());
+const fixture = (season = 2026): CollegeSnapshot & { snapshot: Snapshot } =>
+    JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/bracketology-mbb-${season}.json.gz`, import.meta.url))).toString());
 
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
@@ -92,7 +92,7 @@ describe('projectedField', () => {
     const field = projectedField(rows)!;
     test('every bid team appears once: the First Four pairs and 4 regions x 8 games', () => {
         const ids = [
-            ...field.firstFour.flat().map((r) => r.team_id),
+            ...field.opening.flat().map((r) => r.team_id),
             ...field.regions.flat(2).filter((u) => u.teams.length === 1).map((u) => u.teams[0].team_id),
         ];
         expect(ids).toHaveLength(68);
@@ -101,9 +101,9 @@ describe('projectedField', () => {
     });
     test('the First Four: the last four in, then the four lowest auto-bids, each pair on one seed line', () => {
         const lastFourIn = rows.filter((r) => r.bubble === 'last_four_in').map((r) => r.team_id).sort();
-        expect(field.firstFour.slice(0, 2).flat().map((r) => r.team_id).sort()).toEqual(lastFourIn);
-        expect(field.firstFour.slice(2).flat().every((r) => r.auto_bid)).toBe(true);
-        for (const [a, b] of field.firstFour) expect(a.projected_seed).toBe(b.projected_seed);
+        expect(field.opening.slice(0, 2).flat().map((r) => r.team_id).sort()).toEqual(lastFourIn);
+        expect(field.opening.slice(2).flat().every((r) => r.auto_bid)).toBe(true);
+        for (const [a, b] of field.opening) expect(a.projected_seed).toBe(b.projected_seed);
     });
     test('each region runs 1-16, 8-9, 5-12, 4-13, 6-11, 3-14, 7-10, 2-15, and the lines snake down the S-curve', () => {
         for (const games of field.regions) {
@@ -113,6 +113,26 @@ describe('projectedField', () => {
         const twos = field.regions.map((g) => g[7][0].teams[0].resume_score);
         expect(ones).toEqual([...ones].sort((a, b) => b - a)); // region 1 has the best 1-seed
         expect(twos).toEqual([...twos].sort((a, b) => a - b)); // and the worst 2-seed
+    });
+    test('76 teams (2027): twelve opening games, the lowest 12 at-large teams and the lowest 12 auto-bids, each against its neighbor', () => {
+        const all = fixture(2027).bracket, bids = all.filter((r) => r.bid), wide = projectedField(all)!;
+        expect(bids).toHaveLength(76);
+        expect(wide.opening).toHaveLength(12);
+        expect(openingName(12)).toBe('Opening Round');
+        for (const [games, auto] of [[wide.opening.slice(0, 6), false], [wide.opening.slice(6), true]] as const) {
+            const order = bids.filter((r) => r.auto_bid === auto).sort((a, b) => b.resume_score - a.resume_score).slice(-12);
+            expect(games.flat()).toEqual(order);
+            for (const [a, b] of games) expect(a.projected_seed).toBe(b.projected_seed);
+        }
+        const single = wide.regions.flat(2).filter((u) => u.teams.length === 1).map((u) => u.teams[0].team_id);
+        const ids = [...wide.opening.flat().map((r) => r.team_id), ...single];
+        expect([...ids].sort((a, b) => a - b)).toEqual(bids.map((r) => r.team_id).sort((a, b) => a - b));
+        // four games fill the 16 line and two the 15 line
+        const onLine = (s: number) => wide.regions.flat(2).filter((u) => u.seed === s && u.teams.length === 2).length;
+        expect([onLine(16), onLine(15), onLine(14)]).toEqual([4, 2, 0]);
+        // the last four byes skip the opening games; the last four in play in them
+        const playing = new Set(wide.opening.flat().map((r) => r.bubble));
+        expect([playing.has('last_four_byes'), playing.has('last_four_in')]).toEqual([false, true]);
     });
     test('null when the field does not fill sixteen lines of four', () => {
         expect(projectedField(rows.filter((r) => r.team_id !== rows.find((x) => x.bid)!.team_id))).toBeNull();
@@ -164,6 +184,14 @@ describe('BracketologyRoute', () => {
         for (const label of ['Last four byes', 'Last four in', 'First four out', 'Next four out', 'Seed distribution']) expect(html).toContain(label);
         expect(html).toContain('href="/mbb/team/');
         expect(html).not.toMatch(/hulk-bg-level-[0-3]/); // probabilities are green only
+    });
+    test('a 2027 day: the Opening Round column and its twelve games, and no First Four on the page', async () => {
+        const f = fixture(2027);
+        const html = await render(params({ pick: { snapshot: f.snapshot, season: 2027, fallback: false }, data: { sims: f.sims, bracket: f.bracket, resume: f.resume } }));
+        const [graphic] = html.split('bracket-table');
+        expect([...graphic.matchAll(/bracket-round-name[^>]*>([^<]+)</g)].map((m) => m[1])).toEqual(['Opening Round', 'Region 1', 'Region 2', 'Region 3', 'Region 4']);
+        expect(graphic.match(/table-bordered/g)).toHaveLength(12 + 32);
+        expect(withoutRoot(html)).not.toContain('First Four');
     });
     test('compressed blank cells preserve every team’s 16 seed positions', async () => {
         const data = fixture();

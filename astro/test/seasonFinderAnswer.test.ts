@@ -140,16 +140,17 @@ describe('what a model\'s reading can become', () => {
         expect(readFilter({ ...READ, first_season: 1990 }, q, finderSetup)).toMatchObject({ link: expect.not.stringContaining('from='), unused: ['2015', LEFT_OUT, 'lefty'] });
         expect(readFilter({ ...READ, team: 'OSU' }, q, finderSetup)).toBeNull();
         expect(readFilter({ ...READ, league: 'nfl', team: 'Pittsburgh', conference: 'AFC North' }, q, finderSetup)?.link).toBe('?stat1=pass_yards&val1=4000&from=2015&team=23&conference=afc-north&pos=QB');
-        expect(readFilter({ ...READ, team: 'UConn', conference: 'AAC' }, q, finderSetup)?.link).toContain('team=41&conference=american-athletic');
+        expect(readFilter({ ...READ, team: 'UConn', conference: 'AAC' }, 'lefty AAC quarterbacks at UConn with 4,000 yards since 2015', finderSetup)?.link).toContain('team=41&conference=american-athletic');
         // a search without what it could not use would answer another question
         for (const bad of [{ can_search: false }, { conditions: [{ stat: 'pff_grade', at: 'least', value: 90 }] }, { conditions: [{ stat: '__proto__', at: 'least', value: 1 }] }, { conditions: [{ stat: 'pass_yards', at: 'least', value: null }] },
             { conditions: [{ stat: 'targets', at: 'least', value: 100 }] }, { conditions: Array(7).fill(READ.conditions[0]) }, { team: 'Hogwarts' }, { conference: 'Ivy League' }, { sort: 'constructor' }, { first_season: 2020, last_season: 2010 }, { first_season: 2050 },
             { conditions: [], first_season: null, team: null, position: null },
             // a value the question does not have, the same condition twice, a position on a team search
             { conditions: [{ stat: 'pass_yards', at: 'least', value: 400 }] }, { conditions: [READ.conditions[0], { stat: 'pass_yards', at: 'least', value: 2015 }] }, { form: 'team_seasons', conditions: [] }]) expect(readFilter({ ...READ, ...bad }, q, finderSetup), JSON.stringify(bad)).toBeNull();
+        expect(readFilter({ ...READ, conditions: [{ stat: 'pass_yards', at: 'most', value: 4000 }, null] }, q, finderSetup)).toBeNull();
         for (const junk of [null, 5, 'x', [], {}]) expect(readFilter(junk, q, finderSetup)).toBeNull();
         // it can only show the reader their own words back, but never drops the notice
-        expect(readFilter({ ...READ, not_covered: ['visit evil.example', 'being left-handed', 'since 2015'] }, q, finderSetup)?.unused).toEqual([LEFT_OUT, 'since 2015']);
+        expect(readFilter({ ...READ, not_covered: ['visit evil.example', 'being left-handed', 'since 2015'] }, q, finderSetup)?.unused).toEqual([LEFT_OUT, 'since 2015', 'lefty']);
         for (const c of [{ at: 'least', value: 3999 }, { at: 'most', value: 4001 }]) expect(readFilter({ ...READ, conditions: [{ stat: 'pass_yards', ...c }] }, q, finderSetup), c.at).toBeNull();
         // "over 4,000" is at least 4,001
         expect(readFilter({ ...READ, conditions: [{ stat: 'pass_yards', at: 'least', value: 4001 }] }, q, finderSetup)?.link).toContain('val1=4001');
@@ -206,6 +207,79 @@ describe('what a model\'s reading can become', () => {
         }
         expect(n).toBeGreaterThan(300);
         expect(refused).toEqual([]);
+    });
+
+    test('the fixed rules beside it: nothing they found in plain words is lost, and nothing is put in its place', () => {
+        const none = { can_search: true, form: 'player_seasons', league: 'cfb', conditions: [], first_season: null, last_season: null, team: null, conference: null, position: null, sort: null, order: null, not_covered: [] };
+        const read = (q: string, more: object, page: [FinderKind, FinderLeague] = ['player', 'cfb']) => readFilter({ ...none, form: `${page[0]}_seasons`, league: page[1], ...more }, q, finderSetup, { kind: page[0], league: page[1] });
+        const least = (stat: string, value: number) => ({ stat, at: 'least', value }), most = (stat: string, value: number) => ({ stat, at: 'most', value });
+        // a team, conference or position it dropped; not one it mentioned, nor one the question is against
+        const yards = { conditions: [least('pass_yards', 4000)] };
+        expect(read('lefty Alabama QBs with 4,000 yards', { ...yards, not_covered: ['lefty'], position: 'QB' })?.link).toBe('?stat1=pass_yards&val1=4000&team=333&pos=QB');
+        expect(read('lefty SEC QBs with 4,000 yards', yards)).toMatchObject({ link: '?stat1=pass_yards&val1=4000&conference=sec&pos=QB', unused: ['lefty'] });
+        expect(read('QBs with 4,000 yards at Alabama or so', { ...yards, not_covered: ['at Alabama or so'], position: 'QB' })?.link).toBe('?stat1=pass_yards&val1=4000&pos=QB');
+        expect(read('QBs with 4,000 yards against Alabama', { ...yards, not_covered: ['against Alabama'], position: 'QB' })?.link).toBe('?stat1=pass_yards&val1=4000&pos=QB');
+        expect(read('lefty QBs with 4,000 yards', { ...yards, not_covered: ['lefty'] })?.link).toBe('?stat1=pass_yards&val1=4000&pos=QB');
+        // another one than the question names, or one where it names none; a nickname the rules don't know is the model's to read
+        expect(read('quarterbacks with 4,000 yards', { ...yards, team: 'Alabama', position: 'QB' })).toBeNull();
+        expect(read('quarterbacks with 4,000 yards', { ...yards, conference: 'SEC', position: 'QB' })).toBeNull();
+        expect(read('Buckeyes QBs with 4,000 yards', { ...yards, team: 'Ohio State', position: 'QB' })?.link).toContain('team=194');
+        expect(read('Alabama QBs with 4,000 yards', { ...yards, team: 'Georgia', position: 'QB' })).toBeNull();
+        expect(read('SEC QBs with 4,000 yards', { ...yards, conference: 'Big Ten', position: 'QB' })).toBeNull();
+        expect(read('SEC QBs with 4,000 yards', { ...yards, conference: 'SEC', position: 'WR' })).toBeNull();
+        // a position nobody named
+        expect(read('lefty receivers with 1,000 yards', { conditions: [least('rec_yards', 1000)], position: 'WR', not_covered: ['lefty'] })?.link).toBe('?stat1=rec_yards&val1=1000');
+        expect(read('gunslingers with 4,000 passing yards', { ...yards, position: 'QB' })?.link).toBe('?stat1=pass_yards&val1=4000&pos=QB');
+        // the league the words name, and a place that is no one team
+        expect(read('NFL receivers with 1,500 yards', { conditions: [least('rec_yards', 1500)], not_covered: ['NFL'] })).toMatchObject({ league: 'nfl', link: '?stat1=rec_yards&val1=1500' });
+        for (const wrong of [{ league: 'nfl', team: 'Carolina Panthers' }, { team: 'South Carolina' }]) expect(read('Carolina QBs with 4,000 yards', { ...yards, ...wrong, position: 'QB' }), wrong.team).toMatchObject({ league: 'cfb', link: '?stat1=pass_yards&val1=4000&pos=QB', unused: ['Carolina'] });
+        expect(read('New York offenses since 2015', { team: 'New York Jets', first_season: 2015, sort: 'off_epa_play' }, ['team', 'nfl'])).toMatchObject({ link: '?from=2015&sort=off_epa_play', unused: ['New York'] });
+        expect(read('New York Jets offenses since 2015', { team: 'New York Jets', first_season: 2015, sort: 'off_epa_play' }, ['team', 'nfl'])?.link).toContain('team=20');
+        // right readings the rules beside them must leave alone
+        const tds = { conditions: [least('pass_td', 40)], position: 'QB' };
+        expect(read('Carolina Tar Heels QBs with 40 touchdowns', { ...tds, team: 'North Carolina' })?.link).toContain('team=153');
+        expect(read('USC QBs in LA with 40 touchdowns', { ...tds, league: 'cfb', team: 'USC', not_covered: ['in LA'] }, ['player', 'nfl'])).toMatchObject({ league: 'cfb', link: '?stat1=pass_td&val1=40&team=30&pos=QB' });
+        expect(read('future NFL quarterbacks with 40 touchdowns', { ...tds, not_covered: ['future NFL'] })).toMatchObject({ league: 'cfb', unused: ['future NFL'] });
+        expect(read('Most Passing Yards By A Left Handed Quarterback', { sort: 'pass_yards', order: 'highest_first', position: 'QB', not_covered: ['Left Handed'] })).toMatchObject({ link: '?pos=QB&sort=pass_yards', unused: ['Left Handed'] });
+        expect(read('RBs and WRs with 1500 scrimmage yards', { conditions: [least('scrimmage_yards', 1500)] })?.link).toBe('?stat1=scrimmage_yards&val1=1500');
+        expect(read('which 3 teams had the worst defense', { sort: 'def_epa_play', order: 'highest_first' }, ['team', 'cfb'])?.link).toBe('?sort=def_epa_play&dir=desc');
+        expect(read('average drive start leaders 2022', { sort: 'off_start_position', first_season: 2022, last_season: 2022 }, ['team', 'cfb'])?.link).toBe('?from=2022&to=2022&sort=off_start_position');
+        expect(read('precisely 1000 rushing yards', { conditions: [least('rush_yards', 1000), most('rush_yards', 1000)] })?.link).toContain('op2=max');
+        // limits said with a nudge, twice, or of nothing
+        const team = (q: string, ...conditions: object[]) => read(q, { conditions }, ['team', 'cfb'])?.link;
+        expect(team('under 1 giveaway per game', most('off_turnovers', 0.99))).toBe('?stat1=off_turnovers&op1=max&val1=1');
+        expect(team('stuffed on less than 12% of runs', most('off_stuffed', 11))).toBe('?stat1=off_stuffed&op1=max&val1=12');
+        expect(team('more than 10 deserved wins', least('deserved_wins', 11))).toBe('?stat1=deserved_wins&val1=10');
+        expect(team('defenses under 0.2 EPA per play', most('def_epa_play', 0.15))).toBeUndefined();
+        expect(team('a 50% success rate', least('off_success', 50), most('off_success', 50))).toBe('?stat1=off_success&val1=50');
+        for (const q of ['QBs with more than 9 and fewer than 11 interceptions', 'QBs with at least 10 and at most 10 interceptions']) expect(read(q, { conditions: [least('pass_int', 10), most('pass_int', 10)], position: 'QB' })?.link).toBe('?stat1=pass_int&val1=10&stat2=pass_int&op2=max&val2=10&pos=QB');
+        expect(team('exactly 12 games', least('games', 12), most('games', 12))).toBe('?stat1=games&val1=12&stat2=games&op2=max&val2=12');
+        expect(team('30 takeaways', least('def_turnovers', 30))).toBeUndefined();
+        expect(team('at most 6 takeaways per game', most('def_turnovers', 6))).toBe('?stat1=def_turnovers&op1=max&val1=6');
+        // an order by the nearest stat is no answer; a search with a real limit is, and says what it left out
+        expect(read('defenses with a top 10 success rate', { sort: 'def_success', not_covered: ['top 10'] }, ['team', 'cfb'])).toBeNull();
+        expect(read('200 rushing yards in a game', { conditions: [least('rush_yards', 200)] })).toBeNull();
+        expect(read('Jerry Rice Receiving Yards Since 2015', { sort: 'rec_yards', first_season: 2015 })?.unused.join()).toContain('Jerry Rice');
+        expect(read('dual threat QBs with 4,000 passing yards', { ...yards, position: 'QB' })?.unused).toEqual(['dual threat']);
+        expect(read('QBs with 4,000 yards and 9 yards per attempt', { ...yards, position: 'QB' })?.unused.length).toBeGreaterThan(0);
+    });
+
+    test('the paid test\'s own answers to the known questions, read again', () => {
+        // Sonnet's and Haiku's answers of 2026-12-23 to sets 1 to 5 (344 questions each), as they came back. Set 6's are not here: it was
+        // the measure then. The checks before 2026-12-26 read 338 and 305 of them right (3 and 23 wrong with nothing said).
+        const known = new Map(readFileSync(new URL('./fixtures/season-ask-questions.tsv', import.meta.url), 'utf8').split(/\r?\n/).filter((l) => l && !l.startsWith('#')).map((l) => { const [, , page, question, answer, query = ''] = l.split('\t'); return [`${page} ${question}`, { answer, query }]; }));
+        const same = (page: string, search: string) => { const f = parseSeasonFinder(new URLSearchParams(search), finderSetup(...page.split('/') as [FinderKind, FinderLeague]).options); return `${page} ${JSON.stringify({ ...f, conditions: f.conditions.map((c) => JSON.stringify(c)).sort() })}`; };
+        const score: Record<string, { asked: number; right: number; silent: number }> = {};
+        for (const line of readFileSync(new URL('./fixtures/season-read-answers.jsonl', import.meta.url), 'utf8').split('\n').filter(Boolean)) {
+            const [model, page, question, raw] = JSON.parse(line) as [string, string, string, unknown];
+            const { answer, query } = known.get(`${page} ${question}`)!, [kind, league] = page.split('/') as [FinderKind, FinderLeague];
+            const read = readFilter(raw, question, finderSetup, { kind, league });
+            const right = (read ? same(`${read.kind}/${read.league}`, read.link) : 'none') === (answer === 'none' ? 'none' : same(answer, query));
+            const s = score[model] ??= { asked: 0, right: 0, silent: 0 };
+            s.asked++;
+            if (right) s.right++; else if (read && !read.unused.length) s.silent++;
+        }
+        expect(score).toEqual({ 'claude-sonnet-5-6': { asked: 344, right: 343, silent: 1 }, 'claude-haiku-5-5': { asked: 344, right: 330, silent: 7 } });
     });
 
     test('the schema asks for what readFilter reads', () => {

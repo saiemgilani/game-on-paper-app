@@ -1,15 +1,18 @@
 <script lang="ts">
     // The bracket simulator's island (/<mbb|wbb>/bracketology/pick, 'bball-bracket-picker'). The server renders it empty, so one cached page
     // serves everyone; the picks live in the address (?date= and ?picks=), read once the page is up. utils/bracketSim.ts holds the rules.
-    import { onMount } from 'svelte';
+    import { onMount, untrack } from 'svelte';
     import { smallTeamLogo, type League } from '../../utils/league';
-    import { oneIn } from '../../utils/bracketPick';
-    import { FIRST_FOUR, GAMES, PARTS, choose, decode, encode, margin, merge, none, picksChance, play, sidesOf, winChance, type SimBracket, type SimModel } from '../../utils/bracketSim';
+    import { oneIn, waitingOn } from '../../utils/bracketPick';
+    import { choose, decode, encode, margin, merge, none, partsOf, picksChance, play, sidesOf, winChance, type SimBracket, type SimModel } from '../../utils/bracketSim';
 
     interface Props { league: League; day: string; bracket: SimBracket; model: SimModel }
     const { league, day, bracket, model }: Props = $props();
-    let picks = $state(none());
-    let sim = $state(none());
+    const GAMES = $derived(bracket.games.length);
+    const PARTS = $derived(partsOf(bracket));
+    const roundOf = $derived(new Map(PARTS.flatMap((p) => p.rounds.flatMap((r) => r.games.map((g) => [g, r.label] as const)))));
+    let picks = $state(untrack(() => none(bracket)));
+    let sim = $state(untrack(() => none(bracket)));
     let part = $state(0);
     let ready = $state(false);
     let copied = $state<'no' | 'yes' | 'failed'>('no');
@@ -53,8 +56,8 @@
 <div id="bracket-sim" data-ready={ready ? 'true' : undefined}>
     <div class="d-flex flex-wrap gap-2 mb-2">
         <button type="button" class="btn btn-sm btn-outline-secondary" id="sim-run" disabled={!ready || made === GAMES} onclick={() => set(picks, play(bracket, model, picks, Math.random))}>{simulated ? 'Simulate again' : 'Simulate the rest'}</button>
-        <button type="button" class="btn btn-sm btn-outline-secondary" id="sim-favorites" disabled={!ready || made === GAMES} onclick={() => set(play(bracket, model, picks), none())}>Fill in the favorites</button>
-        <button type="button" class="btn btn-sm btn-outline-secondary" id="sim-clear" disabled={!ready || (made === 0 && !simulated)} onclick={() => set(none(), none())}>Clear</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="sim-favorites" disabled={!ready || made === GAMES} onclick={() => set(play(bracket, model, picks), none(bracket))}>Fill in the favorites</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="sim-clear" disabled={!ready || (made === 0 && !simulated)} onclick={() => set(none(bracket), none(bracket))}>Clear</button>
         <button type="button" class="btn btn-sm btn-outline-secondary" id="sim-copy" disabled={!ready || (made === 0 && !simulated)} onclick={copy}>{copied === 'yes' ? 'Link copied' : 'Copy link'}</button>
     </div>
     {#if copied === 'failed'}<p class="small text-break mb-2" id="sim-link">Copy this link: {href}</p>{/if}
@@ -91,10 +94,10 @@
                                         <img class={`team-logo-${t.id}`} width="20" height="20" loading="lazy" src={smallTeamLogo(league, t.id)} alt="" />
                                         <span class="sim-name text-truncate">{t.name}</span>
                                         <span class="numeral">{both ? pct(winChance(bracket, model, team, sides[1 - i]!)) : ''}</span>
-                                    {:else if 'game' in from && from.game < FIRST_FOUR}
+                                    {:else if 'game' in from && from.game < bracket.opening}
                                         <span class="text-muted small text-truncate">{sidesOf(bracket, shown, from.game).map((x) => bracket.teams[x!].abbr).join(' or ')}</span>
-                                    {:else}
-                                        <span class="text-muted small text-truncate">Winner of an earlier game</span>
+                                    {:else if 'game' in from}
+                                        <span class="text-muted small text-truncate">{waitingOn(sidesOf(bracket, shown, from.game).map((x) => (x === null ? null : bracket.teams[x].abbr)), roundOf.get(from.game)!)}</span>
                                     {/if}
                                 </button>
                             {/each}

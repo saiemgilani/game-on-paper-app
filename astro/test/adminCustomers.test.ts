@@ -127,6 +127,19 @@ describe('the list', () => {
         expect((await list('?page=abc')).body).toMatchObject({ page: 1 });
     });
 
+    test('an expired seat with continuing Plus access does not count as an active contract seat', async () => {
+        await SESSION.put('pro:ent:ann@x.org', JSON.stringify({
+            tier: 'program', expires: iso(-1), plusExpires: iso(6), contract: 'State 2027',
+        }));
+        await SESSION.put('pro:ent:bo@x.org', JSON.stringify({ tier: 'agency', expires: iso(5), contract: '   ' }));
+        const { body } = await list('');
+        expect(body.seats).toMatchObject([
+            { email: 'ann@x.org', live: false, contract: 'State 2027' },
+            { email: 'bo@x.org', live: true, contract: '' },
+        ]);
+        expect(seatsNote(body)).toContain('1 seat held now, 1 ended. By contract: State 2027 (0).');
+    });
+
     test('who holds a Program or Agency seat, under which contract: every one, whatever the page or filter shows', async () => {
         await SESSION.put('pro:ent:dee@state.edu', JSON.stringify({ tier: 'program', expires: iso(90), team: 'State', contract: 'State 2027' }));
         await SESSION.put('pro:ent:abe@state.edu', JSON.stringify({ tier: 'program', expires: iso(90), team: 'State', contract: 'state  2027' }));

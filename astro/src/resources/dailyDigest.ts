@@ -6,7 +6,7 @@
 // The digest names no customer: it carries subscription ids (sub_), never an address or a customer id, and text from
 // the logs goes through the Sentry scrubber first (addresses, IP addresses, tokens). Each part says "unavailable" or
 // "not set up" when its source is missing, so nothing here needs a secret or a table to exist.
-import { stripe, StripeError, withHolds } from './billing';
+import { readHold, stripe, StripeError, withHolds } from './billing';
 import { redactAddresses } from './pro';
 import { applySubscriptions, PAID, subscriptionState, type SubscriptionState } from '../utils/billing';
 import { entitlementParts } from '../utils/entitlements';
@@ -129,7 +129,7 @@ export async function runStripeCheck(env: Env, now = Date.now()): Promise<Stripe
     const holdKeys = await listKeys(session, 'bill:hold:', 1000).catch(() => null);
     const held = new Set((holdKeys ?? []).map((k) => k.name.slice('bill:hold:'.length)));
     const toRead = states.filter((s) => held.has(s.id));
-    const withHold = new Map((await withHolds(toRead.slice(0, HOLD_CAP)).catch(() => [])).map((s) => [s.id, s]));
+    const withHold = new Map((await withHolds(toRead.slice(0, HOLD_CAP), readHold).catch(() => [])).map((s) => [s.id, s]));
     for (const s of toRead) if (!withHold.has(s.id) && s.email) unread.add(s.email);
     states = states.map((s) => withHold.get(s.id) ?? s);
 

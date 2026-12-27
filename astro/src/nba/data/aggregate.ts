@@ -340,8 +340,8 @@ export interface SideBin {
 }
 
 /**
- * Left / centre / right of the hoop by distance. Left is x < -centreHalfWidth (the left of the
- * chart with the hoop at the bottom), right is x > centreHalfWidth, centre is in between. The
+ * Left / centre / right of the hoop by distance, the shooter's sides facing the hoop (so left is the right of
+ * the chart, which has the hoop at the bottom). Left is x < -centreHalfWidth, right is x > centreHalfWidth, centre is in between. The
  * default 0 keeps the 2021 split (x < 0 left, x > 0 right); x == 0 lands in centre, where the 2021
  * site dropped it. A wider band (e.g. 7.5, the rim) moves ~20% of attempts into centre.
  */

@@ -74,12 +74,12 @@ beforeAll(async () => {
 const ON = { league: 'cfb', flagOverrides: { 'cfb-deserved-wins': true } } as any;
 const desktopView = (html: string) => html.replace(/<t([hd])\b[^>]*class="[^"]*\bd-md-none\b[^"]*"[^>]*>[\s\S]*?<\/t\1>/g, '');
 
-async function board(season: number, metric: string) {
+async function board(season: number, metric: string, locals = ON) {
     const { default: Page } = await import('../src/components/leaderboards/TeamLeaderboardPage.astro');
     return container.renderToString(Page, {
         props: { season, category: CATEGORY, metric },
         request: new Request(`https://gameonpaper.com/year/${season}/teams/${CATEGORY}?sort=${metric}`),
-        locals: ON,
+        locals,
     });
 }
 
@@ -381,4 +381,13 @@ describe('G25 Wins and Deserved Wins as sorts', () => {
         expect(rows.filter((c) => c.length === KEYS.length + 2).at(-1)![0]).toBe('N/A');
         expect(bodyRows(await sorted(2023, 'paper_index_wins'), 2023).length).toBe(payload(2023).length);
     }, 60_000);
+});
+
+test("the compact view folds a team board's notes, not a warning about its season", async () => {
+    const compact = (html: string) => [...html.matchAll(/<p data-intro[^>]*>([\s\S]*?)<\/p>/g)].map((m) => m[1]);
+    const on = compact(await board(2023, 'luck_wins', { ...ON, flagOverrides: { ...ON.flagOverrides, 'compact-view': true } }));
+    expect(on.join(' ')).toContain('may differ from ESPN');
+    expect(on.join(' ')).toContain("Deserved wins are a model's estimate of what a team's play earned");
+    expect(on.join(' ')).not.toMatch(/Available Seasons|fewer than 8 games/);
+    expect(compact(await board(2023, 'luck_wins', { ...ON, flagOverrides: { ...ON.flagOverrides, 'compact-view': false } }))).toEqual([]);
 });

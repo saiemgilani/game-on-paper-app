@@ -21,6 +21,7 @@ import { runForgets } from './resources/signinLog';
 import { runFollowCron } from './resources/followAlerts';
 import { cleanupLog, runAccountCleanup } from './resources/accountCleanup';
 import { runPushCron } from './resources/webPush';
+import { runJobs } from './resources/jobs';
 import { followSendingOn } from './utils/followAlerts';
 import { pushRunLog, pushSendingOn } from './utils/webPush';
 import { LiveGame, liveGameRequest, type LiveEnv, type LiveExports } from './resources/liveGame';
@@ -97,6 +98,15 @@ export default withSentry((env: WorkerEnv) => sentryOptions(env), {
         const framable = isChartEmbedPath(new URL(request.url).pathname); // a chart's own page: other sites may frame it
         if (skipsCache(request) || await rendersForPlus(request, isPlus) || await rendersForPro(request, isPro)) return withSecurityHeaders(await handle(keyedRequest(request), env, ctx), framable);
         return withSecurityHeaders(await ctx.exports.Site.fetch(keyedRequest(request)), framable);
+    },
+    // Queued jobs (resources/jobs.ts). Only a queue wrangler.jsonc declares ever calls this. The switches stop new jobs, not
+    // the ones already queued. What the jobs do is loaded here, so no page's start pays for it.
+    async queue(batch, env, ctx) {
+        const { jobHandlers } = await import('./resources/jobHandlers');
+        await runJobs(batch, jobHandlers(({ tags }) => ctx.exports.Site.purge(tags)), (message) => {
+            captureException(new Error(message));
+            return recordCronFailure(env, 'queue', message);
+        });
     },
     async scheduled(controller, env, ctx) {
         // cron fires every minute.

@@ -580,6 +580,9 @@ export interface ProcessedGame {
         contract_version: string | null
         contract_sha: string | null
     }
+    /** an NFL final's air yards (python/nfl_air_yards.py): 'nfl' every charted throw, 'espn' ESPN's completions for good,
+     *  'waiting' the NFL's are not published yet, so no long-lived copy may be kept. Absent on any other game */
+    airYardsSource?: 'nfl' | 'espn' | 'waiting'
     /** data-quality verdict for THIS response (python/qa.py, docs/qa-payload.md
      *  on GOP #265). Absent on a deploy that predates it; `null` when neither
      *  the packaged gate nor the live rules could speak -- a documented state,

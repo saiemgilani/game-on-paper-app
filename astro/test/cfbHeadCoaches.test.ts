@@ -5,10 +5,12 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { NFL_COACHES, NFL_COACH_FIRST_SEASON, nflCareer, nflRecord, nflTotal, type NflStintRow } from '../src/utils/coachNfl';
 import { withoutRoot } from './helpers/astroRoot';
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 type Row = Record<string, any>;
+type LeaderSort = import('../src/utils/headCoaches').LeaderSort;
 type Packed = { columns: string[]; rows: unknown[][] };
 const raw = JSON.parse(readFileSync(new URL('./fixtures/cfb-head-coaches.json', import.meta.url), 'utf8')) as Record<string, any>;
 const unpack = (p: Packed): Row[] => p.rows.map((r) => Object.fromEntries(p.columns.map((c, i) => [c, r[i]])));
@@ -16,10 +18,12 @@ const TABLES: Record<string, Row[]> = { head_coach_stints: unpack(raw.stints), s
 /** game, team, the script's chance, won */
 const expected = raw.expected as [number, number, number, number][];
 
-const feed = { fail: [] as string[], empty: [] as string[] };
+const NFL = unpack(JSON.parse(readFileSync(new URL('./fixtures/nfl-head-coach-stints.json', import.meta.url), 'utf8')) as Packed) as unknown as NflStintRow[];
+const feed = { nfl: false, fail: [] as string[], empty: [] as string[] };
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
-    retrieveRowsFrom: async (_: Row, table: string, query: Row = {}) => {
+    retrieveRowsFrom: async (source: Row, table: string, query: Row = {}) => {
+        if (source.schema === 'nfl') { if (feed.nfl) throw new Error('down'); return NFL; }
         if (feed.fail.includes(table)) throw new Error('down');
         if (feed.empty.includes(table)) return [];
         const rows = TABLES[table].filter((r) => !query.season__gte || (r.season >= Number(query.season__gte) && r.season <= Number(query.season__lte)));
@@ -34,7 +38,7 @@ vi.mock('../src/resources/sdv/tendencies', async (orig) => ({
     retrieveCoachCareers: async () => { if (styles.fail) throw new Error('down'); return TABLES.coach_careers; },
 }));
 
-const { aboveBoard, beforeThem, career, coachGames, coachNames, compareLines, comparePicks, leaders, measure, rateFloor, recentBoard, record, signed, winChance } = await import('../src/utils/headCoaches');
+const { aboveBoard, beforeThem, career, coachGames, coachNames, LEADER_SORTS, compareLines, comparePicks, leaderSort, leaders, measure, rateFloor, recentBoard, record, signed, winChance } = await import('../src/utils/headCoaches');
 const { prepareCoachCareer, prepareCoachCompare, prepareCoachRecent, prepareCoachRecords, prepareCoachWins } = await import('../src/routes/headCoaches');
 const { default: Wins } = await import('../src/components/teamtools/CoachWins.astro');
 const { default: Records } = await import('../src/components/teamtools/CoachRecords.astro');
@@ -48,7 +52,7 @@ const [INDIANA, OLE_MISS, NORTH_CAROLINA, PENN_STATE] = [84, 145, 153, 213];
 
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
-beforeEach(() => { feed.fail = []; feed.empty = []; styles.fail = false; });
+beforeEach(() => { feed.nfl = false; feed.fail = []; feed.empty = []; styles.fail = false; });
 afterEach(() => { vi.restoreAllMocks(); });
 
 function request(path: string, params: Row = {}) {
@@ -134,6 +138,38 @@ describe('boards', () => {
         expect(rateFloor({ from: 2004, to: 2025 })).toBe(36);
         expect(leaders(all, { from: 2025, to: 2025, active: false, sort: 'rate' }).map((r) => r.coach)).toEqual(['Curt Cignetti', 'Lane Kiffin', 'Bill Belichick']);
     });
+    test('leaders: every number column orders, most first, and only the win rate has a floor of games', () => {
+        const by = (sort: LeaderSort) => leaders(all, { from: 2024, to: 2025, active: false, sort });
+        const value: Record<LeaderSort, (r: ReturnType<typeof leaders>[number]) => number> = {
+            wins: (r) => r.all.wins, losses: (r) => r.all.losses, rate: (r) => r.all.wins / (r.all.wins + r.all.losses), seasons: (r) => r.seasons, ranked: (r) => r.ranked.wins, bowls: (r) => r.bowls.wins,
+        };
+        for (const sort of Object.keys(LEADER_SORTS) as LeaderSort[]) {
+            const values = by(sort).map(value[sort]);
+            expect(values, sort).toEqual([...values].sort((a, b) => b - a));
+            if (sort !== 'rate') expect(by(sort), sort).toHaveLength(by('wins').length);
+        }
+        // James Franklin and Pete Golding are both 2-1 in bowls: the better record in all goes first
+        expect(by('bowls').map((r) => [r.coach, record(r.bowls), record(r.all)]).slice(0, 3)).toEqual([['Curt Cignetti', '3-1', '27-2'], ['James Franklin', '2-1', '16-6'], ['Pete Golding', '2-1', '2-1']]);
+        expect(['ranked', 'nope', 'toString', null].map(leaderSort)).toEqual(['ranked', 'wins', 'wins', 'wins']);
+    });
+    test('NFL seasons: every named coach has some, on a team the site knows, and Jim Mora is the son', () => {
+        for (const coach of NFL_COACHES.keys()) {
+            const teams = nflCareer(NFL, coach);
+            expect(teams.length, coach).toBeGreaterThan(0);
+            expect(Math.min(...teams.map((t) => t.from)), coach).toBeGreaterThanOrEqual(NFL_COACH_FIRST_SEASON);
+        }
+        // one name on both sides but for two, so no coach can point at another's record
+        expect([...NFL_COACHES].filter(([college, nfl]) => college !== nfl)).toEqual([['Herm Edwards', 'Herman Edwards'], ['Jim Mora', 'Jim Mora, Jr.']]);
+        const text = (coach: string) => nflCareer(NFL, coach).map((t) => `${t.name} ${t.from}-${t.to} ${nflRecord(t)}`);
+        expect(text('Jim Mora')).toEqual(['Seattle Seahawks 2009-2009 5-11', 'Atlanta Falcons 2004-2006 27-23']);
+        expect(text('Nick Saban')).toEqual(['Miami Dolphins 2005-2006 15-17']);
+        expect(text('Mike Riley')).toEqual(['San Diego Chargers 1999-2001 14-34']);
+        expect(nflRecord(nflTotal(nflCareer(NFL, 'Bill Belichick')))).toBe('333-178');
+        expect(nflRecord(nflTotal(nflCareer(NFL, 'Jim Harbaugh')))).toMatch(/^\d+-\d+-1$/);
+        expect(nflCareer(NFL, 'Curt Cignetti')).toEqual([]);
+        // a season before the site's first has no page to link
+        expect(nflCareer(NFL, 'Bill Belichick').flatMap((t) => t.seasons.map((s) => [s.season, s.linked])).filter(([s]) => s === 1995 || s === 2023)).toEqual([[2023, true], [1995, false]]);
+    });
     test('a career by school and season adds up', () => {
         const c = career(all, 'curt-cignetti')!;
         expect([record(c.all), record(c.bowls), c.current, c.from, c.to]).toEqual(['27-2', '3-1', true, 2024, 2025]);
@@ -178,6 +214,32 @@ describe('the pages', () => {
         expect(rowsOf(page, 'coach-career-table')[1]).toMatch(/^2025 11-1 /);
         clean(page);
         expect(await prepareCoachCareer(request('/head-coaches/nobody', { coach: 'nobody' }).astro)).toBeUndefined();
+        for (const [sort, column] of [['losses', 2], ['seasons', 4], ['ranked', 5], ['bowls', 6]] as const) {
+            const by = await html(Records, await prepareCoachRecords(request(`/head-coaches/records?sort=${sort}`).astro), `/head-coaches/records?sort=${sort}`);
+            expect(by, sort).toMatch(new RegExp(`<option value="${sort}" selected`));
+            // the ordered column is the shaded one: green on top, or purple for the most losses
+            const cells = part(by, 'coach-records-table').match(/<tbody>[\s\S]*?<\/tr>/)![0].match(/<td[^>]*>/g)!;
+            expect(cells.map((c, i) => (/hulk-bg/.test(c) ? i : -1)).filter((i) => i >= 0), sort).toEqual([column]);
+            expect(cells[column]).toMatch(sort === 'losses' ? /hulk-bg-level-[0-3]/ : /hulk-bg-level-[6-9]/);
+        }
+    });
+    test('NFL seasons have a table of their own, and a failed read says so without keeping the page', async () => {
+        const visit = async (coach: string) => { const r = request(`/head-coaches/${coach}`, { coach }), props = await prepareCoachCareer(r.astro); return { r, page: await html(Career, props, `/head-coaches/${coach}`) }; };
+        const kiffin = await visit('lane-kiffin');
+        expect(rowsOf(kiffin.page, 'coach-nfl-table')).toEqual(['Oakland Raiders 2007-08 5-15', '2008 1-3', '2007 4-12']);
+        expect(shown(part(kiffin.page, 'coach-nfl-note'))).toContain('Playoffs included. These games are not in the numbers above.');
+        // the college record above is the same with or without them
+        expect(shown(part(kiffin.page, 'coach-career-facts'))).toMatch(/^[^>]*>? ?Record 21-4 /);
+        expect(kiffin.page).toContain('href="/nfl/year/2008/team/13"');
+        expect(held(kiffin.r.cache)).toBe(true);
+        clean(kiffin.page);
+        expect((await visit('curt-cignetti')).page).not.toContain('coach-nfl');
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        feed.nfl = true;
+        const down = await visit('lane-kiffin');
+        expect(down.page).toContain('id="coach-nfl-unavailable"');
+        expect(down.page).toContain('id="coach-career-table"');
+        expect([down.r.astro.response.status, down.r.cache.at(-1)]).toEqual([200, false]);
     });
     test('compare, with and without the style numbers', async () => {
         const path = '/head-coaches/compare?coach=Curt+Cignetti&coach=Lane+Kiffin&by=year', r = request(path), page = await html(Compare, await prepareCoachCompare(r.astro), path);

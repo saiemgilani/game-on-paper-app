@@ -39,6 +39,8 @@ test('every formation has eleven players on the field, none on top of another', 
             expect(Math.hypot((a.x - b.x) * 3.05, (a.y - b.y) * 15), `${f.name}: ${a.at} and ${b.at}`).toBeGreaterThanOrEqual(20.8);
         }
     }
+    // the triple option is in the college guide alone
+    expect(FORMATIONS.filter((f) => f.only).map((f) => [f.name, f.only])).toEqual([['Flexbone (Triple Option)', 'cfb']]);
     // an offense needs no more than four behind the line, as the guide says
     for (const f of FORMATIONS.filter((x) => x.side === 'offense')) expect(f.spots.filter((s) => s.y > 0).length, f.name).toBeLessThanOrEqual(4);
 });
@@ -54,6 +56,8 @@ describe('the pages', () => {
             for (const other of GUIDES.filter((x) => x !== g)) expect(html, label).toContain(`href="${guidePath(league, other.slug)}"`);
             const text = words(html);
             for (const bad of [/\bNaN\b/, /\bundefined\b/, /\[object Object\]/, /Football The /, /NFL The /]) expect(text, label).not.toMatch(bad);
+            // all text, so no note to hide and no "Compact view" switch (utils/compactView.ts)
+            expect(html, label).not.toMatch(/<[^>]+\sdata-intro/);
             if (g) expect(text, label).toContain(`Updated for the ${GUIDE_SEASON} season.`);
         }
         expect(titles.size).toBe(2 * (GUIDES.length + 1));
@@ -78,4 +82,10 @@ describe('the pages', () => {
         const xml = await sitemap();
         for (const league of LEAGUES) for (const g of [undefined, ...GUIDES]) expect(xml).toContain(`<loc>https://gameonpaper.com${guidePath(league, g?.slug)}</loc>`);
     });
+});
+
+test('the flexbone is in the college formations guide alone', async () => {
+    const [cfb, nfl] = [await render('cfb', 'formations'), await render('nfl', 'formations')];
+    expect([cfb.includes('Flexbone (Triple Option)'), nfl.includes('Flexbone')]).toEqual([true, false]);
+    expect(nfl).toContain('I Formation');
 });

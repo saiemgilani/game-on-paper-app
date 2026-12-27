@@ -50,6 +50,7 @@ const flags = { 'gop-plus': FLAGS['gop-plus'], nba: FLAGS['nba'] };
 
 beforeEach(async () => {
     SESSION.m.clear();
+    memEnv.PRO_BUCKET.m.clear();
     SDV.m.clear();
     clearPlusViewerMemo();
     clearPayloadMemo();

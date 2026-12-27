@@ -343,6 +343,24 @@ describe('POST /admin/api/source-override', () => {
         }
     });
 
+    test("with 'queue-purges' on, a purge that fails is queued: the pin reads as saved, and the answer and the audit say its page is still to clear", async () => {
+        const { cache, env: workerEnv } = await import('cloudflare:workers') as any;
+        const { queues } = await import('./helpers/queues');
+        const sent = queues.on('purge', workerEnv);
+        try {
+            cache.purge = async () => ({ success: false, errors: [{ code: 1134 }] });
+            respond = registry;
+            const { json, audit } = await post({ league: 'nfl', id: '401772944', source: 'shield' });
+            expect(json).toMatchObject({ ok: true, purged: true, queued: true });
+            expect(sent.map((s) => s.body)).toEqual([{ tags: ['/nfl/game/401772944', '/nfl/game/401772944/card.png', '/nfl/game/401772944/spans.json'].map((p) => `astro-path:${p}`) }]);
+            expect(audit[0].row).toMatchObject({ ok: true, detail: 'nfl:401772944 shield (page purge queued)' });
+            cache.purge = async () => ({ success: true });
+            respond = registry;
+            expect((await post({ league: 'nfl', id: '401772944', source: 'cbs' })).json).not.toHaveProperty('queued');
+            expect(sent).toHaveLength(1); // only what failed
+        } finally { delete cache.purge; queues.off(); }
+    });
+
     test("rejects a source outside the game's registry, and audits the attempt", async () => {
         respond = registry;
         const { res, audit } = await post({ league: 'nfl', id: '401772944', source: 'yahoo' });
@@ -496,6 +514,24 @@ describe('the pin controls in the admin tools', () => {
         const html = await render({ preview: true, adminAuthed: true }, '?source=cbs');
         expect(html).toContain('data-pin="cbs"');
         expect(html).not.toContain('>Unpin<');
+    });
+
+    test('a press says what became of the page: cleared goes on at once, queued says so first, failed stays', async () => {
+        const html = await render({ preview: true, adminAuthed: true }, '?source=cbs');
+        const script = html.match(/<script>([^<]*data-admin-source-pin[\s\S]*?)<\/script>/)![1];
+        const press = async (answer: Record<string, unknown>) => {
+            let click = async () => {};
+            const steps: string[] = [];
+            const button = { dataset: { pin: 'cbs' } as Record<string, string>, disabled: false, closest: () => ({ dataset: { league: 'nfl', id: '1', home: '/home' } }),
+                addEventListener: (_: string, f: () => Promise<void>) => { click = f; }, set textContent(t: string) { steps.push(t); } };
+            new Function('document', 'window', 'fetch', 'setTimeout', script)({ querySelectorAll: () => [button] },
+                { location: { set href(to: string) { steps.push(to); } } }, async () => Response.json({ ok: true, ...answer }), (done: () => void) => done());
+            await click();
+            return steps;
+        };
+        expect(await press({ purged: true })).toEqual(['/home']);
+        expect(await press({ purged: true, queued: true })).toEqual(['Saved; visitors see it in a few minutes', '/home']);
+        expect(await press({ purged: false })).toEqual(['Saved; purge failed: use Purge on /admin']);
     });
 
     test('an unpinned ESPN view offers nothing', async () => {
