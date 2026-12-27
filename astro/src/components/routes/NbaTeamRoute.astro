@@ -37,6 +37,7 @@ import TeamTwoForOne from '../nba/TeamTwoForOne.astro';
 import PlayStyleChips from '../nba/PlayStyleChips.astro';
 import ShotProfile from '../nba/ShotProfile.astro';
 import { teamViews } from '../../utils/shotProfile';
+import RosterMoves from '../nba/RosterMoves.astro';
 import NeighborRanks from '../leaderboards/NeighborRanks.astro';
 import { fmtInt, fmtPct } from '../../nba/format';
 import { teamHref, withParams } from '../../nba/links';
@@ -49,7 +50,7 @@ import { LEAGUES, leaguePath } from '../../utils/league';
 import { assetUrl } from '../../utils/assetUrl';
 
 interface Props { data: NbaTeamParams }
-const { season, seasons, current, q, team, line, roster, dashboard, sort, dir, mode, coverage, empty, noPlayers, seasonBlock, poe, lineups, situations, onOff, breakdown, winProfile, resume, oddsHistory, lineupShots, shotViews, playStyles, shotZones, gameSet, gameSetCounts, teamFlow, scheduleContext, neighbors, depthLadder, depthLadderView, trend, itg, twoForOne, scheduleEffect } = Astro.props.data;
+const { season, seasons, current, q, team, line, roster, dashboard, sort, dir, mode, coverage, empty, noPlayers, seasonBlock, poe, lineups, situations, onOff, breakdown, winProfile, resume, moves, oddsHistory, lineupShots, shotViews, playStyles, shotZones, gameSet, gameSetCounts, teamFlow, scheduleContext, neighbors, depthLadder, depthLadderView, trend, itg, twoForOne, scheduleEffect } = Astro.props.data;
 const cfg = basketball(Astro.locals.league);
 const league = cfg.league;
 const name = LEAGUES[league].shortName;
@@ -102,7 +103,7 @@ const graphics: GraphicTemplate[] = isFeatureEnabled('bball-share-builder', Astr
     {empty ? (<p class="text-muted" id="nba-empty">{emptyNote}</p>) : (<Fragment><nav aria-label="On this page" class="small mb-3">
       <span class="text-muted">On this page:</span>{seasonBlock !== undefined && (<a href="#season" class="ms-2">Season</a>)}{oddsHistory && (<a href="#odds-history" class="ms-2">Outlook</a>)}{resume !== undefined && (<a href="#resume" class="ms-2">Resume</a>)}{scheduleEffect !== undefined && (<a href="#schedule-effect" class="ms-2">Schedule effect</a>)}{trend && (<a href="#trend" class="ms-2">Record vs. margin</a>)}{winProfile !== undefined && (<a href="#win-profile" class="ms-2">Win profile</a>)}{lineups !== undefined && (<a href="#lineups" class="ms-2">Lineups</a>)}{onOff !== undefined && (<a href="#on-off" class="ms-2">On/Off</a>)}{lineupShots && (<a href="#lineup-shots" class="ms-2">Lineup shot chart</a>)}{breakdown !== undefined && (<a href="#possessions" class="ms-2">Possessions</a>)}{situations !== undefined && (<a href="#situations" class="ms-2">Situations</a>)}{twoForOne !== undefined && (<a href="#two-for-one" class="ms-2">2-for-1s</a>)}{depthLadder !== undefined && (<a href="#depth-ladder" class="ms-2">Depth ladder</a>)}{poeShown && (<a href="#poe" class="ms-2">Points over expected</a>)}{shotZones !== undefined && (<a href="#shot-profile" class="ms-2">Shot profile</a>)}{neighbors !== undefined && (<a href="#nearby-ranks" class="ms-2">Nearby ranks</a>)}{itg && (<a href="#inside-the-game" class="ms-2">Inside the Game</a>)}
       <a href="#charts" class="ms-2">Shot charts</a>
-      <a href="#roster" class="ms-2">Roster</a>
+      <a href="#roster" class="ms-2">Roster</a>{moves !== undefined && (<a href="#roster-moves" class="ms-2">Roster moves</a>)}
     </nav>
     {itg && <TeamInsideTheGame data={itg} season={season} teamName={team.name} q={q} />}
     <div id="charts">
@@ -113,6 +114,6 @@ const graphics: GraphicTemplate[] = isFeatureEnabled('bball-share-builder', Astr
       <h2 class="h5">Roster by attempts</h2>
       {noPlayers ? (<p class="text-muted" id="nba-no-players">No player is named on these shots.</p>) : (<Fragment><NbaNameFilter tableId="nba-roster" count={roster.length} />
       <NbaRosterTable rows={roster} seasonQuery={q} sort={sort} dir={dir} mode={mode} basePath={basePath} params={params} defaults={defaults} {...(cfg.hidePie ? { hidePie: true, note: usageNote } : {})} /></Fragment>)}
-    </section></Fragment>)}
+    </section></Fragment>)}{moves !== undefined && <RosterMoves data={moves} season={season} q={q} pages={roster.map((r) => r.person_id)} />}
   </div>
 </GenericPage>
