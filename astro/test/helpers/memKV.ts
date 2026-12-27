@@ -44,7 +44,7 @@ function memR2() {
         async get(k: string) {
             const e = m.get(k);  // read now, answer after the lag
             await new Promise((r) => setTimeout(r, this.lag));
-            return e ? { etag: e.etag, json: async () => JSON.parse(e.v), text: async () => e.v, body: e.v } : null;
+            return e ? { etag: e.etag, uploaded: e.uploaded, json: async () => JSON.parse(e.v), text: async () => e.v, body: e.v } : null;
         },
         async put(k: string, v: string, o?: { onlyIf?: { etagMatches?: string; etagDoesNotMatch?: string } }) {
             const cur = m.get(k);

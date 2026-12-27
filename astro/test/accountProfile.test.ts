@@ -18,6 +18,7 @@ import { cleanName, mergeEntitlementRows, parseAccount } from '../src/utils/acco
 import { claimChangeSend, readAccount, recordSignIn, startEmailChange } from '../src/resources/account';
 import { updateEntitlement, deleteEntitlement, claimLoginSend, proSessionEmail, sha256Hex } from '../src/resources/pro';
 import { POST as profile } from '../src/pages/account/profile';
+import { updateHold, withEntitlementWrites } from '../src/resources/entitlementWrites';
 import { keyedRequest } from '../src/utils/cacheKey';
 
 const future = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
@@ -311,6 +312,21 @@ describe('/account profile: email change', () => {
         expect(note(await confirm(t, 'old@example.com'))).toBe('email-done');
         expect(await kv.get('pro:ent:new@example.com', 'json')).toMatchObject({ tier: 'program', team: '333', addons: ['portal'] });
         expect(calls.map((c) => c.path)).toEqual(['/gop/forget']);  // nothing in Stripe; the sign-in log's rows move
+    });
+
+    test('a move waits for a newly recorded hold before changing Stripe ownership', async () => {
+        await seedOld();
+        await withEntitlementWrites(['old@example.com'], writes => updateHold(writes, 'sub_p', () =>
+            ({ refunds: [], disputes: ['dp_1'], lost: [], closed: [], refundedAt: 0 })));
+        const t = await startEmailChange('old@example.com', 'new@example.com');
+        const get = kv.get.bind(kv);
+        const stale = vi.spyOn(kv, 'get').mockImplementation((k, type) => k === 'bill:hold:sub_p' ? Promise.resolve(null) : get(k, type));
+        expect(note(await confirm(t, 'old@example.com'))).toBe('email-busy');
+        stale.mockRestore();
+        expect(SUBS.sub_p.metadata.gop_email).toBe('old@example.com');
+        expect(await kv.get('pro:ent:new@example.com')).toBeNull();
+        expect(note(await confirm(t, 'old@example.com'))).toBe('email-done');
+        expect((await kv.get('pro:ent:new@example.com', 'json')).sub).not.toBe('sub_p');
     });
 
     test('a refunded or disputed subscription moves held: the move never gives its access back', async () => {

@@ -10,7 +10,7 @@
 //                      started (subs: the ids it cancels, also in R2 del/<sha256(token)>.json, read strongly)
 
 import { isRecord, recordOrNull } from '../utils/record';
-import { EntitlementBusy, withEntitlementWrites, type EntitlementWrites } from './entitlementWrites';
+import { EntitlementBusy, verifiedHold, withEntitlementWrites, type EntitlementWrites } from './entitlementWrites';
 import { env } from 'cloudflare:workers';
 import {
     cardView, INVOICE_CURSOR, invoiceRow, INVOICES_PER_PAGE, mergeEntitlementRows, mergeViews, parseAccount, subscriptionView,
@@ -341,7 +341,7 @@ async function moveAccount(token: string, signedIn: string | null): Promise<Emai
 }
 
 async function moveLocked(token: string, hash: string, from: string, to: string, persisted: boolean, attempt: ChangeAttempt): Promise<EmailChange> {
-    return withEntitlementWrites([from, to], writes => moveRows(token, hash, from, to, persisted, attempt, writes));
+    return withEntitlementWrites([from, to], writes => moveRows(token, hash, from, to, persisted, attempt, writes), { protectHolds: true });
 }
 
 async function moveRows(token: string, hash: string, from: string, to: string, persisted: boolean, attempt: ChangeAttempt, writes: EntitlementWrites): Promise<EmailChange> {
@@ -356,6 +356,7 @@ async function moveRows(token: string, hash: string, from: string, to: string, p
     let oldEnt: unknown;
     let old: (string | null)[];
     let subs: AccountSubscription[];
+    let states: Awaited<ReturnType<typeof withHolds>>;
     let started = false;
     try {
         const retry = persisted || (source === 'mine' && !!(await b?.get(startedKey)));
@@ -373,6 +374,8 @@ async function moveRows(token: string, hash: string, from: string, to: string, p
         oldEnt = writes.read(from);
         old = await Promise.all(ROWS(from).map((k) => kv().get(k)));
         subs = await liveSubscriptions(from, oldEnt, { alsoNaming: retry ? to : undefined });
+        // Validate before marking the move started or making any Stripe changes.
+        states = await withHolds(subs.map(subscriptionState), verifiedHold);
         if (!retry) {
             const toParts = entitlementParts(writes.read(to));
             const taken = toParts.pro || toParts.plus || (await kv().get(`pro:cust:${to}`)) !== null
@@ -414,7 +417,6 @@ async function moveRows(token: string, hash: string, from: string, to: string, p
         return { result: 'failed' };
     }
     try {
-        const states = await withHolds(subs.map(subscriptionState));  // a held subscription moves held
         await updateEntitlement(to, (cur) => {
             const merged = mergeEntitlementRows(cur, oldEnt);
             const r = applySubscriptions(merged, states);

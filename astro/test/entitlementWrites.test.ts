@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV')).memEnv }));
 
 import { PRO_BUCKET as bucket, SESSION as kv } from './helpers/memKV';
-import { EntitlementBusy, RECEIPT_PREFIX, withEntitlementWrites } from '../src/resources/entitlementWrites';
+import { EntitlementBusy, RECEIPT_PREFIX, updateHold, verifiedHold, withEntitlementWrites } from '../src/resources/entitlementWrites';
 import { deleteEntitlement, sha256Hex, sweepLoginMarkers, updateEntitlement } from '../src/resources/pro';
 
 const email = 'owner@example.com';
@@ -140,4 +140,74 @@ test('a throttled receipt retries with the same condition', async () => {
     await updateEntitlement(email, () => grant);
     expect(put.mock.calls[1]).toEqual(put.mock.calls[0]);
     expect(await kv.get(key, 'json')).toEqual(grant);
+});
+
+const dispute = { disputes: ['dp_1'], refunds: [], lost: [], closed: [], refundedAt: 0 };
+const storeDispute = () => withEntitlementWrites([email], writes => updateHold(writes, 'sub_1', () => dispute));
+
+test('an explicit hold throttle can retry, while an ambiguous timeout fences the old row', async () => {
+    vi.spyOn(kv, 'put').mockRejectedValueOnce(new Error('KV PUT failed: 429 Too Many Requests'));
+    await expect(storeDispute()).rejects.toThrow(EntitlementBusy);
+    await expect(storeDispute()).resolves.toEqual(dispute);
+    vi.spyOn(kv, 'delete').mockRejectedValueOnce(new Error('timeout after 429 ms'));
+    const clear = () => withEntitlementWrites([email], writes => updateHold(writes, 'sub_1', () => null));
+    await expect(clear()).rejects.toThrow(EntitlementBusy);
+    vi.setSystemTime(Date.now() + 360_000);
+    await expect(verifiedHold('sub_1')).rejects.toThrow(EntitlementBusy);
+    await expect(storeDispute()).rejects.toThrow(EntitlementBusy);
+    await kv.delete('bill:hold:sub_1'); // the deletion finally becomes visible
+    expect(await verifiedHold('sub_1')).toBeNull();
+    await storeDispute();
+    expect(await verifiedHold('sub_1')).toEqual(dispute);
+});
+
+test('duplicate holds skip KV, and a cleared hold stays cleared across a stale read', async () => {
+    await storeDispute();
+    const put = vi.spyOn(kv, 'put');
+    const del = vi.spyOn(kv, 'delete');
+    await storeDispute();
+    expect(put).not.toHaveBeenCalled();
+    expect(del).not.toHaveBeenCalled();
+    expect(await verifiedHold('sub_1')).toEqual(dispute);
+    await withEntitlementWrites([email], writes => updateHold(writes, 'sub_1', () => ({ ...dispute, disputes: [] })));
+    expect(await kv.get('bill:hold:sub_1')).toBeNull();
+    vi.spyOn(kv, 'get').mockResolvedValueOnce(dispute);
+    await expect(verifiedHold('sub_1')).rejects.toThrow(EntitlementBusy);
+    expect(await verifiedHold('sub_1')).toBeNull();
+    const objects = JSON.stringify([...bucket.m]);
+    expect(objects).not.toContain('sub_1');
+    expect(objects).not.toContain('dp_1');
+});
+
+test('a legacy address release needs time to settle, and old Workers defer after the upgrade', async () => {
+    const k = await marker();
+    const digest = await sha256Hex('null');
+    await bucket.put(k, JSON.stringify({ until: 0, digest, nonce: 'legacy' }));
+    const run = () => withEntitlementWrites([email], async () => {}, { protectHolds: true });
+    await expect(run()).rejects.toThrow(EntitlementBusy);
+    vi.setSystemTime(Date.now() + 360_000);
+    await run();
+    const receipt = () => JSON.parse(bucket.m.get(k)!.v);
+    // The previous implementation checks only the deadline. Upgraded
+    // writers still serialize by ETag, including an intervening admin edit.
+    expect(receipt().until).toBeGreaterThan(Date.now());
+    await updateEntitlement(email, () => grant);
+    expect(receipt().until).toBeGreaterThan(Date.now());
+    await withEntitlementWrites([email], async () => {
+        await expect(run()).rejects.toThrow(EntitlementBusy);
+    });
+    vi.setSystemTime(Date.now() + 360_000);
+    expect(receipt().until).toBeLessThanOrEqual(Date.now());
+});
+
+test('a legacy hold cannot be read or overwritten when single and bulk snapshots disagree', async () => {
+    await kv.put('bill:hold:sub_1', JSON.stringify(dispute));
+    const get = kv.get.bind(kv);
+    const stale = vi.spyOn(kv, 'get').mockImplementation((k, type) => Array.isArray(k)
+        ? Promise.resolve(new Map([['bill:hold:sub_1', dispute]]))
+        : k === 'bill:hold:sub_1' ? Promise.resolve(null) : get(k, type));
+    await expect(verifiedHold('sub_1')).rejects.toThrow(EntitlementBusy);
+    await expect(withEntitlementWrites([email], w => updateHold(w, 'sub_1', () => null))).rejects.toThrow(EntitlementBusy);
+    stale.mockRestore();
+    expect(await verifiedHold('sub_1')).toEqual(dispute);
 });
