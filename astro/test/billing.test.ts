@@ -870,6 +870,68 @@ describe('refunds and disputes end access (owner decision 3)', () => {
     const discord = () => calls.filter((c) => c.url.startsWith('https://discord.com/')).map((c) => JSON.parse(c.body));
     const hold = () => kv.get('bill:hold:sub_1', 'json');
 
+    // Pause the first owner lookup. A second webhook can finish before
+    // the first takes the guard. No ordering based on timers or sleeps.
+    function duringLookup(other: () => Promise<void>) {
+        const real = vi.mocked(fetch).getMockImplementation()!;
+        let once = true;
+        vi.mocked(fetch).mockImplementation(async (url: any, init?: any) => {
+            if (once && String(url).includes('/v1/subscriptions/sub_1?')) {
+                once = false;
+                await other();
+            }
+            return real(url, init);
+        });
+    }
+
+    test('a dispute delayed behind a refund keeps both and a later win lifts only that dispute', async () => {
+        await deliver(completed);
+        duringLookup(async () => { expect((await deliver(refund('evt_parallel'))).status).toBe(200); });
+        expect((await deliver(dispute('evt_open', 'charge.dispute.created'))).status).toBe(200);
+        expect(await hold()).toMatchObject({ disputes: ['dp_1'], refunds: ['ch_1'] });
+        await deliver(dispute('evt_win', 'charge.dispute.closed', { status: 'won' }));
+        expect(await hold()).toMatchObject({ disputes: [], closed: ['dp_1'], refunds: ['ch_1'] });
+        expect(await ent('buyer@example.com')).toBeNull();
+    });
+
+    test('a closing dispute cannot clear a second dispute opened during the lookup', async () => {
+        await deliver(completed);
+        await deliver(dispute('evt_open', 'charge.dispute.created'));
+        duringLookup(async () => { await deliver(dispute('evt_other', 'charge.dispute.created', { id: 'dp_2' })); });
+        expect((await deliver(dispute('evt_win', 'charge.dispute.closed', { status: 'won' }))).status).toBe(200);
+        expect(await hold()).toMatchObject({ disputes: ['dp_2'], closed: ['dp_1'] });
+        expect(await ent('buyer@example.com')).toBeNull();
+    });
+
+    test('stale missing hold defers an event without recording it, then retry merges the current hold', async () => {
+        await deliver(completed);
+        await deliver(refund('evt_refunded'));
+        const get = kv.get.bind(kv);
+        const stale = vi.spyOn(kv, 'get').mockImplementation((k, type) => k === 'bill:hold:sub_1' ? Promise.resolve(null) : get(k, type));
+        const event = dispute('evt_wait', 'charge.dispute.created');
+        expect((await deliver(event)).status).toBe(503);
+        stale.mockRestore();
+        expect(await kv.get('bill:evt:evt_wait')).toBeNull();
+        expect(await hold()).toMatchObject({ refunds: ['ch_1'], disputes: [] });
+        expect((await deliver(event)).status).toBe(200);
+        expect(await hold()).toMatchObject({ refunds: ['ch_1'], disputes: ['dp_1'] });
+    });
+
+    test('syncing a sibling cannot restore a grant from a stale hold read', async () => {
+        await deliver(completed);
+        await deliver(refund('evt_refunded'));
+        subs.sub_2 = sub({ id: 'sub_2', status: 'canceled', end: NOW_S - 1 });
+        const get = kv.get.bind(kv);
+        const stale = vi.spyOn(kv, 'get').mockImplementation((k, type) => k === 'bill:hold:sub_1' ? Promise.resolve(null) : get(k, type));
+        const event = { ...updated('evt_sibling'), data: { object: { id: 'sub_2' } } };
+        expect((await deliver(event)).status).toBe(503);
+        stale.mockRestore();
+        expect(await kv.get('bill:evt:evt_sibling')).toBeNull();
+        expect(await ent('buyer@example.com')).toBeNull();
+        expect((await deliver(event)).status).toBe(200);
+        expect(await ent('buyer@example.com')).toBeNull();
+    });
+
     test('a full refund of the current period ends access at once and holds it; a later paid period gives it back', async () => {
         await deliver(completed);
         expect(await ent('buyer@example.com')).toMatchObject({ tier: 'plus', sub: 'sub_1' });
@@ -1115,6 +1177,10 @@ describe('refunds and disputes end access (owner decision 3)', () => {
         await deliver(completed);
         await deliver(dispute('evt_d1', 'charge.dispute.closed', { id: 'dp_0', status: 'won' }));
         await deliver(refund('evt_r1'));
+        expect(await ent('buyer@example.com')).toBeNull();
+        duringLookup(async () => { await deliver(dispute('evt_new', 'charge.dispute.created')); });
+        expect(await lift('buyer@example.com')).toContain('not fully applied');
+        expect(await hold()).toMatchObject({ disputes: ['dp_1'], refunds: ['ch_1'] });
         expect(await ent('buyer@example.com')).toBeNull();
         expect(await lift('someone@else.com')).toMatch(/hold lifted on sub_1 \(buyer@example.com\).*the form said someone@else.com/);
         expect(await ent('buyer@example.com')).toMatchObject({ tier: 'plus', sub: 'sub_1' });

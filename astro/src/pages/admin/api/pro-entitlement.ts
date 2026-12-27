@@ -64,14 +64,22 @@ const save: APIRoute = async ({ request, locals }) => {
     if (field('action') === 'lift-hold') {
         const sub = field('sub');
         if (!/^sub_\w{1,64}$/.test(sub)) return back('error: a subscription id (sub_...) is required');
-        const h = await readHold(sub);
-        const held = !!h && !!holdReason(h);  // a closed dispute alone is a record, not a hold
+        let held = false;
         // re-applied now, from Stripe; the sync stores the lifted hold. With no hold it still re-applies (idempotent),
         // so a lift that failed part-way can be pressed again. Closed disputes stay remembered, so a late `created`
         // can't hold it again; a lifted dispute that Stripe later closes `lost` holds again (a real loss).
         let r: Awaited<ReturnType<typeof syncSubscription>>;
         try {
-            r = await syncSubscription(sub, held ? { [sub]: { ...h!, refunds: [], disputes: [], lost: [] } } : {});
+            // Refuse to clear a new dispute that arrived while Stripe was being queried.
+            const expected = await readHold(sub);
+            r = await syncSubscription(sub, {
+                changeHold(current) {
+                    if (JSON.stringify(current) !== JSON.stringify(expected)) throw new EntitlementBusy();
+                    if (!current || !holdReason(current)) return current;
+                    held = true;
+                    return { ...current, refunds: [], disputes: [], lost: [] };
+                },
+            });
         } catch (err) {
             auditAdmin(locals, 'pro-entitlement', `lift-hold ${sub} failed (form ${email})`, false);
             return back(`error: ${sub} not fully applied (${err instanceof StripeError ? `Stripe ${err.status}` : (err as Error).message}); press Lift again`);

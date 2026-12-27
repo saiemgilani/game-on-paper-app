@@ -1,7 +1,8 @@
 import { env } from 'cloudflare:workers';
+import { parseHold, type Hold } from '../utils/billing';
 import type { EntitlementRow } from '../utils/entitlements';
 
-// KV is the entitlement store. An R2 object contains only a random generation, a
+// KV stores entitlement rows and subscription holds. An R2 object contains only a random generation, a
 // deadline and a checksum of the last row (including absence). Keep the latest
 // receipt outside auth/ so a delayed sweep cannot unlock a newer writer.
 const LEASE_MS = 5 * 60_000;
@@ -17,7 +18,8 @@ export async function sha256Hex(text: string): Promise<string> {
 export const RECEIPT_PREFIX = 'entwrite/';
 
 interface Receipt { until: number; digest: string; pending?: string }
-interface Claim extends Receipt { key: string; etag: string; email: string; current: unknown }
+interface Snapshot extends Receipt { key: string; etag: string; current: unknown }
+interface Claim extends Snapshot { email: string }
 
 export interface EntitlementWrites {
     checkpoint(): Promise<void>;
@@ -29,10 +31,10 @@ export interface EntitlementWrites {
 // timeout must never clear an outstanding intent or trigger a blind retry.
 function throttled(err: unknown): boolean {
     return (err as { status?: number } | null)?.status === 429
-        || (err instanceof Error && /\b429\b/.test(err.message));
+        || (err instanceof Error && /^(?:(?:KV (?:PUT|DELETE) failed: |HTTP )?429(?: Too Many Requests)?|429: Too Many Requests)$/i.test(err.message.trim()));
 }
 
-async function replace(bucket: R2Bucket, claim: Claim, until: number, digest: string, pending?: string) {
+async function replace(bucket: R2Bucket, claim: Snapshot, until: number, digest: string, pending?: string) {
     const body = JSON.stringify({ until, digest, pending, nonce: crypto.randomUUID() });
     const put = () => bucket.put(claim.key, body, {
         onlyIf: claim.etag ? { etagMatches: claim.etag } : { etagDoesNotMatch: '*' },
@@ -44,6 +46,78 @@ async function replace(bucket: R2Bucket, claim: Claim, until: number, digest: st
     });
     if (!result) throw new EntitlementBusy();
     Object.assign(claim, { etag: result.etag, until, digest });
+}
+
+async function snapshot(identity: string, rowKey: string): Promise<Snapshot> {
+    const bucket = env.PRO_BUCKET;
+    if (!bucket && import.meta.env.PROD) throw new EntitlementBusy();
+    const key = `${RECEIPT_PREFIX}${await sha256Hex(identity)}.json`;
+    const obj = await bucket?.get(key);
+    const prev = obj ? await obj.json<Receipt>() : null;
+    if (obj && (!prev || !Number.isSafeInteger(prev.until) || prev.until > Date.now()
+        || !/^[a-f0-9]{64}$/.test(prev.digest))) throw new EntitlementBusy();
+    // Validate first, then claim exactly the version we inspected. A stale
+    // cache hit cannot refresh the receipt or overwrite a newer claim.
+    const current = await env.SESSION.get(rowKey, 'json');
+    const digest = await sha256Hex(JSON.stringify(current));
+    // A KV timeout is ambiguous. A successor must observe the intended
+    // row, never the pre-write row, even after the deadline. A missing
+    // object is the first guarded write for a legacy address.
+    if (prev && (prev.pending === undefined ? prev.digest : prev.pending) !== digest) throw new EntitlementBusy();
+    return { key, current, etag: obj?.etag ?? '', digest, until: Date.now() + LEASE_MS };
+}
+
+async function release(bucket: R2Bucket, claim: Snapshot) {
+    // A release outage delays the next attempt. A committed operation still succeeded.
+    try { await replace(bucket, claim, 0, claim.digest); }
+    catch { console.warn('[account] guard release deferred'); }
+}
+
+async function holdSnapshot(sub: string) {
+    // Follow the subscription across moves. Hash the full KV key to keep
+    // this receipt distinct from addresses and avoid exposing the ID.
+    const key = `bill:hold:${sub}`;
+    return snapshot(key, key);
+}
+
+/** For sibling subscriptions or a move, while the owner address is guarded. */
+export async function verifiedHold(sub: string): Promise<Hold | null> {
+    return parseHold((await holdSnapshot(sub)).current);
+}
+
+/** The owner guard serializes access changes. Fence the hold itself before
+ * touching KV so a delayed/failed write cannot be mistaken for an empty hold.
+ * A read or a duplicate delivery needs no receipt write. */
+export async function updateHold(writes: EntitlementWrites, sub: string, change: (current: Hold | null) => Hold | null) {
+    const claim = await holdSnapshot(sub);
+    await writes.checkpoint();
+    const current = parseHold(claim.current);
+    const next = parseHold(change(current));
+    const json = JSON.stringify(next);
+    if (json === JSON.stringify(current)) return next;
+    const digest = await sha256Hex(json);
+    const bucket = env.PRO_BUCKET;
+    if (bucket) await replace(bucket, claim, Date.now() + LEASE_MS, claim.digest, digest);
+    try {
+        await writes.checkpoint();
+        if (claim.until <= Date.now()) throw new EntitlementBusy();
+    } catch (err) {
+        if (bucket) await release(bucket, claim);
+        throw err;
+    }
+    const key = `bill:hold:${sub}`;
+    try {
+        if (next) await env.SESSION.put(key, json);
+        else await env.SESSION.delete(key);
+    } catch (err) {
+        // An ambiguous timeout leaves the intent in place until KV confirms
+        // the result. Only an explicit refusal permits retry from the old row.
+        if (throttled(err) && bucket) await release(bucket, claim);
+        throw new EntitlementBusy();
+    }
+    claim.digest = digest;
+    if (bucket) await release(bucket, claim);
+    return next;
 }
 
 /** Claim each verified snapshot by ETag before running a move. A stale KV response
@@ -72,20 +146,7 @@ export async function withEntitlementWrites<T>(addresses: string[], run: (writes
     }
     try {
         for (const email of [...new Set(addresses)].sort()) {
-            const key = `${RECEIPT_PREFIX}${await sha256Hex(email)}.json`;
-            const obj = await bucket?.get(key);
-            const prev = obj ? await obj.json<Receipt>() : null;
-            if (obj && (!prev || !Number.isSafeInteger(prev.until) || prev.until > Date.now()
-                || !/^[a-f0-9]{64}$/.test(prev.digest))) throw new EntitlementBusy();
-            // Validate first, then claim exactly the version we inspected. A stale
-            // cache hit cannot refresh the receipt or overwrite a newer claim.
-            const current = await env.SESSION.get(`pro:ent:${email}`, 'json');
-            const digest = await sha256Hex(JSON.stringify(current));
-            // A KV timeout is ambiguous. A successor must observe the intended
-            // row, never the pre-write row, even after the deadline. A missing
-            // object is the first guarded write for a legacy address.
-            if (prev && (prev.pending === undefined ? prev.digest : prev.pending) !== digest) throw new EntitlementBusy();
-            const c: Claim = { key, email, current, etag: obj?.etag ?? '', digest, until: Date.now() + LEASE_MS };
+            const c: Claim = { ...await snapshot(email, `pro:ent:${email}`), email };
             if (bucket) await replace(bucket, c, c.until, c.digest);
             claims.set(email, c);
         }
@@ -121,12 +182,7 @@ export async function withEntitlementWrites<T>(addresses: string[], run: (writes
             },
         });
     } finally {
-        if (bucket) {
-            const results = await Promise.allSettled([...claims.values()].map(c => replace(bucket, c, 0, c.digest)));
-            // A release outage delays the next attempt. It cannot roll back a
-            // completed move or deletion, so do not ask the caller to repeat it.
-            if (results.some(r => r.status === 'rejected')) console.warn('[account] guard release deferred');
-        }
+        if (bucket) await Promise.all([...claims.values()].map(c => release(bucket, c)));
     }
     return result;
 }

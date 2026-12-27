@@ -12,7 +12,7 @@ import {
 } from '../../utils/billing';
 import { sendEmail } from '../../resources/pro';
 import {
-    alertDiscord, billingConfigured, eventSeen, getSubscription, invoiceForPayment, markEvent, readHold, readOpenCheckouts, siteUrl, StripeError,
+    alertDiscord, billingConfigured, eventSeen, getSubscription, invoiceForPayment, markEvent, readOpenCheckouts, siteUrl, StripeError,
     writeOpenCheckouts,
 } from '../../resources/billing';
 import { RetryLater, syncSubscription } from '../../resources/billingSync';
@@ -147,7 +147,7 @@ async function endAccess(kind: 'refund' | 'dispute', ref: string, pi: unknown, a
         const due = paid.invoice?.amount_paid;
         if (typeof due === 'number' && refunded < due) return `${paid.id}: refunded ${refunded} of the ${due} paid for the period; access unchanged`;
     }
-    const { detail, subs, hold } = await syncSubscription(paid.id, { [paid.id]: addHold(await readHold(paid.id), kind, ref, at) });
+    const { detail, subs, hold } = await syncSubscription(paid.id, { changeHold: cur => addHold(cur, kind, ref, at) });
     if (!subs[0]?.email) return `${paid.id}: not a Checkout subscription (no gop_email): access unchanged; end it by hand (/admin)`;
     const still = holdReason(hold);  // after the sync: a renewal paid since lifts a late refund at once
     return still ? `${paid.id} held (${still}): ${detail}. Stripe still bills it: cancel it in the dashboard if it should end`
@@ -163,11 +163,16 @@ async function disputeClosed(d: StripeObject, reinstated = false): Promise<{ acc
     const outcome = reinstated ? 'won' : String(d.status ?? '');
     const paid = await paidSubscription(d.payment_intent);
     if (!paid) return { access: 'not a subscription payment: access unchanged', changed: false, appeal: false };
-    const cur = await readHold(paid.id);
-    const appeal = reinstated && !!cur?.lost.includes(String(d.id));
-    const h = closeDispute(cur, String(d.id), outcome);
-    const changed = JSON.stringify(h) !== JSON.stringify(cur ?? closeDispute(null, '', ''));
-    const { detail, hold } = await syncSubscription(paid.id, changed ? { [paid.id]: h } : {});
+    let appeal = false;
+    let changed = false;
+    const { detail, hold } = await syncSubscription(paid.id, {
+        changeHold(cur) {
+            appeal = reinstated && !!cur?.lost.includes(String(d.id));
+            const next = closeDispute(cur, String(d.id), outcome);
+            changed = JSON.stringify(next) !== JSON.stringify(cur ?? closeDispute(null, '', ''));
+            return next;
+        },
+    });
     const still = holdReason(hold);
     const odd = DISPUTE_RESTORES.has(outcome) || outcome === 'lost' ? '' : ` (outcome ${outcome || '?'}: decide by hand)`;
     return { access: `${paid.id} ${still ? `held (${still})` : 'not held'}${odd}: ${detail}`, changed, appeal };
@@ -218,8 +223,9 @@ async function handle(event: StripeEvent): Promise<string> {
             // Only subscription checkouts belong to this app. Keep the open
             // marker through the guarded sync, including any retryable failure.
             if (typeof obj.subscription !== 'string') return 'checkout without a subscription';
-            const { detail, subs } = await syncSubscription(obj.subscription, {},
-                typeof obj.customer === 'string' ? obj.customer : undefined);
+            const { detail, subs } = await syncSubscription(obj.subscription, {
+                checkoutCustomer: typeof obj.customer === 'string' ? obj.customer : undefined,
+            });
             await writeOpenCheckouts(email, (await readOpenCheckouts(email)).filter((id) => id !== obj.id));
             // a typed address isn't checked for a plan before Checkout (that would tell anyone whether it subscribes):
             // a buyer who already had one has now paid twice, so the owner hears of it to refund one. Read from
