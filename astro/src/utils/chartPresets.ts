@@ -7,6 +7,10 @@ export interface ChartPreset { label: string; x: string; y: string }
 /** Free stats only: a Plus stat here would send a reader to a gate. */
 export const CHART_PRESETS: readonly ChartPreset[] = [
     { label: 'Best teams', x: 'adj_off_epa', y: 'adj_def_epa' },
+    { label: 'Passing offense', x: 'success_off_pass', y: 'EPAplay_off_pass' },
+    { label: 'Rushing offense', x: 'success_off_rush', y: 'EPAplay_off_rush' },
+    { label: 'Pass defense', x: 'success_def_pass', y: 'EPAplay_def_pass' },
+    { label: 'Rush defense', x: 'success_def_rush', y: 'EPAplay_def_rush' },
     { label: 'Passing and running offense', x: 'EPAplay_off_pass', y: 'EPAplay_off_rush' },
     { label: 'Pass and run defense', x: 'EPAplay_def_pass', y: 'EPAplay_def_rush' },
     { label: 'Steady or explosive offense', x: 'success_off', y: 'explosive_off' },

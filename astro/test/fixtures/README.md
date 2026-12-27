@@ -3208,6 +3208,13 @@ weights in `static/coach-expected-wins.json`: a refit has to write it again.
 
 **Used by:** `test/cfbHeadCoaches.test.ts`
 
+### `nfl-head-coach-stints.json`
+
+Every NFL season of the coaches `utils/coachNfl.ts` names (and of Jim Mora's father), as `{columns, rows}`: `nfl.head_coach_stints` as the Data API
+serves it, from the producer's file of 2026-12-27.
+
+**Used by:** `test/cfbHeadCoaches.test.ts`
+
 ### `cfb-travel-2025.json`
 
 Real rows for `test/cfbTravel.test.ts`, stored the same way: every 2025 game of Hawai'i (62) and Sam Houston (2534), from the `game_locations` and

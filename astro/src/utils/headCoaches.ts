@@ -205,22 +205,36 @@ export function aboveBoard(all: readonly CoachGame[], season: number | null, sor
     }).sort((a, b) => (sort === 'rate' ? b.measure.per12 - a.measure.per12 : b.measure.above - a.measure.above) || a.coach.localeCompare(b.coach));
 }
 
-export interface LeaderFilter { from: number; to: number; active: boolean; sort: 'wins' | 'rate' }
+/** The records board's orders, one a number column. Vs. ranked and bowls go by wins, so they need no floor of games. */
+export const LEADER_SORTS = { wins: 'Wins', losses: 'Losses', rate: 'Win rate', seasons: 'Seasons', ranked: 'Wins vs. ranked', bowls: 'Bowl wins' } as const;
+export type LeaderSort = keyof typeof LEADER_SORTS;
+export const leaderSort = (raw: string | null): LeaderSort => (raw !== null && Object.hasOwn(LEADER_SORTS, raw) ? raw as LeaderSort : 'wins');
+export interface LeaderFilter { from: number; to: number; active: boolean; sort: LeaderSort }
 /** Games a coach needs in the span before the win rate is ranked. */
 export const RATE_MIN_GAMES = 36;
 /** A short span has too few games for the usual floor. */
 export const rateFloor = ({ from, to }: Pick<LeaderFilter, 'from' | 'to'>): number => Math.min(RATE_MIN_GAMES, (to - from + 1) * SEASON_MIN_GAMES);
 export interface LeaderRow { coach: string; slug: string; current: boolean; stops: CoachStop[]; seasons: number; all: Tally; ranked: Tally; bowls: Tally }
+/** Most first; a tie goes to the better rate in that column, then to the better record. */
+const byWins = (a: Tally, b: Tally) => b.wins - a.wins || a.losses - b.losses;
+const LEADER_ORDER: Record<LeaderSort, (a: LeaderRow, b: LeaderRow) => number> = {
+    wins: (a, b) => byWins(a.all, b.all),
+    losses: (a, b) => b.all.losses - a.all.losses || a.all.wins - b.all.wins,
+    rate: (a, b) => winRate(b.all) - winRate(a.all) || b.all.wins - a.all.wins,
+    seasons: (a, b) => b.seasons - a.seasons || byWins(a.all, b.all),
+    ranked: (a, b) => byWins(a.ranked, b.ranked) || byWins(a.all, b.all),
+    bowls: (a, b) => byWins(a.bowls, b.bowls) || byWins(a.all, b.all),
+};
 export function leaders(all: readonly CoachGame[], { from, to, active, sort }: LeaderFilter): LeaderRow[] {
     const current = new Set([...latestCoaches(all).values()].map((g) => g.coach)), span = all.filter((g) => g.season >= from && g.season <= to);
     const floor = rateFloor({ from, to });
     return [...groupBy(span, (g) => g.coach)]
-        .filter(([coach, games]) => (!active || current.has(coach)) && (sort === 'wins' || games.length >= floor))
+        .filter(([coach, games]) => (!active || current.has(coach)) && (sort !== 'rate' || games.length >= floor))
         .map(([coach, games]): LeaderRow => ({
             coach, slug: coachSlug(coach), current: current.has(coach), stops: stopsOf(games), seasons: new Set(games.map((g) => g.season)).size,
             all: tally(games), ranked: tally(games.filter((g) => g.ranked)), bowls: tally(games.filter((g) => g.bowl)),
         }))
-        .sort((a, b) => (sort === 'rate' ? winRate(b.all) - winRate(a.all) || b.all.wins - a.all.wins : b.all.wins - a.all.wins || a.all.losses - b.all.losses) || a.coach.localeCompare(b.coach));
+        .sort((a, b) => LEADER_ORDER[sort](a, b) || a.coach.localeCompare(b.coach));
 }
 
 export interface CareerSeason { season: number; interim: boolean; all: Tally; ranked: Tally; measure: Measure | null; bowls: CoachGame[] }

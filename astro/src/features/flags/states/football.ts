@@ -924,7 +924,7 @@ export const football = {
     // Run and pass battles (/battles): a week's games with the chance before kickoff that each offense runs and passes better than the
     // average game against that defense, graded after it, and the season's record (utils/unitBattles.ts). Off: a 404.
     'cfb-unit-battles': 'preview',
-    // ACC-2026-0587: a college team's season review (/team/<id>/review): its season in sentences filled in by fixed rules, every game
+    // ACC-2026-0587: a college team's season review (/team/<id>/review): its record, every game
     // with its net EPA per play and excitement, its ranks, its luck (Plus) and what came back the year after (utils/seasonReview.ts),
     // linked from the team page. Off: a 404 and no link.
     'cfb-season-review': 'preview',
@@ -951,8 +951,8 @@ export const football = {
     // careers or one season (/head-coaches, utils/headCoaches.ts, static/coach-expected-wins.json). Also shows those wins on the career and
     // compare pages. Off: a 404, and those pages without them.
     'cfb-coach-wins': 'preview',
-    // ACC-2026-0574: college head coaches by wins or win rate in a span of seasons, and each coach's career by school and season
-    // (/head-coaches/records, /head-coaches/<coach>, utils/headCoaches.ts). Off: a 404, and coaches' names are not links.
+    // ACC-2026-0574: college head coaches by any number column in a span of seasons, and each coach's career by school and season, with
+    // the NFL seasons of those who had them (/head-coaches/records, /head-coaches/<coach>, utils/headCoaches.ts, utils/coachNfl.ts). Off: a 404, and coaches' names are not links.
     'cfb-coach-records': 'preview',
     // ACC-2026-0575: two to four college head coaches side by side, with their seasons lined up by calendar year or year on the job
     // (/head-coaches/compare, utils/headCoaches.ts). Off: a 404.

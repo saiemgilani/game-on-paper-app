@@ -21,7 +21,7 @@ const GROUPINGS = [["10", 1, 0, 4], ["11", 1, 1, 3], ["12", 1, 2, 2], ["13", 1, 
         <h2 class="fs-5">{s.title}</h2>
         <p>{s.intro}</p>
         <div class="row">
-            {FORMATIONS.filter((f) => f.side === s.side).map((f) => (
+            {FORMATIONS.filter((f) => f.side === s.side && (!f.only || f.only === league)).map((f) => (
                 <div class="col-md-6 mb-3">
                     <h3 class="fs-6 mb-1">{f.name}</h3>
                     <GuideFormation formation={f} />

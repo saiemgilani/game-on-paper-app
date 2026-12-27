@@ -83,8 +83,7 @@ const winText = (g: TeamGame) => `${g.pf}-${g.pa} in ${g.season}`;
                 </div>
                 <div class="col-12 col-lg-7 mb-3">
                     <Panel id="series-games" title="Meetings" show={true}>
-                        <p slot="panel-subtitle" class="m-0 text-muted text-small">Site and score are shown from the {a} side.</p>
-                        <div slot="panel-body"><GamesTable league={league} games={list.toReversed()} id="series-table" label="Meetings" opponent={false} /></div>
+                        <div slot="panel-body"><GamesTable league={league} games={list.toReversed()} id="series-table" label="Meetings" team={{ id: String(team.team_id), abbr: teamAbbr(league, team.team_id, team.name) }} /></div>
                     </Panel>
                 </div>
             </div>

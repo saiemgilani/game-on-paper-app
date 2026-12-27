@@ -9,14 +9,18 @@ import GenericPage from '../../layouts/GenericPage.astro';
 import { adminParams } from '../../utils/adminView';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import PredictionLog from '../nba/PredictionLog.astro';
+import { BASKETBALL } from '../../basketball/config';
 import { leaguePath, LEAGUES, smallTeamLogo } from '../../utils/league';
-import { roundNumber } from '../../utils/misc';
+import { cleanTextForTeam, roundNumber } from '../../utils/misc';
+import { filterGames } from '../../utils/predictionFilter';
+import { keepPreviewSurface } from '../../utils/preview';
+import { retrieveAllTeams } from '../../utils/teams';
 import { isFootballTracker, isLeakFree, periodOf, projectedWinner, scorePredictions, trackedSeasons, type CollegeReview, type PredictionLeague, type PredictionRecord } from '../../utils/predictions';
 
 /** `season` and its `records` are the page's read (pages/predictions.astro and its league twins), which also sets the cache policy */
 /** `spreads`: basketball's log by date ('bball-prediction-log'), game id -> the home spread; null when its read failed, absent with the flag off */
-interface Props { league: PredictionLeague; season: number; records: PredictionRecord[]; review?: CollegeReview; spreads?: ReadonlyMap<string, number> | null }
-const { league, season, records, review, spreads } = Astro.props;
+interface Props { league: PredictionLeague; season: number; records: PredictionRecord[]; review?: CollegeReview; /** college: each team's conference that season (resources/predictions.ts); null when its read failed */ conferences?: ReadonlyMap<string, string> | null; spreads?: ReadonlyMap<string, number> | null }
+const { league, season, records, review, conferences, spreads } = Astro.props;
 const held = review?.held.size ?? 0;
 
 const seasons = trackedSeasons(league);
@@ -36,7 +40,14 @@ const first = records.reduce<number | null>((m, r) => (m === null || r.at < m ? 
 const firstLabel = first === null ? null : new Date(first).toISOString().slice(0, 10);
 // the newest games only: a college basketball season holds ~6,000 (the scores above cover every one); a football season fits
 const GAMES_SHOWN = 1000;
-const allGames = [...records].sort((a, b) => Date.parse(b.kickoff) - Date.parse(a.kickoff));
+const path = keepPreviewSurface(leaguePath(league, '/predictions'), Astro.originPathname ?? Astro.url.pathname);
+const index = isFootballTracker(league) ? new Map(retrieveAllTeams(league).map((t) => [String(t.team_id), cleanTextForTeam(t.name, t.team_id)])) : null;
+const basketballName = (id: string, name: string | undefined) => (name === undefined ? undefined : cleanTextForTeam(name, id));
+const nameOf = (id: string, abbr: string) => (isFootballTracker(league) ? index!.get(id) : basketballName(id, BASKETBALL[league].teams.byEspnId(Number(id))?.name)) ?? abbr;
+// before the cut, so a team's November games are found in March
+const { picked, games: allGames, ...choices } = filterGames(records, Astro.url.searchParams, conferences ?? new Map(), nameOf);
+const filtered = Object.values(picked).some(Boolean);
+const filters = [['conference', 'All conferences', choices.conferences], ['team', 'All teams', choices.teams], ['date', 'All dates', choices.dates]] as const;
 const games = allGames.slice(0, GAMES_SHOWN);
 const teamIds = [...new Set(records.flatMap((r) => [r.home.id, r.away.id]))];
 const pct = (v: number | null) => (v === null ? '' : `${roundNumber(v * 100, 1, 1)}%`);
@@ -73,7 +84,7 @@ const leagueName = LEAGUES[league].name;
     <div class="container mb-4" id="prediction-tracker" data-flag="prediction-tracker">
         <div class="d-flex align-items-end flex-wrap gap-2 mb-2">
             <h1 class="fs-3 mb-0 me-auto">Prediction tracker</h1>
-            <form method="get" action={leaguePath(league, '/predictions')} class="d-flex align-items-end gap-2 mb-0">{adminParams(Astro.url.search).map(([k, v]) => <input type="hidden" name={k} value={v} />)}
+            <form method="get" action={path} class="d-flex align-items-end gap-2 mb-0">{adminParams(Astro.url.search).map(([k, v]) => <input type="hidden" name={k} value={v} />)}
                 <div>
                     <label class="form-label text-small mb-0" for="pt-season">Season</label>
                     <select class="form-select form-select-sm" id="pt-season" name="season">
@@ -192,11 +203,23 @@ const leagueName = LEAGUES[league].name;
             </Fragment>
             )}
 
-        {games.length > 0 && (
+        {records.length > 0 && (
             <Fragment>
-            <h2 class="fs-4 mt-4">Games</h2>
-            {allGames.length > games.length && <p class="text-muted text-small" id="prediction-games-cut">The latest {games.length} of {allGames.length} games; the results cover all eligible games.</p>}
-            <div class="table-responsive">
+            <h2 class="fs-4 mt-4" id="games">Games</h2>
+            <form method="get" action={`${path}#games`} class="d-flex flex-wrap align-items-center gap-2 mb-2" id="prediction-filter">
+                <input type="hidden" name="season" value={season} />
+                {filters.map(([name, all, options]) => options.length > 0 && (
+                    <select name={name} class="form-select form-select-sm w-auto" aria-label={name[0].toUpperCase() + name.slice(1)}>
+                        <option value="">{all}</option>
+                        {options.map((o) => <option value={o.value} selected={o.value === picked[name]}>{o.label}</option>)}
+                    </select>
+                ))}
+                {adminParams(Astro.url.search).map(([k, v]) => <input type="hidden" name={k} value={v} />)}
+                <button class="btn btn-sm btn-outline-secondary" type="submit">Show</button>
+            </form>
+            {games.length === 0 && <p class="text-muted" id="prediction-games-none">No game fits these choices.</p>}
+            {allGames.length > games.length && <p class="text-muted text-small" id="prediction-games-cut">The latest {games.length} of {allGames.length} games{filtered && ' that fit'}. The results above are not filtered.</p>}
+            {games.length > 0 && <div class="table-responsive">
                 <table class="table table-sm" id="prediction-games">
                     <thead>
                         <tr>
@@ -228,7 +251,7 @@ const leagueName = LEAGUES[league].name;
                         })}
                     </tbody>
                 </table>
-            </div>
+            </div>}
             </Fragment>
         )}
     </div>

@@ -28,7 +28,7 @@ export function guideMetric(league: FootballLeague, slug: string, metricPagesOn:
 
 /** One offensive or defensive alignment for GuideFormation.astro: x runs from -54 to 54 across the field (linemen are drawn wider apart than they stand), y is yards off the ball. */
 export interface Spot { at: string; x: number; y: number }
-export interface Formation { name: string; side: 'offense' | 'defense'; about: string; spots: Spot[] }
+export interface Formation { name: string; side: 'offense' | 'defense'; about: string; spots: Spot[]; /** in one league's guide alone */ only?: FootballLeague }
 
 const LINE: Spot[] = ['LT', 'LG', 'C', 'RG', 'RT'].map((at, i) => ({ at, x: (i - 2) * 7, y: 0 }));
 const FRONT4: Spot[] = [{ at: 'DE', x: -15, y: 1 }, { at: 'DT', x: -4, y: 1 }, { at: 'DT', x: 4, y: 1 }, { at: 'DE', x: 15, y: 1 }];
@@ -50,6 +50,11 @@ export const FORMATIONS: readonly Formation[] = [
         name: 'I Formation', side: 'offense',
         about: 'The quarterback is under center with a fullback and a running back in a line behind. It is built for power runs and for play-action passes that look like them.',
         spots: [...LINE, { at: 'TE', x: 21, y: 0 }, { at: 'WR', x: -48, y: 0 }, { at: 'WR', x: 48, y: 1 }, { at: 'QB', x: 0, y: 1.5 }, { at: 'FB', x: 0, y: 4.5 }, { at: 'RB', x: 0, y: 7.5 }],
+    },
+    {
+        name: 'Flexbone (Triple Option)', side: 'offense', only: 'cfb',
+        about: 'A fullback lines up close behind the quarterback, with a slotback just outside each tackle. On the triple option the quarterback hands to the fullback, keeps the ball or pitches it to a slotback, reading an unblocked defender each time.',
+        spots: [...LINE, { at: 'WR', x: -48, y: 0 }, { at: 'WR', x: 48, y: 0 }, { at: 'QB', x: 0, y: 1.5 }, { at: 'FB', x: 0, y: 4.5 }, { at: 'SB', x: -21, y: 1.5 }, { at: 'SB', x: 21, y: 1.5 }],
     },
     {
         name: 'Empty', side: 'offense',

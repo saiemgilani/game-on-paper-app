@@ -29,7 +29,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     },
 }));
 const { atLeast, bracketChances, bracketOrder, winChance, winDistribution } = await import('../src/utils/whatIf');
-const { choose, decodePicks, encodePicks, favorites, gameCount, oneIn, pickGames, pickOdds } = await import('../src/utils/bracketPick');
+const { choose, decodePicks, encodePicks, favorites, gameCount, oneIn, pickGames, pickOdds, waitingOn } = await import('../src/utils/bracketPick');
 const { FORMATS, newestRanking, playoffFormats } = await import('../src/utils/playoffFormats');
 const { scheduleSwap, teamSchedule } = await import('../src/utils/scheduleSwap');
 const { FCS_CHANCE, bowlBoard } = await import('../src/utils/bowlEligibility');
@@ -175,6 +175,13 @@ describe('the bracket picker', async () => {
         expect(board.results).toEqual([8, 5, 7, 6, 8, 5, 7, 6, 8, 7, 8]);
         expect(encodePicks(board.results)).toBe('85768576878');
     });
+    test('an empty slot names the two teams it waits on, or the round while they are open', () => {
+        const wait = (picks: (number | null)[]) => { const all = pickGames(teams, picks); return all.map((g) => g.sides.map((s, i) => (s === null ? waitingOn(all[g.feeds[i]!].sides.map((x) => (x === null ? null : `No. ${x}`)), 'quarterfinal') : s))); };
+        const none = wait(Array(11).fill(null));
+        expect(none[4]).toContain('Winner of No. 8 vs. No. 9');
+        expect(none.at(-1)).toEqual(['Winner of quarterfinal game', 'Winner of quarterfinal game']);
+        expect(wait(board.results).flat().every((s) => typeof s === 'number')).toBe(true);
+    });
     test('changing an early pick clears the later ones that rested on it, and no others', () => {
         const next = choose(teams, board.results, 0, 9);
         expect(next).toEqual([9, 5, 7, 6, null, 5, 7, 6, null, 7, null]);
@@ -217,6 +224,8 @@ describe('the bracket picker', async () => {
         expect(h).toContain('data-flag="cfb-bracket-picker"');
         expect(text).toContain('Pick a winner in any game to start.');
         for (const t of props.board!.teams) expect(text).toContain(t.name);
+        expect(text).toContain('Winner of semifinal game');
+        expect(text).not.toContain('earlier game');
         // nothing can be pressed before the script runs
         expect((h.match(/<button[^>]*class="[^"]*pick-slot[^>]*>/g) ?? []).every((b) => / disabled/.test(b))).toBe(true);
         expect(text).not.toMatch(/NaN|undefined|null|Infinity/);

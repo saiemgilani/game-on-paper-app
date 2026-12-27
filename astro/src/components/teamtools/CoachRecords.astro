@@ -1,6 +1,6 @@
 ---
 /**
- * Head coaches' records (/head-coaches/records, 'cfb-coach-records'): the most wins or the best win rate in a span of seasons, every coach or
+ * Head coaches' records (/head-coaches/records, 'cfb-coach-records'): ranked by any of its number columns over a span of seasons, every coach or
  * those coaching now. A plain GET form, so it works without a script. utils/headCoaches.ts counts; routes/headCoaches.ts reads.
  */
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
@@ -13,7 +13,7 @@ import { sdvIngestStamp } from '../../resources/sdv';
 import { SELECT_NAV, adminParams } from '../../utils/adminView';
 import { assetUrl } from '../../utils/assetUrl';
 import { freshnessStamp } from '../../utils/freshness';
-import { COACH_FIRST_SEASON, rateFloor, record, seasonSpan, winRate, type Tally } from '../../utils/headCoaches';
+import { COACH_FIRST_SEASON, LEADER_SORTS, rateFloor, record, seasonSpan, winRate, type LeaderSort, type Tally } from '../../utils/headCoaches';
 import { formatNumber, generateColorRampValue } from '../../utils/misc';
 import { keepPreviewSurface } from '../../utils/preview';
 
@@ -23,6 +23,8 @@ const stamp = rows ? freshnessStamp(await sdvIngestStamp('cfb', 'head_coach_stin
 const action = keepPreviewSurface('/head-coaches/records', Astro.originPathname ?? Astro.url.pathname);
 const pct = (t: Tally) => (t.wins + t.losses ? `${formatNumber(winRate(t) * 100, 1, 1)}%` : '—');
 const none = (t: Tally) => (t.wins + t.losses ? record(t) : '—');
+// the ordered column's shade, among every coach and not the rows shown: green for the most, purple for the most losses
+const shade = (column: LeaderSort, i: number) => filter.sort === column && generateColorRampValue(i + 1, total, column !== 'losses');
 const title = 'College Football Head Coach Records';
 const description = `Head coaches by wins and win rate since ${COACH_FIRST_SEASON}, with records against ranked teams and in bowls.`;
 const breadcrumbs: PageBreadcrumb[] = [{ title: 'Head Coaches', url: '/head-coaches', active: false }, { title: 'Records', url: '/head-coaches/records', active: true }];
@@ -47,7 +49,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Head Coaches', url: '/head-coac
                         <select name="active" class="form-select form-select-sm"><option value="">All</option><option value="1" selected={filter.active}>Coaching now</option></select>
                     </label>
                     <label class="col-auto text-small">Order
-                        <select name="sort" class="form-select form-select-sm"><option value="wins">Wins</option><option value="rate" selected={filter.sort === 'rate'}>Win rate</option></select>
+                        <select name="sort" class="form-select form-select-sm">{(Object.keys(LEADER_SORTS) as LeaderSort[]).map((k) => <option value={k} selected={k === filter.sort}>{LEADER_SORTS[k]}</option>)}</select>
                     </label>
                     {adminParams(Astro.url.search).map(([k, v]) => <input type="hidden" name={k} value={v} />)}
                     <div class="col-auto"><button type="submit" class="btn btn-sm btn-outline-secondary">Show</button></div>
@@ -77,12 +79,12 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Head Coaches', url: '/head-coac
                         <tbody>{rows.map((r, i) => (
                             <tr>
                                 <td class="text-left text-nowrap"><small class="me-2" style="opacity: 50%">{i + 1}</small><HeadCoachName coach={r.coach} slug={r.slug} /></td>
-                                <td class:list={['text-center numeral', filter.sort === 'wins' && generateColorRampValue(i + 1, rows.length, true)]}>{r.all.wins}</td>
-                                <td class="text-center numeral">{r.all.losses}</td>
-                                <td class:list={['text-center numeral', filter.sort === 'rate' && generateColorRampValue(i + 1, rows.length, true)]}>{pct(r.all)}</td>
-                                <td class="text-center numeral">{r.seasons}</td>
-                                <td class="text-center numeral text-nowrap">{none(r.ranked)}</td>
-                                <td class="text-center numeral text-nowrap">{none(r.bowls)}</td>
+                                <td class:list={['text-center numeral', shade('wins', i)]}>{r.all.wins}</td>
+                                <td class:list={['text-center numeral', shade('losses', i)]}>{r.all.losses}</td>
+                                <td class:list={['text-center numeral', shade('rate', i)]}>{pct(r.all)}</td>
+                                <td class:list={['text-center numeral', shade('seasons', i)]}>{r.seasons}</td>
+                                <td class:list={['text-center numeral text-nowrap', r.ranked.wins + r.ranked.losses > 0 && shade('ranked', i)]}>{none(r.ranked)}</td>
+                                <td class:list={['text-center numeral text-nowrap', r.bowls.wins + r.bowls.losses > 0 && shade('bowls', i)]}>{none(r.bowls)}</td>
                                 <td class="text-left text-nowrap"><HeadCoachStops stops={r.stops} /></td>
                             </tr>
                         ))}</tbody>

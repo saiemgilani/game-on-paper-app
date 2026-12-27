@@ -1,14 +1,19 @@
 ---
-/** Finals from one team's side, one row a game: the series page's meetings and the history page's lists. */
+/**
+ * Finals, one row a game: the history page's lists from one team's side, and the series page's meetings (`team`), which take neither side:
+ * the winner and its score, and the host or a neutral site.
+ */
+import TeamLogoPicture from '../TeamLogoPicture.astro';
 import TeamLink from './TeamLink.astro';
 import type { FootballLeague, TeamGame } from '../../utils/teamGames';
 import { LEAGUES, leaguePath } from '../../utils/league';
 import { carryAdminParams } from '../../utils/adminView';
 import { easternDay } from '../../resources/footballBestGames';
+import { cleanTextForTeam } from '../../utils/misc';
 import { retrieveAllTeams } from '../../utils/teams';
 
-interface Props { league: FootballLeague; games: TeamGame[]; id: string; label: string; /** the series page names the opponent once, so its rows leave it out */ opponent?: boolean; notes?: boolean }
-const { league, games, id, label, opponent = true, notes = true } = Astro.props;
+interface Props { league: FootballLeague; games: TeamGame[]; id: string; label: string; /** the series page's first team, whose games these are: both teams are named above the table, so a row says who won and who hosted */ team?: { id: string; abbr: string }; notes?: boolean }
+const { league, games, id, label, team, notes = true } = Astro.props;
 const link = (path: string) => carryAdminParams(leaguePath(league, path), Astro.url.search);
 const index = new Map(retrieveAllTeams(league).map((t) => [String(t.team_id), t]));
 const day = (iso: string) => new Date(`${easternDay(iso)}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
@@ -22,21 +27,23 @@ const linked = (g: TeamGame) => g.season >= LEAGUES[league].seasons[0];
     <table class="table table-sm mb-0" id={id}>
         <thead><tr>
             <th class="text-left">Date</th>
-            {opponent && <th class="text-left">Opponent</th>}
-            <th class="text-center">Site</th>
-            <th class="text-center">Result</th>
+            {!team && <th class="text-left">Opponent</th>}
+            <th class="text-center">{team ? 'Host' : 'Site'}</th>
+            <th class="text-center">{team ? 'Winner' : 'Result'}</th>
             {anyNote && <th class="text-left">Game</th>}
         </tr></thead>
         <tbody>
             {games.map((g) => {
                 const known = index.get(g.opponent.id);
-                const score = `${g.pf}-${g.pa}`;
+                const sides = team && [team, { id: g.opponent.id, abbr: known?.abbr ?? g.opponent.abbr }], winner = sides && g.result !== 'T' ? sides[g.result === 'W' ? 0 : 1] : null;
+                const host = sides && g.site !== 'neutral' ? sides[g.site === 'home' ? 0 : 1] : null;
+                const score = team ? `${Math.max(g.pf, g.pa)}-${Math.min(g.pf, g.pa)}` : `${g.pf}-${g.pa}`;
                 return (
                     <tr data-game={g.gameId}>
                         <td class="text-left text-nowrap numeral">{day(g.date)}</td>
-                        {opponent && <td class="text-left text-nowrap">{g.opponent.rank !== null && <small class="text-muted">#{g.opponent.rank} </small>}<TeamLink league={league} id={g.opponent.id} name={known?.name ?? g.opponent.name} abbr={known?.abbr ?? g.opponent.abbr} href={known?.seasons.includes(g.season) ? link(`/year/${g.season}/team/${g.opponent.id}`) : null} lazy /></td>}
-                        <td class="text-center">{SITE[g.site]}</td>
-                        <td class="text-center text-nowrap numeral"><strong class={shade[g.result]}>{g.result}</strong> {linked(g) ? <a href={link(`/game/${g.gameId}`)}>{score}</a> : score}</td>
+                        {!team && <td class="text-left text-nowrap">{g.opponent.rank !== null && <small class="text-muted">#{g.opponent.rank} </small>}<TeamLink league={league} id={g.opponent.id} name={known?.name ?? g.opponent.name} abbr={known?.abbr ?? g.opponent.abbr} href={known?.seasons.includes(g.season) ? link(`/year/${g.season}/team/${g.opponent.id}`) : null} lazy /></td>}
+                        <td class="text-center text-nowrap">{host ? <Fragment><TeamLogoPicture league={league} id={host.id} size={20} small class="me-1" lazy />{cleanTextForTeam(host.abbr, host.id)}</Fragment> : SITE[g.site]}</td>
+                        <td class="text-center text-nowrap numeral">{winner ? <Fragment><TeamLogoPicture league={league} id={winner.id} size={20} small class="me-1" lazy /><strong>{cleanTextForTeam(winner.abbr, winner.id)}</strong></Fragment> : sides ? <strong>Tie</strong> : <strong class={shade[g.result]}>{g.result}</strong>} {linked(g) ? <a href={link(`/game/${g.gameId}`)}>{score}</a> : score}</td>
                         {anyNote && <td class="text-left">{g.note}</td>}
                     </tr>
                 );

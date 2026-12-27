@@ -1,7 +1,7 @@
 ---
 /**
  * One head coach's career (/head-coaches/<coach>, 'cfb-coach-records'): the record by school, with the seasons under each. The wins above expected show
- * with 'cfb-coach-wins'. utils/headCoaches.ts counts; routes/headCoaches.ts reads.
+ * with 'cfb-coach-wins'. A coach who also had an NFL team gets those seasons in a table of their own. utils/headCoaches.ts and utils/coachNfl.ts count; routes/headCoaches.ts reads.
  */
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import FreshnessStamp from '../FreshnessStamp.astro';
@@ -12,13 +12,14 @@ import { carryAdminParams } from '../../utils/adminView';
 import { assetUrl } from '../../utils/assetUrl';
 import { isFeatureEnabled } from '../../utils/features';
 import { freshnessStamp } from '../../utils/freshness';
+import { nflRecord, nflTotal } from '../../utils/coachNfl';
 import { COACH_FIRST_SEASON, record, seasonSpan, signed, winRate, type CoachGame, type Measure, type Tally } from '../../utils/headCoaches';
 import { cleanTextForTeam, formatNumber } from '../../utils/misc';
 import { keepPreviewSurface } from '../../utils/preview';
 import { teamAbbr } from '../../utils/teams';
 
 type Props = CoachCareerProps;
-const { slug, career } = Astro.props;
+const { slug, career, nfl } = Astro.props;
 const stamp = career ? freshnessStamp(await sdvIngestStamp('cfb', 'head_coach_stints')) : null;
 const here = Astro.originPathname ?? Astro.url.pathname;
 const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
@@ -90,6 +91,32 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Head Coaches', url: '/head-coac
                     </table>
                 </div>
                 <p class="text-muted text-small" id="coach-career-note">{`Games as head coach of an FBS team since ${COACH_FIRST_SEASON}. Games as an interim count, and a coach away for a few games keeps them.${wins ? " Games without a talent number have no expected wins, so a season's expected and above can cover fewer games than its record." : ''}`}</p>
+                {nfl === null && <p class="text-muted" id="coach-nfl-unavailable">The NFL seasons are temporarily unavailable. Please try again shortly.</p>}
+                {nfl !== null && nfl.length > 0 && (
+                    <Fragment>
+                        <h2 class="fs-5 mt-4">NFL</h2>
+                        <div class="table-responsive" tabindex="0" role="region" aria-label={`${name} by NFL team and season`}>
+                            <table class="table table-sm table-fix-first-col mb-2 w-auto" id="coach-nfl-table">
+                                <thead><tr><th class="text-left">Season</th><th class="text-center">Record</th></tr></thead>
+                                {nfl.map((t) => (
+                                    <tbody>
+                                        <tr>
+                                            <th scope="rowgroup" class="text-left pt-3 text-nowrap">{cleanTextForTeam(t.name, t.team)}{' '}<small class="fw-normal" style="opacity: 50%">{seasonSpan(t.from, t.to)}</small></th>
+                                            <td class="text-center numeral pt-3 fw-bold">{nflRecord(t)}</td>
+                                        </tr>
+                                        {t.seasons.map((y) => (
+                                            <tr>
+                                                <td class="text-left text-nowrap">{y.linked ? <a href={keep(`/nfl/year/${y.season}/team/${t.team}`)}>{y.season}</a> : y.season}{y.interim && <small class="ms-1" style="opacity: 50%">interim</small>}</td>
+                                                <td class="text-center numeral text-nowrap">{nflRecord(y)}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                ))}
+                            </table>
+                        </div>
+                        <p class="text-muted text-small" id="coach-nfl-note">{`${nfl.length > 1 ? `${nflRecord(nflTotal(nfl))} as an NFL head coach, playoffs included.` : 'Playoffs included.'} These games are not in the numbers above.`}</p>
+                    </Fragment>
+                )}
             </Fragment>
         )}
     </div>
