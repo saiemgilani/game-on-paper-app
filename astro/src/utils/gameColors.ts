@@ -202,7 +202,8 @@ export const NFL_BEARS_NAVY_MIN_DELTA_E = 33;
 const NFL_BEARS_ID = '3';
 /**
  * Miami's teal still reads as a mid blue just past 20 apart: 21.7 from the Chargers' team_info blue, 20.2 from Detroit's.
- * Closer than this, Miami charts in its orange, in either theme; the opponent keeps its colour and no other team changes.
+ * A pick with the teal closer than this charts Miami in its orange, in either theme; the opponent keeps the colour picked
+ * for it. Under 20, pickGameColors has already moved one of the two, which can be the opponent.
  */
 export const NFL_DOLPHINS_TEAL_MIN_DELTA_E = 22;
 const NFL_DOLPHINS_ID = '15';
