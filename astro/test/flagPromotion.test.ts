@@ -166,13 +166,17 @@ describe('/admin/api/flag-promote', () => {
     });
 
     test('GitHub refusing says what to fix and frees the flags; no answer keeps them; the token is never in an answer or a log', async () => {
-        for (const [status, says] of [[401, 'expired'], [403, 'Actions: read and write'], [404, 'Actions: read and write'], [500, 'nothing was started']] as const) {
+        for (const [status, says] of [[401, 'expired'], [403, 'Actions: read and write'], [404, 'Actions: read and write'], [422, 'nothing was started']] as const) {
             answer = () => new Response('{"message":"gh-secret-token"}', { status });
             const r = await ask([A]);
             expect(r).toMatchObject({ status: 502, error: expect.stringContaining(says) });
             expect(r.text + JSON.stringify(audit)).not.toContain('gh-secret-token');
             expect(kv.has(requestKey(A)), String(status)).toBe(false);
         }
+        answer = () => new Response('', { status: 502 });
+        expect(await ask([A])).toMatchObject({ status: 502, error: expect.stringContaining('may still be on its way') });
+        expect(kv.has(requestKey(A))).toBe(true);
+        kv.delete(requestKey(A));
         answer = () => { throw new Error('timeout gh-secret-token'); };
         const r = await ask([A]);
         expect(r).toMatchObject({ status: 502, error: expect.stringContaining('may still be on its way') });
@@ -197,7 +201,7 @@ describe("the pull request's text", () => {
         expect(body).toContain('pr-previews/flag-evidence/shots/a/x.jpg)');
         expect(body).not.toContain('before.jpg');
         expect(body).toContain('- Built in #568');
-        expect(body).toContain('- Jack: block (stale). totals ## wrong @\u200bteam **Overridden by Saiem:** fixed in #660');
+        expect(body).toContain('- Jack: block (stale). totals #\u200b#\u200b wrong @\u200bteam **Overridden by Saiem:** fixed in #\u200b660');
         expect(body).toContain('- Saiem: approve. 3 teams');
         expect(body).not.toContain('Gone');
         expect(body).toContain('- Gate `live-game-check` cleared by Jack: watched one');

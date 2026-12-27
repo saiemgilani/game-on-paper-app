@@ -136,7 +136,7 @@ describe('the list', () => {
         expect(body.rows.map((r) => r.email)).toEqual(['ann@x.org']);
         expect(body.seats.map((s) => [s.contract, s.email, s.live])).toEqual([
             ['Agency 1', 'gus@agency.com', false], ['state  2027', 'abe@state.edu', true], ['State 2027', 'dee@state.edu', true], ['', 'hal@agency.com', true]]);
-        expect(seatsNote(body)).toBe('3 seats held now, 1 ended. By contract: Agency 1 (0), state  2027 (2). 1 has no contract recorded: save the seat again under Overview with one.');
+        expect(seatsNote(body)).toBe('3 seats held now, 1 ended. By contract: Agency 1 (0), state  2027 (2). 1 has no contract recorded: save the seat again under Overview with one, and with its team and add-ons.');
         expect(seatsNote({ seats: [], seatsUnread: 2, capped: true })).toBe('2 stored rows could not be read, so a seat may be missing here. The list is capped, so a seat past it is not shown.');
         for (const s of body.seats) expect(seatCells(s)).toHaveLength(SEAT_HEAD.length);
         expect(seatCells(body.seats[3])[1]).toEqual([{ label: 'none recorded', cls: 'warn' }]);

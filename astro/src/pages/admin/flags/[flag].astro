@@ -88,7 +88,7 @@ const backfillRows = [...(s.note?.backfill ?? []), ...((s.note?.backfill ?? []).
 
   {t.state === "approved" && (
     <div class="alert alert-success small" id="fl-ready">
-      <b>Approved: ready to promote.</b> The owner asks for the PR on <a href="/admin/flags">All flags</a>. It changes <code>'{flag}': 'preview'</code> to <code>'on'</code> in <code>{flagStatePath(flag)}</code> and removes the matching evidence entry. Promotion requires owner approval. Nothing turns on from this page.
+      <b>Approved: ready to promote.</b> The owner asks for the PR on <a href="/admin/flags">All flags</a>. It changes <code>'{flag}': 'preview'</code> to <code>'on'</code> in <code>{flagStatePath(flag)}</code> and removes the matching evidence entry. Nothing turns on from this page.
       {(s.note?.backfill ?? []).some((b) => b.when === "after") && <div class="mt-1">Carry into the PR body (after promotion): {(s.note?.backfill ?? []).filter((b) => b.when === "after").map((b) => b.item).join("; ")}</div>}
     </div>
   )}

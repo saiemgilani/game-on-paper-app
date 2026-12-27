@@ -150,7 +150,7 @@ export const platform = {
     // definition, the season leaderboards that show it and the terms next to it, with a link to it from the term's entry on
     // /glossary and from the "?" beside a leaderboard column (utils/metricHelp.ts; the NFL boards' own help has no link). The glossary keeps every definition; the slugs are fixed in static/glossary*.json. A definition under 200
     // characters gets a page that search engines are told to skip. On promotion: the sitemap lists the pages by itself.
-    // The leaderboards are held up to three days: after a demotion purge tags=season too, or their links lead to the 404.
+    // The leaderboards are held up to three days: after a demotion purge tags=season,nba,wnba,mbb,wbb too, or their links lead to the 404.
     // Off: the pages are the 404 and /glossary and the leaderboards are byte-for-byte today's.
     'glossary-term-pages': 'preview',
     // ACC-2026-0458: one stylesheet a page instead of three or four, with the rules no page can match left out. Every page but the

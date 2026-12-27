@@ -47,6 +47,6 @@ export function seatNote(seats: Seat[]): string {
     return [
         `${live} ${live === 1 ? 'seat' : 'seats'} held now${ended ? `, ${ended} ended` : ''}.`,
         byContract.size ? `By contract: ${[...byContract.values()].map((c) => `${c.name} (${c.n})`).join(', ')}.` : '',
-        none?.n ? `${none.n} ${none.n === 1 ? 'has' : 'have'} no contract recorded: save the seat again under Overview with one.` : '',
+        none?.n ? `${none.n} ${none.n === 1 ? 'has' : 'have'} no contract recorded: save the seat again under Overview with one, and with its team and add-ons.` : '',
     ].filter(Boolean).join(' ');
 }

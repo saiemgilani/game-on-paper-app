@@ -117,7 +117,9 @@ export function grantEntitlement(current: unknown, g: Grant, opts: { now?: numbe
             const raw = current && typeof current === 'object' ? current as Record<string, unknown> : {};
             const own = p.pro ?? (g.sub && isProTier(raw.tier) && raw.sub === g.sub ? raw : null);
             const team = g.team !== undefined ? str(typeof g.team === 'string' ? g.team.slice(0, 100) : '') : str(own?.team);
-            const contract = seatContract(g.tier, g.contract !== undefined ? g.contract : own?.contract);
+            // an admin save with no contract given also keeps a lapsed seat's: it is a record, not something bought
+            const lapsed = !own && !g.sub && isProTier(raw.tier) && SEAT_TIERS.includes(raw.tier) ? raw.contract : undefined;
+            const contract = seatContract(g.tier, g.contract !== undefined ? g.contract : own?.contract ?? lapsed);
             const addons = g.addons !== undefined ? cleanAddons(g.addons) : cleanAddons(own?.addons);
             p.pro = { tier: g.tier, expires: expires(p.pro?.expires), ...(team ? { team } : {}), ...(contract ? { contract } : {}), ...(addons.length ? { addons } : {}), ...owner(p.pro) };
         }

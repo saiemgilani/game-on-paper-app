@@ -482,8 +482,9 @@ account per 10 minutes). The service account and the shared login can read the t
   - Setup, both the owner's: the `GH_DISPATCH_TOKEN` secret (`docs/secrets.md`; unset, the button is off and the tab says so), and
     *Settings > Actions > General > Allow GitHub Actions to create and approve pull requests* (without it the run pushes the branch,
     ends red and links the compare page).
-  - The PR's tests and evidence start when someone presses *Approve workflows to run* in its merge box. The token can start
-    workflows only: `main` has no branch protection, so a token that can write code could deploy.
+  - The PR's tests and evidence start when someone presses *Approve workflows to run* in its merge box. The token can't
+    write code (`main` has no branch protection), but it can start any workflow, `deploy.yml` included: treat it as a deploy credential.
+  - The repository is public, so the PR publishes the votes, overrides, gate notes, caveat and backfill items it quotes.
 Logic and tests: `utils/flagVotes.ts`, `test/flagVotes.test.ts`, `test/flagPromotion.test.ts`.
 
 **Customers tab** (the `/admin` *Customers* tab, an admin tool with no flag; the owner only, `utils/adminAuth.ts`
@@ -493,7 +494,7 @@ refund and dispute holds (`bill:hold:*`), first-seen date and last sign-in, coun
 stored webhook events (`bill:evt:*`, matched by the KV metadata `markEvent` writes), sign-in attempts and errors.
 Entitlements are still changed under Overview.
 - **Seats:** the tab lists every Program and Agency seat by contract (`utils/seatRecord.ts`, ACC-2026-0175 G-S). A seat is one
-  address's entitlement row on `SEAT_TIERS`; its `contract` is typed on the Pro entitlements form (blank keeps the one on record)
+  address's entitlement row on `SEAT_TIERS`; its `contract` is typed on the Pro entitlements form (blank keeps the one on record, a lapsed seat's too)
   and lives in that row, so it moves and goes with the account. Honor system: it counts seats and enforces no limit (owner
   2026-12-07). `activeStoredEntitlement` leaves `contract` out, so no page a customer opens carries it, except their own
   `/account/export`, which lists the stored row.

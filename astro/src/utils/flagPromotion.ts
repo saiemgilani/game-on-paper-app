@@ -4,9 +4,10 @@
 // .github/workflows/flag-promote.yml, which edits the registry (scripts/promote-flags.mjs), pushes the branch and opens the
 // pull request; the owner reviews and merges it.
 //
-// GH_DISPATCH_TOKEN can start a workflow and nothing more (a fine-grained token on this repository with Actions: write), so
-// the Worker never holds a token that can write code: main has no branch protection, and a push to it deploys. Unset,
-// the button is off and says so. The repository is public, so the request and the votes it quotes are too.
+// GH_DISPATCH_TOKEN is a fine-grained token on this repository with Actions: write alone. It can't write code (main has no
+// branch protection, and a push to it deploys), but it can start or cancel any workflow here, deploy.yml included, so it
+// is a deploy credential. Unset, the button is off and says so. The repository is public, so everything the pull request
+// quotes is too: votes, overrides, gate notes, the caveat and the backfill items.
 import { EVIDENCE_BASE, gateStamps, gateStates, loadCard, noteStamp, readFlag, tabDigest, tally, type Card, type FlagStore, type Tally } from './flagVotes';
 import type { FlagEvidence } from './flagEvidence';
 
@@ -36,9 +37,9 @@ export async function readApproval(kv: KVNamespace, flag: string, gateNames: str
 
 // ---------------------------------------------------------------- the pull request's text
 
-/** What a person typed, on one line that can't open a comment, a tag or a heading, or mention a GitHub account. */
+/** What a person typed, on one line that can't open a comment, a tag or a heading, mention an account, or close an issue ("fixes #12"). */
 const typed = (s: unknown): string => String(s ?? '').replace(/\s+/g, ' ').trim()
-    .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('@', '@\u200b').replace(/[[\]`*|\\]/g, '\\$&');
+    .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replace(/[@#]/g, '$&\u200b').replace(/[[\]`*|\\]/g, '\\$&');
 const statusLine = (card: Card) => ['E1', 'E2', 'E3', 'E4'].map((k) => `${k} ${typed(card.checks[k]?.status ?? 'not run')}`).join(', ');
 const num = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? x : null);
 
@@ -127,6 +128,8 @@ export async function startPromotion(token: string, flags: string[], by: string,
     if (r.ok) return null;
     if (r.status === 401) return failed('GitHub refused the token (HTTP 401): it has expired or was revoked, so set GH_DISPATCH_TOKEN again');
     if (r.status === 403 || r.status === 404) return failed(`GitHub refused the request (HTTP ${r.status}): GH_DISPATCH_TOKEN needs Actions: read and write on this repository`);
+    // a gateway's error can come after GitHub took the request
+    if (r.status >= 500) return { error: `GitHub answered HTTP ${r.status}, so the pull request may still be on its way: check the workflow runs before trying again`, unsure: true };
     return failed(`GitHub answered HTTP ${r.status}, so nothing was started`);
 }
 

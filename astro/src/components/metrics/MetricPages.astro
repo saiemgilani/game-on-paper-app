@@ -86,7 +86,7 @@ const other = page ? METRIC_PAGES.filter((m) => m.group === page.group) : [];
         {page && season !== null && load.view !== 'index' && (
             <Fragment>
                 <h1 class="fs-3 m-0">{copy.h1}</h1>
-                <p data-intro class="m-0 mb-2 text-muted text-small">{page.about}{lowIsBest(page) ? ' Lower is better.' : ''}{help?.href && <Fragment>{' '}<a href={termPage?.(help.slug) ?? keep(help.href)}>More in the glossary</a></Fragment>}</p>
+                <p data-intro class="m-0 mb-2 text-muted text-small">{page.about}{lowIsBest(page) ? ' Lower is better.' : ''}{help?.href && <Fragment>{' '}<a href={termPage?.(help.slug) ?? keep(help.href)} data-flag={termPage && 'glossary-term-pages'}>More in the glossary</a></Fragment>}</p>
                 <FreshnessStamp stamp={load.stamp} />
                 <div class="d-flex flex-wrap gap-2 mb-3">
                     <select id="metric-page-metric" class="form-select form-select-md w-auto" aria-label="Metric" onchange={SELECT_NAV}>

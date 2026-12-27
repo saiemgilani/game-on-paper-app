@@ -57,5 +57,5 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
     auditAdmin(locals, 'flag-promote', flags.join(' '), true);
     await Promise.all(flags.map((flag) => appendLog(kv, { kind: 'promote', flag, actor: user.user, ts, flags }).catch(() => {})));
-    return reply(200, { ok: true, runs: PROMOTE_RUNS, message: `Asked GitHub for one pull request with ${flags.length} ${flags.length === 1 ? 'feature' : 'features'}. It opens in a minute or two, and nothing is public until you merge it.` });
+    return reply(200, { ok: true, runs: PROMOTE_RUNS, message: `Asked GitHub for one pull request with ${flags.length} ${flags.length === 1 ? 'feature' : 'features'}. It opens in a few minutes, and nothing is public until you merge it.` });
 };

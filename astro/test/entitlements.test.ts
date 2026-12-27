@@ -24,6 +24,10 @@ describe("a seat's contract", () => {
         expect(grantEntitlement(seat, { tier: 'program', expires: d(90), contract: '' }, { now: NOW })).not.toHaveProperty('contract');
         expect(grantEntitlement(seat, { tier: 'pro', expires: d(90) }, { now: NOW })).not.toHaveProperty('contract');
         expect(grantEntitlement(null, { tier: 'pro', expires: d(90), contract: 'x' }, { now: NOW })).not.toHaveProperty('contract');
+        // a seat renewed after it ended keeps it too, by the admin's save alone, and its team stays what the save says
+        const ended = { ...seat, expires: d(-3) };
+        expect(grantEntitlement(ended, { tier: 'program', expires: d(90), team: '' }, { now: NOW })).toEqual({ tier: 'program', expires: d(90), contract: 'State 2027' });
+        expect(grantEntitlement(ended, { tier: 'program', expires: d(90), sub: 'sub_x' }, { now: NOW })).not.toHaveProperty('contract');
         // Plus beside it and a move to another address keep it
         expect(grantEntitlement(seat, { tier: 'plus', expires: d(9) }, { now: NOW })).toMatchObject({ contract: 'State 2027', plusExpires: d(9) });
         expect(mergeEntitlementRows(null, seat, NOW)).toMatchObject({ contract: 'State 2027' });
