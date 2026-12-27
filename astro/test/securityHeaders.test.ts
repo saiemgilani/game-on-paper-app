@@ -27,7 +27,7 @@ describe('withSecurityHeaders', () => {
         const policy = Object.fromEntries(CSP_POLICY.split('; ').map((d) => { const [k, ...v] = d.split(' '); return [k, v]; }));
         const need: Record<string, string[]> = {
             'script-src': ["'self'", 'https://plausible.io', 'https://challenges.cloudflare.com', 'https://static.cloudflareinsights.com'],
-            'connect-src': ["'self'", 'https://plausible.io'],
+            'connect-src': ["'self'", 'wss://gameonpaper.com', 'https://plausible.io'],
             'img-src': ['https://a.espncdn.com', 'https://s.espncdn.com', 'https://static.www.nfl.com', 'https://raw.githubusercontent.com', 'data:'],
             'form-action': ["'self'", 'https://checkout.stripe.com'], // /billing/checkout redirects its form post there
             'frame-src': ["'self'", 'https://www.youtube-nocookie.com', 'https://challenges.cloudflare.com'],

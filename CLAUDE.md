@@ -628,7 +628,7 @@ per colo, and 35% of those calls answered 503 busy. The flag is infrastructure, 
   again, and the lifecycle rule clears them.
 
 ## Pushed live scores (`'live-score-push'`)
-A prototype (ACC-2026-0458), `'off'`: a live football game page hears the score, clock and status over a WebSocket, about 15 seconds
+ACC-2026-0458, on since 2026-12-27 (Saiem, Dec 26): a live football game page hears the score, clock and status over a WebSocket, about 15 seconds
 after ESPN has them instead of one to two minutes (a model on real play times, not yet seen on a live game).
 - **How:** sdv-db's live writer posts each change of a game to `/api/live/publish/<league>/<id>`; the game's Durable Object
   (`resources/liveGame.ts`, one per game) sends one line of about 110 bytes to every page connected to
@@ -636,17 +636,18 @@ after ESPN has them instead of one to two minutes (a model on real play times, n
   catching up. The page's refresh each minute is unchanged and is the fallback: plays, charts and boxes still come from it.
 - **Which is newer:** a line shows only while it is newer than the page's own "Updated" time, right to within a few seconds. The reader's
   broadcast delay holds a line as it holds a render. A reader with none chosen, or one set to suit the old lag, can now see a score before their TV.
-- **Off:** no script on the page, both addresses are the 404, and Cloudflare ignores the exported class, because `wrangler.jsonc` does
-  not declare it (a test holds the two together).
-- **To turn it on** (the owner's yes), in one reviewed PR and three settings:
-  1. `'on'` in `states/platform.ts`, and `"LiveGame": { "type": "durable-object", "storage": "sqlite" }` under `exports` in `astro/wrangler.jsonc`.
-     **After that deploy the Worker can't be rolled back to any version before it** (Cloudflare refuses across a new class), and a
-     commit that takes the `exports` line out again fails to deploy while the code has the class. Undo the flag line only. Ship it alone.
-     With `'csp-enforce'` on, add `wss://gameonpaper.com` to `connect-src` in both copies first: older Safari does not count it as `'self'`.
-  2. The Worker secret `LIVE_PUBLISH_TOKEN`, and on the live writer's host `SDV_LIVE_PUBLISH_URL=https://gameonpaper.com/api/live` with
-     `SDV_LIVE_PUBLISH_TOKEN` the same value (sdv-db `docs/api-tiers.md`, "Publish hook").
+- **What it needs outside the code:**
+  1. The Worker secret `LIVE_PUBLISH_TOKEN`.
+  2. On the live writer's host, `/etc/sdv-db/live-publish.env` (root, 600) with `SDV_LIVE_PUBLISH_URL=https://gameonpaper.com/api/live` and
+     `SDV_LIVE_PUBLISH_TOKEN` the same value, read by a drop-in of `sdv-db-live-writer` alone: in the shared `sdv-db.env` the
+     basketball writer would post too, to addresses that are a 404 here (sdv-db `docs/api-tiers.md`, "Publish hook").
   3. A Cloudflare skip rule for that host's posts to `/api/live/publish/`, or Super Bot Fight Mode challenges them.
-- **Roll back:** the flag to `'off'` and deploy; leave the class declared. Pages opened before then go on asking every few minutes, get a 404 and keep to their refresh.
+
+  With any of them missing no line reaches a page and nothing else changes; a refused post is in `journalctl -u sdv-db-live-writer` there.
+- **Stop the pushes at once, with no deploy:** `npx wrangler secret delete LIVE_PUBLISH_TOKEN`: every post is refused and the pages keep to their refresh.
+- **Roll back:** the flag to `'off'` (and its line in `test/livePush.test.ts`) and deploy: no script on the page and both addresses are the 404.
+  **Leave `LiveGame` declared in `astro/wrangler.jsonc`**: a commit that takes it out fails to deploy while the code has the class. The Worker
+  can't be rolled back to a version from before that line (Cloudflare refuses across a new class). Pages opened before then go on asking every few minutes, get a 404 and keep to their refresh.
 - **Not covered:** games the writer doesn't follow (FCS and below), basketball, the scoreboards, the tab's title. Those keep their refresh.
 
 ## Shared copy of a recent final (`'recent-final-copy'`)

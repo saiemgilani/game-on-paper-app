@@ -66,7 +66,7 @@ const PATH = /^\/api\/live\/(publish\/)?(cfb|nfl)\/(\d{1,12})$/;
 
 /** optional: a local preview or a test may have neither */
 export interface LiveEnv { LIVE_PUBLISH_TOKEN?: string; LIVE_SCORE_RATE?: RateLimit }
-/** the Worker's own exports; until wrangler.jsonc declares it, LiveGame is there as a bare class with no objects to ask for */
+/** the Worker's own exports; where the config doesn't declare it, LiveGame is there as a bare class with no objects to ask for */
 export type LiveExports = { LiveGame?: DurableObjectNamespace<LiveGame> } | undefined;
 
 /** Answers the two addresses above; null: some other path, or the flag is off, and the request goes on to the site. */

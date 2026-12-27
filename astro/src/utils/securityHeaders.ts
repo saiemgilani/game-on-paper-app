@@ -23,7 +23,8 @@ const SENTRY_INGEST_ORIGIN = '';
 //   (static.www.nfl.com, the URLs in the roster data; utils/league.ts playerPhotoSrc), data: SVGs, and the flag
 //   evidence screenshots on raw.githubusercontent.com (/admin/flags/*, utils/flagVotes.ts EVIDENCE_BASE).
 // - connect: same-origin /api/* and Plausible's event endpoint. The Python API (api.gameonpaper.com) is called
-//   only by the Worker (PYTHON_HTTP_URL), never by a browser, so it is not listed.
+//   only by the Worker (PYTHON_HTTP_URL), never by a browser, so it is not listed. The live score's WebSocket is
+//   ours too, but Safari before 15.4 doesn't count wss: as 'self'.
 // - frames: the YouTube embed in /changelog/2026-08-12, and our own page samples in /admin/access ('self').
 // - forms: ours all post here, but /billing/checkout answers with a redirect to Stripe Checkout, and Chrome holds a form's
 //   redirects to form-action too.
@@ -35,7 +36,7 @@ const CSP_DIRECTIVES: Array<[string, string[]]> = [
     ['style-src', ["'self'", "'unsafe-inline'"]],
     ['img-src', ["'self'", 'data:', 'blob:', 'https://a.espncdn.com', 'https://s.espncdn.com', 'https://static.www.nfl.com', 'https://raw.githubusercontent.com']],
     ['font-src', ["'self'", 'data:']],
-    ['connect-src', ["'self'", 'https://plausible.io', ...(SENTRY_INGEST_ORIGIN ? [SENTRY_INGEST_ORIGIN] : [])]],
+    ['connect-src', ["'self'", 'wss://gameonpaper.com', 'https://plausible.io', ...(SENTRY_INGEST_ORIGIN ? [SENTRY_INGEST_ORIGIN] : [])]],
     ['frame-src', ["'self'", 'https://www.youtube-nocookie.com', 'https://challenges.cloudflare.com']],
     ['worker-src', ["'self'", 'blob:']],
     ['object-src', ["'none'"]],

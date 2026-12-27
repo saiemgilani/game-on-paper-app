@@ -20,6 +20,7 @@ vi.mock('@astrojs/cloudflare/handler', () => ({ handle: vi.fn() })); // src/work
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const POSTS = JSON.parse(readFileSync(new URL('./fixtures/live-push-cfb-401856757.json', import.meta.url), 'utf8'));
+const CONFIG = parse(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8'));
 /** what a page should be sent for one of them */
 const line = (post: any): LiveLine => lineOf(post, 'cfb', '401856757')!;
 const FIXTURES = { cfb: 'usage-cfb-400869270.json.gz', nfl: 'game-401873094-nfl.json.gz' } as const;
@@ -220,17 +221,19 @@ test('src/worker.ts hands a live address to it before the cache, and only with t
     const asked: string[] = [];
     const exports = { LiveGame: { getByName: (name: string) => { asked.push(name); return { fetch: async () => new Response('the game') }; } }, Site: { fetch: async () => new Response('the site') } };
     const ask = async () => { const r = await (worker as any).fetch(new Request('https://site.test/api/live/nfl/7', { headers: { upgrade: 'websocket', origin: 'https://site.test' } }), {}, { exports, waitUntil: () => {}, passThroughOnException: () => {} }); return [await r.text(), r.headers.has('strict-transport-security')]; };
-    expect(await ask()).toEqual(['the site', true]);
-    const flags = FLAGS as Record<string, string>;
-    flags['live-score-push'] = 'on';
-    try { expect(await ask()).toEqual(['the game', false]); } finally { flags['live-score-push'] = 'off'; }
+    const flags = FLAGS as Record<string, string>, public_ = flags['live-score-push'];
+    try {
+        flags['live-score-push'] = 'on';
+        expect(await ask()).toEqual(['the game', false]);
+        flags['live-score-push'] = 'off';
+        expect(await ask()).toEqual(['the site', true]);
+    } finally { flags['live-score-push'] = public_; }
     expect(asked).toEqual(['nfl:7']);
 });
 
 describe('the Durable Object, in workerd', () => {
     const SITE = 'http://site.test';
-    // as wrangler.jsonc will declare the class once the flag goes on
-    const declared = { LiveGame: { type: 'durable-object', storage: 'sqlite' } } as const;
+    const declared = { LiveGame: CONFIG.exports.LiveGame };
     const worker = (name: string, vars: Record<string, string>, exports = {}, more = {}) => ({ config: { name, main: 'test/workers/livePush.ts', compatibility_date: '2026-05-24', compatibility_flags: ['nodejs_compat'], vars, exports, ...more } });
     const server = createTestHarness({ workers: [
         worker('on', { PUSH: 'on', LIVE_PUBLISH_TOKEN: 'secret' }, declared), worker('off', { PUSH: 'off', LIVE_PUBLISH_TOKEN: 'secret' }, declared),
@@ -319,8 +322,8 @@ describe('the Durable Object, in workerd', () => {
     });
 });
 
-test('the flag can\'t go on before the class is declared', () => {
-    const { exports } = parse(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8'));
-    if ((FLAGS['live-score-push'] as string) !== 'off') expect(exports.LiveGame).toEqual({ type: 'durable-object', storage: 'sqlite' });
-    else expect(exports.LiveGame).toBeUndefined();
+test('it is public, and the class stays declared whatever the flag says', () => {
+    expect(FLAGS['live-score-push']).toBe('on'); // rolling back is this line and the flag's, never the one below
+    // Cloudflare refuses a deploy that has the class in the code and not here
+    expect(CONFIG.exports.LiveGame).toEqual({ type: 'durable-object', storage: 'sqlite' });
 });

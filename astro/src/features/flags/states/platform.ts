@@ -159,11 +159,12 @@ export const platform = {
     // Infrastructure, not a page, so it is 'off' or 'on' and never 'preview'; an admin compares with ?flags=lean-site-css:off.
     // Off: the three or four links. On since 2026-12-26. Roll back: back to 'off' and deploy (no purge).
     'lean-site-css': 'on',
-    // ACC-2026-0458, a prototype: a live football game page hears the score, clock and status seconds after ESPN has them, over a
+    // ACC-2026-0458: a live football game page hears the score, clock and status seconds after ESPN has them, over a
     // WebSocket from the game's Durable Object, on top of its refresh each minute, which goes on alone when the connection
-    // can't be made (utils/livePush.ts, resources/liveGame.ts). Global, so 'off' or 'on'. Off: no script on the page, both
-    // addresses are the 404 and no object exists. Turning it on is the owner's yes and three steps: CLAUDE.md "Pushed live scores".
-    'live-score-push': 'off',
+    // can't be made (utils/livePush.ts, resources/liveGame.ts). Global, so 'off' or 'on'. Off: no script on the page and both
+    // addresses are the 404. On since 2026-12-27. Roll back: back to 'off' and deploy, leaving LiveGame declared in wrangler.jsonc
+    // (CLAUDE.md "Pushed live scores").
+    'live-score-push': 'on',
     // ACC-2026-0458: a football final's first two days read one shared processed copy (R2, resources/liveCopy.ts), as a live game does, instead
     // of one per colo's edge cache. The copy is computed again after ten minutes while the game is just over, then every six hours, and a page
     // from it is held until the game settles (two days after kickoff), when the copy kept for good takes over with ESPN's corrections in it.
