@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { timingSafeEqual } from '../utils/adminSession';
 import { FLAGS } from '../utils/features';
-import { lineOf, type LiveLine } from '../utils/livePush';
+import { advancesLine, lineOf, type LiveLine } from '../utils/livePush';
 
 /**
  * 'live-score-push' (ACC-2026-0458): one Durable Object per live football game. sdv-db's live writer posts each change of a game to
@@ -31,7 +31,7 @@ export class LiveGame extends DurableObject {
     // storage is read and written without waiting (storage.kv), so no post and no new page comes between a read and what follows it
     publish(line: LiveLine): { sent: number } | { skipped: 'stale'; seq: number } {
         const held = this.ctx.storage.kv.get<LiveLine>('line');
-        if (held && line.seq <= held.seq) return { skipped: 'stale', seq: held.seq };
+        if (held && !advancesLine(held, line)) return { skipped: 'stale', seq: held.seq };
         if (!held) this.ctx.waitUntil(this.ctx.storage.setAlarm(Date.now() + KEEP_MS));
         this.ctx.storage.kv.put('line', line);
         const text = JSON.stringify(line);

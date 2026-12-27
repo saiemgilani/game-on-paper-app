@@ -8,7 +8,7 @@
 // branch protection, and a push to it deploys), but it can start or cancel any workflow here, deploy.yml included, so it
 // is a deploy credential. Unset, the button is off and says so. The repository is public, so everything the pull request
 // quotes is too: votes, overrides, gate notes, the caveat and the backfill items.
-import { EVIDENCE_BASE, gateStamps, gateStates, loadCard, noteStamp, readFlag, tabDigest, tally, type Card, type FlagStore, type Tally } from './flagVotes';
+import { EVIDENCE_BASE, gateStamps, gateStates, loadCard, noteStamp, readFlag, tabDigest, tally, type Card, type EvidenceIndex, type FlagStore, type IndexEntry, type Tally } from './flagVotes';
 import type { FlagEvidence } from './flagEvidence';
 
 const REPO = 'saiemgilani/game-on-paper-app';
@@ -37,6 +37,30 @@ export async function readApproval(kv: KVNamespace, flag: string, gateNames: str
     const [card, store] = await Promise.all([loadCard(flag), readFlag(kv, flag, gateNames)]);
     const digest = card ? await tabDigest(card.verdict_digest, noteStamp(store.note), gateStamps(gateNames, store.gates)) : '';
     return { flag, card, store, t: tally({ card, digest, gates: gateStates(gateNames, store.gates), note: store.note, votes: store.votes, overrides: store.overrides, owner, now }) };
+}
+
+/** The CDN caches cards and the index separately. After evidenceRevision checks the
+ * declared inputs, require the vote's card and the index to describe one publication. */
+export function matchesPublication({ flag, card, revision }: Approval, entry: IndexEntry | undefined, manifest: FlagEvidence): boolean {
+    if (!entry || !card || !['', 'Earlier deployment', 'Different revision'].includes(revision ?? 'Missing')) return false;
+    if (card.flag !== flag || card.verdict_digest !== entry.verdict_digest || card.generated_at !== entry.generated_at
+        || card.automated_state !== entry.automated_state || card.commit !== entry.commit || card.method !== entry.method
+        || !card.commit || !/^[a-f0-9]{40}$/.test(card.commit)) return false;
+    const routes = entry.routes;
+    if (!Array.isArray(routes) || JSON.stringify(routes) !== JSON.stringify(card.manifest?.routes)) return false;
+    // flag-evidence.mjs prepends a live NBA game when available. Its digest still covers the declared control.
+    const measured = flag === 'bball-latest-strip' && routes.length === manifest.routes.length + 1
+        && /^\/nba\/game\/[1-9]\d*$/.test(routes[0]) ? routes.slice(1) : routes;
+    if (JSON.stringify({ ...card.manifest, routes: measured }) !== JSON.stringify(manifest)) return false;
+    if (card.method === 'local-build') return true;
+    const build = entry.servedVersions?.[routes[0]]?.[0];
+    if (card.method !== 'production-preview' || typeof build !== 'string'
+        || !/^[a-f0-9]{40}-[0-9]+$/.test(build) || !build.startsWith(card.commit + '-')) return false;
+    return routes.every(route => {
+        const observed = card.servedVersions?.[route], indexed = entry.servedVersions?.[route];
+        return Array.isArray(observed) && observed.length === 1 && observed[0] === build
+            && Array.isArray(indexed) && indexed.length === 1 && indexed[0] === build;
+    });
 }
 
 // ---------------------------------------------------------------- the pull request's text
@@ -114,6 +138,23 @@ export function promotionBody(approvals: Approval[], by: string, manifests: Reco
 // ---------------------------------------------------------------- GitHub
 
 const HEADERS = { Accept: 'application/vnd.github+json', 'User-Agent': 'GameOnPaper' };
+
+/** Re-read the public branch directly at dispatch, bypassing the tab's five-minute
+ * raw cache. A rerun can replace a card without changing its application commit. */
+export async function publicationCurrent(index: EvidenceIndex | null, flags: string[]): Promise<boolean> {
+    if (!index?.commit || !index.generated_at || !index.flags) return false;
+    try {
+        const response = await fetch(`${API}/contents/flag-evidence/index.json?ref=pr-previews`, {
+            headers: { ...HEADERS, Accept: 'application/vnd.github.raw+json' },
+            cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(5_000),
+        });
+        if (!response.ok) return false;
+        const fresh = await response.json() as EvidenceIndex;
+        return fresh.commit === index.commit && fresh.generated_at === index.generated_at &&
+            flags.every(flag => !!fresh.flags?.[flag] &&
+                JSON.stringify(fresh.flags[flag]) === JSON.stringify(index.flags?.[flag]));
+    } catch { return false; }
+}
 
 /**
  * Start the workflow. Null when GitHub took the request, else what went wrong; `unsure`: it may have started all the same.

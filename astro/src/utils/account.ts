@@ -1,7 +1,7 @@
 // The self-serve account (lane G7): the pure half. Storage is resources/account.ts; the page is pages/account.astro.
 
 import { planByKey, planOf } from './billing';
-import { entitlementParts, entitlementRow, RANK, type EntitlementRow } from './entitlements';
+import { entitlementParts, entitlementRow, RANK, seatKey, SEAT_TIERS, type EntitlementRow } from './entitlements';
 
 /** What /account shows of one Stripe subscription, stored by the webhook (bill:subs:<email>). */
 export interface SubscriptionView {
@@ -157,11 +157,23 @@ export function mergeEntitlementRows(a: unknown, b: unknown, now = Date.now()): 
     const pa = entitlementParts(a, now);
     const pb = entitlementParts(b, now);
     const later = <T extends { expires: string }>(x: T | null, y: T | null) => (!x ? y : !y ? x : Date.parse(y.expires) > Date.parse(x.expires) ? y : x);
-    // Pro: the higher tier, then the later; the team, contract and add-ons (sold by invoice, not on a subscription) come
-    // along from the other part of the same tier when the kept one has none (a webhook writes a bare part)
+    // Pro: keep the higher tier, then the later expiry. A webhook can write a bare part.
     const [x, y] = [pa.pro, pb.pro];
     let pro = !x || !y ? (x ?? y) : RANK[y.tier] !== RANK[x.tier] ? (RANK[y.tier] > RANK[x.tier] ? y : x) : later(x, y);
     const other = pro === x ? y : x;
-    if (pro && other && other.tier === pro.tier) pro = { ...pro, ...(!pro.team && other.team ? { team: other.team } : {}), ...(!pro.contract && other.contract ? { contract: other.contract } : {}), ...(!pro.addons?.length && other.addons?.length ? { addons: other.addons } : {}) };
+    if (pro && other && other.tier === pro.tier) {
+        // Only two known matching seat contracts can share scope. Copying just a
+        // contract label to a bare seat would falsely establish a match on retry.
+        const seat = SEAT_TIERS.includes(pro.tier);
+        const sameContract = pro.contract && other.contract && seatKey(pro.contract) === seatKey(other.contract);
+        const differentTeam = pro.team && other.team && seatKey(pro.team) !== seatKey(other.team);
+        if (!seat || (sameContract && !differentTeam)) {
+            pro = {
+                ...pro,
+                ...(!pro.team && other.team ? { team: other.team } : {}),
+                ...(!pro.addons?.length && other.addons?.length ? { addons: other.addons } : {}),
+            };
+        }
+    }
     return entitlementRow({ pro, plus: later(pa.plus, pb.plus) });
 }

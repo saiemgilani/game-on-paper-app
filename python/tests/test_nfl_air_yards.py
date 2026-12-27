@@ -90,6 +90,17 @@ def test_the_passing_box_counts_incompletions_too(filled):
     assert any(p["air_yards"] is not None and not p["completion"] for p in attempts)
 
 
+def test_charted_targets_update_receiver_depth_without_changing_the_text_estimate(filled):
+    box = filled[1]["advBoxScore"]
+    receiver = next(r for r in box["receiver"] if r["receiver_player_name"] == "Parker Washington")
+    # Six NFL depths from the season file. The 23-yard target was incomplete.
+    assert (receiver["Tar"], receiver["Rec"]) == (6, 5)
+    assert (receiver["AirYds"], receiver["CompAirYds"], receiver["YAC"]) == (102, 79, 4)
+    assert receiver["aDOT"] == pytest.approx(102 / 6)
+    passer = next(r for r in box["pass"] if r["passer_player_name"] == "Trevor Lawrence")
+    assert (passer["CPOE_est"], passer["CPOE_est_att"]) == (0.1369, 23)
+
+
 def _moved(was, now, path=()):
     """Every path whose value differs; floats to 1e-9, since the paper index sums in no fixed order."""
     if isinstance(was, dict) and isinstance(now, dict):

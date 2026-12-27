@@ -229,7 +229,7 @@ test('no rendering arbitrary destinations, downloads, gated pages, reviewer acce
 });
 
 test('an owner switching back to a guest leaderboard frame never reuses a paid session or cookies', async () => {
-    for (const tier of ['guest', 'plus', 'pro', 'guest']) {
+    for (const tier of ['guest', 'plus', 'pro', 'program', 'agency', 'guest']) {
         const ctx = request('/leaders/teams?view=programs', tier);
         ctx.locals.plus = { tier: 'plus', email: 'original@example.invalid', expires: '2099-01-01' };
         const next = vi.fn(async (_target?: unknown) => new Response(null, { status: 503 }));

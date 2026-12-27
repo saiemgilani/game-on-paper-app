@@ -26,6 +26,11 @@ const RETRY_MS = 5 * 60_000;
 
 const whole = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
 
+/** A reconnect can repeat a snapshot. Allow a later correction to a final, but never reopen a game. */
+export function advancesLine(previous: LiveLine, next: LiveLine): boolean {
+    return next.seq > previous.seq && (previous.status === 'pre' || next.status === previous.status || next.status === 'post');
+}
+
 /** What a page is sent, from the body sdv-db's live writer posts (docs/api-tiers.md there, "Publish hook"); null: not one, or another game's. */
 export function lineOf(body: any, league: string, id: string): LiveLine | null {
     const { seq, ts, state } = body ?? {};
@@ -36,6 +41,8 @@ export function lineOf(body: any, league: string, id: string): LiveLine | null {
 
 /** The header's texts a line changes, each with what it becomes: GameTitle.astro's two numbers, whichever names are links, and the status. */
 function* changes(doc: Document, line: LiveLine): Generator<[Text, string]> {
+    // A regular page refresh may already have replaced the live header with a final.
+    if (![...doc.querySelectorAll('.blog-header p')].some((p) => p.textContent?.startsWith('LIVE - '))) return;
     for (const h1 of doc.querySelectorAll('.blog-header h1')) {
         const texts: Text[] = [];
         const walk = (n: Node) => { for (const c of n.childNodes) if (c.nodeType === 3) texts.push(c as Text); else walk(c); };
@@ -46,11 +53,12 @@ function* changes(doc: Document, line: LiveLine): Generator<[Text, string]> {
         if (mid && mid === tail) yield [mid, home(away(mid.data))];
         else { if (mid) yield [mid, away(mid.data)]; if (tail) yield [tail, home(tail.data)]; }
     }
-    // between quarters ESPN's words can already name the next one (utils/misc.ts footballStatusDetail): the next render says it right
-    if (!line.detail || line.detail.startsWith('End of ')) return;
+    // Between quarters ESPN's words can already name the next one. A final must clear the live label even without a detail.
+    const detail = line.detail && !line.detail.startsWith('End of ') ? line.detail : null;
+    if (!detail && line.status !== 'post') return;
     for (const p of doc.querySelectorAll('.blog-header p')) {
         const text = p.firstChild as Text | null;
-        if (text?.nodeType === 3 && text.data.startsWith('LIVE - ')) yield [text, line.status === 'post' ? line.detail : `LIVE - ${line.detail}`];
+        if (text?.nodeType === 3 && text.data.startsWith('LIVE - ')) yield [text, line.status === 'post' ? detail ?? 'Final' : `LIVE - ${detail}`];
     }
 }
 
@@ -70,7 +78,8 @@ export function headerLine(doc: Document): (line: LiveLine) => void {
     const show = () => {
         undo();
         const built = Date.parse(doc.querySelector('[data-flag="game-updated-stamp"] time')?.getAttribute('datetime') ?? '');
-        if (!line || line.status === 'pre' || !(line.ts > built)) return;
+        // A newer poll can still carry a live snapshot. Keep a pushed final until the final page takes over.
+        if (!line || line.status === 'pre' || !Number.isFinite(built) || (line.status !== 'post' && line.ts <= built)) return;
         for (const [text, data] of [...changes(doc, line)]) { was.push([text, text.data]); text.data = data; }
     };
     doc.addEventListener('gop:refreshing', undo);
@@ -122,5 +131,11 @@ export function startLivePush(doc: Document, getStore: () => Pick<Storage, 'getI
     const delay = () => (picker ? Math.max(Number(picker.value), readDelay(getStore)) : 0);
     const held = heldSwaps(delay, headerLine(doc));
     picker?.addEventListener('change', () => setTimeout(held.check)); // once the choice is saved
-    return listen(doc.location.origin.replace(/^http/, 'ws') + doc.getElementById('live-push')!.dataset.path, held.add, Socket);
+    // Keep the last accepted sequence across connections, including scores still in the delay queue.
+    let latest: LiveLine | undefined;
+    return listen(doc.location.origin.replace(/^http/, 'ws') + doc.getElementById('live-push')!.dataset.path, (next) => {
+        if (latest && !advancesLine(latest, next)) return;
+        latest = next;
+        held.add(next);
+    }, Socket);
 }
