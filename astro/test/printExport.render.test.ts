@@ -21,8 +21,7 @@ test.each([
     ['a game page: a panel in a .container-fluid', '<div class="container-fluid"><div class="row"><astro-island><canvas></canvas></astro-island></div></div>', false],
 ])('the Download PNG line on %s', (_, html, own) => {
     const panel = new JSDOM(html).window.document.querySelector('astro-island')!;
-    expect(exportLinkClass(panel).split(' ').includes('container')).toBe(own);
-    expect(exportLinkClass(panel)).toMatch(/print-export-control text-small text-end mb-2$/);
+    expect(exportLinkClass(panel)).toBe(`${own ? 'container ' : ''}print-export-control text-small text-end mb-2`);
 });
 test('the component places the line with exportLinkClass', () => {
     expect(readFileSync(new URL('../src/components/PrintExportTools.astro', import.meta.url), 'utf8')).toContain('p.className = exportLinkClass(panel);');
