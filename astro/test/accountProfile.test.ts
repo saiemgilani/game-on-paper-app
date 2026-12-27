@@ -16,7 +16,7 @@ import { memEnv, SESSION as kv } from './helpers/memKV';
 import { mintProCookie, PRO_COOKIE, verifyProCookie } from '../src/utils/pro';
 import { cleanName, mergeEntitlementRows, parseAccount } from '../src/utils/account';
 import { claimChangeSend, readAccount, recordSignIn, startEmailChange } from '../src/resources/account';
-import { claimLoginSend, proSessionEmail, sha256Hex } from '../src/resources/pro';
+import { updateEntitlement, deleteEntitlement, claimLoginSend, proSessionEmail, sha256Hex } from '../src/resources/pro';
 import { POST as profile } from '../src/pages/account/profile';
 import { keyedRequest } from '../src/utils/cacheKey';
 
@@ -273,7 +273,7 @@ describe('/account profile: email change', () => {
         const t = await startEmailChange('old@example.com', 'new@example.com');
         await kv.put('pro:ent:new@example.com', JSON.stringify({ tier: 'plus', expires: future(5) }));
         expect(note(await confirm(t, 'old@example.com'))).toBe('email-taken');
-        await kv.delete('pro:ent:new@example.com');
+        await deleteEntitlement('new@example.com');
         await kv.put('pro:cust:new@example.com', 'cus_new');
         expect(note(await confirm(t, 'old@example.com'))).toBe('email-taken');
         expect(calls).toEqual([]);
@@ -293,7 +293,7 @@ describe('/account profile: email change', () => {
         expect(kv.m.get(`pro:chg:${t}`)!.exp! - Date.now()).toBeGreaterThan(6 * 86_400_000);
         // sub_p moved in Stripe; its webhook wrote the new address's row with the Pro part only
         expect(SUBS.sub_p.metadata.gop_email).toBe('new@example.com');
-        await kv.put('pro:ent:new@example.com', JSON.stringify({ tier: 'pro', expires: future(62), sub: 'sub_p' }));
+        await updateEntitlement('new@example.com', () => ({ tier: 'pro', expires: future(62), sub: 'sub_p' }));
         expect(note(await confirm(t, 'old@example.com'))).toBe('email-done');
         const ent = await kv.get('pro:ent:new@example.com', 'json');
         expect([ent.sub, ent.plusSub]).toEqual(['sub_p', 'sub_l']);
@@ -335,6 +335,19 @@ describe('/account profile: email change', () => {
         expect(err.mock.calls.flat().join(' ')).toContain('403');
         err.mockRestore();
         expect(await kv.get('pro:ent:new@example.com')).toBeNull();
+    });
+
+    test('contention during the destination write returns busy and preserves the old row for retry', async () => {
+        await seedOld();
+        const t = await startEmailChange('old@example.com', 'new@example.com');
+        const put = kv.put.bind(kv);
+        const blocked = vi.spyOn(kv, 'put').mockImplementation((k, ...args) =>
+            k === 'pro:ent:new@example.com' ? Promise.reject(new Error('KV PUT failed: 429 Too Many Requests')) : put(k, ...args));
+        expect(note(await confirm(t, 'old@example.com'))).toBe('email-busy');
+        blocked.mockRestore();
+        expect(await kv.get('pro:ent:old@example.com')).not.toBeNull();
+        expect(await kv.get('pro:ent:new@example.com')).toBeNull();
+        expect(note(await confirm(t, 'old@example.com'))).toBe('email-done');
     });
 
     test('two links from one address: only one change runs; the other waits for it, then finds nothing to move', async () => {
@@ -461,7 +474,7 @@ describe('/account profile: email change', () => {
         expect(SUBS.sub_l.metadata.gop_email).toBe('old@example.com');
         // even with the started mark unseen (KV read stale), the lock says this change is the one running
         await kv.put(`pro:chg:${t1}`, JSON.stringify({ from: 'old@example.com', to: 'new@example.com' }));
-        await kv.put('pro:ent:new@example.com', JSON.stringify({ tier: 'pro', expires: future(62), sub: 'sub_p' }));
+        await updateEntitlement('new@example.com', () => ({ tier: 'pro', expires: future(62), sub: 'sub_p' }));
         expect(note(await confirm(t1, 'old@example.com'))).toBe('email-done');
         expect(SUBS.sub_l.metadata.gop_email).toBe('new@example.com');
     });
@@ -513,7 +526,7 @@ describe('/account profile: email change', () => {
         await kv.put('pro:ent:b@example.com', JSON.stringify({ tier: 'plus', expires: future(100) }));
         expect(note(await confirm(await startEmailChange('b@example.com', 'new@example.com'), 'b@example.com'))).toBe('email-taken');
         delete SUBS.sub_n;
-        await kv.put('pro:ent:new@example.com', JSON.stringify({ tier: 'plus', expires: future(-5) }));
+        await updateEntitlement('new@example.com', () => ({ tier: 'plus', expires: future(-5) }));
         expect(note(await confirm(t, 'old@example.com'))).toBe('email-done');
     });
 
@@ -541,7 +554,7 @@ describe('/account profile: email change', () => {
         expect(await kv.get('bill:open:new@example.com')).toBeNull();
         expect(await kv.get('bill:open:old@example.com')).toBeNull();
 
-        kv.m.clear(); calls = [];
+        kv.m.clear(); memEnv.PRO_BUCKET.m.clear(); calls = [];
         await seedOld();
         await kv.put('bill:open:old@example.com', JSON.stringify(['cs_paid']));
         CHECKOUT.cs_paid = 'complete';

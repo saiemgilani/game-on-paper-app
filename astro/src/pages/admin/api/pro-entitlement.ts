@@ -1,3 +1,4 @@
+import { EntitlementBusy } from '../../../resources/entitlementWrites';
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 import { ENTITLEMENT_TIERS, isEmail, normalizeEmail, PRO_ADDONS, PRO_TIERS, type EntitlementTier, type ProAddon } from '../../../utils/pro';
@@ -38,7 +39,16 @@ export const GET: APIRoute = async ({ url }) => {
     return Response.json({ ok: true, email, entitlement: row, holds }, { headers: { 'Cache-Control': 'no-store' } });
 };
 
-export const POST: APIRoute = async ({ request, locals }) => {
+export const POST: APIRoute = async (context) => {
+    try {
+        return await save(context);
+    } catch (err) {
+        if (err instanceof EntitlementBusy) return new Response(err.message, { status: 503, headers: { 'Retry-After': '60', 'Cache-Control': 'no-store' } });
+        throw err;
+    }
+};
+
+const save: APIRoute = async ({ request, locals }) => {
     let form: FormData | null = null;
     try {
         const capped = await capRequest(request, 4 * 1024); // email, tier, date, team, action

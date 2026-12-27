@@ -10,6 +10,7 @@ const secrets = vi.hoisted(() => ({} as Record<string, string>));
 vi.mock('astro:env/server', () => ({ getSecret: (k: string) => secrets[k] }));
 vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV')).memEnv }));
 
+import { withEntitlementWrites } from '../src/resources/entitlementWrites';
 import { memEnv, SESSION as kv } from './helpers/memKV';
 import { addHold, applySubscription, closeDispute, GRACE_MS, liftRefunds, parseHold, periodOver, subscriptionState, verifyStripeSignature } from '../src/utils/billing';
 import { TERMS_VERSION } from '../src/utils/legalPages';
@@ -50,7 +51,7 @@ let stripeStatus = 0;  // non-zero: every Stripe call answers this
 let discordStatus = 200;
 let siteverify: Record<string, unknown> = {};
 beforeEach(() => {
-    kv.m.clear();
+    kv.m.clear(); memEnv.PRO_BUCKET.m.clear();
     calls = [];
     resendDown = false;
     sessionStatus = 'open';
@@ -167,6 +168,21 @@ describe('POST /billing/webhook', () => {
     const completed = { id: 'evt_c1', type: 'checkout.session.completed', livemode: false,
         data: { object: { id: 'cs_test_1', mode: 'subscription', customer: 'cus_1', subscription: 'sub_1', metadata: { gop_email: 'buyer@example.com' } } } };
 
+    test('a checkout without a subscription cannot restore customer data', async () => {
+        const event = { ...completed, data: { object: { ...completed.data.object, subscription: null } } };
+        expect((await deliver(event)).status).toBe(200);
+        expect(await kv.get('pro:cust:buyer@example.com')).toBeNull();
+    });
+
+    test('a busy subscription sync leaves the open checkout visible to deletion', async () => {
+        await kv.put('bill:open:buyer@example.com', JSON.stringify(['cs_test_1']));
+        subs = { sub_1: sub({ email: 'buyer@example.com' }) };
+        await withEntitlementWrites(['buyer@example.com'], async () => {
+            expect((await deliver(completed)).status).toBe(503);
+        });
+        expect(await kv.get('bill:open:buyer@example.com', 'json')).toEqual(['cs_test_1']);
+    });
+
     test('503 until configured; 400 on a bad signature; 413 over the cap', async () => {
         delete secrets.STRIPE_WEBHOOK_SECRET;
         expect((await deliver(completed)).status).toBe(503);
@@ -179,13 +195,27 @@ describe('POST /billing/webhook', () => {
 
     test("a checkout whose subscription names another address by now stores the customer there, or nowhere after a deletion", async () => {
         for (const [i, email] of [null, 'Moved@Example.com'].entries()) {
-            kv.m.clear();
+            kv.m.clear(); memEnv.PRO_BUCKET.m.clear();
             subs = { sub_1: sub({ email }) };
             expect((await deliver({ ...completed, id: `evt_gone${i}` })).status).toBe(200);
             expect(await kv.get('pro:cust:buyer@example.com'), String(email)).toBeNull();
             expect(await ent('buyer@example.com')).toBeNull();
             expect(await kv.get('pro:cust:moved@example.com')).toBe(email ? 'cus_1' : null);
         }
+    });
+
+    test('a move between the Stripe lookup and the guarded read retries without restoring the old owner', async () => {
+        const base = fetch;
+        let calls = 0;
+        vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+            if (String(url).includes('/v1/subscriptions/sub_1?') && ++calls === 2) subs.sub_1 = sub({ email: 'moved@example.com' });
+            return base(url, init);
+        }));
+        const event = { id: 'evt_moved', type: 'customer.subscription.updated', data: { object: { id: 'sub_1' } } };
+        expect((await deliver(event)).status).toBe(503);
+        expect(await ent('buyer@example.com')).toBeNull();
+        expect((await deliver(event)).status).toBe(200);
+        expect(await ent('moved@example.com')).toMatchObject({ sub: 'sub_1' });
     });
 
     test('a completed checkout grants the plan and stores the customer; a redelivery is not applied twice', async () => {
@@ -205,7 +235,7 @@ describe('POST /billing/webhook', () => {
             await deliver(completed);
             const without = kept();
             expect(without.length).toBeGreaterThan(1);
-            kv.m.clear(); calls = [];
+            kv.m.clear(); memEnv.PRO_BUCKET.m.clear(); calls = [];
             const sent = queues.on('webhook');
             const res = await deliver(completed);
             expect([res.status, await res.text(), kv.m.size, calls.length]).toEqual([200, 'queued', 0, 0]);
@@ -448,7 +478,7 @@ describe('POST /billing/webhook', () => {
         expect(posts.every((c) => c.url.startsWith(`${OPS}?`))).toBe(true);
         for (const bad of [undefined, 'https://example.com/not-a-webhook']) {
             if (bad === undefined) delete secrets.DISCORD_BILLING_WEBHOOK_URL; else secrets.DISCORD_BILLING_WEBHOOK_URL = bad;
-            kv.m.clear(); calls = [];
+            kv.m.clear(); memEnv.PRO_BUCKET.m.clear(); calls = [];
             await deliver({ id: 'evt_s2', type: 'customer.subscription.created', data: { object: { id: 'sub_1' } } });
             expect((await deliver({ ...completed, id: `evt_c3${bad ? 'b' : 'u'}` })).status).toBe(200);
             expect(calls.some((c) => c.url.startsWith('https://discord.com/'))).toBe(false);
@@ -465,7 +495,7 @@ describe('POST /billing/webhook', () => {
         expect(post.body).toContain('sub_old');
         expect(post.body).not.toContain('buyer@');
         // a first purchase posts nothing
-        kv.m.clear(); calls = []; delete subs.sub_old;
+        kv.m.clear(); memEnv.PRO_BUCKET.m.clear(); calls = []; delete subs.sub_old;
         await deliver({ ...completed, id: 'evt_c2' });
         expect(calls.some((c) => c.url.startsWith('https://discord.com/'))).toBe(false);
     });
@@ -493,14 +523,14 @@ describe('POST /billing/webhook', () => {
 
     test('every ended status ends the part; an earlier period end never shortens a later one', async () => {
         for (const status of ['unpaid', 'paused', 'incomplete_expired']) {
-            kv.m.clear();
+            kv.m.clear(); memEnv.PRO_BUCKET.m.clear();
             subs.sub_1 = sub();
             await deliver({ ...completed, id: `evt_c_${status}` });
             subs.sub_1 = sub({ status });
             await deliver({ id: `evt_${status}`, type: 'customer.subscription.updated', data: { object: { id: 'sub_1' } } });
             expect(await ent('buyer@example.com'), status).toBeNull();
         }
-        kv.m.clear();
+        kv.m.clear(); memEnv.PRO_BUCKET.m.clear();
         subs.sub_1 = sub({ end: NOW_S + 300 * 86_400 });
         await deliver({ ...completed, id: 'evt_c9' });
         const later = (await ent('buyer@example.com')).expires;
