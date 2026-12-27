@@ -89,6 +89,7 @@ def trace(source: str, season: int, tag: str, filename: str) -> Row:
 
     dataset = source.replace("/", ".")
     before = stamps().get(dataset)
+    result: Row
     try:
         page = api(f"{source}?season={season}&select={','.join(columns)}&limit={LIMIT}")
         result = compare(release, page, source, season)
