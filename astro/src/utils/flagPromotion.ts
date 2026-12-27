@@ -21,12 +21,16 @@ export const PROMOTE_MAX = 20;
 const BODY_MAX = 60_000;
 export const promoteBranch = 'chore/promote-';
 
-/** while a request is being turned into a pull request, the flag can't be requested again */
-export const requestKey = (flag: string) => `flagreq:${flag}`;
-export const REQUEST_TTL_S = 15 * 60;
-export interface PromotionRequest { by: string; ts: string }
+/** One request at a time: GitHub keeps a single waiting run of the workflow, so a third would cancel the second. The key
+ * outlives a run (about two minutes). */
+export const REQUEST_KEY = 'flagreq';
+export const REQUEST_TTL_S = 5 * 60;
 
-export interface Approval { flag: string; card: Card | null; store: FlagStore; t: Tally }
+export interface Approval {
+    flag: string; card: Card | null; store: FlagStore; t: Tally;
+    /** flagVotes evidenceRevision: '' when the card was measured on the running build */
+    revision?: string;
+}
 
 /** One flag's evidence, votes and outcome, read now: an approval on the page may have gone stale since it was drawn. */
 export async function readApproval(kv: KVNamespace, flag: string, gateNames: string[], owner: string | null, now: number): Promise<Approval> {
@@ -72,7 +76,7 @@ function flagSection(a: Approval, manifest: FlagEvidence, stillOff: string[]): s
     return [
         `### \`${flag}\``,
         c.summary ? `${typed(c.summary)}\n` : '',
-        `- Evidence: ${statusLine(c)}${speed ? `. ${speed}` : ''}. Card of ${typed(c.generated_at).slice(0, 16)} UTC${pictures.length ? `: ${pictures.join(', ')}` : ''}`,
+        `- Evidence: ${statusLine(c)}${speed ? `. ${speed}` : ''}. Card of ${typed(c.generated_at).slice(0, 16)} UTC${a.revision ? `, not measured on the build that was live when this was asked for (${a.revision.toLowerCase()})` : ''}${pictures.length ? `: ${pictures.join(', ')}` : ''}`,
         prs.length ? `- Built in ${prs.map((n) => `#${n}`).join(', ')}` : '',
         ...t.votes.filter((v) => v.decision !== 'withdraw').map((v) => `- ${typed(v.name)}: ${v.decision}${v.status === 'current' ? '' : ` (${v.status})`}${v.spotcheck || v.reason ? `. ${typed(v.spotcheck || v.reason)}` : ''}${v.override ? ` **Overridden by ${typed(v.override.by)}:** ${typed(v.override.reason)}` : ''}`),
         ...Object.entries(store.gates).filter(([, g]) => g?.cleared).map(([name, g]) => `- Gate \`${name}\` cleared by ${typed(g!.by)}: ${typed(g!.note)}`),

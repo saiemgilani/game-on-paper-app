@@ -3,8 +3,8 @@ import { getSecret } from 'astro:env/server';
 import { adminAuthConfig, ownerPostBody } from '../../../utils/adminAuth';
 import { FLAGS } from '../../../utils/features';
 import { FLAG_EVIDENCE } from '../../../utils/flagEvidence';
-import { openPromotions, PROMOTE_MAX, PROMOTE_RUNS, promotionBody, prUrl, readApproval, REQUEST_TTL_S, requestKey, startPromotion, type PromotionRequest } from '../../../utils/flagPromotion';
-import { adminStore, appendLog } from '../../../utils/flagVotes';
+import { openPromotions, PROMOTE_MAX, PROMOTE_RUNS, promotionBody, prUrl, readApproval, REQUEST_KEY, REQUEST_TTL_S, startPromotion } from '../../../utils/flagPromotion';
+import { adminStore, appendLog, evidenceRevision, loadIndex } from '../../../utils/flagVotes';
 import { auditAdmin } from '../../../utils/telemetry';
 
 export const prerender = false;
@@ -12,7 +12,9 @@ export const prerender = false;
 // The Flags tab's promotion button (utils/flagPromotion.ts): one pull request that turns on the approved flags named.
 //   POST json {flags: [name, ...]}  -> { ok: true, message, runs } once GitHub has taken the request
 // The owner's named account only. Every flag must be approved now, on evidence, votes, gates and notes read by this request,
-// and in no open promotion pull request; one that is not refuses the whole batch and says which and why.
+// on a card measured for the inputs its evidence entry lists today, and in no open promotion pull request; one that is not
+// refuses the whole batch and says which and why. A card from an earlier build is still good for its 48 hours (E10): the
+// pull request says so, and its own evidence job measures the change.
 const reply = (status: number, body: Record<string, unknown>) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 
 export const POST: APIRoute = async ({ request, locals }) => {
@@ -33,26 +35,31 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const cfg = adminAuthConfig();
     const owner = cfg.mode === 'accounts' ? cfg.accounts.find((a) => a.role === 'owner')?.u ?? null : null;
     const now = Date.now();
-    const [open, approvals, asked] = await Promise.all([
+    const [open, index, approvals, asked] = await Promise.all([
         openPromotions(),
+        loadIndex(),
         Promise.all(flags.map((f) => readApproval(kv, f, FLAG_EVIDENCE[f].gates ?? [], owner, now))),
-        Promise.all(flags.map((f) => kv.get<PromotionRequest>(requestKey(f), 'json'))),
+        kv.get(REQUEST_KEY),
     ]);
     // `open` null: GitHub's list could not be read. The workflow looks again before it pushes, so that is not a stop.
     const inPr = flags.filter((f) => open?.[f]);
     if (inPr.length) return bad(`already in an open pull request: ${inPr.map((f) => `${f} (${prUrl(open![f])})`).join(', ')}`, 409);
-    const pending = flags.filter((_, i) => asked[i]);
-    if (pending.length) return bad(`asked for less than ${REQUEST_TTL_S / 60} minutes ago: ${pending.join(', ')}. Check the workflow runs first`, 409);
+    if (asked) return bad(`the last request is under ${REQUEST_TTL_S / 60} minutes old (${asked}): one at a time, so try again shortly`, 409);
     const not = approvals.filter((a) => a.t.state !== 'approved');
     if (not.length) return bad(`not approved now: ${not.map((a) => `${a.flag} (${[...a.t.blockers, ...a.t.waiting][0] ?? a.t.state})`).join('; ')}`, 409);
 
+    for (const a of approvals) a.revision = await evidenceRevision(index?.flags?.[a.flag], FLAG_EVIDENCE[a.flag], index?.commit, getSecret('APP_VERSION'));
+    const changed = approvals.filter((a) => a.revision === 'Inputs changed').map((a) => a.flag);
+    if (changed.length) return bad(`its evidence entry changed since it was measured: ${changed.join(', ')}. Wait for the next evidence run`, 409);
+
     const ts = new Date(now).toISOString();
-    // claimed before GitHub is asked, so a second press can't open a second pull request; given back when nothing started
-    await Promise.all(flags.map((f) => kv.put(requestKey(f), JSON.stringify({ by: user.name, ts } satisfies PromotionRequest), { expirationTtl: REQUEST_TTL_S })));
+    // claimed before GitHub is asked, so a second press can't start a second run; given back when nothing started. KV is not
+    // atomic: two presses in the same second both start, and the workflow, one run at a time, refuses the second's flags
+    await kv.put(REQUEST_KEY, flags.join(' '), { expirationTtl: REQUEST_TTL_S });
     const failed = await startPromotion(token, flags, user.name, promotionBody(approvals, user.name, FLAG_EVIDENCE, FLAGS));
     if (failed) {
         // no answer may still mean a started run: that claim stays until it expires
-        if (!failed.unsure) await Promise.all(flags.map((f) => kv.delete(requestKey(f)).catch(() => {})));
+        if (!failed.unsure) await kv.delete(REQUEST_KEY).catch(() => {});
         return bad(failed.error, 502);
     }
     auditAdmin(locals, 'flag-promote', flags.join(' '), true);

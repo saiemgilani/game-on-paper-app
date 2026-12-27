@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -19,7 +20,7 @@ import { flagSources, promote } from '../scripts/promote-flags.mjs';
 import { POST } from '../src/pages/admin/api/flag-promote';
 import { FLAGS } from '../src/utils/features';
 import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
-import { evidenceRoutes, openPromotions, promotionBody, requestKey, type Approval } from '../src/utils/flagPromotion';
+import { evidenceRoutes, openPromotions, promotionBody, REQUEST_KEY, type Approval } from '../src/utils/flagPromotion';
 import { gateStamps, tabDigest, voteKey, type Card, type Vote } from '../src/utils/flagVotes';
 
 const preview = Object.keys(FLAGS).filter((f) => FLAGS[f] === 'preview');
@@ -70,6 +71,7 @@ const OWNER = { adminAuthed: true, adminUser: { user: 'saiem', name: 'Saiem', ro
 let started: { url: string; auth: string | null; body: any }[];
 let answer: () => Response;
 let openPrs: unknown;
+let index: unknown;
 
 const approve = async (flag: string, over: Partial<Vote> = {}) => {
     cards[flag] = card(flag);
@@ -78,12 +80,13 @@ const approve = async (flag: string, over: Partial<Vote> = {}) => {
         card_digest: 'a'.repeat(64), ts: new Date(NOW - 1000).toISOString(), basis: { statuses: {}, prs: [], noteRev: 0, gates: {} }, ...over } satisfies Vote));
 };
 beforeEach(async () => {
-    kv.clear(); audit.length = 0; started = []; openPrs = [];
+    kv.clear(); audit.length = 0; started = []; openPrs = []; index = { flags: {} };
     for (const k of Object.keys(cards)) delete cards[k];
     secrets.GH_DISPATCH_TOKEN = 'gh-secret-token';
     answer = () => new Response(null, { status: 204 });
     vi.stubGlobal('fetch', async (u: string | URL, init?: RequestInit) => {
         const url = String(u);
+        if (url.endsWith('/flag-evidence/index.json')) return Response.json(index);
         if (url.startsWith('https://raw.githubusercontent.com/')) {
             const c = cards[url.split('/').at(-2)!];
             return c ? Response.json(c) : new Response('', { status: 404 });
@@ -130,8 +133,8 @@ describe('/admin/api/flag-promote', () => {
         expect(body.inputs.body).toContain(`<!-- flag-promotion: ${A} ${B} -->`);
         expect(audit).toEqual([{ action: 'flag-promote', detail: `${A} ${B}`, ok: true }]);
         expect([...kv.keys()].filter((k) => k.startsWith(`flagvote-log:${A}:`))).toHaveLength(1);
-        // a second press is refused while the first is on its way
-        expect(await ask([B])).toMatchObject({ status: 409, error: expect.stringContaining(B) });
+        // a second press is refused while the first is on its way, whatever it names
+        expect(await ask([B])).toMatchObject({ status: 409, error: expect.stringContaining(`${A} ${B}`) });
         expect(started).toHaveLength(1);
     });
 
@@ -144,7 +147,16 @@ describe('/admin/api/flag-promote', () => {
         delete cards[B];
         expect((await ask([A, B])).status).toBe(409);
         expect(started).toEqual([]);
-        expect(kv.has(requestKey(A))).toBe(false);
+        expect(kv.has(REQUEST_KEY)).toBe(false);
+    });
+
+    test("evidence measured for other inputs refuses the batch; evidence from another build goes in the pull request's text", async () => {
+        const digest = createHash('sha256').update(JSON.stringify(FLAG_EVIDENCE[A])).digest('hex');
+        index = { commit: 'b'.repeat(40), flags: { [A]: { verdict_digest: 'x', manifestDigest: 'other' } } };
+        expect(await ask([A, B])).toMatchObject({ status: 409, error: expect.stringContaining(`changed since it was measured: ${A}.`) });
+        index = { commit: 'b'.repeat(40), flags: { [A]: { verdict_digest: 'x', manifestDigest: digest, commit: 'a'.repeat(40) } } };
+        expect((await ask([A])).status).toBe(200);
+        expect(started[0].body.inputs.body).toContain('not measured on the build that was live when this was asked for (different revision)');
     });
 
     test('a public flag, an unknown name, no flags and too many are refused', async () => {
@@ -171,17 +183,17 @@ describe('/admin/api/flag-promote', () => {
             const r = await ask([A]);
             expect(r).toMatchObject({ status: 502, error: expect.stringContaining(says) });
             expect(r.text + JSON.stringify(audit)).not.toContain('gh-secret-token');
-            expect(kv.has(requestKey(A)), String(status)).toBe(false);
+            expect(kv.has(REQUEST_KEY), String(status)).toBe(false);
         }
         answer = () => new Response('', { status: 502 });
         expect(await ask([A])).toMatchObject({ status: 502, error: expect.stringContaining('may still be on its way') });
-        expect(kv.has(requestKey(A))).toBe(true);
-        kv.delete(requestKey(A));
+        expect(kv.has(REQUEST_KEY)).toBe(true);
+        kv.delete(REQUEST_KEY);
         answer = () => { throw new Error('timeout gh-secret-token'); };
         const r = await ask([A]);
         expect(r).toMatchObject({ status: 502, error: expect.stringContaining('may still be on its way') });
         expect(r.text).not.toContain('gh-secret-token');
-        expect(kv.has(requestKey(A))).toBe(true);
+        expect(kv.has(REQUEST_KEY)).toBe(true);
     });
 });
 
@@ -235,7 +247,7 @@ describe("the pull request's text", () => {
         }
         expect(await ask(many)).toMatchObject({ status: 502, error: expect.stringContaining('choose fewer') });
         expect(started).toEqual([]);
-        expect(kv.has(requestKey(many[0]))).toBe(false);
+        expect(kv.has(REQUEST_KEY)).toBe(false);
     });
 });
 

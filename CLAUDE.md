@@ -475,7 +475,8 @@ account per 10 minutes). The service account and the shared login can read the t
 - **What approval does:** it only shows "ready to promote". The flip stays a reviewed PR that the owner merges.
 - **The promotion button** (spec phase P6; the owner's, `POST /admin/api/flag-promote`, `utils/flagPromotion.ts`): the owner ticks
   approved flags and one PR opens for the batch, 20 at most. The Worker reads each flag's card, votes, gates and note again and
-  refuses the whole batch if one is not approved now, is in an open promotion PR or was asked for under 15 minutes ago. It writes
+  refuses the whole batch if one is not approved now, is in an open promotion PR, or its evidence entry changed since it was
+  measured; and it takes one request in 5 minutes. A card from an earlier build is good for its 48 hours, and the PR says so. It writes
   the PR's text (the evidence, every vote with its name and reason, what is left to do) and starts `flag-promote.yml`, which edits
   the registry with `astro/scripts/promote-flags.mjs` (the state line to `'on'`, the evidence entry out), runs the registry tests,
   pushes `chore/promote-*` and opens the PR. It never merges.

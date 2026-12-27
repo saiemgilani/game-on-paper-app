@@ -52,7 +52,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           [[ "$FLAGS" =~ ^[a-z0-9-]+(\ [a-z0-9-]+)*$ ]] || { echo "::error::flags are names separated by single spaces"; exit 1; }
-          open="$(gh api "repos/$REPO/pulls?state=open&per_page=100" --jq '.[]
+          open="$(gh api --paginate "repos/$REPO/pulls?state=open&per_page=100" --jq '.[]
             | select(.head.repo.full_name == env.REPO and (.head.ref | startswith("chore/promote-")))
             | "\(.number) \((.body // "") | capture("<!-- flag-promotion: (?<f>[a-z0-9 -]+) -->").f // "")"')"
           for flag in $FLAGS; do
