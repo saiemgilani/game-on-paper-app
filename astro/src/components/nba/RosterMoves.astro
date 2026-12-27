@@ -1,0 +1,53 @@
+---
+// src/components/nba/RosterMoves.astro
+// ACC-2026-0525, behind 'bball-roster-moves': the college team page's list of who is back, came in and left since last season, with each player's
+// averages in both seasons. `data` null: the read failed. The numbers are utils/rosterMoves.ts.
+import { ROSTERS_FROM, type RosterMoves, type SeasonLine } from '../../utils/rosterMoves';
+import { basketball, seasonLabelFor } from '../../basketball/config';
+import { fmtDec, fmtInt } from '../../nba/format';
+import { playerHref, teamHrefFromEspn } from '../../nba/links';
+import { cleanTextForTeam, roundNumber } from '../../utils/misc';
+
+interface Props { data: RosterMoves | null; season: number; /** the season's `?season=` */ q: string; /** the players with a page this season */ pages: number[] }
+const { data, season, q, pages } = Astro.props;
+const { league, teams } = basketball(Astro.locals.league);
+const label = seasonLabelFor(league, season), last = seasonLabelFor(league, season - 1);
+const dash = '—';
+const cells = (l: SeasonLine | null) => (l ? [fmtInt(l.gp), ...[l.min, l.pts, l.reb, l.ast].map((v) => (v === null ? dash : fmtDec(v)))] : Array<string>(5).fill(dash));
+const COLUMNS = [['G', 'Games played'], ['MIN', 'Minutes a game'], ['PTS', 'Points a game'], ['REB', 'Rebounds a game'], ['AST', 'Assists a game']] as const;
+const linked = new Set(pages);
+// without a season's rosters a player who sat it out is on no list
+const from = ROSTERS_FROM[league as keyof typeof ROSTERS_FROM];
+const missing = season < from ? ` ESPN has no rosters for ${last} or ${label}, so a player who sat out one of them can count as new or gone.`
+  : season === from ? ` ESPN has no rosters for ${last}, so a player who sat it out can count as new.` : '';
+const n = data?.counts;
+// a phone gets the code, where the college is on this site
+const shortName = (t: { id: number; name: string }) => cleanTextForTeam(teams.byEspnId(t.id)?.tricode ?? t.name, t.id);
+const list = (items: string[]) => (items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items.at(-1)}` : items.join(''));
+// the groups with nobody in them are left out of the line, as they are of the table
+const rest = n ? list(([[n.in, n.in === 1 ? 'from another college' : 'from other colleges'], [n.new, 'new'], [n.out, n.out === 1 ? 'to another college' : 'to other colleges'], [n.gone, 'gone']] as const).filter(([k]) => k > 0).map(([k, what]) => `${fmtInt(k)} ${what}`)) : '';
+---
+<section id="roster-moves" aria-label={`${label} roster moves`} class="mt-3 mb-4" data-flag="bball-roster-moves">
+  <h2 class="h5">Roster moves</h2>
+  {!data || !n ? (<p class="text-muted" id="roster-moves-unavailable">The {label} roster moves are temporarily unavailable.</p>) : (<Fragment>
+    <p class="small text-muted mb-2" id="roster-moves-line">Since {last}: {fmtInt(n.back)} back{data.backMinutes !== null && `, with ${roundNumber(data.backMinutes, 0, 0)}% of last season's minutes`}{rest && `; ${rest}`}.</p>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle table-fix-first-col mb-1" id="roster-moves-table">
+        <thead>
+          <tr><td></td><th scope="colgroup" colspan="5" class="text-center">{last}</th><th scope="colgroup" colspan="5" class="text-center">{label}</th></tr>
+          <tr><th scope="col">Player</th>{[0, 1].map(() => COLUMNS.map(([k, what]) => (<th scope="col" class="text-center"><abbr title={what}>{k}</abbr></th>)))}</tr>
+        </thead>
+        {data.groups.map((g) => (
+          <tbody data-move={g.key}>
+            <tr><th scope="rowgroup" colspan="11" class="gt_group_heading fw-bold">{g.label}</th></tr>
+            {g.players.map((p) => { const other = p.other && teamHrefFromEspn({ id: p.other.id }, league, g.key === 'in' ? season - 1 : season), Tag = other ? 'a' : 'span'; return (
+              <tr data-player={p.id}>
+                <th scope="row" class="fw-normal text-nowrap">{linked.has(p.id) ? (<a href={playerHref(p.id, q, league)}>{p.name}</a>) : p.name}{(p.detail || p.other) && (<span class="d-block small text-muted">{p.detail}{p.detail && p.other && ', '}{p.other && (<Fragment>{g.key === 'in' ? 'from ' : 'to '}<Tag href={other ?? undefined}><span class="d-md-none">{shortName(p.other)}</span><span class="d-none d-md-inline">{cleanTextForTeam(p.other.name, p.other.id)}</span></Tag></Fragment>)}</span>)}</th>
+                {[...cells(p.before), ...cells(p.now)].map((v) => (<td class="text-center numeral">{v}</td>))}
+              </tr>); })}
+          </tbody>))}
+      </table>
+    </div>
+    <p class="small text-muted mb-0">New: on no college team ESPN lists last season, with no college game the season before that. Gone: on no college team ESPN lists this season.{missing}</p>
+  </Fragment>)}
+</section>

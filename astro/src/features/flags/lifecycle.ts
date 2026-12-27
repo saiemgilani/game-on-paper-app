@@ -45,7 +45,7 @@ const accessControls: ReadonlySet<string> = new Set<FlagName>([
 const releases: ReadonlySet<string> = new Set<FlagName>([
     'about-page', 'ball-spot-strip', 'bball-best-games', 'bball-best-stretches', 'bball-betting-record',
     'bball-blended-rating', 'bball-box-splits', 'bball-bracket-picker', 'bball-broadcast-delay', 'bball-career-chart',
-    'bball-coach-staff', 'bball-coaches', 'bball-college-coaches', 'bball-college-pros', 'bball-compare',
+    'bball-coach-staff', 'bball-coaches', 'bball-college-coaches', 'bball-college-pros', 'bball-college-ranks', 'bball-compare',
     'bball-conferences', 'bball-depth-ladder', 'bball-early-events', 'bball-factor-points', 'bball-game-flow',
     'bball-game-info', 'bball-game-leaders', 'bball-game-logs', 'bball-game-set', 'bball-game-shooting',
     'bball-garbage-time', 'bball-gei', 'bball-hub', 'bball-hub-dashboards', 'bball-hub-tonight', 'bball-hub-trending',
@@ -54,7 +54,7 @@ const releases: ReadonlySet<string> = new Set<FlagName>([
     'bball-minutes-box', 'bball-nba-cup', 'bball-ncaa-history', 'bball-odds-history', 'bball-packs',
     'bball-pbp-controls', 'bball-player-box-views', 'bball-player-rank-table', 'bball-player-ranks',
     'bball-playoff-picture', 'bball-possession-breakdown', 'bball-prediction-log', 'bball-pregame-projection',
-    'bball-preseason', 'bball-rank-neighbors', 'bball-report-card', 'bball-rolling-movers', 'bball-rotation-minutes',
+    'bball-preseason', 'bball-rank-neighbors', 'bball-report-card', 'bball-rolling-movers', 'bball-roster-moves', 'bball-rotation-minutes',
     'bball-save-image', 'bball-scatter-conference-medians', 'bball-scatter-extras', 'bball-scatter-full-logos',
     'bball-schedule-context', 'bball-schedule-effect', 'bball-series', 'bball-series-history', 'bball-share-builder',
     'bball-share-card', 'bball-shift-chart', 'bball-shot-defense', 'bball-shot-profile', 'bball-shot-views',

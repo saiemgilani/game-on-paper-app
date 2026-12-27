@@ -4,7 +4,8 @@ import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { expect, test } from 'vitest';
 import Section from '../src/components/nba/LeagueRanks.astro';
-import { boardDepth, leagueRanks, RANK_COLUMNS, RANK_STATS, type RankRow } from '../src/utils/leagueRanks';
+import College from '../src/components/nba/CollegeRanks.astro';
+import { boardDepth, COLLEGE_RANK_COLUMNS, collegeRanks, leagueRanks, RANK_COLUMNS, RANK_STATS, type RankRow } from '../src/utils/leagueRanks';
 
 const F = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/league-ranks.json.gz', import.meta.url))).toString()) as Record<'jokic' | 'hauser' | 'lebron' | 'wnba', RankRow[]>;
 const render = async (data: unknown, league: 'nba' | 'wnba' = 'nba') => (await AstroContainer.create()).renderToString(Section, { locals: { league, preview: true } as any,
@@ -12,7 +13,7 @@ const render = async (data: unknown, league: 'nba' | 'wnba' = 'nba') => (await A
 
 test('every place in the top 20 is counted once, and nothing outside it', () => {
     expect(Object.keys(F.jokic[0])).toEqual(RANK_COLUMNS);
-    const r = leagueRanks(F.jokic, 20)!, byHand = F.jokic.flatMap((s) => RANK_STATS.map((k) => [s[`${k.key}_rank`]!, s[k.key]!])).filter(([rank, v]) => rank <= 20 && v > 0);
+    const r = leagueRanks(F.jokic, 20)!, byHand = F.jokic.flatMap((s) => RANK_STATS.map((k) => [s[`${k.key}_rank`]!, s[k.key]!])).filter(([rank, v]) => Number(rank) <= 20 && Number(v) > 0);
     expect(r.places).toBe(byHand.length);
     expect(r.firsts).toBe(byHand.filter(([rank]) => rank === 1).length);
     expect(r.seasons.map((s) => s.season)).toEqual([...r.seasons.map((s) => s.season)].sort((a, b) => b - a));
@@ -41,4 +42,42 @@ test('the section: the count, places with their totals, links to the other seaso
     expect(await render(leagueRanks(F.wnba, 10), 'wnba')).toContain('Top 10 in the league 5 times, first 3 times.');
     expect(await render('none')).toContain('not finished a season in the top 20');
     expect(await render(null)).toContain('temporarily unavailable');
+});
+
+// College ('bball-college-ranks', fixtures/README.md: college-ranks.json.gz).
+const C = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/college-ranks.json.gz', import.meta.url))).toString()) as Record<'edey' | 'clark' | 'bench' | 'independent', RankRow[]>;
+test('college: the top 50 of Division I and the top 5 of the conference, each counted on its own', () => {
+    expect(Object.keys(C.edey[0])).toEqual(COLLEGE_RANK_COLUMNS);
+    for (const rows of [C.edey, C.clark]) {
+        const r = collegeRanks(rows)!;
+        for (const [board, suffix, depth] of [[r.nation, 'rank', 50], [r.conference, 'conf_rank', 5]] as const) {
+            const byHand = rows.flatMap((s) => RANK_STATS.map((k) => [s[`${k.key}_${suffix}`], s[k.key]])).filter(([rank, v]) => rank !== null && Number(rank) <= depth && Number(v) > 0);
+            expect(board!.places).toBe(byHand.length);
+            expect(board!.firsts).toBe(byHand.filter(([rank]) => rank === 1).length);
+        }
+    }
+    const { nation } = collegeRanks(C.edey)!, at = (season: number, k: string) => nation!.seasons.find((s) => s.season === season)?.cells[nation!.stats.findIndex((s) => s.key === k)];
+    expect([at(2024, 'pts'), at(2023, 'pts'), at(2022, 'pts')]).toEqual([{ rank: 1, value: 983 }, { rank: 4, value: 757 }, null]); // 117th as a sophomore
+    expect(at(2021, 'pts')).toBeUndefined(); // no top-50 place in any stat that season
+    expect(collegeRanks(C.bench)).toBeNull();
+});
+test('college: a season among the independents has no conference place', () => {
+    const alone = C.independent.filter((r) => r.conference_id === 'mbb:independents');
+    expect(alone.map((r) => [r.season, r.pts_rank, r.pts_conf_rank])).toEqual([[2023, 184, 1], [2024, 99, 1]]); // Wesley Cardet Jr.'s Chicago State: first of its own 12 players
+    expect(collegeRanks(C.independent)?.conference?.seasons.some((s) => alone.some((r) => r.season === s.season)) ?? false).toBe(false);
+});
+test('college: both tables with their counts, one alone, none, and a failed read', async () => {
+    const draw = async (data: unknown, league: 'mbb' | 'wbb' = 'mbb') => (await AstroContainer.create()).renderToString(College, { locals: { league, preview: true } as any,
+        props: { data, season: 2024, current: 2027, hisSeasons: [2023, 2024], personId: 4600663, name: 'Zach Edey' } as any });
+    const r = collegeRanks(C.edey)!, html = await draw(r);
+    expect(html).toContain(`Top 50 in Division I ${r.nation!.places} times, first ${r.nation!.firsts} times.`);
+    expect(html).toContain(`Top 5 in the conference ${r.conference!.places} times, first ${r.conference!.firsts} times.`);
+    expect(html).toMatch(/title="983 points"[^>]*>1st</);
+    expect(html).toContain('/mbb/players/4600663?season=2023');
+    expect(html).not.toMatch(/>[^<]*(NaN|undefined)/);
+    const one = await draw({ nation: null, conference: r.conference });
+    expect(one).not.toContain('college-ranks-nation'); expect(one).toContain('college-ranks-conference');
+    expect(await draw(collegeRanks(C.clark), 'wbb')).toContain('/wbb/players/4600663?season=2023');
+    expect(await draw('none')).toContain('has not finished a season since 2004-05 in the top 50 of Division I, or the top 5 of a conference');
+    expect(await draw(null)).toContain('temporarily unavailable');
 });

@@ -1,0 +1,23 @@
+---
+// src/components/nba/CollegeRanks.astro
+// ACC-2026-0530, behind 'bball-college-ranks': a college player's places in Division I and in the conference, a row a season with one and a column a
+// counting stat. `data` 'none': on neither board; null: the read failed. The numbers are utils/leagueRanks.ts.
+import RankPlaces from './RankPlaces.astro';
+import { COLLEGE_DEPTH, COLLEGE_RANKS_FROM, CONFERENCE_DEPTH, type CollegeRanks } from '../../utils/leagueRanks';
+import { basketball, seasonLabelFor } from '../../basketball/config';
+import { fmtInt } from '../../nba/format';
+
+interface Props { data: CollegeRanks | 'none' | null; season: number; current: number; hisSeasons: number[]; personId: number; name: string }
+const { data, ...page } = Astro.props;
+const { league } = basketball(Astro.locals.league);
+const boards = data && data !== 'none' ? ([['nation', 'Division I', COLLEGE_DEPTH, data.nation], ['conference', 'the conference', CONFERENCE_DEPTH, data.conference]] as const) : [];
+const { name, ...table } = page;
+const times = (n: number) => `${fmtInt(n)} ${n === 1 ? 'time' : 'times'}`;
+---
+<section id="college-ranks" aria-label="National and conference leaders" class="mb-4" data-flag="bball-college-ranks">
+  <h2 class="h5">Among the National and Conference Leaders</h2>
+  {data === null ? (<p class="text-muted" id="college-ranks-unavailable">The national and conference places are temporarily unavailable.</p>) : data === 'none' ? (<p class="text-muted" id="college-ranks-none">{name} has not finished a season since {seasonLabelFor(league, COLLEGE_RANKS_FROM[league as 'mbb' | 'wbb'])} in the top {COLLEGE_DEPTH} of Division I, or the top {CONFERENCE_DEPTH} of a conference, in a counting stat.</p>) : boards.map(([key, where, depth, b]) => b && (<div id={`college-ranks-${key}`} class="mb-3">
+    <p class="small text-muted mb-2">Top {depth} in {where} {times(b.places)}{b.firsts > 0 && `, first ${times(b.firsts)}`}.</p>
+    <RankPlaces data={b} {...table} caption="By season total. Point at a place for the total." />
+  </div>))}
+</section>
