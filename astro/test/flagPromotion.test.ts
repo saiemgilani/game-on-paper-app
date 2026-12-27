@@ -73,6 +73,8 @@ let started: { url: string; auth: string | null; body: any }[];
 let answer: () => Response;
 let openPrs: unknown;
 let index: unknown;
+let publication: () => Response;
+const generated_at = new Date(NOW - 3_600_000).toISOString();
 const published = (flag: string) => {
     const c = card(flag);
     const routes = FLAG_EVIDENCE[flag].routes;
@@ -94,12 +96,18 @@ beforeEach(async () => {
     secrets.ADMIN_ACCOUNTS = JSON.stringify([{ u: 'saiem', name: 'Saiem', role: 'owner', iter: 100000,
         salt: btoa('s'.repeat(16)), hash: btoa('h'.repeat(32)) }]);
     secrets.ADMIN_SESSION_SECRET = 'x'.repeat(32);
-    index = { commit: 'a'.repeat(40), flags: { [A]: published(A), [B]: published(B) } };
+    index = { generated_at, commit: 'a'.repeat(40), flags: { [A]: published(A), [B]: published(B) } };
+    publication = () => Response.json(index);
     for (const k of Object.keys(cards)) delete cards[k];
     secrets.GH_DISPATCH_TOKEN = 'gh-secret-token';
     answer = () => new Response(null, { status: 204 });
     vi.stubGlobal('fetch', async (u: string | URL, init?: RequestInit) => {
         const url = String(u);
+        if (url === 'https://api.github.com/repos/saiemgilani/game-on-paper-app/contents/flag-evidence/index.json?ref=pr-previews') {
+            if (!kv.has(REQUEST_KEY) || init?.cache !== 'no-store' || init.redirect !== 'error'
+                || new Headers(init.headers).has('authorization')) throw new Error('expected uncached public check after claim');
+            return publication();
+        }
         if (url.endsWith('/flag-evidence/index.json')) return Response.json(index);
         if (url.startsWith('https://raw.githubusercontent.com/')) {
             const c = cards[url.split('/').at(-2)!];
@@ -167,7 +175,7 @@ describe('/admin/api/flag-promote', () => {
     test("evidence measured for other inputs refuses the batch; evidence from another build goes in the pull request's text", async () => {
         index = { commit: 'b'.repeat(40), flags: { [A]: { verdict_digest: 'x', manifestDigest: 'other' } } };
         expect(await ask([A, B])).toMatchObject({ status: 409, error: expect.stringContaining(`changed since it was measured: ${A}.`) });
-        index = { commit: 'b'.repeat(40), flags: { [A]: published(A) } };
+        index = { generated_at, commit: 'b'.repeat(40), flags: { [A]: published(A) } };
         expect((await ask([A])).status).toBe(200);
         expect(started[0].body.inputs.body).toContain('not measured on the build that was live when this was asked for (different revision)');
     });
@@ -204,6 +212,25 @@ describe('/admin/api/flag-promote', () => {
         expect((await ask([A])).status).toBe(409);
         expect(started).toEqual([]);
         expect(kv.has(REQUEST_KEY)).toBe(false);
+    });
+
+    test('a newer publication or unreadable branch after the claim prevents dispatch and releases the claim', async () => {
+        const original = { generated_at, commit: 'a'.repeat(40), flags: { [A]: published(A), [B]: published(B) } };
+        for (const read of [
+            () => Response.json({ ...original, commit: 'b'.repeat(40) }),
+            () => Response.json({ ...original, generated_at: new Date(NOW).toISOString() }),
+            () => Response.json({ ...original, flags: { [A]: published(A) } }),
+            () => Response.json({ ...original, flags: { ...original.flags, [B]: { ...published(B), verdict_digest: 'b'.repeat(64) } } }),
+            () => new Response('', { status: 503 }), () => new Response('invalid'), () => { throw new Error('offline'); },
+        ]) {
+            publication = read;
+            expect(await ask([A, B])).toMatchObject({ status: 409, error: expect.stringContaining('publication changed') });
+            expect(kv.has(REQUEST_KEY)).toBe(false);
+            expect(started).toEqual([]);
+        }
+        publication = () => Response.json(original);
+        expect((await ask([A, B])).status).toBe(200);
+        expect(started).toHaveLength(1);
     });
 
     test('a production card must show the indexed build alone on every route', async () => {
@@ -312,7 +339,7 @@ describe("the pull request's text", () => {
 
     test('a batch of the largest size with long votes is refused before GitHub is asked, not cut', async () => {
         const many = plain.slice(0, 20);
-        index = { commit: 'a'.repeat(40), flags: Object.fromEntries(many.map(f => [f, published(f)])) };
+        index = { generated_at, commit: 'a'.repeat(40), flags: Object.fromEntries(many.map(f => [f, published(f)])) };
         for (const f of many) {
             await approve(f);
             for (const u of ['u1', 'u2', 'u3', 'u4', 'u5', 'u6']) kv.set(voteKey(f, u), JSON.stringify({ flag: f, user: u, name: u, role: 'reviewer', decision: 'abstain', reason: 'x'.repeat(500), spotcheck: '', digest: '', card_digest: '', ts: '', basis: {} }));

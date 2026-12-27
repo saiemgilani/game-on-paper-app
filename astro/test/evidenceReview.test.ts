@@ -86,6 +86,9 @@ test('incomplete flags have a single follow-up each, including uncategorized che
     expect(summary).toContain('Incomplete (1) — owner login + private visual review — admin-access');
     expect(summary).toContain('Incomplete (1) — inspect missing checks — admin-accounts');
     expect(summary).not.toContain('private detail');
+    expect(summary.split('\n').filter(line => line.startsWith('- Verify '))).toEqual([]);
+    expect(summary.split('\n').filter(line => line.startsWith('- Incomplete ') && line.includes('admin-access')))
+        .toEqual(['- Incomplete (1) — owner login + private visual review — admin-access']);
 });
 
 // Dec 26 production cards at 5affed0c2. Both cap features use the same failing page.

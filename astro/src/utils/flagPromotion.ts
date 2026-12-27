@@ -8,7 +8,7 @@
 // branch protection, and a push to it deploys), but it can start or cancel any workflow here, deploy.yml included, so it
 // is a deploy credential. Unset, the button is off and says so. The repository is public, so everything the pull request
 // quotes is too: votes, overrides, gate notes, the caveat and the backfill items.
-import { EVIDENCE_BASE, gateStamps, gateStates, loadCard, noteStamp, readFlag, tabDigest, tally, type Card, type FlagStore, type IndexEntry, type Tally } from './flagVotes';
+import { EVIDENCE_BASE, gateStamps, gateStates, loadCard, noteStamp, readFlag, tabDigest, tally, type Card, type EvidenceIndex, type FlagStore, type IndexEntry, type Tally } from './flagVotes';
 import type { FlagEvidence } from './flagEvidence';
 
 const REPO = 'saiemgilani/game-on-paper-app';
@@ -138,6 +138,23 @@ export function promotionBody(approvals: Approval[], by: string, manifests: Reco
 // ---------------------------------------------------------------- GitHub
 
 const HEADERS = { Accept: 'application/vnd.github+json', 'User-Agent': 'GameOnPaper' };
+
+/** Re-read the public branch directly at dispatch, bypassing the tab's five-minute
+ * raw cache. A rerun can replace a card without changing its application commit. */
+export async function publicationCurrent(index: EvidenceIndex | null, flags: string[]): Promise<boolean> {
+    if (!index?.commit || !index.generated_at || !index.flags) return false;
+    try {
+        const response = await fetch(`${API}/contents/flag-evidence/index.json?ref=pr-previews`, {
+            headers: { ...HEADERS, Accept: 'application/vnd.github.raw+json' },
+            cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(5_000),
+        });
+        if (!response.ok) return false;
+        const fresh = await response.json() as EvidenceIndex;
+        return fresh.commit === index.commit && fresh.generated_at === index.generated_at &&
+            flags.every(flag => !!fresh.flags?.[flag] &&
+                JSON.stringify(fresh.flags[flag]) === JSON.stringify(index.flags?.[flag]));
+    } catch { return false; }
+}
 
 /**
  * Start the workflow. Null when GitHub took the request, else what went wrong; `unsure`: it may have started all the same.

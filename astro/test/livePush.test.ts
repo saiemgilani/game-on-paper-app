@@ -129,8 +129,11 @@ describe('an open page', () => {
     test('a delayed line cannot replace scores after the regular refresh renders the final', async () => {
         const { doc } = open(await page('nfl', 30));
         const show = headerLine(doc);
+        const original = header(doc);
         show(lineAt('nfl', 118, BUILT + 1));
+        expect(header(doc)).not.toEqual(original);
         doc.dispatchEvent(new doc.defaultView!.Event('gop:refreshing'));
+        expect(header(doc)).toEqual(original);
         const final = open(await page('nfl', null)).doc;
         const headers = final.querySelectorAll('.blog-header');
         doc.querySelectorAll('.blog-header').forEach((h, i) => h.replaceWith(headers[i]));

@@ -31,7 +31,12 @@ describe("a seat's contract", () => {
         // Plus beside it and a move to another address keep it
         expect(grantEntitlement(seat, { tier: 'plus', expires: d(9) }, { now: NOW })).toMatchObject({ contract: 'State 2027', plusExpires: d(9) });
         expect(mergeEntitlementRows(null, seat, NOW)).toMatchObject({ contract: 'State 2027' });
-        expect(mergeEntitlementRows({ tier: 'program', expires: d(50) }, seat, NOW)).toMatchObject({ expires: d(50), contract: 'State 2027' });
+        expect(mergeEntitlementRows({ tier: 'program', expires: d(50), contract: 'State 2027' }, seat, NOW))
+            .toEqual({ ...seat, expires: d(50) });
+        // A bare row has no contract proof. Copying just the label would allow
+        // a retried address move to inherit the old contract's access.
+        expect(mergeEntitlementRows({ tier: 'program', expires: d(50) }, seat, NOW))
+            .toEqual({ tier: 'program', expires: d(50) });
     });
     test("never reaches a page: the viewer's own entitlement leaves it out", () => {
         expect(activeStoredEntitlement(seat, NOW)).toEqual({ tier: 'program', expires: d(40), team: 'State', addons: [] });
@@ -45,6 +50,36 @@ describe("a seat's contract", () => {
             .toEqual({ ...grant, team: 'Tech', addons: ['dossier'], plusExpires: d(100) });
         expect(grantEntitlement(current, { ...grant, contract: 'STATE  2027' }, { now: NOW }))
             .toMatchObject({ team: 'State', addons: ['portal'] });
+    });
+    test.each(['program', 'agency'] as const)('explicit %s reassignment or clearing never renews unverified access', tier => {
+        const old = { tier, expires: d(10), team: 'State', addons: ['portal'], plusExpires: d(80) };
+        const renewal = { tier, expires: d(50) };
+        for (const contract of ['', '   ', 'Tech']) {
+            const grant = { ...renewal, contract };
+            const expected = { ...renewal, plusExpires: d(80), ...(contract.trim() ? { contract } : {}) };
+            expect(grantEntitlement(old, grant, { now: NOW })).toEqual(expected);
+            expect(grantEntitlement({ ...old, contract: 'State' }, grant, { now: NOW })).toEqual(expected);
+        }
+        // Admin saves and webhooks that truly omit the contract still renew the same seat.
+        expect(grantEntitlement(old, renewal, { now: NOW })).toEqual({ ...old, expires: d(50) });
+        expect(grantEntitlement({ ...old, contract: 'State' }, renewal, { now: NOW }))
+            .toEqual({ ...old, contract: 'State', expires: d(50) });
+    });
+    test.each(['program', 'agency'])('a missing %s contract never authorizes scope on an address merge', tier => {
+        const scoped = { tier, expires: d(10), team: 'State', addons: ['portal'] };
+        const bare = { tier, expires: d(20) };
+        const named = { ...bare, contract: 'Tech' };
+        for (const [a, b, expected] of [
+            [scoped, named, named],
+            [scoped, bare, bare],
+            [{ ...scoped, contract: 'Tech' }, bare, bare],
+            [{ ...scoped, contract: 'Tech' }, { ...bare, team: 'Tech' }, { ...bare, team: 'Tech' }],
+            [named, { ...scoped, expires: d(40) }, { ...scoped, expires: d(40) }],
+        ]) {
+            expect(mergeEntitlementRows(a, b, NOW)).toEqual(expected);
+            expect(mergeEntitlementRows(b, a, NOW)).toEqual(expected);
+            expect(mergeEntitlementRows(mergeEntitlementRows(a, b, NOW), a, NOW)).toEqual(expected);
+        }
     });
     test.each(['program', 'agency'])('merges %s renewals without borrowing another contract’s access', tier => {
         const prior = { ...seat, tier, addons: ['portal'], plusExpires: d(100) };
