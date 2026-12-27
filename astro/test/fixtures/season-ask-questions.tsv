@@ -706,8 +706,8 @@
 9	yes	player/cfb	Power 5 quarterbacks with the most passing yards	player/cfb	pos=QB&sort=pass_yards	Power 5
 9	yes	team/cfb	offense leaders 2023	team/cfb	from=2023&to=2023&sort=off_epa_play	
 9	yes	team/cfb	rush defense leaders since 2018	team/cfb	from=2018&sort=def_rush_epa	
-9	yes	player/cfb	most efficient quarterbacks since 2018	player/cfb	from=2018&pos=QB&sort=pass_epa	
-9	yes	player/cfb	least efficient quarterbacks 2023	player/cfb	from=2023&to=2023&pos=QB&sort=pass_epa&dir=asc	
+9	yes	player/cfb	most efficient quarterbacks since 2018	none		efficient
+9	yes	player/cfb	least efficient quarterbacks 2023	none		efficient
 9	yes	team/cfb	most efficient offenses 2022	team/cfb	from=2022&to=2022&sort=off_epa_play	
 9	yes	team/cfb	most efficient defenses	team/cfb	sort=def_epa_play	
 9	yes	team/cfb	offenses held under 4 yards per play	team/cfb	stat1=off_yards_play&op1=max&val1=4	held

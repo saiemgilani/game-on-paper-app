@@ -30,6 +30,8 @@ export interface SeasonAsk {
     ignored: string[];
     /** true: it asks for something no list here answers (a stat the finder has not, two teams, "or"), whatever else was read */
     refused: boolean;
+    /** true: and no part of it is a season list either ("in a game", two teams, "or"), where a stat the finder lacks may sit beside one it has */
+    never: boolean;
 }
 
 interface Tok { raw: string; w: string; start: number; end: number; num: number | null; pct: boolean; plus: boolean; comma: boolean; used: boolean }
@@ -354,7 +356,7 @@ export function askSeasonFinder(question: string, page: { kind: FinderKind; leag
         const longest = (lg: FinderLeague) => Math.max(0, ...toks.map((_, i) => nameEnd(lg, i) - i));
         league = longest(other) > longest(page.league) ? other : page.league;
     }
-    if (toks.some((t) => t.w === 'defensive')) return { kind, league, filter: parseSeasonFinder(new URLSearchParams(), setup(kind, league).options), understood: false, ignored: [text.trim()], refused: true };
+    if (toks.some((t) => t.w === 'defensive')) return { kind, league, filter: parseSeasonFinder(new URLSearchParams(), setup(kind, league).options), understood: false, ignored: [text.trim()], refused: true, never: true };
     const { options, teams, current } = setup(kind, league);
     const stats = finderStats(kind, league);
     const seasons = options.seasons;
@@ -463,7 +465,7 @@ export function askSeasonFinder(question: string, page: { kind: FinderKind; leag
         const next = toks[hit.end], end = hit.end;
         // "yards per attempt", "yards after contact", "touchdown rate", "last 5 games": another stat, so its words stay unused
         const other = (next && !next.used && ((next.w === 'per' && kind === 'player') || (kind === 'player' && next.w === 'a' && ['carry', 'catch', 'attempt', 'target', 'game', 'reception', 'play'].includes(toks[end + 1]?.w)) || (next.w === 'per' && toks[end + 1]?.w !== 'game')
-            || (next.w === 'after' && toks[end + 1]?.num === null) || (kind === 'player' && ['rate', 'percent', 'percentage', '%', 'share', 'rank'].includes(next.w)) || next.w === 'rank'))
+            || (next.w === 'after' && ['contact', 'catch', 'the'].includes(toks[end + 1]?.w ?? '') && ['contact', 'catch'].includes(toks[toks[end + 1].w === 'the' ? end + 2 : end + 1]?.w ?? '')) || (kind === 'player' && ['rate', 'percent', 'percentage', '%', 'share', 'rank'].includes(next.w)) || next.w === 'rank'))
             // a team's "rushing yards per game" is not its yards per game
             || (kind === 'team' && ['passing', 'rushing', 'receiving', 'run'].includes(toks[i - 1]?.w) && !toks[i - 1].used)
             || (kind === 'team' && throughAts.length > 0 && hit === part && !['epa_play', 'success'].includes(hit.value) && !/^(pass|rush)_/.test(hit.value))
@@ -579,6 +581,8 @@ export function askSeasonFinder(question: string, page: { kind: FinderKind; leag
         conditions.push({ stat: own.yards, op: 'min', value: a.num }, { stat: also, op: 'min', value: b.num });
         use(i - 1, i + 2);
     }
+    // a player's EPA here is a season's total, which says how much, not how efficiently; a team's is per play
+    if (kind === 'player') for (const [i, t] of toks.entries()) if (t.w === 'efficient' && ['most', 'least'].includes(toks[i - 1]?.w)) { refused = true; t.w = 'efficiently'; }
     let superlative: { end: End; at: number; word: string } | null = null;
     for (let i = 0; i < toks.length && !superlative; i++) {
         const s = refused && toks[i].w === 'top' ? null : at(toks, i, SUPERLATIVES);
@@ -784,5 +788,5 @@ export function askSeasonFinder(question: string, page: { kind: FinderKind; leag
     const beside = (i: number, step: 1 | -1) => { while (['offense', 'defense', 'with', 'a', 'an', 'the'].includes(toks[i]?.w)) i += step; return spans.some(([a, b]) => i >= a && i < b); };
     const either = toks.some((t, i) => t.w === 'or' && !t.used && beside(i - 1, -1) && beside(i + 1, 1));
     const answered = either || unanswerable || lost || person ? false : conditions.length > 0 || q.has('sort') || (q.size > 0 && ignored.length === 0);
-    return { kind, league, filter: parseSeasonFinder(q, options), understood: answered, ignored, refused: refused || either || unanswerable };
+    return { kind, league, filter: parseSeasonFinder(q, options), understood: answered, ignored, refused: refused || either || unanswerable, never: either || unanswerable };
 }

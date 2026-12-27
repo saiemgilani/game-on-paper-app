@@ -91,7 +91,8 @@ test('reading the questions, per model', async () => {
         await Promise.all([0, 1, 2, 3].map(async () => { while (todo.length && fits(model, todo[0]) && Object.values(failed).reduce((a, b) => a + b, 0) < 40) await ask(model, todo.shift()!); }));
     }));
     const byQuestion = new Map(questions.map((q) => [`${q.page}\n${q.question}`, q]));
-    const kept = lines().filter((l) => l.prompt === PROMPT).flatMap((l) => {
+    // one answer a question and model, however many runs were going at once
+    const kept = [...new Map(lines().filter((l) => l.prompt === PROMPT).map((l) => [`${l.model}\n${l.page}\n${l.question}`, l])).values()].flatMap((l) => {
         const q = byQuestion.get(`${l.page}\n${l.question}`);
         if (!q) return [];
         const read = readFilter(l.raw, l.question, finderSetup, q), got = read ? `${read.kind}/${read.league} ${read.link}` : 'none';

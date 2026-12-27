@@ -143,7 +143,7 @@ export function readFilter(json: unknown, question: string, setup: (kind: Finder
         // at least none of something counted is no limit
         if (c.value === 0 && c.at === 'least' && s && !/epa|margin|luck/.test(String(c.stat)) && !zero(c.at, true) && (conditions.length > 1 || r.sort === c.stat)) continue;
         // a season's takeaways are not takeaways per game
-        if (/_turnovers$/.test(String(c.stat)) && Number(c.value) > 5) return null;
+        if (/_turnovers$/.test(String(c.stat)) && Number(c.value) > 5 && !/\b(per|a|each|every) game\b/.test(asked)) return null;
         // one it can't use changes the question: a search without it would answer another one
         if (typeof c?.stat !== 'string' || !Object.hasOwn(stats, c.stat) || typeof c.value !== 'number' || !Number.isFinite(c.value) || n >= FINDER_CONDITIONS || seen.has(`${c.stat} ${c.at}`)) return null;
         // every value has to come from the question: its own number, one more for "over 10" and one fewer for "under 10", or none ("no interceptions", "a positive margin")
@@ -173,25 +173,29 @@ export function readFilter(json: unknown, question: string, setup: (kind: Finder
     if (a < first) unused.push(asked.includes(String(a)) ? String(a) : LEFT_OUT);
     if (b > last) unused.push(asked.includes(String(b)) ? String(b) : LEFT_OUT);
     q.set('from', String(Math.max(a, first))); q.set('to', String(Math.min(b, last)));
-    // an order alone, for a question the rules know the finder can't answer, orders by the nearest stat instead of the one asked for
-    if (rules?.refused && !n) return null;
+    // what the rules know the finder can't answer ("in a game", "career", "or"), and an order alone where it lacks the stat asked for, which
+    // would be by the nearest one. A limit it does have beside one it lacks is still a search, with the rest named below
+    if (rules?.never || (rules?.refused && !n)) return null;
+    // the question names one team, conference or position and the model another that is nowhere in it
+    const elsewhere = (name: string) => !plain(name).split(' ').some((w) => w.length > 2 && asked.split(' ').includes(w));
+    const positions = (w: string) => /\b(qb|rb|wr|te|quarterback|back|receiver|end)s?\b/i.test(w);
     const mentioned = (name: string | undefined) => !!name && left.some((w) => plain(name).split(' ').some((x) => w.split(' ').includes(x)));
     if (shared) unused.push(shared);
     else if (typeof r.team === 'string' && r.team) {
         const team = teams.find((t) => plain(t.name) === plain(r.team as string))?.id ?? teamNamed(r.team, league, teams);
-        if (!team) return null;
+        if (!team || (rules?.filter.team && rules.filter.team !== team && elsewhere(teams.find((t) => t.id === team)?.name ?? ''))) return null;
         q.set('team', String(team));
     } else if (rules?.filter.team && !rules.refused && !mentioned(teams.find((t) => t.id === rules.filter.team)?.name)) q.set('team', String(rules.filter.team));
     if (typeof r.conference === 'string' && r.conference) {
         const conference = conferenceNamed(r.conference, league);
-        if (!conference) return null;
+        if (!conference || (rules?.filter.conference && rules.filter.conference !== conference && elsewhere(r.conference))) return null;
         q.set('conference', conference);
     } else if (rules?.filter.conference && !rules.refused && !mentioned(rules.filter.conference)) q.set('conference', rules.filter.conference);
     if (typeof r.position === 'string') {
-        if (kind === 'team') return null;
+        if (kind === 'team' || (rules?.filter.position && rules.filter.position !== r.position && !rules.ignored.some(positions))) return null;
         // "receivers" and "passing leaders" name no position: they can be anyone
         if (!rules || rules.filter.position || (rules.ignored.length && !namesRole(question))) q.set('pos', r.position);
-    } else if (rules?.filter.position && !rules.refused && !left.length && !rules.ignored.some((w) => /\b(qb|rb|wr|te|quarterback|back|receiver|end)s?\b/i.test(w))) q.set('pos', rules.filter.position);
+    } else if (rules?.filter.position && !rules.refused && !left.some(positions) && !rules.ignored.some(positions)) q.set('pos', rules.filter.position);
     if (typeof r.sort === 'string') {
         if (!Object.hasOwn(stats, r.sort)) return null;
         q.set('sort', r.sort);
@@ -207,7 +211,7 @@ export function readFilter(json: unknown, question: string, setup: (kind: Finder
     // what the rules left over that the model neither used nor mentioned
     const over = rules?.ignored.map(plain).join(' ; ') ?? '';
     for (const [w] of over.matchAll(QUALIFIES)) if (!left.some((x) => x.includes(w) || w.includes(x)) && unused.length < 6) unused.push(question.toLowerCase().includes(w) ? w : LEFT_OUT);
-    if (rules?.refused && !unused.length) unused.push(...(rules.ignored.length ? rules.ignored.slice(0, 6).map((w) => w.slice(0, 60)) : [LEFT_OUT]));
+    if (rules && (rules.refused || !rules.understood) && !unused.length && (rules.refused || rules.ignored.length)) unused.push(...(rules.ignored.length ? rules.ignored.slice(0, 6).map((w) => w.slice(0, 60)) : [LEFT_OUT]));
     const filter = parseSeasonFinder(q, options);
     if (!filter.conditions.length && typeof r.sort !== 'string' && filter.team === null && !filter.conference && !filter.position && a === first && b === last) return null;
     return { kind, league, filter, link: seasonFinderSearch(filter, options), unused };

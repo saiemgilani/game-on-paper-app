@@ -140,7 +140,7 @@ describe('what a model\'s reading can become', () => {
         expect(readFilter({ ...READ, first_season: 1990 }, q, finderSetup)).toMatchObject({ link: expect.not.stringContaining('from='), unused: ['2015', LEFT_OUT, 'lefty'] });
         expect(readFilter({ ...READ, team: 'OSU' }, q, finderSetup)).toBeNull();
         expect(readFilter({ ...READ, league: 'nfl', team: 'Pittsburgh', conference: 'AFC North' }, q, finderSetup)?.link).toBe('?stat1=pass_yards&val1=4000&from=2015&team=23&conference=afc-north&pos=QB');
-        expect(readFilter({ ...READ, team: 'UConn', conference: 'AAC' }, q, finderSetup)?.link).toContain('team=41&conference=american-athletic');
+        expect(readFilter({ ...READ, team: 'UConn', conference: 'AAC' }, 'lefty AAC quarterbacks at UConn with 4,000 yards since 2015', finderSetup)?.link).toContain('team=41&conference=american-athletic');
         // a search without what it could not use would answer another question
         for (const bad of [{ can_search: false }, { conditions: [{ stat: 'pff_grade', at: 'least', value: 90 }] }, { conditions: [{ stat: '__proto__', at: 'least', value: 1 }] }, { conditions: [{ stat: 'pass_yards', at: 'least', value: null }] },
             { conditions: [{ stat: 'targets', at: 'least', value: 100 }] }, { conditions: Array(7).fill(READ.conditions[0]) }, { team: 'Hogwarts' }, { conference: 'Ivy League' }, { sort: 'constructor' }, { first_season: 2020, last_season: 2010 }, { first_season: 2050 },
@@ -217,8 +217,13 @@ describe('what a model\'s reading can become', () => {
         const yards = { conditions: [least('pass_yards', 4000)] };
         expect(read('lefty Alabama QBs with 4,000 yards', { ...yards, not_covered: ['lefty'], position: 'QB' })?.link).toBe('?stat1=pass_yards&val1=4000&team=333&pos=QB');
         expect(read('lefty SEC QBs with 4,000 yards', yards)).toMatchObject({ link: '?stat1=pass_yards&val1=4000&conference=sec&pos=QB', unused: ['lefty'] });
-        expect(read('QBs with 4,000 yards at Alabama or so', { ...yards, not_covered: ['at Alabama or so'], position: 'QB' })?.link).not.toContain('team=');
-        expect(read('QBs with 4,000 yards against Alabama', { ...yards, not_covered: ['against Alabama'], position: 'QB' })?.link).not.toContain('team=');
+        expect(read('QBs with 4,000 yards at Alabama or so', { ...yards, not_covered: ['at Alabama or so'], position: 'QB' })?.link).toBe('?stat1=pass_yards&val1=4000&pos=QB');
+        expect(read('QBs with 4,000 yards against Alabama', { ...yards, not_covered: ['against Alabama'], position: 'QB' })?.link).toBe('?stat1=pass_yards&val1=4000&pos=QB');
+        expect(read('lefty QBs with 4,000 yards', { ...yards, not_covered: ['lefty'] })?.link).toBe('?stat1=pass_yards&val1=4000&pos=QB');
+        // another one than the question names
+        expect(read('Alabama QBs with 4,000 yards', { ...yards, team: 'Georgia', position: 'QB' })).toBeNull();
+        expect(read('SEC QBs with 4,000 yards', { ...yards, conference: 'Big Ten', position: 'QB' })).toBeNull();
+        expect(read('SEC QBs with 4,000 yards', { ...yards, conference: 'SEC', position: 'WR' })).toBeNull();
         // a position nobody named
         expect(read('lefty receivers with 1,000 yards', { conditions: [least('rec_yards', 1000)], position: 'WR', not_covered: ['lefty'] })?.link).toBe('?stat1=rec_yards&val1=1000');
         expect(read('gunslingers with 4,000 passing yards', { ...yards, position: 'QB' })?.link).toBe('?stat1=pass_yards&val1=4000&pos=QB');
@@ -246,8 +251,11 @@ describe('what a model\'s reading can become', () => {
         expect(team('a 50% success rate', least('off_success', 50), most('off_success', 50))).toBe('?stat1=off_success&val1=50');
         expect(team('exactly 12 games', least('games', 12), most('games', 12))).toBe('?stat1=games&val1=12&stat2=games&op2=max&val2=12');
         expect(team('30 takeaways', least('def_turnovers', 30))).toBeUndefined();
+        expect(team('at most 6 takeaways per game', most('def_turnovers', 6))).toBe('?stat1=def_turnovers&op1=max&val1=6');
         // an order by the nearest stat is no answer; a search with a real limit is, and says what it left out
         expect(read('defenses with a top 10 success rate', { sort: 'def_success', not_covered: ['top 10'] }, ['team', 'cfb'])).toBeNull();
+        expect(read('200 rushing yards in a game', { conditions: [least('rush_yards', 200)] })).toBeNull();
+        expect(read('Jerry Rice Receiving Yards Since 2015', { sort: 'rec_yards', first_season: 2015 })?.unused.join()).toContain('Jerry Rice');
         expect(read('dual threat QBs with 4,000 passing yards', { ...yards, position: 'QB' })?.unused).toEqual(['dual threat']);
         expect(read('QBs with 4,000 yards and 9 yards per attempt', { ...yards, position: 'QB' })?.unused.length).toBeGreaterThan(0);
     });
