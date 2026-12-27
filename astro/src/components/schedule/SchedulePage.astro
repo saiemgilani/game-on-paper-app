@@ -189,12 +189,11 @@ if (compactRows && slateSort !== 'live') {
         .map((g) => Date.parse(g.date)).filter(Number.isFinite);
     if (kickoffs.length) sortedDay = Math.max(...kickoffs) - Math.min(...kickoffs) > 6 * 86_400_000 ? 'date' : 'weekday';
 } else if (compactRows) {
-    // Live first already ranks in-progress games ahead of earlier kickoffs on the grid.
-    // Only pages without a sort control need a chronological list for the phone slots; their games under way (the
-    // statuses the live-first sort ranks first) lead it in one "Live now" slot, in that live-first order.
+    // The games under way (the statuses the live-first sort ranks first) lead the phone list in one "Live now" slot, in
+    // that live-first order; the rest follow in kickoff order. So do the pages with a sort control, in their "Live first" order.
     const underWay = (g: ESPNScheduleEvent) => /IN_PROGRESS|END_OF|END_PERIOD|STATUS_HALFTIME/.test(g.status?.type?.name ?? '');
-    const liveGames = slateOn ? [] : games.filter(underWay);
-    const slotGames = slateOn ? games : games.filter((g) => !underWay(g)).sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
+    const liveGames = games.filter(underWay);
+    const slotGames = games.filter((g) => !underWay(g)).sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
     const etDay = (d: string) => etFmt(d, { weekday: 'short', month: 'numeric', day: 'numeric' });
     for (const g of slotGames) {
         // no announced kickoff: the date is a placeholder midnight, so a time
