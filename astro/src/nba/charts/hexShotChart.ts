@@ -8,7 +8,7 @@ import { COURT, toSvg, toSvgLength, zoneAreas, type Viewport } from "../data/cou
 import { courtViewport, DEFAULT_WIDTH, drawCourt } from "./court";
 import { emitDistance, onDistance } from "./link";
 import { fmtDec, fmtPct, fmtPts } from "../format";
-import { chartTheme, diffColor, diffKey, drawDiffLegend, drawNotes, FONT_PX, LEAGUE, motionMs, setViewBox, shrinkNote, tooltip, TOKENS, uniqueId, type Baseline, type ChartTheme, type G } from "./theme";
+import { chartTheme, diffColor, diffKey, drawDiffLegend, drawNotes, FONT_PX, LEAGUE, motionMs, setViewBox, SHOOTER_SIDES, shrinkNote, tooltip, TOKENS, uniqueId, type Baseline, type ChartTheme, type G } from "./theme";
 
 interface ZoneComparison {
   player: Split;
@@ -281,7 +281,7 @@ export function renderHexShotChart(svg: SVGSVGElement, data: HexShotChartData, {
 
   if (mode === "zones") {
     const legend = root.append("g").attr("transform", `translate(12,${v.height + 12})`);
-    const used = drawDiffLegend(legend, 0, 0, width - 24, theme, [shrinkNote(versus)], diffKey(versus));
+    const used = drawDiffLegend(legend, 0, 0, width - 24, theme, [shrinkNote(versus), SHOOTER_SIDES], diffKey(versus));
     setViewBox(svg, width, v.height + 12 + used + 6);
   }
 

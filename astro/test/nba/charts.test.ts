@@ -7,7 +7,7 @@ import { courtViewport } from "../../src/nba/charts/court";
 import { barLayout, DISTANCE_BARS_VIEWBOX } from "../../src/nba/charts/distanceBars";
 import { colourDiff, layoutHexes } from "../../src/nba/charts/hexShotChart";
 import { kernelSmooth, ribbonEnd, RIBBON_MIN_ATTEMPTS, signaturePoints, type ShootingSignatureData } from "../../src/nba/charts/shootingSignature";
-import { sideLayout, SIDE_MIN_ATTEMPTS } from "../../src/nba/charts/sideChart";
+import { sideLayout, sideWords, SIDE_MIN_ATTEMPTS } from "../../src/nba/charts/sideChart";
 import { diffColor, DIFF_DOMAIN, TOKENS, wrapText } from "../../src/nba/charts/theme";
 import { fixtureShots } from "./helpers";
 
@@ -184,14 +184,29 @@ test("resize redraws are debounced: one call 150 ms after the last change", () =
 test("side bars mirror around the centre column and shares add to 1", () => {
   const data = { player: statsBySide(mine, 3), league: statsBySide(league, 3), binFt: 3 };
   const { rows } = sideLayout(data, "share");
+  // named for where they are drawn: the shooter's right is on the left, as on the court beside the chart
   const lefts = rows.map((r) => r.bars[0]);
   const rights = rows.map((r) => r.bars[2]);
+  assert.ok(lefts.every((b) => b.side === "right") && rights.every((b) => b.side === "left"));
+  const onCourt = (x: number) => Math.sign(toSvg({ x, y: 0 }, courtViewport()).x - toSvg({ x: 0, y: 0 }, courtViewport()).x);
+  assert.deepEqual([onCourt(100), onCourt(-100)], [-1, 1], "x > 0 (right) is drawn on the side its bars are");
   const leftEdge = Math.max(...lefts.map((b) => b.x + b.width));
   assert.ok(lefts.every((b) => Math.abs(b.x + b.width - leftEdge) < 1e-9), "left bars end at the centre column");
   assert.ok(rights.every((b) => b.x === rights[0].x), "right bars start at the centre column");
   assert.ok(rights[0].x > leftEdge);
   const total = rows.flatMap((r) => r.bars).reduce((a, b) => a + (b.value ?? 0), 0);
   assert.ok(Math.abs(total - 1) < 1e-9, `shares sum to ${total}`);
+});
+
+test("the side headings fit beside the centre column down to a 320 px phone, and say whose sides they are", () => {
+  for (const width of [254, 290, 300, 324, 500]) {
+    const { heads, notes } = sideWords(width);
+    const mid = (60 + width - 10) / 2; // the headings start half the centre column and a gap either side of it
+    assert.ok(mid - 32 - heads[0].length * 5.6 >= 0, `${heads[0]} runs off the left of a ${width}px chart`);
+    assert.ok(mid + 32 + heads[1].length * 5.6 <= width, `${heads[1]} runs off the right of a ${width}px chart`);
+    const inHeads = heads.every((h) => h.includes("shooter's"));
+    assert.equal(notes.some((n) => n.includes("shooter's")), !inHeads, `${width}px says whose sides once: in both headings, or in the notes`);
+  }
 });
 
 test("zone areas: one per zone, labels inside the court, corners set vertically", () => {

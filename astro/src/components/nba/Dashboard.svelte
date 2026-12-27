@@ -15,6 +15,6 @@
     <div class="col-12 col-md-6"><NbaPanel id="nba-signature" title="Shooting signature"><ShootingSignature data={data.signature} title={`${subject} FG% by distance vs league`} /></NbaPanel></div>
     <div class="col-12 col-md-6"><NbaPanel id="nba-share" title="Shot proportion by distance"><DistanceBars data={data.bars} metric="share" {subjectLabel} title={`${subject} share of shots by distance vs league`} /></NbaPanel></div>
     <div class="col-12 col-md-6"><NbaPanel id="nba-fg-distance" title="Field goal percentage by distance"><DistanceBars data={data.bars} metric="fgPct" {subjectLabel} title={`${subject} FG% by distance vs league`} /></NbaPanel></div>
-    <div class="col-12 col-md-6"><NbaPanel id="nba-side-share" title="Shooting frequency by side"><SideChart data={data.sides} metric="share" title={`${subject} share of shots left, centre and right of the hoop`} /></NbaPanel></div>
-    <div class="col-12 col-md-6"><NbaPanel id="nba-side-fg" title="Field goal percentage by side"><SideChart data={data.sides} metric="fgPct" title={`${subject} FG% left, centre and right of the hoop`} /></NbaPanel></div>
+    <div class="col-12 col-md-6"><NbaPanel id="nba-side-share" title="Shooting frequency by side"><SideChart data={data.sides} metric="share" title={`${subject} share of shots from the shooter's right, centre and left`} /></NbaPanel></div>
+    <div class="col-12 col-md-6"><NbaPanel id="nba-side-fg" title="Field goal percentage by side"><SideChart data={data.sides} metric="fgPct" title={`${subject} FG% from the shooter's right, centre and left`} /></NbaPanel></div>
 </div>
