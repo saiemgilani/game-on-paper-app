@@ -6,7 +6,8 @@ import { publicationHealth } from "../../../../scripts/lib/evidence-health.mjs";
 import GenericPage from "../../../layouts/GenericPage.astro";
 import { FLAGS } from "../../../utils/features";
 import { FLAG_EVIDENCE } from "../../../utils/flagEvidence";
-import { adminAuthConfig } from "../../../utils/adminAuth";
+import { adminAuthConfig, isAdminOwner } from "../../../utils/adminAuth";
+import { openPromotions, PROMOTE_MAX, prUrl } from "../../../utils/flagPromotion";
 import { evidenceRevision, evidenceQueue, EVIDENCE_WORKFLOW, adminStore, cardFromIndex, gateStamps, gateStates, noteStamp, loadIndex, readAll, tabDigest, tally, type FlagStore, type Tally } from "../../../utils/flagVotes";
 
 import { getSecret } from 'astro:env/server';
@@ -16,7 +17,10 @@ const deployed = getSecret('APP_VERSION');
 
 const flags = Object.keys(FLAGS).filter((f) => FLAGS[f] === "preview").sort();
 const kv = adminStore();
-const [index, queue] = await Promise.all([loadIndex(), evidenceQueue()]);
+// the promotion button (utils/flagPromotion.ts): the owner's, and only once the dispatch token is set
+const owns = isAdminOwner(Astro.locals);
+const canAsk = owns && !!kv && !!getSecret('GH_DISPATCH_TOKEN');
+const [index, queue, promotions] = await Promise.all([loadIndex(), evidenceQueue(), canAsk ? openPromotions() : null]);
 const cfg = adminAuthConfig();
 const owner = cfg.mode === "accounts" ? cfg.accounts.find((a) => a.role === "owner")?.u ?? null : null;
 const now = Date.now();
@@ -106,7 +110,21 @@ const voteLine = (t: Tally) => {
     <div class="alert alert-success small" id="fl-approved">
       <div class="fw-semibold mb-1">{current ? "Approved, ready to promote" : "Approved on file, awaiting evidence"} ({approved.length})</div>
       <p class="mb-1">Promotion is a reviewed PR that changes each line <code>'&lt;flag&gt;': 'preview'</code> to <code>'on'</code> in <code>astro/src/features/flags/states/</code> and removes the matching evidence entry. Promotion requires owner approval. Nothing turns on from here.</p>
-      <code class="d-block user-select-all">{approved.map((r) => r.flag).join(" ")}</code>
+      {canAsk ? (
+        <form id="fl-promote">
+          <fieldset class="border-0 p-0 m-0">
+            <legend class="visually-hidden">Features for the pull request</legend>
+            {approved.map((r, i) => (
+              <label class="d-flex align-items-center gap-2 py-1"><input class="form-check-input m-0" type="checkbox" name="flag" value={r.flag} checked={i < PROMOTE_MAX && !promotions?.[r.flag]} disabled={!!promotions?.[r.flag]} /> <span class="fl-name">{r.flag}</span>
+                {promotions?.[r.flag] && <a href={prUrl(promotions[r.flag])}>in PR #{promotions[r.flag]}</a>}</label>
+            ))}
+          </fieldset>
+          <p class="my-1">One PR carries every feature ticked, {PROMOTE_MAX} at most, and every approval is checked again first. The repository is public, and the PR quotes each vote, override, gate note, caveat and backfill item with its author's name.</p>
+          <button class="btn btn-sm btn-primary" type="submit">Open the promotion PR</button>
+          <span id="fl-promote-said" role="status"></span>
+        </form>
+      ) : <code class="d-block user-select-all">{approved.map((r) => r.flag).join(" ")}</code>}
+      {owns && !canAsk && <p class="mb-0 mt-1" id="fl-promote-off">To open that PR from here, set the <code>GH_DISPATCH_TOKEN</code> secret (<code>docs/secrets.md</code>).</p>}
     </div>
   )}
 
@@ -168,6 +186,30 @@ const voteLine = (t: Tally) => {
       el.hidden = !(okL && okS);
     }
   };
+  const promote = document.getElementById('fl-promote') as HTMLFormElement | null;
+  promote?.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const said = document.getElementById('fl-promote-said')!;
+    const btn = promote.querySelector('button')!;
+    const flags = new FormData(promote).getAll('flag');
+    if (!flags.length) { said.textContent = 'Tick at least one feature.'; return; }
+    btn.disabled = true;
+    said.textContent = 'Checking the approvals…';
+    try {
+      const r = await fetch('/admin/api/flag-promote', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ flags }) });
+      const j = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string; message?: string; runs?: string };
+      said.textContent = j.ok ? `${j.message} ` : `Not opened: ${j.error ?? `HTTP ${r.status}`}`;
+      if (j.ok && j.runs) {
+        // the button stays off: the same batch can't be asked for twice
+        const a = document.createElement('a');
+        a.href = j.runs;
+        a.textContent = 'See the run';
+        said.appendChild(a);
+        return;
+      }
+    } catch { said.textContent = 'Network error: check the workflow runs before trying again.'; }
+    btn.disabled = false;
+  });
   league?.addEventListener('change', apply);
   state?.addEventListener('change', apply);
 </script>

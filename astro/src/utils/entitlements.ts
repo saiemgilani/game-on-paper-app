@@ -3,7 +3,7 @@
 // resources/pro.ts updateEntitlement.
 //
 // A row holds up to two live parts:
-//   Pro   {tier: analyst|pro|program|agency, expires, team?, addons?, sub?}
+//   Pro   {tier: analyst|pro|program|agency, expires, team?, contract?, addons?, sub?}
 //   Plus  {tier: 'plus', expires, sub?}, or, while a Pro tier holds the row, `plusExpires` / `plusSub`
 // so paid Plus outlives a Pro tier that ends first. `sub` is the Stripe subscription that paid for the
 // part; a Stripe event only ever ends the part its own subscription paid for (never a hand-made grant).
@@ -29,21 +29,25 @@ export function isProTier(t: unknown): t is ProTier {
     return typeof t === 'string' && (PRO_TIERS as readonly string[]).includes(t);
 }
 
+/** The tiers sold as seats: one address per seat, under one contract (`contract`, for the admin's own record only; no limit). */
+export const SEAT_TIERS: readonly ProTier[] = ['program', 'agency'];
+export const CONTRACT_MAX = 100;
+
 export type Product = 'plus' | 'pro';
 /** What each Pro tier opens, ranked: another payment's lower tier never replaces a higher one. */
 export const RANK: Record<ProTier, number> = { analyst: 0, pro: 1, program: 2, agency: 2 };
 
 /** The stored row. `plusExpires` / `plusSub` appear only beside a Pro tier. */
 export interface EntitlementRow {
-    tier: EntitlementTier; expires: string; team?: string; addons?: ProAddon[]; sub?: string
+    tier: EntitlementTier; expires: string; team?: string; contract?: string; addons?: ProAddon[]; sub?: string
     plusExpires?: string; plusSub?: string
 }
 
 /** One grant. On a Pro tier, `team` / `addons` left undefined keep the row's own (a renewal keeps an
- * add-on sold by invoice); given, they replace them ('' and [] clear). */
-export interface Grant { tier: EntitlementTier; expires: string; team?: string; addons?: ProAddon[]; sub?: string }
+ * add-on sold by invoice); given, they replace them ('' and [] clear). `contract` works the same way, on a seat tier only. */
+export interface Grant { tier: EntitlementTier; expires: string; team?: string; contract?: string; addons?: ProAddon[]; sub?: string }
 
-interface ProPart { tier: ProTier; expires: string; team?: string; addons?: ProAddon[]; sub?: string }
+interface ProPart { tier: ProTier; expires: string; team?: string; contract?: string; addons?: ProAddon[]; sub?: string }
 interface PlusPart { expires: string; sub?: string }
 interface Parts { pro: ProPart | null; plus: PlusPart | null }
 
@@ -51,6 +55,8 @@ const t = (iso: unknown) => (typeof iso === 'string' ? Date.parse(iso) : NaN);
 const live = (iso: unknown, now: number) => Number.isFinite(t(iso)) && t(iso) > now;
 const later = (a: string, b: string) => (t(a) >= t(b) ? a : b);
 const str = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
+/** the contract a seat is under; nothing on a tier that isn't sold by the seat */
+const seatContract = (tier: ProTier, v: unknown) => (SEAT_TIERS.includes(tier) ? str(typeof v === 'string' ? v.slice(0, CONTRACT_MAX) : '') : undefined);
 const cleanAddons = (v: unknown): ProAddon[] =>
     (Array.isArray(v) ? v : []).filter((a): a is ProAddon => (PRO_ADDONS as readonly string[]).includes(a));
 
@@ -62,8 +68,8 @@ export function entitlementParts(raw: unknown, now = Date.now()): Parts {
     if (!(ENTITLEMENT_TIERS as readonly unknown[]).includes(r.tier)) return out;
     if (isProTier(r.tier)) {
         if (live(r.expires, now)) {
-            const addons = cleanAddons(r.addons);
-            out.pro = { tier: r.tier, expires: r.expires as string, ...(str(r.team) ? { team: str(r.team) } : {}),
+            const addons = cleanAddons(r.addons), contract = seatContract(r.tier, r.contract);
+            out.pro = { tier: r.tier, expires: r.expires as string, ...(str(r.team) ? { team: str(r.team) } : {}), ...(contract ? { contract } : {}),
                 ...(addons.length ? { addons } : {}), ...(str(r.sub) ? { sub: str(r.sub) } : {}) };
         }
         if (live(r.plusExpires, now)) out.plus = { expires: r.plusExpires as string, ...(str(r.plusSub) ? { sub: str(r.plusSub) } : {}) };
@@ -111,8 +117,11 @@ export function grantEntitlement(current: unknown, g: Grant, opts: { now?: numbe
             const raw = current && typeof current === 'object' ? current as Record<string, unknown> : {};
             const own = p.pro ?? (g.sub && isProTier(raw.tier) && raw.sub === g.sub ? raw : null);
             const team = g.team !== undefined ? str(typeof g.team === 'string' ? g.team.slice(0, 100) : '') : str(own?.team);
+            // an admin save with no contract given also keeps a lapsed seat's: it is a record, not something bought
+            const lapsed = !own && !g.sub && isProTier(raw.tier) && SEAT_TIERS.includes(raw.tier) ? raw.contract : undefined;
+            const contract = seatContract(g.tier, g.contract !== undefined ? g.contract : own?.contract ?? lapsed);
             const addons = g.addons !== undefined ? cleanAddons(g.addons) : cleanAddons(own?.addons);
-            p.pro = { tier: g.tier, expires: expires(p.pro?.expires), ...(team ? { team } : {}), ...(addons.length ? { addons } : {}), ...owner(p.pro) };
+            p.pro = { tier: g.tier, expires: expires(p.pro?.expires), ...(team ? { team } : {}), ...(contract ? { contract } : {}), ...(addons.length ? { addons } : {}), ...owner(p.pro) };
         }
         // the same subscription moved from Plus to Pro: Pro includes Plus, and Stripe credited the unused Plus period
         if (g.sub && p.plus?.sub === g.sub) p.plus = null;

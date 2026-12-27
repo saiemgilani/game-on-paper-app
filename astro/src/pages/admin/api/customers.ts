@@ -4,6 +4,7 @@ import { getSecret } from 'astro:env/server';
 import { ownerPostBody } from '../../../utils/adminAuth';
 import { holdReason } from '../../../utils/billing';
 import { getMany, inChunks, listKeys as listKv, type ListedKey as Key } from '../../../utils/kvList';
+import { seatsOf } from '../../../utils/seatRecord';
 import { activeStoredEntitlement, customerKey, isEmail, normalizeEmail } from '../../../utils/pro';
 import { apiHeaders } from '../../../utils/telemetry';
 import { CUSTOMER_PAGE_SIZE, type CustomerDetail, type CustomerListing, type CustomerRow } from '../../../utils/adminCustomersTab';
@@ -17,7 +18,8 @@ export const prerender = false;
 // and changes nothing, so it writes no audit row. Customer state is the SESSION KV's (pro:ent, bill:subs, bill:hold,
 // bill:evt, pro:acct, pro:cust); first-seen dates, sign-ins and errors come from Postgres through the API host
 // (python/gop_routes.py _customers / _customer), asked by address in a POST body (never a URL, which access logs keep).
-//   POST json {page?, q?, tier?}  -> CustomerListing: counts by tier, one page of customers, the latest sign-in attempts
+//   POST json {page?, q?, tier?}  -> CustomerListing: counts by tier, one page of customers, every
+//                                    Program and Agency seat by contract (utils/seatRecord.ts), the latest sign-in attempts
 //   POST json {email}             -> CustomerDetail: one customer's row, subscriptions, holds, webhook events, sign-ins, errors
 // An address, or the part of one typed into the filter, travels in the body, never a URL, so it reaches no request log.
 const NO_STORE = { 'Cache-Control': 'no-store' };
@@ -105,6 +107,7 @@ async function listing(ask: Record<string, any>): Promise<Response> {
 
     const body: CustomerListing = {
         ok: true, total: all.length, capped: keys.length > READ_CAP, holdsPartial: holdReads > HOLD_READS, counts, matched: matched.length, page, pages, rows,
+        seats: seatsOf(all, now), seatsUnread: counts.unreadable ?? 0,
         signin: answered(log) ? { setup: log.setup, week: log.week ?? [], recent: recent.map((r) => ({ ...r, email: ours.has(r.who) ? r.who : null })) } : null,
     };
     return json(body);

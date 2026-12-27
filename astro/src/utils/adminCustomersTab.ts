@@ -3,6 +3,7 @@
 // reaches the DOM as text (textContent), never markup: an address or a Stripe message is a stranger's text.
 
 import type { SubscriptionView } from './account';
+import { seatNote, type Seat } from './seatRecord';
 
 export const CUSTOMER_PAGE_SIZE = 50;
 
@@ -32,6 +33,8 @@ export type SignInRow = {
 export type CustomerListing = {
     ok: true; total: number; capped: boolean; holdsPartial?: boolean; counts: Record<string, number>; matched: number; page: number; pages: number
     rows: CustomerRow[];
+    /** every Program and Agency seat among the customers read, by contract; `seatsUnread` rows could not be read */
+    seats: Seat[]; seatsUnread: number;
     signin: { setup: boolean; week: { step: string; method: string; ok: boolean; n: number }[]; recent: SignInRow[] } | null
 };
 export type CustomerDetail = {
@@ -71,7 +74,7 @@ export const CUSTOMER_HEAD = ['Customer', 'Tier', 'Access to', 'Stripe', 'First 
 /** One customer as the list's cells: address, tier and extras, expiry, subscriptions, first seen, last sign-in. */
 export function customerCells(r: CustomerRow): Cell[] {
     const e = r.entitlement ?? {};
-    const extras = [...(Array.isArray(e.addons) ? e.addons : []), ...(e.team ? [`team ${e.team}`] : []), ...(e.plusExpires ? [`plus to ${day(e.plusExpires)}`] : [])];
+    const extras = [...(Array.isArray(e.addons) ? e.addons : []), ...(e.team ? [`team ${e.team}`] : []), ...(e.contract ? [`contract ${e.contract}`] : []), ...(e.plusExpires ? [`plus to ${day(e.plusExpires)}`] : [])];
     const tier: Pill[] = [r.tier === 'expired' ? { label: `${e.tier ?? 'no tier'} (expired)`, cls: 'crit' } : { label: r.tier, cls: r.tier === 'unreadable' ? 'warn' : 'good' }];
     if (extras.length) tier.push({ label: extras.join(', '), cls: 'muted' });
     // subscriptions still running, or held; a customer with only ended ones shows the newest of them
@@ -86,6 +89,17 @@ export function customerCells(r: CustomerRow): Cell[] {
     if (r.failed7d > 0) signIn.push({ label: `${r.failed7d} failed in 7 days`, cls: 'warn' });
     return [r.email, tier, day(r.access ?? e.expires), stripe.length ? stripe : [{ label: 'none (entered by hand)', cls: 'muted' }], day(r.firstSeen), signIn];
 }
+
+export const SEAT_HEAD = ['Held by', 'Contract', 'School or agency', 'Tier', 'Access to'];
+/** One seat: who holds it, under which contract. */
+export function seatCells(s: Seat): Cell[] {
+    return [s.email, s.contract || [{ label: 'none recorded', cls: 'warn' }], s.team || '—', s.tier,
+        s.live ? day(s.expires) : [{ label: `ended ${day(s.expires)}`, cls: 'crit' }]];
+}
+/** What the seat record says above its table, with what it could not cover. */
+export const seatsNote = (d: Pick<CustomerListing, 'seats' | 'seatsUnread' | 'capped'>): string => [seatNote(d.seats),
+    d.seatsUnread ? `${d.seatsUnread} stored ${d.seatsUnread === 1 ? 'row' : 'rows'} could not be read, so a seat may be missing here.` : '',
+    d.capped ? 'The list is capped, so a seat past it is not shown.' : ''].filter(Boolean).join(' ');
 
 const SIGNIN_HEAD = ['When (UTC)', 'Customer', 'Step', 'Method', 'Result', 'Network'];
 /** Failures that are the site's, not the visitor's. */
@@ -215,6 +229,9 @@ export async function refreshCustomers(force = false): Promise<void> {
     const prev = byId<HTMLButtonElement>('cust-prev'), next = byId<HTMLButtonElement>('cust-next');
     if (prev) prev.disabled = d.page <= 1;
     if (next) next.disabled = d.page >= d.pages;
+    const seats = byId('seat-note');
+    if (seats) seats.textContent = seatsNote(d);
+    fill(byId('t-seats'), SEAT_HEAD, d.seats.map(seatCells), 'No Program or Agency seats yet.', d.seats.map((s) => s.email));
     const log = byId('cust-log-note');
     if (log) log.textContent = signInNote(d.signin);
     fill(byId('t-signins'), SIGNIN_HEAD, (d.signin?.recent ?? []).map((s) => signInCells(s, true, d.capped)), 'No sign-in attempts recorded yet.');
@@ -293,7 +310,7 @@ export function wireCustomers() {
     });
     byId('cust-prev')?.addEventListener('click', () => go(view.page - 1));
     byId('cust-next')?.addEventListener('click', () => go(view.page + 1));
-    byId('t-customers')?.addEventListener('click', (e) => {
+    for (const id of ['t-customers', 't-seats']) byId(id)?.addEventListener('click', (e) => {
         const b = (e.target as HTMLElement).closest('button[data-cust]') as HTMLButtonElement | null;
         if (b) openCustomer(b.dataset.cust!).catch(() => {});
     });

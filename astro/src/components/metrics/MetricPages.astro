@@ -11,6 +11,7 @@ import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
 import { isFeatureEnabled } from '../../utils/features';
 import { leaguePath } from '../../utils/league';
 import { allTimeFloor, METRIC_GROUPS, METRIC_PAGES, lowIsBest, metricAverage, metricBoardCopy, metricHubCopy, metricIndexCopy, metricPagePath, metricText, targetNote } from '../../utils/metricPages';
+import { termPageHref } from '../../utils/glossaryTerms';
 import { metricHelp } from '../../utils/metricHelp';
 import { adjustedNote, seasonNote } from '../../utils/methodNotes';
 import { PLAYER_STAT_MINIMUMS } from '../../utils/players';
@@ -43,6 +44,8 @@ const crumbs: PageBreadcrumb[] = [
 ];
 
 const help = page && metricHelp(page.metric, 'football', league);
+// 'glossary-term-pages': the term's own page instead of its place on the glossary
+const termPage = termPageHref(Astro);
 const adjusted = page?.metric.includes('adj_') && page.metric !== 'sack_adj_yards';
 const note = adjusted ? adjustedNote(league) : seasonNote(league);
 const minimum = page?.kind === 'player' ? PLAYER_STAT_MINIMUMS[page.category] : null;
@@ -83,7 +86,7 @@ const other = page ? METRIC_PAGES.filter((m) => m.group === page.group) : [];
         {page && season !== null && load.view !== 'index' && (
             <Fragment>
                 <h1 class="fs-3 m-0">{copy.h1}</h1>
-                <p data-intro class="m-0 mb-2 text-muted text-small">{page.about}{lowIsBest(page) ? ' Lower is better.' : ''}{help?.href && <Fragment>{' '}<a href={keep(help.href)}>More in the glossary</a></Fragment>}</p>
+                <p data-intro class="m-0 mb-2 text-muted text-small">{page.about}{lowIsBest(page) ? ' Lower is better.' : ''}{help?.href && <Fragment>{' '}<a href={termPage?.(help.slug) ?? keep(help.href)} data-flag={termPage && 'glossary-term-pages'}>More in the glossary</a></Fragment>}</p>
                 <FreshnessStamp stamp={load.stamp} />
                 <div class="d-flex flex-wrap gap-2 mb-3">
                     <select id="metric-page-metric" class="form-select form-select-md w-auto" aria-label="Metric" onchange={SELECT_NAV}>

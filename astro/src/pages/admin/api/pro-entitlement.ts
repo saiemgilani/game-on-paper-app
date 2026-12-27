@@ -3,7 +3,7 @@ import { env } from 'cloudflare:workers';
 import { ENTITLEMENT_TIERS, isEmail, normalizeEmail, PRO_ADDONS, PRO_TIERS, type EntitlementTier, type ProAddon } from '../../../utils/pro';
 import { isFeatureEnabled } from '../../../utils/features';
 import { deleteEntitlement, updateEntitlement } from '../../../resources/pro';
-import { grantEntitlement } from '../../../utils/entitlements';
+import { CONTRACT_MAX, grantEntitlement, SEAT_TIERS } from '../../../utils/entitlements';
 import { auditAdmin } from '../../../utils/telemetry';
 import { capRequest, tooLarge } from '../../../utils/feedback';
 import { readHold, StripeError, subscriptionIdsFor } from '../../../resources/billing';
@@ -20,7 +20,9 @@ export const prerender = false;
 // remove the row and grant again.
 //   GET  ?email=a@b.c                          -> the stored row, expired or not, and any refund/dispute holds
 //                                                 on the address's subscriptions (bill:hold, utils/billing.ts)
-//   POST form {email, tier, expires, team?, action=save|remove} -> 303 back to /admin
+//   POST form {email, tier, expires, team?, contract?, action=save|remove} -> 303 back to /admin. `contract` names the
+//                                                 contract a Program or Agency seat is under (utils/seatRecord.ts); blank
+//                                                 keeps the one on record
 //   POST form {email, sub, action=lift-hold}   -> clears that subscription's hold (a mistaken one, an appeal won by
 //                                                 hand) and re-applies it from Stripe at once: access returns now
 // `expires` is a date (YYYY-MM-DD); access runs to the end of that day, UTC.
@@ -84,11 +86,14 @@ export const POST: APIRoute = async ({ request, locals }) => {
     // a Plus row is the tier and its expiry only: a Program team or a Pro add-on means nothing there
     const isPlus = tier === 'plus';
     const team = isPlus ? '' : field('team').slice(0, 100);
+    const seat = (SEAT_TIERS as readonly string[]).includes(tier);
+    const contract = seat ? field('contract').replace(/\s+/g, ' ').slice(0, CONTRACT_MAX) : '';
     const addons = isPlus ? [] : (form?.getAll('addons') ?? []).map(String).filter((a): a is ProAddon => (PRO_ADDONS as readonly string[]).includes(a));
     const row = await updateEntitlement(email, (cur) => grantEntitlement(cur, isPlus
         ? { tier, expires: `${day}T23:59:59Z` }
-        : { tier, expires: `${day}T23:59:59Z`, team, addons }));
-    auditAdmin(locals, 'pro-entitlement', `${email} ${tier}${addons.length ? `+${addons.join('+')}` : ''} to ${day}${team ? ` (${team})` : ''}`, true);
+        : { tier, expires: `${day}T23:59:59Z`, team, addons, ...(contract ? { contract } : {}) }));
+    auditAdmin(locals, 'pro-entitlement', `${email} ${tier}${addons.length ? `+${addons.join('+')}` : ''} to ${day}${team ? ` (${team})` : ''}${contract ? ` under ${contract}` : ''}`, true);
     const kept = row && row.tier !== tier ? ` (kept ${row.tier} to ${row.expires.slice(0, 10)})` : '';
-    return back(`saved ${email}: ${tier} to ${day}${kept}`);
+    const under = !seat || !row || row.tier !== tier ? '' : row.contract ? `, contract ${row.contract}` : ', no contract recorded';
+    return back(`saved ${email}: ${tier} to ${day}${kept}${under}`);
 };

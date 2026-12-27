@@ -30,6 +30,7 @@ import { isFeatureEnabled } from '../../utils/features';
 import { plusMark } from '../../utils/plus';
 import { snapshotDay } from '../../utils/bracketology';
 import { sumNote } from '../../utils/lineupSum';
+import { termPageHref } from '../../utils/glossaryTerms';
 import { basketballHelpKey, metricHelpButton, metricHelpPopovers } from '../../utils/metricHelp';
 import { assetUrl } from '../../utils/assetUrl';
 
@@ -308,7 +309,7 @@ const currentNote = !vsCurrent ? '' : `Season impact is the regular season’s p
           </table>
         </div>
         {ratings && (<p class="small text-muted" id="lb-sum-note" data-flag="bball-lineup-sum">{sumNote(snapshotDay(ratings.asOf), ratings)}</p>)}
-        {help && <Fragment set:html={metricHelpPopovers(spec.cols.map((c) => basketballHelpKey(c.key, basis, board)), 'basketball', league)} />}
+        {help && <Fragment set:html={metricHelpPopovers(spec.cols.map((c) => basketballHelpKey(c.key, basis, board)), 'basketball', league, termPageHref(Astro))} />}
       </Fragment>
     )}
   </div>

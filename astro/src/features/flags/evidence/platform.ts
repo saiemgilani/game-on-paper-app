@@ -91,6 +91,6 @@ export const platform = {
     'glossary-term-pages': {
         leagues: ['cfb', 'nfl'], routes: ['/glossary/expected-points-added-epa', '/nfl/glossary/expected-points-added-epa', '/glossary'], reads: [],
         sources: ['the glossary entries in the repository (static/glossary.json); nothing is read'], gates: ['owner-decision'], prs: [1134],
-        todo: 'before promotion: both owners agree to pages beside the glossary (#226 kept every definition on one page; parked 2026-12-03 until search data came in). A demotion after that needs purge-game-cache tags=glossary: the pages cache for a day',
+        todo: 'before promotion: both owners agree to pages beside the glossary (#226 kept every definition on one page; parked 2026-12-03 until search data came in). A demotion after that needs purge-game-cache tags=glossary,season,nba,wnba,mbb,wbb: the pages cache for a day, and the leaderboards whose column help links to them for three',
     },
 } satisfies Partial<Record<FlagName, FlagEvidence>>;

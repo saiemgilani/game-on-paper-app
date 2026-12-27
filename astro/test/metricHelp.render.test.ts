@@ -79,6 +79,20 @@ describe('metric help on the team leaderboard', () => {
         expect(html).toContain(`<abbr title="${ADJ_TITLE}">Adj EPA/Play</abbr> <button`);
     }, 60_000);
 
+    test("'glossary-term-pages' in preview: each popover's name links the term's page; off, the board is the same without that flag", async () => {
+        const at = (on: boolean) => ({ flagOverrides: { 'glossary-term-pages': on } });
+        const [on, off] = [await renderTeams(at(true)), await renderTeams(at(false))];
+        const page = '<a href="/glossary/successful-play-success-rate" data-flag="glossary-term-pages">';
+        expect(on).toContain(page);
+        expect(count(on, 'data-flag="glossary-term-pages"')).toBe(count(on, ' popover '));
+        expect(off).not.toContain('glossary-term-pages');
+        // the links are all that changes (Astro's island ids aside)
+        const plain = (html: string) => html.replace(/uid="[^"]*"/g, '');
+        expect(plain(on).replace(/<a href="\/glossary\/([a-z0-9-]+)" data-flag="glossary-term-pages">/g, '<a href="/glossary/#$1">')).toBe(plain(off));
+        expect(await renderPassing(at(true))).toContain('<a href="/glossary/epa-per-play-epa-play" data-flag="glossary-term-pages">');
+        expect(await renderTeams(at(true), 'nfl')).not.toContain('glossary-term-pages');
+    }, 60_000);
+
     test('the NFL twin gets no help while nfl-metric-help is off: the glossary copy is FBS-only', async () => {
         expect(await renderTeams(NFL_OFF, 'nfl')).not.toContain('popover');
         expect(await renderPassing(NFL_OFF, 'nfl')).not.toContain('popover');
