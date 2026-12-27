@@ -12,9 +12,14 @@
 // another fair reading ("backs" as running backs, "4000/40"). Sonnet's real ones: a team dropped ("Is Iowa's offense the worst ever?") and
 // a college question sent to the NFL ("Carolina QBs with 3000 yards").
 //
-// Cost now: about $0.0021 a question for Sonnet and $0.0002 for Haiku, so near $2 for all 811 with both.
-// Since then (2026-12-26) the prompt and the checks changed, and set 6 is no longer unseen: its misses are written above and were known when
-// they did. The measure now is UNSEEN, sets 8 and 10, which no model has read and nothing was tuned on. The reader passes at PASS of them.
+// Run of 2026-12-26 (evening ET), 811 questions a model, $1.89: a new prompt, and the fixed rules checking each reading (read.ts). Set 6 was no
+// longer unseen (its misses are above), so the measure is UNSEEN, sets 8 and 10, which no model had read and nothing was tuned on. A reader
+// passes at PASS of them. Graded with the checks as merged; none of them was changed after a result was seen.
+//            right      unseen (8, 10)  silent  a question   median
+//   Haiku     769/811    175/187          25     $0.00016    1.5 s     short of the 178 it needs; it often reads "over" as "at most"
+//   Sonnet    801/810    187/187           0     $0.00210    1.3 s     <- season-read.ts uses it. One call got no answer
+// The rules alone get 168/187 (link only), the rules and then Sonnet 185. Claude wrote these questions, so real visitors may ask in ways that
+// score lower. Before tuning on any miss in sets 8 or 10, write new ones to measure with.
 //
 // EVAL_SETS (default all, comma-separated), EVAL_QUESTIONS (default all) and EVAL_MODELS (default all three) narrow it. One JSON line per answer goes to
 // eval/out/season-reads.jsonl (git-ignored), so a stopped run goes on where it was; a failed call is not kept, and is asked again.
