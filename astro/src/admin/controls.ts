@@ -65,7 +65,9 @@ export function wireControls() {
     try {
       const response = await fetch(`/admin/api/purge-game?tags=${encodeURIComponent(tag)}&ids=${encodeURIComponent(ids)}`, { method: 'POST' });
       const d = writeResult.parse(await response.json());
-      out.textContent = d.ok && d.results ? `purged: ${Object.keys(d.results).join(', ')}` : `failed: ${JSON.stringify(d.results ?? d.error).slice(0, 120)}`;
+      // 'site-queues': what Cloudflare's purge limit refused is cleared from a queue in the next minutes
+      const [waiting, done] = [true, false].map((q) => Object.entries(d.results ?? {}).filter(([, v]) => (v === 'queued') === q).map(([k]) => k).join(', '));
+      out.textContent = d.ok && d.results ? [done && `purged: ${done}`, waiting && `queued: ${waiting}`].filter(Boolean).join('; ') : `failed: ${JSON.stringify(d.results ?? d.error).slice(0, 120)}`;
     } catch (err) { out.textContent = `error: ${err}`; }
   });
 }

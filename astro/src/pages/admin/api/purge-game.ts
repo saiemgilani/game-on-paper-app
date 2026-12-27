@@ -5,6 +5,7 @@ import { env } from 'cloudflare:workers';
 import { auditAdmin } from '../../../utils/telemetry';
 import { brokenUpload, capRequest, tooLarge } from '../../../utils/feedback';
 import { settledKey } from '../../../resources/python';
+import { enqueue, jobsOn } from '../../../resources/jobs';
 import { BASKETBALL_LEAGUES, PREFIXED_LEAGUES, leaguePath, type League } from '../../../utils/league';
 import { PAGE_CACHE_TAG } from '../../../utils/pageCacheTag';
 
@@ -67,7 +68,7 @@ export const TAG_PRESETS: Record<string, readonly string[]> = {
         ...BASKETBALL_LEAGUES, 'sitemap'],
 };
 
-type WorkersPurge = (o: { tags: string[] }) => Promise<{ success?: boolean; errors?: unknown[] } | undefined>;
+export type WorkersPurge = (o: { tags: string[] }) => Promise<{ success?: boolean; errors?: unknown[] } | undefined>;
 
 /** Workers Caching's purge, when this runs on Workers (dev and tests have none). */
 export function workersPurge(): WorkersPurge | undefined {
@@ -97,9 +98,9 @@ export const PURGE_RETRY = { delaysMs: [15_000, 30_000] };
  * the bucket (about 15 s each). Workers Caching's purge resolves
  * `{ success: false, errors }` instead of rejecting (worker.ts checks it for the cron), and Astro's Cloudflare
  * provider awaits it and drops the result, so this calls it directly: through cache.invalidate a failed purge reads
- * as done.
+ * as done. `delaysMs`: those waits; none for a queued purge, which waits between its tries instead (resources/jobs.ts).
  */
-async function purgeInCalls(purge: WorkersPurge, tags: string[]): Promise<Map<string, string>> {
+export async function purgeInCalls(purge: WorkersPurge, tags: string[], delaysMs = PURGE_RETRY.delaysMs): Promise<Map<string, string>> {
     const failed = new Map<string, string>();
     let drained: string | undefined;
     for (let i = 0; i < tags.length; i += PURGE_MAX_TAGS) {
@@ -112,17 +113,37 @@ async function purgeInCalls(purge: WorkersPurge, tags: string[]): Promise<Map<st
                 error = `purge failed: ${JSON.stringify(res.errors ?? [])}`;
                 const limited = (res.errors ?? []).some((e: any) => e?.code === RATE_LIMITED);
                 if (!limited) break;
-                if (attempt >= PURGE_RETRY.delaysMs.length) { drained = error; break; }
+                if (attempt >= delaysMs.length) { drained = error; break; }
             } catch (e: any) {
                 // a rejection with an empty message is still a failure
                 error = e?.message || String(e) || 'purge threw';
                 break;
             }
-            await new Promise((r) => setTimeout(r, PURGE_RETRY.delaysMs[attempt]));
+            await new Promise((r) => setTimeout(r, delaysMs[attempt]));
         }
         if (error) for (const t of batch) failed.set(t, error);
     }
     return failed;
+}
+
+/**
+ * One game's cached addresses in one league: its page, its share card, which caches for up to a year once final (a
+ * re-purge after a source pin changes, utils/sourceOverride.ts, has to reach it too), and its spans.json
+ * ('lean-game-html', routes/gameSpans.ts), cached as the page is: the re-rendered page reads the same URL.
+ */
+function gamePaths(league: League, id: string): string[] {
+    const page = leaguePath(league, `/game/${id}`);
+    return [page, `${page}/card.png`, ...(SPANS_LEAGUES.includes(league) ? [`${page}/spans.json`] : [])];
+}
+/** the same as the tags a purge takes (the provider's `astro-path:` ones) */
+export const gamePurgeTags = (league: League, id: string): string[] => gamePaths(league, id).flatMap((path) => collectInvalidationTags({ path }));
+
+/** 'site-queues': hand the tags a purge could not clear to the queue, PURGE_MAX_TAGS to a message. True: it has them all. */
+async function queuePurge(tags: string[]): Promise<boolean> {
+    for (let i = 0; i < tags.length; i += PURGE_MAX_TAGS) {
+        if (!(await enqueue('purge', { tags: tags.slice(i, i + PURGE_MAX_TAGS) }))) return false;
+    }
+    return true;
 }
 
 export const GET: APIRoute = async (context) => purge(context);
@@ -158,13 +179,8 @@ async function purge(context: Parameters<APIRoute>[0]): Promise<Response> {
     if (ids.length === 0 && tags.length === 0) return Response.json({ ok: false, error: 'give ?ids= and/or ?tags=' }, { status: 400 });
 
     // An ESPN game id belongs to one league, but the caller need not say which: purging the other leagues' paths and
-    // marks is a harmless miss. Each id's game page, its share card, which caches for up to a year once final (a
-    // re-purge after a source pin changes, utils/sourceOverride.ts, has to reach it too), and its spans.json
-    // ('lean-game-html', routes/gameSpans.ts), cached as the page is: the re-rendered page reads the same URL.
-    const idPaths = new Map<string, string[]>(ids.map((id) => [id, GAME_LEAGUES.flatMap((lg) => {
-        const page = leaguePath(lg, `/game/${id}`);
-        return [page, `${page}/card.png`, ...(SPANS_LEAGUES.includes(lg) ? [`${page}/spans.json`] : [])];
-    })] as [string, string[]]));
+    // marks is a harmless miss.
+    const idPaths = new Map<string, string[]>(ids.map((id) => [id, GAME_LEAGUES.flatMap((lg) => gamePaths(lg, id))] as [string, string[]]));
     // what failed for each result key (`tag:<t>` or an id); every step runs even when one fails, so one league's
     // error leaves no other stale
     const errors = new Map<string, Set<string>>([...tags.map((t) => `tag:${t}`), ...ids].map((k) => [k, new Set<string>()] as [string, Set<string>]));
@@ -184,6 +200,7 @@ async function purge(context: Parameters<APIRoute>[0]): Promise<Response> {
             if (r.status === 'rejected') errors.get(id)!.add(r.reason?.message ?? String(r.reason));
         }
     }
+    const queued = new Set<string>();
     const purge = workersPurge();
     if (purge) {
         // One purge for the tags and every id's paths (as the provider's `astro-path:` tags), in calls of at most
@@ -193,7 +210,15 @@ async function purge(context: Parameters<APIRoute>[0]): Promise<Response> {
         const own = (tag: string, key: string) => owners.set(tag, [...(owners.get(tag) ?? []), key]);
         for (const t of tags) own(t, `tag:${t}`);
         for (const [id, paths] of idPaths) for (const p of paths) for (const t of collectInvalidationTags({ path: p })) own(t, id);
-        for (const [tag, error] of await purgeInCalls(purge, [...owners.keys()])) {
+        // with a queue, what the first tries can't clear goes to it instead of holding this request through the waits
+        let failed = await purgeInCalls(purge, [...owners.keys()], jobsOn('purge') ? [] : undefined);
+        if (failed.size && jobsOn('purge')) {
+            if (await queuePurge([...failed.keys()])) {
+                for (const tag of failed.keys()) for (const key of owners.get(tag) ?? []) queued.add(key);
+                failed = new Map();
+            } else failed = await purgeInCalls(purge, [...failed.keys()]);
+        }
+        for (const [tag, error] of failed) {
             for (const key of owners.get(tag) ?? []) errors.get(key)!.add(error);
         }
     } else {
@@ -212,11 +237,11 @@ async function purge(context: Parameters<APIRoute>[0]): Promise<Response> {
         }
     }
     const results: Record<string, string> = Object.fromEntries(
-        [...errors].map(([key, e]) => [key, e.size ? `error: ${[...e].join('; ')}` : 'purged']));
+        [...errors].map(([key, e]) => [key, e.size ? `error: ${[...e].join('; ')}` : queued.has(key) ? 'queued' : 'purged']));
     context.cache.set(false);
-    const allOk = Object.values(results).every((v) => v === 'purged');
+    const allOk = Object.values(results).every((v) => v === 'purged' || v === 'queued');
     auditAdmin(context.locals, 'purge-game',
-        `ids=[${ids.join(',')}] tags=[${tags.join(',')}]`, allOk);
+        `ids=[${ids.join(',')}] tags=[${tags.join(',')}]${queued.size ? ` (${queued.size} queued)` : ''}`, allOk);
     return Response.json({ ok: allOk, results },
         { headers: { 'Cache-Control': 'no-store' } });
 }

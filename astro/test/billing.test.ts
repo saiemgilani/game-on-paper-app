@@ -13,7 +13,8 @@ vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV
 import { memEnv, SESSION as kv } from './helpers/memKV';
 import { addHold, applySubscription, closeDispute, GRACE_MS, liftRefunds, parseHold, periodOver, subscriptionState, verifyStripeSignature } from '../src/utils/billing';
 import { TERMS_VERSION } from '../src/utils/legalPages';
-import { POST as webhook } from '../src/pages/billing/webhook';
+import { applyEvent, POST as webhook } from '../src/pages/billing/webhook';
+import { queues } from './helpers/queues';
 import { POST as checkout } from '../src/pages/billing/checkout';
 import { mintProCookie, PRO_COOKIE } from '../src/utils/pro';
 
@@ -194,6 +195,49 @@ describe('POST /billing/webhook', () => {
         const before = calls.length;
         expect(await (await deliver(completed)).text()).toBe('already applied');
         expect(calls.length).toBe(before);
+    });
+
+    describe("with 'site-queues' on", () => {
+        afterEach(() => { queues.off(); });
+        /** every row the event left, but for the record of the event itself and the time of writing */
+        const kept = () => [...kv.m].filter(([k]) => !k.startsWith('bill:evt:')).map(([k, v]) => [k, v.v.replace(/"at":\d+/, '')]);
+        test('a checked event is only queued; applied from the queue it does what the route does, once', async () => {
+            await deliver(completed);
+            const without = kept();
+            expect(without.length).toBeGreaterThan(1);
+            kv.m.clear(); calls = [];
+            const sent = queues.on('webhook');
+            const res = await deliver(completed);
+            expect([res.status, await res.text(), kv.m.size, calls.length]).toEqual([200, 'queued', 0, 0]);
+            // delivered twice, as Queues may
+            expect(await applyEvent(sent[0].body)).toBe('ok');
+            const before = calls.length;
+            expect(await applyEvent(sent[0].body)).toBe('already applied');
+            expect(calls.length).toBe(before);
+            expect(kept()).toEqual(without);
+        });
+        test('an event Stripe did not sign is refused before the queue', async () => {
+            const sent = queues.on('webhook');
+            expect((await deliver(completed, { secret: 'whsec_wrong' })).status).toBe(400);
+            expect(sent).toEqual([]);
+        });
+        test('a queue that takes nothing leaves the event to the route', async () => {
+            vi.spyOn(console, 'error').mockImplementation(() => {});
+            queues.on('webhook', undefined, false);
+            expect(await (await deliver(completed)).text()).toBe('ok');
+            expect(await ent('buyer@example.com')).toMatchObject({ tier: 'plus' });
+        });
+        test('from the queue a Stripe outage is worth another try, and an object Stripe does not have is not', async () => {
+            vi.spyOn(console, 'error').mockImplementation(() => {});
+            const sent = queues.on('webhook');
+            await deliver(completed);
+            stripeStatus = 500;
+            await expect(applyEvent(sent[0].body)).rejects.toThrow('500');
+            expect(await kv.get('bill:evt:evt_c1')).toBeNull(); // not marked, so the next try applies it
+            stripeStatus = 0; subs = {};
+            expect(await applyEvent(sent[0].body)).toBe('not applied');
+            expect(await kv.get('bill:evt:evt_c1')).toContain('No such subscription');
+        });
     });
 
     test('upgrade, then cancel: re-read state wins, and a cancel ends only that subscription', async () => {

@@ -11,6 +11,7 @@ import { GET, POST, PURGE_MAX_TAGS, PURGE_RETRY, TAG_PRESETS } from '../src/page
 import { PAGE_CACHE_TAG } from '../src/utils/pageCacheTag';
 import { settledKey } from '../src/resources/python';
 import type { League } from '../src/utils/league';
+import { queues } from './helpers/queues';
 
 const ID = '401772944';
 const LEAGUES: League[] = ['cfb', 'nfl', 'nba', 'wnba', 'mbb', 'wbb'];
@@ -252,6 +253,37 @@ describe('purge-game on Workers stays under the purge rate limit', () => {
         expect(body.results['tag:playoff']).toMatch(/^error: purge failed: .*bad/);
         expect(body.results[ids[0]]).toMatch(/^error: purge failed/);
         expect(body.results[ids[29]]).toBe('purged');
+    });
+
+    describe("with 'site-queues' on", () => {
+        afterEach(() => { queues.off(); });
+        test('what the limit refuses goes to the queue at once, whole, and the request says so without waiting', async () => {
+            const sent = queues.on('purge');
+            answers({ success: true }, limited);
+            const body = await readPurge((await purge(`ids=${ids.join(',')}`)).res);
+            expect(calls).toHaveLength(2); // no wait, no third call
+            expect(body.ok).toBe(true);
+            for (const id of ids.slice(0, 7)) expect(body.results[id], id).toBe('purged');
+            for (const id of ids.slice(7)) expect(body.results[id], id).toBe('queued');
+            expect([...calls[0].tags, ...sent.flatMap((s) => s.body.tags)].sort()).toEqual(ids.flatMap(pathTags).sort());
+            for (const s of sent) expect(s.body.tags.length).toBeLessThanOrEqual(100);
+        });
+        test('a queue that takes nothing leaves the waits and the answer as they are without one', async () => {
+            PURGE_RETRY.delaysMs = [0, 0];
+            vi.spyOn(console, 'error').mockImplementation(() => {});
+            queues.on('purge', undefined, false);
+            answers(limited, limited);
+            expect(await readPurge((await purge(`ids=${ID}`)).res)).toEqual({ ok: true, results: { [ID]: 'purged' } });
+            answers(limited, limited, limited, limited);
+            expect((await readPurge((await purge(`ids=${ID}`)).res)).results[ID]).toMatch(/^error: purge failed: .*1134/);
+            vi.restoreAllMocks();
+        });
+        test('a purge that works never touches it', async () => {
+            const sent = queues.on('purge');
+            answers();
+            expect(await readPurge((await purge(`ids=${ID}`)).res)).toEqual({ ok: true, results: { [ID]: 'purged' } });
+            expect(sent).toEqual([]);
+        });
     });
 
     test('any other purge failure is not retried', async () => {

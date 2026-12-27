@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { collectInvalidationTags } from 'astro/cache/provider-utils';
 import { workersPurge } from './purge-game';
+import { enqueue } from '../../../resources/jobs';
 import { capRequest } from '../../../utils/feedback';
 import { env } from 'cloudflare:workers';
 import { retrieveGameSources } from '../../../resources/python';
@@ -94,16 +95,20 @@ export const POST: APIRoute = async (context) => {
     // admin clients) and audited as not ok, with the fix: Purge on /admin.
     const page = leaguePath(league, `/game/${id}`);
     const paths = [page, `${page}/card.png`, `${page}/spans.json`];
+    const tags = paths.flatMap((path) => collectInvalidationTags({ path }));
     let purged = true;
     try {
         const direct = workersPurge();
         if (direct) {
             // called directly, as purge-game does: Astro's cache.invalidate drops a `{ success: false }` result
-            const res = await direct({ tags: paths.flatMap((path) => collectInvalidationTags({ path })) });
+            const res = await direct({ tags });
             purged = !res || res.success !== false;
         } else for (const path of paths) await context.cache.invalidate({ path }); // dev and the tests
     } catch { purged = false; }
+    // 'site-queues': the queue goes on trying, so the pin's page is cleared within minutes with nobody pressing Purge
+    const queued = !purged && await enqueue('purge', { tags });
+    if (queued) purged = true;
     context.cache.set(false);
-    auditAdmin(context.locals, 'source-override', purged ? detail : `${detail} (page purge failed)`, purged);
+    auditAdmin(context.locals, 'source-override', queued ? `${detail} (page purge queued)` : purged ? detail : `${detail} (page purge failed)`, purged);
     return Response.json({ ok: true, league, id, source, purged }, { headers: NO_STORE });
 };
