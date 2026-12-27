@@ -11,7 +11,7 @@
  "sides": {
   "offense": {
    "weights": {
-    "intercept": 0.0,
+    "intercept": -0.0,
     "last_rating": 0.05787,
     "passer": 0.04508,
     "skill": 0.01857,
@@ -36,23 +36,23 @@
    "passed": true,
    "record": {
     "shrink_seasons": 1.0,
-    "weight": 0.1909,
+    "weight": 0.1817,
     "all": [
-     0.000126,
-     7.9e-05,
-     186
+     0.000113,
+     6.7e-05,
+     189
     ],
     "changed_teams": [
-     5.5e-05,
-     0.000188,
-     53
+     3.7e-05,
+     0.000181,
+     56
     ],
     "passed": false
    }
   },
   "defense": {
    "weights": {
-    "intercept": 0.0,
+    "intercept": -0.0,
     "last_rating": 0.25421,
     "disruption": 0.009,
     "tackles": 0.01355,
@@ -77,16 +77,16 @@
    "passed": true,
    "record": {
     "shrink_seasons": 0.5,
-    "weight": 0.2789,
+    "weight": 0.2763,
     "all": [
-     -1e-05,
-     9e-05,
-     201
+     -1.2e-05,
+     8.9e-05,
+     203
     ],
     "changed_teams": [
-     0.000104,
-     0.000251,
-     54
+     0.000101,
+     0.000233,
+     56
     ],
     "passed": false
    }
@@ -396,6 +396,22 @@
   "stats_player_week_2025.parquet": {
    "size": 858082,
    "sha256": "dc8496041f45d10b929686e09d294426a682071aca674492c4aa8985d8773be3"
+  },
+  "data/nfl/nfl_staff.parquet": {
+   "size": 217263,
+   "sha256": "228baac15043f9e121e6431ef9d3af50cdd43ae40b22997a1391482b828bf673"
+  },
+  "data/nfl/wikipedia_coordinators.csv": {
+   "size": 127746,
+   "sha256": "005116e9eecdfc2a5de41735d84e3be971f7daa6a64daf145e9f75ee577444d4"
+  },
+  "data/nfl/coordinator_fixes.csv": {
+   "size": 15064,
+   "sha256": "79696941ca331320183e571e7234a6652adffd8831e67f7bf0caacaade1a5822"
+  },
+  "data/nfl/team_game_head_coach.parquet": {
+   "size": 406302,
+   "sha256": "f836fe4c5d5fc9babf5ac7a0e983839d6e676eeed15168263f36f0a33ddd4c76"
   }
  }
 }
