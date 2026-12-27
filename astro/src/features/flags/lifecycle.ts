@@ -18,7 +18,7 @@ const operational = new Set([
     'game-live-refresh', 'live-score-push', 'queue-purges', 'queue-repacks', 'queue-webhooks',
     'nfl', 'nba', 'wnba', 'mbb', 'wbb', 'live-shared-copy', 'recent-final-copy',
 ]);
-const migrations = new Set(['game-page-v2', 'lean-game-css', 'lean-game-html', 'lean-site-css', 'static-wp-line']);
+const migrations = new Set(['lean-game-css', 'lean-game-html', 'lean-site-css', 'static-wp-line']);
 const experiments = new Set(['agent-demo', 'season-finder-ai-read']);
 
 // These switches participate in page-level or nested access decisions in
@@ -79,7 +79,7 @@ const releases: ReadonlySet<string> = new Set<FlagName>([
     'data-status', 'decision-in-team-stats', 'decision-near-ties', 'decision-summary', 'defender-play-credits',
     'deserved-wins-sort', 'disagreed-results', 'final-score-first', 'five-factors', 'football-best-games',
     'football-count-grouping', 'football-kneel-out', 'football-tv-grid', 'game-broadcast-delay', 'game-colours',
-    'game-drive-filters', 'game-drive-summary', 'game-links', 'game-phone-layout', 'game-set-filter',
+    'game-drive-filters', 'game-drive-summary', 'game-phone-layout', 'game-set-filter',
     'game-span-filter', 'game-story', 'game-story-box-line', 'game-story-no-repeats', 'game-story-partial',
     'game-swipe-tabs', 'game-updated-stamp', 'glossary-filter', 'glossary-term-pages', 'guides', 'hide-columns',
     'hide-columns-more', 'image-fallback', 'leaderboard-class-filter', 'leaderboard-conference-filter',
@@ -96,7 +96,7 @@ const releases: ReadonlySet<string> = new Set<FlagName>([
     'scoreboard-compact', 'scoreboard-full-names', 'scoreboard-pins', 'season-finder-answers', 'season-finder-ask',
     'season-target-tree', 'share-card', 'similar-team-seasons', 'site-search', 'slate-sorts', 'special-teams-board',
     'spice-cues', 'target-tree', 'target-tree-epa', 'target-tree-epa-nfl', 'team-compare', 'team-epa-timeline',
-    'team-history', 'team-hub', 'team-pass-direction', 'team-record-splits', 'team-season-bands', 'team-series',
+    'team-history', 'team-hub', 'team-pass-direction', 'team-season-bands', 'team-series',
     'team-splits', 'vs-opponent', 'weekly-leaders',
 ]);
 

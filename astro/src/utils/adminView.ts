@@ -84,7 +84,7 @@ export const SELECT_NAV = "var w=window,u=new w.URL(this.value,w.location.href),
     + "var p=u.pathname,h=w.location.pathname;if((h==='/preview'||h.startsWith('/preview/'))&&p!=='/preview'&&!p.startsWith('/preview/'))p='/preview'+p;"
     + "w.location.href=p+u.search+u.hash";
 
-/** `game-page-v2:on,coaches:off` -> `{ 'game-page-v2': true, coaches: false }`. */
+/** `game-colours:on,coaches:off` -> `{ 'game-colours': true, coaches: false }`. */
 export function parseFlagOverrides(raw: string | null | undefined): Record<string, boolean> {
     const out: Record<string, boolean> = {};
     for (const entry of (raw ?? '').split(',')) {
