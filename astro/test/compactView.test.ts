@@ -45,6 +45,16 @@ test('a page with no note has no button showing', async () => {
     const { window } = open(await render('<p>1</p>', { preview: true }), new Map());
     expect(window.document.getElementById('compact-view')!.hidden).toBe(true);
 });
+test('/records: how far back the records go stays in compact view', async () => {
+    const { default: Page } = await import('../src/components/teamtools/GameRecords.astro');
+    const html = await (await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) })).renderToString(Page, {
+        props: { bowls: false, lists: null }, request: new Request('https://gameonpaper.com/records'), locals: { league: 'cfb', preview: true } as any,
+    });
+    const { window, shown } = open(html, new Map([[COMPACT_KEY, '1']]));
+    expect(window.document.documentElement.hasAttribute('data-compact')).toBe(true);
+    expect(window.document.getElementById('records-lead')!.textContent).toContain('Older games can beat these.');
+    expect(shown('records-lead')).toBe(true);
+});
 test('off, and on a basketball page: not a byte', async () => {
     for (const locals of [{}, { preview: true, flagOverrides: { 'compact-view': false } }, { preview: true, league: 'nba' }]) expect(await render(NOTE, locals)).not.toMatch(/compact/i);
 });
@@ -52,5 +62,5 @@ test('nothing a reader must see is marked as a note', () => {
     const files = globSync('src/**/*.{astro,svelte}').filter((f) => !f.includes('CompactView'));
     const notes = files.flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/<(p|span) data-intro(?:=\{[^}]*\})?[^>]*>([\s\S]*?)<\/\1>/g)].map((m) => m[2]));
     expect(notes.length).toBeGreaterThan(35);
-    for (const n of notes) expect(n).not.toMatch(/unavailable|could not|try again|No (players|teams) on|creativecommons|left off|Before 20|not considered|does not name/i);
+    for (const n of notes) expect(n).not.toMatch(/unavailable|could not|try again|No (players|teams) on|creativecommons|left off|Before 20|not considered|does not name|Older games can beat/i);
 });

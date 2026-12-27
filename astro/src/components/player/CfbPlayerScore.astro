@@ -44,11 +44,11 @@ const list = score && isFeatureEnabled('cfb-player-lists', Astro.locals)
                         <Fragment>
                         <div class="table-responsive"><table class="table table-sm mb-0 w-auto" id="player-score-parts"><tbody>
                             <tr><th scope="row" class="fw-normal">{spec.plays[0].toUpperCase() + spec.plays.slice(1)}</th><td class="numeral text-end">{groupCount(score.player.plays, true)}</td></tr>
-                            <tr><th scope="row" class="fw-normal">EPA on them</th><td class="numeral text-end">{signed(score.player.epa, 1)}</td></tr>
-                            <tr><th scope="row" class="fw-normal">EPA a play</th><td class="numeral text-end">{signed(score.player.epa / score.player.plays)}</td></tr>
-                            <tr><th scope="row" class="fw-normal">The position's average EPA a play</th><td class="numeral text-end">{signed(score.average)}</td></tr>
-                            <tr><th scope="row" class="fw-normal">EPA above average a game</th><td class="numeral text-end">{signed(score.player.value)}</td></tr>
-                            <tr><th scope="row" class="fw-normal">The typical starter's</th><td class="numeral text-end">{signed(score.line)}</td></tr>
+                            <tr><th scope="row" class="fw-normal">Total EPA</th><td class="numeral text-end">{signed(score.player.epa, 1)}</td></tr>
+                            <tr><th scope="row" class="fw-normal">EPA/play</th><td class="numeral text-end">{signed(score.player.epa / score.player.plays)}</td></tr>
+                            <tr><th scope="row" class="fw-normal">Average {score.position} EPA/play</th><td class="numeral text-end">{signed(score.average)}</td></tr>
+                            <tr><th scope="row" class="fw-normal">EPA/game vs. average</th><td class="numeral text-end">{signed(score.player.value)}</td></tr>
+                            <tr><th scope="row" class="fw-normal">Typical starter's EPA/game vs. average</th><td class="numeral text-end">{signed(score.line)}</td></tr>
                         </tbody></table></div>
                         {score.position === 'QB' && <p class="m-0 mt-2 text-muted text-small" id="player-score-games">His passing counts games against FBS teams only. His runs count every game.</p>}
                         </Fragment>
