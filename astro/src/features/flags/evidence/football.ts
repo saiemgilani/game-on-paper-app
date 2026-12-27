@@ -469,7 +469,7 @@ export const football = {
     'similar-team-seasons': { leagues: ['cfb', 'nfl'], routes: ['/year/2025/team/61', '/nfl/year/2025/team/12'], reads: ['cfb/team_summaries', 'nfl/team_summaries'], gates: ['owner-decision'], prs: [1102] },
     'nfl-coordinators': {
         leagues: ['nfl'], routes: ['/nfl/coordinators', '/nfl/coordinators?side=defense&season=2024', '/nfl/coordinators?view=all'], reads: ['nfl/coordinator_seasons'],
-        gates: ['owner-decision'], prs: [0],
+        gates: ['owner-decision'], prs: [1158],
         todo: 'before promotion: nfl.coordinator_seasons has to be loaded into the database (until then the page answers 503), and rebuilt from the checked NFL files',
     },
     'cfb-daily-games': { leagues: ['cfb'], routes: ['/play'], reads: ['cfb/poll_analytics', 'cfb/schedule', 'cfb/team_summaries', 'cfb/player_seasons_wide'], gates: ['owner-decision'], prs: [1105] },
