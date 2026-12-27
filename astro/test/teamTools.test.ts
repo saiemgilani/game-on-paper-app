@@ -55,6 +55,9 @@ const html = async (Page: any, props: unknown, astro: any) => withoutRoot(await 
 /** The page's words: no script or style, no tags. */
 const words = (page: string) => page.replace(/<(script|style)[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>/g, ' ');
 
+// Super Bowl LIX, as nfl.espn_schedule has it
+const LIX: ScheduleRow = { game_id: 401671889, season: 2024, season_type_id: 3, start_date: '2025-02-09T23:30Z', completed: true, neutral_site: true, home_id: 21, home_team: 'Philadelphia Eagles', home_abbreviation: 'PHI', home_points: 40, away_id: 12, away_team: 'Kansas City Chiefs', away_abbreviation: 'KC', away_points: 22 };
+
 describe('the finals', () => {
     test('a game held under two ids is counted once, and the copy kept is the one with play-by-play', () => {
         // the 2012 SEC title game and the January 2014 Gator Bowl are each in the table twice
@@ -205,9 +208,7 @@ describe('team compare', () => {
         expect(words(page)).not.toMatch(/NaN|undefined|\bnull\b/);
     });
     test('the NFL has no roster rows and reads none; no picks reads nothing', async () => {
-        // Super Bowl LIX, as nfl.espn_schedule has it
-        const final: ScheduleRow = { game_id: 401671889, season: 2024, season_type_id: 3, start_date: '2025-02-09T23:30Z', completed: true, neutral_site: true, home_id: 21, home_team: 'Philadelphia Eagles', home_abbreviation: 'PHI', home_points: 40, away_id: 12, away_team: 'Kansas City Chiefs', away_abbreviation: 'KC', away_points: 22 };
-        reads.mockImplementation(async (_s: unknown, table: string, q: Record<string, string>) => (table === 'espn_schedule' && q.away_id === '12' ? [final] : []));
+        reads.mockImplementation(async (_s: unknown, table: string, q: Record<string, string>) => (table === 'espn_schedule' && q.away_id === '12' ? [LIX] : []));
         const nfl = fakeAstro('/nfl/teams/compare?team=12&season=2024');
         const props = await prepareTeamCompare(nfl.astro, 'nfl');
         expect(props.teams!.map((t) => t.record)).toEqual(['0-1']);
@@ -258,6 +259,11 @@ describe('the series page', () => {
         expect(page).not.toContain('are shown from the');
         expect(cache.at(-1)).toMatchObject({ tags: ['season', 'cfb'] });
         expect(words(page)).not.toMatch(/NaN|undefined|\bnull\b/);
+    });
+    test('an NFL team is named in full, so it leads in the plural', async () => {
+        reads.mockImplementation(async (_s: unknown, _t: string, q: Record<string, string>) => (q.home_id === '21' && q.away_id === '12' ? [LIX] : []));
+        const { astro } = fakeAstro('/nfl/series?team=12&vs=21');
+        expect(await html(TeamSeries, await prepareTeamSeries(astro, 'nfl'), astro)).toContain('Philadelphia Eagles lead 1-0');
     });
     test('an unknown team, the same team twice or none asks for a pick and reads nothing', async () => {
         for (const q of ['', '?team=61', '?team=61&vs=61', '?team=999&vs=61']) {
