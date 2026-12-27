@@ -337,6 +337,19 @@ describe('/account profile: email change', () => {
         expect(await kv.get('pro:ent:new@example.com')).toBeNull();
     });
 
+    test('contention during the destination write returns busy and preserves the old row for retry', async () => {
+        await seedOld();
+        const t = await startEmailChange('old@example.com', 'new@example.com');
+        const put = kv.put.bind(kv);
+        const blocked = vi.spyOn(kv, 'put').mockImplementation((k, ...args) =>
+            k === 'pro:ent:new@example.com' ? Promise.reject(new Error('KV PUT failed: 429 Too Many Requests')) : put(k, ...args));
+        expect(note(await confirm(t, 'old@example.com'))).toBe('email-busy');
+        blocked.mockRestore();
+        expect(await kv.get('pro:ent:old@example.com')).not.toBeNull();
+        expect(await kv.get('pro:ent:new@example.com')).toBeNull();
+        expect(note(await confirm(t, 'old@example.com'))).toBe('email-done');
+    });
+
     test('two links from one address: only one change runs; the other waits for it, then finds nothing to move', async () => {
         await seedOld();
         const [t1, t2] = [await startEmailChange('old@example.com', 'new@example.com'), await startEmailChange('old@example.com', 'other@example.com')];

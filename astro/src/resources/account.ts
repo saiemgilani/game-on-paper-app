@@ -406,6 +406,7 @@ async function moveRows(token: string, hash: string, from: string, to: string, p
             await stripe(`customers/${encodeURIComponent(c)}`, { email: to });
         }
     } catch (err) {
+        if (err instanceof EntitlementBusy) throw err;
         const status = err instanceof StripeError ? err.status : 'error';
         // 401/403: the restricted key lacks Subscriptions or Customers write, a setup gap a retry won't fix
         if (status === 401 || status === 403) console.error(`[account] email change: Stripe refused the key (${status})`);
@@ -451,6 +452,7 @@ async function moveRows(token: string, hash: string, from: string, to: string, p
         await kv().put(`pro:chgdone:${hash}`, '1', { expirationTtl: STARTED_TTL_S });
         await b?.put(`auth/chgdone/${hash}.json`, '1');
     } catch (err) {
+        if (err instanceof EntitlementBusy) throw err;
         console.warn(`[account] email change: rows not moved (${(err as Error)?.name ?? 'error'})`);
         return { result: 'failed' };
     }
@@ -636,6 +638,7 @@ async function deleteRows(token: string, key: string, email: string, t: { subs?:
             await stripe(`subscriptions/${id}`, {}, 'DELETE');
         }
     } catch (err) {
+        if (err instanceof EntitlementBusy) throw err;
         const status = err instanceof StripeError ? err.status : 'error';
         if (status === 401 || status === 403) console.error(`[account] delete: Stripe refused the key (${status})`);
         else console.warn(`[account] delete: subscriptions not canceled (${status})`);
@@ -644,6 +647,7 @@ async function deleteRows(token: string, key: string, email: string, t: { subs?:
     try {
         await removeAddress(email, token, writes);
     } catch (err) {
+        if (err instanceof EntitlementBusy) throw err;
         console.warn(`[account] delete: rows not removed (${(err as Error)?.name ?? 'error'})`);
         return 'failed';
     }
