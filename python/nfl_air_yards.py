@@ -52,7 +52,7 @@ def _get(url: str) -> bytes:
     deadline = time.monotonic() + BUDGET_SECONDS
     out = io.BytesIO()
     with urllib.request.urlopen(url, timeout=TIMEOUT_SECONDS) as r:  # noqa: S310 - fixed https url
-        while chunk := r.read(1 << 20):
+        while chunk := r.read1(1 << 20):  # what has arrived, so a slow download meets the deadline too
             out.write(chunk)
             if time.monotonic() > deadline:
                 raise TimeoutError(f"{out.tell()} bytes in {BUDGET_SECONDS}s")

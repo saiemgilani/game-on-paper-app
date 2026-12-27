@@ -225,7 +225,7 @@ class _Trickle:
     def __exit__(self, *_):
         return None
 
-    def read(self, _):
+    def read1(self, _):
         return b"x"
 
 

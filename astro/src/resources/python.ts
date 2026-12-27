@@ -89,7 +89,7 @@ export async function retrieveProcessedGame(gameId: string | number, cacheTTL: n
     const stored = typeof read === 'string' ? read : null;
     if (stored !== null) {
         try {
-            return shapeProcessedGame(decodeFootballGame(stored, league, gameId), league);
+            return shapeProcessedGame(notWaiting(decodeFootballGame(stored, league, gameId)), league);
         } catch (e) {
             // an unusable copy is processed again below, and the fresh payload replaces it
             console.warn(`settled-final ${key} unusable, processing again: ${e}`);
@@ -458,8 +458,15 @@ export async function requestProcessor(path: string, cacheTTL: number, query = '
     }
 }
 
-/** how long an NFL final without the NFL's air yards yet is held, by the edge and by the page (routes/game.ts) */
+/** how long an NFL final without the NFL's air yards yet is held, by the edge, the shared copy and the page (routes/game.ts) */
 export const AIR_YARDS_WAIT = 60 * 60;
+
+/** A kept copy, unless it is still waiting for the NFL's air yards. None is written, except by an older Worker while a deploy has
+ *  the new API answering it: read as unusable, it is processed again and replaced. */
+function notWaiting(game: ProcessedGame): ProcessedGame {
+    if (game.airYardsSource === 'waiting') throw new Error("kept while waiting for the NFL's air yards");
+    return game;
+}
 
 async function requestProcessorOnce(path: string, cacheTTL: number, query: string, timeoutMs: number | undefined, notFoundTtl: number, live: boolean, edgeKey: EdgeKey): Promise<string> {
     if (!PYTHON_HTTP_TOKEN) {
@@ -562,7 +569,7 @@ async function requestProcessLive(gameId: string | number, cacheTTL: number, lea
         const text = await requestProcessor(`${league}/${gameId}/process`, shared ? 0 : recent ? recentTtl : cacheTTL, '', LIVE_COMPUTE_TIMEOUT_MS, notFoundTtl, capped, recent ? 'recent' : '');
         decode(text, forCard); // a malformed refresh can still fall back to a recent valid copy
         return text;
-    }, text => decode(text, false), recent);
+    }, text => (decode(text, false).airYardsSource === 'waiting' ? AIR_YARDS_WAIT : undefined), recent);
     const game = decode(read.text, forCard);
     const keep = recent && game.header.competitions[0].status.type.completed !== true ? async () => {} : read.keep;
     return { ...read, keep, game };
@@ -631,7 +638,7 @@ export async function retrieveSettledGame(league: League, gameId: string | numbe
     const text = await readSettled(key, R2_FIRST_WAIT_MS);
     if (typeof text !== 'string') return null;
     try {
-        const game = shapeProcessedGame(decodeFootballGame(text, league, gameId), league);
+        const game = shapeProcessedGame(notWaiting(decodeFootballGame(text, league, gameId)), league);
         const comp = game.header?.competitions?.[0];
         return comp && isSettledFinal(comp) && processable(comp) ? game : null;
     } catch (e) {

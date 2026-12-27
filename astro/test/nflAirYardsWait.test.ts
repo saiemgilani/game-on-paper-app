@@ -74,6 +74,30 @@ describe('the game page', () => {
         expect((await route()).maxAge).toBe(YEAR);
         expect(keptKeys()).toHaveLength(1);
     });
+    test('a waiting copy an older Worker kept is replaced, not served', async () => {
+        answer('nfl');
+        await route();
+        const key = keptKeys()[0];
+        const gz = await new Response(new Blob([JSON.stringify(payload('waiting'))]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+        r2.objs.set(key, { ...r2.objs.get(key), gz });
+        net.inits.length = 0;
+        const { retrieveSettledGame } = await import('../src/resources/python');
+        expect(await retrieveSettledGame('nfl', ID)).toBeNull();
+        await route();
+        expect(net.inits).toHaveLength(1);
+        expect((await retrieveSettledGame('nfl', ID))?.airYardsSource).toBe('nfl');
+    });
+    test.each([['waiting', 50, 0], ['waiting', 70, 1], ['nfl', 70, 0]] as const)('the shared copy of its first two days, %s and %i minutes old, costs %i processor calls', async (source, minutes, calls) => {
+        const { recentFinalKey } = await import('../src/resources/liveCopy');
+        const { processorVersion, retrieveProcessedGame } = await import('../src/resources/python');
+        const at = Date.now() - minutes * 60_000;
+        const gz = await new Response(new Blob([JSON.stringify(payload(source))]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+        r2.objs.set(recentFinalKey('nfl', ID), { gz, etag: 'e', uploaded: new Date(at), customMetadata: { processor: processorVersion('nfl'), computed: String(at) } });
+        answer('nfl');
+        const game = await retrieveProcessedGame(ID, YEAR, 'nfl', undefined, false, 1, false, false, 6 * HOUR);
+        expect(net.inits).toHaveLength(calls);
+        expect(game.airYardsSource).toBe(calls ? 'nfl' : source);
+    });
     test('the view after the air yards arrive keeps them', async () => {
         answer('waiting');
         await route();

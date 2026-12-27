@@ -675,7 +675,7 @@ game keeps ESPN's completions, and so do other leagues. `airYardsSource` on the 
 - `nfl`: filled. `espn`: the file will never have this game (the preseason, the Pro Bowl, a week gone by), so it keeps ESPN's.
 - `waiting`: not in the file yet, or the file could not be read. The processor answers 203, the edge and the page hold it an
   hour at most, and neither `retrieveProcessedGame` nor `packs-backfill` keeps it in R2 for good. `test/nflAirYardsWait.test.ts`
-  pins this. Its shared copy of the first two days (`'recent-final-copy'`) is still refreshed on that copy's own clock, 6 hours at most.
+  pins this. Its shared copy of the first two days (`'recent-final-copy'`) is due again after an hour too.
 - `CompAirYds` counts ESPN's completions, the published boxes the NFL's: 12 to 48 throws a season differ.
 - A final saved before this keeps its old numbers until `packs-backfill` rebuilds it (`stale`), then `purge-game-cache` with
   `tags=game-completed`. The season files carry the NFL rows for every season from 2006 since December 27, 2026;
