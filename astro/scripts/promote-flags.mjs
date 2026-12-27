@@ -16,6 +16,7 @@ const stateLine = (flag) => new RegExp(String.raw`^(\s*'${flag}': )'preview'(?=,
 
 /** Where `flag`'s entry sits in an evidence file: its own comment lines, the entry and its comma. Null when it has none. */
 function entryRange(source, flag) {
+    if (!new RegExp(`'${flag}'\\s*:\\s*\\{`).test(source)) return null; // most files: not worth a parse
     const file = ts.createSourceFile('evidence.ts', source, ts.ScriptTarget.Latest, true);
     const found = [];
     for (const statement of file.statements) {

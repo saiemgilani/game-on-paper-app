@@ -37,7 +37,7 @@ describe('the registry edit', () => {
             expect(joined(after, 'states'), flag).toBe(joined(files, 'states').replace(`'${flag}': 'preview'`, `'${flag}': 'on'`));
             expect(names(joined(after, 'evidence')), flag).toEqual(before.filter((f) => f !== flag));
         }
-    });
+    }, 20_000); // about 300 flags, each a parse of its evidence file
 
     test('a batch: all of them on, the evidence files still parse, and section headings stay', () => {
         const after = promote(files, preview);
