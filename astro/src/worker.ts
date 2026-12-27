@@ -99,7 +99,7 @@ export default withSentry((env: WorkerEnv) => sentryOptions(env), {
         if (skipsCache(request) || await rendersForPlus(request, isPlus) || await rendersForPro(request, isPro)) return withSecurityHeaders(await handle(keyedRequest(request), env, ctx), framable);
         return withSecurityHeaders(await ctx.exports.Site.fetch(keyedRequest(request)), framable);
     },
-    // 'site-queues' (resources/jobs.ts). Only a queue wrangler.jsonc declares ever calls this. The switch stops new jobs, not
+    // Queued jobs (resources/jobs.ts). Only a queue wrangler.jsonc declares ever calls this. The switches stop new jobs, not
     // the ones already queued. What the jobs do is loaded here, so no page's start pays for it.
     async queue(batch, env, ctx) {
         const { jobHandlers } = await import('./resources/jobHandlers');

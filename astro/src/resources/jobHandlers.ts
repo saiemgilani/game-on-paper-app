@@ -1,4 +1,4 @@
-/** What each queued job does ('site-queues', resources/jobs.ts). Loaded by worker.ts's queue handler when a batch arrives, never by a page. */
+/** What each queued job does (resources/jobs.ts). Loaded by worker.ts's queue handler when a batch arrives, never by a page. */
 import { applyEvent, type StripeEvent } from '../pages/billing/webhook';
 import { gamePurgeTags, purgeInCalls, type WorkersPurge } from '../pages/admin/api/purge-game';
 import { isBasketball } from '../utils/league';
@@ -21,8 +21,8 @@ export function jobHandlers(purge: WorkersPurge): JobHandlers {
             if (r.error?.startsWith('not a settled final')) { console.warn(`${league} game ${id}: ${r.error}`); return 'done'; }
             return { error: `${league} game ${id}: ${r.error ?? r.state}` };
         }
-        // The game's pages were drawn from what was there before. A purge that fails is not worth a second build: each of those
-        // pages is held an hour or until the game settles, so it turns over by itself.
+        // The game's pages were drawn from what was there before. A purge that fails is not worth a second build: the page asked
+        // for this one, so it is held an hour or until the game settles and turns over by itself (its share card waits for a purge).
         const tags = gamePurgeTags(league, id);
         if (!(await enqueue('purge', { tags }))) {
             const failed = await purgeInCalls(purge, tags, []);

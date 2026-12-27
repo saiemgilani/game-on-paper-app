@@ -1,5 +1,6 @@
 import { recordOrNull } from '../../utils/record';
 import type { APIRoute } from 'astro';
+import { captureException } from '@sentry/cloudflare';
 import { env } from 'cloudflare:workers';
 import { getSecret } from 'astro:env/server';
 import { readCapped } from '../../utils/feedback';
@@ -30,8 +31,9 @@ export const prerender = false;
 // ponytail: deliveries for one subscription can run at once (invoice.paid beside subscription.updated); a
 // handler that read `active` just before a cancel can write its grant after the cancel's revoke. The grant
 // runs only to the paid period's end plus grace; a per-email Durable Object if that ever matters.
-// With 'site-queues' on and its queue declared (resources/jobs.ts) the route only checks the event and queues it, and the
-// queue applies events one at a time, so that can't happen there; it tries a failed one for about three days, as Stripe does.
+// With 'queue-webhooks' on and its queue declared (resources/jobs.ts) the route only checks the event and queues it, and the
+// queue applies events one at a time, so that takes a failed send, whose event is applied here, at the same moment. It tries a
+// failed event for about three days, as Stripe does.
 
 const reply = (status: number, body: string) => new Response(body, { status, headers: { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' } });
 const mask = (email: unknown) => (typeof email === 'string' && email ? email.replace(/^(.).*(@.*)$/, '$1***$2') : '(no email)');
@@ -296,6 +298,8 @@ export const POST: APIRoute = async ({ request }) => {
         // anything else Stripe answered (an outage, a rate limit, a revoked key or one missing a permission) and an
         // email or alert not sent: Stripe sends it again, so fixing the key in time loses no purchase
         if (err instanceof RetryLater || err instanceof StripeError) return reply(503, 'try again');
+        captureException(err);  // KV down, or a bug: neither says so anywhere else
+        console.error(`[billing] ${event.type} ${event.id} not applied: ${err}`);
         return reply(500, 'failed');  // a bug here: Stripe retries for ~3 days, time to deploy a fix
     }
 };

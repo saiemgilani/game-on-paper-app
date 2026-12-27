@@ -343,7 +343,7 @@ describe('POST /admin/api/source-override', () => {
         }
     });
 
-    test("with 'site-queues' on, a purge that fails is queued: the pin reads as cleared, and the audit says how", async () => {
+    test("with 'queue-purges' on, a purge that fails is queued: the pin reads as cleared, and the audit says how", async () => {
         const { cache, env: workerEnv } = await import('cloudflare:workers') as any;
         const { queues } = await import('./helpers/queues');
         const sent = queues.on('purge', workerEnv);

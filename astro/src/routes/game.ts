@@ -13,7 +13,7 @@ import { GAME_PAGE_MANIFEST, evaluateManifest } from '../utils/manifest';
 import { retrieveGamePageGuarded, type ESPNPlayByPlayResponse, type GuardedGamePage } from '../resources/espn';
 import { gopStorage } from '../utils/telemetry';
 import { fallbackContext, isStaleLiveCopy, NoPlaysError, olderCopyMaxAge, ProcessorError, retrieveProcessedGame, retrieveSettledGame, type ProcessedGame } from '../resources/python';
-import { enqueue } from '../resources/jobs';
+import { askRepack } from '../resources/jobs';
 import { isLiveGame, recentFinalCopyOn } from '../resources/liveCopy';
 import { getGameCacheConfig, type GameCacheStatus } from '../utils/config';
 import { isFeatureEnabled } from '../utils/features';
@@ -242,9 +242,9 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
             const [models, talent] = isPregame(comp0, game) ? await Promise.all([modelsRead, talentRead]) : [];
             const holds = [olderCopyAge, source ? null : recentFinalHold(toSettle, game), models?.failed || talent === null ? 5 * 60 : null, firstFinalFailed ? 5 * 60 : null, firstFinalPending ? 60 * 60 : null, excitementFailed ? 5 * 60 : null, excitementPending ? 60 * 60 : null, rankUnsettled, hasPlaceholderCompetitor(comp0) ? 60 * 60 : null, noPlaysYet ? PREGAME_HOLD : null].filter((n): n is number => n !== null);
             Astro.cache.set(holds.length ? { ...config, maxAge: Math.min(config.maxAge ?? Infinity, ...holds) } : config); // a hold only shortens
-            // 'site-queues' (resources/jobs.ts): build this final's copy for good just after it settles, so no visitor waits for it
+            // 'queue-repacks' (resources/jobs.ts): build this final's copy for good just after it settles, so no visitor waits for it
             if (game && toSettle > 0 && (league === 'cfb' || league === 'nfl')) {
-                Astro.locals.cfContext?.waitUntil?.(enqueue('repack', { league, id: String(id), at: Date.now() + toSettle * 1000 }, toSettle));
+                Astro.locals.cfContext?.waitUntil?.(askRepack({ league, id: String(id), at: Date.now() + toSettle * 1000 }, toSettle + 3600, toSettle));
             }
             // 'share-card': keep this game's played card in KV, drawn from the game
             // just processed, after the page is sent (routes/shareCard.ts); never from an older copy, which a kept

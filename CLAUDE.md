@@ -677,30 +677,33 @@ API's rows and the GEI row, or the processor's payload where the Data API has no
 - **Bulk build:** `packs-backfill` with `leagues: nba,wnba,mbb,wbb` (its schedule stays football). Ask first, as for football.
 - **When it goes on:** a page cached before then keeps its year; it needs no purge, since both draw the same page.
 
-## Queues for repacks, purges and webhooks (`'site-queues'`)
-ACC-2026-0458, `'off'`: work that runs inside someone's request, or in the seconds after it, goes to Cloudflare Queues, which try again until
+## Queues for repacks, purges and webhooks (`'queue-repacks'`, `'queue-purges'`, `'queue-webhooks'`)
+ACC-2026-0458, all `'off'`: work that runs inside someone's request, or in the seconds after it, goes to Cloudflare Queues, which try again until
 it is done. `resources/jobs.ts` sends and retries, `resources/jobHandlers.ts` does the work, `worker.ts` `queue` runs it.
 
 | Queue | Sent by | Does |
 |---|---|---|
 | `gop-repack` | a basketball page whose kept copy is due (`'bball-packs'`); a football final's page, for just after it settles | builds the copy, then purges that game's pages |
-| `gop-purge` | `/admin/api/purge-game` and a source pin, for what the purge limit refused; a repack that built | merges up to 100 messages into as few purge calls as fit |
+| `gop-purge` | `/admin`'s purge form (`&queue=1`), for what the purge limit refused; a source pin whose purge failed; a repack that built | merges up to 100 messages into as few purge calls as fit |
 | `gop-webhook` | `/billing/webhook`, once the signature is checked | applies the event as the route does (`applyEvent`), one at a time, for about three days of tries |
 | `gop-dead` | Cloudflare, when the tries run out | nothing reads it |
 
-- **Off, a queue not declared in `wrangler.jsonc`, or a send that fails: the caller does the work itself**, as before. So each queue goes on alone.
+- **Its flag off, its queue not declared in `wrangler.jsonc`, or a send that fails: the caller does the work itself**, as before.
 - **A job can run twice** (Queues deliver at least once): keep every job harmless to repeat, and never put a send where a second one costs something.
 - **Failures:** the fifth failed try of a job, and its last, each write an `error_log` row (service `cron`), which the daily digest lists.
-- **To turn it on** (creating the queues and the switch are each the owner's yes):
+- **To turn it on** (creating the queues, and each switch, are the owner's yes):
   1. From `astro/`: `npx wrangler queues create gop-dead --message-retention-period-secs 1209600` (14 days), then `npx wrangler queues create`
-     `gop-purge`, `gop-repack` and `gop-webhook`. A deploy that declares a queue that doesn't exist fails.
-  2. `CLOUDFLARE_API_TOKEN` (the deploy's) needs *Queues: Edit*, or that deploy fails.
-  3. One PR: `'on'` in `states/platform.ts`, and `queues` in `astro/wrangler.jsonc` with a producer and a consumer for each queue that goes on,
-     their settings as `QUEUES` in `jobs.ts` has them (`test/jobs.test.ts` holds the two together). Purges first, then repacks, and
-     Stripe's events last, each once the one before has run a few days.
+     `gop-purge`, `gop-repack` and `gop-webhook`. Declaring one that doesn't exist can create it at the deploy, with 4 days' retention.
+  2. `CLOUDFLARE_API_TOKEN` (the deploy's) needs permission to edit Queues.
+  3. A PR that declares `queues` in `astro/wrangler.jsonc`, a producer and a consumer for each, their settings as `QUEUES` in `jobs.ts` has them
+     (`test/jobs.test.ts` holds the two together), with the flags still `'off'`. **Never declare a queue in the PR that turns its flag on:**
+     Wrangler puts the Worker live before it attaches the consumers, so if that step fails Stripe is told "queued" and nothing reads the queue.
+  4. Once that deploy is green and `npx wrangler queues info <queue>` names the Worker as its consumer, the flags, a one-line PR each:
+     purges first, then repacks, and Stripe's events last, each once the one before has run a few days.
 - **Roll back:** the flag to `'off'` and deploy, leaving the queues declared: nothing new is sent and what is queued is still done. An older
   Worker version has no `queue` handler, so roll back to one only with the queues empty or paused (`npx wrangler queues pause-delivery <queue>`).
 - **In `gop-dead`:** a Stripe event is best sent again from Stripe's dashboard; a purge or a repack can be done from `/admin` or by `packs-backfill`.
+  A Stripe event is there whole, so it can name a customer's address for up to 14 days, and deleting an account does not reach it.
 - **Not queued:** `packs-backfill` (it keeps to the quiet hours; a queue has none), the purge after an ingest (already tried every 15 minutes), alerts and emails.
 
 ## Final-score alerts (`'web-push'`)
