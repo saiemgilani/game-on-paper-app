@@ -678,7 +678,7 @@ API's rows and the GEI row, or the processor's payload where the Data API has no
 - **When it goes on:** a page cached before then keeps its year; it needs no purge, since both draw the same page.
 
 ## Queues for repacks, purges and webhooks (`'queue-repacks'`, `'queue-purges'`, `'queue-webhooks'`)
-ACC-2026-0458, all `'off'`, the queues declared (steps 1 to 3 below): work that runs inside someone's request, or in the seconds after it, goes to Cloudflare Queues, which try again until
+ACC-2026-0458. The queues are declared; `'queue-purges'` is `'on'`, the other two `'off'`: work that runs inside someone's request, or in the seconds after it, goes to Cloudflare Queues, which try again until
 it is done. `resources/jobs.ts` sends and retries, `resources/jobHandlers.ts` does the work, `worker.ts` `queue` runs it.
 
 | Queue | Sent by | Does |

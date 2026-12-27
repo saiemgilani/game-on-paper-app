@@ -145,7 +145,7 @@
 		}
 	],
 	// Retries for repacks, purges and Stripe events (src/resources/jobs.ts QUEUES; test/jobs.test.ts holds the two together).
-	// Declared ahead of their switches ('queue-purges', 'queue-repacks', 'queue-webhooks'): nothing is sent until one is on.
+	// Each has its switch ('queue-purges', 'queue-repacks', 'queue-webhooks'): nothing is sent to a queue until its own is on.
 	// All four queues must exist first (CLAUDE.md, "Queues for repacks, purges and webhooks"). gop-dead is filled by Cloudflare and read by hand.
 	"queues": {
 		"producers": [
