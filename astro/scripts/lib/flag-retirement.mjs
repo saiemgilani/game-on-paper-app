@@ -1,0 +1,87 @@
+import ts from 'typescript';
+import { retireAstro } from './retire-astro.mjs';
+
+// The audit counts literal strings even in comments. Ignore TS documentation
+// examples only when parsing confirms there are no matching executable strings.
+function isReference(path, text, name) {
+    if (!text.includes(name)) return false;
+    if (!path.endsWith('.ts')) return true;
+    const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest);
+    function matches(node) {
+        if (ts.isStringLiteralLike(node) && node.text.includes(name)) return true;
+        if (ts.isTemplateExpression(node) && node.getText(file).includes(name)) return true;
+        return ts.forEachChild(node, matches);
+    }
+    return !!matches(file);
+}
+
+export function assessRetirement(row, sources, shallow) {
+    const blockers = [...row.errors];
+    if (row.state !== 'on') blockers.push('not public');
+    if (row.kind !== 'release') blockers.push(row.kind);
+    if (row.resolverGate) blockers.push('entitlement gate');
+
+    let component = null;
+    if (!blockers.length) {
+        const paths = [...sources].filter(([path, text]) => isReference(path, text, row.name)).map(([path]) => path);
+        if (paths.length !== 1 || !paths[0].endsWith('.astro')) {
+            blockers.push('expected a single Astro consumer');
+        } else {
+            try {
+                retireAstro(paths[0], sources.get(paths[0]), row.name);
+                component = paths[0];
+            } catch (error) {
+                blockers.push('manual review: ' + error.message.split('\n')[0].slice(0, 100));
+            }
+        }
+    }
+    if (shallow || row.ageDays == null) blockers.push('incomplete history');
+    return { component, blockers, eligible: !blockers.length && row.ageDays >= 30 };
+}
+
+function removeState(text, name) {
+    const lines = text.split(/(?<=\n)/);
+    const exact = lines.map((line, i) => line.trim() === `'${name}': 'on',` ? i : -1).filter(i => i >= 0);
+    if (exact.length !== 1) throw new Error(name + ': expected one standalone public declaration');
+    const end = exact[0];
+    let start = end;
+    // The registry uses adjacent // paragraphs for flag descriptions. Never
+    // consume separators, standalone headings, directives or previous blocks.
+    while (start && /^\s*\/\/\s+(?![-=*@#]|\s*$)\S/.test(lines[start - 1])) start--;
+    lines.splice(start, end - start + 1);
+    return lines.join('');
+}
+
+function removePolicy(text, name) {
+    const token = "'" + name + "',";
+    const start = text.indexOf(token);
+    if (start < 0 || start !== text.lastIndexOf(token) ||
+        !text.slice(0, start).match(/const releases:[^\[]*\[[^\]]*$/)) {
+        throw new Error(name + ': expected one release classification');
+    }
+    return (text.slice(0, start) + text.slice(start + token.length).replace(/^ /, ''))
+        .replace(/[ \t]+(?=\r?$)/gm, '');
+}
+
+// Build every edit in memory, including repeated edits to one owner file.
+// Callers always work from fresh audit results, never a submitted report.
+export function retirementPlan({ rows, unknown, shallow }, names, read, { dryRun = false } = {}) {
+    if (!names.length || names.some(name => !/^[a-z0-9][a-z0-9-]*$/.test(name))) {
+        throw new Error('Supply explicit flag names and optionally --dry-run or --apply');
+    }
+    if ((!dryRun && shallow) || unknown.length || rows.some(r => r.errors.length)) throw new Error('Fix audit errors or fetch full history first');
+    const edits = new Map();
+    function edit(path, transform) {
+        const before = edits.get(path)?.before ?? read(path);
+        edits.set(path, { before, after: transform(edits.get(path)?.after ?? before) });
+    }
+    for (const name of new Set(names)) {
+        const row = rows.find(r => r.name === name);
+        const blockers = row?.blockers.filter(reason => !dryRun || reason !== 'incomplete history');
+        if (!row?.component || blockers.length) throw new Error(name + ': ' + (blockers?.join(', ') || 'unknown flag'));
+        edit(row.component, text => retireAstro(row.component, text, name));
+        edit('src/features/flags/states/' + row.owner + '.ts', text => removeState(text, name));
+        edit('src/features/flags/lifecycle.ts', text => removePolicy(text, name));
+    }
+    return edits;
+}

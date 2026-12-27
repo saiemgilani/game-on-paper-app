@@ -53,6 +53,31 @@ describe('resumeRows on the captured schedules', () => {
         expect(formatRecord(rows.overall)).toBe(info.record);
     });
 
+    test.each([
+        ['cfb', '333', cfb, 'game-401752696.json.gz'],
+        ['nfl', '12', nfl, 'game-401671789-nfl.json.gz'],
+    ] as const)('[%s] the public record panel requires both halves of the schedule', async (league, id, schedule, source) => {
+        const { experimental_AstroContainer: AstroContainer } = await import('astro/container');
+        const { loadRenderers } = await import('astro:container');
+        const { getContainerRenderer } = await import('@astrojs/svelte/container-renderer');
+        const { loadGzJson } = await import('./helpers/tables');
+        const { default: Page } = await import('../src/components/routes/SeasonTeamRoute.astro');
+        const container = await AstroContainer.create({ renderers: await loadRenderers([getContainerRenderer()]) });
+        const team = loadGzJson(source).header.competitions[0].competitors.find((c: any) => String(c.team.id) === id).team;
+        const teamSummaries = fixture('team-summaries-' + league + '-2025.json').data.filter((r: any) => String(r.team_id) === id);
+        const render = (events: any[]) => container.renderToString(Page, {
+            props: {
+                league, id, year: '2025', team, teamSeason: { team, events }, teamSummaries,
+                passers: [], rushers: [], receivers: [], leaderEspnIds: {}, neighborLists: [], opponentSplits: null,
+            },
+            locals: { league, preview: false } as App.Locals,
+        });
+        const panel = 'id="record-splits-panel"';
+        expect(await render(eventsOf(schedule))).toContain(panel);
+        expect(await render(schedule.home_id.data)).not.toContain(panel);
+        expect(await render(schedule.away_id.data)).not.toContain(panel);
+    }, 60_000);
+
     test('cfb: Alabama 2025 from the real rows', () => {
         const rows = byKey(resumeRows(eventsOf(cfb), 333, 'cfb'));
         expect(formatRecord(rows.overall)).toBe('11-4');

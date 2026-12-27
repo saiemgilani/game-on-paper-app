@@ -26,7 +26,9 @@
     "style-dump": "node scripts/style-dump.mjs",
     "walkthrough": "node scripts/walkthrough.mjs",
     "admin-changelog": "node scripts/admin-changelog.mjs",
-    "test:tables": "vitest run test/tableContracts.render.test.ts test/seasonTables.render.test.ts"
+    "test:tables": "vitest run test/tableContracts.render.test.ts test/seasonTables.render.test.ts",
+    "flags:audit": "node scripts/flag-audit.mjs",
+    "flags:retire": "node scripts/retire-flags.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
@@ -69,6 +71,7 @@
     "@types/d3-zoom": "^3.0.9",
     "@types/jsdom": "^30.0.0",
     "@types/luxon": "^3.7.6",
+    "astro-eslint-parser": "3.2.0",
     "eslint": "10.17.0",
     "eslint-plugin-astro": "3.2.3",
     "eslint-plugin-svelte": "3.24.1",
