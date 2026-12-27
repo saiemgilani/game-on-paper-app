@@ -127,6 +127,8 @@ describe('formats', () => {
         expect([y26.groupBy, y26.given[12], y26.given[24]!.to]).toEqual(['playoff', { to: '68', from: '30' }, '68']);
         expect([y26.teams.length, y26.teams.at(-1)!.id, y26.teams.at(-1)!.rank, y26.teams.at(-1)!.title[4]]).toEqual([25, '68', null, null]);
         expect([board(2026).groupBy, board(2026).given[16]!.to]).toEqual(['rating', '2335']);
+        // a team of the real field without a rating is no reason to pick another one
+        expect(playoffFormats(none, rated(2026).filter((t) => t.id !== '68'), 2026, ['61', '68'])).toBeNull();
     });
     test('the final ranking wins over the week before it, even when it is filed under the postseason', () => {
         const last = newestRanking(polls(2014))!;

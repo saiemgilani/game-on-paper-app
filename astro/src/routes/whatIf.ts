@@ -102,8 +102,9 @@ export async function prepareFormats(Astro: AstroGlobal): Promise<FormatsProps> 
         if (!ranking || !rated) { uncacheable(Astro); return { ...view, board: undefined }; }
         const field = ranksGroup(ranking.ids, rated.teams, view.season) ? [] : historyBracket(await playoffGames(view.season), view.season)?.field.map((t) => t.id);
         const board = playoffFormats(ranking.ids, rated.teams, view.season, field);
-        if (!board) throw new Error('a ranked team has no rating');
-        setCache(Astro, HOLD);
+        if (!board) throw new Error('a ranked or playoff team has no rating');
+        // a team picked by its rating stands in only until the real field is out
+        setCache(Astro, board.groupBy === 'rating' ? { ...HOLD, maxAge: HOUR, swr: HOUR } : HOLD);
         return { ...view, board };
     } catch (e) {
         return { ...view, board: failed(Astro, `the ${view.season} committee ranking`, e) };

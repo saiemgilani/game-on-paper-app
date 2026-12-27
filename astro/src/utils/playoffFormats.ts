@@ -42,10 +42,10 @@ const isGroup = (t: RatedTeam | undefined, season: number) => t !== undefined &&
 /** Whether the committee ranked a Group of 6 team. In 2026 it ranked none, and the real field says which one it took. */
 export const ranksGroup = (ids: readonly string[], rated: readonly RatedTeam[], season: number): boolean => rated.some((t) => ids.includes(t.id) && isGroup(t, season));
 
-/** Null when the ranking is too short or a ranked team has no rating: a guess would move every other team's chance. */
+/** Null when the ranking is too short, or a ranked team or one of the real field has no rating: a guess would move every other team's chance. */
 export function playoffFormats(ids: readonly string[], rated: readonly RatedTeam[], season: number, realField: readonly string[] = []): PlayoffFormats | null {
     const byId = new Map(rated.map((t) => [t.id, t])), most: Format = 24;
-    if (ids.length < most || ids.slice(0, most).some((id) => !byId.has(id))) return null;
+    if (ids.length < most || [...ids.slice(0, most), ...realField].some((id) => !byId.has(id))) return null;
     const none = () => ({ 4: null, 12: null, 16: null, 24: null });
     const ranked = ids.flatMap((id, i): FormatTeam[] => (byId.has(id) ? [{ ...byId.get(id)!, rank: i + 1, title: none() }] : []));
     const best = ranked.find((t) => isGroup(t, season)), took = realField.map((id) => byId.get(id)).find((t) => isGroup(t, season));
