@@ -29,7 +29,7 @@ const { label } = SIDES.find((s) => s.key === side)!;
 const season = board?.kind === 'season' ? board.season : null, all = board?.kind === 'all';
 /** This view with some of its picks changed; a default pick stays out of the address. */
 const url = (change: { side?: Side; season?: number | 'all' | null; sort?: CoordinatorSort }) => {
-    const v = { side, season: all ? 'all' as const : season, sort, ...change };
+    const v = { side, season: all ? 'all' as const : missingSeason ?? season, sort, ...change };
     return coordinatorsPath({ side: v.side, season: v.season === seasons[0] ? null : v.season, sort: v.sort === (locked ? 'rating' : 'above') || v.season === 'all' ? null : v.sort });
 };
 const epa = (n: number | null) => (n === null ? '—' : formatNumber(n, 2, 2));
