@@ -7,6 +7,7 @@
  */
 import { retrieveRowsFrom, SDVRequestError } from './sdv';
 import { storyFromRows, STORY_TABLES, type GameStory, type GameStoryRows } from '../utils/gameStory';
+import type { TableCheck } from './sdv/response';
 import type { SdvSource } from '../utils/league';
 
 const YEAR = 60 * 60 * 24 * 365;
@@ -18,8 +19,13 @@ const ttl = (content: any) => (Array.isArray(content?.data) && content.data.leng
 
 export async function retrieveGameStory(source: SdvSource, gameId: string): Promise<GameStory | null> {
     if (!/^\d{6,12}$/.test(gameId)) return null;
+    // A consistent six-table bundle can still belong to a different game.
+    // Check the requested ID before caching and again on cached reads. The
+    // processor uses a separate payload format and may omit row IDs.
+    const requestedGame: TableCheck = ({ data }) => data.every(({ game_id }) =>
+        (typeof game_id === 'string' || Number.isSafeInteger(game_id)) && String(game_id) === gameId);
     const read = (frame: keyof GameStoryRows, extra: Record<string, string> = {}) =>
-        retrieveRowsFrom<Record<string, any>>(source, STORY_TABLES[frame], { game_id: gameId, limit: '100', ...extra }, ttl, true, STORY_READ_TIMEOUT_MS);
+        retrieveRowsFrom<Record<string, any>>(source, STORY_TABLES[frame], { game_id: gameId, limit: '100', ...extra }, ttl, true, STORY_READ_TIMEOUT_MS, requestedGame);
     try {
         const [summary, edges, moment, periods, runs, performers] = await Promise.all([
             read('summary'), read('edges', { order: 'rank' }), read('moment'), read('periods', { order: 'period' }), read('runs'), read('performers'),
