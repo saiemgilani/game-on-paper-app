@@ -239,6 +239,7 @@ describe('the page', () => {
         expect(fields(picked, 'conference-hub-compare-controls')).toEqual({ action: '/preview/conference/sec#compare', selects: [['vs', 'Compare with']], hidden: [['season', '2025'], admin] });
         const at = (s: string) => picked.indexOf(s);
         expect(at('id="conference-hub-controls"')).toBeLessThan(at('id="conference-hub-kpis"'));
+        expect(at('id="compare"')).toBeGreaterThan(-1);
         expect(at('id="compare"')).toBeLessThan(at('id="conference-hub-compare-controls"'));
         expect(at('id="conference-hub-compare-controls"')).toBeLessThan(at('id="conference-hub-compare"'));
         // no second conference: the season form has none to carry

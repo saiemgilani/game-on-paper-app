@@ -90,7 +90,7 @@ const subtitle = `${name} games today with the market line and win probability, 
         <h1 id="hub-games-heading" class="h3 mb-0">{heading}</h1>
         <a href={lp('/scoreboard')}>Full scoreboard &rarr;</a>
       </div>
-      {group && <p class="text-muted small mb-1">{group} games</p>}
+      {group && sections.length === 0 && <p class="text-muted small mb-1">{group} games</p>}
       {board.degraded && board.games.length === 0 && <p class="text-muted">The scoreboard is unavailable right now. Please try again shortly.</p>}
       {board.stale && board.games.length > 0 && <p class="text-muted small">Live scores are temporarily unavailable. These are the last saved scores for {board.nav.label}.</p>}
       {!board.degraded && board.games.length === 0 && <p class="text-muted">No games scheduled.</p>}
