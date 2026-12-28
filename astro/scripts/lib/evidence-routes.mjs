@@ -34,10 +34,14 @@ export function landedOffBasketball(route, landedUrl, base) {
 }
 
 /**
- * @param {{ files: string[], routes: string[], defaultRoutes: string[] }} pr
+ * @param {{ files: string[], routes: string[], defaultRoutes: string[], steps?: string[] }} pr
  * @returns {string | null} why the evidence would not show the change, or null when it would
  */
-export function checkEvidenceRoutes({ files, routes, defaultRoutes }) {
+export function checkEvidenceRoutes({ files, routes, defaultRoutes, steps = [] }) {
+  // The totals are public, but the owner reviews this particular walkthrough locally.
+  if (steps.includes('scripts/walkthroughs/cfb-portal-totals.mjs')) {
+    return 'Run the CFB portal totals walkthrough locally. Remove it from the public Walkthrough steps line.';
+  }
   const touched = files.filter(isBasketballFile);
   if (!touched.length || routes.some(isBasketballRoute)) return null;
   const sample = touched.slice(0, 3).join(', ') + (touched.length > 3 ? `, +${touched.length - 3} more` : '');
@@ -52,6 +56,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const words = (s) => (s ?? '').split(/\s+/).filter(Boolean);
   const reason = checkEvidenceRoutes({
     files: words(process.env.CHANGED),
+    steps: (process.env.STEPS ?? '').split(','),
     routes: words(process.env.ROUTES),
     defaultRoutes: words(process.env.DEFAULT_ROUTES),
   });
