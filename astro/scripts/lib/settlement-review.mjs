@@ -89,7 +89,8 @@ const easternDay = new Intl.DateTimeFormat('en-CA', {
 
 // Reuse the explicit final's checks after both schedule and tracker cuts
 // agree. Keep partial windows visible and never expose per-event outcomes.
-export function reviewHeld(window, held, records, schedule, stamp, priors, books = undefined) {
+/** @param {ReturnType<typeof import('./gamebook-review.mjs').gamebookIndex>} [books] */
+export function reviewHeld(window, held, records, schedule, stamp, priors, books) {
     const counts = { agreed: 0, conflicting: 0, missing: 0, unresolved: 0 };
     const { dates, events, failedDays } = window;
     const actions = {};

@@ -329,10 +329,10 @@ export const football = {
     },
     'team-leaders': {
         leagues: ['cfb', 'nfl'], routes: [
-            '/leaders/teams', '/leaders/teams?season=2025&sort=success_off_rush', '/leaders/teams?view=programs&sort=EPAplay_def',
-            '/leaders/teams?season=2025&sort=play_stuffed_off_rush', '/nfl/leaders/teams', '/nfl/leaders/teams?season=2025&sort=play_stuffed_off_rush',
+            '/leaders/teams', '/leaders/teams?view=programs&sort=EPAplay_def',
+            '/leaders/teams?season=2025&sort=play_stuffed_off_rush', '/nfl/leaders/teams?season=2025&sort=play_stuffed_off_rush',
         ],
-        reads: ['cfb/team_summaries', 'nfl/team_summaries'], gates: ['owner-decision'], prs: [960],
+        reads: ['cfb/team_summaries', 'nfl/team_summaries'], gates: ['owner-decision'], prs: [960, 1186],
         todo: 'Review the proposed 162 free and 25 Plus season metrics in both leagues. Verify overall Havoc and rush stuff rate stay free, with blocking columns, all-time and averages in Plus.',
     },
     'special-teams-board': {

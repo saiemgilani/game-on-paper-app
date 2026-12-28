@@ -410,7 +410,7 @@ const handleRequest = (async (context, next) => {
   } else if ((plusOn && isTeamLeadersPath(effectivePath, (flag) => isFlagLive(flag, context.locals))) ||
     (isPlusLaunched(context.locals) && (isBasketballPath(effectivePath)
     || isPlusPlayerPath(effectivePath, (flag) => isFlagLive(flag, context.locals))))) {
-    // Team Leaders companions, basketball depth and player panels read a signed-in visitor’s
+    // Team Leaders companions, basketball depth and player panels read a signed-in visitor's
     // entitlement on an otherwise free page. Only subscribers get the extra columns or sections.
     // No cookie, no KV read. A KV failure reads as no entitlement: the free page, as before 'gop-plus'.
     context.locals.plus = await readPlusViewer(context.request.headers.get('cookie'));

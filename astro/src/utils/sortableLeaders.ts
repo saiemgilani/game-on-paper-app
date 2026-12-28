@@ -1,3 +1,5 @@
+import { selectElement } from './selectElement';
+
 /** Reorder only rows already on the page. The API's focal metric, rank and cohort never change. */
 export function compareLeaderValues(a: string | undefined, b: string | undefined, ascending: boolean): number {
     const x = a?.trim() ? Number(a) : NaN;
@@ -12,7 +14,7 @@ export function setupLeaderTable(root: HTMLElement) {
     const table = root.querySelector('table');
     const body = table?.tBodies[0];
     const search = root.querySelector<HTMLInputElement>('[data-leader-search]');
-    const conference = root.querySelector<HTMLSelectElement>('[data-leader-conference]');
+    const conference = selectElement(root, '[data-leader-conference]');
     const status = root.querySelector<HTMLElement>('[data-leader-status]');
     const headers = Array.from(root.querySelectorAll<HTMLTableCellElement>('th[data-order]'));
     const focal = headers.find(h => h.hasAttribute('aria-sort'));
@@ -62,7 +64,11 @@ export function setupLeaderTable(root: HTMLElement) {
         const value = (r: HTMLTableRowElement) => r.cells[current.cellIndex]?.dataset.value;
         // Stable ties always use the original order, even after sorting other columns.
         const sorted = rows.toSorted((a, b) => compareLeaderValues(value(a), value(b), asc));
-        if (sorted.some((r, i) => body.rows[i] !== r)) body.append(...sorted);
+        if (sorted.some((r, i) => body.rows[i] !== r)) {
+            const fragment = root.ownerDocument.createDocumentFragment();
+            for (const row of sorted) fragment.appendChild(row);
+            body.appendChild(fragment);
+        }
         table.dispatchEvent(new win.Event('leader-sort'));
         filter();
     };
@@ -97,12 +103,13 @@ export function setupLeaderNavigation(root: HTMLElement) {
         }
         return url.pathname + url.search;
     };
-    root.querySelectorAll<HTMLSelectElement>('select[data-leader-view]').forEach(select => {
+    for (const select of root.getElementsByTagName('select')) {
+        if (!select.hasAttribute('data-leader-view')) continue;
         select.addEventListener('change', () => {
             const option = select.selectedOptions[0];
             if (option) option.value = carry(option.value, select.dataset.leaderView === 'metric');
         }, true); // before SELECT_NAV
-    });
+    }
     root.querySelectorAll<HTMLAnchorElement>('a[data-leader-view]').forEach(a => {
         for (const event of ['click', 'auxclick', 'contextmenu']) {
             a.addEventListener(event, () => { a.href = carry(a.href, false); });
