@@ -1,18 +1,18 @@
 {
  "servedVersions": {
   "/year/2025/team/61": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "26673ae6d68ccdcec4b2ef61220e267cf0c6b1af-52388595122"
   ],
   "/nfl/year/2025/team/12": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "26673ae6d68ccdcec4b2ef61220e267cf0c6b1af-52388595122"
   ]
  },
  "flag": "similar-team-seasons",
- "generated_at": "2026-12-28T17:39:35.474Z",
+ "generated_at": "2026-12-28T21:40:57.169Z",
  "base": "https://gameonpaper.com",
- "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+ "commit": "26673ae6d68ccdcec4b2ef61220e267cf0c6b1af",
  "method": "production-preview",
- "summary": "ACC-2026-0299: a team season page's five most similar past seasons, on 18 measures scaled within each season (utils/teamSimilarSeasons.ts; college since 2008, the NFL since 1999). One read a league, cached a day. Off: no read and no panel.",
+ "summary": "ACC-2026-0299: a team season page's five most similar past seasons, on 18 measures scaled within each season (utils/teamSimilarSeasons.ts; college since 2008, the NFL since 1999). One read a league, cached a day. A longer list, with all 18, is Plus once Plus launched (ACC-2026-0688): turn this on before 'gop-plus' and everyone gets it until then. Off: no read and no panel.",
  "manifest": {
   "leagues": [
    "cfb",
@@ -97,23 +97,23 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/year/2025/team/61: CLS 0.000, LCP 2761 ms; /nfl/year/2025/team/12: CLS 0.000, LCP 2723 ms",
+   "reason": "/year/2025/team/61: CLS 0.000, LCP 3044 ms; /nfl/year/2025/team/12: CLS 0.000, LCP 2920 ms",
    "routes": [
     {
      "route": "/year/2025/team/61",
      "cls": 0,
-     "lcp_ms": 2760.67995,
+     "lcp_ms": 3043.5797000000007,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "warn"
     },
     {
      "route": "/nfl/year/2025/team/12",
      "cls": 0,
-     "lcp_ms": 2723.2203499999996,
+     "lcp_ms": 2920.484,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -125,9 +125,11 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "6 tests turn it on",
+   "reason": "8 tests turn it on",
    "covering": [
     "astro/test/gameSetFilter.render.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/plusCard.test.ts",
     "astro/test/projectedScheduleFlagOff.render.test.ts",
     "astro/test/ratingTrajectoryFlagOff.render.test.ts",
     "astro/test/ratingsShelf.render.test.ts",
@@ -136,6 +138,8 @@
    ],
    "naming": [
     "astro/test/gameSetFilter.render.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/plusCard.test.ts",
     "astro/test/projectedScheduleFlagOff.render.test.ts",
     "astro/test/ratingTrajectoryFlagOff.render.test.ts",
     "astro/test/ratingsShelf.render.test.ts",
@@ -144,8 +148,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
+    "sha": "26673ae6d68ccdcec4b2ef61220e267cf0c6b1af",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52388595414"
    }
   },
   "E6": {
@@ -156,7 +160,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T17:39:35.474Z"
+   "generated_at": "2026-12-28T21:40:57.169Z"
   },
   "E5": {
    "status": "n/a",

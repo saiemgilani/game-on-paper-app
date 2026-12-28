@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-28T17:39:35.474Z",
+ "generated_at": "2026-12-28T21:40:57.169Z",
  "base": "https://gameonpaper.com",
- "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+ "commit": "26673ae6d68ccdcec4b2ef61220e267cf0c6b1af",
  "previewFlags": [
   "team-epa-timeline",
   "scoreboard-pins",
@@ -1787,17 +1787,17 @@
   "cfb-ratings-shelf": {
    "servedVersions": {
     "/year/2025/team/333": [
-     "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+     "26673ae6d68ccdcec4b2ef61220e267cf0c6b1af-52388595122"
     ],
     "/year/2025/team/2390": [
-     "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+     "26673ae6d68ccdcec4b2ef61220e267cf0c6b1af-52388595122"
     ]
    },
-   "generated_at": "2026-12-28T17:39:35.474Z",
-   "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
-   "manifestDigest": "75f06000154a5447d4cbe85ce226c4c8f72f7bc25dfb237667a84485db398b04",
+   "generated_at": "2026-12-28T21:40:57.169Z",
+   "commit": "26673ae6d68ccdcec4b2ef61220e267cf0c6b1af",
+   "manifestDigest": "c7285c6219f7cd5e09a977a1333f8bde217de2baf5da97522021d3492f8f5fe8",
    "method": "production-preview",
-   "summary": "ACC-2026-0301 (TFD-12): a Ratings panel on the CFB season team page (/year/<y>/team/<id>), one row per rating the stack publishes for the team-season, each with its value, rank and a one-line basis (utils/ratingsShelf.ts). Six rows from one season-wide cfb/ratings read: opponent-adjusted EPA per play and per drive, net, offense and defense. No SRS (no table serves one) and no Elo (the schedule rows' Elo is not the stack's own). Off: no read, the page byte for byte.",
+   "summary": "ACC-2026-0301 (TFD-12): a Ratings panel on the CFB season team page (/year/<y>/team/<id>), one row per rating the stack publishes for the team-season, each with its value and rank, and how its weekly rank moved (utils/ratingsShelf.ts). Six rows from one season-wide cfb/ratings read and the team's cfb/ratings_weekly rows: opponent-adjusted EPA per play and per drive, net, offense and defense. No SRS (no table serves one) and no Elo (the schedule rows' Elo is not the stack's own). Off: no read, the page byte for byte.",
    "routes": [
     "/year/2025/team/333",
     "/year/2025/team/2390"
@@ -1812,7 +1812,7 @@
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "db15dd58a883c49d99c712a3bab352afdf46e41f5b610de22e7345eb1c69fc99"
+   "verdict_digest": "7aff0ddac6a52c770438d6637c178f45623514e9ea0d822ccdd748e5e1cdf778"
   },
   "team-leaders": {
    "servedVersions": {
@@ -3871,14 +3871,14 @@
   "cfb-schedule-strength": {
    "servedVersions": {
     "/schedule-strength": [
-     "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+     "26673ae6d68ccdcec4b2ef61220e267cf0c6b1af-52388595122"
     ],
     "/schedule-strength?season=2025&sort=record": [
-     "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+     "26673ae6d68ccdcec4b2ef61220e267cf0c6b1af-52388595122"
     ]
    },
-   "generated_at": "2026-12-28T17:39:35.474Z",
-   "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+   "generated_at": "2026-12-28T21:40:57.169Z",
+   "commit": "26673ae6d68ccdcec4b2ef61220e267cf0c6b1af",
    "manifestDigest": "791fcd7c183af8b9b9f6c37fc542721334eaf3515f4ab30e7d5fe7476d74d2c0",
    "method": "production-preview",
    "summary": "ACC-2026-0551: how hard each FBS team's schedule has been, by side of the ball, and what is left of it (/schedule-strength, utils/scheduleStrength.ts). Off: a 404.",
@@ -4043,17 +4043,17 @@
   "similar-team-seasons": {
    "servedVersions": {
     "/year/2025/team/61": [
-     "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+     "26673ae6d68ccdcec4b2ef61220e267cf0c6b1af-52388595122"
     ],
     "/nfl/year/2025/team/12": [
-     "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+     "26673ae6d68ccdcec4b2ef61220e267cf0c6b1af-52388595122"
     ]
    },
-   "generated_at": "2026-12-28T17:39:35.474Z",
-   "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+   "generated_at": "2026-12-28T21:40:57.169Z",
+   "commit": "26673ae6d68ccdcec4b2ef61220e267cf0c6b1af",
    "manifestDigest": "02cad9857c75b23a6d03cf4d21542cb3722f4ba3b3585521ba6869119b79575d",
    "method": "production-preview",
-   "summary": "ACC-2026-0299: a team season page's five most similar past seasons, on 18 measures scaled within each season (utils/teamSimilarSeasons.ts; college since 2008, the NFL since 1999). One read a league, cached a day. Off: no read and no panel.",
+   "summary": "ACC-2026-0299: a team season page's five most similar past seasons, on 18 measures scaled within each season (utils/teamSimilarSeasons.ts; college since 2008, the NFL since 1999). One read a league, cached a day. A longer list, with all 18, is Plus once Plus launched (ACC-2026-0688): turn this on before 'gop-plus' and everyone gets it until then. Off: no read and no panel.",
    "routes": [
     "/year/2025/team/61",
     "/nfl/year/2025/team/12"
