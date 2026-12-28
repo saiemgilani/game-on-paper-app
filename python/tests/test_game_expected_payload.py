@@ -19,7 +19,8 @@ FIX = pathlib.Path(__file__).parent / "fixtures"
 API = json.loads((FIX / "game_team_expected_api.json").read_text(encoding="utf-8"))
 ZONES = ("rim", "short_mid", "midrange", "corner3", "above_break3")
 # The Data API's rows are built in the corrected play order (sdv-db #444); the processor reads ESPN's own. In the
-# WNBA game six ticks are ordered differently, which makes one of Atlanta's possessions a fast break here and not there.
+# WNBA game six ticks are ordered differently, and the one at 0:21.0 of the fourth quarter makes one of Atlanta's
+# possessions a fast break here and not there.
 ORDER_SHIFT = {("wnba", 20, "fast_break_poss"): 1}
 
 
