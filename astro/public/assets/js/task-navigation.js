@@ -89,14 +89,16 @@
         back.hidden = true;
     });
     for (const button of jumps?.querySelectorAll('[data-jump]') ?? []) {
-        const first = section(button.dataset.jump)?.querySelector('a');
+        const group = section(button.dataset.jump);
+        const first = group?.querySelector('a');
         button.hidden = !first;
         button.addEventListener('click', () => {
             if (!first) return;
             previousJump = button;
             back.hidden = false;
-            first.focus();
-            first.scrollIntoView?.({ block: 'start' });
+            first.focus({ preventScroll: true });
+            // Account for a wrapped title when the sticky bar grows on a phone.
+            directory.scrollTop += group.getBoundingClientRect().top - title.parentElement.getBoundingClientRect().bottom - 8;
         });
     }
     const filterWords = () => normalize(input.value).split(' ').filter(word => word && word !== root.dataset.league.toLowerCase());

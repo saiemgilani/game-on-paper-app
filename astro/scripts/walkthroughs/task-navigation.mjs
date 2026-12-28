@@ -41,6 +41,8 @@ export default async function taskNavigation(page, base) {
         const players = directory.locator('[data-jump="Players"]');
         await players.click();
         if (!await directory.locator('[data-task="Players"] a').first().evaluate(el => el === document.activeElement)) throw Error('Player jump lost focus');
+        if (await directory.evaluate(el => el.querySelector('[data-task="Players"] h3').getBoundingClientRect().top <
+            el.querySelector('#task-title').parentElement.getBoundingClientRect().bottom)) throw Error('Sticky bar obscures Players');
         await directory.getByRole('button', { name: 'All tasks', exact: true }).click();
         if (!await players.evaluate(el => el === document.activeElement)) throw Error('No focus return to Players');
         const filter = directory.getByRole('searchbox');
