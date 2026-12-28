@@ -162,14 +162,14 @@ describe('the page', () => {
         expect(h).toContain('data-flag="cfb-season-review"');
         expect(h.match(/data-game="/g)).toHaveLength(14);
         for (const g of props.review!.games) expect(h).toContain(`href="/game/${g.gameId}"`);
-        expect(h).toMatch(new RegExp(`id="review-record"[^>]*><strong class="numeral">${props.review!.record}<`));
+        expect(h).toMatch(new RegExp(`id="review-record"[^>]*>Record: <strong class="numeral">${props.review!.record}<`));
         for (const line of [props.review!.luck!, props.review!.returning!]) expect(text).toContain(line);
         // the tables say the rest (ACC-2026-0667): the first two sentences are left to the page's description
         for (const line of [...props.review!.story, ...props.review!.played, props.review!.unitText!]) expect(text).not.toContain(line);
         expect(h).toContain(props.review!.story[0]);
         expect(h).toMatch(/<link[^>]*rel="canonical"[^>]*\/team\/61\/review\?season=2025"/);
-        expect(text).toContain('Where They Ranked');
-        expect(text).toContain('The ranks under Where They Ranked count');
+        expect(text).toContain('Where georgia Ranked');
+        expect(text).toContain('The ranks under Where georgia Ranked count');
         expect(h).toMatch(/minus their opponent(&#39;|')s"/);
         expect(text).not.toMatch(/NaN|undefined|null/);
     });

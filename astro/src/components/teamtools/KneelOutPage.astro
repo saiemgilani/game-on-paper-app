@@ -4,9 +4,9 @@ import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astr
 import KneelOut from './KneelOut.svelte';
 import { KNEEL_SECONDS, RUNOFF_SECONDS, clock, mostKneeled } from '../../utils/kneelOut';
 
-const title = 'Can They Kneel It Out?';
+const title = 'Kneel Down Clock Calculator';
 const description = "Enter the clock, the down and the defense's timeouts to see whether the offense can kneel out a football game.";
-const breadcrumbs: PageBreadcrumb[] = [{ title: 'Kneel It Out', url: '/kneel', active: true }];
+const breadcrumbs: PageBreadcrumb[] = [{ title, url: '/kneel', active: true }];
 const downs = [1, 2, 3, 4];
 const timeouts = [0, 1, 2, 3];
 ---
