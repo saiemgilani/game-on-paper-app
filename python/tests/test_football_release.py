@@ -91,6 +91,28 @@ def test_nfl_passing_coverage_includes_both_sides_and_keeps_the_pro_bowl_separat
         football_release.finals("nfl", 2013)
 
 
+def test_invalid_passing_identity_is_not_sorted_or_printed(monkeypatch, capsys):
+    schedule = schedules()["nfl2013sched"]
+    rows = capture()["passing"]
+    original = rows[0]
+    for key in ("game_id", "season_type", "team_id"):
+        for invalid in ("unexpected payload", None, True, 0, -1):
+            rows[0] = {**original, key: invalid}
+            with pytest.raises(football_release.ContractError, match="^invalid passing identity$"):
+                football_release.passing_coverage(rows, schedule)
+
+    rows[0] = {**original, "game_id": "unexpected payload"}
+
+    def check(tag, filename, run):
+        return football_release.passing_coverage(rows, schedule)
+
+    monkeypatch.setattr(football_release, "check", check)
+    assert football_release.main() == 2
+    output = capsys.readouterr().out
+    assert "unexpected payload" not in output
+    assert all(json.loads(line)["unavailable"] == "ContractError" for line in output.splitlines())
+
+
 @pytest.mark.parametrize(("league", "count"), [("cfb", 792), ("nfl", 267)])
 def test_full_history_includes_disagreements_beyond_the_original_control_pair(monkeypatch, league, count):
     rows = schedules()

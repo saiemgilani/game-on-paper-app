@@ -24,7 +24,7 @@ interface StoryMoment {
     play_id: number | null; order: number; period: number; clock: string | null; team_id: number | null; text: string | null
     wpa: number; winner_wpa: number | null; home_score: number; away_score: number; rule: 'max_abs_wpa' | 'deciding_score'
 }
-interface StoryPeriod { period: number; period_label: string; is_overtime: boolean; home_pts: number; away_pts: number; home_cum: number; away_cum: number }
+interface StoryPeriod { game_id?: number; period: number; period_label: string; is_overtime: boolean; home_pts: number; away_pts: number; home_cum: number; away_cum: number }
 interface StoryRun { team_id: number; points: number; start_period: number; end_period: number; home_score_after: number; away_score_after: number }
 interface StoryPerformer { team_id: number; player_id: number | null; player_name: string | null; metric: string; value: number }
 export interface GameStory {
@@ -160,6 +160,9 @@ function coherentPartial(s: StorySummary, periods: StoryPeriod[]): boolean {
         || s.overtime || s.periods_agree) return false;
     let home = 0, away = 0;
     for (const [i, row] of periods.entries()) {
+        // Older processor payloads may omit the ID. Never combine quarters
+        // from different games even when all of the scores happen to fit.
+        if (Object.hasOwn(row, 'game_id') && row.game_id !== s.game_id) return false;
         if (row.period !== i + 1 || row.is_overtime || row.period_label !== 'Q' + row.period
             || !Number.isSafeInteger(row.home_pts) || !Number.isSafeInteger(row.away_pts)) return false;
         // A quarter can carry a correction (-3 in game 282852229).

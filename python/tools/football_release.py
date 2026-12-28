@@ -82,6 +82,10 @@ def finals(league: str, year: int) -> list[Row]:
 
 def passing_coverage(lines: list[Row], schedule: list[Row]) -> Row:
     expected = {(r["game_id"], r["season_type_id"], r[key]) for r in schedule for key in ("home_id", "away_id")}
+    # Extra sides appear in the report even when the release digest fails.
+    # Never sort or echo unvalidated values from a changed Parquet schema.
+    if any(type(r[k]) is not int or r[k] <= 0 for r in lines for k in ("game_id", "season_type", "team_id")):
+        raise ContractError("invalid passing identity")
     observed = {(r["game_id"], r["season_type"], r["team_id"]) for r in lines}
     # The separate 2013 Pro Bowl is in the archive, outside the NFL schedule.
     extra = observed - expected

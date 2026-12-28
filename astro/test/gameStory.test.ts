@@ -85,6 +85,7 @@ describe('storyView', () => {
         // truncated, duplicate a quarter or carry another cut's score.
         const [first, second, third] = partial.periods;
         for (const periods of [[first, second], [first, second, second],
+            [first, second, { ...third, game_id: cfb.summary.game_id }],
             [first, second, { ...third, home_cum: s.home_score }],
             [first, second, { ...third, period_label: 'Q4' }]]) {
             expect(storyView({ ...partial, periods }, true, header)).toBeNull();
