@@ -9,9 +9,12 @@ import { retrieveRowsFrom } from './sdv';
 
 // A vacant assignment still has a unit row. For a shared assignment
 // both sides may exist before all of the coordinator credits arrive.
+// In a finished season credits can add up to less than 1 for good: nobody
+// is named for some weeks of the 2022 Colts offense and the 2023 Bears defense.
 export function pairedUnits(rows: readonly CoordinatorRow[]): boolean {
     const sides = new Map<string, Set<CoordinatorRow['side']>>();
     const shares = new Map<string, number | null>();
+    const newest = Math.max(...rows.map(r => r.season));
     for (const row of rows) {
         const key = row.season + '/' + row.team_id;
         if (!sides.has(key)) sides.set(key, new Set());
@@ -28,7 +31,8 @@ export function pairedUnits(rows: readonly CoordinatorRow[]): boolean {
         }
     }
     return sides.size > 0 && [...sides.values()].every(pair => pair.has('offense') && pair.has('defense'))
-        && [...shares.values()].every(value => value === null || Math.abs(1 - value) < 1e-9);
+        && [...shares].every(([unit, value]) => value === null || Math.abs(1 - value) < 1e-9
+            || (value > 0 && value < 1 && !unit.startsWith(newest + '/')));
 }
 
 export const coordinatorTTL = ({ data }: { data: CoordinatorRow[] }) =>

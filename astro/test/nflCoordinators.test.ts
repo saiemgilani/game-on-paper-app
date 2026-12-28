@@ -113,6 +113,17 @@ describe('a season', () => {
             expect(coordinatorTTL({ data: data as Parameters<typeof coordinatorTTL>[0]['data'] })).toBe(60);
         }
     });
+    test('weeks nobody is named for in a past season do not count as an unfinished publication', () => {
+        const ttl = (rows: Row[]) => coordinatorTTL({ data: rows as Parameters<typeof coordinatorTTL>[0]['data'] });
+        const credit = (season: number, team: string, side: string) => ROWS.filter(r => r.season === season && r.team === team && r.side === side).reduce((sum, r) => sum + r.share, 0);
+        expect(credit(2022, 'IND', 'offense')).toBeCloseTo(16 / 17);
+        expect(credit(2023, 'CHI', 'defense')).toBeCloseTo(2 / 17);
+        expect(ttl(ROWS)).toBe(86400);
+        // the same gap in the newest season may still be filled, and more than one job never fits
+        const past = ROWS.find(r => r.season === 2022 && r.team === 'IND' && r.weeks === '1-8')!;
+        expect(ttl(ROWS.filter(r => r.season < 2023))).toBe(60);
+        expect(ttl(ROWS.map(r => r === past ? { ...r, share: 0.9 } : r))).toBe(60);
+    });
     test('an incomplete shared job or a missing ID keeps the unit visible and retries its credit', async () => {
         const shared = ROWS.find(r => r.share === 0.5)!;
         const path = `/nfl/coordinators?season=${shared.season}&side=${shared.side}`;
