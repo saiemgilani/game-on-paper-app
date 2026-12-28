@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-28T21:40:57.169Z",
+ "generated_at": "2026-12-28T22:36:46.739Z",
  "base": "https://gameonpaper.com",
- "commit": "26673ae6d68ccdcec4b2ef61220e267cf0c6b1af",
+ "commit": "0d4c5607e033e6478c8cceae502f801bbdf2b637",
  "previewFlags": [
   "team-epa-timeline",
   "scoreboard-pins",
@@ -1817,20 +1817,20 @@
   "team-leaders": {
    "servedVersions": {
     "/leaders/teams": [
-     "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+     "0d4c5607e033e6478c8cceae502f801bbdf2b637-52397782115"
     ],
     "/leaders/teams?view=programs&sort=EPAplay_def": [
-     "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+     "0d4c5607e033e6478c8cceae502f801bbdf2b637-52397782115"
     ],
     "/leaders/teams?season=2025&sort=play_stuffed_off_rush": [
-     "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+     "0d4c5607e033e6478c8cceae502f801bbdf2b637-52397782115"
     ],
     "/nfl/leaders/teams?season=2025&sort=play_stuffed_off_rush": [
-     "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+     "0d4c5607e033e6478c8cceae502f801bbdf2b637-52397782115"
     ]
    },
-   "generated_at": "2026-12-28T17:39:35.474Z",
-   "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+   "generated_at": "2026-12-28T22:36:46.739Z",
+   "commit": "0d4c5607e033e6478c8cceae502f801bbdf2b637",
    "manifestDigest": "20b36ffb6b5c9626f2711b2bc4f5228f5689c1bc3024515c989b71c8cb7ad8b0",
    "method": "production-preview",
    "summary": "ACC-2026-0450: the Team Leaders board, /leaders/teams and the /nfl twin: any stat the chart builder plots, ranked over every team-season (400 plays or more), one season (?season=) or programs averaged over their seasons (?view=programs), from one team_summaries read (utils/teamLeaders.ts). The Leaderboards menu and the sitemap list it only once the flag is public; in preview it is reached by URL. Off: both pages are the site's 404. All-time and programs are Plus once 'gop-plus' is on. A season stays free with the selected Plus metrics and companion columns reserved for subscribers (utils/chartBuilder.ts isPlusTeamMetric).",
@@ -1840,35 +1840,35 @@
     "/leaders/teams?season=2025&sort=play_stuffed_off_rush",
     "/nfl/leaders/teams?season=2025&sort=play_stuffed_off_rush"
    ],
-   "automated_state": "failing",
+   "automated_state": "passing",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "fail",
+    "E3": "pass",
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "5f31275bdb5a874f7520593d37295436bfb25ecf65be48334acbb2d852bdc626"
+   "verdict_digest": "15240659382d4a52f591efc90c41422f2b13535ee66f8d1c872b88a1b9904768"
   },
   "special-teams-leaders": {
    "servedVersions": {
     "/leaders/special-teams": [
-     "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+     "0d4c5607e033e6478c8cceae502f801bbdf2b637-52397782115"
     ],
     "/leaders/special-teams?view=punting&season=2025": [
-     "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+     "0d4c5607e033e6478c8cceae502f801bbdf2b637-52397782115"
     ],
     "/leaders/special-teams?view=kick-returns": [
-     "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+     "0d4c5607e033e6478c8cceae502f801bbdf2b637-52397782115"
     ],
     "/nfl/leaders/special-teams": [
-     "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+     "0d4c5607e033e6478c8cceae502f801bbdf2b637-52397782115"
     ]
    },
-   "generated_at": "2026-12-28T17:39:35.474Z",
-   "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+   "generated_at": "2026-12-28T22:36:46.739Z",
+   "commit": "0d4c5607e033e6478c8cceae502f801bbdf2b637",
    "manifestDigest": "dbcb24476b98f961cca34bf898702614509333c573eb8245ce951a3ddb5ee99a",
    "method": "production-preview",
    "summary": "ACC-2026-0450: the Special Teams Leaders boards, /leaders/special-teams and the /nfl twin: kicking, punting, kick and punt returns (?view=), all-time or one season (?season=), from usage_st_* (utils/specialTeams.ts). Listed in the Leaderboards menu and the sitemap only once public. Off: both pages are the site's 404. All-time is Plus, as above.",
