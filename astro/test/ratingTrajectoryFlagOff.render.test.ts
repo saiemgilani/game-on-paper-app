@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 
-// 'cfb-rating-trajectory' off: the team-season page is byte for byte main's and makes no ratings_weekly read.
+// 'cfb-rating-trajectory' off: the team-season page is byte for byte main's and makes no ratings_weekly read (the Ratings panel, 'cfb-ratings-shelf', reads it too, so it is off here).
 // The snapshots under __rating_trajectory_byte_identity__/ were written by main's code (4c1a33411), before this change, and
 // refreshed only for the Profile radar's CLS slot (SeasonTeamRoute.astro's season-radar-cq / season-radar-slot wrapper).
 // All three were refreshed for the leaders card's team logo, width="50px" -> width="50" height="50" (TeamPlayerCard.astro,
@@ -51,7 +51,7 @@ describe('flag off: the team-season page is byte for byte main\'s', () => {
         // public render turns them off by override (main's page had neither panel)
         ['cfb-public', '../src/pages/year/[year]/team/[id].astro', 'https://gameonpaper.com/year/2026/team/333', { flagOverrides: { 'cfb-rating-trajectory': false, 'cfb-projected-schedule': false, 'cfb-conference-ladder': false, 'image-fallback': false, 'pwa': false, 'data-error-report': false, 'legal-pages': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF, 'game-finder': false } } as unknown as App.Locals],
         // a preview viewer with only this flag overridden off: every other preview panel on
-        ['cfb-preview-flag-off', '../src/pages/year/[year]/team/[id].astro', 'https://gameonpaper.com/year/2026/team/333', { preview: true, flagOverrides: { 'panel-toggle-all': false, 'similar-team-seasons': false, 'print-export': false, 'cfb-rating-trajectory': false, 'cfb-conference-ladder': false, 'image-fallback': false, 'pwa': false, 'data-error-report': false, 'legal-pages': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF, 'game-finder': false, 'football-count-grouping': false } } as unknown as App.Locals],
+        ['cfb-preview-flag-off', '../src/pages/year/[year]/team/[id].astro', 'https://gameonpaper.com/year/2026/team/333', { preview: true, flagOverrides: { 'panel-toggle-all': false, 'similar-team-seasons': false, 'print-export': false, 'cfb-rating-trajectory': false, 'cfb-ratings-shelf': false, 'cfb-conference-ladder': false, 'image-fallback': false, 'pwa': false, 'data-error-report': false, 'legal-pages': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF, 'game-finder': false, 'football-count-grouping': false } } as unknown as App.Locals],
         // the NFL twin, flag on: college only, so nothing changes. The NFL's own panels ('nfl-rating-trajectory',
         // 'nfl-pass-direction', ACC-2026-0361) are overridden off: test/nflTeamPanels.test.ts covers them
         ['nfl-preview', '../src/pages/nfl/year/[year]/team/[id].astro', 'https://gameonpaper.com/nfl/year/2026/team/22', { preview: true, flagOverrides: { 'panel-toggle-all': false, 'similar-team-seasons': false, 'print-export': false, 'image-fallback': false, 'pwa': false, 'data-error-report': false, 'legal-pages': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF, 'game-finder': false, 'nfl-rating-trajectory': false, 'nfl-pass-direction': false, 'football-count-grouping': false } } as unknown as App.Locals],
