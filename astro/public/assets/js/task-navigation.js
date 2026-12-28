@@ -158,7 +158,8 @@
     directory.addEventListener('close', () => {
         // Touch activation does not focus a button in every browser. Do
         // not steal focus from a newly opened dialog or page destination.
-        if (directory.open || document.activeElement !== document.body) return;
+        // The native close event can precede blur of the dialog's own controls.
+        if (directory.open || (document.activeElement !== document.body && !directory.contains(document.activeElement))) return;
         // A change in zoom or orientation may hide the desktop opener.
         const target = trigger?.getClientRects().length ? trigger : strip.querySelector('[data-open="Directory"]');
         target?.focus({ preventScroll: true });
