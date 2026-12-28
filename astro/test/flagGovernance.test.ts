@@ -74,6 +74,57 @@ test('reports and dashboards distinguish old previews, controls and unverified h
     expect(matches('controls').some(row => row.name === 'admin-access')).toBe(true);
 });
 
+test('owner review hides stale or contradictory readiness and distinguishes shared releases', () => {
+    const stamp = '2026-12-27';
+    const now = Date.parse(stamp);
+    const real = lifecycle().flags;
+    const release = real.find(r => r.kind === 'release' && r.state === 'on')!;
+    const component = 'src/components/game/GameHeader.astro';
+    const copy = snapshot({ ...audit, rows: real.map(r => ({ ...sample, ...r, eligible: r === release,
+        consumers: [component], component })) }, stamp);
+    const index = copy.rows.findIndex((r: { name: string }) => r.name === release.name);
+    const status = (delta: number) => lifecycle(copy, now + delta * 86400000).flags.find(r => r.name === release.name)?.review;
+    const row = copy.rows[index];
+    expect(status(0)).toBe('Ready for review');
+    expect(status(7)).toBe('Ready for review');
+    expect(status(8)).toBe('Refresh audit');
+    expect(status(-1)).toBe('Refresh audit');
+    row.ageDays = 29;
+    expect(status(0)).toBe('Verify history');
+    row.stateSince = '2026-11-28';
+    expect(status(0)).toBe('Observing');
+    row.blockers = ['expected a single Astro consumer'];
+    row.consumerCount = 2;
+    row.consumers.push('src/pages/index.astro');
+    expect(status(0)).toBe('Manual review');
+    const view = lifecycle(copy, now);
+    const shared = queues.find(q => q.id === 'shared')!;
+    expect(view.flags.filter(shared.match).map(r => r.name)).toEqual([release.name]);
+    expect(view.flags.filter(queues.find(q => q.id === 'ready')!.match)).toHaveLength(0);
+    const missingCommit = { ...copy, retired: [{ ...audit.retired[0], sha: 'unknown' }] };
+    expect(lifecycle(missingCommit, now).observed).toBeUndefined();
+    row.owner = 'unknown';
+    expect(lifecycle(copy, now).observed).toBeUndefined();
+    expect(lifecycle({ ...copy, observed: 'not a day' }, now).observed).toBeUndefined();
+});
+
+test('show bounded source paths and direct weekly reviewers to shared code or missing history', () => {
+    const paths = Array.from({ length: 10 }, (_, i) => 'src/pages/Game' + i + '.astro');
+    const row = { ...sample, eligible: false, blockers: ['expected a single Astro consumer'],
+        consumers: [...paths, ...paths, 'src/../private.ts', 'src/routes/player.ts#untrusted'] };
+    const report = { ...audit, rows: [row] };
+    const output = snapshot(report, '2026-12-27');
+    expect(output.rows[0].consumers).toEqual(paths.slice(0, 8));
+    expect(output.rows[0].consumerCount).toBe(10);
+    const summary = weeklySummary(report, new Set());
+    expect(summary).toContain('1 of 1 older releases need manual review');
+    expect(summary).toContain('Review shared callers together');
+    expect(summary).toContain('2 more files');
+    expect(summary).not.toMatch(/private|untrusted/);
+    row.blockers.push('incomplete history');
+    expect(weeklySummary(report, new Set())).toContain('Verify the full state history');
+});
+
 test('advisory nested checks distinguish repeated positive checks from other viewers and callbacks', () => {
     const gate = "isFeatureEnabled('same', Astro.locals)";
     expect(nestedChecks('Page.astro', `{${gate} && <div>{${gate} && <section/>}</div>}`)).toHaveLength(1);

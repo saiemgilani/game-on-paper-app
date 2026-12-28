@@ -10,14 +10,17 @@ Astro.response.headers.set('X-Robots-Tag', 'noindex');
 if (!isAdminOwner(Astro.locals) || !isFeatureEnabled('admin-flag-lifecycle', Astro.locals))
     return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
 
-const { flags, observed, retired } = lifecycle();
+const { flags, fresh, observed, retired } = lifecycle();
 const query = Astro.url.searchParams;
 const selected = query.get('view');
 const history = selected === 'retired';
 const queue = queues.find(q => q.id === selected) ?? queues[0];
 const search = query.get('q')?.trim().toLowerCase().slice(0, 80) ?? '';
 const owners = [...new Set(flags.map(row => row.owner))];
-const owner = query.get('owner');
+const requestedOwner = query.get('owner');
+const owner = requestedOwner && owners.includes(requestedOwner) ? requestedOwner : '';
+const unknown = (id: string) => (!observed && ['recent', 'older', 'verify', 'stale'].includes(id)) ||
+    (!fresh && ['ready', 'manual', 'shared', 'observing'].includes(id));
 const filtered = flags.filter(row => queue.match(row) && row.name.includes(search) && (!owner || row.owner === owner));
 const removals = retired.filter(row => row.name.includes(search));
 const pageSize = 40;
@@ -34,12 +37,13 @@ const title = 'Flag lifecycle';
         {observed
             ? <p>Audit from {observed} (UTC). Open a flag for its review criteria and blockers.</p>
             : <p role="status">History is unavailable for this build. Dates, file counts and retirement checks require a full audit.</p>}
+        {observed && !fresh && <p role="status">This audit is outside the current weekly review window. Run a fresh audit before selecting releases.</p>}
         <form class="row g-2 align-items-end mb-3" method="get">
             <input type="hidden" name="admin_view" value="preview" />
             <label class="col-12 col-md-4">View
                 <select class="form-select form-select-sm" name="view">
                     {queues.map(q => <option value={q.id} selected={!history && q.id === queue.id}>
-                        {q.label} ({!observed && ['recent', 'older', 'ready', 'stale'].includes(q.id) ? 'unknown' : flags.filter(q.match).length})
+                        {q.label} ({unknown(q.id) ? 'unknown' : flags.filter(q.match).length})
                     </option>)}
                     <option value="retired" selected={history}>Retired ({observed ? retired.length : 'unknown'})</option>
                 </select>
@@ -67,20 +71,32 @@ const title = 'Flag lifecycle';
             {!removals.length && observed && <p>No matching removals.</p>}
         </> : <>
             <h2 class="h5">{queue.label}</h2>
-            {queue.id === 'ready' && <p>Check access, caching and real page renders before proposing a removal. Only the repository owner can start the <a href="https://github.com/saiemgilani/game-on-paper-app/actions/workflows/flag-lifecycle.yml">draft workflow</a>.</p>}
+            {queue.id === 'manual' && <p>Inspect each caller and its fallback. Review shared flags together before planning a change.</p>}
+            {queue.id === 'shared' && <p>Check every listed file and search for dynamic names before removing a shared check.</p>}
+            {queue.id === 'verify' && <p>Run the audit from a complete checkout of main and verify the state change date.</p>}
+            {queue.id === 'ready' && fresh && <p>Check access, caching and real page renders before proposing a removal. Only the repository owner can start the <a href="https://github.com/saiemgilani/game-on-paper-app/actions/workflows/flag-lifecycle.yml">draft workflow</a>.</p>}
             {filtered.length > 0 && <p class="small">{filtered.length} matching flags. File counts include literal references and can miss dynamic uses.</p>}
-            {!filtered.length && (observed || !['recent', 'older', 'ready', 'stale'].includes(queue.id)) && <p>No matching flags.</p>}
+            {!filtered.length && !unknown(queue.id) && <p>No matching flags.</p>}
             {filtered.length > pageSize && <nav class="mb-2 d-flex gap-2 align-items-center" aria-label="Flag pages">
                 {page > 1 && <a href={pageHref(page - 1)}>Previous</a>}
                 <span>Page {page} of {Math.ceil(filtered.length / pageSize)}</span>
                 {page * pageSize < filtered.length && <a href={pageHref(page + 1)}>Next</a>}
             </nav>}
-            {filtered.slice((page - 1) * pageSize, page * pageSize).map(({ name, state, owner, kind, condition, audit }) =>
+            {filtered.slice((page - 1) * pageSize, page * pageSize).map(({ name, state, owner, kind, condition, audit, review }) =>
                 <details class="border-top py-2">
-                    <summary class="text-break"><strong>{name}</strong> ({state}) <span class="ms-2 small">{owner} / {kind}</span></summary>
+                    <summary class="text-break"><strong>{name}</strong> ({state}) <span class="ms-2 small">{owner} / {kind}</span>
+                        {review && <span class="ms-2 fw-bold small">{review}</span>}
+                    </summary>
                     <div class="mt-2 ps-3">
                         {audit && <p class="mb-1">{audit.stateSince ? 'Since ' + audit.stateSince + ' (' + audit.ageDays + ' days)' : 'Start date unknown'}. Found in {audit.references} files.</p>}
                         <p class="mb-1">{condition}</p>
+                        {review === 'Observing' && <p>Review after 30 days enabled. Run a fresh audit then.</p>}
+                        {review === 'Ready for review' && <p class="text-break">Preview edits locally with <code>npm run flags:retire -- --dry-run {name}</code></p>}
+                        {audit && audit.consumerCount > 0 && <>
+                            <p class="mb-1">Possible callers ({audit.consumers.length} of {audit.consumerCount})</p>
+                            <ul class="mb-1">{audit.consumers.map(path => <li class="text-break"><code>{path}</code></li>)}</ul>
+                            {audit.consumerCount > audit.consumers.length && <p>See the full audit for the remaining paths.</p>}
+                        </>}
                         {audit?.blockers.length ? <ul class="mb-1">{audit.blockers.map(note => <li>{note}</li>)}</ul> : null}
                         {state === 'preview' && <a href={'/admin/flags/' + name + '?admin_view=preview'}>Evidence and votes</a>}
                     </div>

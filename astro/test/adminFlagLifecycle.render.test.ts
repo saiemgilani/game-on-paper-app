@@ -30,6 +30,12 @@ test('only a named owner can filter the lifecycle view with preview enabled', as
     expect(main.querySelector('input[name=admin_view]')?.getAttribute('value')).toBe('preview');
     expect(main.querySelector('form')?.getAttribute('method')).toBe('get');
     expect(main.querySelector('details a')?.getAttribute('href')).toBe('/admin/flags/admin-flag-lifecycle?admin_view=preview');
+    const manual = new JSDOM(await (await render(allowed, '&view=manual&owner=typo')).text());
+    const form = manual.window.document.querySelector('main[data-flag="admin-flag-lifecycle"] form')!;
+    expect(form.querySelector<HTMLSelectElement>('select[name=owner]')?.value).toBe('');
+    expect(form.querySelector<HTMLSelectElement>('select[name=view]')?.value).toBe('manual');
+    expect(form.querySelector('option[value=shared]')?.textContent).toContain('multiple callers');
+    expect(manual.window.document.querySelector('main')?.textContent).toContain('Inspect each caller');
     const page = new JSDOM(await (await render(allowed, '&page=1&view=preview')).text());
     expect(page.window.document.querySelectorAll('main details')).toHaveLength(40);
     expect(page.window.document.querySelector('nav[aria-label="Flag pages"] a')?.getAttribute('href')).toContain('page=2');

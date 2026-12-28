@@ -27,12 +27,25 @@ export function selectedFlags(report, input) {
     return names;
 }
 
+// Include source names only. Never project file contents, arbitrary paths
+// or Markdown submitted as an audit explanation.
+function consumerPaths(row) {
+    return [...new Set(row.consumers ?? [])].filter(path => typeof path === 'string' &&
+        /^src\/[a-zA-Z0-9_./[\]-]+$/.test(path) && !path.split('/').some(part => !part || part === '.' || part === '..'));
+}
+
 export function snapshot(report, today) {
     validateAudit(report);
     return {
         observed: today,
-        rows: report.rows.map(({ name, state, kind, stateSince, references, blockers, eligible, ageDays }) =>
-            ({ name, state, kind, stateSince, references, blockers, eligible, ageDays })),
+        rows: report.rows.map(row => {
+            const { name, owner, state, kind, stateSince, references, blockers, eligible, ageDays } = row;
+            const paths = consumerPaths(row);
+            const verified = eligible === true && !row.resolverGate && row.consumers?.length === 1 &&
+                paths.length === 1 && paths[0] === row.component;
+            return { name, owner, state, kind, stateSince, references, blockers, eligible: verified, ageDays,
+                consumerCount: paths.length, consumers: paths.slice(0, 8) };
+        }),
         retired: report.retired,
     };
 }
@@ -42,23 +55,33 @@ export function weeklySummary(report, previous) {
     const { rows } = report;
     const additions = rows.filter(r => !previous.has(r.name)).length;
     const net = rows.length - previous.size;
+    const older = rows.filter(r => r.kind === 'release' && r.state === 'on' && r.ageDays >= 30);
+    const manual = older.filter(r => !r.eligible);
     const lines = ['# Flag review', '',
         rows.length + ' current flags. Compared with a week ago, ' + additions + ' added and ' +
         (additions - net) + ' removed (net ' + net + ').', '',
-        'Age is advisory. Check dynamic references, access, caching and rollback before selecting any flags.', ''];
+        'Age is advisory. Check dynamic references, access, caching and rollback before selecting any flags.', '',
+        manual.length + ' of ' + older.length + ' older releases need manual review before a draft.',
+        'Review shared callers and unsupported markup in the owner dashboard. Resolve missing history first.', ''];
     for (const [label, subset] of [
         ['Eligible for a draft', rows.filter(r => r.eligible)],
-        ['Release flags enabled for 30+ days', rows.filter(r => r.kind === 'release' && r.state === 'on' && r.ageDays >= 30)],
+        ['Release flags enabled for 30+ days', older],
         ['Preview for 90+ days', rows.filter(r => r.state === 'preview' && r.ageDays >= 90)],
         ['No literal consumers', rows.filter(r => !r.references)],
     ]) {
         lines.push('## ' + label + ' (' + subset.length + ')', '');
         for (const row of subset) {
             lines.push('- ' + row.owner + ' / `' + row.name + '`');
-            if (row.state === 'on' && !row.eligible && row.consumers?.length) {
-                // Include plain repository paths only. This is a Markdown summary.
-                for (const path of row.consumers.filter(p => /^src\/[a-zA-Z0-9_./[\]-]+$/.test(p)).slice(0, 8))
-                    lines.push('  - `' + path + '`');
+            if (subset === older && !row.eligible) {
+                const paths = consumerPaths(row);
+                const step = row.blockers.includes('incomplete history') ? 'Verify the full state history'
+                    : !Array.isArray(row.consumers) ? 'Refresh the consumer audit'
+                    : !paths.length ? 'Trace dynamic consumers'
+                    : paths.length > 1 ? 'Review shared callers together'
+                    : 'Inspect the gate and fallback by hand';
+                lines.push('  - ' + step + '.');
+                for (const path of paths.slice(0, 8)) lines.push('  - `' + path + '`');
+                if (paths.length > 8) lines.push('  - ' + (paths.length - 8) + ' more files in the audit.');
             }
         }
         lines.push('');
