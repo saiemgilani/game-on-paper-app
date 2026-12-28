@@ -41,6 +41,13 @@ export default async function taskNavigation(page, base) {
         const filter = directory.getByRole('searchbox');
         await filter.fill('zzz-no-such-page');
         if (await directory.locator('a:visible').count()) throw Error('Directory filter left unmatched links visible');
+        await filter.press('Escape');
+        if (await filter.inputValue() || !await directory.isVisible()) throw Error('Escape must clear before closing');
+        await filter.fill('Team Leaders');
+        await filter.press('ArrowDown');
+        if (!await directory.evaluate(el => el.contains(document.activeElement) && document.activeElement.textContent.includes('Team Leaders'))) {
+            throw Error('Directory skipped the first matching link');
+        }
         await filter.fill('team');
         await directory.locator('a[href="/nfl/teams"]').waitFor();
         await filter.clear();

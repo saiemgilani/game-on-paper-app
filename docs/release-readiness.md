@@ -438,6 +438,18 @@ messages count toward acknowledgements. The oldest age covers only observed
 deliveries with valid timestamps. Compare retries and exhausted deliveries
 with queue metrics and read back a public page separately to verify freshness.
 
+For the same rollout, run `node scripts/check-football-delivery.mjs <full-sha>-<deploy-run> [purge-batch.json]`
+from `astro`. The optional private input is one summary object from the consumer log,
+without the log envelope, tags or records. Check its timestamp against the deployment
+first. Acknowledgement covers only that batch. A different consumer revision,
+exhaustion, retries or invalid counters keep the combined check open even if the
+pages match. A missing log leaves consumer delivery unverified. No live purge is sent.
+
+Keep the CFB and NFL samples separate. Inspect TTFB, response-to-paint, LCP type
+and the cache result. Mixed cache states have no pooled median. UNKNOWN records
+no recognized cache signal. Three matching visits are a spot check only. If a
+challenge intervenes, stop and ask the owner for a normal device trace.
+
 ## Verify disputed sources before a repair
 
 Run these offline from `astro` using a private qualification report.

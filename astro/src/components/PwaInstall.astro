@@ -22,34 +22,36 @@ const on = isFeatureEnabled('pwa', Astro.locals);
       };
       if (document.readyState === 'complete') register(); else window.addEventListener('load', register);
       if (!row) return;
-      var installed = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-      if (installed) return;
-      var btn = row.querySelector('[data-pwa="prompt"]');
-      var ios = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-      // offered only once the worker is active (ready never settles when it fails to register or install):
-      // no worker, no offline finals
-      var active = false;
-      var deferred = null;
-      var show = function () {
-        if (!active) return;
-        if (ios) { row.querySelector('[data-pwa="ios"]').hidden = false; row.hidden = false; }
-        else if (deferred) { btn.hidden = false; row.hidden = false; }
-      };
-      navigator.serviceWorker.ready.then(function () { active = true; show(); });
-      if (!ios) {
-        window.addEventListener('beforeinstallprompt', function (e) {
-          e.preventDefault();
-          deferred = e;
-          show();
-        });
+      if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) return;
+      const button = row.querySelector('button');
+      const ios = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      let active = false, installed = false, offer;
+      function show() {
+        if (!active || installed || !(ios || offer)) return;
+        (ios ? row.querySelector('span') : button).hidden = false;
+        row.hidden = false;
       }
-      btn.addEventListener('click', function () {
-        if (!deferred) return;
-        deferred.prompt();
-        deferred = null;
+      navigator.serviceWorker.ready.then(() => { active = true; show(); });
+      window.addEventListener('appinstalled', () => {
+        installed = true;
         row.hidden = true;
+        offer = null;
       });
-      window.addEventListener('appinstalled', function () { row.hidden = true; });
+      if (ios) return;
+      window.addEventListener('beforeinstallprompt', event => {
+        if (installed) return;
+        event.preventDefault();
+        offer = event;
+        show();
+      });
+      button.onclick = async () => {
+        if (!offer) return;
+        const once = offer;
+        offer = null;
+        row.hidden = true;
+        try { await once.prompt(); }
+        catch { console.warn('Install prompt unavailable'); }
+      };
     })();
   </script>
 )}

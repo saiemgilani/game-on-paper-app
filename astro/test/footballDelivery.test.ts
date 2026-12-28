@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allowResource, deliveryState, mobileSummary } from '../scripts/lib/football-delivery.mjs';
+import { allowResource, cacheState, consumerState, deliveryState, mobileSummary } from '../scripts/lib/football-delivery.mjs';
 
 const build = '2ae64cabf2c3b3b857909588f0435bae3c48d2fa-52203450048';
 const sample = { status: 200, canonical: true, version: build, overflow: 0, lcp: 1200, ttfb: 100 };
@@ -27,6 +27,25 @@ describe('anonymous delivery evidence', () => {
         }
         expect(deliveryState(sample, build + '1')).toBe('different-build');
         expect(mobileSummary([sample, sample], build).complete).toBe(false);
+    });
+
+    it('separates purge acknowledgement from page delivery and failed retries', () => {
+        const batch = { consumerBuild: build, acknowledged: 2, recovered: 1, retrying: 0, exhausted: 0 };
+        expect(consumerState(batch, build)).toBe('acknowledged');
+        expect(consumerState(batch, build + '1')).toBe('different-build');
+        expect(consumerState({ ...batch, retrying: 1 }, build)).toBe('retrying');
+        expect(consumerState({ ...batch, retrying: 1, exhausted: 1 }, build)).toBe('exhausted');
+        for (const bad of [null, {}, { ...batch, recovered: 4 }, { ...batch, consumerBuild: null },
+            { ...batch, retrying: -1 }, { ...batch, acknowledged: 0, recovered: 0 }]) {
+            expect(consumerState(bad, build)).toBe('unverified');
+        }
+    });
+
+    it('does not pool hits and misses or save unexpected header data', () => {
+        expect(cacheState('hit')).toBe('HIT');
+        expect(cacheState('unknown/private')).toBe('UNKNOWN');
+        expect(mobileSummary(['HIT', 'MISS', 'HIT'].map(cache => ({ ...sample, cache })), build))
+            .toMatchObject({ complete: false, mixedCache: true });
     });
 
     it('computes response-to-paint within each visit before taking the median', () => {

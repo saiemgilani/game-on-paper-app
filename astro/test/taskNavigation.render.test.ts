@@ -66,6 +66,30 @@ test.each(Object.keys(LEAGUES) as League[])('%s can narrow and restore the direc
     expect(links()).toEqual(original);
 });
 
+test('directory keyboard reset, no-match and first-match behavior', async () => {
+    const { doc, enhance } = await render('nfl');
+    enhance();
+    doc.querySelector<HTMLButtonElement>('#task-strip [data-open="Directory"]')!.click();
+    const input = doc.querySelector<HTMLInputElement>('[data-directory-filter] input')!;
+    const win = doc.defaultView!;
+    const press = (key: string, isComposing = false) => input.dispatchEvent(
+        new win.KeyboardEvent('keydown', { key, isComposing, bubbles: true, cancelable: true }));
+    input.focus();
+    input.value = 'no-such-destination';
+    input.dispatchEvent(new win.Event('input'));
+    expect(press('ArrowDown')).toBe(true);
+    expect(doc.activeElement).toBe(input);
+    expect(press('Escape', true)).toBe(true);
+    expect(input.value).not.toBe('');
+    expect(press('Escape')).toBe(false);
+    expect(input.value).toBe('');
+    expect(press('Escape')).toBe(true);
+    input.value = 'Team Leaders';
+    input.dispatchEvent(new win.Event('input'));
+    expect(press('ArrowDown')).toBe(false);
+    expect(doc.activeElement?.textContent).toContain('Team Leaders');
+});
+
 test('public, disabled and unsupported clients keep the existing Header', async () => {
     expect((await render('cfb', {}, false)).doc.querySelector('#task-navigation')).toBeNull();
     expect((await render('nba', { 'task-navigation': false })).doc.querySelector('#task-navigation')).toBeNull();
@@ -133,6 +157,9 @@ test.each(Object.keys(LEAGUES) as League[])('%s tools search only the current di
     expect(toolSearch(doc, 'account')).toEqual([]);
     if (sport === 'football') {
         expect(toolSearch(doc, 'team stats')[0]).toMatchObject({ href: urlPrefix + '/leaders/teams?season=' + METRIC_YEAR });
+        for (const term of ['kicking', 'field goals', 'punters']) {
+            expect(toolSearch(doc, term).some(hit => hit.href.startsWith(urlPrefix + '/leaders/special-teams'))).toBe(true);
+        }
         expect(toolSearch(doc, 'quarterbacks')[0]?.href).toBe(urlPrefix + '/year/' + METRIC_YEAR + '/players/passing');
         expect(toolSearch(doc, 'compare teams')[0]).toMatchObject({ href: urlPrefix + '/game/matchup' });
         expect(toolSearch(doc, 'saved games')[0]?.href).toBe((urlPrefix || '/') + '#game-pins');
@@ -189,9 +216,9 @@ test('disabled boards cannot be surfaced by an alias or cross-league link', asyn
 });
 
 test('tools never revive hidden views or follow links outside the directory', async () => {
-    const { doc, enhance } = await render('nfl', { 'scoreboard-pins': false, 'game-finder': false, 'team-leaders': false });
+    const { doc, enhance } = await render('nfl', { 'scoreboard-pins': false, 'game-finder': false, 'team-leaders': false, 'special-teams-leaders': false });
     enhance();
-    for (const phrase of ['saved games', 'game finder', 'havoc']) expect(toolSearch(doc, phrase)).toEqual([]);
+    for (const phrase of ['saved games', 'game finder', 'havoc', 'field goals']) expect(toolSearch(doc, phrase)).toEqual([]);
     // Keep the baseline board discoverable when the new one is disabled.
     expect(toolSearch(doc, 'team stats')[0]?.href).toBe('/nfl/year/' + METRIC_YEAR + '/teams/differential');
     const group = doc.querySelector('[data-task="Leaders"]')!;

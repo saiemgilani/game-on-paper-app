@@ -1,4 +1,5 @@
 import { writeFileSync } from 'node:fs';
+import { servedRoute } from './evidence-coverage.mjs';
 import { maxAge } from './evidence-health.mjs';
 import { reviewBatches, reviewEntry } from './evidence-review.mjs';
 
@@ -16,21 +17,27 @@ const checks = {
 export function routeCoverage(index, expected, build) {
     const totals = { matched: 0, missing: 0, mixed: 0, different: 0 };
     const affected = [];
+    const affectedPages = new Map();
     for (const [flag, manifest] of Object.entries(expected)) {
         const card = index.flags?.[flag];
         const counts = { matched: 0, missing: 0, mixed: 0, different: 0 };
         for (const path of new Set(manifest.routes)) {
-            const seen = Array.isArray(card?.routes) && card.routes.includes(path) && card.servedVersions?.[path];
-            let reason = 'missing';
-            if (Array.isArray(seen) && seen.length) {
-                reason = seen.length !== 1 ? 'mixed' : seen[0] === build ? 'matched' : 'different';
+            const listed = Array.isArray(card?.routes) && card.routes.includes(path);
+            const reason = listed ? servedRoute(card, path, build) : 'missing';
+            if (reason !== 'matched') {
+                if (!affectedPages.has(path)) affectedPages.set(path, []);
+                affectedPages.get(path).push(flag);
             }
             counts[reason]++;
             totals[reason]++;
         }
         if (counts.missing || counts.mixed || counts.different) affected.push({ flag, ...counts });
     }
-    return { totals, affected };
+    // A single document can block multiple flags. Group by the local
+    // route, but emit only the involved registry keys, never URLs.
+    const shared = [...affectedPages.values()].filter(flags => flags.length > 1)
+        .sort((a, b) => b.length - a.length);
+    return { totals, affected, distinctAffectedRoutes: affectedPages.size, shared };
 }
 
 // These are proposals for a reviewer, never votes. In particular, a dependency

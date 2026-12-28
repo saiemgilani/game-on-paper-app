@@ -6,11 +6,18 @@ export function currentDeployment(index, latest) {
     return index.method === 'production-preview' && cards.length > 0 && cards.every(card => servesBuild(card, latest));
 }
 
+// Use the same route verdict for the publication gate and its diagnostic.
+export function servedRoute(card, route, build) {
+    const versions = card?.servedVersions?.[route];
+    if (!Array.isArray(versions) || !versions.length) return 'missing';
+    if (versions.length > 1) return 'mixed';
+    if (typeof versions[0] !== 'string' || !versions[0]) return 'missing';
+    return versions[0] === build ? 'matched' : 'different';
+}
+
 export function servesBuild(card, build) {
-    return Array.isArray(card?.routes) && card.routes.length > 0 && card.routes.every(route => {
-        const versions = card.servedVersions?.[route];
-        return Array.isArray(versions) && versions.length === 1 && versions[0] === build;
-    });
+    return Array.isArray(card?.routes) && card.routes.length > 0 &&
+        card.routes.every(route => servedRoute(card, route, build) === 'matched');
 }
 
 // Retain only current preview cards. A retired flag may still have a
