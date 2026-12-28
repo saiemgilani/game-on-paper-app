@@ -1,3 +1,4 @@
+import { versionedObject } from '../utils/r2Quota';
 import { throttled } from './seasonReadReservation';
 import { readerKV } from './seasonReaderKV';
 
@@ -34,7 +35,7 @@ async function readBudget(bucket: R2Bucket, date: Date) {
     const month = date.toISOString().slice(0, 7);
     const path = 'quota/season-budget/current.json';
     const current = await readerKV(bucket.get(path));
-    if (!current?.etag) throw new Error('missing monthly budget');
+    if (!current || !versionedObject(current, path)) throw new Error('missing monthly budget');
     const state = await readerKV(current.json<{ month: string; calls: number; microUsd: number }>());
     if (typeof state?.month !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(state.month) || state.month > month ||
         !Number.isSafeInteger(state.calls) || state.calls < 0 ||
@@ -57,7 +58,7 @@ async function readBudget(bucket: R2Bucket, date: Date) {
             // overwrite a later reservation made by another Worker.
             const written = await readerKV(bucket.put(path, JSON.stringify({ month, microUsd, calls }),
                 { onlyIf: { etagMatches: current.etag } }));
-            return written === null ? null : !!written?.etag;
+            return written === null ? null : versionedObject(written, path);
         },
     };
 }

@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { isFeatureEnabled } from '../../utils/features';
-import { parseBoardFilters } from '../../utils/pro';
+import { parseBoardFilters, proAllows } from '../../utils/pro';
 import { readBoard, writeBoard, writeFilters } from '../../resources/pro';
 import { capRequest, tooLarge } from '../../utils/feedback';
 
@@ -12,7 +12,8 @@ export const prerender = false;
 // Entitled viewers only: the middleware has already turned everyone else away.
 export const POST: APIRoute = async ({ request, locals }) => {
     const email = locals.pro?.email;
-    if (!email) return new Response('Forbidden', { status: 403, headers: { 'Cache-Control': 'no-store' } });
+    if (!email || !locals.pro || !proAllows(locals.pro, '/pro/board'))
+        return new Response('Forbidden', { status: 403, headers: { 'Cache-Control': 'no-store' } });
     let form: FormData;
     try {
         const capped = await capRequest(request, 4 * 1024); // a few short fields

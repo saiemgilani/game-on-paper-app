@@ -36,15 +36,19 @@ export function seatsOf(rows: { email: string; raw: unknown }[], now = Date.now(
 /** The record in a sentence: how many seats each contract has now. No limit is implied or checked. */
 export function seatNote(seats: Seat[]): string {
     if (!seats.length) return '';
-    const byContract = new Map<string, { name: string; n: number; tiers: Set<string>; teams: Set<string>; addons: Set<string> }>();
+    const byContract = new Map<string, { name: string; n: number; tiers: Set<string>; teams: Set<string>; addons: Set<string>; dates: Set<string> }>();
     for (const s of seats) {
         const key = seatKey(s.contract);
-        const c = byContract.get(key) ?? { name: s.contract.trim(), n: 0, tiers: new Set<string>(), teams: new Set<string>(), addons: new Set<string>() };
+        const c = byContract.get(key) ?? { name: s.contract.trim(), n: 0, tiers: new Set<string>(), teams: new Set<string>(), addons: new Set<string>(), dates: new Set<string>() };
         if (s.live) {
+            // An expired row can sort before the active organization.
+            if (c.n === 0) c.name = s.contract.trim();
             c.n++;
             c.tiers.add(s.tier);
             if (s.addons) c.addons.add(s.addons.join(','));
-            if (s.team.trim()) c.teams.add(seatKey(s.team));
+            c.teams.add(seatKey(s.team));
+            // Compare the same UTC dates the owner sees in the table.
+            if (s.expires && Number.isFinite(Date.parse(s.expires))) c.dates.add(new Date(s.expires).toISOString().slice(0, 10));
         }
         byContract.set(key, c);
     }
@@ -54,12 +58,14 @@ export function seatNote(seats: Seat[]): string {
     // tell us whether these are distinct agreements or legitimate exceptions.
     const review = [...byContract.values()].filter(c => c.tiers.size > 1 || c.teams.size > 1);
     const differing = [...byContract.values()].filter(c => c.addons.size > 1);
+    const expiring = [...byContract.values()].filter(c => c.dates.size > 1);
     const live = seats.filter((s) => s.live).length, ended = seats.length - live;
     return [
         `${live} ${live === 1 ? 'seat' : 'seats'} held now${ended ? `, ${ended} ended` : ''}.`,
         byContract.size ? `By contract: ${[...byContract.values()].map((c) => `${c.name} (${c.n})`).join(', ')}.` : '',
         review.length ? 'Check active seats with different tiers or organizations under the same contract (' + review.map(c => c.name).join(', ') + ').' : '',
         differing.length ? 'Check active seats with different add-ons under the same contract (' + differing.map(c => c.name).join(', ') + ').' : '',
+        expiring.length ? 'Check active seats with different end dates under the same contract (' + expiring.map(c => c.name).join(', ') + ').' : '',
         none?.n ? `${none.n} ${none.n === 1 ? 'has' : 'have'} no contract recorded: save the seat again under Overview with one, and with its team and add-ons.` : '',
     ].filter(Boolean).join(' ');
 }

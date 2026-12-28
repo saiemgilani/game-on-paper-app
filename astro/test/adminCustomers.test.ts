@@ -148,6 +148,11 @@ describe('the list', () => {
         await seat('cee', 'agency', 'Agency', -1);
         const note = async () => seatsNote((await list('?q=absent')).body);
         expect(await note()).not.toContain('Check active seats');
+        await seat('bo', 'program', 'State', 30);
+        expect(await note()).toContain('different end dates under the same contract (State 2027)');
+        await seat('bo', 'program', '');
+        expect(await note()).toContain('different tiers or organizations');
+        expect(await note()).not.toContain('different end dates');
         await seat('bo', 'program', 'Other');
         expect(await note()).toContain('Check active seats');
         await seat('bo', 'agency', 'State');
