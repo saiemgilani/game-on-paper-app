@@ -72,7 +72,8 @@
     const back = document.createElement('button');
     back.type = 'button';
     back.className = 'btn btn-link d-md-none';
-    back.textContent = 'All tasks';
+    back.textContent = 'Tasks';
+    back.setAttribute('aria-label', 'All tasks');
     back.hidden = true;
     title.after(back);
     let previousJump;

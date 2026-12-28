@@ -297,6 +297,10 @@ export function planCatalog() {
             target: r.name.endsWith('orm') ? 'Free snapshot' : 'Free headline',
         }));
     // Match the player headline to its actual board. A college RAPM table is not a BPM board.
+    const guestAccess = (row: typeof rows[number]) => {
+        const guest = (surface: Selection['surface']) => row[surface].tiers.find(t => t.tier === 'guest')!.access;
+        return { public: guest('public'), preview: guest('preview'), launch: guest('launch') };
+    };
     const launchExample = (scope: Scope, name: string) => {
         const row = rows.find(r => r.scope === scope && r.name === name);
         if (!row) return null;
@@ -358,8 +362,7 @@ export function planCatalog() {
         const steps = paths.map(path => {
             const row = rows.find(r => r.scope === scope && r.kind !== 'panel' && r.path === path);
             if (!row) throw new Error('Missing guest example: ' + path);
-            const guest = (surface: Selection['surface']) => row[surface].tiers.find(t => t.tier === 'guest')!.access;
-            return { path, public: guest('public'), preview: guest('preview'), launch: guest('launch') };
+            return { path, ...guestAccess(row) };
         });
         // Football scoring plays live on the game page. Basketball game flow is a separate panel.
         const timeline = football ? 'Scoring plays' : 'Game flow';
@@ -370,10 +373,30 @@ export function planCatalog() {
             : 'Review guest access before describing this plan.';
         return { scope, steps, text, timeline, timelineOpen, scoring: guestScoring(scope, guestGames[scope]) };
     });
-    return { rows, copy, review, descriptions, headlineReview, professional, guestChanges, guestBaseline, valueReview, marketReview };
+    // Compare guest access to like-for-like examples, including NFL props.
+    // Missing examples are not evidence that a league is open or restricted.
+    const policies = [
+        ['Player WAR'], ['Form', 'Recent form'], ['Pregame win probability'],
+        ['Simulated odds history'], ['Lines and markets'], ['Player props'],
+    ];
+    const guestParity = [
+        ...['Scores', 'Game', 'Compare teams'].map((name, i) => ({
+            name, examples: guestBaseline.map(r => ({ scope: r.scope, ...r.steps[i] })),
+        })),
+        ...policies.map(names => ({
+            name: names[0], examples: rows.filter(row => names.includes(row.name)).map(row => ({
+                scope: row.scope, path: row.path, ...guestAccess(row),
+            })),
+        })),
+    ].map(({ name, examples }) => ({
+        name, examples,
+        differences: surfaces.filter(surface => new Set(examples.map(r => r[surface])).size > 1),
+        changes: examples.filter(r => r.preview !== r.launch).map(r => r.scope),
+    }));
+    return { rows, copy, review, descriptions, headlineReview, professional, guestChanges, guestBaseline, valueReview, marketReview, guestParity };
 }
 
-export function markdown({ rows, copy, review, descriptions, headlineReview, professional, guestChanges, guestBaseline, valueReview, marketReview }: ReturnType<typeof planCatalog>) {
+export function markdown({ rows, copy, review, descriptions, headlineReview, professional, guestChanges, guestBaseline, valueReview, marketReview, guestParity }: ReturnType<typeof planCatalog>) {
     const example = (row: typeof valueReview[number]['war'] | null) => row
         ? row.full + (row.guest === 'Teaser' ? ' (guest sample)' : '') + ' `' + row.path + '`' : 'No example';
     const lines = [
@@ -384,8 +407,15 @@ export function markdown({ rows, copy, review, descriptions, headlineReview, pro
         '## Draft free descriptions by league', '',
         'Each step shows public, preview and modeled launch access. Scoring plays and game flow use captured finals. Check live coverage separately.', '',
         '| League | At launch | Captured final (home–away) | Scores | Game | Compare teams |', '|---|---|---|---|---|---|',
-        ...guestBaseline.map(r => '| ' + [r.scope.toUpperCase(), r.text, r.scoring.home + '–' + r.scoring.away + ' · ' + r.scoring.scores + ' scores · ' + r.scoring.changes + ' lead changes', ...r.steps.map(s =>
+        ...guestBaseline.map(r => '| ' + [r.scope.toUpperCase(), r.text, r.scoring.home + '–' + r.scoring.away + ' · ' + r.scoring.scores + ' scores · ' + r.scoring.changes + ' lead changes · largest leads ' + r.scoring.homeLead + ' / ' + r.scoring.awayLead, ...r.steps.map(s =>
             '`' + s.path + '` ' + surfaces.map(surface => s[surface]).join(' / '))].join(' | ') + ' |'), '',
+        '## Guest policy differences', '',
+        'Each example shows public / preview / modeled launch. Omitted leagues have no example here.', '',
+        '| View | Guest access by league | Differences across leagues | Changes from preview to launch |',
+        '|---|---|---|---|',
+        ...guestParity.map(r => '| ' + [r.name, r.examples.map(e => e.scope.toUpperCase() + ' ' +
+            surfaces.map(s => e[s]).join(' / ')).join(', '), r.differences.join(', ') || 'None',
+            r.changes.join(', ').toUpperCase() || 'None'].join(' | ') + ' |'), '',
         '## Draft Plus descriptions by league', '', 'Modeled launch only. Review exceptions and prerequisites below.', '',
         ...descriptions.map(d => '- ' + d.text), '',
         '## Full guest access at risk', '',

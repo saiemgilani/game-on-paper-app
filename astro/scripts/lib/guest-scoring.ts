@@ -11,6 +11,7 @@ export function guestScoring(scope: string, id: string) {
     };
     check(String(football ? capture.gameId : capture.espnGameId) === id, 'game ID');
     let home = 0, away = 0, leader = 0, changes = 0, scores = 0;
+    let homeLead = 0, awayLead = 0;
     const periods: { home: number; away: number }[] = [];
     for (const play of football ? capture.scoringPlays : capture.pbp) {
         const h = football ? play.homeScore : play.home_score;
@@ -22,11 +23,15 @@ export function guestScoring(scope: string, id: string) {
         leader = next || leader;
         home = h;
         away = a;
+        homeLead = Math.max(homeLead, home - away);
+        awayLead = Math.max(awayLead, away - home);
         scores++;
         if (football) periods[play.period.number - 1] = { home, away };
     }
     if (football) {
-        const sides = capture.header.competitions[0].competitors;
+        const game = capture.header.competitions[0];
+        check(game.id === id && game.status.type.completed === true, 'completed game');
+        const sides = game.competitors;
         for (const side of ['home', 'away'] as const) {
             const team = sides.find((t: { homeAway: string }) => t.homeAway === side);
             let total = 0;
@@ -39,11 +44,20 @@ export function guestScoring(scope: string, id: string) {
         }
     } else {
         const final = capture.schedule[0];
+        check(capture.league === scope && String(final.id) === id && final.status_type_completed === true, 'completed schedule');
+        // Pro team IDs use a different namespace from ESPN. Cross-check the
+        // pair within the flow feed and verify both sides against the plays.
+        const [first, second] = capture.flow;
+        check(capture.flow.length === 2 && first.game_id === second.game_id && first.team_id !== second.team_id &&
+            first.team_id === second.opp_team_id && second.team_id === first.opp_team_id, 'opponents');
         check(home === final.home_score && away === final.away_score, 'schedule');
         for (const isHome of [true, false]) {
             const row = capture.flow.find((r: { is_home: boolean }) => r.is_home === isHome);
+            if (scope === 'mbb' || scope === 'wbb') check(row?.team_id === (isHome ? final.home_id : final.away_id), 'school');
+            check(row?.largest_lead === (isHome ? homeLead : awayLead) &&
+                row.largest_deficit === (isHome ? awayLead : homeLead), 'lead margins');
             check(row?.pts === (isHome ? home : away) && row.opp_pts === (isHome ? away : home) && row.lead_changes === changes, 'game flow');
         }
     }
-    return { home, away, scores, changes };
+    return { home, away, scores, changes, homeLead, awayLead };
 }
